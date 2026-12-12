@@ -1,11 +1,11 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
-**Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-archive
+**Source proposal**: [#133, accepted with the amended Decision](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), and [review and verification](../agent_collaboration.md#verification)
+**Rules that apply**: [Testing](../../rules/testing.md), [protected surfaces](../../rules/protected-surfaces.md), and [review and verification](../../agent_collaboration.md#verification)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Python, C, C++, JavaScript and R will link the project targets their readers can
 
 ## What exists
 
-[Plan 1](archive/2026-12-11-matlab-reader-reach.md) landed the four-part completion answer at `3bf98a01e`. Partial tests can use saved passes. Coupling reports unknown reach and `certify` counts partial tests. The five readers here already supply facts one file at a time. Python walks its syntax tree. C, C++, JavaScript and R use the shared scanner. `build_index` resolves their imports. Its opaque-file branch skips a refused test before any completion answer, and `result_keys` can give that test two `opaque:` entries that compare equal to themselves.
+[Plan 1](2026-12-11-matlab-reader-reach.md) landed the four-part completion answer at `3bf98a01e`. Partial tests can use saved passes. Coupling reports unknown reach and `certify` counts partial tests. The five readers here already supply facts one file at a time. Python walks its syntax tree. C, C++, JavaScript and R use the shared scanner. `build_index` resolves their imports. Its opaque-file branch skips a refused test before any completion answer, and `result_keys` can give that test two `opaque:` entries that compare equal to themselves.
 
 In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, all five NUL-byte tests were reported unreadable and had self-matching keys. An opaque imported file left each test's reach unknown and its key self-matching. An exact `path::member` guard made the key nonmatching in all five. A whole-file guard did so for the four native readers, but the Python guard still self-matched. The probes ran no tests in the five languages.
 
@@ -31,40 +31,40 @@ In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, al
 
 ## The work
 
-Edit [the reader contract](../tools/_test_graph/core/facts.py), [scanner](../tools/_test_graph/languages/scan.py) and [selector](../tools/_test_graph/core/select.py) together. Readers describe a project reference and its candidate owners, files or members. Where search order settles it, the reader supplies the order. Otherwise link every eligible owner in the known set. One absent alternative does not make a resolved reference partial. When the reader recognizes a project reference and cannot settle it, keep the links it found and report partial. Leave ordinary external imports outside this check. The shared code looks up supplied facts and paths. Each plugin owns its language syntax and lookup rules.
+Edit [the reader contract](../../tools/_test_graph/core/facts.py), [scanner](../../tools/_test_graph/languages/scan.py) and [selector](../../tools/_test_graph/core/select.py) together. Readers describe a project reference and its candidate owners, files or members. Where search order settles it, the reader supplies the order. Otherwise link every eligible owner in the known set. One absent alternative does not make a resolved reference partial. When the reader recognizes a project reference and cannot settle it, keep the links it found and report partial. Leave ordinary external imports outside this check. The shared code looks up supplied facts and paths. Each plugin owns its language syntax and lookup rules.
 
 Read the facts in `build_index`'s existing test walk after owner completion, with status available when `infer=False`. Reuse the per-file parse and snapshot indexes without a second snapshot read or a `complete_snapshot` hook for each reader. Mark refused tests in the existing opaque branch. Use already indexed refusal facts for exact required inputs, including an explicit whole-file source guard and a literal path the reader has established as required. Unavailable takes precedence over partial. An optional candidate alone does not make the test unavailable. Preserve the existing setup, exact guard and metadata checks.
 
 Keep the listing's existing file-type and refusal facts in worktree and revision snapshots without opening paths again. A present but refused file chosen by lookup order makes the test unavailable. Honor that choice when a later candidate is readable. Preserve a change in file type even when both sides have the same content ID.
 
-Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
+Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
 
-Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](archive/2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
+Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
 
 | Reader | Changes and examples |
 |---|---|
-| [Python](../tools/_test_graph/languages/python/reader.py) | Keep both reachable owners when different conditional imports bind the same alias, including through a facade that re-exports it. Carry the set through member resolution, caller and export lookup, `test_import_entities`, `_reaches_name` and coupling. Resolve a literal project name passed to `import_module`. Mark a computed target or a missing locally rooted import partial when its target cannot be established. |
-| [C](../tools/_test_graph/languages/c/reader.py) | Use the compiler wrapper's known include roots. A quoted include settles at a valid source-directory match before later roots. With that match absent, find a present `helper.c` in the configured include root. Keep actual headers as inputs and flag unsettled macro includes. |
-| [C++](../tools/_test_graph/languages/cpp/reader.py) | Use the same include handling. A tracked `thing.hpp` in a configured include root is an input for `<thing.hpp>`. Retain existing implementation links where eligible. A system header with no project match contributes no partial finding. |
-| [JavaScript](../tools/_test_graph/languages/javascript/reader.py) | Recognize a literal side-effect import and preserve loader precedence when it settles extensionless CommonJS lookup. A computed relative `require` stays partial while its known imports remain linked. |
-| [R](../tools/_test_graph/languages/r/reader.py) | Recognize both positional `source` and `source(file = ...)`. Keep test-relative and checkout-relative candidates where the working directory remains unsettled. A computed path stays partial. |
+| [Python](../../tools/_test_graph/languages/python/reader.py) | Keep both reachable owners when different conditional imports bind the same alias, including through a facade that re-exports it. Carry the set through member resolution, caller and export lookup, `test_import_entities`, `_reaches_name` and coupling. Resolve a literal project name passed to `import_module`. Mark a computed target or a missing locally rooted import partial when its target cannot be established. |
+| [C](../../tools/_test_graph/languages/c/reader.py) | Use the compiler wrapper's known include roots. A quoted include settles at a valid source-directory match before later roots. With that match absent, find a present `helper.c` in the configured include root. Keep actual headers as inputs and flag unsettled macro includes. |
+| [C++](../../tools/_test_graph/languages/cpp/reader.py) | Use the same include handling. A tracked `thing.hpp` in a configured include root is an input for `<thing.hpp>`. Retain existing implementation links where eligible. A system header with no project match contributes no partial finding. |
+| [JavaScript](../../tools/_test_graph/languages/javascript/reader.py) | Recognize a literal side-effect import and preserve loader precedence when it settles extensionless CommonJS lookup. A computed relative `require` stays partial while its known imports remain linked. |
+| [R](../../tools/_test_graph/languages/r/reader.py) | Recognize both positional `source` and `source(file = ...)`. Keep test-relative and checkout-relative candidates where the working directory remains unsettled. A computed path stays partial. |
 
-In [the store](../tools/_test_graph/core/store.py), adapt `_unverified_native_inputs`, used by both `_save_run` and `run_command`. Check the explicit `plugin:reader:<test>` entry for every backend before the native-only gate, including in a pytest-only project. Leave other pytest key mismatches under their current policy. `coupling.scan` and `certify` consume the shared status and need no new output format.
+In [the store](../../tools/_test_graph/core/store.py), adapt `_unverified_native_inputs`, used by both `_save_run` and `run_command`. Check the explicit `plugin:reader:<test>` entry for every backend before the native-only gate, including in a pytest-only project. Leave other pytest key mismatches under their current policy. `coupling.scan` and `certify` consume the shared status and need no new output format.
 
-Refresh the corresponding `templates/modules/default-on/_test_graph/` copies and lock rows. Update both [test graph guide](../modules/test-graph.md) copies with supported forms and when a test needs an explicit `Guards:` entry. No doctrine surface.
+Refresh the corresponding `templates/modules/default-on/_test_graph/` copies and lock rows. Update both [test graph guide](../../modules/test-graph.md) copies with supported forms and when a test needs an explicit `Guards:` entry. No doctrine surface.
 
 <!-- cairn:slot documentation-tier-home -->
-Follow the [documentation plan](../DOCUMENTATION_PLAN.md) for the test graph guide.
+Follow the [documentation plan](../../DOCUMENTATION_PLAN.md) for the test graph guide.
 <!-- cairn:end documentation-tier-home -->
 
 ## Scope check
 
-This is the per-file-reader plan under the amended all-language Decision. The shared handling for unreadable inputs applies to all ten readers. The [MATLAB and interface plan](archive/2026-12-11-matlab-reader-reach.md) and the individual completion-reader plans own their grammar. A partial pass can miss a change reached only through an unsettled reference. Coupling reports that gap and the existing certification count includes it.
+This is the per-file-reader plan under the amended all-language Decision. The shared handling for unreadable inputs applies to all ten readers. The [MATLAB and interface plan](2026-12-11-matlab-reader-reach.md) and the individual completion-reader plans own their grammar. A partial pass can miss a change reached only through an unsettled reference. Coupling reports that gap and the existing certification count includes it.
 
 ## Shown working
 
-- Extend [the coupling fixture](../../tests/test_test_graph_coupling.py) for Python, C, C++, JavaScript and R. Include a known reference, an unsettled project reference and an external or settled lookup control where applicable. Through coupling, `select_tests` and `result_keys`, show that a known target still selects the partial test, coupling leaves reach unknown and the partial key self-matches. In the Python fixture, edit each owner's promise behind one conditional re-export and require selection in both cases. For a header, check that a content edit selects the test and changes its key without explicit coverage credit. Check that a refused earlier include blocks reuse even with a readable later candidate. Use the existing ten language rows and cases to check that partial keys remain comparable, that opaque tests and unreadable required inputs do not, and that independent tests can still reuse their keys.
-- Add one focused publication case to [the port tests](../../tests/test_test_graph_port.py). Give a passing pytest test an unreadable source in its exact whole-file guard. Exercise the normal save path without configuring a native plugin and show that the pass is withheld.
+- Extend [the coupling fixture](../../../tests/test_test_graph_coupling.py) for Python, C, C++, JavaScript and R. Include a known reference, an unsettled project reference and an external or settled lookup control where applicable. Through coupling, `select_tests` and `result_keys`, show that a known target still selects the partial test, coupling leaves reach unknown and the partial key self-matches. In the Python fixture, edit each owner's promise behind one conditional re-export and require selection in both cases. For a header, check that a content edit selects the test and changes its key without explicit coverage credit. Check that a refused earlier include blocks reuse even with a readable later candidate. Use the existing ten language rows and cases to check that partial keys remain comparable, that opaque tests and unreadable required inputs do not, and that independent tests can still reuse their keys.
+- Add one focused publication case to [the port tests](../../../tests/test_test_graph_port.py). Give a passing pytest test an unreadable source in its exact whole-file guard. Exercise the normal save path without configuring a native plugin and show that the pass is withheld.
 - Compare each twin pair, run the applicable prose gates, and record the focused graph files and `coverage BASE HEAD` with the series' grouped graph refresh. The existing MATLAB reader fixture also calls the renamed `guards` entry. Refresh that file along with the coupling and port files. No language runtime is needed for the reader fixtures.
 
 <!-- cairn:slot acceptance-doc-tooling -->
@@ -134,6 +134,18 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19661 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+|---|---|---|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 5 | 142194.4 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 47 | 1235325.2 | 62.6 s | unknown |
+| Resolve current worktree file types and declare the coverage predicate | gpt-6.2-sol | high | 22 | 588033.2 | none | unknown |
+| implement | gpt-6.2-sol | high | 204 | 5043857.2 | 1191.5 s | unknown |
+| Repair shared reader publication checks | gpt-6.2-sol | high | 24 | 563608 | none | unknown |
+| code-review | gpt-6.2-sol | high | 17 | 504137.2 | none | unknown |
+| Resolve shared per-file reader reach | gpt-6.2-sol | high | 58 | 1224161.6 | none | unknown |
+| revise-plan | gpt-6.2-sol | high | 6 | 128396.4 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 27 | 563280.8 | none | unknown |
+
+Commits: 24 before the archive commit (changed the plan or name it).

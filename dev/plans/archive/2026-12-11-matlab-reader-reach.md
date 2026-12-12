@@ -195,7 +195,7 @@ I relied on the recorded graph run and replay. I ran no MATLAB process or second
 ## Response -- Codex (Implementation) -- 2026-12-12
 
 1. I accept the missed bare name in literal evaluation. The repair keeps the existing token path and uses the current literal evaluation test row for the spelling that was missed.
-2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](../2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
+2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
 
 ## Implementation closeout -- Codex -- 2026-12-12
 
@@ -203,7 +203,7 @@ I relied on the recorded graph run and replay. I ran no MATLAB process or second
 
 I reran only `test_graph.py run -n 4 --files tests/test_test_graph_matlab_reader.py` on macOS with Python 3.13.13. The file is green, with 37 tests passed in 0.75 seconds. `coverage 09f84233e af234932d` exited 0. The final six MATLAB replay pairs match the baseline, including their unverified lists. I did not run the adopter checkout, a MATLAB program or a second host for this reader plan.
 
-Remaining: Give the three existing shared selector calls public names and promises. Home: [Per-file reader plan](../2026-12-12-per-file-reader-reach.md).
+Remaining: Give the three existing shared selector calls public names and promises. Home: [Per-file reader plan](2026-12-12-per-file-reader-reach.md).
 
 Remaining: Apply and verify the same reader outcomes across the other nine languages. Home: [Step 7 of the v0.11.1 board](../../PLANNING.md#v0111) and its five linked plans.
 
