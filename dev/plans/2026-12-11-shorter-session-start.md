@@ -151,9 +151,71 @@ Both reviews are answered in the plan body above. Status is ready-to-implement. 
 
 **Effect on size.** The draft grows from 1,355 to 1,410 words (`wc -w`) and `drain.md` from 2,065 to 2,092. The test-read shape was rechecked on the new draft: one `find dev/rules` command, the column-0 bullet with `--drain` and a following bullet, `$ARGUMENTS`, and the header line.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Implementation evidence -- Codex (Implementation) -- 2026-12-12
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+The ordinary skill is 1,409 words, down from 3,745 in the source commit. The 2,085-word drain guide is read only when the arguments contain `--drain`. I compared the two shipped files with their installed twins, the old and new Meter disclosures, and the issue preview code block. Each pair of twins matched byte for byte. The preview code block matched byte for byte and the disclosure's words matched. The full prose comparison and duty map place the moved drain instructions in `drain.md`. The fixed rules re-read offer appears first when it applies.
+
+The skill and reviewed installer changes landed together in `5af56e367`. The starter now checks the destinations it will copy from the existing manifest, including the drain guide. The existing checks in `60dc6d16` cover the added source, installed copy, lock and vendor copy. No test file or case was added. The session methodology sentence landed in `5292f5b7`.
+
+### Installer and trial evidence
+
+I read the agent's recorded disposable installer commands and results. Both probes used Mac Cairn Python 3.13.13.
+
+- The starter install with its existing `scientific-starter.yml` profile at `5af56e367` exited 2 when the drain copy location held a folder or a link. File and path snapshots matched before and after. An ordinary local file at the copy location was retained and the install exited 0.
+- A solo-greenfield install made from `b8a79f5b4` upgraded to `5af56e367` with `upgrade --stage` and `upgrade --apply` both exiting 0. The upgrade added and locked `drain.md` and made its matching vendor copy. A second install with a local edit to the old drain heading staged one conflict in `SKILL.md`. Apply exited 1 without writing the new guide or lock row. The upgrader tells that project to resolve the conflict before applying.
+- In a no-remote disposable project with local history, an agent followed the installed ordinary start, showed rules re-read first in the numbered offers and stopped with `drain.md` unread. For `--drain board` it read the regular guide at step 3, showed the offers once, continued without waiting, and found no board work. Being attended and having an eligible tool were stipulated for this trial. No actual settings, consent or provider logs changed or were read.
+- The claim, link and snippet checks passed on the touched documents. Install integrity checked 160 files. The full documentation check found no issue across 232 Markdown files after the stale path corrections in `911080fdb` and the retired declaration in `a3b9f13c`. The separate neutrality command still had eight inherited template findings outside these changes.
+
+### Mac test graph
+
+The Maintainer authorized Step runs above the routine limit when selection warrants them. The committed selection from `e1139e830` named 39 development files for Mac. The existing release workflows for starter and skill upgrade were previewed with them. The starter already had an applicable pass. The graph ran the 40 files below with `run -n 2 --maintainer-approved 40 --files <list>` at `a3b9f13c`.
+
+The graph recorded 39 passing files and one failed file. On Cairn Python 3.13.13, pytest reported 1,326 passing cases, two failures and 15 skips in 589.18 seconds. Both failures were variants of the existing Git refusal test. The fixture had no active claim, so the approved auto-release handler returned before discovering Git. Commit `cc4ef704` opens an active claim in that fixture and keeps the refusal assertions. The handoff inventory also found an unresolvable declaration on the local drain copy. Commit `da30d46a` removed that declaration. The shipped drain guard, twin comparison and recorded integrity check still apply.
+
+The corrective graph run named those two files with `run -n 2 --retry --files tests/security/test_git_read_routes.py tests/test_review_stance_in_shipped_files.py` at `da30d46a`. It recorded both files green, 76 passing cases in 39.14 seconds. The final preview of the original 40 returned zero to refresh. This proof used the Mac only.
+
+- `tests/contract/test_cairn_prefix_links.py`
+- `tests/release/test_skills_upgrade.py`
+- `tests/security/test_code_map.py`
+- `tests/security/test_git_interpreter_binding_portable.py`
+- `tests/security/test_git_read_routes.py`
+- `tests/security/test_prose_tools.py`
+- `tests/test_api_access_security.py`
+- `tests/test_default_security_stance.py`
+- `tests/test_doc_drift_tools.py`
+- `tests/test_engine_copy_fallback_contained.py`
+- `tests/test_generated_output_scan.py`
+- `tests/test_hardening.py`
+- `tests/test_installer_advisory_checks.py`
+- `tests/test_installer_state_checks.py`
+- `tests/test_manifest.py`
+- `tests/test_meter_split.py`
+- `tests/test_python_floor.py`
+- `tests/test_review_stance_in_shipped_files.py`
+- `tests/test_rules_folder_offer.py`
+- `tests/test_scaffold_loader_checks.py`
+- `tests/test_security_capability_install.py`
+- `tests/test_security_leaf.py`
+- `tests/test_security_lint.py`
+- `tests/test_security_stack.py`
+- `tests/test_security_verification.py`
+- `tests/test_session_contained.py`
+- `tests/test_session_handoff.py`
+- `tests/test_session_launcher_security.py`
+- `tests/test_session_lock.py`
+- `tests/test_session_skill_copies.py`
+- `tests/test_session_split.py`
+- `tests/test_session_start_drain_rules.py`
+- `tests/test_skill_contract.py`
+- `tests/test_skills_fanout.py`
+- `tests/test_skills_install.py`
+- `tests/test_skills_onboarding.py`
+- `tests/test_skills_security.py`
+- `tests/test_skills_self_heal.py`
+- `tests/unit/test_install_components.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
+
+The final `coverage e1139e830 da30d46a` exited 0 with no newly unresolved or incomplete result.
 
 ## Plan costs
 
