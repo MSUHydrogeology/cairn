@@ -98,16 +98,16 @@ lines across four files and names the behavior checks it ran.
 usefully do, not by the score:
 
 1. **Unused setup removed after the snapshot.** At the measured commit, the
-   [redundancy tests](../../tests/integration/test_quality_gate_redundancy.py)
-   defined the same `qg` fixture as the [neutrality tests](../../tests/test_quality_gate_neutrality.py)
+   [redundancy tests](../../tests/release/test_quality_gate_redundancy.py)
+   defined the same `qg` fixture as the [neutrality tests](../../tests/release/test_quality_gate_neutrality.py)
    (similarity 1.0). But all four redundancy tests called the public command
    instead. Pytest's per-test fixture listing showed no `qg` in those four
    and did show it for neutrality. The cleanup removed only the redundancy
    fixture, its loader and their imports. All four CLI cases and the working
    neutrality fixture remain.
 2. **Keep the two upgrade setups distinct.** The map also scored the
-   [skills-upgrade](../../tests/test_skills_upgrade.py) and
-   [upgrade-parity](../../tests/test_upgrade_side_door_parity.py) install
+   [skills-upgrade](../../tests/release/test_skills_upgrade.py) and
+   [upgrade-parity](../../tests/release/test_upgrade_side_door_parity.py) install
    helpers 1.0. Reading their inputs shows why that is not equivalence:
    one writes an explicit empty module list, the other selects the solo
    preset. Keep those preconditions visible; one common default could make

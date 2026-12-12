@@ -57,14 +57,14 @@ By file (history paths are the old paths at that commit; some begin with `bootst
 The cut sweep at `e7a0b0e9` gave exit 10 with two tree hits and two history hits, read the same masked way. Both are made-up test values, not credentials:
 
 - `tests/test_security_finding_confidentiality.py`: the same planted marker as above, moved from line 133 to 139 by an edit.
-- `tests/test_test_graph_port.py`: `_KEY_FIXTURE_DIGEST`, the SHA-256 hex digest the test computes from its own fixture text and compares (tree line 2198; history commits `d4569b3e` and `7d45c355`).
+- “tests/test_test_graph_port.py”: `_KEY_FIXTURE_DIGEST`, the SHA-256 hex digest the test computes from its own fixture text and compares (tree line 2198; history commits `d4569b3e` and `7d45c355`).
 
 ## How the list can break (read before the cut)
 
 - **History entries are tied to commit ids.** Each is `<commit>:<path>:<rule>:<line>`. If any of those 10 commits is rewritten (rebase, amend, history filter), its entries stop matching and the scan reports the hit again with exit 10. It fails loudly; it does not pass silently.
 - **Tree entries are tied to the clone's absolute path, and to line numbers.** The runner resolves its target to an absolute path before scanning, so a tree entry reads `/private/tmp/cairn-cut/<path>:<rule>:<line>`. The 20 tree entries match only when the scanned clone sits at exactly `/private/tmp/cairn-cut`. A clone anywhere else gets exit 10 with the same 20 hits. The entries also name lines, so an edit that moves lines 253, 398 or 417 of `tests/fixtures/protected_test_roster.json`, line 133 of `tests/test_security_finding_confidentiality.py`, or any archived file listed above, breaks them. `release/RELEASE_PROCESS.md` step 3 does not name a clone path; this record does. A runner change to emit paths relative to the target would remove the dependence, but the runner is a protected surface and I did not touch it.
 - **The scan must be repeated on the final release commit.** That commit will have more commits than the one scanned here (the version bump, the notes, any roster re-anchor). Run step 3 of "The cut" there, from a fresh clone at `/private/tmp/cairn-cut`, and put its exit and `git rev-parse HEAD` in the release notes. A new file with a long hex digest or a key-like line is a new hit, not a reviewed one.
-- **The shipped twin carries the list.** `tests/test_portable_security_sweeps.py` requires `templates/modules/team-gated/portable_security_policy.json` to equal the installed policy byte for byte, so adopters receive these 43 entries. They match nothing in an adopter's repository.
+- **The shipped twin carries the list.** “tests/test_portable_security_sweeps.py” requires `templates/modules/team-gated/portable_security_policy.json` to equal the installed policy byte for byte, so adopters receive these 43 entries. They match nothing in an adopter's repository.
 - **The strict path is separate.** `release/security_check.py` scans a frozen history and a detached candidate checkout; its checkout will not be at `/private/tmp/cairn-cut`, so the 20 tree entries are unlikely to match there (I did not run it). The v0.8.1 cut does not use that path (`release/RELEASE_PROCESS.md`, "Strict release-security evidence").
 
 ## Cost of the larger cap
