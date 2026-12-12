@@ -44,6 +44,7 @@ from .config import (
     _strip_remote,
     _unique_object,
     _unsigned64,
+    _cache_read_marker,
     validate_config_bytes,
 )
 from .stages import (
@@ -1700,6 +1701,59 @@ def _recover_retained(prior, recovery, stages, changed_projects):
         retained[-1] = revised
     result["events"] = retained
     return result, partial
+
+
+def _fill_unknown_cache_reads(prior, repair):
+    """Fill held replies' unknown cache-read counts from exact re-read matches."""
+    field = repair["field"]
+    if field is None:
+        return prior
+    aliases = repair["aliases"]
+    marker = _cache_read_marker(field)
+    complete = {
+        skey: {row["event_key"]: row for row in events}
+        for skey, events in repair["events"].items()
+    }
+    failed = repair["failed"]
+    updated = []
+    for saved in prior["events"]:
+        skey = saved["session_key"]
+        if (not saved["source_aliases"]
+                or not set(saved["source_aliases"]).issubset(aliases)
+                or saved["kinds"]["cache_read"] is not None
+                or saved["kinds"]["fresh_input"] is None
+                or saved["kinds"]["output"] is None
+                or marker in saved["reasons"]
+                or skey is None):
+            updated.append(saved)
+            continue
+        if skey in failed:
+            updated.append({
+                **saved,
+                "reasons": sorted(set(saved["reasons"]) | {marker}),
+            })
+            continue
+        by_key = complete.get(skey)
+        if by_key is None:
+            updated.append(saved)
+            continue
+        found = by_key.get(saved["event_key"])
+        if (found is not None
+                and "conflicting_usage" not in found["reasons"]
+                and found["observed_at"] == saved["observed_at"]
+                and found["kinds"]["fresh_input"] == saved["kinds"]["fresh_input"]
+                and found["kinds"]["output"] == saved["kinds"]["output"]
+                and found["kinds"]["cache_read"] is not None):
+            updated.append({
+                **saved,
+                "kinds": {**saved["kinds"], "cache_read": found["kinds"]["cache_read"]},
+            })
+        else:
+            updated.append({
+                **saved,
+                "reasons": sorted(set(saved["reasons"]) | {marker}),
+            })
+    return {**prior, "events": updated}
 
 
 def _empty_agent_runs():

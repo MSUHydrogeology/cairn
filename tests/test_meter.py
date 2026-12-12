@@ -32,6 +32,7 @@ dev/.cairn/meter-models.json — a refresh needs the installed model settings.
 """
 
 import builtins
+import hashlib
 import json
 import os
 import runpy
@@ -1014,4 +1015,124 @@ def test_the_saved_ledger_is_read_through_a_linked_account_folder(tmp_path, monk
         live["MAX_LEDGER_BYTES"] = saved   # the launcher loads its package once; put the limit back
         namespace["_forward_patches"]()
     assert report is None and reason
+
+
+def _drop_ag_cache_read_setting(setup):
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config.pop("tools", None)
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+
+
+def _set_ag_cache_read_field(setup, value):
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["tools"] = {"antigravity": {"cache_read_field": value}}
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+
+
+def test_antigravity_refresh_repairs_held_unknown_cache_reads_once_per_field(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("antigravity", "conversation", AG_CONVERSATION), "implement")
+    _set_ag_cache_read_field(setup, None)
+    log = antigravity_transcript(setup)
+    absent_log = antigravity_transcript(setup, AG_PARENT, own_project=False)
+    pre = lines({"created_at": "2026-11-05T11:55:00Z", "model": "gemini-4-neon",
+                 "input_tokens": 99, "output_tokens": 9, "cache_read_tokens": 900})
+    log.write_bytes(pre)
+    absent_log.write_bytes(pre)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+
+    r1 = lines({"created_at": "2026-11-05T12:00:00Z", "model": "gemini-4-neon",
+                "input_tokens": 100, "output_tokens": 10, "cache_read_tokens": 200})
+    r_absent = lines({"created_at": "2026-11-05T12:01:00Z", "model": "gemini-4-neon",
+                      "input_tokens": 50, "output_tokens": 10})
+    with log.open("ab") as stream:
+        stream.write(r1)
+    with absent_log.open("ab") as stream:
+        stream.write(r_absent)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    first_events = saved_meter_state(setup)["events"]
+    assert len(first_events) == 2
+    assert all(row["kinds"]["cache_read"] is None for row in first_events)
+
+    _drop_ag_cache_read_setting(setup)
+    r2 = lines({"created_at": "2026-11-05T12:02:00Z", "model": "gemini-4-neon",
+                "input_tokens": 100, "output_tokens": 10, "cache_read_tokens": 400})
+    with log.open("ab") as stream:
+        stream.write(r2)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    second_events = saved_meter_state(setup)["events"]
+    assert len(second_events) == 3
+    assert all("conflicting_usage" not in row["reasons"] for row in second_events)
+    marker = "cache_read_reread_" + hashlib.sha256(b"cache_read_tokens").hexdigest()[:8]
+    sample_rows = [row for row in second_events if row["project_alias"] == "sample"]
+    absent_row, = [row for row in second_events if row["project_alias"] is None]
+    assert sorted(row["kinds"]["cache_read"] for row in sample_rows) == [200, 400]
+    assert absent_row["kinds"]["cache_read"] is None and marker in absent_row["reasons"]
+    export = read_export(setup)
+    assert export["by_plan_step"] == [
+        {**export["by_plan_step"][0], "events": 2},
+    ]
+    assert export["by_plan_step"][0]["reference_tokens"]["total"] == 990
+
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert saved_meter_state(setup)["events"] == second_events
+
+
+@pytest.mark.parametrize("case", ["known_count_stays", "conflicting_cache_reads", "replaced_same_length"])
+def test_antigravity_cache_read_repair_refusals(tmp_path, monkeypatch, capsys, case):
+    setup = Setup(tmp_path)
+    log = antigravity_transcript(setup)
+    pre = lines({"created_at": "2026-11-05T11:55:00Z", "input_tokens": 10, "output_tokens": 1})
+    log.write_bytes(pre)
+    marker = "cache_read_reread_" + hashlib.sha256(b"cache_read_tokens").hexdigest()[:8]
+    if case == "known_count_stays":
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+        assert code == 0, out
+        with log.open("ab") as stream:
+            stream.write(lines({"created_at": WHEN, "input_tokens": 120, "output_tokens": 30,
+                                "cache_read_tokens": 200, "alt_cache": 999}))
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        _set_ag_cache_read_field(setup, "alt_cache")
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        row, = saved_meter_state(setup)["events"]
+        assert row["kinds"]["cache_read"] == 200
+        return
+
+    _set_ag_cache_read_field(setup, None)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    if case == "conflicting_cache_reads":
+        chunk = lines(
+            {"created_at": WHEN, "input_tokens": 120, "output_tokens": 30, "cache_read_tokens": 200},
+            {"created_at": WHEN, "input_tokens": 120, "output_tokens": 30, "cache_read_tokens": 400},
+        )
+    else:
+        chunk = lines({"created_at": WHEN, "input_tokens": 120, "output_tokens": 30,
+                       "cache_read_tokens": 200, "content": "aaaa"})
+    with log.open("ab") as stream:
+        stream.write(chunk)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert saved_meter_state(setup)["events"][0]["kinds"]["cache_read"] is None
+
+    if case == "replaced_same_length":
+        replacement = pre + lines({"created_at": WHEN, "input_tokens": 120, "output_tokens": 30,
+                                   "cache_read_tokens": 200, "content": "bbbb"})
+        assert len(replacement) == len(log.read_bytes())
+        staged = log.with_name("replacement.jsonl")
+        staged.write_bytes(replacement)
+        os.replace(staged, log)
+
+    _drop_ag_cache_read_setting(setup)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    row, = saved_meter_state(setup)["events"]
+    assert row["kinds"]["cache_read"] is None and marker in row["reasons"]
 

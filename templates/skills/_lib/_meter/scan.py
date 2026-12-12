@@ -6,6 +6,7 @@
 Promises:
 - Read only the roots and projects in the consent file.
 - Resume from a checked bookmark and count only appended usage.
+- Fill a held reply's unknown cache-read count only from an exact match in its own re-read transcript, at most once per field setting; never change a known count or add a reply.
 - Answer a failed refresh with a closed receipt that holds no path or traceback.
 """
 from __future__ import annotations
@@ -46,6 +47,7 @@ from .config import (
     _O_DIRECTORY,
     _O_NOFOLLOW,
     _O_NONBLOCK,
+    _cache_read_marker,
     _digest,
     _fixed_user_home,
     _kernel,
@@ -75,6 +77,7 @@ from .ledger import (
     _complete_vector,
     _current_report_project,
     _dedupe_checkpoint_sequence,
+    _fill_unknown_cache_reads,
     _fork_sequence_compare,
     _fork_sequence_identity,
     _gather_agent_runs,
@@ -92,6 +95,7 @@ from .ledger import (
     _take_lock,
 )
 from .readers import (
+    _antigravity_conversation_id,
     _attach_delegations,
     _merge_event_batches,
     read_records,
@@ -635,9 +639,44 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
     return contexts, dropped, used
 
 
+def _cache_read_targets(retained, field, aliases):
+    """Return session keys of conversations holding untried targets for ``field``."""
+    if field is None or not aliases:
+        return set()
+    marker = _cache_read_marker(field)
+    return {
+        row["session_key"]
+        for row in retained
+        if (row["source_aliases"]
+            and set(row["source_aliases"]).issubset(aliases)
+            and row["session_key"] is not None
+            and row["kinds"]["cache_read"] is None
+            and row["kinds"]["fresh_input"] is not None
+            and row["kinds"]["output"] is not None
+            and marker not in row["reasons"])
+    }
+
+
+def _read_antigravity_piece(source, relative, config, budget, *, resume=None,
+                            reread=False, max_lines=None, attribution=None,
+                            cache_read_field=None):
+    """Read one bounded piece of a transcript and return ``(stream, batch)``."""
+    stream = _iter_approved_lines(
+        source["root"], relative, budget,
+        piece=True, reread=reread, resume=resume, max_lines=max_lines,
+        context=("antigravity" if resume is not None and not reread and resume["offset"] else None))  # vendor-ok: source adapter
+    batch = read_records(
+        source["tool"], stream, config=config,
+        source_aliases=[source["alias"]],
+        source_root=source["root"],
+        attribution=attribution,
+        cache_read_field=cache_read_field)
+    return stream, batch
+
+
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
                            agent_runs=None, stages=(), recovery=None,
-                           retained=()):
+                           retained=(), repair=None):
     ag_cfg = config["tools"]["antigravity"]  # vendor-ok: source adapter settings
     ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
     ag_cache_read_field = ag_cfg.get("cache_read_field")
@@ -671,6 +710,29 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         started_at = _parse_start(start_rows[source["alias"]])
         started_ns = int(started_at.timestamp()) * 1_000_000_000
         conversations = {}        # each conversation's attribution, once per refresh
+        def _antigravity_attr(conv):
+            nonlocal attribution_bytes, total_bytes, attribution_entries
+            decided = conversations.get(conv)
+            if decided is None:
+                if (attribution_bytes + ag_max_bytes > MAX_ATTRIBUTION_RUN_BYTES
+                        or total_bytes + ag_max_bytes > MAX_RUN_READ_BYTES
+                        or attribution_entries + ag_max_entries
+                        > MAX_ATTRIBUTION_RUN_ENTRIES):
+                    decided = "wait"
+                else:
+                    named, unnamed, searched, listed = _conversation_project(
+                        source["root"], conv, config["projects"],
+                        lead_factor=ag_lead_factor,
+                        max_bytes=ag_max_bytes,
+                        max_entries=ag_max_entries,
+                        declared_projects=declared_projects.get(
+                            _scoped_run_key("antigravity", "conversation", conv), ()))
+                    attribution_bytes += searched
+                    total_bytes += searched
+                    attribution_entries += listed
+                    decided = (named, unnamed)
+                conversations[conv] = decided
+            return decided
         if source["tool"] == "antigravity":  # vendor-ok: its own bounded walker
             # Its entries and files charge only the attribution caps, so a large
             # folder here can never fail the refresh for another source.
@@ -707,9 +769,56 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 # Use the ordinary updater for an append, replacement or unfinished log.
                 reasons.add("retained_recovery_partial")
                 replay = False
-            if unchanged and not replay:
+            conversation = session_key = None
+            repair_needed = False
+            if source["tool"] == "antigravity":  # vendor-ok: source adapter
+                conversation = relative.split("/")[1]
+                conv_id = _antigravity_conversation_id(conversation, None)
+                session_key = _digest("antigravity", conv_id) if conv_id is not None else None  # vendor-ok: source adapter
+                repair_needed = (
+                    repair is not None and old is not None
+                    and old["offset"] > 0 and old["line"] > 0
+                    and session_key is not None and session_key in repair["sessions"]
+                )
+            if unchanged and not replay and not repair_needed:
                 cursors[file_key] = dict(old)
                 continue
+            if repair_needed:
+                if old["offset"] > MAX_REREAD_BYTES or old["line"] > MAX_REREAD_LINES:
+                    repair["failed"].add(session_key)
+                elif MAX_RUN_READ_BYTES - total_bytes < old["offset"]:
+                    reasons.add("catching_up")
+                else:
+                    if replay:
+                        decided = _antigravity_attr(conversation)
+                        if decided == "wait":
+                            reasons.add("catching_up")
+                            repair_attr = None
+                        else:
+                            repair_attr = {conversation: decided}
+                    else:
+                        repair_attr = {conversation: (None, "cache_read_repair")}
+                    if repair_attr is not None:
+                        r_resume = {name: old[name]
+                                    for name in ("dev", "ino", "offset", "digest")}
+                        r_stream, r_batch = _read_antigravity_piece(
+                            source, relative, config, old["offset"],
+                            resume=r_resume, reread=True, max_lines=old["line"],
+                            attribution=repair_attr,
+                            cache_read_field=ag_cache_read_field)
+                        total_bytes += r_stream.bytes_read
+                        if r_stream.terminal_reason in {"source_read_unavailable",
+                                                        "source_changed"}:
+                            reasons.add("catching_up")
+                        elif (r_stream.terminal_reason is not None
+                              or r_stream.resume_failure is not None
+                              or r_stream.checkpoint_line != old["line"]):
+                            repair["failed"].add(session_key)
+                        else:
+                            repair["batches"].setdefault(session_key, []).append(r_batch)
+                if unchanged and not replay:
+                    cursors[file_key] = dict(old)
+                    continue
             remaining = MAX_RUN_READ_BYTES - total_bytes
             if remaining <= 0 or run_events >= MAX_RUN_EVENTS:
                 reasons.add("catching_up")
@@ -821,27 +930,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             else:
                 attribution = None
                 if source["tool"] == "antigravity":  # vendor-ok: one search per conversation
-                    conversation = relative.split("/")[1]
-                    decided = conversations.get(conversation)
-                    if decided is None:
-                        if (attribution_bytes + ag_max_bytes > MAX_ATTRIBUTION_RUN_BYTES
-                                or total_bytes + ag_max_bytes > MAX_RUN_READ_BYTES
-                                or attribution_entries + ag_max_entries
-                                > MAX_ATTRIBUTION_RUN_ENTRIES):
-                            decided = "wait"
-                        else:
-                            named, unnamed, searched, listed = _conversation_project(
-                                source["root"], conversation, config["projects"],
-                                lead_factor=ag_lead_factor,
-                                max_bytes=ag_max_bytes,
-                                max_entries=ag_max_entries,
-                                declared_projects=declared_projects.get(
-                                    _scoped_run_key("antigravity", "conversation", conversation), ()))
-                            attribution_bytes += searched
-                            total_bytes += searched
-                            attribution_entries += listed
-                            decided = (named, unnamed)
-                        conversations[conversation] = decided
+                    decided = _antigravity_attr(conversation)
                     if decided == "wait":
                         reasons.add("catching_up")       # left for the next run
                         if old is not None:
@@ -853,18 +942,23 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     "dev": old["dev"], "ino": old["ino"],
                     "offset": old["offset"], "digest": old["digest"]}
                 while True:
-                    stream = _iter_approved_lines(
-                        source["root"], relative,
-                        min(MAX_BATCH_BYTES, MAX_RUN_READ_BYTES - total_bytes),
-                        piece=True, resume=resume,
-                        context=source["tool"] if resume is not None and resume["offset"] else None)
-                    batch = read_records(
-                        source["tool"], stream, config=config,
-                        source_aliases=[source["alias"]],
-                        source_root=source["root"],
-                        attribution=attribution,
-                        cache_read_field=(ag_cache_read_field
-                                          if source["tool"] == "antigravity" else None))  # vendor-ok: source adapter settings
+                    budget = min(MAX_BATCH_BYTES, MAX_RUN_READ_BYTES - total_bytes)
+                    if source["tool"] == "antigravity":  # vendor-ok: source adapter settings
+                        stream, batch = _read_antigravity_piece(
+                            source, relative, config, budget,
+                            resume=resume, attribution=attribution,
+                            cache_read_field=ag_cache_read_field)
+                    else:
+                        stream = _iter_approved_lines(
+                            source["root"], relative, budget,
+                            piece=True, resume=resume,
+                            context=source["tool"] if resume is not None and resume["offset"] else None)
+                        batch = read_records(
+                            source["tool"], stream, config=config,
+                            source_aliases=[source["alias"]],
+                            source_root=source["root"],
+                            attribution=attribution,
+                            cache_read_field=None)
                     total_bytes += stream.bytes_read
                     if stream.terminal_reason in {"source_read_unavailable", "source_changed"}:
                         break
@@ -988,6 +1082,12 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         recovery["events"] = _merge_event_batches(
             {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
             for batch in batches if batch.get("replay"))
+    if repair is not None:
+        repair["events"] = {
+            skey: _merge_event_batches(sbatches)
+            for skey, sbatches in repair["batches"].items()
+            if skey not in repair["failed"]
+        }
     if len(incoming) > MAX_RUN_EVENTS + MAX_NORMALIZED_EVENTS:
         raise Unavailable
     return (incoming, sorted(cursors.values(), key=lambda item: item["file_key"]),
@@ -1033,12 +1133,23 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         recovery = None
         if recover_recent:
             recovery = {"event_keys": {row["event_key"] for row in prior["events"]}}
+        ag_field = config["tools"]["antigravity"].get("cache_read_field")  # vendor-ok: source adapter settings
+        ag_aliases = {source["alias"] for source in config["sources"]
+                      if source["tool"] == "antigravity"}  # vendor-ok: source adapter settings
+        target_sessions = _cache_read_targets(prior["events"], ag_field, ag_aliases)
+        repair = ({"field": ag_field, "aliases": ag_aliases,
+                   "sessions": target_sessions,
+                   "batches": {}, "events": {}, "failed": set()}
+                  if target_sessions else None)
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
          starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
-            stages=scan_stages, recovery=recovery, retained=prior["events"])
+            stages=scan_stages, recovery=recovery, retained=prior["events"],
+            repair=repair)
+        if repair is not None:
+            prior = _fill_unknown_cache_reads(prior, repair)
         if recovery is not None:
             prior, incomplete = _recover_retained(prior, recovery, scan_stages, changed_remotes)
             if incomplete:

@@ -135,7 +135,8 @@ them.
   `log_filename` per conversation (default `transcript.jsonl`), extracts
   optional top-level `model` and the configured `cache_read_field` (defaulting to
   `cache_read_tokens` unless the consent file names another field or `null`), and weights
-  matching models accordingly. The report prints each tool, model and tier
+  matching models accordingly. A refresh also fills a held `antigravity` reply's
+  unknown cache-read count once per field setting before its day folds. The report prints each tool, model and tier
   with its replies and weighted tokens (`unknown` without a price). Ledgers at `cairn-meter-ledger/6`,
   `/7` and `/8` are renamed aside in `~/.cairn/meter/` (owner-only, never read)
   and a new ledger is built from the logs on disk; earlier `v3`–`v5` ledgers

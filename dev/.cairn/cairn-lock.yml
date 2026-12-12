@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:06f809bcb337023a3c962a5a56b045ac84e693bd8be1221cc0d145e011519ab7",
+      "hash": "sha256:c768fcedd8609bafcff3cde3e6152010bbc90e3dc6697a0667bfb5e689f7fda1",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -388,8 +388,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:f3c3f3ff05e190bc348ddf4e1e41cc695f1cb4f3a49f9f500d9bf1f211c2e344",
       "dst": "dev/tools/_meter/ledger.py",
-      "hash": "sha256:f3c3f3ff05e190bc348ddf4e1e41cc695f1cb4f3a49f9f500d9bf1f211c2e344",
+      "hash": "sha256:9c309ff997c06e9cd12b83f0ab6e24342ad18e101183889855de453224d50554",
       "src": "skills/_lib/_meter/ledger.py",
       "verbatim": true
     },
@@ -422,7 +423,7 @@
     {
       "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:7b7c5c883b4923e4c37d1a04059db8139c601ae710e0af184777fd603e34001b",
+      "hash": "sha256:d7704d4616f1e4d8b4a3a9386bc1a0dfd9f2f7ea7c2de7fbddbd481b2c6e215c",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },

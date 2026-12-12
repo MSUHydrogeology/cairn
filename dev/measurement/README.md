@@ -107,7 +107,9 @@ them.
   died, or sits on another machine, is taken over once its lease is 15 minutes old,
   so a run killed mid-way can make the next say `ledger_busy` until then. `rebuild --json` takes the same path; neither is scheduled.
   Counting starts at a source's first run: the Meter records where each log ends
-  and counts nothing before that, and `rebuild` does not back-fill. Later runs
+  and counts nothing before that, and `rebuild` does not back-fill, except that
+  each refresh fills a held Antigravity reply's unknown cache-read count once per
+  field setting before its day folds. Later runs
   resume from the last verified complete line and read limited earlier context
   where attribution needs it. Meter checks the file through the end of the
   read before recording new replies. Copied Codex forks still need the bounded
