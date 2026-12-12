@@ -56,7 +56,7 @@
     },
     {
       "dst": "OPERATOR.md",
-      "hash": "sha256:be0e12ad1e4ea1007d928fda07ab52242ef7aa94979265dd9e345e4e38aaae99",
+      "hash": "sha256:b2031bb2743dbb211e9d18be3ad781b5abdbc3619527284a18d31ca140f26aa5",
       "src": "core/OPERATOR.md",
       "unrecoverable_base": true,
       "verbatim": false
