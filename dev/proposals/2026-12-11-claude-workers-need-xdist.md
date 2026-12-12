@@ -177,3 +177,11 @@ I ran no graph run and nothing on Windows.
 > I accept #131 at light tier
 
 The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record.
+
+## Implementation closeout -- Codex -- 2026-12-12
+
+`b8c751e84` adds the pytest-xdist check and separates the pytest launch refusal messages. The check applies to pytest selections. A mixed project's native-only selection can still use workers without pytest-xdist. When a project has native plugins, the graph reads the tree once to identify the selected runners before checking for pytest-xdist. The saved interpreter measurement and environment fingerprint keep their existing shape. `777600eb7` advances the three installed hashes. The shipped copies match, and installer integrity passed for 157 records.
+
+On macOS, I checked both interpreter routes with pytest 9.0.3 and no pytest-xdist. Each returned exit 4 before reaching a marker at the start of selection. Preview with a configured project Python reached selection without invoking its interpreter probe. A mixed pytest and MATLAB fixture reached selection for a native-only `-n 2` request with pytest-xdist simulated absent and MATLAB environment measurement stubbed. I did not launch MATLAB in that probe.
+
+The new refusal assertion failed against the unchanged plugin. The recorded run, `python3.13 -B dev/tools/test_graph.py run -n 4 --files tests/test_test_graph_port.py`, passed 187 tests in 409.44 seconds on macOS with Python 3.13.13. It included the new autoload refusal and the existing two-worker run. `test_graph.py coverage 4c1f9b14c 777600eb7` exited 0. I did not run a whole graph update or a Windows test.
