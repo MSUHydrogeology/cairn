@@ -38,6 +38,7 @@ Guards:
 - install/_scaffold/upgrade.py
 - install/_scaffold/layout_migration.py
 - install/_scaffold/layout_catalog.py
+- tests/_upgrade_fixture.py::layout
 
 Whole-file guard reasons:
 templates/core/AGENTS.md — the tests exercise the ungated installed rules and mergeable destination observations.
