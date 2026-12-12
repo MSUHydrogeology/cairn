@@ -1,7 +1,7 @@
 # Plan: Keep known Java test targets when type resolution is partial (#133, plan 3 of 5)
 
 **Source proposal**: [Java reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -101,7 +101,11 @@ planned symbols checked: `java.reader.complete_snapshot`, `java.reader._visible_
 
 I accept the finding. Resolve the leading type name through the same lookup as a bare type use before removing the qualified expression. Keep the eligible outer links when members stay unresolved. The existing Java fixture will compare the promise key and selection for both lookup routes and keep the explicit package and receiver controls.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
+
+`826c08f1a` keeps the outer type link for same-package, wildcard and fully qualified nested references. The existing fixture checks that a change to the outer type's promise selects all three and changes all three keys. The unresolved member stays partial. The fixture retained the explicit precedence and receiver controls. `47bdf01922` finalizes the installed reader. Both reader copies match and installer integrity verified 157 records.
+
+I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 19.49 seconds. The final five reference replay selections and unverified lists matched, and `coverage ce54ca3f76 47bdf01922` exited 0. I ran no Java compiler, release certification or second-host check.
 
 ## Plan costs
 
