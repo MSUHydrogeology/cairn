@@ -65,3 +65,28 @@ This is the last portion of the accepted Step 11 proposal. The release roster ha
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-12
+
+**Findings:** None.
+
+I reviewed plan commit `3ea6dcf53e7b5fb69cc8634026763087e1637021`, the accepted proposal and Response, the source inventory, the owner-coverage projection, the policy, the independent manifest and resolver, and the named existing quality-gate and roster checks. The plan retains the original hosts, protected assertions and independent triggers, and groups development graph runs across Step 11. It does not call for a full graph update. The proposed exact policy diff is:
+
+```diff
+- mac must_pass: tests/test_portable_security_sweeps.py
++ mac must_pass: tests/release/test_portable_security_sweeps.py
+- mac must_pass: tests/test_security_check.py
++ mac must_pass: tests/release/test_security_check.py
+- windows approved_skip node: tests/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms
++ windows approved_skip node: tests/release/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms
+```
+
+The Windows skip retains predicate `os.name != 'posix'` and reason `the POSIX Git shim; Windows reaches Git through a compiled relay`. These substitutions preserve the two file identities and the same skip. I judge this diff adequate for the reviewed policy digest, provided the implementation contains exactly these policy changes. The manifest keeps its independently reviewed basename set; the proposed explicit mapping must continue through `_file` and its existing missing, outside-project, malformed and duplicate identity refusals. The actual XML and membership guard are still required. A change to what the independent check accepts returns to the Maintainer under the plan's scope fence.
+
+I repeated the plan's reuse search for quality-gate checks and searched for existing roster placement and policy checks; `tests/contract/test_verification_boundaries.py` and `release_only_problems` were known positives. The plan reuses both. I read the projection as planning evidence, not as a run or proof that the new guards work. I did not run tests, the graph, the security checks, or any host workflow. The implementation must establish the actual dispositions, grouped test results, host reach and coverage at handoff.
+
+**Foundations:**
+
+1. **What already exists?** The independent manifest, `required_files`, policy digest, quality-gate contract checks and roster command already own the relevant checks.
+2. **Is the arc complete?** The plan covers placement, compatibility without a release folder, the exact policy paths, the independent report check, retained hosts and protected checks, and the Step 11 coverage and release evidence.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse the named public checks and existing guards, as the plan directs; preserve process and native oracles where they establish protected behavior.
