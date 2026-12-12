@@ -217,6 +217,20 @@ The corrective graph run named those two files with `run -n 2 --retry --files te
 
 The final `coverage e1139e830 da30d46a` exited 0 with no newly unresolved or incomplete result.
 
+## Code review -- Codex (independent Reviewer, medium tier) -- 2026-12-12
+
+Role: Reviewer. Verdict: no findings. I reviewed commits `5af56e367`, `60dc6d16` and `5292f5b7`, `cc4ef704` and `da30d46a` against the accepted proposal and reviewed plan. I read the changed skill, installer preflight, mappings and tests, compared the moved drain section with the former section, and checked the offer duties and the changed security scan. The drain diff contains the planned introduction, promise and reference changes; its preview block is unchanged. The changed scan includes all skill Markdown sources rather than only `SKILL.md`, and the changed tests add the new file without removing a prior refusal. I searched for existing preflight/fan-out code and offer wording, including known positive matches, and found no separate implementation that should replace the changes.
+
+The disposable installer evidence reports that folder and link destinations refused without changing the target, a regular vendor file was preserved, an unedited upgrade added and copied the locked drain file, and an edited old skill produced a conflict and refused apply. The coordinator reports a trial in a no-remote project: ordinary start left the drain file unread, showed rules re-read first and stopped; `--drain board` read the guide at step 3, showed the offer once and continued. Attendance and re-read eligibility were simulated. I ran no tests, install, upgrade or trial myself. The coordinator reports that the original 40-file Mac graph batch passed 39 files and failed two variants in one file. Commit `cc4ef704` adds a claim to reach the existing Git-discovery refusal assertions; `da30d46a` removes an unresolvable local guard declaration while retaining the shipped guard and twin comparison. I read both diffs. The coordinator reports the two-file rerun passed 76 cases with Python 3.13.13, without skips. The final 40-file preview selected no initial or refresh runs, and coverage from `e1139e830` to `da30d46a` exited 0 with no newly unresolved or incomplete result.
+
+**Foundations:**
+
+1. **What already exists?** The existing lock entries, preflight check and skill-copy walker supply the installation path; the change uses them for the new file.
+2. **Is the arc complete?** The skill, twin, install rows, lock, checks and doctrine are covered. The plan also requires a closeout note and board update.
+3. **Is there a simpler set of changes, including fewer tests?** I found no smaller change that retains the accepted duties. The existing tests extend their current coverage rather than adding a new case.
+
+I found no scope delta. The trial demonstrates one simulated tool context, not all harnesses or offer combinations. I did not independently exercise Windows or every possible installer destination.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
