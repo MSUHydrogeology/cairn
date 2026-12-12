@@ -1,14 +1,14 @@
 # Module: Consumer prototype
 
-<!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, optional rule trial, and progress record. It also gives a first-pass date, a removal question for every test, rule and file in scope, and an adopter section. -->
+<!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, a hand-back report of changes left outside the pass worktree, optional rule trial, and progress record. It also gives a first-pass date, a removal question for every test, rule and file in scope, and an adopter section. -->
 
 Run a pass after each release tag, on a clean committed tree. The pass does not perform the cut or change behavior.
 
-For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed. The Consumer never adds anything and never recommends adding anything. This does not restrict restoring a cut, stopping for the Maintainer under Safeguards or step 6, or reporting a problem found during the pass. It never edits `dev/PLANNING.md`, and never removes archived proposals or strategy notes, which are lasting records. A pass on another project follows "On an adopter" in step 6. The restore line on each cut is the safety net; an independent reviewer, and the Maintainer where removal is permanent or touches rules, give oversight.
+For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed. The Consumer never adds anything and never recommends adding anything. This does not restrict restoring a cut, stopping for the Maintainer under Safeguards or step 6, or reporting a problem found during the pass. A problem in a file outside the pass's scope goes in the record's findings or to the Maintainer, never as an edit. It never edits `dev/PLANNING.md`, and never removes archived proposals or strategy notes, which are lasting records. A pass on another project follows "On an adopter" in step 6. The restore line on each cut is the safety net; an independent reviewer, and the Maintainer where removal is permanent or touches rules, give oversight.
 
 ## 1. Start
 
-A pass is steps 2 to 6 together. Do not report a pass done after any one of them. A brief that limits a step does not change this; if a brief and this module disagree, stop and ask the Maintainer. Work on a pass branch in a `git worktree` of the main checkout.
+A pass is steps 2 to 6 together. Do not report a pass done after any one of them. A brief that limits a step does not change this; if a brief and this module disagree, stop and ask the Maintainer. Work on a pass branch in a `git worktree` of the main checkout. Write only in that worktree; the exceptions are step 2's Maintainer-approved deletions and step 7's evidence copy. Record each path that `git status --porcelain` lists for the main checkout, with `git hash-object` of its content, or `deleted`, beside the starting commit in ignored `dev/measurement/`.
 
 Start only when the approved safeguards and all four checks are available. Stop if the approved starting version of this module, a governing source, or a required check is unavailable. Record the starting commit and agree with the independent reviewer on the applicable collection settings and hosts. The test scope is agreed at step 3.
 
@@ -107,9 +107,9 @@ git ls-tree -r --name-only C -- AGENTS.md dev/agent_collaboration.md dev/rules t
 
 ## 7. Hand back
 
-Before removing the pass worktree, copy its `dev/measurement/` evidence files to the main checkout's `dev/measurement/`, named `consumer-<version>-*`. Keep them until the next pass's progress row is committed, then delete them; the committed record is the lasting copy. Remove the worktree only when it holds nothing else.
+Before removing the pass worktree, copy its `dev/measurement/` evidence files to the main checkout's `dev/measurement/`, named `consumer-<version>-*`. Keep them until the next pass's progress row is committed, then delete them; the committed record is the lasting copy. Compare the main checkout's `git status --porcelain` and `git hash-object` digests with the start record; a difference is any path in only one list or in both lists whose digest changed. List each difference to the Maintainer as "appeared during the pass; author unknown" (with a note from the pass session only if its own commands wrote that path); list a path deleted with the Maintainer's approval by name in step 2 separately as "deleted with approval in step 2", never as stray. Ignored paths, including the step 7 evidence copy in `dev/measurement/`, are outside this check. The pass reverts nothing in the main checkout; the Maintainer decides each difference. For each host the pass ran tests on, run `python dev/tools/remote.py clean <host>` and pass on what it prints. Remove the worktree only when it holds nothing else.
 
-**Output:** the evidence in the main checkout, and the worktree removed.
+**Output:** the evidence in the main checkout, the worktree removed, and the list of main-checkout differences and host `clean` reports given to the Maintainer, or a statement that there were none.
 
 ## Safeguards
 
