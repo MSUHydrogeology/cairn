@@ -7,6 +7,28 @@ Guards:
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.config.load_config
 - install._scaffold.config._minimal_yaml_parse
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config.select_optional_templates
+- install._scaffold.install.create_dev_tree
+- install._scaffold.install._DEV_DIRS
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.install.install_optional
+- install._scaffold.install._install_one
+- templates/core/AGENTS.md
+- templates/core/OPERATOR.md
+- templates/core/VENDOR.md
+- templates/core/dev/README.md
+- templates/modules/team-gated/code_map.py
+
+Whole-file guard reasons:
+templates/core/AGENTS.md — every section contributes to the installed entry-page budget.
+templates/core/OPERATOR.md — compare the complete installed copy and check the run-rules slot.
+templates/core/VENDOR.md — the installed wrapper contributes to the entry-page budget.
+templates/core/dev/README.md — the installed document renders the supplied project name.
+templates/modules/team-gated/code_map.py — compare the installed twin byte for byte.
 """
 
 from __future__ import annotations
@@ -17,12 +39,21 @@ from pathlib import Path
 import pytest
 
 from install.scaffold import (
+    _DEFAULT_ON_MODULES,
+    create_dev_tree,
     find_block_slots,
     find_unfilled_tokens,
     find_unpaired_slots,
+    install_core,
+    install_modules,
+    install_optional,
     load_config,
+    select_optional_templates,
     substitute_tokens,
 )
+from tests._repo_root import repository_root
+
+TEMPLATES = repository_root(Path(__file__)) / "templates"
 
 
 def _load_profile(tmp_path: Path, text: str):
@@ -192,3 +223,180 @@ class TestLoadConfig:
         message = str(exc.value)
         assert message.startswith(f"{cfg_file}:1:"), message
         assert "list item" in message, message
+
+
+class TestCreateDevTree:
+    def test_creates_expected_directories(self, tmp_path: Path) -> None:
+        create_dev_tree(tmp_path)
+        for rel in (
+            "dev",
+            "dev/proposals",
+            "dev/proposals/archive",
+            "dev/plans",
+            "dev/plans/archive",
+            "dev/modules",
+        ):
+            assert (tmp_path / rel).is_dir(), f"Missing dir: {rel}"
+
+    def test_returns_only_newly_created(self, tmp_path: Path) -> None:
+        # Pre-create dev/
+        (tmp_path / "dev").mkdir()
+        created = create_dev_tree(tmp_path)
+        # dev/ already existed; should not be in the created list
+        created_names = [p.name for p in created]
+        # "dev" was already present; only sub-dirs newly created
+        assert "dev" not in created_names or len(created) < 6  # at least one was new
+
+    def test_dry_run_creates_nothing(self, tmp_path: Path) -> None:
+        created = create_dev_tree(tmp_path, dry_run=True)
+        assert not (tmp_path / "dev").exists()
+        assert len(created) > 0  # still reports what *would* be created
+
+
+    def test_default_install_scaffolds_strategy_dirs(self, tmp_path: Path) -> None:
+        create_dev_tree(tmp_path)
+        assert (tmp_path / "dev/strategy").is_dir()
+        assert (tmp_path / "dev/strategy/archive").is_dir()
+
+
+class TestInstallCore:
+    def test_installs_agents_md(self, tmp_path: Path) -> None:
+        """install_core delivers both role entry files."""
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        tokens = {"project_name": "TestProject", "test_command": "pytest"}
+        create_dev_tree(tmp_path)
+        before_preview = set(tmp_path.rglob("*"))
+        preview = install_core(templates_root, tmp_path, tokens, dry_run=True)
+        assert set(tmp_path.rglob("*")) == before_preview
+        assert preview and all(result[3] == "dry-run" for result in preview)
+        results = install_core(templates_root, tmp_path, tokens)
+        installed_files = [r[0].name for r in results]
+        assert "AGENTS.md" in installed_files
+        agents_md = tmp_path / "AGENTS.md"
+        assert agents_md.exists()
+        operator = tmp_path / "OPERATOR.md"
+        assert operator.read_bytes() == (templates_root / "core/OPERATOR.md").read_bytes()
+        assert "project-run-rules" in find_block_slots(operator.read_text(encoding="utf-8"))
+        content = agents_md.read_text()
+        assert "TestProject" in content
+        assert "{{project_name}}" not in content
+
+    def test_token_substitution_in_dev_readme(self, tmp_path: Path) -> None:
+        """dev/README.md has {{project_name}} substituted."""
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        tokens = {"project_name": "AwesomeRepo", "test_command": "make test"}
+        create_dev_tree(tmp_path)
+        install_core(templates_root, tmp_path, tokens)
+        dev_readme = tmp_path / "dev" / "README.md"
+        assert dev_readme.exists()
+        content = dev_readme.read_text()
+        assert "AwesomeRepo" in content
+
+
+class TestInstallModules:
+    def test_installs_selected_module(self, tmp_path: Path) -> None:
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        create_dev_tree(tmp_path)
+        results = install_modules(
+            templates_root, tmp_path, {}, ["reflections"]
+        )
+        installed_files = [r[0] for r in results]
+        assert (tmp_path / "dev" / "modules" / "reflections.md") in installed_files
+        # fold-back #42: reflections also installs a tracked directory guide
+        # so dev/reflections/ materializes on a fresh scaffold (the entries
+        # themselves stay untracked via the .gitignore seed).
+        assert (
+            tmp_path / "dev" / "reflections" / "README.md"
+        ) in installed_files
+
+    def test_unknown_module_skipped(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        create_dev_tree(tmp_path)
+        results = install_modules(
+            templates_root, tmp_path, {}, ["nonexistent-module"]
+        )
+        assert results == []
+        captured = capsys.readouterr()
+        assert "warn" in captured.err.lower() or "warn" in captured.out.lower()
+
+
+class TestNewTeamGatedModules:
+    """Explicitly selected team-gated modules are installed."""
+
+    @pytest.mark.parametrize(
+        "module_name", ["security-review", "issue-capture", "model-selection"])
+    def test_new_module_installs_when_selected(
+        self, tmp_path: Path, module_name: str
+    ) -> None:
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        create_dev_tree(tmp_path)
+        results = install_modules(
+            templates_root, tmp_path, {}, [module_name]
+        )
+        installed_files = [r[0] for r in results]
+        expected = tmp_path / "dev" / "modules" / f"{module_name}.md"
+        assert expected in installed_files
+        assert expected.exists()
+
+
+class TestArchitectureReviewModule:
+    """Architecture review ships its guide, rubric, and Code Map script."""
+
+    def test_installs_both_files_when_selected(self, tmp_path: Path) -> None:
+        templates_root = TEMPLATES
+        if not templates_root.exists():
+            pytest.skip("Cairn templates not available")
+        create_dev_tree(tmp_path)
+        results = install_modules(
+            templates_root, tmp_path, {}, ["architecture-review"]
+        )
+        installed_files = [r[0] for r in results]
+        for rel in ("dev/modules/architecture-review.md",
+                    "dev/measurement/architecture_review.md", "dev/tools/code_map.py"):
+            expected = tmp_path / rel
+            assert expected in installed_files, f"{rel} not installed"
+            assert expected.exists()
+        assert (tmp_path / "dev/tools/code_map.py").read_bytes() == (
+            templates_root / "modules/team-gated/code_map.py").read_bytes()
+
+
+class TestEntryPages:
+    """A fresh install delivers concise role entry pages."""
+
+    def test_full_install_stays_within_entry_page_word_budget(self, tmp_path: Path) -> None:
+        templates_root = TEMPLATES
+        assert templates_root.is_dir(), "Cairn templates not available"
+        tokens = {"project_name": "RulesDemo", "test_command": "pytest"}
+        create_dev_tree(tmp_path)
+        install_core(templates_root, tmp_path, tokens)
+        install_modules(templates_root, tmp_path, tokens, list(_DEFAULT_ON_MODULES))
+        sel = select_optional_templates({"human_team": "large-multi"})
+        install_optional(templates_root, tmp_path, tokens, sel)
+        assert not (tmp_path / "RULES.md").exists()
+        word_count = sum(
+            len((tmp_path / name).read_text(encoding="utf-8").split())
+            for name in ("AGENTS.md", "VENDOR.md", "OPERATOR.md")
+        )
+        assert word_count <= 1500, f"installed guidance uses {word_count} words"
+
+
+class TestVendorWrapper:
+    def test_vendor_md_installs_by_default(self, tmp_path: Path) -> None:
+        templates_root = TEMPLATES
+        if not (templates_root / "core" / "VENDOR.md").exists():
+            pytest.skip("VENDOR.md template not available")
+        create_dev_tree(tmp_path)
+        install_core(templates_root, tmp_path, {"project_name": "Demo"})
+        assert (tmp_path / "VENDOR.md").exists()
