@@ -146,6 +146,39 @@ All five findings are accepted and folded into the plan above.
 - **P5.** S's hash is recorded at step 1, before any guard changes.
 - **Foundation 2.** Kept as written: the refresh count comes from `select S F`, which includes callers reached by new promise blocks.
 
+## Security Review -- Claude Opus 5.5 (Security Reviewer, plan stage, heavy tier) -- 2026-12-11
+
+```
+Reviewed at: e4911aa0a
+```
+
+**Tier**: heavy (proposal Decision); this is the one plan-stage Security Review, and code review gets none.
+**Findings**: raised
+
+Conclusion first: the fences are the right shape, but the protected set misses about 28 roster files, and the named `tool_startup.py` case points toward dropping a guard the test does use. Both are fixable in the plan now.
+
+**Threat.** No outside attacker. The risk is a security regression that no run catches: a guard is too narrow, someone edits an unlisted helper on a refusal path, `select` reruns nothing, and because "implementation-only edits keep saved passes current" (`select.py` promises), `certify` accepts the old green result. Only the 10% release spot check could catch it. The call walk is therefore the only control, and code review is the last reader of it.
+
+**What I did.** I read the plan, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, the `select.py` header and `_unit_guards`, `_layout_from_source` and `_module_units` in `languages/python/reader.py`, and `tests/security/test_git_read_routes.py` (guards; lines 284 to 293, 674 to 694, 845 to 850, 1005 to 1020). I compared the 154 files carrying `Guards:` against the set with scratch scripts, then discarded them. Module-level names and other module statements are already handled by the selector (`_unit_guards` reaches public users or falls back to every guard of the module), so the walk only needs to cover definitions.
+
+**Findings**
+
+1. **The protected set is incomplete.** (a) `tests/test_verify_ref.py` and `tests/test_verify_integrity.py` are named in `dev/release/evidence/certification-evidence/README.md` (by stem, the plan's own *named* rule), and `install/PROVENANCE.md` names `test_verify_ref.py` as the test that pins the bootstrap verification. protected-surfaces.md counts "a shipped file names as a guard". (b) The *surface* rule read only path-form guards. 27 roster files guard owners in `install/_scaffold/` or `templates/skills/_lib/_session/` by dotted name. One example is `test_verify_integrity.py`, with whole-file `install/verify_integrity.py`. Together these files carry about 68 whole-file guards, which the plan would now narrow without the fence. Fix: rebuild the set at S, counting dotted and `file::name` guards on surface files, test stems named in `dev/release/` documents, and shipped files that name a test. Record the additions.
+2. **The `tool_startup.py` expectation is wrong.** `_cairn_source` (lines 847 to 850) copies the whole `ROOT/templates` tree. The install and upgrade routes then install `templates/skills/_lib/tool_startup.py` into the target and run it under hostile Git configuration. A search for the literal path misses this. Fix: keep the template-path guard, and add `dev/tools/tool_startup.py`, which lines 291 to 293 and 1016 read. For any drop on a protected test, the evidence must also rule out copying a parent folder (`copytree`, `copy={...}` of a folder), a glob, and installing from a source tree.
+3. **No judgment exclusions on protected tests.** Step 3 lets a callee be recorded as "unable to change the assertions". On a protected test, that judgment would never get a Security Review. Fix: on a protected test, list every in-file definition reachable from the listed owners. Keep the exclusion for unprotected tests only. Make the walk follow references as well as calls: `self.`/`cls.` methods, functions passed as values or held in a module table, decorators and base classes. A handler reached through `TABLE[key](...)` is otherwise unlisted.
+
+**Observation.** `test_git_read_routes.py` reads `_session/*.py` (an interpreter-binding surface) and the source-layout `intent.py` and `_intent/`, but guards none of them. The audit fences give no route to add a missing guard. If the Maintainer wants the audit to record such gaps when it finds them, the plan should say so.
+
+**Not a finding.** The Git plumbing writes only objects that no ref points to and runs no hook. `select` reads through `git_read` and never runs source. The promise-block fence (twin, lock row, `verify_integrity`, a function docstring where `__doc__` is printed) is enough.
+
+**Foundations**
+
+1. **What already exists?** `coverage --current` and `lookup` give guarded owners, and `_unit_guards` already covers module constants.
+2. **Is the arc complete?** Yes, after findings 1 and 2.
+3. **Is there a simpler set of changes?** Keeping every guard on protected tests whole would be simpler, but it would leave most of the audit's 504 guards untouched. Finding 3 is the cheaper control.
+
+**Not checked:** the 329-file baseline, the 32 "not analyzed" guards one by one, `_reaching_publics` when a narrowed list holds only private owners, and Linux or Windows.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
