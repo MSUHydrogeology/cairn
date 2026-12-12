@@ -5653,14 +5653,14 @@ def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[st
         to_ref = None
         if (saved["source"].get("comparison_commit") is None
                 and isinstance(staged_oid, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", staged_oid)):
-            head_oid = _resolve_layout_revision(cairn_root, "HEAD")
-            if len(staged_oid) == len(head_oid) and staged_oid != head_oid:
-                head = SourceRevision(cairn_root, head_oid)
-                try:
+            try:
+                head_oid = _resolve_layout_revision(cairn_root, "HEAD")
+                if len(staged_oid) == len(head_oid) and staged_oid != head_oid:
+                    head = SourceRevision(cairn_root, head_oid)
                     if head.includes(staged_oid):
                         to_ref = staged_oid
-                except ScaffoldSecurityError:
-                    pass  # Plain --apply supplies the refusal when ancestry cannot be read.
+            except ScaffoldSecurityError:
+                pass  # Plain --apply supplies the refusal when ancestry cannot be read.
         tx, _ = _layout_replan(target, cairn_root, raw, saved, to_ref)
         to_arg = f" --to {to_ref}" if to_ref is not None else ""
         return [unfinished, f"Layout receipt SHA-256 is {digest}.", *_layout_action_lines(tx),
