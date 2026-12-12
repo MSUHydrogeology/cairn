@@ -24,15 +24,15 @@ Narrow, drop or explain every whole-file guard in the 154 roster test files, and
 
 Declare each step with `python dev/tools/intent.py stage --plan dev/plans/2026-12-11-test-selection-audit.md --step <n>`. Claim each batch's exact files before editing.
 
-1. **Protected set.** At the start commit S, list every roster test file that is a `SECURITY_FAMILY` member, is named by `install/SAFETY.md`, `SECURITY_MUTATIONS.md` or a release document, or tests a surface in `protected-surfaces.md`. List them in a "Protected set" section of this plan and commit it before any guard changes. The Security Review reads that list.
+1. **Fix S and re-check the protected set.** Record the start commit S's hash under "Protected set" before any guard changes. Rebuild the list there at S by the same rule and record any file that joins or leaves it.
 2. **Baseline at S.** Rebuild the 329-file covered set by the proposal's rule: files a roster guard names, plus files `coverage --current` lists as guarded. Make the throwaway edits with Git plumbing only: a temporary `GIT_INDEX_FILE`, `read-tree S`, `hash-object -w`, `update-index --cacheinfo`, `write-tree` and `commit-tree -p S`. This runs no hook and touches no checkout.
-   - *Edit A:* `_audit_edit = 0` as the first statement of the first public top-level function. If there is none, use the first function, then the first method, then the module's end. Markdown gets one added sentence; any other file gets one added newline.
+   - *Edit A:* `_audit_edit = 0` as the first statement after the docstring of the first public top-level function, so no promise text changes. If there is none, use the first function, then the first method, then the module's end. Markdown gets one added sentence; any other file gets one added newline.
    - *Edit B, Python only:* the same statement in the last top-level function.
    - Run `python -B dev/tools/test_graph.py select S <edit>`, eight at a time, and count the test paths it prints.
    - Record here, for each edit kind, the median, the mean, the count at three or fewer, the 15 largest selections, and the guard counts (owner, whole-file, folder, and whole-file guards without a reason).
 3. **Batches**, about ten test files each. Order them by the largest selections first, then the remaining test files with unexplained whole-file guards. One commit per batch. Decide each whole-file guard:
-   - *Narrow* to the public entry plus each helper the test's assertions pass through: anything whose edit could change the result. If that set is most of the file, keep the guard whole. For each narrowed guard, plant edit A's statement in the deepest listed helper in a throwaway commit. `select` must name the test; if it does not, add the missing helper. Record each check in the batch section as owner, helper, test and result.
-   - *Drop* a guard only with the evidence: a search of the test and its fixtures for the path and for the code that builds it. The named case is the guard on `templates/skills/_lib/tool_startup.py` in `tests/security/test_git_read_routes.py`. It becomes `dev/tools/tool_startup.py` (lines 291 to 293, and 1016) or owners in it.
+   - *Narrow* to the public entry plus each helper the test's assertions pass through: anything whose edit could change the result. If that set is most of the file, keep the guard whole. For each narrowed guard, walk the in-file calls from the listed owners with a scratch `ast` walk; no test runs. Record each callee as listed, or as unable to change the assertions with a one-line reason. A callee that could change them is added. As a check that the list is written correctly, a throwaway commit with edit A's statement (after the docstring) in one listed helper must make `select` name the test. Record the walk and the check in the batch section.
+   - *Drop* a guard only with the evidence: a search of the test and its fixtures for the path and for the code that builds it. The named case is the guard on `templates/skills/_lib/tool_startup.py` in `tests/security/test_git_read_routes.py`. That search decides the outcome. The fixture copies and runs `dev/tools/tool_startup.py` (lines 291 to 293, and 1016), so the expected result is a whole-file guard on that file, with that reason, unless the walk shows a few owners carry everything the test reaches. The template-path guard is dropped only if nothing in the test or its fixtures reads that path.
    - *Keep whole* with a reason that names what the test depends on, under `Whole-file guard reasons:`. If the file has no promise block, add one stating what the guarding tests check.
    - For each of the 32 guards `select` reports as "not analyzed", name the route that reruns the test, or keep the guard with that reason.
 4. **Fences.**
@@ -56,11 +56,28 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
+## Protected set
+
+Read at `4317205a3` from committed bytes, with a scratch `ast` parse. A roster test file is in the set if it meets any of these:
+
+- *family*: it is a `SECURITY_FAMILY` member in `tests/security_manifest.py`.
+- *named*: `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a `dev/release/` document names it.
+- *surface*: its `Guards:` list names a high-risk file in `dev/rules/protected-surfaces.md`. Those files are `install/scaffold.py`, `install/_scaffold/`, `tests/conftest.py`, `tests/security_manifest.py`, `install/fidelity-check.md`, a Python file under `templates/`, `templates/core/gitattributes.txt`, `docs/methodology/`, the interpreter-binding readers (`session.py` and `_session/`, both copies), and the portable sweep and its policy.
+
+The set holds 90 of the 154 roster files, and they carry 504 of the 686 whole-file guards. The proposal's 294 was an underestimate, because Python templates are protected. `native` marks are protected as marks: this audit adds, moves and removes none.
+
+S: recorded at step 1.
+
+- *family+named+surface* (7): `tests/test_portable_security_sweeps.py`, `tests/test_security_capability_install.py`, `tests/test_security_check.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_security_leaf.py`, `tests/test_security_lint.py`, `tests/test_security_net.py`
+- *family+surface* (6): `tests/test_api_access_security.py`, `tests/test_default_security_stance.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_skills_security.py`, `tests/test_web_hosting_security.py`
+- *named* (4): `tests/test_meter.py`, `tests/test_test_graph_port.py`, `tests/test_upgrade_inventory_digests.py`, `tests/test_upgrade_lists_old_paths.py`
+- *named+surface* (8): `tests/security/test_code_map.py`, `tests/security/test_git_read.py`, `tests/test_engine_copy_fallback_contained.py`, `tests/test_quickstart_sequence.py`, `tests/test_security_marker.py`, `tests/test_upgrade_lockfile_path_containment.py`, `tests/test_upgrade_refuses_hostile_project_data.py`, `tests/test_upgrade_removes_retired_files.py`
+- *surface* (65): `tests/contract/test_board_closeout_warning.py`, `tests/contract/test_release_members_contract.py`, `tests/integration/test_deleted_tracked_markdown.py`, `tests/integration/test_link_check_exclusions.py`, `tests/security/test_git_interpreter_binding_portable.py`, `tests/security/test_git_read_routes.py`, `tests/security/test_prose_tools.py`, `tests/test_board.py`, `tests/test_broad_run_guard.py`, `tests/test_check_cairn_content.py`, `tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_doc_drift_tools.py`, `tests/test_documentation_plan_module.py`, `tests/test_drift_surfacing.py`, `tests/test_facade_loader_cleanup.py`, `tests/test_fork_advisory.py`, `tests/test_generated_output_scan.py`, `tests/test_gitattributes_install.py`, `tests/test_hardening.py`, `tests/test_issue_capture_bootstrap.py`, `tests/test_lockfile_provenance.py`, `tests/test_manifest.py`, `tests/test_meter_split.py`, `tests/test_model_selection_stub.py`, `tests/test_native_marks_collection.py`, `tests/test_native_runners.py`, `tests/test_next_session_local_note.py`, `tests/test_presets.py`, `tests/test_profile_grammar.py`, `tests/test_profiles_smoke.py`, `tests/test_python_floor.py`, `tests/test_reference_scripts.py`, `tests/test_repo_root.py`, `tests/test_review_stance_in_shipped_files.py`, `tests/test_rules_folder_offer.py`, `tests/test_scaffold.py`, `tests/test_scaffold_substrate.py`, `tests/test_security_audit_threshold.py`, `tests/test_session_contained.py`, `tests/test_session_encoder.py`, `tests/test_session_environment.py`, `tests/test_session_handoff.py`, `tests/test_session_interpreter.py`, `tests/test_session_kernel.py`, `tests/test_session_launcher.py`, `tests/test_session_launcher_security.py`, `tests/test_session_lock.py`, `tests/test_session_skill_copies.py`, `tests/test_session_split.py`, `tests/test_skills_fanout.py`, `tests/test_skills_install.py`, `tests/test_skills_self_heal.py`, `tests/test_skills_upgrade.py`, `tests/test_status_vocabulary_advisory.py`, `tests/test_upgrade.py`, `tests/test_upgrade_added_slots.py`, `tests/test_upgrade_edit_check_runs_no_project_programs.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_module_additions.py`, `tests/test_upgrade_record_move_architecture.py`, `tests/test_upgrade_side_door_parity.py`, `tests/test_verify_counts.py`, `tests/unit/test_environment_canary.py`, `tests/unit/test_merge_module.py`
+
 ## Security Review inputs
 
-- The protected set from step 1.
-- The narrowing rule and the fences in steps 3 and 4.
-- The planted-edit check as the evidence that a narrowed protected guard still selects its test.
+- The protected set above.
+- The narrowing rule, the call walk and the fences in steps 3 and 4.
 - The named `tool_startup.py` case.
 
 ## Scope check
@@ -117,6 +134,17 @@ Read at `6c7fdd5fa` (the plan is unchanged since). I read the plan, its accepted
 1. **What already exists?** No new symbols. `select`, `coverage` and `lookup` cover the measurement. The call walk in P2 is a few lines of `ast`; if `coverage` already gives callees, use it.
 2. **Is the arc complete?** Mostly. Promise blocks added to widely called owners change their callers' selections (promise change reaches guards and direct callers), which step 6 measures but step 5's file count may understate. Take the refresh count from `select S F`, as written, not from the guard edits alone.
 3. **Is there a simpler set of changes, including fewer tests?** No test is added, and that is right. The batch commits could be fewer by taking only the 15 largest selections first, but the proposal fixed the order.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+All five findings are accepted and folded into the plan above.
+
+- **P1.** The protected set is now built and committed in the new "Protected set" section, read at `4317205a3`. It has 90 of 154 roster files, carrying 504 of the 686 whole-file guards, so most of the audit lies inside the Security Review. The proposal's 294 was low because Python templates are a protected surface. Step 1 now only fixes S and re-checks the list.
+- **P2.** You are right: a listed owner always selects its test. Step 3 now walks the in-file calls from the listed owners, with no test run, and records each callee as listed or as unable to change the assertions, with a reason. The planted edit stays only as a check that the list is written correctly.
+- **P3.** Edit A and the planted check now say "after the docstring". My baseline script already put the statement there, so the proposal's figures count guard hits, not promise changes.
+- **P4.** The search decides the case. The expected result is a whole-file guard on `dev/tools/tool_startup.py` with its reason. The template-path guard is dropped only if nothing reads that path.
+- **P5.** S's hash is recorded at step 1, before any guard changes.
+- **Foundation 2.** Kept as written: the refresh count comes from `select S F`, which includes callers reached by new promise blocks.
 
 ## Plan costs
 
