@@ -1,7 +1,7 @@
 # Plan 1: The release folder and the graph port test
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-release-and-development-test-sets.md](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`
@@ -21,7 +21,7 @@ Proposed paths:
 The proposal covers 32 files and 795 tests, too much for one read, so board step 11 has three plans:
 - **Plan 1, this one:** the folder, the roster refusals, the written rule, and `tests/test_test_graph_port.py`. This is the largest single saving: 1,682 s at its last pass, at `6568bf6af`.
 - **Plan 2:** the 22 install and upgrade files, `test_upgrade.py` first. It adds the second host group and removes the five Mac-only entries from `system_independent`, as the proposal's Response finding 2 requires.
-- **Plan 3:** the read-through of the nine files that are already release-only, and their move into the folder.
+- **Plan 3:** the read-through of the nine files that are already release-only, their move into the folder, and the second roster refusal (a placed file outside the folder), which can only hold once every release-only file is inside it.
 
 Plan 2 opens when this plan is accepted, so it builds on a reviewed folder rule. Plan 3 opens after Plan 2.
 
@@ -50,6 +50,8 @@ Plan 2 opens when this plan is accepted, so it builds on a reviewed folder rule.
 - `dev/plans/_example.md` line 72 is a frozen example record; it stays.
 - Archived records stay as they are.
 
+**Path lookup.** `repository_root` in `tests/_repo_root.py` walks up from its start through every parent, so it resolves from `tests/release/` as from `tests/`.
+
 **A testing rule that constrains the moves.** `dev/agent_collaboration.md` > "Verification" says permanent tests guard promises through public entries, and that private-helper tests and wording pins are not kept.
 
 **Planned symbols.**
@@ -57,8 +59,8 @@ Plan 2 opens when this plan is accepted, so it builds on a reviewed folder rule.
 | Symbol | Job |
 |---|---|
 | `_RELEASE_FOLDER` in `roster.py` | New private constant: the folder name, `release`, under the test folder. New because no folder rule exists. |
-| `release_only_problems` | Extended: also refuses a file under `tests/release/` that no group places, and a placed file outside that folder. Its docstring's list of refusals grows by those two. |
-| `tests/_graph_fixture.py` | New private test-support module. The fixture writers that both the release file and the new development tests use (`_git`, `_commit_fixture`, `_test_body`, `_guarded`, `_promised`, `_key_inputs`) move here from the port test, so there is one copy. |
+| `release_only_problems` | Extended: also refuses a file under `tests/release/` that no group places. Its docstring's list of refusals grows by that one. Plan 3 adds the outside-folder refusal. |
+| `tests/_graph_fixture.py` | New private test-support module. It holds only the port test's fixture writers that both the release file and the new development tests call, so neither copies the other: today `_git`, `_commit_fixture`, `_test_body`, `_guarded`, `_promised`, `_key_files`, `_key_inputs` and `_key_stale`. A writer only one side calls stays where it is. The ten other test files' own `_git` copies are outside this plan. |
 
 No new public symbol.
 
@@ -76,12 +78,12 @@ The table of 87 rows goes in this plan's Implementation closeout.
 - Its `Guards:` entry names the code it exercises, as an owner guard where one definition is enough.
 - Moved tests go to the existing file for their subject, or to `tests/unit/test_test_graph_select.py` for selector and reader rules.
 - Shared fixture writers move to `tests/_graph_fixture.py` in the first chunk.
-- In a throwaway worktree, each chunk plants one fault in a step its moved tests call and records that a development test fails on it. The fault is never committed.
+- In a throwaway worktree, plant one fault per subject file the moved tests exercise (for example one in `select.py`, one in `store.py`), and record that a development test fails on it. The fault is never committed.
 
 **M. Move and mark**, in one commit:
-- `git mv` the port test to `tests/release/test_test_graph_port.py`, without its moved tests.
+- `git mv` the port test to `tests/release/test_test_graph_port.py` and delete every *moves* and *drops* test from it, so no test runs in both sets.
 - Add a `release_only` group to `pyproject.toml`: hosts mac, linux and windows, pattern `test_test_graph_port`, and the reason "the graph command end to end in a fixture project".
-- Add the two refusals to `roster.py`, copy it to its twin, and finalize the lock row with `install/scaffold.py upgrade --target . --finalize`.
+- Add the first refusal to `roster.py`, copy it to its twin, and finalize the lock row with `install/scaffold.py upgrade --target . --finalize`.
 - Update allowlist line 51 to the new path and to the line the scan reports.
 - Repoint the step 13 plan's reference.
 
@@ -100,11 +102,11 @@ The same as the proposal. Splitting it into three plans follows the plan rule in
 
 ## Shown working
 
-- **Roster check:** `tests/contract/test_test_graph_roster.py` gains one parameterized case for the two refusals. Each refusal has a fixture roster that it refuses, and a correct placement that passes, as the known positive.
-- **Moved tests:** each one passes in its development file through the graph, and each chunk records its planted fault.
+- **Roster check:** `tests/contract/test_test_graph_roster.py` gains one case for the new refusal: a fixture file under `tests/release/` that no group places is refused, and the same file placed by a group passes, as the known positive.
+- **Moved tests:** each one passes in its development file through the graph, and each subject file's planted fault is recorded.
 - **Real tree:** `python -B dev/tools/test_graph.py roster check` passes after step M.
 - **Selection:** after step M, `select` for a code edit in `dev/tools/_test_graph/core/store.py` lists development files and not `tests/release/test_test_graph_port.py`.
-- **Coverage:** `coverage --current` shows that each of the 18 graph files the port test guards is guarded by at least one development file, or lists it with a reason.
+- **Coverage:** `coverage --current` shows that each of the 18 graph files the port test guards is guarded by at least one development file. A file with none gets a development test before step M.
 - **Secret scan:** `python dev/tools/portable_security_sweeps.py` after step M reports no new finding.
 - **The release file itself:** one graph run naming `tests/release/test_test_graph_port.py` on the Mac is green.
 - **The saving:** the new development tests' graph time is measured and set against the 1,682 s removed.
@@ -126,6 +128,16 @@ I read the plan against the roster code, `pyproject.toml`, the port test and the
 1. **What already exists?** The roster, store, matlab and roster-contract homes are right; finding 2 is the miss.
 2. **Is the arc complete?** Not as written: finding 1. The twin, lock row, allowlist and step 13 reference are covered.
 3. **Is there a simpler set of changes, including fewer tests?** Finding 4; otherwise no.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-12
+
+All five findings are accepted and folded into the plan above.
+
+1. **The outside-folder refusal.** The nine existing release-only files stay in `tests/` until Plan 3, so that refusal would fail the real tree. Plan 1 adds only the refusal for an unplaced file under `tests/release/`; Plan 3 adds the other in its move commit.
+2. **The shared helper module.** It now holds only the writers both sets call, listed by name, `_key_stale` and `_key_files` included; a writer one side calls stays in that side's file. The reason is one copy instead of two. The ten other `_git` copies in other test files predate this plan and are not its subject.
+3. **No exception for coverage.** The "or lists it with a reason" escape is removed. Every graph file the port test guards gets at least one development guard before step M, as the proposal promised.
+4. **Planted faults.** One per subject file the moved tests exercise, not one per chunk.
+5. **Small points.** Step M deletes the *moves* and *drops* tests from the release file. `repository_root` walks every parent, so it resolves from `tests/release/`; I read `tests/_repo_root.py` lines 7 to 14.
 
 ## Plan costs
 
