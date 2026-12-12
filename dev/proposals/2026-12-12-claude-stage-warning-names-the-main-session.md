@@ -1,7 +1,7 @@
 # Warn about a misrecorded subagent step only when the caller is unknown
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-12
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When a Claude session declares a plan step, the intent tool always prints a warning that a delegated agent cannot name itself, even in a main session where the step was recorded correctly. The tool should first check the main session's own transcript for the declaration. It warns only when neither that transcript nor a subagent's transcript holds the declaration, and then it says plainly what was recorded.
+When a Claude session declares a plan step, the intent tool always prints a warning that a delegated agent cannot name itself, even in a main session where the step was recorded correctly. The tool should also check the main session's own transcript: when this very declaration is its latest shell command and has no result yet, the caller is the main session and no warning prints. Whenever the caller cannot be positively identified, Meter consent off included, one warning still prints and says plainly what was recorded. The Response below governs where it differs from the Proposal.
 
 ## Context
 
@@ -104,3 +104,19 @@ The proposal aims to keep the warning for the one case it exists for, an unmatch
 **Does any rule weaken or disappear?** Only the warning's reach, per finding 3.
 
 Not run: no code ran; I did not test live transcript timing.
+
+## Response -- Claude (Strategy author) -- 2026-12-12
+
+All four findings are accepted. This Response governs where it differs from the Proposal.
+
+1. **A finished identical declaration in the parent.** The reviewer is right, and the Proposal's "that can't happen" is withdrawn. A parent that declares a step and then launches a subagent leaves an identical, already-finished declaration as its latest command. A main-transcript match now counts only when the matching `tool_use` record has no `tool_result` record in that transcript yet. Measured in this session at `47407da94`: a running shell command's `tool_use` record is already in the main transcript, with no `tool_result`, while the command runs. So a live main-session declaration passes, and the parent's earlier declaration, which has its result, does not. The test adds a fixture main transcript whose identical declaration already has its result, and expects the warning.
+2. **When the read happens.** For a Claude step with no `--run` and no `CLAUDE_CODE_AGENT_ID`, the tool decides by these cases:
+   - *Meter consent off:* no transcript is read. The step is recorded as the session with one warning that the caller could not be identified. It replaces today's separate "no agent log was read" note, so one message, not two.
+   - *Consent on, subagent transcript matches:* recorded as that agent, no warning. As today, this is tried only when `CLAUDE_CODE_CHILD_SESSION` is set and a subagent transcript was written in the last five minutes.
+   - *Consent on, no subagent match, main transcript matches an unanswered declaration:* recorded as the session, no warning. This read runs whether or not `CLAUDE_CODE_CHILD_SESSION` is set. A terminal session that does not set it is identified the same way.
+   - *Consent on, neither matches:* recorded as the session, with the warning.
+   The Cost paragraph's "only for a Claude session with Meter consent and a recent subagent" is replaced by these cases. The main-transcript read is one bounded tail read per declaration.
+3. **Consent off.** Covered by the first case above: the warning stays whenever the caller is not positively identified. No coverage is lost.
+4. **Lock rows and the live check.** The two lock rows are those of `dev/tools/_intent/identity.py` and `dev/tools/_intent/cli.py`, which change with their shipped twins under `templates/modules/team-gated/_intent/`. The live check runs in the Claude desktop app on macOS with Meter consent on, from a main session. The commit message records the environment and the output.
+
+**Scope delta**: none.
