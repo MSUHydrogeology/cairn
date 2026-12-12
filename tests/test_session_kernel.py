@@ -89,7 +89,7 @@ _SESSION_ROUTE_SPECS = (
     ("status", "_git", "run_git",
      ("-c", "core.quotePath=false", "status", "--short"),
      "Git read failed; session state is unavailable"),
-    ("tracked-interpreter", "_binding_untrusted", "run_git",
+    ("tracked-interpreter", "_binding_index_hit", "run_git",
      ("ls-files", "-z", "--cached", "--stage"),
      "could not verify whether the project tracks the selected interpreter; refusing to run a sub-tool. Check that git works in this folder."),
     ("binding-version", "_git_binding_path", "read_version", ("--version",),

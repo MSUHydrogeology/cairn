@@ -714,6 +714,14 @@ Claude asked: "Should the test-selection audit add the missing guards it finds o
 
 > "Yes, add the missing guards"
 
+## Maintainer fixture decision -- 2026-12-12
+
+I asked: "May I make that one-line repair and rerun the Mac test file?" The Maintainer answered:
+
+> Yes
+
+**Scope delta.** Change the tracked-interpreter fixture's function name in `tests/test_session_kernel.py` to `_binding_index_hit`. This one reference is an exception to step 4's fixture fence. Rerun the existing Mac test file, including the two cases and their controls.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
