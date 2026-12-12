@@ -24,6 +24,7 @@ Guards:
 - install/_scaffold/config.py
 - install/_scaffold/lockfile.py
 - templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/content_scan_allowlist.txt
 - templates/modules/team-gated/security_audit.py
 - templates/modules/team-gated/_intent/conflict.py
 - templates/modules/team-gated/exact_replace.py
@@ -37,6 +38,14 @@ Guards:
 - templates/modules/team-gated/python-security.md
 
 Whole-file guard reasons:
+install/_scaffold/install.py — fresh installs exercise required-token preflight and assert that refused installs leave no files.
+install/_scaffold/config.py — the tests resolve selected modules and required tokens before exercising refusal and success.
+install/_scaffold/lockfile.py — the tests read and alter installed records to check preflight and tamper refusals.
+templates/modules/team-gated/content_scan.py — the audit tests load or execute this scanner and check its findings, refusals and exit codes.
+templates/modules/team-gated/content_scan_allowlist.txt — the audit fixture copies this allowlist before running the scanner on a committed tree.
+templates/skills/_lib/git_read.py — the fixture copies the Git reader and checks both legitimate and substituted-helper behavior.
+templates/skills/_lib/session.py — the tamper case modifies the installed session tool and checks the audit detects the changed bytes.
+templates/modules/team-gated/python-security.md — token-preflight checks assert the installed module page is present only after a valid selection.
 templates/modules/team-gated/security_audit.py — the tests exercise its preflight, audit routes and failure reports.
 templates/modules/team-gated/portable_security_sweeps.py — the tests run the sweep and its Git-helper binding checks.
 templates/skills/_lib/tool_startup.py — the audit and sweep fixtures execute this helper to load their bound tools.

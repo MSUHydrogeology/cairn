@@ -3,14 +3,21 @@
 Guards:
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
-- dev/tools/prose_diff.py
-- dev/tools/exact_replace.py
+- templates/modules/team-gated/prose_roots.txt
+- templates/skills/_lib/git_read.py
 - dev/tools/git_read.py
 - dev/tools/tool_startup.py
 - install/_scaffold/install.py
 - install/_scaffold/upgrade.py
 
 Whole-file guard reasons:
+templates/modules/team-gated/prose_roots.txt — the fixture copies this root list and the report checks base-root changes and refusals.
+templates/skills/_lib/git_read.py — the fresh install uses this source for the pinned Git reader used by both public prose commands.
+templates/modules/team-gated/prose_diff.py — the fixture copies this report command and checks its output, refusals and bounded evidence.
+templates/modules/team-gated/exact_replace.py — the fixture copies this replacer and checks contained edits and unsafe-target refusals.
+dev/tools/git_read.py — the fixture copies and pins this helper, then checks that a substituted helper is refused.
+install/_scaffold/install.py — a fresh install supplies the real locked prose commands exercised by the public CLI check.
+install/_scaffold/upgrade.py — the public scaffold loader imports the upgrade module during the fresh-install command.
 dev/tools/tool_startup.py — the command fixtures execute this helper when they load the prose tools and Git reader.
 """
 from __future__ import annotations

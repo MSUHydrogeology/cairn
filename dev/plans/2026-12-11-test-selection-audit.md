@@ -340,6 +340,14 @@ The five session files have now dropped the obsolete installer declarations and 
 
 I retained the whole profile and plan template guards for the scope-reduction cases, which install both profiles and compare the full template bytes. I retained the whole onboarding seed and planning templates where the onboarding test counts the rendered setup pointer. The skills-install and protected edit-check files retain their active install and refusal paths. The five test edits change module docstrings only. Parsing each edited file and removing its first docstring gave the same syntax tree as the original.
 
+### Batch 5
+
+The public Git routes copy and run the development startup helper and separately copy the shipped templates. Both startup helpers keep whole guards with reasons. These routes never read the release security checker. Their fixtures copy templates, installer inputs and selected local packages. No copy or command uses the release checker, so that whole guard was dropped.
+
+The prose command fixtures copy the shipped replacer and report sources. They also exercise installed public commands from a scratch project's own copies. They do not copy the corresponding development scripts from this checkout, so those two whole guards were dropped. The source Git reader and prose-root file now have guards for the actual reads.
+
+The API capability suite copies its facade and network engine directly, including the policy reader and default stub. It does not invoke the installer or load its layout table. The declarations now follow the actual input and refusal paths. The code-map fixture's startup path and the generated scanner allowlist have guard reasons. The code-map stress case also reads a catalog of Python files. That wider set remains open for disposition.
+
 ## Security Review inputs
 
 - The protected set above.

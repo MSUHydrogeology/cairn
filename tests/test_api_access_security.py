@@ -15,8 +15,17 @@ Guards:
 - templates/modules/team-gated/api_access_security.py
 - templates/modules/team-gated/_security_net/net.py
 - templates/modules/team-gated/_security_net/report.py
-- install/_scaffold/layout_catalog.py
-- install/_scaffold/install.py
+- templates/modules/team-gated/_security_net/policy.py
+- templates/modules/team-gated/_security_net/__init__.py
+- templates/modules/team-gated/api_access_policy_stub.json
+
+Whole-file guard reasons:
+templates/modules/team-gated/api_access_security.py — the test runs the facade against loopback services and checks findings and refusals.
+templates/modules/team-gated/_security_net/net.py — the copied engine makes the requests whose peer and output checks the test asserts.
+templates/modules/team-gated/_security_net/report.py — the copied engine formats findings and reports whose content and confidentiality the test checks.
+templates/modules/team-gated/_security_net/policy.py — the facade loads this policy reader before the tested policy refusals and credential checks.
+templates/modules/team-gated/_security_net/__init__.py — the copied engine checks member completeness before the tested missing-member refusals.
+templates/modules/team-gated/api_access_policy_stub.json — the untouched stub supplies the policy used by the incomplete-result check.
 """
 from __future__ import annotations
 

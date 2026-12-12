@@ -7,6 +7,15 @@ Guards:
 - templates/modules/team-gated/architecture_review_template.md
 - templates/skills/_lib/session.py
 - install/_scaffold/install.py
+- dev/tools/tool_startup.py
+
+Whole-file guard reasons:
+dev/tools/code_map.py — the isolated CLI reads project sources and reports bounded results and refusals.
+templates/modules/team-gated/code_map.py — the installer supplies this code to the installed CLI and the test compares its bytes.
+templates/modules/team-gated/architecture_review_template.md — the test compares the installed rubric with this source before checking that edits survive reinstall.
+templates/skills/_lib/session.py — the public map reads every Python source below this folder when checking completion and helper locations.
+install/_scaffold/install.py — install_modules installs the collector and rubric used in the installed CLI and edit-preservation checks.
+dev/tools/tool_startup.py — the fixture copies this helper into the collector's tool directory before invoking the isolated CLI.
 """
 from __future__ import annotations
 
