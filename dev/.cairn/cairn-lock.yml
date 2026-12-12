@@ -34,7 +34,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:92f7d6ba66e6a740af7f38484316f1fd1c57c013153d32426e4b58cb9bf66c29",
+      "hash": "sha256:85efdf2b97cc65db6c4fde7f4701da094af720b78e99a2569dbbb70dc636b42d",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -56,7 +56,7 @@
     },
     {
       "dst": "OPERATOR.md",
-      "hash": "sha256:d59d192259f15ae0357326070e1e8b038607ac9ddc0b6b76d26b7a6cb22b37bc",
+      "hash": "sha256:be0e12ad1e4ea1007d928fda07ab52242ef7aa94979265dd9e345e4e38aaae99",
       "src": "core/OPERATOR.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -74,8 +74,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:a56d932d5552a6335f375c25e54a25f38d00d8f9b5ecb18b8b4df5493a1884b7",
       "dst": "dev/.cairn/content_scan_roots.txt",
-      "hash": "sha256:a56d932d5552a6335f375c25e54a25f38d00d8f9b5ecb18b8b4df5493a1884b7",
+      "hash": "sha256:a6f5ffce2e647d61286e990dfafefd5eaddb910ec93884d30633d8e3dea569e8",
       "src": "modules/team-gated/content_scan_roots.txt",
       "verbatim": true
     },
@@ -123,14 +124,14 @@
     },
     {
       "dst": "dev/README.md",
-      "hash": "sha256:bf3bce21d01fe888f906d4b69572d5e0677c4dce5c2a360d288e3f899857a30f",
+      "hash": "sha256:768e0e7564bf50e0332fecaeca0d0f9c5be60c76161e0d1317ffe524e26069e1",
       "src": "core/dev/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:b880424b46567dd95d4749f448ec3c2c712235d320bd6c91369d5237dbe4e8cd",
+      "hash": "sha256:b5855788255417b9ae8feb2c00d6f5dd420e930bcc36a626fdb7ecd063fbf304",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -165,7 +166,7 @@
     },
     {
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:67c87273ed0f0306c7563268b77859c5db4bce4498b7ac7012e2d2c78cd34476",
+      "hash": "sha256:322e73f255378f2a94f444a8f51ecdb485d8120d0a0b23151909052212d2fc46",
       "src": "modules/team-gated/content-security.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -179,7 +180,7 @@
     },
     {
       "dst": "dev/modules/documentation-plan.md",
-      "hash": "sha256:5b26ca6ee0eff3968b2073bbcc4a1336fcd8c0b4f46d940cbe4b1354bb1d8ac1",
+      "hash": "sha256:9748fd06bf0e88a0926a50a42d2e78a881db2b581c9a91245c92f2b0a0b5c488",
       "src": "modules/default-on/documentation-plan.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -290,7 +291,7 @@
     },
     {
       "dst": "dev/rules/README.md",
-      "hash": "sha256:585e87d2d957204dc776cd3a95fadbf8383669d4034bcf19ab6224c013af3ea5",
+      "hash": "sha256:c919d0ea6dfea95236ac676f2ea8ccacb747340c724dbbd36d8c192330669943",
       "src": "core/dev/rules/README.md",
       "unrecoverable_base": true,
       "verbatim": false
