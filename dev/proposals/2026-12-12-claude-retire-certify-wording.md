@@ -1,7 +1,7 @@
 # Retire the word "certify"
 
 **Author**: Claude Opus 5.5
-**Status**: draft
+**Status**: awaiting-review
 **Tier**: light (proposed)
 **Plan review**: not required
 **Opened**: 2026-12-12
