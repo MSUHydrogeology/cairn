@@ -6,7 +6,9 @@
 
 <!-- Promise owner: `templates/core/dev/plans/_template.md` owns the installed template's summary and record contract. -->
 
-A plan is a working document: revise it in place as the work goes. It is
+A plan is a working document: revise it in place as the work goes. A plan is
+about 1,000 words: name the files and what changes in each, and leave final
+wording to the implementation unless the exact words are the decision. It is
 finished when the release happens and is not read again after archiving;
 proposals and git commits are the record. The archive tool appends token
 counts. A non-trivial accepted standard or heavy proposal opens a plan; light

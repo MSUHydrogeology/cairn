@@ -8,7 +8,9 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
 <!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter. -->
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
-A plan is a working document: revise it in place as the work goes. It is
+A plan is a working document: revise it in place as the work goes. A plan is
+about 1,000 words: name the files and what changes in each, and leave final
+wording to the implementation unless the exact words are the decision. It is
 finished when the release happens and is not read again after archiving;
 proposals and git commits are the record. The archive tool appends token
 counts. A non-trivial accepted standard or heavy proposal opens a plan; light
