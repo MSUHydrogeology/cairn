@@ -86,6 +86,8 @@ KEYS = ("os", "checkout", "transfer", "python")
 NAME = "cairn-remote"
 _COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
 _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
+_HOST_UNREACHABLE = ("could not reach the host (exit 255). Check that ssh <alias> works, "
+                     "or for a WSL host that the distribution starts.")
 
 
 def _repo_root() -> Path:
@@ -192,6 +194,7 @@ def sync(host: dict, branch: str) -> int:
 
     Promises:
     - Refuse branch names outside letters, digits, dot, underscore, slash and hyphen before copying.
+    - Distinguish a transport failure, an unavailable SHA-256, and a digest mismatch.
     - After fast-forwarding, run the host's environment init with its configured
       Python and pass through the output. Exit successfully if the record is
       written or kept, or if the checkout is not the worktree root.
@@ -213,7 +216,20 @@ def sync(host: dict, branch: str) -> int:
             return 1
     remote = _remote_path(host, name)
     there = _ssh(host, remote_command(host, ["sha256sum", remote]), capture=True)
-    if there.returncode or digest not in there.stdout.replace("\\", ""):
+    if there.returncode == 255:
+        print(f"sync: {_HOST_UNREACHABLE}", file=sys.stderr)
+        return 1
+    # sha256sum prefixes the digest with a backslash when it escapes the file name.
+    reported = re.match(r"\\?([0-9a-fA-F]{64})(?=\s|$)", there.stdout)
+    if there.returncode or reported is None:
+        if host["os"] == "windows":
+            hint = r"Add the folder holding sha256sum.exe, such as Git's usr\bin, to path_prefix in the host file."
+        else:
+            hint = "Make sha256sum available on the PATH the host gives this command."
+        print(f"sync: could not compute the bundle's SHA-256 on the host (sha256sum exited {there.returncode}). {hint}",
+              file=sys.stderr)
+        return 1
+    if reported[1] != digest:
         print(f"sync: SHA-256 differs on the host (local {digest})", file=sys.stderr)
         return 1
     dirty = _ssh(host, remote_command(host, ["git", "status", "--porcelain"]), capture=True)
@@ -311,8 +327,20 @@ def _check_here() -> int:
 
 
 def check(host: dict) -> int:
-    """Report selected status fields with no cleanup, sync, or test launch."""
-    return _ssh(host, remote_command(host, ["{python}", "-B", "dev/tools/remote.py", "_check_here"])).returncode
+    """Report selected status fields with no cleanup, sync, or test launch.
+
+    Promises:
+    - Stream host output and return its exit status. On failure, report a
+      transport error or tell the user to sync first if the host has never been synced.
+    """
+    status = _ssh(host, remote_command(host, ["{python}", "-B", "dev/tools/remote.py", "_check_here"])).returncode
+    if status == 255:
+        print(f"check: {_HOST_UNREACHABLE}", file=sys.stderr)
+    elif status:
+        print(f"check: the host could not run dev/tools/remote.py (exit {status}). "
+              "If this host has not been synced yet, run python dev/tools/remote.py sync <host> first.",
+              file=sys.stderr)
+    return status
 
 
 def _directory_identity(path: Path) -> tuple[int, int]:

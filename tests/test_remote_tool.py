@@ -108,6 +108,38 @@ def test_sync_refuses_hostile_branch_before_copy(monkeypatch, capsys):
     assert "branch must use" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("host, status, reported_digest, reason, next_step", [
+    (WINDOWS, 255, "", "could not reach the host", "ssh <alias>"),
+    (WINDOWS, 1, "", "could not compute", "path_prefix"),
+    (POSIX, 127, "", "could not compute", "PATH"),
+    (POSIX, 0, "0" * 63, "could not compute", "PATH"),
+    (POSIX, 0, "0" * 64, "SHA-256 differs", None),
+])
+def test_sync_distinguishes_bundle_verification_failures(
+        tmp_path, monkeypatch, capsys, host, status, reported_digest, reason, next_step):
+    git = ["git", "-C", str(tmp_path)]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+    subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "test"], check=True)
+    monkeypatch.setattr(remote, "_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(remote, "load_hosts", lambda: {"test": host})
+    monkeypatch.setattr(remote, "_copy_bundle", lambda *_: True)
+
+    def ssh(_host, command, *, capture=False):
+        assert "sha256sum" in command and capture
+        return subprocess.CompletedProcess(command, status, reported_digest, "untrusted host diagnostic")
+
+    monkeypatch.setattr(remote, "_ssh", ssh)
+    assert remote.main(["sync", "test", "--branch", "main"]) == 1
+    output = capsys.readouterr().err
+    assert reason in output
+    assert "untrusted host diagnostic" not in output
+    if next_step is not None:
+        assert next_step in output
+    if status == 255:
+        assert "path_prefix" not in output
+
+
 @pytest.mark.parametrize("state, status", [("missing", 0), ("subfolder", 0), ("directory", 1)])
 def test_sync_runs_environment_init_in_the_checkout(tmp_path, monkeypatch, capfd, state, status):
     root = tmp_path / "checkout"
@@ -214,6 +246,27 @@ def test_clean_and_check_use_only_read_only_commands(monkeypatch):
         remote.remote_command(POSIX, ["git", "--no-optional-locks", "status", "--porcelain"]),
         remote.remote_command(POSIX, ["{python}", "-B", "dev/tools/remote.py", "_check_here"]),
     ]
+
+
+@pytest.mark.parametrize("status, next_step", [(2, "remote.py sync <host>"), (255, "ssh <alias>")])
+def test_check_preserves_the_host_status_and_explains_failure(monkeypatch, capsys, status, next_step):
+    def ssh(_host, command, *, capture=False):
+        assert not capture
+        print("host stdout")
+        print("host stderr", file=sys.stderr)
+        return subprocess.CompletedProcess(command, status)
+
+    monkeypatch.setattr(remote, "_ssh", ssh)
+    monkeypatch.setattr(remote, "load_hosts", lambda: {"test": POSIX})
+    assert remote.main(["check", "test"]) == status
+    output = capsys.readouterr()
+    assert output.out == "host stdout\n"
+    streamed, diagnostic = output.err.splitlines()
+    assert streamed == "host stderr"
+    assert f"exit {status}" in diagnostic
+    assert next_step in diagnostic
+    if status == 255:
+        assert "remote.py sync" not in diagnostic
 
 
 @pytest.mark.parametrize("with_log", [False, True])
