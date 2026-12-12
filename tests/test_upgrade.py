@@ -3845,8 +3845,8 @@ _INV_END = "<!-- cairn:generated-modules:end -->"
 _INV_PATH = "dev/modules/README.md"
 
 
-def _layout_07_applied(project: Path, pinned: Path) -> None:
-    """Run the 0.7 layout move (stage and apply) from the pinned checkout."""
+def _apply_layout_migration(project: Path, pinned: Path) -> None:
+    """Stage a layout migration and apply the receipt the upgrade prints."""
     plan = _upgrade(project, "--stage", root=pinned)
     assert plan.returncode == 0, plan.stdout + plan.stderr
     receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
@@ -3866,7 +3866,7 @@ def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
     outside the markers stays byte-identical."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
-    _layout_07_applied(project, pinned)
+    _apply_layout_migration(project, pinned)
     inv = project / _INV_PATH
     before = inv.read_text(encoding="utf-8")
     assert "id=coordination-tiers" in before
@@ -3889,7 +3889,7 @@ def test_an_edited_retired_entry_is_kept_with_a_note(tmp_path: Path) -> None:
     the adopter's edit is kept."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
-    _layout_07_applied(project, pinned)
+    _apply_layout_migration(project, pinned)
     inv = project / _INV_PATH
     text = inv.read_text(encoding="utf-8")
     span = re.search(r"<!-- cairn:module id=coordination-tiers -->.*?"
@@ -3913,7 +3913,7 @@ def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -
     edit stays as the adopter left it."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
-    _layout_07_applied(project, pinned)
+    _apply_layout_migration(project, pinned)
     _ordinary_stage(project, pinned)
     inv = project / _INV_PATH
     inv.write_text(inv.read_text(encoding="utf-8") + "\nAn adopter note.\n",
@@ -3929,7 +3929,7 @@ def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
     byte; the retired entries still leave the block."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
-    _layout_07_applied(project, pinned)
+    _apply_layout_migration(project, pinned)
     inv = project / _INV_PATH
     text = inv.read_text(encoding="utf-8")
     edited = text.replace("- **claim-check** — ", "- **claim-check** — the adopter's own words; ", 1)
@@ -3948,6 +3948,8 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     project = _install_from_tag(
         tmp_path, tag="v0.10.1", selection="modules:\n  - claim-check\n  - security-verification\n",
     )
+    pinned = _pinned_checkout(tmp_path)
+    _apply_layout_migration(project, pinned)
     inventory = project / _INV_PATH
     original = inventory.read_bytes()
     assert b"dev/tools/run_security_verification.py" in original
@@ -3958,10 +3960,10 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     inventory.write_bytes(edited)
     _commit_all(project)
 
-    stage = _upgrade(project, "--stage")
+    stage = _upgrade(project, "--stage", root=pinned)
     assert stage.returncode == 0, stage.stdout + stage.stderr
     assert "inventory entry claim-check is kept" in stage.stderr
-    applied = _upgrade(project, "--apply")
+    applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
 
     after = inventory.read_bytes()
@@ -4056,7 +4058,7 @@ def test_a_07_install_whose_lock_names_a_later_release_still_stages(tmp_path: Pa
     retired entries match a release tag's rendering, so they leave the block."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
-    _layout_07_applied(project, pinned)
+    _apply_layout_migration(project, pinned)
     commit = subprocess.run(
         ["git", "-C", str(pinned), "rev-parse", f"{tag}^{{commit}}"],
         capture_output=True, text=True, check=True).stdout.strip()
