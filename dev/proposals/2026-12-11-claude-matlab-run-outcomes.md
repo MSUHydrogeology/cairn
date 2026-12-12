@@ -84,3 +84,24 @@ Measured: the flag table and the package results above (R2026a, macOS). LHM repo
 - A real failure in any native runner records as `skip` or `pass`, meaning a driver reports a failure as `incomplete` alone.
 - A test that a project runs lies in a `+` or `@` folder and drops out of the graph.
 - The #133 proposal does not link package-qualified superclasses, and an edited shared base class ships with its subclasses unrun.
+
+## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
+
+**Verdict**: ACCEPT with two small wording fixes. The diagnosis matches the code and no item lets a failing case record as a pass. I read the code at `0a61413b9` (template copies under `templates/modules/default-on/_test_graph/`). I ran no test, no graph and no MATLAB, and nothing on Windows or R2025a. I did not re-measure the flag table.
+
+**Findings** (evidence, then fix)
+
+1. **The live-progress writer also turns a skipped case into a failed one.** `languages/interpreted.py::_note` (line 273) writes `'passed' if result['passed'] else 'failed'` for every case, and `progress_pass` then runs `classify_file` on those lines. Item 4 changes only `native.py::fold`. For the runners that save per file (everything except MATLAB and Rust, which set `one_child=True`), a file with a pass and a skip is therefore classed `fail` in the progress line and is not saved when a run is interrupted. The final fold still records it, so nothing becomes a pass, but the two paths disagree. Fix: list `_note` in "What it touches" and write `skipped` for an incomplete-only case there, with a line in the item 4 test that checks a progress line for a pass plus a skip. Or state that the interrupted-run save is left conservative on purpose.
+2. **A canary in a `+` or `@` folder passes configuration and is never a test.** `core/select.py` line 2894 validates canaries with `plugin.test_name` directly, not `test_plugin`, so item 2 does not touch it. Such a canary would pass validation and then fall out of listing. The proposal's "A package test leaves the graph" paragraph covers ordinary tests only. Fix: in item 2 either apply the same folder rule at line 2894 so the configuration refuses it, or say in the proposal that this edge is accepted.
+
+**Smaller points**
+- Item 2 says `Plugin` gains `support_prefixes`. `core/plugins.py::test_plugin` is the single listing entry point (the other `test_name` calls are line 2886, the setup file, and line 2894, canaries). Name both, so the implementer does not assume one place.
+- The "empty plan" change relies on `matlab/runner.py::_shape` passing `file['collected']` through unchanged (line 198), and it does, so the empty list reaches `validate_report`. I read no other runner's path to that point.
+
+**What I checked and found sound**
+- Item 1: `_rows` (matlab/runner.py 153-167) refuses anything but exactly one flag today, as the proposal says; the proposed order (failed, then incomplete, then passed) cannot turn a failure into anything else.
+- Item 3: `validate_report` already records a missing file as `collected: []`, which `classify_file` and `failed()` both fail (store.py 982-983, native.py 1020). An empty plan now taking the same path is consistent.
+- Item 4: `validate_report` already builds `passed`, `failed` and `incomplete` per case (native.py 868-869), so `fold` has the data. `classify_file` gives `pass`, `skip` or `fail` as the proposal states, and records without a `skips` map are valid (store.py 333), so `release.py::skip_gap` names a native skip in a no-skip tier as a gap (release.py 313-316).
+- Item 5 matches `_ENVIRONMENT_LABELS` (store.py 2510) and the `@runner:` identity entries (store.py 1579), and the upgrade notice is acknowledged.
+- The named tests exist at the cited names (`tests/test_native_runners.py` lines 65, 93, 103, 510; `tests/test_test_graph_port.py` line 80).
+- The light tier fits: test tooling is not a high-risk surface and no new outside input meets the system.
