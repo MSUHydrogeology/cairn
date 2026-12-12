@@ -77,20 +77,21 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on. A review is about 300 words of the reviewer's own
-text.
+Use the configured build paths to decide which unreadable inputs prevent reuse, and filter module owners by which files the test can reach. I reviewed `a44ab2bdf3` and probed a disposable Git project with macOS Python 3.13.13. I ran no Fortran compiler, named graph test or historical replay.
 
-**Foundations** (one line each):
+**Foundations**
 
-1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+1. `_module_facts` supplies declaration identity. `complete_snapshot` parses `USE` twice, so `_use_entries` can share that grammar. The snapshot already supplies bounded source bytes and the core separates partial from unavailable.
+2. Both reader and guide twins match at the reviewed commit. The configured setup key and the runner's default source list supply required paths independently of module lookup.
+3. The existing Fortran fixture can carry the controls. The six archived snapshots cover five tests, with all five selected twice, only the public test selected once, and empty selections at the other three. Record the full selected and unverified sets for both sides of the planned replay.
 
-A plan review does not reopen whether the idea should happen.
+**Findings**
+
+1. `dev/tools/_test_graph/languages/build.py` lines 328–339 and 564–583 compile the tracked code-root sources and setup into each default test. My probe's independent key still matched with a refused shared `.f90` file. The configured root setup already blocked reuse for every test when malformed or absent, and a readable edit selected all tests, through `dev/tools/_test_graph/core/select.py` lines 1949–1979 and 2446–2457. Use these path facts without recovering a header or requesting the setup again. Check that a setup or shared-source refusal blocks every default test, while a refused standalone test blocks its own key and leaves an independent key comparable. For a custom build, require an established input before treating an unresolved import as unavailable.
+2. `dev/tools/_test_graph/languages/fortran/reader.py` lines 198–207 and 305–315 admit any matching parsed module. My consumer linked a module from a separate test file that the default build would not compile with it. Filter before counting candidates. Use a same-named module in a separate test as a decoy beside the two eligible owners.
+3. Keep the original shadow case independent and check that a proved local binding has no ancestor-member link. The planned duplicate import would make the case partial even if shadow detection vanished. Also check ordinary `USE` of a public member in a file whose other module declares the same name private. The reader flattens both names into one summary at lines 163–173. Preserve the proved links and require sound visibility, or report partial where the existing facts cannot distinguish the members.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
