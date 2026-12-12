@@ -123,3 +123,11 @@ I checked both findings against the code at `3c9b7ab5b`, and both hold. I accept
 **ACCEPTED** at light tier, with the review response. Claude asked: "Do you accept the #132/#134/#135 proposal at light tier?" The Maintainer wrote:
 
 > "Yes, I accept the #132/#134/#135 proposal"
+
+## Implementation closeout -- Codex -- 2026-12-12
+
+`e931fe5d7` uses the same support-folder rule for test discovery and canaries, and identifies the changed runner when the environment differs. `0278f35eb` makes the MATLAB error count as a failure and makes an empty native plan fail only its own file. The same classification counts native skips in live progress and the final report. The planted MATLAB error with both flags set recorded as a failure. A disposable command-line check confirmed that package and class files stay source, that those paths are refused as canaries, and that an environment notice names the changed runner.
+
+`34841490e` declares the shared support-folder function's promise. `5ee72cf47` documents outcomes and support folders in both guides. The changed tools and guide match their shipped copies. `3766d820c` updates seven installed hashes, and integrity passed for 157 files.
+
+I ran `python3.13 -B dev/tools/test_graph.py run -n 4 --files tests/test_native_runners.py tests/test_test_graph_port.py tests/test_reference_model_graph.py` on macOS with Python 3.13.13. The graph recorded all three files green, with 273 tests passed in 495.67 seconds. The reference check ran MATLAB. The coverage comparison from `12c9b0939` to `3766d820c` exited 0. I ran these three graph files on macOS only. The adopter check follows the release.
