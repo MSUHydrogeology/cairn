@@ -1,7 +1,7 @@
 # Plan: Print the day's Meter usage at handoff and count verified subagents in any refresh order
 
 **Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/custom_session_routines.md`; `dev/rules/testing.md`
@@ -36,7 +36,7 @@ Read at `2f0613046`. Paths are under `templates/skills/_lib/`, each with a twin 
 | `ledger.py::_session_block` | Modify: count linked descendants of the session. |
 | `readers.py::read_records` | Modify (Codex): emit unsaved owner keys for the other side's log. |
 | `readers.py::_attach_delegations` | Modify: retained links as proof for every tool; link retained Codex children. |
-| `scan.py::_read_context_log` | New private: one bounded context read, extracted from `_read_fork_parents` and shared. |
+| `scan.py::_read_context_log` | New private: one bounded whole-log context read, extracted from `_read_fork_parents` and shared. |
 | `scan.py::_read_delegation_context` | New private: choose and make the context reads links need. |
 | `scan.py::_scan_approved_sources` | Modify: call it after the fork-parent reads. |
 
@@ -44,7 +44,7 @@ Read at `2f0613046`. Paths are under `templates/skills/_lib/`, each with a twin 
 
 ### Commit 1: the handoff display
 
-- **`report.py`.** `render_day` names the saved ledger as source, then the latest UTC day's replies, weighted tokens (`unknown`, or `+` when some had no price) and coverage, then the tool and plan tables, "outside plans" included. It measures lines after `encode_display` (through `_kernel()`) and shortens long names so rows keep their numbers. Rows that do not fit become "N more rows not shown" and a pointer to `refresh --report`. Limits: 40 lines, 6 KiB, 160 characters, inside the handoff's 60, 16 KiB and 200.
+- **`report.py`.** `render_day` names the saved ledger as source, then the latest UTC day's replies, weighted tokens (`unknown`, or `+` when some had no price) and coverage, then the tool and plan tables, "outside plans" included. It prints plain text, using `encode_display` (through `_kernel()`) only to measure lines, since the handoff encodes each line itself; it shortens long names so rows keep their numbers. Rows that do not fit become "N more rows not shown" and a pointer to `refresh --report`. Limits: 40 lines, 6 KiB, 160 characters, inside the handoff's 60, 16 KiB and 200.
 - **`scan.py`.** `meter.py day` takes no options, never refreshes and reads no project export. Without a report it prints `meter day: <fixed reason>` and exits 5; disabled consent exits 0. The saved remote check in `plan_costs` also reaches `archive.py`'s fallback, which could otherwise show another remote's totals.
 - **`handoff.py`.** Run `day` in place of `refresh --report`, stderr still discarded; print bounded lines for exit 0 or 5, else today's warning. The result never reaches the prune decision.
 - **Docs.** Both measurement READMEs say the handoff prints the day from the saved ledger. Correct `dev/measurement/README.md` line 129: three named partial reasons let the prune go on. Goodnight keeps its fresh `refresh --report`.
@@ -56,8 +56,11 @@ A reply is in the session when `run_key == key`, or its link's `parent_scope` is
 ### Commit 3: links across refreshes (Codex)
 
 - **Reuse.** A retained link is proof for its source, child and project, so a child's later replies need no re-read.
-- **Context reads**, only when half the evidence arrives this refresh: a new parent claim with no spawn proof or retained link reads the parent's whole log; a new spawn proof naming an unlinked retained child reads that child's first line. Each log is found by cursor `owner_key`, at most 4 per child, within `MAX_REREAD_BYTES` and the run limit. As with fork parents, an unaffordable read drops the asking batch, restores its cursor and adds `catching_up`.
-- **Join.** An unlinked, unconflicted, proven retained Codex child is revised with a link only for exactly one spawn proof, a parent claim naming the same parent, the same project, and a reply at or after launch. Disagreement adds `delegation_conflict`. A revision keeps its `event_key`, so it never counts twice.
+- **Context reads**, only when half the evidence arrives this refresh, and each log at most once per run, shared across children and with the run's other reads:
+  - Parent: a child read this run that claims a parent, has no retained reply yet, and has no spawn proof or retained link reads the parent's whole log through `_read_context_log`. Later refreshes of that child never re-read the parent.
+  - Child: a spawn proof read this run that names a child whose retained replies are proven subagent rows with a `run_scope` and no link, and whose log is unchanged since its cursor, reads that log's first line: `_iter_approved_lines(..., MAX_LINE + 1, piece=True, max_lines=1)` passed to `read_records` with the source's config, as `_start_bookmark` does. Success is one complete line and no terminal reason; `limit_stop` is expected. Its `native_parents` counts only if the cursor's `owner_key` matches. A proven subagent row exists only when the child's earlier full read found an eligible, unconflicted header naming a parent (`readers.py` lines 1156 and 1232), and the bytes are unchanged, so this claim is as strong as today's.
+  - Each log is found by cursor `owner_key`, at most 4 per child. A log over `MAX_REREAD_BYTES` or `MAX_REREAD_LINES` leaves the child unlinked with no drop. A read that only lacks run budget drops the asking batch, restores its cursor and adds `catching_up`, as for fork parents.
+- **Join.** An unlinked, unconflicted, proven retained Codex child is revised with a link only for exactly one spawn proof, a parent claim naming the same parent, the same project, and a known `observed_at` at or after launch; a reply with no time gets no link. Disagreement adds `delegation_conflict` and, as on Claude's path, withdraws an existing link (`delegation: None`). A revision keeps its `event_key`, so it never counts twice.
 - **Unchanged.** `stages.py`, ledger schema, `READER_VERSION`, folded days, `--recover-recent`, Claude and Antigravity links. Today's Codex join gains only the launch-time check.
 
 **Each commit.** `cmp` the twins, run the scoped `install/scaffold.py upgrade --target . --finalize` after checking `intent.py list` for a lockfile claim, and commit by path. Changelog and board at archive. Doctrine surface: none.
@@ -72,7 +75,7 @@ As the proposal accepted it.
 
 Permanent tests on a synthetic home:
 - `tests/test_meter.py`: the proposal's three orders, parameterized, using `_delegation_logs` plus one parent reply, then a second child reply. Each ends with day 3, session 3, plan 3 on C1, outside plans 0.
-- `tests/test_meter.py`: one refusal test, parameterized: the child names another parent; the spawn comes after the child's reply. The child reply counts once, outside plans and session.
+- `tests/test_meter.py`: one refusal test, parameterized: the child names another parent; the spawn comes after the child's reply; the spawn proof names a different project, both for a new join and for a reused retained link; a second proof contradicts an existing link, which is withdrawn; the parent log is over the re-read limit, with no `catching_up`. The child reply counts once, outside plans and session.
 - `tests/test_meter_report.py`: `render_day` on 120 plans over 120 days, latest day 30 rows: within limits, day line first, coverage present, omitted count shown.
 - `tests/test_meter.py`: `meter.py day` refusals, parameterized: disabled consent, unconfigured checkout, remote changed after a refresh.
 - `tests/test_session_launcher_security.py`: `_report_stub` keys on `day`; the receipt and prune tests rerun unchanged.
@@ -106,6 +109,17 @@ Role: Reviewer. I read the plan at `eb1c6785a` and the live code it cites. I ran
 
 The plan is 1,216 words, above its stated 1,000. Not blocking.
 
+### Plan review disposition -- Claude (plan author) -- 2026-12-11
+
+All four findings accepted; the plan is revised in place. I read `readers.py` lines 975 to 1005 and 1198 to 1245 and `linereader.py` lines 500 to 520 for findings 1 and 2. I ran no tests.
+
+1. **Accepted.** A log over `MAX_REREAD_BYTES` or `MAX_REREAD_LINES` leaves the child unlinked with no drop; only a run-budget shortfall drops and adds `catching_up`. The refusal test gains that parameter.
+2. **Accepted, with the repeat removed rather than accepted.** The parent read happens only for a child with no retained reply yet, so a growing child never re-reads its parent. Each log is read at most once per run, shared across children. The child read is named: one line through `_iter_approved_lines(..., max_lines=1)` into `read_records`, as `_start_bookmark` does; `limit_stop` is expected there.
+3. **Accepted.** A reply with no known `observed_at` gets no link.
+4. **Accepted.** `render_day` prints plain text and uses `encode_display` only to measure; the handoff encodes once.
+
+The length note is answered by the coordinator's earlier trim; these answers add about 200 words to the body.
+
 ## Security Review -- Claude (Security Review, Opus 5.5) -- 2026-12-11
 
 Role: Security Review. I read the plan at `800768fd3` and the code it changes under `templates/skills/_lib/`. I ran no Meter, handoff, test or probe.
@@ -124,6 +138,14 @@ Role: Security Review. I read the plan at `800768fd3` and the code it changes un
 1. **The worst named harm has no test.** The proposal says a child credited to the wrong project is worse than an unassigned one. The refusal test plants another parent and a late spawn, not another project. Satisfier: add "spawn proof names a different project" as a third parameter. It should cover both the new join and a retained link reused as proof.
 2. **Conflict on an already linked Codex child is unstated.** The plan makes a retained link count as proof and adds `delegation_conflict` on disagreement. It does not say whether the existing link is withdrawn. Claude's path withdraws it (`readers.py` 627 to 629). Satisfier: say Codex does the same, and let the conflict parameter check it.
 3. **The first-line parent claim must be as strong as today's.** This adds to Reviewer finding 2. Today a Codex parent claim counts only when `read_records` found the header eligible and unconflicted (`readers.py` 1379). Satisfier: say the header read goes through `read_records`. Use its `native_parents` only for a retained row that is proven and has a `run_scope`.
+
+### Security Review disposition -- Claude (plan author) -- 2026-12-11
+
+All three findings accepted; the plan is revised in place. I ran no tests.
+
+1. **Accepted.** The refusal test gains "spawn proof names a different project", for both a new join and a reused retained link.
+2. **Accepted.** A disagreeing proof on a linked Codex child adds `delegation_conflict` and withdraws the link (`delegation: None`), as Claude's path does; a refusal parameter checks it.
+3. **Accepted.** The first-line read goes through `read_records`. Its claim counts only for retained rows that are proven subagents with a `run_scope`, from a log unchanged since its cursor and with a matching `owner_key`. A proven subagent row exists only when the earlier full read found an eligible, unconflicted header naming a parent (`readers.py` lines 1156 and 1232), so the claim is as strong as today's.
 
 ## Plan costs
 
