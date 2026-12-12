@@ -25,7 +25,6 @@ LAYOUT_INSTALLS = (
     ('core', 'templates/core/CHANGELOG.md', 'CHANGELOG.md', False, 'templates/core/CHANGELOG.md', 'CHANGELOG.md'),
     ('optional:human_team', 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md', False, 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md'),
     ('core', 'templates/core/NOTICE.md', 'NOTICE.md', False, 'templates/core/NOTICE.md', 'NOTICE.md'),
-    ('core', 'templates/core/RULES.md', 'RULES.md', False, 'templates/core/RULES.md', 'RULES.md'),
     ('core', 'templates/core/VENDOR.md', 'VENDOR.md', False, 'templates/core/VENDOR.md', 'VENDOR.md'),
     ('module:api-access-security', 'templates/modules/team-gated/api_access_policy_stub.json', 'dev/.cairn/api-access-policy.json', False, 'templates/modules/team-gated/api_access_policy_stub.json', 'dev/.cairn/api-access-policy.json'),
     ('module:model-selection', 'templates/modules/team-gated/model_selection_mapping_stub.yml', 'dev/.cairn/model-selection-mapping.yml', False, 'templates/modules/team-gated/model_selection_mapping_stub.yml', 'dev/.cairn/model-selection-mapping.yml'),

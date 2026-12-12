@@ -89,7 +89,9 @@ def test_starter_preserves_notebook_and_records_only_its_intended_install(tmp_pa
     lock = scaffold.read_lockfile(project)
     assert lock["modules"] == ["content-security"]
     expected = {dst for _, dst, _ in install_manifest(["content-security"])}
-    assert {row["dst"] for row in lock["files"]} == expected - USAGE_TOOLS - {"RULES.md"}
+    recorded = {row["dst"] for row in lock["files"]}
+    assert recorded == expected - USAGE_TOOLS
+    assert "RULES.md" not in recorded
     for path in (*USAGE_TOOLS, "dev/tools/intent.py", "dev/tools/test_graph.py"):
         assert not (project / path).exists()
     assert (project / "reference.ipynb").read_bytes() == NOTEBOOK

@@ -10,11 +10,9 @@ token gain you do not measure. This is the sibling of ``check_cairn`` /
 files an agent's harness auto-loads on *every* turn) and flags growth against a
 soft cap.
 
-What counts is the *manifest*, not two hard-coded filenames: an explicit list of
-auto-loaded files. Pass them, or let the tool auto-detect the common adopter
-shape at the installed project root (the vendor wrapper + ``AGENTS.md`` + ``RULES.md``). A file that
-is *invoked on demand* (a skill body) is NOT always-on and must not be listed —
-that is the loophole this measure closes.
+Pass a manifest of instruction files, or let the tool find the usual entry
+pages at the installed project root: the vendor wrapper, ``AGENTS.md``, and
+``OPERATOR.md``. Leave on-demand skill bodies out of an entry-page manifest.
 
 Token denomination: a labelled standard-library characters / 4 estimate.
 
@@ -38,8 +36,8 @@ _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 # Vendor-wrapper names an adopter might auto-load (renamed from VENDOR.md).
 _WRAPPER_NAMES = ("CLAUDE.md", "GEMINI.md", "VENDOR.md", "AGENTS.local.md")
-# The always-on core an adopter loads on every turn.
-_CORE_NAMES = ("AGENTS.md", "RULES.md")
+# The core entry pages Cairn budgets together.
+_CORE_NAMES = ("AGENTS.md", "OPERATOR.md")
 
 
 def _detect_manifest(root: Path) -> list[Path]:
@@ -69,8 +67,8 @@ def _counter():
 
 def main(argv: list[str] | None = None) -> int:
     """Promises:
-    - Counts only the explicit manifest or the common auto-detected always-on
-      files, and reports tokens, bytes, missing files and the optional cap.
+    - Counts only the explicit manifest or the detected vendor wrappers,
+      AGENTS.md and OPERATOR.md. Reports tokens, bytes, missing files and the cap.
     - An over-cap run warns and exits zero by default; ``--strict`` exits one,
       while a missing explicit file exits two.
     """

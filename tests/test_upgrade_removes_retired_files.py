@@ -952,6 +952,7 @@ SCRIPT = "scripts/onboarding_activate.py"
 SCRIPT_2 = "scripts/foldback_suggest.py"
 NEXT_SESSION = "dev/NEXT_SESSION.md"
 PLAIN_MARKDOWN = "dev/modules/fold-back-ledger.md"
+RULES = "RULES.md"
 ROWS = {row[1]: row for row in C._RETIRED_INSTALLS}
 MATCHES_NONE = "matches none of the versions this Cairn knows"
 CANNOT_TELL = "cannot show it is unchanged"
@@ -1594,6 +1595,112 @@ def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a
     records = _records(project)
     assert NEXT_SESSION not in records and PLAIN_MARKDOWN not in records
     assert verify(project) == 0
+
+
+@pytest.mark.parametrize("version", [0, 1, 2], ids=["v0.7", "v0.8", "v0.9-to-v0.11"])
+def test_remove_retired_removes_each_unchanged_rules_starter(
+    project: Path, capsys: pytest.CaptureFixture[str], version: int,
+) -> None:
+    path, cache = _add_markdown(project, RULES, cache=_shipped_versions(RULES)[version])
+    _commit_all(project)
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert _kind_names(out, "retired, untouched") == [RULES], out
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not path.exists() and not cache.exists()
+    assert RULES not in _records(project)
+    assert verify(project) == 0
+
+
+@pytest.mark.parametrize("state,reason", [
+    ("one-byte-edit", MATCHES_NONE),
+    ("missing-cache", CANNOT_TELL),
+    ("migrated-lock", CANNOT_TELL),
+    ("link", "a link, a folder"),
+    ("folder", "a link, a folder"),
+])
+def test_remove_retired_keeps_rules_without_proof_that_it_can_delete_them(
+    project: Path, capsys: pytest.CaptureFixture[str], state: str, reason: str,
+) -> None:
+    raw = _shipped_versions(RULES)[-1]
+    expected = _rebuilt(project, raw)
+    if state == "one-byte-edit":
+        assert expected.startswith(b"#")
+        expected = b"!" + expected[1:]
+    path, cache = _add_markdown(
+        project, RULES, cache=raw, file=expected, write_cache=state != "missing-cache",
+        write_file=state not in ("link", "folder"),
+    )
+    if state == "migrated-lock":
+        lock = _read_lock(project)
+        lock["migrated"] = True
+        _write_lock(project, lock)
+    sentinel = project / "dev/rule-sentinel.md"
+    if state == "link":
+        make_symlink(path, sentinel)  # The note must find even a dangling link.
+    if state == "folder":
+        path.mkdir()
+        sentinel = path / "rule-sentinel.md"
+        sentinel.write_bytes(b"Private rule bytes.\n")
+    _commit_all(project)
+    before = _records(project)[RULES]
+
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert _kind_names(out, "retired, kept") == [RULES]
+    assert reason in (_flag(out, RULES) or "")
+    assert "Cairn no longer reads RULES.md." in out
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert re.search(rf"kept\s+{re.escape(RULES)}: {re.escape(reason)}", out), out
+    assert _records(project)[RULES] == before
+    if state != "missing-cache":
+        assert cache.read_bytes() == raw
+    if state == "link":
+        assert path.is_symlink() and not sentinel.exists()
+    elif state == "folder":
+        assert sentinel.read_bytes() == b"Private rule bytes.\n"
+    else:
+        assert path.read_bytes() == expected
+        assert verify(project) == 0
+
+
+def test_remove_retired_leaves_an_unrecorded_rules_copy_alone(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = project / RULES
+    expected = _rebuilt(project, _shipped_versions(RULES)[-1])
+    path.write_bytes(expected)
+    _commit_all(project)
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert "Cairn no longer reads RULES.md." in out
+    assert _kind_names(out, "retired, untouched") == []
+    assert _step(capsys, project)[0] == 0
+    assert path.read_bytes() == expected
+    assert RULES not in _records(project)
+
+
+@pytest.mark.parametrize("action,cache_remains", [
+    ("--remove-retired", False), ("--finalize", True),
+])
+def test_clear_a_deleted_rules_record(
+    project: Path, capsys: pytest.CaptureFixture[str], action: str, cache_remains: bool,
+) -> None:
+    _path, cache = _add_markdown(project, RULES, write_file=False)
+    _commit_all(project)
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert _kind_names(out, "retired, already deleted") == [RULES]
+
+    code, out, err = _upgrade(capsys, project, action)
+    assert code == 0, (out, err)
+    assert cache.exists() == cache_remains
+    assert RULES not in _records(project)
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert RULES not in out
 
 
 def test_base_cache_pointed_at_another_file_removes_nothing(

@@ -822,7 +822,12 @@ def test_installed_measurement_commands(tmp_path: Path):
     finally:
         registry.chmod(0o600)
     report = run(token, "--json")
-    assert report.returncode == 0 and "estimate" in json.loads(report.stdout)["estimator"]
+    assert report.returncode == 0, report.stderr
+    manifest = json.loads(report.stdout)
+    assert "estimate" in manifest["estimator"]
+    assert {Path(entry["file"]).name for entry in manifest["files"]} == {
+        "AGENTS.md", "OPERATOR.md", "VENDOR.md",
+    }
     assert run(token, project / "AGENTS.md", "--cap", "0").returncode == 0
     assert run(token, project / "AGENTS.md", "--cap", "0", "--strict").returncode == 1
 

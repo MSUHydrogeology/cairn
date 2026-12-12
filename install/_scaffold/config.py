@@ -530,7 +530,6 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/AGENTS.md",                              "AGENTS.md"),
     ("core/OPERATOR.md",                            "OPERATOR.md"),
     ("core/CHANGELOG.md",                           "CHANGELOG.md"),
-    ("core/RULES.md",                               "RULES.md"),
     # Licensing notice: discharges the MIT
     # notice-retention obligation for the whole
     # installed tree with one file. Installs unconditionally, like AGENTS.md.
@@ -597,6 +596,19 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
 _RETIRED_INSTALLS: tuple[
     tuple[str, str, bool, tuple[tuple[str, str, str], ...], str | None], ...
 ] = (
+    ('core/RULES.md', 'RULES.md', False,
+     (
+         ('4cbb2907677aa4f74a7706dc69181e356f7ad5274d896c6be247711f7a7830e8',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          '3d57be53d334a5fc785474c231952468a6d49bff'),
+         ('07796a1354440e3e894899d16c71c2333906dc472b083ce81838edd0192b2990',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '38ca08491751a7ee18d7aa2b642fd9eee3bbf427'),
+         ('6738a569477bd53d2d8ac2ed61588e0f4c216d6387c8f4427f68af20fb60c6e4',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '3e073a97d817669df8b2486f43050a3f69a1af7b'),
+     ),
+     None),
     ('skills/_lib/repo_root.py',
      'dev/tools/repo_root.py', True,
      (('a6b1fb68194542bb26a1bc3ae786a99a7144c0e668ab12d4c72250ee6fb7ea2d',

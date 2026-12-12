@@ -1154,25 +1154,6 @@ def _compute_upgrade(
             "checked_base_hash": "sha256:" + _sha256_hex(base_bytes),
         }
         if ours_bytes is None:
-            # Project rules may be deliberately deleted. Keep the exact shipped
-            # RULES mapping tracked but do not re-create it during upgrade. The
-            # missing-path exemption is narrow: lstat must prove genuine
-            # absence after the trusted source and cached ancestor validated.
-            rules_absent = False
-            if (src_rel == "core/RULES.md" and dst == "RULES.md"
-                    and not verbatim):
-                try:
-                    dst_abs.lstat()
-                except FileNotFoundError:
-                    rules_absent = True
-                except OSError:
-                    pass
-            if rules_absent:
-                plans.append(FilePlan(
-                    dst, "up-to-date", None,
-                    "project rules remain absent", None, cache_rel,
-                    ancestor_evidence=evidence))
-                continue
             # A missing destination still owes manual reconciliation. Carry
             # the checked ancestor identity so apply can bind recovery to it.
             plans.append(FilePlan(
@@ -1235,9 +1216,6 @@ def _compute_upgrade(
     for src_rel, dst_rel, verbatim in core_like:
         if src_rel in lock_srcs or dst_rel in seen_new:
             continue
-        if (old_axes["lifecycle"] == "starter" and dst_rel == "RULES.md"
-                and os.path.lexists(target / dst_rel)):
-            continue  # project-owned rules that the starter deliberately left unrecorded
         theirs_b = _theirs_bytes(cairn_root, templates_root, src_rel, to_ref)
         if theirs_b is None:
             continue
@@ -5737,6 +5715,19 @@ def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[
     return []
 
 
+def _rules_md_lines(target: Path) -> list[str]:
+    try:
+        (target / "RULES.md").lstat()
+    except OSError:
+        return []
+    return ["Cairn no longer reads RULES.md. Before committing this upgrade, move any "
+            "run rules to OPERATOR.md under Project run rules, rules for every turn "
+            "to the project-conventions slot in AGENTS.md, and index entries to "
+            "dev/rules/README.md. Then delete RULES.md. Use `upgrade --remove-retired` "
+            "to remove an unchanged starter copy. See 'If your project still has "
+            "RULES.md' in install/UPGRADE.md."]
+
+
 def _layout_replan(target: Path, cairn_root: Path, raw: bytes, saved: dict,
                    to_ref: str | None) -> tuple[LayoutTransaction, SourceRevision | None, SourceRevision]:
     compare_oid = saved["source"].get("comparison_commit")
@@ -5929,6 +5920,10 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       `--plan` and after `--apply`, without changing the upgrade result.
     - names each Onboarding item added by `--apply` and asks the agent to
       present it to the Maintainer.
+    - names a leftover root RULES.md on `--plan`, `--stage` and `--apply`, and
+      explains where to move its rules before committing the upgrade.
+    - removes a retired RULES.md with `--remove-retired` only when the file and
+      its cache prove it is an unchanged, committed starter copy.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
@@ -6331,6 +6326,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             print(line)
         for line in _architecture_review_move_lines(target, lock):
             print(line)
+        for line in _rules_md_lines(target):
+            print(line)
         source_rows = None
         if staged_ref is not None:
             # A branch or tag may have moved since stage. Only an object ID
@@ -6433,6 +6430,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             print(line)
         for line in _architecture_review_move_lines(target, lock):
             print(line)
+        for line in _rules_md_lines(target):
+            print(line)
         return 0
 
     # Default: --plan (strictly read-only).
@@ -6462,6 +6461,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     for line in _documentation_plan_move_lines(target):
         print(line)
     for line in _architecture_review_move_lines(target, lock):
+        print(line)
+    for line in _rules_md_lines(target):
         print(line)
     source_rows = _old_path_source_rows(cairn_root, args.to) if args.to is not None else None
     for line in _old_path_lines(target, lock, full_list=args.full_list, source_rows=source_rows):

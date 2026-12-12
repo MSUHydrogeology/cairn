@@ -195,7 +195,7 @@ def graph_root(tmp_path, monkeypatch):
         (tmp_path / directory).mkdir()
         (tmp_path / directory / ".keep").touch()
     for name in ("AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
-                 "NOTICE.md", "README.md", "RULES.md", "SECURITY.md"):
+                 "NOTICE.md", "OPERATOR.md", "README.md", "SECURITY.md"):
         (tmp_path / name).touch()
     (tmp_path / "pyproject.toml").write_text(config, encoding="utf-8")
     (tmp_path / "dev/component.py").write_text("def result():\n    return 1\n", encoding="utf-8")

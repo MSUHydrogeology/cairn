@@ -35,7 +35,6 @@ Guards:
 - install.verify_integrity.main
 - templates/core/AGENTS.md
 - templates/core/CHANGELOG.md
-- templates/core/RULES.md
 - templates/core/dev/PLANNING.md
 - templates/core/dev/modules/README.md
 - templates/core/dev/upstream/foldback.md
@@ -45,7 +44,6 @@ Whole-file guard reasons:
 install/_scaffold/upgrade.py — the module additions, collisions and their link and directory refusals run through this file (protected: refusal path stays whole).
 templates/core/AGENTS.md — the upgrade adds slots to and merges this whole file.
 templates/core/CHANGELOG.md — the test checks collisions on this whole file are shown and never replaced.
-templates/core/RULES.md — the test checks collisions on this whole file are shown and never replaced.
 templates/core/dev/PLANNING.md — the upgrade adds module tasks and blocks to this whole file.
 templates/core/dev/modules/README.md — the upgrade reconciles the module inventory in this whole file.
 templates/core/dev/upstream/foldback.md — the upgrade adds or keeps this whole file.
@@ -1058,12 +1056,10 @@ def _printed_core_adoption_triple(output: str, dst: str) -> str:
     return match.group(0)
 
 
-@pytest.mark.parametrize("dst,src", [
-    ("CHANGELOG.md", "core/CHANGELOG.md"), ("RULES.md", "core/RULES.md")
-])
 def test_new_core_changelog_collision_can_be_kept_as_a_fork(
-    tmp_path: Path, capsys, dst: str, src: str
+    tmp_path: Path, capsys,
 ):
+    dst, src = "CHANGELOG.md", "core/CHANGELOG.md"
     target = tmp_path.resolve()
     _prepare_new_core_upgrade(target, dst)
     history = b"# Existing project content\r\n\r\nKeep these bytes.\r\n"
@@ -1100,12 +1096,10 @@ def test_new_core_changelog_collision_can_be_kept_as_a_fork(
     assert (target / dst).read_bytes() == updated
 
 
-@pytest.mark.parametrize("dst,src", [
-    ("CHANGELOG.md", "core/CHANGELOG.md"), ("RULES.md", "core/RULES.md")
-])
 def test_adapted_changelog_is_restaged_before_collision_adoption(
-    tmp_path: Path, capsys, dst: str, src: str
+    tmp_path: Path, capsys,
 ):
+    dst, src = "CHANGELOG.md", "core/CHANGELOG.md"
     target = tmp_path.resolve()
     _prepare_new_core_upgrade(target, dst)
     changelog = target / dst
@@ -1145,13 +1139,11 @@ def test_adapted_changelog_is_restaged_before_collision_adoption(
     assert rec.get("base_hash") != rec["hash"]
 
 
-@pytest.mark.parametrize("dst,kind", [
-    ("CHANGELOG.md", "link"), ("RULES.md", "link"),
-    ("CHANGELOG.md", "directory"), ("RULES.md", "directory"),
-])
+@pytest.mark.parametrize("kind", ["link", "directory"])
 def test_new_core_changelog_link_collision_cannot_be_adopted(
-    tmp_path: Path, dst: str, kind: str
+    tmp_path: Path, kind: str,
 ):
+    dst = "CHANGELOG.md"
     target = tmp_path.resolve()
     _prepare_new_core_upgrade(target, dst)
     victim = tmp_path.parent / f"{tmp_path.name}-outside-history.md"
@@ -1338,7 +1330,7 @@ def test_commit_lock_and_caches_is_atomic_on_replace_failure(
 
 @pytest.mark.parametrize("dst,expected", [
     (_PKG_DSTS[1], "new-module-lockconflict"),
-    ("RULES.md", "new-core-lockconflict"),
+    ("CHANGELOG.md", "new-core-lockconflict"),
 ])
 def test_lockconflict_destination_is_distinct_and_not_adoptable(
     tmp_path: Path, dst: str, expected: str
@@ -1350,7 +1342,7 @@ def test_lockconflict_destination_is_distinct_and_not_adoptable(
     collide = dst
     (target / collide).write_text("# adopter fork\n", encoding="utf-8")
     lock = s.read_lockfile(target)
-    if collide == "RULES.md":
+    if collide == "CHANGELOG.md":
         rec = next(r for r in lock["files"] if r["dst"] == collide)
         rec["src"] = "modules/bogus/elsewhere.py"
     else:
@@ -1448,7 +1440,7 @@ def test_scratch_install_and_upgrade_preserve_project_content(tmp_path: Path):
     report = subprocess.run([sys.executable, str(target / 'dev/tools/link_check.py'), '--root', str(target), '--release-boundary', str(scope)], capture_output=True, text=True)
     assert report.returncode == 0 and 'dev reference: kept.md' in report.stdout
     destinations = {row['dst'] for row in s.read_lockfile(target)['files']}
-    assert {'AGENTS.md', 'RULES.md', 'NOTICE.md', 'VENDOR.md',
+    assert {'AGENTS.md', 'OPERATOR.md', 'NOTICE.md', 'VENDOR.md',
             'dev/scratch/README.md', 'dev/scratch/.gitignore'} <= destinations
     tests = target / 'tests'
     tests.mkdir()

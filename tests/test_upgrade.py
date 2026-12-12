@@ -16,8 +16,10 @@ Guards:
 - install/verify_integrity.py
 - templates/skills/_lib/git_read.py
 - templates/core/AGENTS.md
+- templates/core/OPERATOR.md
 - templates/core/VENDOR.md
 - templates/core/dev/modules/README.md
+- templates/core/dev/rules/README.md
 - templates/modules/team-gated/code_map.py
 - tests._release_tags.release_module_tables
 
@@ -35,8 +37,10 @@ install/_scaffold/layout_catalog.py -- the data that migration reads; a changed 
 install/verify_integrity.py -- the tests assert `verify` returns 0 after install, finalize and apply, and that it flags a stale hash.
 templates/skills/_lib/git_read.py -- the installer loads it by path for the version probe, the commit id and every dirty-tree read.
 templates/core/AGENTS.md -- the slot, profile-gating and merge cases read its slots and headings.
+templates/core/OPERATOR.md -- upgrades introduce its run-rules slot and keep local edits when surrounding prose changes.
 templates/core/VENDOR.md -- read by the wrapper cases that record it as the source of `CLAUDE.md`.
 templates/core/dev/modules/README.md -- the review-inventory cases read it and build malformed copies of it.
+templates/core/dev/rules/README.md -- upgrades introduce its project rule index slot.
 templates/modules/team-gated/code_map.py -- compared byte for byte with the installed copy.
 
 Not guarded: `examples/scientific-minimal/` (the last test copies it as the adopter project; its assertions read the installed `AGENTS.md` and the lockfile, not the example's files; the selector also leaves a folder entry unresolved), `CITATION.cff` (copied into a scratch cairn root; the selector does not read root files outside its list, a probe edit selected nothing) and the other `templates/` sources an install copies. The tests assert their count, hashes and slots through the files above, not their text. `install/_scaffold/_guard.py` loads with the engine but no assertion reads it.
@@ -823,29 +827,22 @@ class TestUpgradeModes:
         assert rc == 1  # stale -> refused
         assert (a.read_bytes(), (tmp_path / s._LOCKFILE_REL).read_bytes()) == before
 
-    @pytest.mark.parametrize("rules_deleted", [False, True],
-                             ids=["agents", "deleted-rules"])
     def test_apply_rejects_changed_ancestor_since_stage(
-        self, tmp_path: Path, rules_deleted: bool
+        self, tmp_path: Path,
     ) -> None:
         assert _install(tmp_path) == 0
         self._diverge_base(tmp_path)
-        if rules_deleted:
-            (tmp_path / "RULES.md").unlink()
         lock_before = s.read_lockfile(tmp_path)
         original_file = (tmp_path / "AGENTS.md").read_bytes()
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
-        ancestor_dst = "RULES.md" if rules_deleted else "AGENTS.md"
-        rec = next(r for r in lock_before["files"] if r["dst"] == ancestor_dst)
+        rec = next(r for r in lock_before["files"] if r["dst"] == "AGENTS.md")
         cache = tmp_path / rec["base_cache"]
         cache.write_bytes(cache.read_bytes() + b"changed after stage\n")
         rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
                      "--cairn-root", str(CAIRN_ROOT)])
         assert rc == 1
         assert (tmp_path / "AGENTS.md").read_bytes() == original_file
-        if rules_deleted:
-            assert not (tmp_path / "RULES.md").exists()
         assert s.read_lockfile(tmp_path) == lock_before
         assert (tmp_path / "dev" / ".cairn-upgrade").exists()
 
@@ -2529,82 +2526,8 @@ class TestAdoptModule:
 
 
 # ---------------------------------------------------------------------------
-# RULES.md living-state upgrade promises
+# Living-state integrity checks
 # ---------------------------------------------------------------------------
-
-class TestRulesMdUpgrade:
-    def test_clean_rules_is_listed_without_mutating_file_or_lock(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """The public plan shows tracked rules as clean and preserves both records."""
-        target = tmp_path.resolve()
-        assert _install(target) == 0
-        rules = target / "RULES.md"
-        rules_before = rules.read_bytes()
-        lock_path = target / s._LOCKFILE_REL
-        lock_before = lock_path.read_bytes()
-        lock = s.read_lockfile(target)
-        rec = next(r for r in lock["files"] if r["dst"] == "RULES.md")
-        assert rec["src"] == "core/RULES.md"
-        assert rec.get("living_state") is True
-        assert rec.get("base_cache") and rec.get("base_hash")
-        capsys.readouterr()
-        assert s.main([
-            "upgrade", "--target", str(target),
-            "--cairn-root", str(CAIRN_ROOT), "--plan",
-        ]) == 0
-        output = capsys.readouterr().out
-        assert any(
-            "RULES.md" in line and "clean (untouched)" in line
-            for line in output.splitlines()
-        )
-        assert rules.read_bytes() == rules_before
-        assert lock_path.read_bytes() == lock_before
-
-    def test_repeated_upgrades_keep_deleted_rules_absent(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        target = tmp_path.resolve()
-        assert _install(target) == 0
-        rules = target / "RULES.md"
-        rules.unlink()
-        lock_before = s.read_lockfile(target)
-        rec_before = next(r for r in lock_before["files"]
-                          if r["dst"] == "RULES.md")
-        rec_before = dict(rec_before)
-        cache = target / rec_before["base_cache"]
-        cache_before = cache.read_bytes()
-        base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
-
-        for _ in range(2):
-            capsys.readouterr()
-            assert s.main(base + ["--stage"]) == 0
-            output = capsys.readouterr().out
-            assert any(
-                "RULES.md" in line and "up-to-date" in line
-                for line in output.splitlines()
-            )
-            assert s.main(base + ["--apply"]) == 0
-            assert not rules.exists()
-            lock = s.read_lockfile(target)
-            rec = next(r for r in lock["files"] if r["dst"] == "RULES.md")
-            assert rec == rec_before
-            assert cache.read_bytes() == cache_before
-
-    def test_dangling_rules_link_is_refused(self, tmp_path: Path) -> None:
-        target = tmp_path.resolve()
-        assert _install(target) == 0
-        rules = target / "RULES.md"
-        rules.unlink()
-        missing_target = target / "missing-rules-target"
-        make_symlink(rules, missing_target)
-        lock_before = s.read_lockfile(target)
-
-        assert s.main(["upgrade", "--target", str(target),
-                       "--cairn-root", str(CAIRN_ROOT), "--plan"]) != 0
-        assert rules.is_symlink()
-        assert s.read_lockfile(target) == lock_before
-
 
 class TestLivingStatePartition:
     """`verify_integrity` excludes adopter-authored *living-state* files (a
@@ -2622,7 +2545,6 @@ class TestLivingStatePartition:
         # no longer shipped, so a new install records none.
         assert "dev/PLANNING.md" in flagged
         assert "CHANGELOG.md" in flagged
-        assert "RULES.md" in flagged
         assert "dev/NEXT_SESSION.md" not in flagged
         # Apparatus is never flagged.
         assert "AGENTS.md" not in flagged
@@ -2637,7 +2559,7 @@ class TestLivingStatePartition:
         assert _install(tmp_path) == 0
         assert verify(tmp_path) == 0
         # A routine edit to a living-state file stays clean (excluded).
-        for name in ("dev/PLANNING.md", "CHANGELOG.md", "RULES.md"):
+        for name in ("dev/PLANNING.md", "CHANGELOG.md"):
             p = tmp_path / name
             p.write_text(p.read_text(encoding="utf-8") + "\nRoutine edit.\n",
                          encoding="utf-8")
@@ -3555,7 +3477,9 @@ def _install_07_from_tag(tmp_path: Path, selection: str = "preset: collaborative
     return _install_from_tag(tmp_path, tag="v0.7.0", selection=selection)
 
 
-def _install_from_tag(tmp_path: Path, *, tag: str, selection: str) -> Path:
+def _install_from_tag(
+    tmp_path: Path, *, tag: str, selection: str, existing_rules: bytes | None = None,
+) -> Path:
     """Install using the tagged source, keeping Git history for the lockfile."""
     clone = tmp_path / "cairn-release"
     subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(clone)], check=True)
@@ -3564,6 +3488,8 @@ def _install_from_tag(tmp_path: Path, *, tag: str, selection: str) -> Path:
     project = tmp_path / "project"
     project.mkdir()
     subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    if existing_rules is not None:
+        (project / "RULES.md").write_bytes(existing_rules)
     cfg = project / "profile.yml"
     cfg.write_text("project_name: Demo\ntest_command: pytest\n" + selection, encoding="utf-8")
     installer = clone / "install" / "scaffold.py"
@@ -3597,6 +3523,109 @@ def _upgrade(project: Path, *args: str, root: Path = CAIRN_ROOT) -> subprocess.C
         [sys.executable, str(root / "install" / "scaffold.py"),
          "upgrade", "--target", str(project), *args],
         capture_output=True, text=True)
+
+
+def _fill_slot(path: Path, name: str, body: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    start = text.index(f"<!-- cairn:slot {name} -->\n")
+    start = text.index("\n", start) + 1
+    end = text.index(f"<!-- cairn:end {name} -->", start)
+    path.write_text(text[:start] + body + "\n" + text[end:], encoding="utf-8", newline="\n")
+
+
+@pytest.mark.parametrize("preset,recorded", [
+    ("solo-greenfield", True), ("scientific-starter", False),
+])
+def test_rules_move_from_a_v011_project(tmp_path: Path, preset: str, recorded: bool) -> None:
+    run_rule = "Check the water budget against the recorded reference."
+    index_entry = "- [Inputs](inputs.md) when processing gauges."
+    rules_text = f"# Local project rules\n\n{run_rule}\n\n{index_entry}\n".encode()
+    project = _install_from_tag(
+        tmp_path, tag="v0.11.0", selection=f"preset: {preset}\n",
+        existing_rules=None if recorded else rules_text,
+    )
+    rules = project / "RULES.md"
+    assert any(r["dst"] == rules.name for r in s.read_lockfile(project)["files"]) == recorded
+    if recorded:
+        rules.write_bytes(rules_text)
+        _commit_all(project)
+    note_start = "Cairn no longer reads RULES.md."
+    for flag in ("--plan", "--stage", "--apply"):
+        result = _upgrade(project, flag)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert rules.read_bytes() == rules_text
+        note, = [line for line in result.stdout.splitlines() if line.startswith(note_start)]
+        assert all(destination in note for destination in (
+            "Project run rules", "OPERATOR.md", "project-conventions", "AGENTS.md",
+            "dev/rules/README.md", "Before committing", "--remove-retired",
+        ))
+        if flag != "--apply":
+            for path, slot in (("OPERATOR.md", "project-run-rules"),
+                               ("dev/rules/README.md", "project-rule-index")):
+                assert any("[new slot]" in line and path in line and slot in line
+                           for line in result.stdout.splitlines()), result.stdout
+
+    (project / "dev/rules/inputs.md").write_text("# Inputs\n\nUse millimetres.\n", encoding="utf-8")
+    _fill_slot(project / "OPERATOR.md", "project-run-rules", run_rule)
+    _fill_slot(project / "dev/rules/README.md", "project-rule-index", index_entry)
+    rules.unlink()
+    _commit_all(project)
+    result = _upgrade(project, "--finalize")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert all(r["dst"] != rules.name for r in s.read_lockfile(project)["files"])
+    _commit_all(project)
+
+    result = _upgrade(project, "--adopt-module", "scientific-operator")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (project / "dev/modules/scientific-operator.md").is_file()
+    _commit_all(project)
+    for flag in ("--plan", "--stage", "--apply"):
+        result = _upgrade(project, flag)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert note_start not in result.stdout
+    assert run_rule in (project / "OPERATOR.md").read_text(encoding="utf-8")
+    assert index_entry in (project / "dev/rules/README.md").read_text(encoding="utf-8")
+    assert not rules.exists()
+
+
+def test_operator_slot_is_verified_finalized_and_merged_with_prose_edits(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    assert _install(project) == 0
+    _commit_all(project)
+    operator = project / "OPERATOR.md"
+    rule = "Run the water budget with the checked-in gauge list."
+    _fill_slot(operator, "project-run-rules", rule)
+    capsys.readouterr()
+    assert verify_integrity.verify(project) == 1
+    mismatch = capsys.readouterr()
+    assert "OPERATOR.md" in mismatch.out + mismatch.err
+    assert "Recording an edit you made" in mismatch.err
+    adopter_edit = "Use the lab notebook for the run result."
+    operator.write_text(f"{adopter_edit}\n\n" + operator.read_text(encoding="utf-8"),
+                        encoding="utf-8", newline="\n")
+    _commit_all(project)
+    finalized = _upgrade(project, "--finalize", "OPERATOR.md")
+    assert finalized.returncode == 0, finalized.stdout + finalized.stderr
+    assert verify_integrity.verify(project) == 0
+    _commit_all(project)
+
+    source = _pinned_checkout(tmp_path)
+    upstream = source / "templates/core/OPERATOR.md"
+    marker = "<!-- cairn:slot project-run-rules -->"
+    cairn_edit = "Record which project rule applies to the run."
+    upstream.write_text(upstream.read_text(encoding="utf-8").replace(
+        marker, f"{cairn_edit}\n\n{marker}", 1), encoding="utf-8", newline="\n")
+    for flag in ("--stage", "--apply"):
+        result = _upgrade(project, flag, root=source)
+        assert result.returncode == 0, result.stdout + result.stderr
+    merged = operator.read_text(encoding="utf-8")
+    assert merged.startswith(adopter_edit)
+    assert f"{cairn_edit}\n\n{marker}\n{rule}\n" in merged
+    assert verify_integrity.verify(project) == 0
 
 
 def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:

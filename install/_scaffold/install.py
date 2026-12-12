@@ -22,6 +22,8 @@ Promises:
 - Refuses to refresh a skill copy whose receipt is tracked, leaving the copy
   and receipt as they were.
 - Prints an unknown module name with hidden characters escaped.
+- Leaves the retired root RULES.md out of new installs and preserves any
+  existing copy without adding a lock record for it.
 - Needs no Python newer than 3.11.
 """
 from __future__ import annotations
@@ -2332,7 +2334,7 @@ def preflight_scientific_starter(
         check(target / relative, directory=True)
     entries = _lock_file_list(modules, optional, preset=SCIENTIFIC_STARTER, forge=forge)
     for _, destination, _ in entries:
-        check(target / destination, keep=destination in _KEPT_EXISTING_DSTS | {"RULES.md"})
+        check(target / destination, keep=destination in _KEPT_EXISTING_DSTS)
     for relative in (_LOCKFILE_REL, _BASE_CACHE_REL,
                      "dev/.cairn/skill-copy.lock", "dev/.cairn/skill-copy-receipt.json"):
         check(target / relative)
@@ -2500,9 +2502,7 @@ def write_install_lockfile(
             would = substituted.encode("utf-8")
         dst_abs = target / dst_rel
         on_disk = dst_abs.read_bytes() if dst_abs.exists() else None
-        if ((dst_rel in _KEPT_EXISTING_DSTS
-             or (preset == SCIENTIFIC_STARTER and dst_rel == "RULES.md"))
-                and on_disk is not None and on_disk != would):
+        if dst_rel in _KEPT_EXISTING_DSTS and on_disk is not None and on_disk != would:
             continue
         if on_disk is None or on_disk != would:
             diverged.append(dst_rel)

@@ -17,6 +17,12 @@ of every core template against the report's supplier table.
 Guards:
 - install._scaffold.install.print_report
 - install._scaffold.install.install_manifest
+- templates/core/OPERATOR.md
+- templates/core/dev/rules/README.md
+
+Whole-file guard reasons:
+templates/core/OPERATOR.md — the install report lists the page's project run-rules slot.
+templates/core/dev/rules/README.md — the install report lists the project's rule index slot.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_install_report_slots.py
@@ -142,14 +148,18 @@ def test_minimal_profile_lists_absent_module_slots_separately(tmp_path):
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 18
+    assert lists["main_count"] == 20
     assert lists["main_count"] == len(lists["main"])
     assert lists["second_count"] == 1
     assert lists["second_count"] == len(lists["second"])
-    assert lists["main_count"] + lists["second_count"] == 19
+    assert lists["main_count"] + lists["second_count"] == 21
 
     assert {s for _p, s, _r in lists["second"]} == {"role-roster-additions"}
     assert "role-roster-additions" not in {s for _p, s, _r in lists["main"]}
+    assert {(path, slot) for path, slot, _rest in lists["main"]} >= {
+        ("OPERATOR.md", "project-run-rules"),
+        ("dev/rules/README.md", "project-rule-index"),
+    }
 
     by_slot = {s: rest for _p, s, rest in lists["second"]}
     for module in ROLE_ROSTER_SUPPLIERS:
@@ -164,7 +174,7 @@ def test_team_profile_keeps_live_module_slots_in_main_list(tmp_path):
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 20
+    assert lists["main_count"] == 22
     assert lists["main_count"] == len(lists["main"])
     assert lists["second_count"] is None
     assert "did not install" not in proc.stdout
@@ -207,8 +217,8 @@ def test_removing_a_module_moves_every_slot_it_fills(tmp_path):
         ("dev/plans/_template.md", "documentation-tier-home"),
     }
     assert second.isdisjoint({(p, s) for p, s, _r in lists["main"]})
-    # 21 before the install-filled slots were dropped; onboarding-tasks is one of them.
-    assert lists["main_count"] + lists["second_count"] == 20
+    # Onboarding is filled automatically and stays out of the report.
+    assert lists["main_count"] + lists["second_count"] == 22
 
 
 def test_a_slot_with_any_installed_supplier_stays_in_main_list(tmp_path):

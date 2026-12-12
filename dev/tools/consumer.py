@@ -195,7 +195,7 @@ def _live(path):
 
 
 def _policy(path):
-    root_guides = {"AGENTS.md", "RULES.md", "OPERATOR.md", "SECURITY.md", "VENDOR.md"}
+    root_guides = {"AGENTS.md", "OPERATOR.md", "SECURITY.md", "VENDOR.md"}
     return path == _RELEASE_GUIDE or (_live(path) and (path in root_guides or path == "dev/agent_collaboration.md"
                             or (path.endswith((".md", ".txt")) and path.startswith((
                                 "dev/rules/", "dev/modules/", "docs/", "install/", "templates/", "tests/")))))

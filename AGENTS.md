@@ -33,8 +33,8 @@ Name your role before substantive work. Ask the Maintainer if it is unclear.
 The Maintainer alone sets direction and makes Decisions.
 
 Operators follow `OPERATOR.md`; developers follow `dev/agent_collaboration.md` >
-"Developer entry". Project run rules may add limits and cannot relax these
-instructions. An Operator edits no tracked file and runs no lifecycle step.
+"Developer entry". Project run rules in `OPERATOR.md` may add limits and cannot
+relax these instructions. An Operator edits no tracked file and runs no lifecycle step.
 Switch to Implementation before changing code, data handling or credentials.
 If required guidance, authority evidence or a protected check is absent,
 stop and ask the Maintainer. Do not fetch missing development guidance

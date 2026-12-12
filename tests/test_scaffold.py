@@ -29,16 +29,14 @@ Guards:
 - install._scaffold.security._assert_safe_write
 - templates/core/OPERATOR.md
 - templates/core/AGENTS.md
-- templates/core/RULES.md
 - templates/core/VENDOR.md
 - templates/core/CHANGELOG.md
 - templates/core/dev/README.md
 - templates/modules/team-gated/code_map.py
 
 Whole-file guard reasons:
-templates/core/OPERATOR.md — the test compares every byte of the installed copy with this file.
+templates/core/OPERATOR.md — installed run-rule slot and entry-page word budget.
 templates/core/AGENTS.md — the test checks the installed copy's slots and a customized block across the whole file.
-templates/core/RULES.md — the test checks the installed starter's word budget and that a rerun keeps the project's bytes.
 templates/core/VENDOR.md — the test checks the wrapper installs by default as a whole file.
 templates/core/CHANGELOG.md — the test reads the installed heading with the project name substituted.
 templates/core/dev/README.md — the test reads the installed copy for the substituted project name.
@@ -317,7 +315,7 @@ class TestCreateDevTree:
 
 class TestInstallCore:
     def test_installs_agents_md(self, tmp_path: Path) -> None:
-        """install_core delivers both role entry files and the project rule starter."""
+        """install_core delivers both role entry files."""
         cairn_root = repository_root(Path(__file__))
         templates_root = cairn_root / "templates"
         if not templates_root.exists():
@@ -333,9 +331,8 @@ class TestInstallCore:
         assert "AGENTS.md" in installed_files
         agents_md = tmp_path / "AGENTS.md"
         assert agents_md.exists()
-        assert (tmp_path / "RULES.md").is_file()
         operator = tmp_path / "OPERATOR.md"
-        assert operator.read_bytes() == (templates_root / "core/OPERATOR.md").read_bytes()
+        assert "project-run-rules" in find_block_slots(operator.read_text(encoding="utf-8"))
         content = agents_md.read_text()
         assert "TestProject" in content
         assert "{{project_name}}" not in content
@@ -347,7 +344,7 @@ class TestInstallCore:
          "# Changelog — SkipTest"),
         ("RULES.md", b"# Local rules\r\nKeep these exact bytes.\r\n", None),
     ])
-    def test_normal_install_preserves_existing_living_state_bytes(
+    def test_normal_install_preserves_existing_project_bytes(
         self, tmp_path: Path, name: str, history: bytes, regenerated: str | None,
     ) -> None:
         cairn_root = repository_root(Path(__file__))
@@ -360,11 +357,10 @@ class TestInstallCore:
         assert main(["--config", str(cfg), "--target", str(tmp_path),
                      "--cairn-root", str(cairn_root)]) == 0
         assert living.read_bytes() == history
-        assert (tmp_path / "RULES.md").is_file()
         assert main(["--config", str(cfg), "--target", str(tmp_path),
                      "--cairn-root", str(cairn_root), "--force"]) == 0
         if regenerated is None:
-            assert living.read_bytes() != history
+            assert living.read_bytes() == history
         else:
             assert regenerated in living.read_text(encoding="utf-8")
 
@@ -579,14 +575,13 @@ class TestOptionalContributing:
 
 
 # ---------------------------------------------------------------------------
-# RULES.md project-owned starter
+# Entry-page word budget
 # ---------------------------------------------------------------------------
 
-class TestRulesMdStarter:
-    """The core install seeds a concise, project-owned rules router."""
+class TestEntryPages:
+    """A fresh install delivers concise role entry pages."""
 
-    def test_full_install_seeds_rules_md_within_word_budget(self, tmp_path: Path) -> None:
-        """A full install seeds rules and stays within the combined cap."""
+    def test_full_install_stays_within_entry_page_word_budget(self, tmp_path: Path) -> None:
         cairn_root = repository_root(Path(__file__))
         templates_root = cairn_root / "templates"
         assert templates_root.is_dir(), "Cairn templates not available"
@@ -597,12 +592,10 @@ class TestRulesMdStarter:
             install_modules(templates_root, tmp_path, tokens, [module])
         sel = select_optional_templates({"human_team": "large-multi"})
         install_optional(templates_root, tmp_path, tokens, sel)
-        rules = tmp_path / "RULES.md"
-        assert rules.is_file()
-        assert rules.read_text(encoding="utf-8").strip()
+        assert not (tmp_path / "RULES.md").exists()
         word_count = sum(
             len((tmp_path / name).read_text(encoding="utf-8").split())
-            for name in ("AGENTS.md", "VENDOR.md", "RULES.md")
+            for name in ("AGENTS.md", "VENDOR.md", "OPERATOR.md")
         )
         assert word_count <= 1500, f"installed guidance uses {word_count} words"
 

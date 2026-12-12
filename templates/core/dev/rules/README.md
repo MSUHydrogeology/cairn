@@ -1,10 +1,11 @@
 # `dev/rules/` — project-owned agent-discipline detail
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
-<!-- promises: States the 5,000-word size for the rules guide and keeps its stated reading size within ten percent of the advice. Defines the test-time, release and scientific Operator offers and their shared record. Is recorded in the install lock as an ordinary hash-tracked file. Holds no one-word placeholder that the installer cannot fill. -->
+<!-- promises: States the 5,000-word size for the rules guide and keeps its stated reading size within ten percent of the advice. Defines the test-time, release and scientific Operator offers and their shared record. Is recorded in the install lock as an ordinary hash-tracked file. The project-rule-index slot preserves filled text during upgrades. Holds no one-word placeholder that the installer cannot fill. -->
 
 **This folder ships from Cairn with one rule file, `testing.md`; the other
-rule files are entirely the adopter's own. `RULES.md` is seeded once, and upgrade merges preserve your edits to it and to `testing.md`.** The folder and this README
+rule files are entirely the adopter's own. Upgrade merges preserve your edits
+to the index slot and to `testing.md`.** The folder and this README
 arrive at adoption; the files inside are written by the project team as
 discipline accumulates. Starting with only `testing.md` is normal.
 
@@ -14,40 +15,27 @@ reflections show. Its entries are evidence for a rule or a fix, not rules.
 
 ## What lives here
 
-`RULES.md` at the repo root is the **always-loaded router**: the few
-bright-line rules that apply every turn, plus a routing table pointing to
-elaboration elsewhere. This folder holds that **on-demand elaboration**
-for rules whose full detail is *project-owned agent discipline* — the
-"tail" of the head/tail split that keeps `RULES.md` compact.
-
-**Registering a project rule never edits shared doctrine.** Add its file
-here and index it from `RULES.md`'s routing table — *not* by adding a
-pointer to `AGENTS.md` or `dev/agent_collaboration.md`. Because `RULES.md`
-is always-loaded (read first at session-start), routing through it lets a
-project add or retire its own rules without ever touching methodology Cairn
-owns — the entire reason a project-owned rules surface exists. (A rule that
-*generalizes* past this project is the exception: it folds *up* to Cairn,
-not into shared doctrine in place — see below.)
-
-* **Project-owned agent-discipline doctrine** — writing-time / review-time
-  discipline, with any project evidence logs, that `RULES.md` routes to
-  but that should not ride in every-call context.
+Put brief rules for every turn in the `project-conventions` slot in `AGENTS.md`.
+Put longer development rules here. List each file and when it applies in the
+`project-rule-index` slot under Contents. Developers use the index to find
+rules for their task. Include any project evidence logs with the relevant
+rules. A project can add or retire a rule by updating this index, with no
+change to shared Cairn doctrine.
 
 ## Optional run rules
 
-A project whose agents run its software may put run rules in root
-`RULES.md`. Opt in by writing them there; they ship whole. Run rules add
-limits and never relax `AGENTS.md`. They do not cite `dev/`; development
-rules in this folder may cite run rules. Shared essentials can live in
-`RULES.md`, but the governing instructions to read it and ask before pushing
-remain in `AGENTS.md`. A release may retain `AGENTS.md` pointers into `dev/`
-even when that folder is absent.
+Put rules for running the project's software in the `project-run-rules` slot
+in `OPERATOR.md`. They ship whole. They add limits to `AGENTS.md` and
+`OPERATOR.md` and never relax either. Keep them usable when `dev/` is absent.
+Development rules in this folder may cite run rules. The governing instructions
+to read the run rules and ask before pushing remain in `AGENTS.md`. A release
+may retain `AGENTS.md` pointers into `dev/` even when that folder is absent.
 
 ## What does NOT live here
 
 * **Descriptive software docs** — style explanations, library pitfalls and
   architecture belong in `docs/` per your documentation plan. A short,
-  actionable agent style extract may live here and be indexed from `RULES.md`.
+  actionable agent style extract may live here and be listed in the index below.
 * **Coordination / lifecycle process** — the proposal/plan lifecycle,
   review tiers, work-intents. That stays in `dev/agent_collaboration.md`
   and other top-level `dev/` coordination docs.
@@ -58,9 +46,10 @@ even when that folder is absent.
 
 ## How files arrive and leave
 
-Session orientation reads project rules first (`AGENTS.md` > "Roles").
-When a rule needs explanation, this folder or `docs/` can hold it. A Maintainer's rule goes in the rule file with the Maintainer's approved wording, never only in an agent's memory. Keep
-`RULES.md` a small router; no scheduled rewrite is prescribed here.
+Session orientation reads the project run rules in `OPERATOR.md` and uses this
+index for applicable development rules. When a rule needs explanation, this
+folder or `docs/` can hold it. A Maintainer's rule goes in the rule file with
+the Maintainer's approved wording, never only in an agent's memory.
 
 ## When this folder grows
 
@@ -152,8 +141,9 @@ no archive, signature, tag or publication.
 At an attended session-start without `--drain`, consider this module only if
 you have made no other module offer. Look for existing project run rules or
 a supported scientific command or notebook. Use direct confirmation from the
-person or a clear statement in `RULES.md` or directly named local workflow
-documentation. An extension or apparent command name alone is insufficient.
+person or a clear statement in the project run rules in `OPERATOR.md` or
+directly named local workflow documentation. An extension or apparent command
+name alone is insufficient.
 
 Use at most three regular documents of at most 32 KiB each. Check containment
 and every parent before reading. Skip links, redirected or external paths and
@@ -192,7 +182,11 @@ offer uses its own ID. To be asked again, delete your answer line.
 
 ## Contents
 
-*(empty at adoption — add files as agent-discipline elaboration accumulates)*
+- [Testing](testing.md): how to check changes and record the results.
+
+<!-- cairn:slot project-rule-index -->
+(List extra rule files and when they apply, or record N/A with a reason.)
+<!-- cairn:end project-rule-index -->
 
 New folders under `dev/`, and committed briefs or reports used to evade length
 limits, require the Maintainer’s permission. This README records purpose; it

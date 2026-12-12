@@ -10,11 +10,9 @@ token gain you do not measure. This is the sibling of ``check_cairn`` /
 files an agent's harness auto-loads on *every* turn) and flags growth against a
 soft cap.
 
-What counts is the *manifest*, not two hard-coded filenames: an explicit list of
-auto-loaded files. Pass them, or let the tool auto-detect the common adopter
-shape in the CWD (the vendor wrapper + ``AGENTS.md`` + ``RULES.md``). A file that
-is *invoked on demand* (a skill body) is NOT always-on and must not be listed —
-that is the loophole this measure closes.
+Pass a manifest of instruction files, or let the tool find the usual entry
+pages in the CWD: the vendor wrapper, ``AGENTS.md``, and ``OPERATOR.md``.
+Leave on-demand skill bodies out of an entry-page manifest.
 
 Token denomination: a real tokenizer (``tiktoken``, ``cl100k_base``) when
 importable; otherwise an explicitly-labelled ``chars / 4`` proxy. The estimator
@@ -35,8 +33,8 @@ from pathlib import Path
 
 # Vendor-wrapper names an adopter might auto-load (renamed from VENDOR.md).
 _WRAPPER_NAMES = ("CLAUDE.md", "GEMINI.md", "VENDOR.md", "AGENTS.local.md")
-# The always-on core an adopter loads on every turn.
-_CORE_NAMES = ("AGENTS.md", "RULES.md")
+# The core entry pages Cairn budgets together.
+_CORE_NAMES = ("AGENTS.md", "OPERATOR.md")
 
 
 def _detect_manifest(root: Path) -> list[Path]:
@@ -65,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     """Promises:
 
     - Measure the named instruction files or the detected manifest and report the totals.
+    - Detect installed vendor wrappers, AGENTS.md and OPERATOR.md by default.
     - Warn when the total exceeds the cap, with a failing status in strict mode.
     """
     ap = argparse.ArgumentParser(description=__doc__,

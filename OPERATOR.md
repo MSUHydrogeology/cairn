@@ -1,10 +1,10 @@
 # Operator route
 
-<!-- promises: Routes Operators to supported workflows and project operating rules. Defines where authority stops when guidance or checks are unavailable. -->
+<!-- promises: Routes Operators to supported workflows and project operating rules. Defines where authority stops when guidance or checks are unavailable. The shipped entry pages AGENTS.md, VENDOR.md and OPERATOR.md together stay within 1,500 words at install. The project-run-rules slot preserves filled text during upgrades. -->
 
 Operators run existing software under project run rules. Before acting, read
-this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
-files, change code, data handling or credentials, or run lifecycle steps.
+this page and `AGENTS.md`. Operators do not edit tracked files, change code,
+data handling or credentials, or run lifecycle steps.
 When a needed environment entry is unrecorded, follow the chat question and
 confirmation rule in `AGENTS.md`; you may record the confirmed answer.
 
@@ -28,3 +28,13 @@ in `dev/modules/`.
 In a release tree without `dev/`, use only runtime procedures whose required
 guidance and authority are present. If a requirement cannot be verified, stop
 and ask the Maintainer.
+
+## Project run rules
+
+Put the rules an agent needs to run this project's software in the slot below.
+These rules add limits to `AGENTS.md` and to this page and never relax either.
+They ship whole. Keep them usable in a release tree with no development files.
+
+<!-- cairn:slot project-run-rules -->
+N/A: Cairn has no additional project run rules.
+<!-- cairn:end project-run-rules -->
