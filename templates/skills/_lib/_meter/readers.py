@@ -632,7 +632,7 @@ def _attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  #
             return None, True
         if found and len(parent_claims) == 1:
             (parent, project, started), = found
-            (claimed_parent,), = parent_claims
+            claimed_parent, = parent_claims
             if (claimed_parent == parent and row["project_alias"] == project
                     and row["observed_at"] is not None
                     and _parse_utc_instant(row["observed_at"]) >= _parse_utc_instant(started)):

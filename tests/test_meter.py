@@ -1156,8 +1156,8 @@ def test_meter_day_refusals(tmp_path, monkeypatch, capsys, reason):
     if reason == "unconfigured":
         other = tmp_path / "other"
         other.mkdir()
-        monkeypatch.chdir(other)
-        code, out = run_meter(setup, monkeypatch, capsys, "day", chdir=False)
+        setup.project = other
+        code, out = run_meter(setup, monkeypatch, capsys, "day")
         assert code == 5 and "meter day:" in out
         return
     write_logs(setup, "claude")

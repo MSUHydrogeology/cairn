@@ -61,7 +61,7 @@ def test_render_day_bounds_large_tables_and_preserves_latest_day_totals():
         plan = f"dev/plans/2026-12-11-very-long-plan-name-number-{day_idx:03d}-" + ("x" * 180) + ".md"
         rows.append({
             "week": "2026-W49", "day": day, "tool": "claude",
-            "model": "claude-opus-5-5-" + ("m" * 140) if day_idx % 2 == 0 else "claude-haiku",
+            "model": ("claude-opus-5-5-" + ("m" * 140), "claude-sonnet", "claude-haiku")[day_idx % 3],
             "tier": "high", "plan": plan, "step": None, "tie_status": "tied",
             "events": 2, "unknown_events": 0, "kinds": {},
             "reference_tokens": {**zero, "total": None if day_idx == 0 else "100"},
