@@ -85,3 +85,22 @@ Test sources never hold the home path; rows build it at run time.
 1. The hook now loads `content_scan.py` and runs `tool_startup.py` beside the intent tools, with the trust it already gives `git_read.py`. Is that enough?
 2. Refusal output reaches agents through `git commit`'s stderr: only escaped path, line and pattern id. Does any other text get through?
 3. A marker or a residual entry clears a hit, and the check fails open when it cannot run. The proposal accepted both and named them as signals; is either wider than intended?
+
+## Plan review -- Claude (Reviewer, Sonnet 5.5) -- 2026-12-11
+
+Read at `f69879800`. I re-measured the counts (166 slash-form and 5 hyphen-form paths in 85 tracked files, 4 `file:///` links; none of the 85 has a lock row) and the audit's 3 flags; all match. `claim_check` on the plan is clean. I ran no hook or scanner code, because none of it exists yet. I did load the existing scanner by file path, which is how the plan proposes to load it. This is the Internal review; the Security Review's three questions are not answered here.
+
+**Findings**
+
+1. **The loader pattern the plan copies fails for this file (measured).** `conflict._git_read` loads its helper with `spec_from_file_location` and no `sys.modules` entry. `content_scan.py` has `@dataclass`, and loaded that way it dies at import with `AttributeError: 'NoneType' object has no attribute '__dict__'`. With the module registered first it loads in 0.03 s. `check_cairn._load_module` already does the registering and says why. Satisfier: `_load_content_scan` registers the module under a private name before running it, and `_staged_content_refusal` treats any exception, not only an absent file, as "could not run" (one line, commit allowed), so the hook's promise never to wedge a commit holds. The refused-commit test row would catch a loader that always fails.
+2. **"The audit's scope" has no symbol for its root test.** `_passes_audit_filters` checks only extension and exclusions; being under a root in `content_scan_roots.txt` is separate. `audited_text_files` cannot answer it for staged bytes: it lists tracked files, so a new file is missing; it prints a Git-executable line to stdout; and it raises on manifest faults. Satisfier: name the root-membership helper in the symbols table, say what happens when the manifest cannot be read (instruction checks skipped with a note; home-path still runs), and pass the hook's `top` as the repo root, since `_audit_paths()` takes its root from where the tool is installed.
+3. **Staged entries with no readable blob are unplanned.** `diff --cached --name-only` includes deleted paths, which `_staged_blob_ids` omits; submodules are not blobs; `read_blobs` returns `None` over its limit. Satisfier: one sentence in D1: skipped, except an over-limit file gets a note rather than silence.
+4. **The release check's "missing pattern exits 2" will fail on any machine whose home is shallow (for example `/root` in a container).** Say whether that is intended for `check_cairn`, since the pattern can only ever see the running user's folder.
+
+**Foundations**
+
+1. **What already exists?** No home-path detector exists (searched `Path.home`, `getpwuid`, `expanduser` in tools and templates; the hits are unrelated). Extending `scan_text` and sharing one entry is the right reuse.
+2. **Is the arc complete?** Mostly: twins, lock rows, module pages, check order and the three flags are covered. Findings 1 to 3 are the gaps.
+3. **Simpler?** Not found; the three parameterized test files are already minimal.
+
+**Not checked:** the planned code and tests, Windows, Linux, `verify_integrity.py`.
