@@ -1,7 +1,7 @@
 # Plan: Keep Fortran test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -123,12 +123,11 @@ planned symbols checked: `fortran.reader.complete_snapshot`, `fortran.reader._us
 
 I accept both findings. The reader will use known public imports for local shadowing and the test's established build inputs for direct imports and re-exports. Check the bare `USE` in the existing fixture and the custom-build re-export in the disposable project. This preserves the original scope.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
 
-Whether it works, what was not done, and where each leftover went. Write each
-leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`. What changed and the checks run go in the commit
-messages.
+`3e078aafe` fixes both findings. The existing fixture shows that a bare `USE` links the public import and hides the ancestor name. A disposable custom build links the same guarded upstream through direct use and one-hop re-export. Editing that upstream selects both consumers. The independent unguarded test stays partial and its key stays comparable.
+
+I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 26.77 seconds. `coverage 949af0cac 5571a006e` exited 0, and all six reference selections and unverified lists matched the baseline again. The reader copies match, and `5571a006e` updated only the reader digest. Installer integrity verified 157 records. I ran no Fortran compiler or second host. Both Fortran findings are closed.
 
 ## Plan costs
 
