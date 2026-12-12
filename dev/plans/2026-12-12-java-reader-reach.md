@@ -1,7 +1,7 @@
 # Plan: Keep known Java test targets when type resolution is partial (#133, plan 3 of 5)
 
 **Source proposal**: [Java reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
