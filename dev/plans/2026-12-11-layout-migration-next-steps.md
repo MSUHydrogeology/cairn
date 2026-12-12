@@ -158,6 +158,25 @@ I read the plan against `upgrade.py` (`_layout_command`, `_layout_target`, `_lay
 
 **Security Review inputs.** The inputs are adequate; the hostile-value cases name the planted values.
 
+## Plan review -- Security Reviewer (Claude Opus 5.5) -- 2026-12-11
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+
+I read the plan and the layout code in `upgrade.py`, `layout_migration.py` and `lockfile.py` at `96247540a`. I ran one probe: on this Mac's Python, `json.loads` of 200,000 nested brackets raises `RecursionError`.
+
+**What holds.** The lock's `cairn_commit` passes a hex gate, `rev-parse --verify --end-of-options` and an ancestor-of-`HEAD` test; only Git's full ID is printed. The harm claim holds: reconcile records the comparison template's digest as `base_hash`, so a later stage replaces a copy only when it equals that trusted template. The trial plan writes nothing.
+
+**Findings**
+
+1. **Resume `--to` can name a commit nothing checked.** I agree with the plan review's Finding 1 and add the security reason: `_layout_target` with a `to_ref` has no ancestry test, so a receipt's `target_commit` could name a commit on another local branch, a fetched fork ref or a reflog-only commit. Closes by: that finding's ancestor gate, plus a case in `test_pending_transaction_prints_the_command_that_applies_it` where `HEAD` moves to a non-descendant and no `--to` is printed.
+2. **The resume path now parses the receipt on every mode.** Today `pending()` only reads it. A cloned target can commit `dev/.cairn-upgrade/layout/receipt.json`; `read_state` accepts a checked-out file. Deeply nested JSON raises `RecursionError`, which neither `load_receipt` nor the plan's four exception types catch, so `--plan` would crash instead of exiting 0. Closes by: `_layout_resume_lines` falls back to today's message on any `Exception`, as "never raises" says.
+3. **The hostile values miss the gate that matters.** Escape characters, `--output=x` and `HEAD~3` all stop at the same hex regex; no case reaches the ancestry test. Closes by: replace `--output=x` and `HEAD~3` with a real commit outside `HEAD`'s history; keep the escape value for the control-character assertion.
+
+**Questions.** Q1 is Finding 1. Q2: leave it; the lockfile refusals name nothing they found, so exposure is low.
+
+Not checked: Windows path handling, and whether `sys.dont_write_bytecode` changes anything beyond writes (existing `__pycache__` files are still read, as today).
+
 
 
 One review of the plan. Say what you did, what did not work, and what would fix
