@@ -277,7 +277,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:1af2a3827c30a6fd738f361fd83e37afef1e851e474040f38e6f05d5f3a38890",
+      "hash": "sha256:1e3d283ca397c56d55993862895c77de2cb58ff190bf2a6d276608b6f2839376",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
