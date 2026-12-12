@@ -82,9 +82,21 @@ I accept the three findings. The work now checks each test's required paths and 
 
 I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 23.86 seconds. `coverage 722d21e795 0366b199f4` exited 0. All four complete reference selections matched their baselines. Each selected the five Julia reference tests, with zero unverified inputs. I ran no Julia runtime or second host.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-Record the planned symbols checked and the evidence for selection and saved-key behavior.
+A test that reaches a module through a top-level literal include chain can miss an edit to that module and reuse its saved pass when the source is missing. I reviewed `63209018b5` and probed a disposable Git project with macOS Python 3.13.13. I ran no Julia runtime, named graph test or historical replay.
+
+**Foundations**
+
+1. Both changed public functions carry `Promises:` blocks. `_included` stays within the reader. The walk separates required inputs from unsettled references and preserves qualified members and visibility. The core copies these facts before resolving test links.
+2. The Julia fixture checks canonical package eligibility despite a same-named file, both eligible relative owners, and a clean module beside an unsettled one. It checks key self-comparison for a refused test, its direct consumer, and an independent test. The core gives partial tests comparable keys and marks required refusals unverified.
+3. The existing fixture tests the changed behavior through selection, saved keys, coupling and coverage. The implementation records matching selections at all four reference revisions. Both committed twin pairs match, and their lock hashes match the committed bytes.
+
+planned symbols checked: `julia.reader._included`, `julia.reader.complete_owners`, `julia.reader.complete_snapshot`.
+
+**Finding**
+
+1. `dev/tools/_test_graph/languages/julia/reader.py` collects only immediate test include paths at lines 328–344 before checking relative eligibility at lines 359–362. In the probe the test included `bridge.jl`, which included `Owner.jl` at top level, then the test used `.Owner`. The graph linked only the bridge. Editing the owner's promise selected no test and left the saved key unchanged. Making `Owner.jl` unreadable or absent still let the test's key match itself. The independent key also matched itself. Follow supported top-level literal includes in the importing scope, using the existing path limits and cycle check. Extend the Julia fixture to check that the owner promise edit selects the consumer, that a refused or absent reached source blocks reuse for the consumer, and that the independent key stays comparable.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
