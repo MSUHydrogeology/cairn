@@ -29,13 +29,22 @@ _INCLUDE = re.compile(r'^[^\S\n]*#[^\S\n]*include\b[^\S\n]*(.*)$', re.MULTILINE)
 _HEADER_NAME = re.compile(r'(?:/\*.*?\*/\s*)*(?:"([^"\n]+)"|<([^>\n]+)>)')
 
 
-def _external(line, name, code):
-    """C's rule: a definition is public unless its declaration is ``static`` (visible in its own file only)."""
+def definition_is_public(line, name, code):
+    """Classify a scanned C or C++ definition using its declaration line.
+
+    Promises:
+    - Return false for a definition declared ``static``, which keeps its name private to its source file.
+    """
     return not re.search(r'\bstatic\b', line.split('(')[0])
 
 
-def _links(code):
-    """Read literal include spellings and mark include tokens that rely on the preprocessor."""
+def include_links(code):
+    """Read the include directives in stripped C or C++ source text.
+
+    Promises:
+    - Yield scanner links with the literal include path and whether it was quoted. Yield an unsettled link when
+      finding the path would require running the preprocessor.
+    """
     for directive in _INCLUDE.finditer(code.replace('\\\n', '')):
         found = _HEADER_NAME.match(directive[1])
         if found is None:
@@ -45,8 +54,16 @@ def _links(code):
             yield name, (name, found[1] is not None), None
 
 
-def _include_candidates(reference, path, config, plugin, source, headers):
-    """Name the preprocessor's search paths and the corresponding source files the graph can link."""
+def include_candidates(reference, path, config, plugin, source, headers):
+    """Describe the lookup of a literal include from a source path using the configured roots and file suffixes.
+
+    Promises:
+    - Return repository candidates in compiler search order with whole-file header and implementation links, and
+      indicate which candidates are direct source includes.
+    - Treat an unresolved quoted project include as partial. Leave unmatched angle includes and the bundled
+      harness header outside that finding.
+    - Use only the include spelling and the supplied configuration. Open no files.
+    """
     name, quoted = reference
     roots = [native.folder(config, plugin), *(entry['path'] for entry in config['roots']),
              native.tool_file(config, build.HARNESS)]
@@ -69,7 +86,7 @@ def _include_candidates(reference, path, config, plugin, source, headers):
 
 
 def _resolve(reference, path, config):
-    return _include_candidates(reference, path, config, PLUGIN, '.c', ('.h',))
+    return include_candidates(reference, path, config, PLUGIN, '.c', ('.h',))
 
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.c', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
@@ -80,7 +97,7 @@ TABLE = scan.Language(
          'function'),
     ),
     skip=re.compile(r'#'),
-    public=_external, links=_links, resolve=_resolve,
+    public=definition_is_public, links=include_links, resolve=_resolve,
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,

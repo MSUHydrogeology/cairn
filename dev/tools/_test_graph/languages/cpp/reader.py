@@ -18,7 +18,7 @@ Promises:
 import re
 
 from .. import scan
-from ..c.reader import _external, _include_candidates, _links
+from ..c import reader as c_reader
 
 ROLE = 'code'
 PLUGIN = 'cpp'
@@ -27,7 +27,7 @@ _HEADERS = ('.h', '.hpp', '.hh', '.hxx')
 
 
 def _resolve(reference, path, config):
-    return _include_candidates(reference, path, config, PLUGIN, '.cpp', _HEADERS)
+    return c_reader.include_candidates(reference, path, config, PLUGIN, '.cpp', _HEADERS)
 
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.cpp', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
@@ -39,7 +39,7 @@ TABLE = scan.Language(
     ),
     leading=re.compile(r'template\s*<'),
     skip=re.compile(r'#'),
-    public=_external, links=_links, resolve=_resolve,
+    public=c_reader.definition_is_public, links=c_reader.include_links, resolve=_resolve,
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
