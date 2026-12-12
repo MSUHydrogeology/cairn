@@ -1,7 +1,7 @@
 # Check each commit for home-folder paths and injection patterns, and remove home paths from today's records
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: rejected
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -183,3 +183,11 @@ Ask these one at a time.
 1. **Edits to frozen records.** Do you accept a one-time edit to archived records and to the live certification record (item 5)?
 2. **Refuse or warn at commit.** Should a content hit refuse the commit in every `enforce` mode, unlike the hook's claim checks, which warn by default? I recommend refusing, because a warning leaves the text in history once the commit is pushed.
 3. **Release and leftover risk.** v0.11.1 or v0.12? I recommend v0.11.1. Do you also accept the leftover risk: commits made without the hook or on another machine, and history already published?
+
+## Decision -- Maintainer -- 2026-12-11
+
+**REJECTED** for length. The Maintainer wrote:
+
+> "That proposal needs to be dramatically shortened. Mark it as refused and rewrite if needed."
+
+A short proposal replaces it: `dev/proposals/2026-12-11-claude-check-commits-for-home-paths.md`.
