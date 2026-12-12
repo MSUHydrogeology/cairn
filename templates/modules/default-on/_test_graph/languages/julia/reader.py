@@ -207,14 +207,14 @@ def snapshot_inputs(paths, config):
     return {posixpath.join(posixpath.dirname(config['plugins'][PLUGIN]['setup']), 'Project.toml')}
 
 
-def _included(path, body, code, tests_prefix, seen):
-    """Collect top-level included definitions without reading files outside the snapshot."""
+def _included(path, body, code, tests_prefix, seen, *, importer=False):
+    """Walk top-level includes, collecting member facts only inside a module."""
     lines, top = scan.source_lines(body, TABLE)
-    all_text = '\n'.join(line or '' for line in lines)
     top_text = '\n'.join((line or '') if top[n] else '' for n, line in enumerate(lines))
-    all_targets, partial = _includes(path, all_text)
-    targets, top_unknown = _includes(path, top_text)
-    partial |= top_unknown or all_targets != targets
+    targets, partial = _includes(path, top_text)
+    if not importer:
+        all_targets, unknown = _includes(path, '\n'.join(line or '' for line in lines))
+        partial |= unknown or all_targets != targets
     definitions, visible, dependencies = [], set(), set()
     unavailable = False
     for target in targets:
@@ -226,12 +226,12 @@ def _included(path, body, code, tests_prefix, seen):
             continue
         raw = code.get(target)
         parsed = _parse(raw)
-        nested = _module_facts(raw) if parsed is not None else None
+        nested = _module_facts(raw) if parsed is not None and not importer else {}
         if parsed is None or nested is None:
             unavailable = True
             dependencies.add(target)
             continue
-        if target.startswith(tests_prefix):
+        if not importer and target.startswith(tests_prefix):
             partial = True
             continue
         dependencies.add(target)
@@ -239,15 +239,16 @@ def _included(path, body, code, tests_prefix, seen):
             partial = True
             continue
         text = '\n'.join(line or '' for line in parsed.code)
-        declared, incomplete = _visibility(text, parsed)
-        incomplete |= _unsupported_definitions(text)
         children, child_visible, child_deps, child_unavailable, child_partial = _included(
-            target, text, code, tests_prefix, seen | {target})
-        definitions.extend([*parsed.definitions, *children])
-        visible.update(declared | child_visible)
+            target, text, code, tests_prefix, seen | {target}, importer=importer)
+        if not importer:
+            declared, incomplete = _visibility(text, parsed)
+            partial |= incomplete or _unsupported_definitions(text)
+            definitions.extend([*parsed.definitions, *children])
+            visible.update(declared | child_visible)
         dependencies.update(child_deps)
         unavailable |= child_unavailable
-        partial |= incomplete or child_partial
+        partial |= child_partial
     return definitions, visible, dependencies, unavailable, partial
 
 
@@ -314,6 +315,7 @@ def complete_snapshot(code, modules, inputs, config):
         for name, (_, _, incomplete, body) in facts.items():
             _, _, dependencies, unavailable, partial = _included(path, body, code, tests_prefix, {path})
             owners.setdefault(name, []).append((path, dependencies, unavailable, incomplete or partial))
+    importer_sources = {path: code[path] for path in readable}
     result = {}
     for path in sorted(paths):
         if path not in readable:
@@ -326,10 +328,13 @@ def complete_snapshot(code, modules, inputs, config):
         text = '\n'.join(line for line in parsed.code if line)
         masked = _masked(text)
         targets, partial = _includes(path, text)
+        _, _, reached, unavailable, chain_partial = _included(
+            path, text, importer_sources, tests_prefix, {path}, importer=True)
+        partial |= chain_partial
         links, deps, included = [], set(), {path}
         guards = {guard.partition('::')[0] for guard in summary['fileGuards']}
-        unavailable = any(guard in code and guard not in summaries for guard in guards)
-        for target in targets:
+        unavailable |= any(guard in code and guard not in summaries for guard in guards)
+        for target in set(targets) | reached:
             if target == path:
                 partial = True
             elif target is None:

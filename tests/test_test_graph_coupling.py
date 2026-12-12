@@ -339,6 +339,13 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         files["tests/julia/test_choices.jl"] = ('# Guards:\n# - lib/lib.jl\ninclude("../../lib/a.jl")\n'
                                                'include("../../lib/b.jl")\nusing .Choice\nChoice.value()\n')
         files["tests/julia/test_include_peer.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("test_lib.jl")\n'
+        imported_owner = "lib/import_owner.jl"
+        files[imported_owner] = '# Promises:\n# - Return one.\nmodule ViaBridge\nshown() = 1\nend\n'
+        files["lib/import_bridge.jl"] = ('module BridgeSibling\nwhich = "elsewhere.jl"\ninclude(which)\nend\n'
+                                         'include("import_owner.jl")\n')
+        files["tests/julia/test_import_bridge.jl"] = ('# Guards:\n# - lib/lib.jl\n'
+                                                     'include("../../lib/import_bridge.jl")\n'
+                                                     'using .ViaBridge\nViaBridge.shown()\n')
     if language in ("c", "cpp"):
         header_test = test.replace("test_lib", "test_header")
         files["lib/lib.h"] = "int shown(void);\n"
@@ -357,8 +364,8 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     if counted:
         assert row["private_reach"] == (0 if language == 'matlab' else 1)
         if language == "julia":
-            nested, package, dynamic, choices, peer = (f"tests/julia/test_{name}.jl" for name in (
-                "nested", "project", "dynamic", "choices", "include_peer"))
+            nested, package, dynamic, choices, peer, bridged = (f"tests/julia/test_{name}.jl" for name in (
+                "nested", "project", "dynamic", "choices", "include_peer", "import_bridge"))
             assert rows["tests/julia/test_import.jl"]["private_reach"] == 1
             assert rows[nested]["private_reach"] == rows[package]["private_reach"] == 1
             for path in (dynamic, choices):
@@ -368,17 +375,34 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             tree, ids = select.read_worktree(root, config)
             index = select.build_index(tree, config, infer=False, snapshot=tree)
             assert index["readerPartial"] == {dynamic, choices}
-            links = {path: set(index["tests"][path]["allImports"]) for path in (dynamic, package, choices)}
+            links = {path: set(index["tests"][path]["allImports"]) for path in (dynamic, package, choices, bridged)}
             assert ("Lib", "lib/lib.jl", "Lib") in links[dynamic]
             assert links[package] == {("CairnProbe", "src/CairnProbe.jl", "CairnProbe")}
             assert {link for link in links[choices] if link[2] == "Choice"} == {
                 ("Choice", "lib/a.jl", "Choice"), ("Choice", "lib/b.jl", "Choice")}
+            assert ("ViaBridge", imported_owner, "ViaBridge") in links[bridged]
             keys = select.result_keys(tree, ids, config)
-            for path in (nested, package, dynamic, choices):
+            for path in (nested, package, dynamic, choices, bridged):
                 assert not select.key_mismatch(keys[path], keys[path])
             for source in ("lib/a.jl", "lib/b.jl"):
                 edited = {**tree, source: tree[source].replace(b"has a value", b"has one value")}
                 assert choices in select.select_tests(tree, edited, config)["selected"]
+
+            owner = root / imported_owner
+            owner.write_text(files[imported_owner].replace("Return one.", "Return a single value."), encoding="utf-8")
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            assert bridged in select.select_tests(tree, changed_tree, config)["selected"]
+            updated_keys = select.result_keys(changed_tree, changed_ids, config)
+            assert select.key_mismatch(keys[bridged], updated_keys[bridged])
+            owner.write_bytes(b"\xff")
+            for missing in (False, True):
+                if missing:
+                    owner.unlink()
+                changed_tree, changed_ids = select.read_worktree(root, config)
+                updated_keys = select.result_keys(changed_tree, changed_ids, config)
+                assert f"plugin:file:{imported_owner}" in select.key_mismatch(updated_keys[bridged], updated_keys[bridged])
+                assert not select.key_mismatch(updated_keys[package], updated_keys[package])
+            owner.write_bytes(tree[imported_owner])
 
             child = root / "lib/child.jl"
             child.write_text('public hidden2\nshown2() = 1\nhidden2() = 2\n', encoding="utf-8")
