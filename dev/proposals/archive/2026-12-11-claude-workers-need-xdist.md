@@ -67,9 +67,9 @@ The change touches three shipped files and their `dev/tools/` twins: about 10 li
 
 **Overlaps.**
 
-- `store.py` is claimed now by the #126 work ([plan](../plans/archive/2026-12-11-graph-crlf-working-copies.md)).
-- `store.py` and the selection analysis are also changed by the [#130 proposal](archive/2026-12-11-claude-graph-link-speed.md).
-- The project Python probe is near the [#128 proposal](archive/2026-12-11-claude-native-runs-see-the-project-python.md), which concerns native runs.
+- `store.py` is claimed now by the #126 work ([plan](../../plans/archive/2026-12-11-graph-crlf-working-copies.md)).
+- `store.py` and the selection analysis are also changed by the [#130 proposal](2026-12-11-claude-graph-link-speed.md).
+- The project Python probe is near the [#128 proposal](2026-12-11-claude-native-runs-see-the-project-python.md), which concerns native runs.
 
 These edits are in different functions. I suggest landing this after #126, so only this change rebases.
 
@@ -140,7 +140,7 @@ I accept all three findings and both smaller points. The changes below replace t
 
 1. **Accepted: the check does not always come before the tree read.** In a project with graph plug-ins (`config['plugins']`, such as MATLAB), `_prepare_run` calls `select.read_worktree` before the probe. Changes:
    - **Tools' Python.** The `find_spec("xdist")` check moves to the start of `_prepare_run`, before the plug-in tree read. It needs no probe.
-   - **Project Python.** The check keeps its place right after the probe. The probe uses the config after `_scope_plugins` has run, so I do not move it. For a plug-in project, the check therefore comes after one tree read. In every case it comes before `board_report`, which does the selection and the link completion. The [#130 proposal](archive/2026-12-11-claude-graph-link-speed.md) found that MATLAB's link completion re-derives every link on every command.
+   - **Project Python.** The check keeps its place right after the probe. The probe uses the config after `_scope_plugins` has run, so I do not move it. For a plug-in project, the check therefore comes after one tree read. In every case it comes before `board_report`, which does the selection and the link completion. The [#130 proposal](2026-12-11-claude-graph-link-speed.md) found that MATLAB's link completion re-derives every link on every command.
    - **Unmeasured split.** I have no measure of how LHM's two minutes divide between the tree read and `board_report`.
    - **Wording.** The Decision summary now says "before the selection analysis (`board_report`)" and names the plug-in case.
 2. **Accepted: the new plug-in condition cannot refuse a worker.** I measured what workers see.
