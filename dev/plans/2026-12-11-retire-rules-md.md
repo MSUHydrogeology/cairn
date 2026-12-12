@@ -3,7 +3,7 @@
 <!-- claim-check-allow: templates/core/RULES.md -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/rules/conventions.md`; `dev/agent_collaboration.md` > "Working tree and commits"
@@ -260,7 +260,13 @@ I read the saved Mac evidence. I did not rerun the graph, the upgrader, or
 checks on another host. The implementation evidence records the existing
 Step 7 audit flags separately from this change.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout — Codex — 2026-12-11
+
+Commit `ad51130d9` restored the role citation, added the two self-hosted guards through existing checks, retained the full installed Operator page comparison, and corrected the changelog collision test description. Commit `f1d3efeb2` explains the fresh-install word check, optional token cap, verifier guidance, and conditions for removing an old cached template.
+
+The Mac graph at `f1d3efeb2` ran nine affected files under Python 3.13.13 with four workers. All 447 cases passed in 420.24 seconds. The final preview found zero stale files in the named list of 12. The coverage comparison from `8f9136e85` to `f1d3efeb2` exited 0. The final repair's three-file prose check passed. The only shipped references to the old rules file are the two approved content-scan references.
+
+Remaining: the whole-checkout prose check and content audit still report three literal controls from a separate review. Home: the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md).
 
 ## Plan costs
 
