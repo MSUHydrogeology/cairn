@@ -127,3 +127,33 @@ This is test tooling and touches no scientific result. I ran none of the graph's
 ## Scope delta
 
 None at opening.
+
+## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
+
+**Verdict**: ACCEPT with three small fixes to the plan's checks and wording. The diagnosis matches the code, and no item lets a failing test record as a pass. I read the code at `62863d7ed` (`dev/tools/_test_graph/`; the proposal says the template copies match). I ran no test, no graph, no MATLAB and nothing on Windows or Linux, and I did not re-measure the fixture table or LHM's figures.
+
+**What I checked and found true**
+
+- `complete_snapshot` (`languages/matlab/reader.py` lines 542 to 647) sets `unavailable` for each of the six causes. The `else: unavailable = True` branches at lines 597 and 608 to 645 are the multi-owner, variable-name and method-name cases.
+- `select.py` line 1198 puts such a test in `readerUnavailable`. Line 2653 gives it `plugin:reader:<test> = unverified:<blob>`. Core `_unverified_native_inputs` (`core/store.py` line 1895) then withholds its pass, because `key_mismatch(key, key)` is true for any `unverified:` entry. So the never-green mechanism is as described.
+- The parent-class gap is real. The pattern at line 553 matches only `classdef Name < Word` with nothing after it, and the owner tables skip `testsPrefix` (line 517).
+- The interface change is small. `select.py` line 1185 is the only place that unpacks the three-tuple, and four other readers define `complete_snapshot`.
+
+**Findings** (evidence, then fix)
+
+1. **No check shows the stated outcome: a pass can now be recorded.** The verification plan asserts key contents (no `plugin:reader:` entry) and selection. The outcome the proposal exists for is that `_unverified_native_inputs` (`core/store.py` line 1895) no longer returns these tests, so nothing blocks admission. Key contents imply it, but a line in the permanent case settles it directly: for each fixture test of causes 1 to 6, assert `key_mismatch(key, key)` is empty. Fix: add that one assertion.
+2. **The coverage and coupling effects of over-linking are asserted, not traced.** Two statements rest on reasoning, not a read.
+   - "Coverage does not mark it incomplete, because a missing link can only make coverage report less" (Proposal 3). Over-linking points the other way: extra links add imports to the test (`select.py` lines 1186 to 1196). I did not trace whether `coverage` credits a reader link as covering a target, so I cannot say which direction applies. `coverage.py` line 458 marks only `readerUnavailable` tests incomplete, and MATLAB returns an empty `dependencies`, so a partial test adds nothing there.
+   - `coupling._reach` (`core/coupling.py` line 90) counts private names reached through `allImports`. Linking every same-named public method, and every protected method of ancestors, adds entries there. A strict-mode run fails on private reach, so the extra links could turn a passing strict run into a failing one.
+   Fix: before implementation, settle each by a direct read and state the result in the plan, one sentence each. Keep coverage's incomplete rule unchanged if over-links earn no coverage credit. Else say that over-links never count as coverage. Add to the permanent case one fixture test with an over-linked method name and assert its `private_reach` is what the same test had before the change, or say the number may rise.
+3. **"Partial" mixes two different unknowns.** `s.(f)(2)` (cause 6, LHM's common case) can reach only a field value. `eval`, `feval` or `str2func` of a computed string can run any function in the project. The Decision summary treats both as partial. That is a fair trade under the Maintainer's 2026-11-30 stance (testing is not water-tight), but the proposal should say it knowingly, and say where a reader sees it: a certified release can contain green partial tests, and only `coupling` names them. Fix: add one sentence to the module-page text, and ask whether the Maintainer wants the partial count printed by `certify` as well. I recommend not widening this proposal; one line in the page is enough.
+
+**Smaller points**
+
+- The "100 to 150 lines" estimate is labelled as unmeasured, which is correct. The reader's current cross-file block is about 170 lines, and the new parent-class resolution (package folders, ancestors of ancestors, cycle guard) is new logic, so expect the high end or beyond. This does not change the tier.
+- A parent-class cycle (`A < B`, `B < A`) cannot run in MATLAB but can appear in a half-edited tree. The proposal's "follow the parents' own parents" needs a visited set. The implementation should add that and the parameterized case can include it.
+- The Decision summary says "the other four readers do not change"; the cost section says each gets one return line. Both are right in different senses; say "keep their behaviour" in the summary.
+
+**Coverage of the review**: I read the proposal against `reader.py`, `select.py` (lines 1165 to 1205, 2640 to 2660), `store.py` (line 1895), `coverage.py` (lines 425 to 520) and `coupling.py` (lines 90 to 200). Not run: the fixture, the graph tests, the replay, MATLAB, other hosts. The sibling run-outcomes proposal I did not re-read beyond its section list; the stated file overlap I did not verify.
+
+**Alternatives**: item 5 (leave the other four readers) I agree with; I looked for the same never-green flag in their `complete_snapshot` and did not read each, so the claim that they behave the same way stays unmeasured.
