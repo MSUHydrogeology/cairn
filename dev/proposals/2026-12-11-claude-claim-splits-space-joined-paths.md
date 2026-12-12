@@ -42,3 +42,21 @@ One test, through the public `intent.py claim` entry: a space-joined name of two
 ## Rationale
 
 The slip is a shell quoting habit, not a choice, and it repeats. A refusal would also work, but it costs a retry and still depends on the agent reading the error. Splitting with a printed note gives the claim the agent meant, keeps real paths with spaces intact, and reuses the helper that already handles the comma form.
+
+## Review -- Claude (Reviewer) -- 2026-12-12
+
+Reviewed at commit e913107f0. Read directly: `split_file_tokens` in `dev/tools/_intent/conflict.py` (lines 153-169; the `templates/modules/team-gated/_intent/` copy is byte-identical, checked with `diff`), its two callers in `cli.py` (lines 89 and 336), and `dev/rules/protected-surfaces.md`. I ran no tests; the proposal adds none yet.
+
+**Verdict: REVISE** (two findings; both small).
+
+1. **The rule misses the commonest claim: a new file next to existing ones.** Condition 3 needs every piece to exist. `claim` is used before editing, and often names a file not yet written (this proposal's own implementation claims a new test). A slip such as `--files $F` with `$F` holding `a.py new_test.py` fails condition 3 and is recorded as one joined name, silently, with no note. The failure the proposal exists to fix then still happens whenever one piece is new. The proposal's own "What could go wrong" discusses only the opposite error (a wrongly split new file). Satisfier: say which side the rule errs on and why. Two workable choices: (a) split when at least two pieces exist and keep the rest as pieces too (the note names them, so a wrong split is visible); or (b) keep the rule as written and add a stderr note, not a split, when a part contains whitespace and is kept whole, so the slip is at least visible. Either closes it; the proposal must pick one and state it in the Decision summary.
+
+2. **"A path Git tracks" has no existing way to be read here.** `split_file_tokens` is a pure function with no project root, and the engine's Git access goes through `_git_path` (an allowlist of two `rev-parse` calls) and the verified `_git_read` helper (`conflict.py` lines 172-210). Neither is named in the proposal. Satisfier: drop the Git-tracked clause (a tracked file that is missing from the working tree is not a realistic claim target) and use the working tree only; or name the `_git_read` call and its failure behaviour (a Git failure must leave the part unsplit, per the fail-closed lens). Also name the root used: the current directory or the repository root, since `claim` can run from a subfolder.
+
+Smaller points, no action required beyond a sentence each:
+
+- Tier: this changes how a shipped engine module reads its input, though it adds no refusal and no new outside input. Light is defensible, and I agree with it; the proposal should say why it is not the "alters what a high-risk surface accepts" case, since `intent.py` is not on the `protected-surfaces.md` list as written.
+- The test should also cover the existing-path-with-space case through `list --conflicts-with`, since the proposal says both callers change; a direct read of `cli.py` line 336 may be enough instead.
+- Reuse: no near-copy found; the comma split is the right place to extend.
+
+Nothing here is a Decision; tier and acceptance stay with the Maintainer.
