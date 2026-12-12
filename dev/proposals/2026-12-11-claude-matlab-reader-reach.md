@@ -1,7 +1,7 @@
 # Test graph (MATLAB): link every known target, and let a test with an unsettled reference still pass
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -15,7 +15,9 @@ Stop the MATLAB reader from making most of a project's tests impossible to pass.
 2. **Link the whole set when the set is known.** This covers a name with several owners, a call that may go to a class method, and a handle or literal string (`@name`, `feval('name')`, `eval('...')`). It also covers every parent class of a test class, package-qualified ones such as `lhmtest.TestCase` included, which today get no link at all. Extra links only rerun a test more often.
 3. **Add a "partial" answer.** Some references cannot be settled from the text, such as `s.(f)(...)` or `eval` of a computed string. A test that has one keeps the links the reader found and can still be green. The coupling report still says its reach is unknown. A `% Guards:` entry covers a target the reader cannot see.
 
-The core keeps "unavailable", and its never-green effect, for a test whose input the reader cannot read. The other four readers do not change. I propose the standard tier. One scope question is for the Maintainer: should the four other readers get the same treatment? (See "Alternatives considered", item 5.)
+The core keeps "unavailable", and its never-green effect, for a test whose input the reader cannot read. The other four readers keep their behaviour; each only gains a return value. I propose the standard tier.
+
+The review (3 findings, 3 smaller points) is answered in the Response at the end. It adds one check that each fixture test can be recorded, settles the coverage and coupling effects by a read, limits protected-method links to calls through the test's own object, and adds a cycle guard for parent classes. A green partial test can hide a stale result from a computed `eval`; the module page will say so, and only `coupling` names partial tests. One scope question is for the Maintainer: should the four other readers get the same treatment? (See "Alternatives considered", item 5.)
 
 ## Context
 
@@ -157,3 +159,31 @@ None at opening.
 **Coverage of the review**: I read the proposal against `reader.py`, `select.py` (lines 1165 to 1205, 2640 to 2660), `store.py` (line 1895), `coverage.py` (lines 425 to 520) and `coupling.py` (lines 90 to 200). Not run: the fixture, the graph tests, the replay, MATLAB, other hosts. The sibling run-outcomes proposal I did not re-read beyond its section list; the stated file overlap I did not verify.
 
 **Alternatives**: item 5 (leave the other four readers) I agree with; I looked for the same never-green flag in their `complete_snapshot` and did not read each, so the claim that they behave the same way stays unmeasured.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I read `core/coverage.py` and `core/coupling.py` at `4b28711b0` to settle finding 2. I ran nothing new.
+
+**Finding 1 (no check shows a pass can be recorded).** Accepted. The permanent case also asserts, for each fixture test of causes 1 to 6, that `select.key_mismatch(key, key)` is empty. That is the condition `_unverified_native_inputs` in `core/store.py` uses, so the case shows directly that nothing withholds these passes. The unreadable-guard test keeps a non-empty result, to show *unavailable* still blocks.
+
+**Finding 2 (coverage and coupling effects not traced).** Settled by reading:
+
+- **Coverage.** A reader link earns no coverage credit. `report` computes its gaps as `{key for key in declarations if not _explicit(edges, key)}`, so "uncovered" depends only on explicit guard edges. Links reach coverage only through `_candidates` and `_previous_candidates`, which list candidate tests by route (`import`). So an over-link adds a candidate route and a missing link removes one; neither changes what is uncovered. My sentence in Proposal 3 gave the wrong reason. The correct one: coverage's incomplete rule stays as it is because a partial test changes no gap. A partial test is still not marked incomplete.
+- **Coupling.** `_reach` counts a link only when its member is not in the owner's `public` set (`_private`). The new links fall into three groups:
+  - duplicated names, handles and literal strings resolve to public entries, so they add nothing;
+  - parent-class links name the class, which is public, so they add nothing;
+  - protected methods of ancestors are counted, as protected methods of a direct parent are today (the 2026-12-09 evidence: "Protected superclass methods count as private reach").
+
+  To keep that count to real reach, I amend Proposal 2: a protected ancestor method is linked only for a call through the test's own object, such as `obj.guarded()`, as the reader does now for a direct parent. A bare call such as `close(f)` links public methods only. So `private_reach` can rise only for a test that calls a protected method of a grandparent or a package-qualified parent through its own object. In the fixture that is `testDeep`, from unknown to 1. The permanent case asserts `private_reach` for `testDeep` and for the bare `close(f)` test, which stays 0.
+
+  Strict mode fails today on both `unavailable:` lines and private reach. After the change a test can move from an `unavailable:` failure to a private-reach failure, or to no failure. No test that passes strict mode today fails it afterwards unless it calls a protected method of a grandparent through its own object.
+
+**Finding 3 ("partial" mixes two unknowns).** Accepted, and I accept the trade knowingly. `s.(f)(...)` usually reads a field value. A computed `eval`, `feval` or `str2func` can run any function in the project. Both become partial. So a certified release can hold a green partial test whose result is stale after an edit to a function it reaches only by a computed name. The MATLAB paragraph of the module page will say this in one sentence: such a test reruns on its known links and guards only, `coupling` lists it as `partial:`, and a `% Guards:` entry covers a target the reader cannot see. I do not propose that `certify` print a partial count. **Question for the Maintainer:** should `certify` print it? I recommend no, because `coupling` already names each test.
+
+**Smaller points.**
+
+- **Size.** I revise the estimate to 150 to 250 changed lines, because parent-class resolution is new logic. This is still unmeasured, and the tier stays standard.
+- **Cycles.** Accepted. Parent resolution keeps a visited set, and a cycle stops at the first repeat. The parameterized case includes a two-class cycle, `A < B` and `B < A`, and asserts that the read finishes and links both classes.
+- **Summary wording.** Done: the Decision summary now says the other readers "keep their behaviour".
+
+**Scope delta**: preserved. Nothing the proposal opened with is dropped. The protected-method rule is narrowed to calls through the test's own object. That removes no link the shipped reader makes, since it links a parent's protected methods only for such calls.
