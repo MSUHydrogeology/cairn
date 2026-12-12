@@ -1,7 +1,7 @@
 # Plan: Keep Rust test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
