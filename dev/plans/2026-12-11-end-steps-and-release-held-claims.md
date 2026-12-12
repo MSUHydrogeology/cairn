@@ -153,6 +153,18 @@ Verification run on macOS with Python 3.13.13:
 - **Test graph:** ran the two directly changed test files through `test_graph.py run -n 2`: `tests/test_meter.py` passed (`56` collected cases in `1m33s` paired run, green in graph) and `tests/test_intents.py` passed (`55 passed in 63.37s`, green in graph). `test_graph.py coverage 2f14b50ca 8a5eb6be1` exited `0` (no incomplete comparisons). Under `dev/agent_collaboration.md` ("no wide run because a large file was touched") and `dev/rules/testing.md`, the remaining 19 indirect files returned by `test_graph.py select 2f14b50ca 8a5eb6be1` (triggered by edits to `dev/agent_collaboration.md`, `dev/.cairn/cairn-lock.yml`, and whole-file `_intent/cli.py` guards) are deferred to the batched graph refresh rather than run per commit.
 - **Prose checks:** `claim_check.py`, `link_check.py`, and `tests/check_cairn.py` exited `0` with zero issues.
 
+## Code review -- Antigravity (Reviewer, subagent) -- 2026-12-12
+
+Role: Reviewer. Clean pass on `3f941d73b`, `613bb5994`, and `8a5eb6be1` (`2f14b50ca..8a5eb6be1`); no blocking findings. I read the full diff, the live templates, both source proposals, and the plan on macOS with Python 3.13.13, verified the three shipped pairs byte for byte (`cmp` silent) and installer integrity (`157` files matched), ran `claim_check.py`, `link_check.py`, `tests/check_cairn.py`, `test_graph.py coverage 2f14b50ca 8a5eb6be1` (exit `0`), `test_graph.py run -n 2 --files tests/test_intents.py tests/test_meter.py` (both reused green from the graph), and ran three disposable probes covering symlinked-ledger refusal on `--current`/`--end`, `stages.py` tie transitions (`tied`, `untied`, `tied`), and 4-agent release notes.
+
+**Foundations**
+
+1. **Planned symbols checked:** `_run_declarations`, `_end_stage`, `_current_stage`, `_held_release_notes`, `_close_archived_stage`, `_cmd_stage`, `_build_parser`, `_archived_holds`, `_cmd_auto_release`, and `_meter/scan.py::_main`. No unplanned symbols were added; all are private and called only within their own modules (`grep` across `dev/`, `templates/`, `install/`, `tests/`), `_intent/cli.py` carries the new `Promises:` line for any-session held-claim release, and scoped `code_map.py --changed` (`dev/tools`, `templates`) completed with zero diagnostics.
+2. **Is the arc complete?** Yes. Templates, `dev/` installs, `cairn-lock.yml`, `work-intents.md`, both measurement READMEs, both collaboration guides (with the rule change named in `3f941d73b`), and `tests/test_intents.py` + `tests/test_meter.py` match the accepted proposals without crossing the plan's unchanged list.
+3. **Check coverage and probes:** The new tests exercise `--end`, `--current`, all six refusal classes, bare Meter `enabled` vs `unavailable` (text, exit `5`, JSON), and any-session / no-identity held release vs non-archive routes (`rm`, changed title, `--paths-from-file`, empty commit). One non-blocking observation: `_cmd_auto_release` line 685 (`"hold" in active`) treats a hand-authored JSONL line with `"hold": null` as held, matching prior behavior (`write_claim` omits `None`); no change asked.
+
+**What remains uncertain.** The 19 indirect files returned by `test_graph.py select 2f14b50ca 8a5eb6be1` remain stale for the batched graph refresh, and I ran no Windows or Linux VM check.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
