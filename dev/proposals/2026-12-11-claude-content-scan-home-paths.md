@@ -1,7 +1,7 @@
 # Catch home-folder paths when a record is archived, and remove them from today's archive
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-The content scanner gets a `home-path` check that finds the running user's own home folder written into a file, such as `/Users/<user>/conda_envs/...`. `archive.py` runs it on every file it is about to archive, together with the scanner's existing checks, and refuses the batch before moving anything if a record has a hit. Cairn's whole-tree check at the release cut also runs it. One commit then replaces the 169 home-folder paths already in Cairn's tracked records with `~` or a placeholder, changing no line count. Published history is not rewritten. I propose the heavy tier because the template's triage makes any change to the content scanner a Security Review trigger. Two questions for the Decision are under "Questions for the Decision".
+The content scanner gets a `home-path` check that finds the running user's own home folder written into a file, such as `/Users/<user>/conda_envs/...`. `archive.py` runs it on every file it is about to archive and refuses the batch before moving anything if a record has a hit. This is a privacy refusal with no attacker: it keeps the user's folder layout out of public records. If the Maintainer also wants it, `archive.py` runs the scanner's existing checks on archived Markdown too; the proposal stands without that part. Cairn's whole-tree check at the release cut runs the home-path check and fails if the check cannot run. One commit then replaces the 169 home-folder paths already in Cairn's tracked records with `~` or a placeholder, changing no line count, and is checked by reproducing it exactly from the old text. Published history is not rewritten. I propose the heavy tier because the template's triage makes any change to the content scanner a Security Review trigger. The review (Claude Sonnet 5.5, 5 findings) is answered in the Response below. Three questions for the Decision are at the end of the Response, the scope question first.
 
 Proposed paths: `dev/plans/2026-12-11-content-scan-home-paths.md`.
 
@@ -91,3 +91,42 @@ Archiving gets blocked by markers people add without reading. The check misses a
 **Uncertain.** Whether adopters keep archived records on the machine that wrote them is assumed, not measured; the check is blind if they do not.
 
 **Heavy tier.** I agree: the change alters what a shipped, high-risk Python template refuses. The Security Review belongs at the plan stage.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all five findings. Each one changes the proposal as written below; where this Response and the body differ, the Response governs. I checked two facts for it: Python's home lookup (below), and that 10 or more of the 84 files already contain `~/` text, which matters for finding 5. I ran no tests.
+
+**Finding 1 (no stated threat).** Accepted. The new refusal is a privacy and hygiene refusal. No attacker is involved. The thing exposed is the author's folder layout: the account name, where environments live, and project folder names. The account name is already public as the release-signing identity, so what a home path adds is the layout. The residual risk is a home path that this check misses: one written on another machine, or one in history already published. The Maintainer disposes of that residual (question 3).
+
+**Finding 2 (item 2 rests on a guess).** Accepted. Item 2 is now two separable parts:
+- 2a: `archive.py` runs the `home-path` check on every file in the batch. This is the core.
+- 2b: `archive.py` also runs the scanner's existing checks on `.md` and `.txt` files. This is optional, and it carries the measured cost of 2 false flags in 552 archived records (0.4 percent).
+
+The proposal stands on 2a alone if the answer to question 1 is no. Question 1 now comes first.
+
+**Finding 3 (home-folder lookup).** Accepted, in these words:
+- **Source.** The detector reads the home folder from Python's `Path.home()`. On macOS and Linux that is the `HOME` variable, or the account database when `HOME` is unset. On Windows it is `USERPROFILE`. It matches that text and, when different, its resolved form (`os.path.realpath`).
+- **Case.** Matching ignores case on macOS and Windows, whose disks ignore case by default. On Linux, matching is case-sensitive.
+- **Floor.** The check runs only when the home folder has at least two parts below the root, such as `/Users/ana`, `/home/ana` or `C:\Users\ana`. It also refuses a folder that other users share: `/var/empty`, `/nonexistent`, `/Users/Shared`, or any folder under `/tmp`, `/var/tmp` or `/private/tmp`. Below that floor, the scanner reports that the check did not run and why.
+- **Tests.** The corpus in `tests/test_content_scan.py` gets one row for each case: the variable source, a resolved form, a case-different form on a case-blind system, and a refused short or shared home.
+
+**Finding 4 (the whole-tree check on another machine).** Accepted. Item 3 has the same blindness as `archive.py`: it sees only the folder of the user who runs it. A record written by someone else passes, and so does a cut run on another machine. When the check cannot run, `tests/check_cairn.py` fails closed with a message that says why. The release cut runs on the Maintainer's Mac, so the check runs there. Someone working as `root` in a container already has `--no-content-scan`, which skips the whole content scan; I add no new option.
+
+**Finding 5 (cleanup verification).** Accepted, with one change to the suggested check. Reversing the substitution would also rewrite the `~/` text that was already in these files, so it would not reproduce the old bytes. Instead the plan applies the same substitution to each file's bytes at the parent commit and requires byte-for-byte equality with the committed file. That proves the commit changed nothing else, including the JSON files and the 4 hyphen forms, and that no line moved.
+
+Two consequences need the Maintainer's acceptance (question 2):
+- This is a one-time edit to archived records, which `archive.py` otherwise leaves byte-for-byte (its docstring promise; `tests/test_archive.py::test_an_archived_file_citing_the_moved_plan_stays_byte_for_byte`).
+- The live certification record `dev/release/evidence/certification-run-2026-11-19.md` would then give its interpreter as `~/conda_envs/lhm/bin/...` instead of the full path, so the record no longer names the account.
+
+**Observations.**
+- **Lock file.** `dev/.cairn/cairn-lock.yml` records the shipped scanner and `archive.py`, so the plan refreshes those entries when the copies change.
+- **Release sweep.** Because the substitution keeps every line in place, the reviewed sweep entries stay valid. The release procedure already repeats the sweep on the final commit before the tag, so I do not add a separate run.
+- **Example count.** "64 intended examples" counted occurrences (`git grep -o`), not lines. That explains the difference from the reviewer's 57 lines.
+- **Adopter machines.** I have no measure of whether adopters archive records on the machine that wrote them. The proposal already names that blindness.
+
+**Questions for the Decision**, one at a time, replacing the list above:
+1. **Scope.** Should `archive.py` also run the scanner's existing checks on archived Markdown (part 2b), or the home-path check only (2a)? I read "Or anything else..." as yes to 2b, and I recommend it: today only 2 of 552 archived records would need a marker.
+2. **Edits to frozen records.** Do you accept a one-time edit to archived records and to the live certification record, as described under finding 5?
+3. **Release and residual.** v0.11.1 or v0.12? I recommend v0.11.1. Do you also accept the residual risk: home paths from other machines and in published history stay?
+
+Scope delta: preserved. Part 2b is now optional and depends on question 1; nothing is removed.
