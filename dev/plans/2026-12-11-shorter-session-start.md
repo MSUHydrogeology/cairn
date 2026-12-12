@@ -1,7 +1,7 @@
 # Plan: Shorten the session-start skill and put its setup offers first
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-shorter-session-start.md](../proposals/archive/2026-12-11-claude-shorter-session-start.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (installer rows and the starter preflight are scaffold-engine changes; doctrine under `docs/methodology/`); `dev/agent_collaboration.md` > "Working tree and commits" (functional prose by exact replacement; agent duties keep an installed home) and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -238,3 +238,7 @@ I found no scope delta. The trial demonstrates one simulated tool context, not a
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The independent reviewer found no actionable gap. The shorter skill and the installed drain guide passed their named checks. The final Mac preview had zero files to rerun from the 40-file group, and the handoff coverage comparison exited 0. The disposable installer tests and both trial starts exercised the approved duties and their boundaries. The changelog explains the upgrade conflict seen when an adopter edited the old drain section.
