@@ -111,6 +111,22 @@ The same as the proposal. Splitting it into three plans follows the plan rule in
 
 A run of more than ten test files needs the Maintainer's approval of the count.
 
+## Plan review -- Claude Reviewer (Sonnet 5.5) -- 2026-12-12
+
+I read the plan against the roster code, `pyproject.toml`, the port test and the allowlist at `82a87affc`. I ran `python -B dev/tools/test_graph.py roster check`, which passes today (154 files, 5 tiers). I ran nothing else.
+
+1. **The second refusal breaks the real tree in Plan 1.** Step M adds "refuse a placed file outside `tests/release/`", and Shown working says `roster check` passes afterward. The nine existing release-only files (`test_reference_model_graph`, the four `test_quality_gate_*`, `test_check_release_publication`, `test_release_members_contract`, `test_portable_security_sweeps`, `test_security_check`) sit in `tests/` until Plan 3 moves them. So the check fails after M and stays failing until Plan 3. Fix: add only the "file under `tests/release/` that no group places" refusal now, and add the outside-folder refusal in Plan 3's move commit. Or have Plan 1 own all the moves, which undoes the split.
+2. **Reuse of `_git` and `_commit_fixture`.** The plan moves the port test's copies into a new `tests/_graph_fixture.py`. Ten other test files define their own `_git` (for example `test_test_graph_coupling.py`, `test_interpreted_rows.py`, `test_manifest.py`). Check whether one of them, or an existing helper such as `tests/_session_tree.py`, already does the job. The planned-symbols list gives no reuse reason for these two. `_key_stale` (line 2497) is used by the key tests but is not on the move list.
+3. **Graph files that lose routine coverage.** A release-only file is skipped by `select`. The Coverage check says a graph file guarded only by the port test is "listed with a reason", but not who accepts that reason. Name the rule: such a file goes in the closeout as `Remaining:` for the Maintainer to see, since runner, lock and crash-recovery code would then be tested only at release.
+4. **Simpler set (fewer tests).** One planted fault per chunk across about six chunks is more than the Verification rule asks. One per subject file (store, roster, select) delivers the same, if you prefer.
+5. **Smaller points.** Say who removes the moved tests from the port file (M, from the R table) so no test runs in both places after M. Confirm `repository_root(Path(__file__))` still resolves from `tests/release/`; the port test uses it at line 133.
+
+**Foundations:**
+
+1. **What already exists?** The roster, store, matlab and roster-contract homes are right; finding 2 is the miss.
+2. **Is the arc complete?** Not as written: finding 1. The twin, lock row, allowlist and step 13 reference are covered.
+3. **Is there a simpler set of changes, including fewer tests?** Finding 4; otherwise no.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
