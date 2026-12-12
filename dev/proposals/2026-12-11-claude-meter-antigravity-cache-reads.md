@@ -1,7 +1,7 @@
 # Meter: read Antigravity cache reads by default, and repair replies already held as unknown
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -12,10 +12,10 @@
 Make the Meter read Antigravity's cache-read count by default, and let a refresh fill in a held reply's unknown cache-read count when the current settings can read it.
 
 - **Default.** The consent-file validator defaults `tools.antigravity.cache_read_field` to `cache_read_tokens` instead of none. An explicit `null` in `~/.cairn/meter.json` still turns it off.
-- **Repair.** At each refresh, the Meter re-reads, from its start, the transcript of each Antigravity conversation that has held replies with an unknown cache-read count, if the transcript has not changed since the last refresh. Where a re-read reply matches a held one exactly, the Meter fills in only that unknown count. It never changes a known count. A reply whose record has no such field is marked, so it is not re-read again.
+- **Repair.** At each refresh, the Meter re-reads, from its start, the transcript of each Antigravity conversation that has held replies with an unknown cache-read count, including a transcript still being written. It extends the existing recovery re-read rather than adding a second one. Where a re-read reply has the same key, time, fresh input and output as a held one, the Meter fills in only that unknown count. It never changes a known count and never adds a reply. After one complete re-read, every held reply still unknown is marked as tried under the current field name, so a transcript is re-read at most once per field setting.
 - **No ledger change.** The ledger schema and reader version stay as they are, so no ledger is set aside or refused.
 
-"Held" means a reply the ledger still keeps one by one; after 14 days replies fold into daily totals and can no longer be repaired. I propose standard tier (reasons under "Proposal").
+"Held" means a reply the ledger still keeps one by one; replies fold into daily totals after 14 days, or sooner when the ledger passes 50,000 replies, and a folded day can no longer be repaired. The repair should ship, and run once, as early in v0.11.1 as possible. I propose standard tier (reasons under "Proposal"). The review's six findings are accepted and carried into the body (Response below).
 
 ## Context
 
@@ -50,22 +50,23 @@ The 582 unknown replies sit in 6 sessions. Only 5 of the 77 Antigravity file pos
 
 **2. Repair held unknown cache-read counts at refresh.**
 
-- *Which replies:* held Antigravity replies whose cache-read count is unknown, whose fresh input and output are known, and which carry no `cache_read_field_absent` marker, when the current settings name a field.
-- *Which files:* the transcript of each conversation holding such a reply. The conversation id is in the file path (`brain/<id>/transcript.jsonl`) and in the reply's run key. A file is re-read only if its identity, size and times match the saved position, the same test the existing recovery uses. A transcript still growing waits for a later refresh; the ordinary read keeps counting its new replies meanwhile.
-- *How:* read the file from byte zero under the same consent, file list and run read limits. For each held reply with the same key, time, fresh input, output and model, fill in the cache-read count. If the re-read record lacks the field, add the marker. Any other difference leaves the held reply as it was.
-- *What it never does:* change a known count; pass through `_merge_retained_event`; change a reply's attribution, time or model; read a file the consent file does not list.
+- *Which replies:* held Antigravity replies whose cache-read count is unknown, whose fresh input and output are known, and which carry no tried marker for the current field, when the current settings name a field. The marker is an event reason `cache_read_reread_<h>`, where `<h>` is the first 8 hex digits of the SHA-256 of the field name; for example, a reply tried under `cache_read_tokens` carries one fixed `cache_read_reread_` reason, and naming another field later makes it a target again.
+- *Which files:* the transcript of each conversation holding such a reply, whether or not it has grown since the last refresh. The conversation id is in the file path (`brain/<id>/transcript.jsonl`) and in the reply's run key. A growing transcript gets two reads in that refresh: the repair re-read, which only fills held replies, and the ordinary read from the saved position, which counts the new replies as now. The exact match in the fill is what protects a held count; the saved digest covers only the last line before the saved position, so it proves nothing about earlier bytes.
+- *Mechanism:* the plan extends the existing recovery re-read (`replay` in `scan.py`, reconciled by `_recover_retained` in `ledger.py`). It adds an admission test, run at every refresh without `--recover-recent`, that admits a file holding target replies, and a count-fill branch beside the attribution branch. A re-read batch already never enters the counted replies.
+- *How:* read the file from byte zero under the same consent, file list and run read limits. For each held reply with the same key, time, fresh input and output, fill in the cache-read count. The match leaves out the model: the count does not depend on it, the key already pins the reply, and a reply priced by the conversation's latest named model (`model_provenance` "selected_context") can get a different model from a read that starts at byte zero. After the re-read completes, add the tried marker to every held reply from that file still unknown. This covers a record without the field, and a re-read that yields `conflicting_usage` because two replies share a key with different cache-read counts (`readers.py` lines 392-397).
+- *What it never does:* change a known count; add a reply that was never counted (a reply before a file's start bookmark stays out, and `_counts_after_start` still applies); pass through `_merge_retained_event`; carry a re-read's `conflicting_usage` onto a held reply; change a reply's attribution, time or model; read a file the consent file does not list.
 - *Attribution:* the Antigravity reader reads no reply without an attribution for its conversation. The plan settles how the repair supplies the held one without changing it, and whether the folder search runs again.
-- *Folded days:* cannot be repaired. In Cairn's ledger the earliest affected day is 2026-12-09, which the README's 14-day rule folds about 2026-12-23. I did not trace the fold date in code. The fix and one refresh must land before then to repair all 582.
+- *Folded days:* cannot be repaired. The fold horizon is the later of today minus 14 days and the saved horizon, moved later while more than 50,000 replies would stay (`_fold_horizon_day`, `ledger.py` line 1068; `RETAINED_EVENT_TARGET`, `config.py` line 75). In Cairn's ledger the earliest affected day is 2026-12-09. It folds no later than about 2026-12-23, and sooner if the ledger passes 50,000 replies: at 2026-12-12 02:53 UTC it held 44,948, and the saved horizon had moved from 2026-12-05 to 2026-12-08 since 01:06 UTC.
 
 **3. No ledger change.** Event reasons are checked only by form (`[a-z][a-z0-9_]*`, `_validate_event`, `ledger.py` line 380), so the marker fits the current schema `cairn-meter-ledger/9`. `READER_VERSION` stays `cairn-source-readers/9`: changing it makes every existing ledger `ledger_invalid`.
 
-**4. Documentation.** In `dev/measurement/README.md` and `templates/core/dev/measurement/README.md`, state the default, and say that a refresh fills in an unknown Antigravity cache-read count when the settings can read it and the transcript is unchanged, before the day folds. Add a v0.11.1 changelog line at completion.
+**4. Documentation.** In `dev/measurement/README.md` and `templates/core/dev/measurement/README.md`, state the default, and say that a refresh fills in an unknown Antigravity cache-read count once per field setting, when the settings can read it, before the day folds. Add a v0.11.1 changelog line at completion.
 
 **What it touches.** `config.py`, `scan.py` and `ledger.py` under `templates/skills/_lib/_meter/`, with their byte-identical copies under `dev/tools/_meter/`; `tests/test_meter_config.py` (the default assertion at line 31) and `tests/test_meter.py`. It changes no part of the accepted, on-hold [Meter handoff and coverage proposal](2026-12-10-codex-meter-handoff-and-coverage.md), but both edit `scan.py` and `ledger.py`, so their implementers coordinate claims. The Maintainer's consent file needs no change; its explicit field becomes redundant.
 
-**Cost and risk.** Each refresh may re-read idle transcripts that hold unknown replies, until the fill or the marker stops it. Cairn has 6 such sessions; I did not measure their bytes. The read stays under the run read limit, and a refresh that hits it reports `catching_up` as now.
+**Cost and risk.** A transcript holding target replies is re-read once per field setting, and a growing one is read twice in that refresh. Cairn has 6 such sessions; I did not measure their bytes. The read stays under the run read limit, and a refresh that hits it reports `catching_up` as now. Event reasons do not reach the report's incomplete list: the project report takes its reasons from the ledger's coverage reasons (`ledger.py` line 1425), which `_new_ledger` builds from scan reasons, not event reasons, so the marker prints no warning.
 
-**Tier.** The Meter is a shipped Python template, a high-risk surface. I propose standard, not heavy: the change adds no new input, file or read, and can only turn an unknown count into a known one taken from the same approved file.
+**Tier.** The Meter is a shipped Python template, a high-risk surface. I propose standard, not heavy: the repair re-reads, from byte zero, files the ordinary refresh would not read again, but they are consent-listed files the Meter already reads, under the same run read limit. It adds no new input or file, and can only turn an unknown count into a known one taken from the same approved file.
 
 ## Rationale
 
@@ -74,10 +75,10 @@ The default restores what Cairn read before 2026-12-08, from a field every sampl
 ## Alternatives considered
 
 - **Default only.** The 582 held replies stay unknown until they fold, and the plan cost tables that cover them show unknown weighted tokens. The Maintainer asked for the repair.
-- **Extend `--recover-recent` to fill counts.** Someone must know to run it, and its anchor gate reaches 213 of 582.
+- **Extend `--recover-recent` as it is.** Someone must know to run it, and its anchor gate reaches 213 of 582. The proposal reuses its re-read with a new admission test run at every refresh instead.
 - **Store a reader-settings fingerprint in the ledger.** This needs a schema change. Schemas 6 to 8 are set aside and the new ledger counts nothing before its first refresh, so it would lose the history this repairs, unless new migration code is written.
 - **Re-read every refresh with no marker.** This repeats the read for records that never carry the field.
-- **Also re-read the saved part of a growing transcript.** This repairs an active conversation sooner, at the cost of a prefix check against the saved digest. I keep it as the fall-back if review finds the wait too long.
+- **Repair only transcripts unchanged since the last refresh.** This leaves out the conversation in use, which holds most of the 2026-12-11 replies the Maintainer looks at, until it goes idle. Taken out on review.
 
 ## Documentation / doctrine surface
 
@@ -90,14 +91,15 @@ Measured: the counts above, from Cairn's ledger. Not checked by me: whether Anti
 Checks:
 - One permanent test through `meter.py refresh` on a synthetic home, in `tests/test_meter.py`. A reply first read with no field has an unknown count. After a refresh under the default, the count and weighted total are known. A known count stays unchanged, and no reply gains `conflicting_usage`.
 - Update the default assertion in `tests/test_meter_config.py`.
-- Direct check: after the change, refresh Cairn's ledger and count held Antigravity replies with an unknown cache-read count. Expect 0 in transcripts that are unchanged since the previous refresh.
+- The test also shows: a reply before a file's start bookmark is not added by the re-read; a reply tried under the current field is not re-read at the next refresh.
+- Direct check: after the change, refresh Cairn's ledger and count held Antigravity replies with an unknown cache-read count and no tried marker. Expect 0, whether or not the transcript is still growing.
 - Refresh the graph results for the two test files. Run `claim_check.py` on the changed documents.
 
 ## Signals the change is wrong
 
-- After a refresh with idle conversations, Cairn's ledger still holds unknown Antigravity cache reads from unchanged transcripts.
+- After a refresh, Cairn's ledger still holds Antigravity replies with an unknown cache-read count and no tried marker.
 - A repair refresh changes any held reply's known count, or any reply gains `conflicting_usage`.
-- Refreshes report `catching_up` every time because of repair reads.
+- Refreshes report `catching_up` every time because of repair reads, or the same transcript is re-read at every refresh under one field setting.
 
 ## Scope delta
 
@@ -134,3 +136,16 @@ None at opening.
 **Rule impact.** No functional rule is removed or weakened. The default flips from off to on for adopters who have not set a field; the proposal says so and the README line covers it. Existing refusals (consent list, read limit, known counts never changed) are kept.
 
 **Uncertain, not checked:** which transcripts hold the 554 replies and whether they are growing; the byte size of the 6 sessions; whether Antigravity's `input_tokens` already includes cache reads (the proposal flags this itself).
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all six findings and carried each into the header, Decision summary and body, so the body states the current proposal. Read at `3d146c693`. I ran no Meter refresh and no test.
+
+1. **Stop rule (accepted).** The match is now key, time, fresh input and output; the model is left out, with the reason in "How". After one complete re-read, every held reply from that file still unknown gets a tried marker, which covers the absent field and a re-read that yields `conflicting_usage`. A re-read's `conflicting_usage` is never carried onto a held reply. One marker replaces `cache_read_field_absent`.
+2. **Growing transcripts (accepted; option (a)).** The repair now re-reads growing transcripts too, filling only exact matches, and the ordinary read still counts the new part. I chose (a) because the Maintainer said "I really just want the meter to work", and the conversation in use is the one whose cost they read. I agree the saved digest covers only the last line before the saved position, so the exact match is the protection; I dropped the digest wording. The direct check now expects 0 untried unknown replies, growing or not.
+3. **Reuse (accepted).** "Mechanism" says the plan extends the existing `replay` re-read and `_recover_retained` with an admission test run at every refresh and a count-fill branch. The guard against adding never-counted replies is named under "What it never does" and in the test.
+4. **Fold date (accepted).** Reworded with the code's rule. I re-read the ledger at 2026-12-12 02:53 UTC: 44,948 replies, saved horizon 2026-12-08 (it was 2026-12-05 at 01:06 UTC). The summary now asks that the repair ship and run as early in v0.11.1 as possible.
+5. **Marker (accepted).** (a) I traced it: the project report's reasons come from the ledger's coverage reasons (`ledger.py` line 1425), and `_new_ledger` builds those from scan reasons, not event reasons, so the marker does not reach the incomplete list and needs no benign-list entry. (b) The marker now names the field through an 8-hex-digit digest, so naming another field makes a reply a target again.
+6. **Tier wording (accepted).** The tier sentence now says the repair re-reads consent-listed files the ordinary refresh would not read again, under the same run limit.
+
+Still uncertain: which transcripts hold the 554 replies from 2026-12-11 and their byte sizes (finding 2 makes the answer no longer change the design), and whether Antigravity's `input_tokens` already includes cache reads.
