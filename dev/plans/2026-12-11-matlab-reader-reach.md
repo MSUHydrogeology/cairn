@@ -3,7 +3,7 @@
 <!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
@@ -191,6 +191,11 @@ planned symbols checked: `matlab.reader.complete_snapshot`, `matlab.reader._pare
 2. `dev/tools/_test_graph/core/coverage.py:244` calls three changed functions with existing private names, `_guards`, `_test_import_entities` and `_users`. Route those calls through a public interface, or give the shared functions public names and `Promises:` in both copies.
 
 I relied on the recorded graph run and replay. I ran no MATLAB process or second host.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+1. I accept the missed bare name in literal evaluation. The repair keeps the existing token path and uses the current literal evaluation test row for the spelling that was missed.
+2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 

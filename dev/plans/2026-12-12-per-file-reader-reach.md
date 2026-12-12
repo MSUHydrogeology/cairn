@@ -16,13 +16,14 @@ Python, C, C++, JavaScript and R will link the project targets their readers can
 
 In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, all five NUL-byte tests were reported unreadable and had self-matching keys. An opaque imported file left each test's reach unknown and its key self-matching. An exact `path::member` guard made the key nonmatching in all five. A whole-file guard did so for the four native readers, but the Python guard still self-matched. The probes ran no tests in the five languages.
 
-**Planned symbols.** No new public callable. Extend these existing entries.
+**Planned symbols.** Extend these existing entries. The three shared selector calls take public names because the coverage module calls them.
 
 | Symbol | Job |
 |---|---|
 | `scan.Reader.summarize` and Python's `summarize` | Publish known links and whether the file contains a recognizable reference the reader cannot settle. Keep alternatives for each project reference together. |
 | `select.build_index` | Combine per-file and completion answers using the supplied snapshot. A required input the reader could not read makes the test unavailable. |
 | `select.result_keys` | Bind known whole-file inputs by snapshot ID and keep a partial answer eligible for reuse. |
+| `select.guards`, `select.test_import_entities`, `select.users` | Rename the existing underscore-prefixed callables used by coverage. Declare their existing selection and caller promises. Update the selector, coverage and any tests that call these names. |
 | `store._unverified_inputs` | Rename and extend `_unverified_native_inputs` to withhold a pass for an explicit reader refusal on any backend. Keep the other native checks. |
 
 ## The work
@@ -32,6 +33,8 @@ Edit [the reader contract](../tools/_test_graph/core/facts.py), [scanner](../too
 Read the facts in `build_index`'s existing test walk after owner completion, with status available when `infer=False`. Reuse the per-file parse and snapshot indexes without a second snapshot read or a `complete_snapshot` hook for each reader. Mark refused tests in the existing opaque branch. Use already indexed refusal facts for exact required inputs, including an explicit whole-file source guard and a literal path the reader has established as required. Unavailable takes precedence over partial. An optional candidate alone does not make the test unavailable. Preserve the existing setup, exact guard and metadata checks.
 
 Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
+
+Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
 
 | Reader | Changes and examples |
 |---|---|
