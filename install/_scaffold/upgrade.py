@@ -5213,7 +5213,8 @@ def _layout_guard(force: bool, after: bool, tx: LayoutTransaction) -> None:
         raise ScaffoldSecurityError(_cannot_tell_refusal("layout --apply", exc.reason)) from exc
     if dirty:
         raise ScaffoldSecurityError("unsaved edits on layout paths: " + ", ".join(dirty)
-                                    + "; commit them or pass --force")
+                                    + ". Commit the files as they are, then run the same --apply again."
+                                    " Use --force to apply despite the edits.")
 
 
 def _layout_heal_findings(lock: dict[str, Any]) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]]]:
@@ -5603,45 +5604,88 @@ def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[
     return []
 
 
+def _layout_replan(target: Path, cairn_root: Path, raw: bytes, saved: dict,
+                   to_ref: str | None) -> tuple[LayoutTransaction, SourceRevision | None]:
+    compare_oid = saved["source"].get("comparison_commit")
+    if compare_oid is not None:
+        if not isinstance(compare_oid, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", compare_oid):
+            raise ScaffoldSecurityError("invalid layout comparison commit")
+        source = SourceRevision(cairn_root, _resolve_layout_revision(cairn_root, "HEAD"))
+        if not source.includes(compare_oid):
+            raise ScaffoldSecurityError("the layout comparison commit is outside Cairn's history")
+        comparison = SourceRevision(cairn_root, compare_oid)
+    else:
+        source = _layout_target(cairn_root, to_ref)
+        comparison = None
+        if source is None:
+            raise ScaffoldSecurityError("the selected source has no repository layout migration")
+    # Name a moved checkout before reporting a generic receipt mismatch.
+    staged_oid = saved["source"].get("target_commit")
+    if isinstance(staged_oid, str) and staged_oid != source.oid:
+        raise ScaffoldSecurityError(
+            "the Cairn checkout moved since --stage (staged at "
+            f"{staged_oid[:8]}, now {source.oid[:8]}); re-run --stage")
+    tx, blocked = _layout_plan(target, source, comparison, saved)
+    if blocked:
+        raise ScaffoldSecurityError("\n".join(blocked))
+    tx.check_receipt(raw)
+    return tx, comparison
+
+
+def _layout_action_lines(tx: LayoutTransaction) -> list[str]:
+    lines = []
+    for old, new, action in tx.actions:
+        name = _display_name(old)
+        if old != new:
+            name += f" -> {_display_name(new)}"
+        lines.append(f"  {_display_name(action)}: {name}")
+    return lines
+
+
+def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[str]:
+    unfinished = f"An unfinished layout transaction is at {_LAYOUT_RECEIPT}."
+    try:
+        raw, saved = _load_layout_receipt(target, digest)
+        staged_oid = saved["source"].get("target_commit")
+        to_ref = None
+        if (saved["source"].get("comparison_commit") is None
+                and isinstance(staged_oid, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", staged_oid)):
+            head_oid = _resolve_layout_revision(cairn_root, "HEAD")
+            if len(staged_oid) == len(head_oid) and staged_oid != head_oid:
+                head = SourceRevision(cairn_root, head_oid)
+                try:
+                    if head.includes(staged_oid):
+                        to_ref = staged_oid
+                except ScaffoldSecurityError:
+                    pass  # Plain --apply supplies the refusal when ancestry cannot be read.
+        tx, _ = _layout_replan(target, cairn_root, raw, saved, to_ref)
+        to_arg = f" --to {to_ref}" if to_ref is not None else ""
+        return [unfinished, f"Layout receipt SHA-256 is {digest}.", *_layout_action_lines(tx),
+                f"Apply to the same project with --apply --migration-receipt {digest}{to_arg}"]
+    except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
+        print(f"error: upgrade layout transaction refused: {_display_name(str(exc))}", file=sys.stderr)
+        return []
+    except Exception:
+        return [unfinished + " Resume with --apply --migration-receipt and the digest printed at stage time."]
+
+
 def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     """Dispatch the receipt before ordinary cleanup, apply or profile self-heal."""
     pending = _layout_pending(target)
     if pending and not args.migration_receipt:
-        print(f"An unfinished layout transaction is at {_LAYOUT_RECEIPT}. "
-              "Resume with --apply --migration-receipt and the digest printed at stage time.")
+        for line in _layout_resume_lines(target, cairn_root, pending):
+            print(line)
         mutable = any((args.apply, args.init_lock, args.finalize, args.adopt_collisions,
                        args.adopt_module, args.remove_retired, args.heal_layout,
                        args.retire_wrapper, args.record_move))
         return 2 if mutable else 0
     if args.migration_receipt:
         raw, saved = _load_layout_receipt(target, args.migration_receipt)
-        compare_oid = saved["source"].get("comparison_commit")
-        if compare_oid is not None:
-            if not isinstance(compare_oid, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", compare_oid):
-                raise ScaffoldSecurityError("invalid layout comparison commit")
-            source = SourceRevision(cairn_root, _resolve_layout_revision(cairn_root, "HEAD"))
-            if not source.includes(compare_oid):
-                raise ScaffoldSecurityError("the layout comparison commit is outside Cairn's history")
-            comparison = SourceRevision(cairn_root, compare_oid)
-        else:
-            source = _layout_target(cairn_root, args.to)
-            comparison = None
-            if source is None:
-                raise ScaffoldSecurityError("the selected source has no repository layout migration")
-        # The receipt binds the source it was staged from. A checkout that
-        # moved since --stage (another session committed) gets a refusal that
-        # names that cause, not the generic receipt mismatch.
-        staged_oid = saved["source"].get("target_commit")
-        if isinstance(staged_oid, str) and staged_oid != source.oid:
-            raise ScaffoldSecurityError(
-                "the Cairn checkout moved since --stage (staged at "
-                f"{staged_oid[:8]}, now {source.oid[:8]}); re-run --stage")
-        tx, blocked = _layout_plan(target, source, comparison, saved)
-        if blocked:
-            raise ScaffoldSecurityError("\n".join(blocked))
+        tx, comparison = _layout_replan(target, cairn_root, raw, saved, args.to)
         tx.apply(raw, _LOCKFILE_REL, _PROFILE_REL,
                  lambda after, transaction: _layout_guard(args.force, after, transaction))
-        message = ("Layout reconciliation complete." if comparison else
+        message = (f"Layout reconciliation complete. Commit {_LOCKFILE_REL}, then run --stage again."
+                   if comparison else
                    "Layout migration complete. Run --stage for ordinary upgrades.")
         state = _read_layout_state(target, _LOCKFILE_REL)
         if state is not None and _layout_heal_findings(_layout_decode_lock(state.raw))[1]:
@@ -5663,11 +5707,10 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
         if source is None or not (target / _LOCKFILE_REL).exists():
             return None
     tx, blocked = _layout_plan(target, source, comparison)
-    for old, new, action in tx.actions:
-        name = old if old == new else f"{old} -> {new}"
-        print(f"  {action}: {name}")
+    for line in _layout_action_lines(tx):
+        print(line)
     for message in blocked:
-        print(f"  blocked: {message}", file=sys.stderr)
+        print(f"  blocked: {_display_name(message)}", file=sys.stderr)
     if blocked:
         return 2
     if _LOCKFILE_REL not in tx.outputs:
@@ -5694,7 +5737,13 @@ _HOOK_NOTE_TARGETS: list[Path] = []
 def cmd_upgrade(argv: list[str] | None = None) -> int:
     """Run the upgrade command, then print the hook advisory (on every mode that
     resolves a target): the advisory runs after the command's own Git calls, so
-    their order is unchanged."""
+    their order is unchanged.
+
+    Promises:
+    - reports the pending layout moves and their apply command when the
+      receipt matches the verified plan.
+    - preserves the layout apply edit guard and names how to retry.
+    """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
     for target in _HOOK_NOTE_TARGETS:

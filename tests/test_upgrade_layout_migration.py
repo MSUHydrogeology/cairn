@@ -124,6 +124,59 @@ def _receipt(capsys) -> str:
     return match.group(1)
 
 
+def _printed_layout_apply(output: str) -> tuple[str, ...]:
+    match = re.search(
+        r"--apply --migration-receipt [0-9a-f]{64}(?: --to (?:[0-9a-f]{40}|[0-9a-f]{64}))?$",
+        output, re.MULTILINE,
+    )
+    return tuple(match.group().split()) if match is not None else ()
+
+
+@pytest.mark.parametrize("state", ("unchanged", "ancestor", "non-descendant", "tampered", "nested-json"))
+def test_pending_transaction_prints_the_command_that_applies_it(layout, capsys, state):
+    source, target, _ = layout
+    staged = _git(source, "rev-parse", "HEAD")
+    assert _upgrade(layout, "--stage") == 0
+    original_command = _printed_layout_apply(capsys.readouterr().out)
+    assert original_command
+    digest = original_command[-1]
+    receipt = target / RECEIPT
+    if state == "ancestor":
+        _put(source, "README.md", b"Later Cairn commit\n")
+        _commit(source, "Advance Cairn")
+    elif state == "non-descendant":
+        _git(source, "commit", "--amend", "-m", "Another Cairn history")
+    elif state == "tampered":
+        receipt.write_bytes(receipt.read_bytes() + b" ")
+    elif state == "nested-json":
+        receipt.write_bytes(b"[" * 200_000 + b"]" * 200_000)
+
+    assert _upgrade(layout, "--plan") == 0
+    captured = capsys.readouterr()
+    resumed = _printed_layout_apply(captured.out)
+    if state in ("non-descendant", "tampered", "nested-json"):
+        assert not resumed
+        assert receipt.exists()
+        assert not (target / NEW[0]).exists()
+        if state == "nested-json":
+            assert captured.out
+        else:
+            assert captured.err
+        if state == "non-descendant":
+            assert _upgrade(layout, *original_command) == 2
+            assert capsys.readouterr().err == captured.err
+        return
+
+    assert resumed == (original_command + ("--to", staged) if state == "ancestor" else original_command)
+    assert digest in captured.out
+    assert all(path in captured.out for path in (*OLD, *NEW))
+    if state == "ancestor":
+        assert _upgrade(layout, *original_command) == 2
+    assert _upgrade(layout, *resumed) == 0
+    assert not receipt.exists()
+    assert (target / NEW[0]).read_bytes() == LATEST[0]
+
+
 def test_layout_migration_resumes_on_either_side_of_lock(layout, capsys, monkeypatch):
     _, target, _ = layout
     old_lock = (target / LOCK).read_bytes()

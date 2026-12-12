@@ -197,13 +197,13 @@ def read_state(target: Path, name: str, *, publisher: Path | None = None) -> Fil
     return FileState(raw, stat.S_IMODE(after.st_mode), _identity(after))
 
 
-def pending(target: Path) -> bool:
+def pending(target: Path) -> str | None:
     """Promises:
-    - reports whether a readable staged migration receipt exists.
-
-    Invalid or unsafe receipt state raises the owning containment error.
+    - returns the live layout receipt's SHA-256, or None if it is absent.
+    - raises the owning containment error for invalid or unsafe file state.
     """
-    return _read_private(target, RECEIPT) is not None
+    live = _read_private(target, RECEIPT)
+    return _sha256_hex(live.raw) if live is not None else None
 
 
 def _encode(value: dict) -> bytes:
@@ -426,9 +426,20 @@ class Transaction:
         _sync_dir(path.parent)
         _drop_publisher(target, publisher, path)
 
-    def apply(self, raw_receipt: bytes, lock_name: str, profile_name: str, guard) -> None:
+    def check_receipt(self, raw_receipt: bytes) -> None:
+        """Promises:
+        - accepts receipt bytes only if they match this transaction's plan
+          and target folder identity.
+        """
         if self.receipt() != raw_receipt:
             raise ScaffoldSecurityError("the layout receipt no longer matches the verified plan")
+
+    def apply(self, raw_receipt: bytes, lock_name: str, profile_name: str, guard) -> None:
+        """Promises:
+        - resumes or publishes the layout transaction only for the matching
+          receipt, verified files and payloads, and a passing edit guard.
+        """
+        self.check_receipt(raw_receipt)
         for raw, _ in self.outputs.values():
             _payload(self.target, _sha256_hex(raw))
         after = self._check(lock_name)
