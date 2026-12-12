@@ -96,6 +96,13 @@ For the full report, [staging directory and recovery commands](#what-each-comman
 see the reference below. If verification fails, resolve the named problem
 before committing the upgrade.
 
+Present each new Onboarding item `--apply` names to the Maintainer. When an
+item lists optional modules, present them using the
+[optional module guidance below](#what-each-command-does). Then show the
+Maintainer the files `--apply` listed as still naming a moved or retired Cairn
+path, and fix the ones they choose. Use the new path or the replacement shown,
+or remove the reference.
+
 ## Updating your development board
 
 When you upgrade to v0.9 or later, bring the current-release table and

@@ -25,7 +25,7 @@ Guards:
 - install._scaffold.install._rendered_onboarding_overlay
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot
-- install._scaffold.install._optional_modules_block
+- install._scaffold.install.optional_modules_block
 - install._scaffold.install._install_one
 - install._scaffold.install.install_core
 - install._scaffold.install._lock_file_list

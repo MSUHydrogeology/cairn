@@ -3960,17 +3960,31 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     inventory.write_bytes(edited)
     (project / "notes.md").write_text("Run `dev/tools/run_security_verification.py`.\n",
                                      encoding="utf-8")
+    board = project / "dev" / "PLANNING.md"
     _commit_all(project)
 
     stage = _upgrade(project, "--stage", root=pinned)
     assert stage.returncode == 0, stage.stdout + stage.stderr
     assert "inventory entry claim-check is kept" in stage.stderr
+    staged_board = project / "dev/.cairn-upgrade/files/dev/PLANNING.md"
+    before = (staged_board if staged_board.is_file() else board).read_text(encoding="utf-8")
     applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     assert any("'notes.md'" in line
                and "dev/tools/run_security_verification.py" in line
                and "moved to dev/tools/security_verification.py" in line
                for line in applied.stdout.splitlines()), applied.stdout
+    version = _lock_payload(project)["cairn_version"]
+    title = f"Decide on the optional modules listed by the upgrade to Cairn {version}."
+    item_title = r"(?m)^\* \[ \] \*\*([^\n]+?)\*\*"
+    prior_titles = set(re.findall(item_title, before))
+    added_titles = [name for name in re.findall(item_title, board.read_text(encoding="utf-8"))
+                    if name not in prior_titles]
+    assert title in added_titles
+    notice = re.search(r"(?m)^[^\n]*to the Maintainer now[^\n]*\n((?:  - [^\n]+\n)+)",
+                       applied.stdout)
+    assert notice is not None, applied.stdout
+    assert [line.removeprefix("  - ") for line in notice[1].splitlines()] == added_titles
 
     after = inventory.read_bytes()
     assert b"dev/tools/security_verification.py" in after

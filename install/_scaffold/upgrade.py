@@ -142,13 +142,14 @@ from .install import (
     _meter_task_block,
     _price_task_block,
     _module_task_blocks,
-    _optional_modules_block,
+    _SPAN_VERSION,
     _ONBOARDING_PRESETS,
     fan_out_skills,
     install_manifest,
     ModuleDiscoveryConflict,
     model_selection_notice_lines,
     onboarding_optional_modules,
+    optional_modules_block,
     seed_gitignore,
     trusted_upstream,
 )
@@ -1523,11 +1524,6 @@ def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
     return False
 
 
-#: A plain ``major.minor`` or ``major.minor.patch`` version, ASCII digits only,
-#: at most four digits a part.  Anything else is not read as a version.
-_SPAN_VERSION = re.compile(r"([0-9]{1,4})\.([0-9]{1,4})(?:\.[0-9]{1,4})?")
-
-
 def _release_span_note(lock_version: object, running_version: str) -> str | None:
     """One line when the project is more than two minor releases behind.
 
@@ -2716,7 +2712,7 @@ def _insert_board_blocks(text: str, blocks: list[str]) -> str:
 def _apply_board_offers(
     target: Path, templates_root: Path, new_lock: dict[str, Any],
     *, old_modules: list[str], ledger: set[str],
-) -> set[str]:
+) -> tuple[set[str], list[str]]:
     """Write the Onboarding items an applied upgrade owes, once each (2026-12-01 proposal).
 
     Owed: the first-use task of each module the upgrade added to the lock (a
@@ -2724,9 +2720,10 @@ def _apply_board_offers(
     it (the upgrade reads nothing from the home folder), the price-file task
     on the same terms, and one decision item listing each unselected
     module not offered before. *ledger* holds what earlier writes recorded
-    (``board_offers``); the returned tokens join it. A board that is missing,
-    unreadable, not UTF-8 or unsafe to write is skipped with one line; the
-    upgrade goes on and nothing is recorded.
+    (``board_offers``); the returned tokens join it. Also return the titles
+    of items this call added. A board that is missing, unreadable, not UTF-8
+    or unsafe to write is skipped with one line. The upgrade goes on and
+    nothing is recorded.
     """
     planning = target / "dev" / "PLANNING.md"
     try:
@@ -2759,18 +2756,22 @@ def _apply_board_offers(
         pending = [name for name in onboarding_optional_modules(new_modules, preset)
                    if f"offered:{name}" not in ledger]
         if pending:
-            blocks.append(_optional_modules_block(pending))
+            version = new_lock.get("cairn_version")
+            blocks.append(optional_modules_block(
+                pending, version=version if isinstance(version, str) else ""))
             handled.update(f"offered:{name}" for name in pending)
         if not blocks:
-            return handled
+            return handled, []
         data = _insert_board_blocks(text, blocks).encode("utf-8")
         _write_by_replacing(planning, data, target)
         _record_discovery_outputs(target, templates_root, new_lock, [(planning, data)], [])
-        return handled
+        # Every generated item starts with its bold title. Use the written text
+        # so the board and the terminal show the same titles.
+        return handled, [block.split("**", 2)[1] for block in blocks]
     except (ScaffoldSecurityError, ModuleDiscoveryConflict, UnicodeError, OSError) as exc:
         print(f"  [note] dev/PLANNING.md was not updated with this upgrade's "
               f"Onboarding items ({exc}); the upgrade went on.", file=sys.stderr)
-        return set()
+        return set(), []
 
 
 def _cmd_adopt_module(
@@ -4627,7 +4628,7 @@ def _apply_upgrade(
     # Onboarding items owed by this upgrade, written before the lock so the
     # ledger never names an item that is not on the board.
     ledger = {t for t in (lock.get("board_offers") or []) if isinstance(t, str)}
-    board_handled = _apply_board_offers(
+    board_handled, board_titles = _apply_board_offers(
         target, templates_root, new_lock,
         old_modules=[str(n) for n in (lock.get("modules") or [])], ledger=ledger)
     new_lock["board_offers"] = sorted(ledger | board_handled)
@@ -4662,7 +4663,12 @@ def _apply_upgrade(
     added_note = f" (+{len(added_dsts)} new core-like)" if added_dsts else ""
     print(f"Applied {len(staged_meta)} file(s){added_note}; advanced "
           f"{_LOCKFILE_REL} + the base cache to {new_lock['cairn_commit']}.")
-    print(BOARD_POINTER)
+    if board_titles:
+        print("Present each new Onboarding item in `dev/PLANNING.md` to the Maintainer now.")
+        for title in board_titles:
+            print(f"  - {title}")
+    else:
+        print(BOARD_POINTER)
     return 0
 
 
@@ -5884,6 +5890,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       when they match shipped text. Module adoption follows the same rule.
     - lists tracked files that may name moved or retired Cairn paths on
       `--plan` and after `--apply`, without changing the upgrade result.
+    - names each Onboarding item added by `--apply` and asks the agent to
+      present it to the Maintainer.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)

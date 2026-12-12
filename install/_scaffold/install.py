@@ -1198,9 +1198,26 @@ def _price_task_block() -> str:
         f"  {PRICE_TASK_MARKER}")
 
 
-def _optional_modules_block(names: list[str]) -> str:
+#: A plain ``major.minor`` or ``major.minor.patch`` version, ASCII digits only,
+#: at most four digits a part.  Anything else is not read as a version.
+_SPAN_VERSION = re.compile(r"([0-9]{1,4})\.([0-9]{1,4})(?:\.[0-9]{1,4})?")
+
+
+def optional_modules_block(names: list[str], *, version: str | None = None) -> str:
+    """Render a board decision item listing optional modules.
+
+    Promises:
+    - Omitting the version gives the fresh-install title. Passing a version
+      gives the upgrade title, naming the version only in plain numeric form.
+    """
+    if version is None:
+        title = "Decide on optional modules."
+    elif _SPAN_VERSION.fullmatch(version):
+        title = f"Decide on the optional modules listed by the upgrade to Cairn {version}."
+    else:
+        title = "Decide on the optional modules listed by this upgrade."
     lines = [
-        "* [ ] **Decide on optional modules.** Cairn has these modules this "
+        f"* [ ] **{title}** Cairn has these modules this "
         "project has not adopted. Each is opt-in: ask your agent for its purpose "
         "and cost, then tick this item with your answer, so a declined module is "
         "not offered again."]
@@ -1230,7 +1247,7 @@ def install_board_extras(modules: list[str], *, preset: object = None) -> list[s
     blocks = ([_meter_task_block(), _price_task_block()]
               if offers_meter(preset) else [])
     if unselected:
-        blocks.append(_optional_modules_block(unselected))
+        blocks.append(optional_modules_block(unselected))
     return blocks
 
 

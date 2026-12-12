@@ -2,6 +2,15 @@
 
 Covers the pure board helpers and the apply-side writer (`_apply_board_offers`)
 with a temporary board. A full upgrade run is not needed to pin these rules.
+
+Guards:
+- install._scaffold.config._MODULE_DISCOVERY
+- install._scaffold.install.install_board_extras
+- install._scaffold.install.install_board_tokens
+- install._scaffold.install.onboarding_optional_modules
+- install._scaffold.install.optional_modules_block
+- install._scaffold.upgrade._apply_board_offers
+- install._scaffold.upgrade._insert_board_blocks
 """
 
 from pathlib import Path
@@ -52,6 +61,7 @@ class TestInstallItems:
         blocks = install_board_extras(["claim-check"])
         text = "\n".join(blocks)
         assert METER_TASK_MARKER in text
+        assert "**Decide on optional modules.**" in text
         assert "--adopt-module test-graph" in text
         assert "--adopt-module claim-check" not in text
         assert "meter-prices" in text
@@ -68,7 +78,7 @@ class TestApplyWritesOnce:
             self, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
         written = _apply_board_offers(
             tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
-        assert written == set()
+        assert written == (set(), [])
         assert not (tmp_path / "dev" / "PLANNING.md").exists()
         assert capsys.readouterr().err.strip()
 
@@ -78,23 +88,47 @@ class TestApplyWritesOnce:
         planning.write_bytes(b"\xff\xfe bad")
         before = planning.read_bytes()
         assert _apply_board_offers(
-            tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set()) == set()
+            tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set()) == (set(), [])
         assert planning.read_bytes() == before
 
     def test_a_first_apply_writes_meter_and_decision_once(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
-        lock = _lock(["claim-check"])
-        first = _apply_board_offers(
+        lock = dict(_lock(["claim-check"]), cairn_version="0.11.1-dev")
+        first, titles = _apply_board_offers(
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=set())
         text = planning.read_text(encoding="utf-8")
         assert text.count(METER_TASK_MARKER) == 1
         assert text.count(PRICE_TASK_MARKER) == 1
         assert first
+        assert titles == [
+            "Turn on the usage meter.",
+            "Fill in the usage meter's price file.",
+            "Decide on the optional modules listed by this upgrade.",
+        ]
+        assert all(f"**{title}**" in text for title in titles)
         # A rerun, given the recorded ledger, writes nothing.
         again = _apply_board_offers(
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=first)
-        assert again == set()
+        assert again == (set(), [])
         assert planning.read_text(encoding="utf-8") == text
+
+    def test_two_upgrades_give_distinct_decision_titles(self, tmp_path: Path) -> None:
+        planning = _board(tmp_path)
+        first = dict(_lock(["remote"]), cairn_version="0.11.1")
+        ledger, first_titles = _apply_board_offers(
+            tmp_path, tmp_path, first, old_modules=["remote"], ledger=set())
+        assert "offered:remote" not in ledger
+
+        second = dict(_lock([]), cairn_version="0.11.2")
+        next_tokens, second_titles = _apply_board_offers(
+            tmp_path, tmp_path, second, old_modules=["remote"], ledger=ledger)
+        assert next_tokens == {"offered:remote"}
+        first_title = "Decide on the optional modules listed by the upgrade to Cairn 0.11.1."
+        second_title = "Decide on the optional modules listed by the upgrade to Cairn 0.11.2."
+        assert first_title in first_titles
+        assert second_titles == [second_title]
+        text = planning.read_text(encoding="utf-8")
+        assert text.count(f"**{first_title}**") == text.count(f"**{second_title}**") == 1
 
     def test_an_old_meter_export_on_disk_does_not_stop_the_meter_task(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
@@ -109,22 +143,26 @@ class TestApplyWritesOnce:
             "* [x] **Turn on the usage meter.** done\n"
             f"  {METER_TASK_MARKER}\n\n## Current release"))
         planning = _board(tmp_path, ticked)
-        _apply_board_offers(tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
+        handled, titles = _apply_board_offers(
+            tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
+        assert "meter" in handled
+        assert "Turn on the usage meter." not in titles
         assert planning.read_text(encoding="utf-8").count(METER_TASK_MARKER) == 1
 
     def test_a_successor_module_gets_its_first_use_task(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
-        written = _apply_board_offers(
+        handled, titles = _apply_board_offers(
             tmp_path, tmp_path, _lock(["work-intents"]),
             old_modules=["coordination-tiers"], ledger=set())
-        assert written
+        assert "task:work-intents" in handled
+        assert "work-intents" in titles
         assert "**work-intents**" in planning.read_text(encoding="utf-8")
 
     def test_a_module_already_in_the_ledger_is_not_written_again(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
         before = planning.read_text(encoding="utf-8")
         lock = _lock(["work-intents"])
-        written = _apply_board_offers(
+        written, _titles = _apply_board_offers(
             tmp_path, tmp_path, lock, old_modules=["coordination-tiers"], ledger=set())
         assert planning.read_text(encoding="utf-8") != before
         planning.write_text(before, encoding="utf-8")
