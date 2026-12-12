@@ -95,7 +95,9 @@ re-read the role's rule files right after each compaction —
 
 At an attended session start, the session-start skill offers to set
 this up in the tool's own local, uncommitted settings if the tool
-can do it and is not already set up. The agent checks its tool's
+can do it and is not already set up. The skill lists its setup offers, with
+this one first, as one numbered list in its summary, and keeps drain mode in
+`drain.md`, read only with `--drain`. The agent checks its tool's
 documentation for how, rather than Cairn prescribing a mechanism,
 so the offer works across harnesses (for example a hook that fires
 after compaction). Nothing is committed and nothing is recorded; a
