@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -143,3 +145,73 @@ def _prepare_new_core_upgrade(target: Path, dst: str) -> None:
     lock["files"] = [r for r in lock["files"] if r["dst"] != dst]
     _write_lock(target, lock)
     (target / dst).unlink()
+
+
+_INV_START = "<!-- cairn:generated-modules:start -->"
+_INV_END = "<!-- cairn:generated-modules:end -->"
+_INV_PATH = "dev/modules/README.md"
+
+
+def _commit_all(project: Path) -> None:
+    subprocess.run(["git", "-C", str(project), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(project), "-c", "user.email=t@example.invalid",
+         "-c", "user.name=t", "commit", "-q", "-m", "fixture"], check=True)
+
+
+def _install_from_tag(
+    tmp_path: Path, *, tag: str, selection: str, existing_rules: bytes | None = None,
+) -> Path:
+    """Install using the tagged source, keeping Git history for the lockfile."""
+    clone = tmp_path / "cairn-release"
+    subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(clone)], check=True)
+    subprocess.run(["git", "-C", str(clone), "checkout", "-q", f"{tag}^{{commit}}"],
+                   check=True, capture_output=True)
+    project = tmp_path / "project"
+    project.mkdir()
+    subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    if existing_rules is not None:
+        (project / "RULES.md").write_bytes(existing_rules)
+    cfg = project / "profile.yml"
+    cfg.write_text("project_name: Demo\ntest_command: pytest\n" + selection, encoding="utf-8")
+    installer = clone / "install" / "scaffold.py"
+    if not installer.is_file():
+        installer = clone / "bootstrap" / "scaffold.py"
+    subprocess.run([sys.executable, str(installer),
+                    "--config", str(cfg), "--target", str(project),
+                    "--cairn-root", str(clone), "--allow-dev"],
+                   check=True, capture_output=True)
+    _commit_all(project)
+    return project
+
+
+def _lock_payload(project: Path) -> dict:
+    import json
+    text = (project / "dev" / ".cairn" / "cairn-lock.yml").read_text(encoding="utf-8")
+    return json.loads("\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("#")))
+
+
+def _pinned_checkout(tmp_path: Path) -> Path:
+    """A clone of the committed checkout, so no other writer can move the HEAD
+    that a layout receipt resolves against."""
+    pinned = tmp_path / "cairn-pinned"
+    subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(pinned)], check=True)
+    return pinned
+
+
+def _upgrade(project: Path, *args: str, root: Path = CAIRN_ROOT) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(root / "install" / "scaffold.py"),
+         "upgrade", "--target", str(project), *args],
+        capture_output=True, text=True)
+
+
+def _apply_layout_migration(project: Path, pinned: Path) -> None:
+    """Stage a layout migration and apply the receipt the upgrade prints."""
+    plan = _upgrade(project, "--stage", root=pinned)
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
+    assert receipt is not None, plan.stdout
+    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
+    assert done.returncode == 0, done.stdout + done.stderr
