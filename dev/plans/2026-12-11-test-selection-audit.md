@@ -1,8 +1,7 @@
 # Plan: Audit test selection
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
-**Status**: implementing
-**Waiting on Maintainer**: Session fixture and licensing scope
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -747,3 +746,11 @@ The coverage comparison reported three newly uncovered declarations for the deve
 1. **What already exists?** The selector and its existing folder and owner guards support the audit; the shared upgrade fixture now supplies the two relocated helpers to both callers.
 2. **Is the arc complete?** No. The required session cases and the licensing inventory decision remain open. The measured target was not met, and the plan records the increased selection counts and their reasons.
 3. **Is there a simpler set of changes?** The two session folder guards replace 24 exact declarations and cover new package files. The scaffold folder needs a separate judgment because the test does not read every file there.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The Maintainer decided: "Sure, keep the licensing exception". The licensing inventory keeps its existing test and guard treatment. The disposable probe shows why an exact guard would miss the header edit that the inventory checks.
+
+The review finding on the session fixture is resolved by `d9e050863`. The Mac graph reran `tests/test_session_kernel.py` with Cairn Python 3.13.13 and recorded all 15 cases green in 35.23 seconds. The final preview of all 64 named files showed zero to refresh and no failures in that group. The protected checks keep their existing host and release triggers.
+
+The median target was not met. The first-edit median stayed at four. The audit removed 52 whole-file declarations and added 135 where tests read those inputs. The final coverage notes record the existing limits on selection.
