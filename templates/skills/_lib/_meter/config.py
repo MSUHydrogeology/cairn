@@ -205,11 +205,16 @@ def _validate_workdir_maps(value, sources, project_aliases, project_paths):
     return maps
 
 
+def _cache_read_marker(field):
+    """Return the tried-marker event reason for a cache-read field name."""
+    return "cache_read_reread_" + hashlib.sha256(field.encode("utf-8")).hexdigest()[:8]
+
+
 def _validate_reader_settings(raw_tools):
     """Check the optional reader settings of the consent file; defaults apply to what is absent."""
     ag_defaults = {
         "log_filename": "transcript.jsonl",
-        "cache_read_field": None,
+        "cache_read_field": "cache_read_tokens",
         "lead_factor": ATTRIBUTION_LEAD_FACTOR,
         "max_bytes": MAX_ATTRIBUTION_BYTES,
         "max_entries": MAX_ATTRIBUTION_ENTRIES,

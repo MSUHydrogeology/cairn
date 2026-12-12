@@ -25,6 +25,7 @@ from .config import (
     Unavailable,
     _SUMMARY_FIELDS,
     _SUMMARY_FRAME,
+    _cache_read_marker,
     _constant,
     _counter,
     _digest,
@@ -833,6 +834,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     issues.add("invalid_record")
                     continue
                 reasons = set()
+                if cache_read_field is not None and kinds["cache_read"] is None:
+                    reasons.add(_cache_read_marker(cache_read_field))
                 bound = None
                 # The same instant in two spellings (`Z` or an offset) is one reply.
                 instant = datetime.fromisoformat(timestamp).astimezone(

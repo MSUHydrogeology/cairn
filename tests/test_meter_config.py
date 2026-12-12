@@ -28,6 +28,8 @@ def test_reader_settings_come_from_the_consent_file_with_defaults_otherwise():
     namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
     validate = namespace["validate_config_bytes"]
     base = {"version": 1, "enabled": True, "sources": [], "projects": []}
+    assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] == "cache_read_tokens"
+    base["tools"] = {"antigravity": {"cache_read_field": None}}
     assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] is None
     base["tools"] = {"antigravity": {"cache_read_field": "cache_read_tokens"}}
     assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] == "cache_read_tokens"

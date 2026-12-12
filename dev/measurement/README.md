@@ -212,7 +212,7 @@ them.
   `antigravity` source, the Meter reads only the configured single
   `log_filename` per conversation (`transcript.jsonl`, skipping duplicates),
   extracts top-level `model` and the configured `cache_read_field`
-  (`cache_read_tokens`), and weights matching models accordingly. The report
+  (defaulting to `cache_read_tokens` unless the consent file names another field or `null`), and weights matching models accordingly. The report
   prints each tool, model and tier with its replies and weighted tokens
   (`unknown` without a price).
   Older `v3`–`v5` ledgers are refused with `ledger_old_schema`, while

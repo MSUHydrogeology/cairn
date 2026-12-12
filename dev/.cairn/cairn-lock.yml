@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:fe3f3567ed6cdbdf0a4e7d97ceebcae43da9916963774681010082ec93577701",
+      "hash": "sha256:06f809bcb337023a3c962a5a56b045ac84e693bd8be1221cc0d145e011519ab7",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -381,8 +381,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:3a820b0d0bc5978846c8143ea802223c177b4f148134da946066fc31389d73e8",
       "dst": "dev/tools/_meter/config.py",
-      "hash": "sha256:3a820b0d0bc5978846c8143ea802223c177b4f148134da946066fc31389d73e8",
+      "hash": "sha256:5937271643326105f66fa9576d25995a7adb8cc2499207123ebab6627cba7a54",
       "src": "skills/_lib/_meter/config.py",
       "verbatim": true
     },
@@ -406,8 +407,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:9b5425682773dc4b01ec4545371e5d89a90412c5be97f6f65974717c07eaa42c",
       "dst": "dev/tools/_meter/readers.py",
-      "hash": "sha256:9b5425682773dc4b01ec4545371e5d89a90412c5be97f6f65974717c07eaa42c",
+      "hash": "sha256:c51e888ac46fbc5d1c14725ddabdb8e9bd097e2a93df4a4a8ff3a82371a72544",
       "src": "skills/_lib/_meter/readers.py",
       "verbatim": true
     },
