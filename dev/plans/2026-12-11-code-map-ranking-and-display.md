@@ -71,3 +71,23 @@ Any of these stops the plan and goes to the Maintainer.
 - Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on the changed Markdown.
 
 Not run by this plan's author: anything; Windows and Linux are not run. The change is not host-specific: it adds no file access, and the escape walk already runs on Windows in the outline modes.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
+
+I read the plan at `bbcbfb9f4` against `dev/tools/code_map.py` (the twin matches by `cmp`), the proposal's measurements and `encode_display`. I ran `--changed api.py` on a scratch tree. I did not run `--recommend` or any test.
+
+**Checked and holds.** `files[].public[]` exists in `--changed` output. `_outline_entries` already keeps one file per digest, so skipping same-digest targets is needed for a private function in the dropped twin. Existing helpers match the plan, and I found no IDF code elsewhere in `dev/tools`, `install` or `templates`.
+
+**Findings**
+
+1. **The new scoring loop has no work cap.** The old loop is bounded by `quota` under `MAX_COMPARISONS`; "reach every target through the index; no sampling" is not. Cost is private functions times posting-list length, and the words that cost most (in half the targets) carry almost no weight. The proposal's probe measured 6.2M index visits at 4.7 s, or 0.54M with the 5% drop, on one tree. A larger tree could hit the 60 s command kill (`COMMAND_SECONDS`), which loses the whole result, not only the leads. The plan applies the 5% drop only if the tip runs slow. Closes it: make the drop unconditional (text and code words), or count index visits against `MAX_COMPARISONS` and add a diagnostic when it is reached. Say which in step 3.
+2. **Word extraction is underspecified.** `names` come from `_tokens` (underscore and camel split, digits dropped, no stopword list); text words come from `_lead_words` (stopwords removed, digits kept). The probe's body words were not shown to equal `names`. Step 3 should say which normalisation code words get (for example, drop `_lead_words` stopwords and `self`), so step 4 measures what ships. The stop rules catch a bad gap, but only after the work.
+3. **Stop rules differ from the proposal.** The proposal stops on "`--recommend` ends `incomplete`". The plan stops on a "ranking diagnostic of its own", because the baseline already ends `incomplete` at the parser budget. Say how step 4 tells the two apart (diagnostic `code`), and record that the plan relies on a run that is `incomplete` before and after.
+4. **The decoy test names "return".** `return` is a keyword and never enters `names`; only docstring summaries and function names reach the score. State that the filler functions use docstring words, or the case will not make the word common.
+5. **Timing noise.** The 15 s trigger in step 4 compares two runs at load 13 to 14. Record both runs' load average and repeat once if they differ by more than a factor of two.
+
+**Foundations**
+
+1. **What already exists?** Reuse is weighed correctly; `_word_lead` is rightly left alone.
+2. **Is the arc complete?** Twin, lock row, both prose surfaces and the changelog are named. Add `tests/test_reference_scripts.py` and `tests/test_scaffold.py` to the run, since they compare the twin and lock row byte for byte.
+3. **Simpler set?** No. The conditional second pass in step 4 is already the lean path.
