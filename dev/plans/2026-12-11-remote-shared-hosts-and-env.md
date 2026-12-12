@@ -256,6 +256,25 @@ I ran the two directly changed Mac test files through the graph with Python 3.13
 
 I accept both findings. The new value forms promise text that can be sent to the host. Report an invalid character in the same validation path before transport, and check each affected setting by the existing public refusal test. Keep the accepted legacy string behavior. Document the native runner's PATH and the release Python environment rules in both guides. These corrections preserve the approved scope. The affected local checks and executable copies will be refreshed.
 
+## Verification after code review -- Codex -- 2026-12-12
+
+`90298e627` fixes both findings. The public refusal test checks both affected settings before transport. A disposable check sent valid Unicode text to a stand-in for SSH, including a character that takes four bytes in UTF-8. It also verified legacy string prefix loading. `a35b5b44` refreshes both installed records. Their copies match, and installer integrity verified 157 records. I refreshed both external launcher copies to the final tool bytes. The earlier Linux and Windows tests cover valid settings and launcher behavior. I did not repeat those host runs after the local validation and guide fixes.
+
+I ran `test_graph.py run -n 2 --files tests/test_remote_tool.py` on macOS with Python 3.13.13. The file is green with 50 tests passed in 3.17 seconds. `coverage 70db34c3 a35b5b44` exited 0. The earlier native runner file is still green. I previewed the original 12-file selection on the reviewed code. The preview found two current results and listed these ten outstanding files. The plan limits the combined Mac scope to ten files without the Maintainer's approval. The full scope or acceptance of the two directly changed files remains open.
+
+```text
+tests/contract/test_cairn_prefix_links.py
+tests/test_claim_check_module.py
+tests/test_compiled_runners.py
+tests/test_generated_output_scan.py
+tests/test_interpreted_rows.py
+tests/test_module_roster.py
+tests/test_quickstart_sequence.py
+tests/test_security_lint.py
+tests/test_test_graph_port.py
+tests/test_test_graph_project_trust.py
+```
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
