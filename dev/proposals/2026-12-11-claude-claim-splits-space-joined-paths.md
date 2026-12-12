@@ -1,0 +1,44 @@
+# Split a space-joined file list in `intent.py claim`
+
+**Author**: Claude (Developer coordinator)
+**Status**: awaiting-review
+**Proposed tier**: light
+**Plan review**: none (light tier has no plan)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`
+
+## Decision summary
+
+When a claimed file name contains spaces and does not exist, but every space-separated piece does, `intent.py claim` records the pieces as separate claims and prints one line naming them. A real path with a space in it, and a new file not yet written, are recorded as given.
+
+## Context
+
+On 2026-12-11 I claimed five files with `intent.py claim --files $F`, where `$F` held the five paths. In zsh a variable is not split on spaces, so the intent log recorded one file name, all five paths joined by spaces. The pre-commit hook then correctly reported the five staged files as unclaimed, and the commit went ahead on the hook's warning (82fc6393a). The same slip happened on 2026-12-10. Nothing was overwritten either time, but the claim protected nothing.
+
+The Maintainer asked, "Isn't this something that could be handled easily without refusing?"
+
+Today `split_file_tokens` in `dev/tools/_intent/conflict.py` flattens the `--files` and `--conflicts-with` arguments. It splits each argument on commas, so `--files "a,b,c"` already yields three paths. It does not split on spaces, because a path may contain one.
+
+## Proposal
+
+Extend `split_file_tokens` with one more case. After the comma split, a part that contains whitespace is replaced by its whitespace-separated pieces when all three hold:
+
+1. the part, as a path under the project root, does not exist;
+2. it splits into at least two pieces;
+3. every piece exists under the project root, as a file or folder in the working tree or as a path Git tracks.
+
+Otherwise the part is kept as given. So `Application Support/x` that exists stays one path, and a single new file with a space in its name, not yet written, stays one path.
+
+When a split happens, `claim` writes one line to standard error, before its usual result line: `intent: split "<part>" into N paths: <p1>, <p2>, ...`. The record holds the pieces, so `list`, the conflict check and the pre-commit hook see each file.
+
+Both `claim` and `list --conflicts-with` use `split_file_tokens` and gain the same behaviour. The installed copy under `templates/modules/team-gated/_intent/` changes the same way, as both copies are identical today.
+
+One test, through the public `intent.py claim` entry: a space-joined name of two existing files is recorded as two claims with the note, and a space-containing name that exists is recorded unchanged. The docstring's promise list gains the rule.
+
+**What it touches:** one helper in a shipped module, its copy and one test. **Cost to keep:** small; the rule is three conditions in one function.
+
+**What could go wrong:** a space-containing new file whose pieces happen to be existing paths would be split wrongly. That needs a new file named, for example, `README.md AGENTS.md`; the printed note shows the split, and the agent can claim the name again in quotes after the file exists. I judge this rare; I have no count of such names.
+
+## Rationale
+
+The slip is a shell quoting habit, not a choice, and it repeats. A refusal would also work, but it costs a retry and still depends on the agent reading the error. Splitting with a printed note gives the claim the agent meant, keeps real paths with spaces intact, and reuses the helper that already handles the comma form.
