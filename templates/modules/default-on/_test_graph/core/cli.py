@@ -48,7 +48,7 @@ def _build_parser():
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
     init.add_argument('--source-root', action='append', help='source or case root; repeat to name more')
-    selectParser = sub.add_parser('select', help='name the test files that guard a change')
+    selectParser = sub.add_parser('select', help='name the development test files that guard a change')
     selectParser.add_argument('base', nargs='?', default='HEAD')
     selectParser.add_argument('head', nargs='?', default=select._WORKTREE)
     selectParser.add_argument('--long', action='store_true', help='also list the paths behind each trusted-list line')
@@ -175,8 +175,10 @@ def _selector_command(args, out, err, start):
                     config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
                     current=current, owner=args.owner if args.verb == 'lookup' else None,
                 )
-            return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
-                                    long=args.long)
+            result = select.select_tests(oldTree, newTree, config, None in shas)
+            release_only = store._release_only_files(root)
+            result['selected'] = [path for path in result['selected'] if path not in release_only]
+            return select._print_selection(result, out, err, config, long=args.long)
         except Exception as error:  # a crash must never look like "nothing to run"
             print(f'internal error: {type(error).__name__}', file=err)
             return 2
@@ -353,6 +355,7 @@ def main(argv=None, out=None, err=None, start=None):
     Status 3: a plain run on an empty graph, refused (the store folder is not made for it).
 
     Promises:
+    - ``select`` prints the affected development test paths, excluding the roster's release-only files.
     - ``coupling`` reports each test's private reach and missing guard list, language by language, and starts no test.
     - ``coverage`` reports candidate tests for implementation changes and
       diagnoses gaps in explicit guards. An incomplete comparison exits 2.

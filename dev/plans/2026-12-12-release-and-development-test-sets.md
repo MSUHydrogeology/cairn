@@ -13,8 +13,6 @@ The graph port test moves to a new `tests/release/` folder as a release-only fil
 Proposed paths:
 - `tests/release/`
 - `tests/release/test_test_graph_port.py`
-- `tests/_graph_fixture.py`
-- `tests/unit/test_test_graph_select.py`
 
 ## Plans in this step
 
@@ -60,6 +58,7 @@ Plan 2 opens when this plan is accepted, so it builds on a reviewed folder rule.
 |---|---|
 | `_RELEASE_FOLDER` in `roster.py` | New private constant: the folder name, `release`, under the test folder. New because no folder rule exists. |
 | `release_only_problems` | Extended: also refuses a file under `tests/release/` that no group places. Its docstring's list of refusals grows by that one. Plan 3 adds the outside-folder refusal. |
+| `core.cli._selector_command` | Extend the existing command handler. Use the same release-only roster as ordinary runs when printing the development selection. Leave coverage and explicit release runs on their existing routes. |
 | `tests/_graph_fixture.py` | New private test-support module. It holds only the port test's fixture writers that both the release file and the new development tests call, so neither copies the other: today `_git`, `_commit_fixture`, `_test_body`, `_guarded`, `_promised`, `_key_files`, `_key_inputs` and `_key_stale`. A writer only one side calls stays where it is. The ten other test files' own `_git` copies are outside this plan. |
 
 No new public symbol.
@@ -84,7 +83,7 @@ The table of 87 rows goes in this plan's Implementation closeout.
 - `git mv` the port test to `tests/release/test_test_graph_port.py` and delete every *moves* and *drops* test from it, so no test runs in both sets.
 - Add a `release_only` group to `pyproject.toml`: hosts mac, linux and windows, pattern `test_test_graph_port`, and the reason "the graph command end to end in a fixture project".
 - Add the first refusal to `roster.py`, copy it to its twin, and finalize the lock row with `install/scaffold.py upgrade --target . --finalize`.
-- Update allowlist line 51 to the new path and to the line the scan reports.
+- Reconcile the current-tree allowlist with the reported fixture. The digest it named was removed in `efa22bc1a`. Remove the unused exact entry if the portable scan confirms the fixture is absent, and keep the historical entries.
 - Repoint the step 13 plan's reference.
 
 **W. Written rule.**
@@ -138,6 +137,10 @@ All five findings are accepted and folded into the plan above.
 3. **No exception for coverage.** The "or lists it with a reason" escape is removed. Every graph file the port test guards gets at least one development guard before step M, as the proposal promised.
 4. **Planted faults.** One per subject file the moved tests exercise, not one per chunk.
 5. **Small points.** Step M deletes the *moves* and *drops* tests from the release file. `repository_root` walks every parent, so it resolves from `tests/release/`; I read `tests/_repo_root.py` lines 7 to 14.
+
+## Implementation note -- Codex -- 2026-12-12
+
+The `select` command reported release-only tests because only the run command read the release roster. The selection check in this plan requires the command to omit them. Reuse the run command's roster reader in `core.cli` and apply it to the printed selection. The Maintainer asked to group graph tests by Step. Run the committed development checks together before marking their originals, then run the named release-set proof.
 
 ## Plan costs
 
