@@ -38,6 +38,11 @@ Guards:
 - templates/modules/team-gated/python-security.md
 
 Whole-file guard reasons:
+templates/modules/team-gated/_intent/conflict.py — the copied template tree includes this work-intents source. The protected upgrade-plan case reads from that tree.
+templates/modules/team-gated/exact_replace.py — the policy test installs this content-security module source and then plans an upgrade against a copied template tree.
+templates/modules/team-gated/prose_diff.py — the policy test installs this content-security module source and then plans an upgrade against a copied template tree.
+templates/modules/team-gated/link_check.py — the policy test invokes upgrade planning against the copied template tree that includes this source. I kept the guard because the source read could not be ruled out.
+templates/modules/team-gated/sync_doc_snippets.py — the policy test invokes upgrade planning against the copied template tree that includes this source. I kept the guard because the source read could not be ruled out.
 install/_scaffold/install.py — fresh installs exercise required-token preflight and assert that refused installs leave no files.
 install/_scaffold/config.py — the tests resolve selected modules and required tokens before exercising refusal and success.
 install/_scaffold/lockfile.py — the tests read and alter installed records to check preflight and tamper refusals.

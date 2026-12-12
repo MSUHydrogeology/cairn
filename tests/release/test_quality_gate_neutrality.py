@@ -27,6 +27,10 @@ Guards:
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
+- install/scaffold.py
+
+Whole-file guard reasons:
+install/scaffold.py — the test runs this public manifest command to discover which shipped file types the neutrality gate must scan.
 
 """
 from __future__ import annotations

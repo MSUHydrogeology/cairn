@@ -22,6 +22,13 @@ Guards:
 - dev/tools/_intent/shared.py
 
 Whole-file guard reasons:
+dev/tools/_intent/__init__.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/cli.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/conflict.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/hooks.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/identity.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/record_io.py — the handoff test copies the intent package and drives the real claim and release commands through it.
+dev/tools/_intent/shared.py — the handoff test copies the intent package and drives the real claim and release commands through it.
 templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
 dev/tools/tool_startup.py — the real-command fixture copies this helper with the development launcher, which loads it before running session-end.
 templates/skills/_lib/_session/ — these tests run whole commands, which load and exercise every file of the package.

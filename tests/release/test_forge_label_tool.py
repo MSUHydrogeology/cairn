@@ -13,6 +13,14 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_adopt_module
+- install/scaffold.py
+- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
+- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
+
+Whole-file guard reasons:
+install/scaffold.py — the tests invoke the public scaffold facade for install and upgrade.
+templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the installed GitHub tool is compared with these source bytes.
+templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the installed GitLab tool is compared with these source bytes and copied in the upgrade fixture.
 
 Covers: the row filter; the published catalog staying whole; install, lockfile
 and manifest agreeing; the no-forge and unknown-forge warning (exit 0); upgrade

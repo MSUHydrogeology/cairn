@@ -23,6 +23,7 @@ reference-model/reference_cli.py — outside Cairn's code roots, where file-leve
   command and test-flag routes, and the interpreter placeholder exercised here.
 The ten named build.json files supply the real build specifications checked by the CLI's spec loader.
 reference-model/r/packages.csv — its host package names and hashes must match the R build specification.
+These outside-root guards invalidate saved results through tracked-content keys. Selection reports their edits as not analyzed.
 """
 
 import hashlib

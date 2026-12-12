@@ -1,5 +1,7 @@
 # Changelog — {{project_name}}
 
+<!-- promises: Installs with the project name in its changelog heading. -->
+
 Written in [Cairn Plain Language 1.1](dev/agent_collaboration.md).
 
 Use this file to describe releases for people who use your project. Write new

@@ -422,6 +422,16 @@ The graph port still reads all its core and language sources to identify the per
 
 The scientific starter test passes the real profile to each initial install. I added its file guard. A disposable profile edit changed the saved-pass data and file keys only with that declaration. Three release upgrade tests already respond to edits in their shared fixture through the saved support keys. I checked edits to `_apply_layout_migration`, `_commit` and `_make_pre_split`. All three keys changed with the original declarations, so I left the fixture guards as they were.
 
+### Batch 16 and owner-only census
+
+I audited the four remaining tests with whole-file declarations, then inventoried the 13 tests that began with owner or folder declarations alone. The retirement workflow no longer reads the upgrade guide. It installs from the templates, copies that installed project and uses the retired records and their saved historical blobs. I removed the stale guide declaration. The side-door test keeps all four guarded paths under the protected test rule.
+
+The two reference tests keep their tracked inputs outside the selector roots. Those files feed the saved-pass key. The reference CLI test now also names the build engine its command executes. In five protected tests from the owner-only group, I added the public scaffold and session launchers they use and the specific vendor, forge and upgrade template inputs they read.
+
+I named the already-shared whole-file reasons for the session launcher’s seven intent components and the security stack’s five template inputs. The protected policy test plans against a copy of the entire source tree. I kept its existing documentation tool declarations because I could not rule out that route.
+
+The shipped changelog and documentation plan carry their tested outcomes in Markdown promise comments. The current installed pages contain different text, so their recorded hashes still refer to those pages. The dual-review tests assert adoption and its refusal paths. The installer owns those promises.
+
 ## Security Review inputs
 
 - The protected set above.

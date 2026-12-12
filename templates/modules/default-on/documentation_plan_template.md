@@ -4,6 +4,8 @@
      never resolve in Cairn's own tree; this keeps `check_cairn` clean). -->
 
 # Documentation Plan
+
+<!-- promises: Installs without the tested Cairn repository path prefixes. -->
 Written in Cairn Plain Language 1.1
 
 **Status**: living document.

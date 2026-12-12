@@ -3,6 +3,7 @@
 
 Guards:
 - reference-model/reference_cli.py
+- reference-model/build_engine.py
 - reference-model/commands.json
 - reference-model/c/build.json
 - reference-model/cpp/build.json
@@ -16,11 +17,13 @@ Guards:
 - reference-model/rust/build.json
 
 Whole-file guard reasons:
+reference-model/build_engine.py — the CLI loads this engine to parse specifications and run the tested build and refusal routes.
 reference-model/reference_cli.py — the test drives its command file check, placeholders, run repository update,
   action runner and exit codes through planted programs and planted Git repositories.
 reference-model/commands.json — every entry must resolve with only known placeholders and a tool or the build's own
   program as its first word.
 The ten named build.json files must pass the same step rules and resolve their placeholders.
+These outside-root guards invalidate saved results through tracked-content keys. Selection reports their edits as not analyzed.
 """
 
 import importlib.util

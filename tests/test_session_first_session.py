@@ -26,10 +26,18 @@ Guards:
 - templates.skills._lib._session.encoder._display_unsafe_code_point
 - templates.skills._lib._session.encoder._DISPLAY_SYNTAX_CHARS
 - templates.skills._lib._session.interpreter.resolve_interpreter
+- templates/skills/_lib/tool_startup.py
+- templates/skills/_lib/_session/__init__.py
+- templates/skills/_lib/_session/skill_copies.py
 
-Not guarded: the rest of `session.py` (handoff lock, reflections, pruning, meter
-refresh, skill-copy healing). The test runs `session-start` past them but
-asserts nothing they decide.
+Whole-file guard reasons:
+templates/skills/_lib/tool_startup.py — the session launcher executes this helper to load its source-layout session package.
+templates/skills/_lib/_session/__init__.py — the session launcher loads this package initializer before the tested session-start command.
+templates/skills/_lib/_session/skill_copies.py — session-start invokes this refresh path before producing the orientation output and success status the test checks.
+
+Not guarded: the rest of `session.py` (handoff lock, reflections, pruning and
+meter refresh). The test runs `session-start` past them but asserts nothing
+they decide.
 """
 from __future__ import annotations
 
