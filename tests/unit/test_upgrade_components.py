@@ -14,11 +14,13 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._render_review_inventory
+- install._scaffold.upgrade._inventory_stage_bytes
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.upgrade._release_span_note
 - install._scaffold.upgrade._old_tool_hook_notes
 - install._scaffold.install._render_module_inventory
 - templates/core/AGENTS.md
+- tests._release_tags.release_module_tables
 
 Whole-file guard reasons:
 templates/core/AGENTS.md -- the upstream review copy preserves the entire shared template across human-team profiles.
@@ -45,6 +47,7 @@ from install._scaffold.install import _render_module_inventory, write_install_lo
 from install._scaffold.lockfile import classify_verbatim, read_lockfile
 from install._scaffold.merge import SlotError, merge_file, parse_slots
 from install._scaffold.upgrade import cmd_upgrade
+from tests._release_tags import release_module_tables
 from tests._repo_root import repository_root
 
 
@@ -1416,3 +1419,117 @@ def test_a_hook_calling_the_new_path_is_not_reported(
     _upgrade_project(hook_plan_project, "--plan")
     captured = capsys.readouterr()
     assert "calls a tool path that 0.9.1 moved" not in captured.out + captured.err
+
+
+@pytest.fixture
+def active_inventory_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    _put_publisher_inventory(publisher)
+    templates = publisher / "templates"
+    (target / "AGENTS.md").write_bytes(b"# Demo\nNew upstream prose.\n")
+    inventory = target / _INVENTORY
+    inventory.parent.mkdir(parents=True)
+    inventory.write_bytes((templates / "core" / _INVENTORY).read_bytes())
+    (target / "dev" / "PLANNING.md").write_bytes(b"# Board\n")
+    _put_profile(target)
+    assert write_install_lockfile(
+        target, publisher, templates,
+        tokens={"project_name": "Demo", "test_command": "pytest"},
+        modules=[], optional=[], profile={"axes": _AXES},
+    ) is not None
+    _set_inventory_roster(
+        target, ["reflections", "claim-check", "incident-trackers", "coordination-tiers", "testing-discipline"],
+    )
+    return prelock_project
+
+
+@pytest.fixture(scope="module")
+def tagged_module_entries() -> dict[str, str]:
+    entries: dict[str, str] = {}
+    names = {"coordination-tiers", "testing-discipline", "incident-trackers"}
+    for table in release_module_tables(repository_root(Path(__file__))):
+        for name in names & table.keys():
+            entries.setdefault(name, _render_module_inventory([name], table=table))
+    assert entries.keys() == names
+    return entries
+
+
+def _add_inventory_entries(
+    target: Path, entries: list[str], *, below: str = "",
+) -> None:
+    text = "\n".join(("# Installed modules", _GENERATED_START, *entries, _GENERATED_END, below))
+    (target / _INVENTORY).write_bytes(text.encode("utf-8"))
+
+
+def test_a_kept_retired_entry_goes_back_where_it_was(
+    active_inventory_project: tuple[Path, Path], tagged_module_entries: dict[str, str],
+) -> None:
+    target, _ = active_inventory_project
+    edited = ("<!-- cairn:module id=coordination-tiers -->\n"
+              "- **coordination-tiers** -- edited by the adopter.\n"
+              "<!-- cairn:module-end id=coordination-tiers -->")
+    _add_inventory_entries(target, [
+        tagged_module_entries["testing-discipline"],
+        _render_module_inventory(["reflections"]),
+        _render_module_inventory(["claim-check"]),
+        edited,
+        tagged_module_entries["incident-trackers"],
+    ])
+
+    assert _upgrade_project(active_inventory_project, "--stage") == 0
+    staged = target / _STAGE_DIRECTORY / "files" / _INVENTORY
+    text = staged.read_text(encoding="utf-8")
+    ids = re.findall(r"<!-- cairn:module id=([a-z0-9-]+) -->", text)
+    assert ids[:3] == ["reflections", "claim-check", "coordination-tiers"]
+    assert set(ids[3:]) == {"work-intents", "test-graph"}
+    assert "id=incident-trackers" not in text
+    assert edited in text
+    assert "id=testing-discipline" not in text
+
+
+def test_an_adopter_note_below_the_end_marker_is_untouched(
+    active_inventory_project: tuple[Path, Path], tagged_module_entries: dict[str, str],
+) -> None:
+    target, _ = active_inventory_project
+    quoted = tagged_module_entries["coordination-tiers"]
+    note = "\nAn adopter note that quotes an old entry:\n" + quoted + "\nEnd of note.\n"
+    _add_inventory_entries(target, [quoted, _render_module_inventory(["reflections"])], below=note)
+
+    assert _upgrade_project(active_inventory_project, "--stage") == 0
+    staged = target / _STAGE_DIRECTORY / "files" / _INVENTORY
+    text = staged.read_text(encoding="utf-8")
+    assert text.endswith(note)
+    opener = "<!-- cairn:module id=coordination-tiers -->"
+    assert text.count(opener) == 1
+    assert text.split(_GENERATED_END, 1)[0].count(opener) == 0
+
+
+def test_a_documentation_plan_still_at_docs_gets_the_bridge_not_the_steps(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, publisher = plan_project
+    older = "docs/DOCUMENTATION_PLAN.md"
+    source = "modules/default-on/documentation_plan_template.md"
+    selected_template = publisher / "templates" / source
+    selected_template.parent.mkdir(parents=True)
+    selected_template.write_bytes(b"# Documentation plan\n")
+    current = target / older
+    current.parent.mkdir()
+    current.write_bytes(selected_template.read_bytes())
+    cache_name = "dev/.cairn/base/dev/DOCUMENTATION_PLAN.md"
+    cache = target / cache_name
+    cache.write_bytes(selected_template.read_bytes())
+    digest = "sha256:" + sha256(current.read_bytes()).hexdigest()
+    lock = read_lockfile(target)
+    assert lock is not None
+    lock["files"].append({"dst": older, "src": source, "verbatim": False,
+                          "hash": digest, "base_hash": digest, "base_cache": cache_name})
+    lock["modules"] = ["documentation-plan"]
+    (target / _LOCK_PATH).write_bytes(json.dumps(lock).encode("utf-8"))
+    capsys.readouterr()
+
+    _upgrade_project(plan_project, "--plan")
+    output = capsys.readouterr().out
+    assert f"still at {older}" in output
+    assert "tagged v0.10.1 guide" in output
+    assert "git mv docs/DOCUMENTATION_PLAN.md" not in output
