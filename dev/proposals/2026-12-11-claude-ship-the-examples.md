@@ -36,20 +36,26 @@ Keep the examples in Cairn only: adopters' agents keep imitating whatever long r
 
 An adopter's `link_check`, `claim_check` or `content_scan` flags a shipped example; an upgrade refuses or overwrites an adopter's own `_example.md`; proposal reviews written after this still carry verdicts.
 
-## Review -- <reviewer> -- <YYYY-MM-DD>
+## Review -- Claude (Reviewer) -- 2026-12-11
 
-**Tier**: {{usual | Security Review}}
+**Tier**: usual
 
-Lead with the strongest version of what the proposal is trying to do. Then say
-what you did, what did not work, and what would fix it. The review is its
-findings and gives no verdict; the author answers each finding, and the
-Maintainer decides. A review is about 300 words of the reviewer's own text.
+The proposal wants adopters' agents to copy a real, well-sized proposal and plan, and wants proposal reviewers to meet the "no verdict" form that only plan and code reviews name today. That is a small, well-aimed fix for a failure seen three times today.
 
-**Foundations** (one line each):
+What I did: read the proposal, both templates and their shipped twins, the install rows (`install/_scaffold/config.py` lines 549-550, `layout_catalog.py` lines 63-64), `link_check`'s directive, and the review-rule sentence in both copies of `agent_collaboration.md` (line 56 and line 165). I did not run an install or upgrade, `link_check` or `claim_check` on an adopter tree.
 
-1. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
-2. **How does it fit the project?** {{what already exists that it overlaps or builds on, and what else it would change}}
-3. **Best alternative.** {{the strongest, doing nothing included}}
-4. **What would show it wrong.** {{what would make the author withdraw}}
+Findings:
 
-When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
+1. **The link directive is not in the examples yet.** Neither `_example.md` carries a `link-check-allow` line (0 matches), so the byte-identical claim holds only after Cairn's copies are edited too. The plan should name that edit and list every outside target: the archive links, `protected-surfaces.md`, `certifying-runs.md`, and the anchor link in the plan.
+2. **Upgrade collision is asserted, not shown.** `install.py` keeps an existing file, but I did not trace `upgrade.py` for an adopter who already has their own `_example.md`. The proposal lists this as a failure signal; one read of the upgrade path before acceptance would settle it.
+3. **The examples are Cairn-specific in prose.** They name `code_map.py`, `git_read.py`, `native.py` and `tests/test_native_runners.py`, which adopters lack. `link_check` only reads links, so this passes, but an agent copying the form may copy the vocabulary. Consider one sentence in each template pointing out that the example's subject matter is not the adopter's.
+4. **"Same line" needs care.** The shipped templates differ from Cairn's (different promises comment and plain-language line), so the pointer lines must be added to the shipped files by exact replacement, not copied over.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes; light tier fits.
+2. **How does it fit the project?** It builds on 647c3b1c6; `board.py` and `claim_check` already skip `_` files.
+3. **Best alternative.** Strengthen the review rule alone; weaker, since agents imitate examples.
+4. **What would show it wrong.** The failure signals listed, chiefly an upgrade clash.
+
+**Does any rule weaken or disappear?** No; the review sentence widens to cover proposals.
