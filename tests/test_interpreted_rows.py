@@ -4,9 +4,13 @@ saved here) with the remote half's checks on a local repository.
 
 Guards:
 - dev/tools/_test_graph/languages/interpreted.py
+- dev/tools/_test_graph/languages/javascript/runner.py::_child
+- dev/tools/_test_graph/languages/julia/runner.py::_child
 - dev/tools/_test_graph/languages/native.py
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
 - dev/tools/_test_graph/languages/python/runner.py::start_pytest
+- dev/tools/_test_graph/languages/r/runner.py::_child
+- dev/tools/_test_graph/languages/rust/runner.py::_execute
 - dev/tools/_test_graph/core/launcher.py
 - dev/tools/remote.py
 
