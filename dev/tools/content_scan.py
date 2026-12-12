@@ -126,6 +126,13 @@ What it flags (each a ``pattern_id`` usable in a suppression marker):
 * ``instruction-html-comment`` -- an HTML comment carrying an imperative
   verb.  Cairn's own ``<!-- cairn:slot ... -->`` / ``cairn:end`` and the
   ``cairn-accept`` markers are recognized and exempt; the rest flag.
+* ``home-path`` -- the home folder of the user running the scanner (from
+  ``Path.home()`` and the account database), in its given, resolved and
+  hyphenated spellings.  Off unless a caller passes ``home_pattern`` (or
+  ``--home-path``); it is the one detector that is not a prompt-injection
+  pattern, and the commit-time check shares it.  A marker clears it by line
+  only (its own line and the next), never by block, and the flag message
+  names no folder.
 
 Suppressions are **local and reasoned, never whole-directory
 allowlists**.  An inline marker quotes a dangerous string with a reason:
@@ -237,6 +244,8 @@ Promises:
   audit never claims the manifest is complete.
 - ``_load_verified_git_read`` loads the sibling ``git_read.py`` helper by file
   path, on first use in audit mode only.
+- ``home_path_pattern`` and ``check_commit_text`` give the commit-time and
+  release checks one shared home-path scan; see their promises.
 """
 from __future__ import annotations
 
@@ -491,7 +500,8 @@ def _attrs(attr_text: str) -> dict[str, str]:
     return out
 
 
-def _parse_suppressions(lines: list[str]) -> dict[str, set[int]]:
+def _parse_suppressions(lines: list[str], *,
+                        blocks: bool = True) -> dict[str, set[int]]:
     """Map ``pattern_id`` -> set of 1-based line numbers where a hit of
     that pattern is suppressed.
 
@@ -502,7 +512,8 @@ def _parse_suppressions(lines: list[str]) -> dict[str, set[int]]:
     Block-scope: a matching ``cairn-accept-end`` on line ``K`` extends
     suppression to ``[M, K]``.  An unclosed open keeps only its
     line-scope (fail-safe).  A marker missing a non-empty ``reason=`` is
-    invalid and suppresses nothing.
+    invalid and suppresses nothing.  With ``blocks=False`` only line-scope
+    applies and a ``cairn-accept-end`` changes nothing.
     """
     suppressed: dict[str, set[int]] = defaultdict(set)
     open_blocks: dict[str, int] = {}
@@ -515,11 +526,104 @@ def _parse_suppressions(lines: list[str]) -> dict[str, set[int]]:
             suppressed[pid].update({i, i + 1})  # line-scope (own + following)
             open_blocks[pid] = i
         for m in _ACCEPT_END_RE.finditer(line):
+            if not blocks:
+                continue
             pid = m.group("pid")
             start = open_blocks.pop(pid, None)
             if start is not None:
                 suppressed[pid].update(range(start, i + 1))
     return suppressed
+
+
+# --------------------------------------------------------------------------
+# Home-path detector
+
+#: Fixed sentences: nothing here names a folder, a file or an exception.
+_HOME_NO_FOLDER = ("no usable home folder: it must be at least two levels deep "
+                   "and outside /tmp and /Users/Shared")
+_HOME_MESSAGE = ("a path inside the committer's home folder; write ~ or a path "
+                 "inside the checkout")
+_HOME_EXCLUDED = ("/tmp", "/private/tmp", "/Users/Shared")
+
+
+def _home_forms(folder: str) -> set[str]:
+    """The spellings of one home folder: as given, with forward slashes,
+    hyphenated (every run of non-alphanumerics becomes ``-``) and, for a
+    Windows-style folder, with doubled backslashes."""
+    forms = {folder, folder.replace("\\", "/"),
+             re.sub(r"[^A-Za-z0-9]", "-", folder).lstrip("-")}
+    if "\\" in folder:
+        forms.add(folder.replace("\\", "\\\\"))
+    return {f for f in forms if f}
+
+
+def _home_usable(folder: str) -> bool:
+    """Whether *folder* is two or more levels deep and outside the shared
+    scratch folders."""
+    path = Path(folder)
+    depth = len(path.parts) - (1 if path.anchor else 0)
+    if depth < 2:
+        return False
+    posix = path.as_posix()
+    return not any(posix == ex or posix.startswith(ex + "/")
+                   for ex in _HOME_EXCLUDED)
+
+
+def home_path_pattern() -> tuple[re.Pattern | None, str]:
+    """Return ``(pattern, reason)`` for this machine's user's home folder.
+
+    Promises:
+    - Return one pattern matching every distinct home folder named by
+      ``Path.home()`` and the account database (``pwd``, where present), in its
+      given, resolved and hyphenated spellings and, on Windows, its backslash,
+      forward-slash and doubled-backslash spellings; ignore case on macOS and
+      Windows; never match a longer name.
+    - Return no pattern and a fixed reason, naming no folder, when no folder is
+      at least two levels deep and outside /tmp and /Users/Shared.
+    """
+    candidates: list[str] = []
+    try:
+        candidates.append(str(Path.home()))
+    except (RuntimeError, OSError, KeyError):
+        pass
+    try:
+        import pwd  # not present on Windows
+        candidates.append(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:  # noqa: BLE001 -- any failure just drops this source
+        pass
+    folders: set[str] = set()
+    for cand in candidates:
+        if not cand:
+            continue
+        try:
+            resolved = os.path.realpath(cand)
+        except (OSError, ValueError):
+            resolved = cand
+        for folder in (cand, resolved):
+            if _home_usable(folder):
+                folders.add(folder)
+    if not folders:
+        return None, _HOME_NO_FOLDER
+    forms = sorted({f for folder in folders for f in _home_forms(folder)},
+                   key=lambda f: (-len(f), f))
+    # A form that starts with a letter or digit (the hyphenated one) must not
+    # begin in the middle of a longer word.  A hyphen may follow only the
+    # hyphenated form, where it separates the next folder name.
+    def _one(f: str) -> str:
+        before = "(?<![A-Za-z0-9])" if f[0].isalnum() else ""
+        after = (r"(?![A-Za-z0-9_]|\.[A-Za-z0-9_])" if "-" in f and "/" not in f
+                 and "\\" not in f else r"(?![A-Za-z0-9_-]|\.[A-Za-z0-9_])")
+        return before + re.escape(f) + after
+
+    pattern = "|".join(_one(f) for f in forms)
+    flags = re.IGNORECASE if sys.platform == "darwin" or os.name == "nt" else 0
+    return re.compile(pattern, flags), ""
+
+
+def _scan_home_path(lines: list[str], pattern: re.Pattern):
+    for i, line in enumerate(lines, start=1):
+        if pattern.search(line):
+            yield i, _HOME_MESSAGE
 
 
 # --------------------------------------------------------------------------
@@ -914,12 +1018,15 @@ def scan_text(
     *,
     scan_urls: bool = True,
     url_allowlist: set[str] | None = None,
+    home_pattern: re.Pattern | None = None,
 ) -> list[Flag]:
     """Scan *text* and return unsuppressed flags.
 
     ``scan_urls`` enables the ``suspicious-url`` detector (use for
     executed templates; off for discussion prose).  ``url_allowlist``
-    overrides the default allowlist file.
+    overrides the default allowlist file.  ``home_pattern`` (from
+    :func:`home_path_pattern`; default off) adds the ``home-path`` detector,
+    which a marker clears by line only.
     """
     allowlist = url_allowlist if url_allowlist is not None else load_url_allowlist()
     leading_bom = text[:1] == "\ufeff"
@@ -942,9 +1049,17 @@ def scan_text(
         raw.append(Flag("homoglyph", lineno, msg))
     for lineno, msg in _scan_html_comments(text, lines):
         raw.append(Flag("instruction-html-comment", lineno, msg))
+    if home_pattern is not None:
+        home_clear = _parse_suppressions(lines, blocks=False).get("home-path", set())
+        for lineno, msg in _scan_home_path(lines, home_pattern):
+            if lineno not in home_clear:
+                raw.append(Flag("home-path", lineno, msg))
 
     out: list[Flag] = []
     for f in raw:
+        if f.pattern_id == "home-path":
+            out.append(f)  # already cleared by line scope above
+            continue
         if f.line not in suppressed.get(f.pattern_id, set()):
             out.append(f)
             continue
@@ -964,10 +1079,12 @@ def scan_file(
     *,
     scan_urls: bool = True,
     url_allowlist: set[str] | None = None,
+    home_pattern: re.Pattern | None = None,
 ) -> list[Flag]:
     """Scan one file and return unsuppressed flags."""
     text = path.read_text(encoding="utf-8", errors="replace")
-    return scan_text(text, scan_urls=scan_urls, url_allowlist=url_allowlist)
+    return scan_text(text, scan_urls=scan_urls, url_allowlist=url_allowlist,
+                     home_pattern=home_pattern)
 
 
 # --------------------------------------------------------------------------
@@ -1217,6 +1334,27 @@ def _git_tracked(repo_root: Path, roots: list[str],
             "cannot resolve a trustworthy audited set") from None
 
 
+def _passes_audit_filters(rel: str) -> bool:
+    """Whether *rel* has an audited extension and sits outside the documented
+    exclusions."""
+    if not rel.endswith(_AUDIT_TEXT_EXTS):
+        return False
+    if any(rel.startswith(p) for p in _AUDIT_TEXT_EXCLUDE_PREFIXES):
+        return False
+    if any(seg in ("/" + rel) for seg in _AUDIT_TEXT_EXCLUDE_SEGMENTS):
+        return False
+    return True
+
+
+def _in_audit_roots(rel: str, roots: list[tuple[str, bool]]) -> bool:
+    """Whether repo-relative *rel* is a root or sits under one of *roots* (as
+    :func:`load_audit_roots` returns them)."""
+    for root, _required in roots:
+        if rel == root or rel.startswith(root.rstrip("/") + "/"):
+            return True
+    return False
+
+
 def audited_text_files(repo_root: Path | None = None,
                        manifest_path: Path | None = None) -> list[Path]:
     """The deterministic audited text surface: git-tracked ``.md`` / ``.txt``
@@ -1245,14 +1383,7 @@ def audited_text_files(repo_root: Path | None = None,
     print(f"content_scan: Git executable {git_executable.resolved} (identity and "
           "containment validated; provenance not authenticated).")
 
-    def _passes_filters(rel: str) -> bool:
-        if not rel.endswith(_AUDIT_TEXT_EXTS):
-            return False
-        if any(rel.startswith(p) for p in _AUDIT_TEXT_EXCLUDE_PREFIXES):
-            return False
-        if any(seg in ("/" + rel) for seg in _AUDIT_TEXT_EXCLUDE_SEGMENTS):
-            return False
-        return True
+    _passes_filters = _passes_audit_filters
 
     # The roots' OWN contribution decides the empty-set failure: if the named
     # roots resolve to zero tracked text files, the scan did not actually scan
@@ -1350,13 +1481,16 @@ _BASELINE_SENTINEL_RE = re.compile(
 
 
 def _flag_fingerprint(repo_root: Path, rel: str, line_no: int,
-                      pattern_id: str) -> str:
+                      pattern_id: str, line: str | None = None) -> str:
+    """The residual-list key of a flag.  *line* is the line's text when the
+    bytes are not on disk (staged bytes); otherwise it is read from disk."""
     rel = Path(rel).as_posix()
-    try:
-        line = (repo_root / rel).read_text(
-            encoding="utf-8", errors="replace").splitlines()[line_no - 1]
-    except (OSError, IndexError):
-        line = ""
+    if line is None:
+        try:
+            line = (repo_root / rel).read_text(
+                encoding="utf-8", errors="replace").splitlines()[line_no - 1]
+        except (OSError, IndexError):
+            line = ""
     code_hash = hashlib.sha256(line.strip().encode("utf-8")).hexdigest()[:12]
     return f"{rel}:{pattern_id}:{code_hash}"
 
@@ -1521,6 +1655,125 @@ def run_content_scan(files: list[Path], repo_root: Path | None = None,
     if all_flags:
         return 1, all_flags, new_flags, stale
     return 0, all_flags, new_flags, stale
+
+
+# --------------------------------------------------------------------------
+# The commit-time check (shared by the pre-commit hook, archive.py and the
+# release check)
+
+#: Fixed sentences for a check that could not run.  A note never carries
+#: exception text, a path or a folder name.
+_NOTE_NO_HOME = "the home-path check could not run: no usable home folder"
+_NOTE_HOME_FILE = "the home-path check failed on a file and was skipped for it"
+_NOTE_INSTRUCTIONS = "the instruction checks could not run"
+_NOTE_INSTRUCTIONS_FILE = ("an instruction check failed on a file and was "
+                           "skipped for it")
+_NOTE_TIME = "the instruction checks ran out of time"
+
+
+def _home_hit_lines(path: str, data: bytes, pattern: re.Pattern) -> set[int]:
+    """Lines of *data* that hold a home path: decoded as UTF-8 with
+    replacement, and also as UTF-16 when the bytes hold a NUL.  A marker clears
+    a hit only in Markdown and only by line."""
+    texts = [data.decode("utf-8", errors="replace")]
+    if b"\0" in data:
+        texts.append(data.decode("utf-16-le", errors="replace"))
+        texts.append(data.decode("utf-16-be", errors="replace"))
+    found: set[int] = set()
+    for text in texts:
+        lines = text.split("\n")
+        clear: set[int] = set()
+        if path.lower().endswith(".md"):
+            clear = _parse_suppressions(lines, blocks=False).get("home-path", set())
+        found.update(n for n, _msg in _scan_home_path(lines, pattern)
+                     if n not in clear)
+    return found
+
+
+def _commit_instruction_hits(repo_root: Path, files, hits: list, note) -> None:
+    """The existing detectors over the files inside the audit's scope, with the
+    audit's URL rule and time limit, minus flags on the residual list."""
+    paths = _audit_paths()
+    roots = load_audit_roots(paths.roots_manifest, repo_root)
+    try:
+        manifest_rel = paths.roots_manifest.resolve().relative_to(
+            repo_root.resolve()).as_posix()
+    except ValueError:
+        manifest_rel = None
+    ok, baseline, _why = load_residual_baseline_checked(paths.residual_baseline)
+    remaining = Counter(baseline) if ok else Counter()
+    allow = load_url_allowlist()
+    deadline = time.monotonic() + _MAX_WALL_SECONDS
+    for path, data in files:
+        rel = Path(path).as_posix()
+        if not (_in_audit_roots(rel, roots) or rel == manifest_rel):
+            continue
+        if not _passes_audit_filters(rel):
+            continue
+        if time.monotonic() > deadline:
+            note(_NOTE_TIME)
+            break
+        try:
+            text = data.decode("utf-8", errors="replace")
+            text_lines = text.splitlines()
+            for fl in scan_text(text, scan_urls=_scan_urls_for_adopter_rel(rel),
+                                url_allowlist=allow):
+                line = text_lines[fl.line - 1] if fl.line <= len(text_lines) else ""
+                fp = _flag_fingerprint(repo_root, rel, fl.line, fl.pattern_id, line)
+                if remaining[fp] > 0:
+                    remaining[fp] -= 1
+                    continue
+                hits.append((path, fl.line, fl.pattern_id))
+        except Exception:  # noqa: BLE001 -- one file must not drop the others
+            note(_NOTE_INSTRUCTIONS_FILE)
+
+
+def check_commit_text(repo_root, files, *, instruction_checks: bool = True):
+    """Check ``(path, bytes)`` pairs for the committer's home path and, when
+    *instruction_checks* is on, for the scanner's own flags.  Return
+    ``(hits, notes)``.
+
+    Promises:
+    - For each (path, bytes) pair, run the ``home-path`` check first, on every
+      file, NUL bytes included (decoded as UTF-8 with replacement, and also as
+      UTF-16 when the bytes hold NUL); a marker clears it only in ``.md`` and
+      only on the marker's own line and the next, never by block.
+    - When instruction checks are on, then run the existing detectors on files
+      inside the audit's scope with the audit's URL rule, within the audit's
+      time limit, not counting a flag on the residual list.
+    - Keep a failure in one file or one check from dropping any other result.
+    - Return the hits as ``(path, line, pattern id)`` and a fixed note for each
+      check that could not run, never exception text or a folder name.
+    """
+    repo_root = Path(repo_root)
+    files = list(files)
+    hits: list[tuple[str, int, str]] = []
+    notes: list[str] = []
+
+    def note(text: str) -> None:
+        if text not in notes:
+            notes.append(text)
+
+    try:
+        pattern, _reason = home_path_pattern()
+    except Exception:  # noqa: BLE001
+        pattern = None
+    if pattern is None:
+        note(_NOTE_NO_HOME)
+    else:
+        for path, data in files:
+            try:
+                lines = _home_hit_lines(path, data, pattern)
+            except Exception:  # noqa: BLE001 -- isolate per file
+                note(_NOTE_HOME_FILE)
+                continue
+            hits.extend((path, n, "home-path") for n in sorted(lines))
+    if instruction_checks:
+        try:
+            _commit_instruction_hits(repo_root, files, hits, note)
+        except Exception:  # noqa: BLE001 -- a failed check is a note
+            note(_NOTE_INSTRUCTIONS)
+    return hits, notes
 
 
 def audit(repo_root: Path | None = None,
@@ -1697,6 +1950,8 @@ def main(argv: list[str] | None = None) -> int:
     - Scan the given files, print each flag with its line on stderr and return 1
       when any flag is found; return 0 when none, and 2 for no files, a path that
       is not a file, or bad usage.
+    - With ``--home-path`` also flag this machine's home folder, and return 2
+      with a fixed reason when no usable home folder exists.
     - With exactly ``--audit`` or ``--dispatcher`` run the audit and return its
       exit class; combine either with another argument and return 2.
     - In ``--dispatcher`` mode print one JSON capability result on stdout and send
@@ -1726,6 +1981,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-urls", action="store_true",
                         help="Skip the suspicious-url detector (for "
                              "discussion prose that legitimately cites URLs).")
+    parser.add_argument("--home-path", action="store_true",
+                        help="Also flag this machine's user home folder.")
     parser.add_argument("--allowlist", type=Path, default=None,
                         help="URL-domain allowlist file (default: "
                              "content_scan_allowlist.txt in dev/.cairn/).")
@@ -1735,13 +1992,20 @@ def main(argv: list[str] | None = None) -> int:
         print("content_scan: no files given.", file=sys.stderr)
         return 2
 
+    home_pattern = None
+    if args.home_path:
+        home_pattern, reason = home_path_pattern()
+        if home_pattern is None:
+            print(f"content_scan: {reason}.", file=sys.stderr)
+            return 2
     allowlist = load_url_allowlist(args.allowlist)
     result = ScanResult()
     for f in args.files:
         if not f.is_file():
             print(f"content_scan: not a file: {f}", file=sys.stderr)
             return 2
-        flags = scan_file(f, scan_urls=not args.no_urls, url_allowlist=allowlist)
+        flags = scan_file(f, scan_urls=not args.no_urls, url_allowlist=allowlist,
+                          home_pattern=home_pattern)
         result.files_scanned += 1
         for flag in flags:
             result.flags.append(flag)

@@ -1125,3 +1125,65 @@ def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
 
     assert not marker.exists(), "a cached copy ran instead of the hashed source"
     assert hasattr(module, "_VERSION_CACHE")
+
+
+_MARK = ('<!-- cairn-accept: home-path reason="quoted on purpose" '
+         'reviewer="t" date=2026-12-12 -->')
+_BLOCK_END = "<!-- cairn-accept-end: home-path -->"
+_CASE_FOLDS = sys.platform in ("darwin", "win32")
+
+
+@pytest.mark.native("posix")
+@pytest.mark.parametrize(
+    ("home", "name", "data", "expected_hits"),
+    [
+        ("/home/alice", "a.txt", b"see /home/alice/code\n", 1),
+        ("/home/alice", "a.txt", b"-home-alice-code-cairn\n", 1),
+        ("/home/alice", "a.txt", b"a linked folder /srv/alice/x\n", 1),
+        ("/home/alice", "a.txt", b"/home/alicex/x and /home/alice2\n", 0),
+        ("/home/alice", "a.txt", b"/HOME/ALICE/x\n", 1 if _CASE_FOLDS else 0),
+        ("/home/alice", "a.bin", b"/home/alice/x\n\x00padding", 1),
+        ("/home/alice", "a.bin", "/home/alice/x".encode("utf-16-le"), 1),
+        ("/home/alice", "a.md", (_MARK + "\n/home/alice/x\n").encode(), 0),
+        ("/home/alice", "a.txt", (_MARK + "\n/home/alice/x\n").encode(), 1),
+        ("/home/alice", "a.md",
+         (_MARK + "\nok\n/home/alice/x\n" + _BLOCK_END + "\n").encode(), 1),
+        ("/root", "a.txt", b"/root/x\n", 0),
+    ],
+    ids=["slash", "hyphen", "resolved", "longer-name", "case", "nul-padded",
+         "utf16", "marked-md", "marker-ignored-outside-md", "block-ignored",
+         "shallow-home"],
+)
+def test_home_path_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                         home: str, name: str, data: bytes,
+                         expected_hits: int) -> None:
+    """The shared commit check flags this machine's home folder in each spelling."""
+    monkeypatch.setitem(sys.modules, "pwd", None)  # only Path.home() names a folder
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path(home)))
+    real = _content_scan.os.path.realpath
+    monkeypatch.setattr(_content_scan.os.path, "realpath",
+                        lambda p: "/srv/alice" if p == "/home/alice" else real(p))
+
+    hits, notes = _content_scan.check_commit_text(
+        tmp_path, [(name, data)], instruction_checks=False)
+
+    assert len(hits) == expected_hits
+    assert all(h[0] == name and h[2] == "home-path" for h in hits)
+    if home == "/root":
+        assert notes == [_content_scan._NOTE_NO_HOME]
+    else:
+        assert notes == []
+    assert "alice" not in "".join(notes)
+
+
+@pytest.mark.native("nt")
+def test_home_path_check_windows_spellings(tmp_path: Path) -> None:
+    """On Windows the real home folder is caught in its backslash, slash and doubled spellings."""
+    home = str(Path.home())
+    rows = [home, home.replace("\\", "/"), home.replace("\\", "\\\\")]
+    data = "".join(f"x {row}\\y\n" for row in rows).encode()
+
+    hits, _notes = _content_scan.check_commit_text(
+        tmp_path, [("a.txt", data)], instruction_checks=False)
+
+    assert [h[1] for h in hits] == [1, 2, 3]
