@@ -263,7 +263,7 @@ import time
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 _HERE = Path(__file__).resolve().parent
 
@@ -543,7 +543,11 @@ _HOME_NO_FOLDER = ("no usable home folder: it must be at least two levels deep "
                    "and outside /tmp and /Users/Shared")
 _HOME_MESSAGE = ("a path inside the committer's home folder; write ~ or a path "
                  "inside the checkout")
-_HOME_EXCLUDED = ("/tmp", "/private/tmp", "/Users/Shared")
+_HOME_EXCLUDED = (
+    PurePosixPath("/", "tmp"),
+    PurePosixPath("/", "private", "tmp"),
+    PurePosixPath("/", "Users", "Shared"),
+)
 
 
 def _home_forms(folder: str) -> set[str]:
@@ -564,9 +568,8 @@ def _home_usable(folder: str) -> bool:
     depth = len(path.parts) - (1 if path.anchor else 0)
     if depth < 2:
         return False
-    posix = path.as_posix()
-    return not any(posix == ex or posix.startswith(ex + "/")
-                   for ex in _HOME_EXCLUDED)
+    posix = PurePosixPath(path.as_posix())
+    return not any(posix.is_relative_to(excluded) for excluded in _HOME_EXCLUDED)
 
 
 def home_path_pattern() -> tuple[re.Pattern | None, str]:
