@@ -1,7 +1,7 @@
 # Plan: End a declared step, and release held claims at any archive (#127, #129)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-end-a-declared-step.md](../proposals/archive/2026-12-11-claude-end-a-declared-step.md) (#127) and [dev/proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md](../proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md) (#129), accepted at standard tier and planned together (Maintainer, 2026-12-11)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates, including the work-intent tool and the Meter, are high-risk); `dev/rules/planning-board.md` > "Claims"; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -164,6 +164,10 @@ Role: Reviewer. Clean pass on `3f941d73b`, `613bb5994`, and `8a5eb6be1` (`2f14b5
 3. **Check coverage and probes:** The new tests exercise `--end`, `--current`, all six refusal classes, bare Meter `enabled` vs `unavailable` (text, exit `5`, JSON), and any-session / no-identity held release vs non-archive routes (`rm`, changed title, `--paths-from-file`, empty commit). One non-blocking observation: `_cmd_auto_release` line 685 (`"hold" in active`) treats a hand-authored JSONL line with `"hold": null` as held, matching prior behavior (`write_claim` omits `None`); no change asked.
 
 **What remains uncertain.** The 19 indirect files returned by `test_graph.py select 2f14b50ca 8a5eb6be1` remain stale for the batched graph refresh, and I ran no Windows or Linux VM check.
+
+### Code review disposition -- Antigravity -- 2026-12-12
+
+Clean pass (`5cac86529`) with no blocking findings. Noted the non-blocking observation on `"hold" in active` matching `write_claim` behavior (`None` omitted). Marked `ready-to-archive`.
 
 ## Plan costs
 
