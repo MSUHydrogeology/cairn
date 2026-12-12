@@ -80,3 +80,27 @@ None beyond code. `dev/agent_collaboration.md` > "Plans" already tells a parent 
 ## Scope delta
 
 None.
+
+## Review -- Claude (Reviewer) -- 2026-12-12
+
+**Tier**: usual (light)
+
+The proposal aims to keep the warning for the one case it exists for, an unmatched subagent. It reads the code correctly (checked at `e52f4c765`: `cli.py` 366-371, `identity.py` 296-319, and the two twins are in step). The shape is sound, but three points need fixing before it is built.
+
+**Findings**
+
+1. **A subagent can pass as the main session, so the "can't happen" claim fails.** Matching uses `all(arg in text)` on the latest shell command, and a coordinator that declares a step and then launches an implementer often leaves that same command as its own latest one, because the Agent call carries no `"command"` field and is skipped. If the subagent's own match times out, the main transcript still ends with an identical declaration, so the step is recorded on the parent with no warning. That is the failure the Signals section lists. Satisfier: a guard. Count a main-transcript match only while that `tool_use` has no `tool_result` yet (the call is still running), and add a test where the main transcript's latest command is an already-answered identical declaration and the step still warns.
+2. **The read has no stated trigger.** Matching runs only when `CLAUDE_CODE_CHILD_SESSION` is set, `raw` is absent and Meter is on (`identity.py` 295-314). The loop runs zero times with no recent subagent. Yet Proposal 1 reads the main transcript "after subagent matching finds nothing", Cost says it runs only "with a recent subagent", and the rejected alternative says that very case misled us. The proposal also never says what a main session with no `CHILD_SESSION` gets. Satisfier: exact words giving the conditions under which the main read runs and what each combination prints.
+3. **Loss of coverage without Meter consent.** Today every unmatched session step warns. Proposal 3 drops the warning when consent is off and leaves only the "no agent log was read" note, which is printed only under `CHILD_SESSION` and does not mention the parent's replaced step. A subagent in such an account loses the only signal. Satisfier: keep the warning whenever the caller cannot be positively identified, consent off included, or record a Maintainer-accepted wontfix.
+4. **Small.** "Two lock rows" is not explained, and the live check should name which environment it runs in.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes; a warning that always prints gets ignored. Doing nothing is the weakest option.
+2. **How does it fit the project?** It reuses `_own_claude_agent_id`'s reading code, as the proposal says; it touches the twinned tool files and one test.
+3. **Best alternative.** Reword only, with a lead line saying the step was recorded; it needs no transcript read, though it still prints each time. Findings 1 and 3 weaken the main-transcript read enough that the Maintainer should weigh the two.
+4. **What would show it wrong.** Finding 1 reproduced with a fixture, or evidence that the harness writes the main `tool_use` record after the command runs.
+
+**Does any rule weaken or disappear?** Only the warning's reach, per finding 3.
+
+Not run: no code ran; I did not test live transcript timing.
