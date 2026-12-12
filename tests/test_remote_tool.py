@@ -82,6 +82,8 @@ def test_host_commands_set_environment_before_path_in_file_order():
     (POSIX, {"env": {"A\nB": "value"}}, r"A\nB"),
     (POSIX, {"env": {"1A": "value"}}, "1A"),
     (POSIX, {"env": {"A": "bad\x7fvalue"}}, "env 'A'"),
+    (POSIX, {"env": {"MODEL_HOME": "\ud800"}}, "env 'MODEL_HOME'"),
+    (WINDOWS, {"path_prefix": ["C:\\tools\\\udfff"]}, "path_prefix entry 1"),
     (POSIX, {"env": {"A": ""}}, "env 'A'"),
     (POSIX, {"env": []}, "env"),
     (POSIX, {"path_prefix": 7}, "path_prefix"),

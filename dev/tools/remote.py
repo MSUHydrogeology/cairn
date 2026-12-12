@@ -92,7 +92,7 @@ NAME = "cairn-remote"
 _COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
 _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
 _SETTING_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_UNSAFE_SETTING_VALUE = re.compile(r'["%\x00-\x1f\x7f-\x9f]')
+_UNSAFE_SETTING_VALUE = re.compile(r'["%\x00-\x1f\x7f-\x9f\ud800-\udfff]')
 _HOST_UNREACHABLE = ("could not reach the host (exit 255). Check that ssh <alias> works, "
                      "or for a WSL host that the distribution starts.")
 
@@ -124,7 +124,7 @@ def _check_settings(name: str, host: dict) -> None:
         if upper.startswith(("PYTEST_", "PYTHON", "CAIRN_")):
             raise ValueError(f"{entry}: the graph manages this name. Remove it from env.")
         if not isinstance(value, str) or not value or _UNSAFE_SETTING_VALUE.search(value):
-            raise ValueError(f"{entry}: use nonempty text without double quotes, percent signs or control characters.")
+            raise ValueError(f"{entry}: use nonempty UTF-8 text without double quotes, percent signs or control characters.")
 
     prefix = host.get("path_prefix")
     if prefix is None or isinstance(prefix, str):
@@ -135,7 +135,7 @@ def _check_settings(name: str, host: dict) -> None:
     for position, folder in enumerate(prefix, 1):
         entry = f"{where} path_prefix entry {position}"
         if not isinstance(folder, str) or not folder or _UNSAFE_SETTING_VALUE.search(folder):
-            raise ValueError(f"{entry}: use nonempty text without double quotes, percent signs or control characters.")
+            raise ValueError(f"{entry}: use nonempty UTF-8 text without double quotes, percent signs or control characters.")
         if separator in folder:
             raise ValueError(f"{entry}: {separator!r} separates PATH folders on this host. Use one folder per entry.")
 
