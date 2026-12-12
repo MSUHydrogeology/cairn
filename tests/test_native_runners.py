@@ -19,6 +19,7 @@ import shutil
 import sys
 import textwrap
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -246,6 +247,17 @@ def test_toolchain(tmp_path, monkeypatch):
     monkeypatch.delenv("CAIRN_TEST_TOOL")
     with pytest.raises(ValueError):
         layer.toolchain("CAIRN_TEST_TOOL", None, None, root=root)
+
+
+@pytest.mark.parametrize("host, inherited, expected", [
+    ("nt", {"SYSTEMROOT": "system", "FIXTURE_ONLY": "allowed"}, {"SYSTEMROOT": "system", "FIXTURE_ONLY": "allowed"}),
+    ("posix", {"HOME": "profile", "home": "lowercase", "FIXTURE_ONLY": "allowed"}, {"HOME": "profile"}),
+])
+def test_child_environment_matches_host_name_rules(monkeypatch, host, inherited, expected):
+    monkeypatch.setattr(layer, "HOST_ENV", layer.HOST_ENV | {"Fixture_Only"})
+    monkeypatch.setattr(layer, "os", SimpleNamespace(
+        name=host, environ={**inherited, "PATH": "inherited", "CAIRN_UNLISTED": "dropped"}, defpath="default"))
+    assert layer.child_env() == {**expected, "PATH": "default"}
 
 
 def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):

@@ -352,8 +352,18 @@ def host_folder(env_name, root):
 
 
 def child_env(extra=None):
-    """Return the one environment a child gets: the host variables kept for MATLAB, a fixed PATH and ``extra``."""
-    env = {key: value for key, value in os.environ.items() if key in HOST_ENV}
+    """Build the environment for a native child process.
+
+    Promises:
+    - Keep inherited names on the current ``HOST_ENV`` list. Compare names without regard to case on Windows and
+      match their exact spelling on other hosts. Preserve the spelling and value of every kept entry.
+    - Use ``os.defpath`` for ``PATH``, then apply any explicit entries from ``extra``.
+    """
+    if os.name == 'nt':
+        allowed = {name.upper() for name in HOST_ENV}
+        env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
+    else:
+        env = {key: value for key, value in os.environ.items() if key in HOST_ENV}
     env['PATH'] = os.defpath
     env.update(extra or {})
     return env
