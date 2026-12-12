@@ -103,9 +103,22 @@ The first three-file graph run passed 238 tests and failed eight in the port fil
 
 I ran `test_graph.py run -n 6 --retry --files tests/test_test_graph_coupling.py tests/test_test_graph_port.py tests/test_test_graph_matlab_reader.py` on macOS with Python 3.13.13. All three files are green, with 246 tests passed in 520.47 seconds. `coverage a291c18bd 0e5a75ced` exited 0. I ran no native language runtime, second host or full graph refresh.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-Record the planned symbols checked and the evidence for selection and saved-key behavior.
+I reviewed `e15a324ff`, compared all twelve installed pairs, and probed selection, saved keys and coupling in disposable Git projects on macOS with Python 3.13.13. I read the 246-test and coverage results. I ran no named graph tests, native language runtimes, second host or full graph refresh.
+
+**Foundations**
+
+1. **Planned symbols checked:** both `summarize` entries, `read_worktree`, `build_trees`, `build_index`, `result_keys`, `resolve_member`, caller and export lookup, `coupling.scan`, `guards`, `test_import_entities`, `users` and `_unverified_inputs`.
+2. The three renamed calls and the C helpers shared with C++ carry `Promises:` blocks. Code Map and the source show the new helpers reuse indexed facts and one shared C-family lookup.
+3. Direct probes confirmed that a Python facade keeps a conditional override and preserves the last unconditional import. The scoped cases exercise refusal keys and publication without a native backend.
+
+**Findings**
+
+1. `javascript/reader.py` stops a directory `require()` at `package.json`. With an empty manifest and a real `index.js`, editing the index promise selected nothing and left the saved key unchanged and comparable. Without the manifest the same edit selected the test and changed the key. Keep the eligible index link if the manifest leaves the entry unsettled. Assert selection and key changes in that case.
+2. `select._list_tracked` copies HEAD's symlink marker into the worktree even when the earlier header is now regular or absent. Both changes still withheld the C and C++ passes. Use the worktree entry's current type without following links. Check that replacing the link restores comparability and removing it selects the later header.
+3. `python/reader.py` adds the child module as another binding for the package name in `import lib.first`. Coupling counted `lib._secret()` as private when only `lib.first` defines it. Keep the exact child dependency and bind `lib` to the package. Check that only `lib.first._secret()` counts.
+4. `coverage.report` adds a production call to private `select._refused_source`. Give the shared predicate a public name and promise, or use an existing public snapshot fact for the cache key.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
