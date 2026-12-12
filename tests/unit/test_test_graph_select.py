@@ -962,7 +962,6 @@ def test_facts_cache_hits_for_every_summarize_reader(project, monkeypatch):
 @pytest.mark.parametrize("case", [
     "changed_bytes",
     "changed_settings",
-    "changed_graph_code",
     "changed_interpreter",
     "changed_needles",
     "corrupt_json",
@@ -1046,8 +1045,6 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
         pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
             'roots = [', 'pythonpath = ["dev"]\nroots = [', 1), encoding="utf-8")
         config = select.load_config(root / "dev/tools")
-    elif case == "changed_graph_code":
-        monkeypatch.setattr(languages, "graph_code_digest", lambda: "b" * 64)
     elif case == "changed_interpreter":
         monkeypatch.setattr(languages, "interpreter_version", lambda: "3.99.0.final.0")
     elif case == "corrupt_json":
@@ -1062,7 +1059,7 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
             row["v"] = 0
         facts_path.write_text(json.dumps(data), encoding="utf-8")
     elif case == "wrong_format":
-        facts_path.write_text(json.dumps({"format": 999, "code": languages.graph_code_digest(), "entries": {}}),
+        facts_path.write_text(json.dumps({"format": 999, "entries": {}}),
                               encoding="utf-8")
     elif case == "symlink_facts_file":
         outside = project / "outside-facts.json"
@@ -1075,8 +1072,6 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
     with languages.reuse_source_analysis(), store.persisted_facts(root):
         assert projection() == expected
 
-    if case == "changed_graph_code":
-        assert json.loads(facts_path.read_text(encoding="utf-8"))["code"] == "b" * 64
-    elif case == "symlink_facts_file":
+    if case == "symlink_facts_file":
         assert facts_path.is_symlink()
         assert outside.read_text(encoding="utf-8") == "sentinel"

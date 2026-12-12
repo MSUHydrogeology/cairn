@@ -907,7 +907,6 @@ def persisted_facts(root, *, writable=True):
             data = read_json(pathStore / _FACTS_NAME, languages.FACTS_LIMIT)
         cache = languages.FactCache.from_data(
             data,
-            code_digest=languages.graph_code_digest(),
             python_version=languages.interpreter_version(),
         )
     except (OSError, ValueError, RuntimeError, TypeError, MemoryError):

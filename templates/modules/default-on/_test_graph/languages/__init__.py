@@ -17,9 +17,9 @@ Promises:
 - ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
 - ``interpreter_version`` returns the running Python version identifier for persistent cache keys.
-- ``graph_code_digest`` returns the SHA-256 digest of ``core/`` and ``languages/`` sources in the running graph package.
+- ``FACTS_FORMAT`` is raised by any change that alters what a reader stores for an unchanged file, since saved facts are keyed on file bytes and not on reader code.
 - ``attach_fact_cache`` binds a persistent ``FactCache`` to the active ``reuse_source_analysis`` scope.
-- ``FactCache`` keys persisted reader facts by interpreter, frozen settings, call, reader, path, bytes hash, and args, failing closed on version, code-digest, or shape mismatch and pruning foreign/oldest entries under the size cap.
+- ``FactCache`` keys persisted reader facts by interpreter, frozen settings, call, reader, path, bytes hash, and args, discarding the saved facts only on a format, checksum, or shape mismatch (never on an edit to graph code) and pruning foreign/oldest entries under the size cap.
 - ``summarize``, ``definition_digests``, ``block_digests``, ``file_digest``, ``guard_declaration``, ``test_hash``, and ``owner_hash`` reuse command-wide memo and any attached ``FactCache`` before calling the underlying reader.
 """
 
@@ -30,7 +30,6 @@ import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, wraps
-from pathlib import Path
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
@@ -123,11 +122,13 @@ def source_fact(function):
 
 
 _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')
-FACTS_FORMAT = 2
+# Raise FACTS_FORMAT whenever a change alters what a reader stores for an unchanged file: adding,
+# removing or renaming a fact, or changing how one is computed. Nothing checks this; a forgotten
+# bump leaves stale facts in use until each file's bytes change.
+FACTS_FORMAT = 3
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'
-_CODE_FOLDERS = ('core', 'languages')
 
 
 def interpreter_version():
@@ -138,31 +139,6 @@ def interpreter_version():
     """
     info = sys.version_info
     return f'{info.major}.{info.minor}.{info.micro}.{info.releaselevel}.{info.serial}'
-
-
-def graph_code_digest():
-    """Return the SHA-256 digest over ``core/`` and ``languages/`` ``.py`` files in this package.
-
-    Promises:
-    - Recomputes from the active ``_test_graph`` package on disk so any edit or upgrade invalidates stale facts.
-    """
-    package_root = Path(importlib.import_module('..', __package__).__file__).resolve().parent
-    hasher = hashlib.sha256()
-    files = []
-    for folder in _CODE_FOLDERS:
-        base = package_root / folder
-        if not base.is_dir():
-            continue
-        for item in base.rglob('*.py'):
-            if '__pycache__' not in item.parts and item.is_file():
-                files.append(item)
-    for item in sorted(files, key=lambda p: p.relative_to(package_root).as_posix()):
-        rel = item.relative_to(package_root).as_posix().encode('utf-8')
-        hasher.update(rel)
-        hasher.update(b'\0')
-        hasher.update(item.read_bytes())
-        hasher.update(b'\0')
-    return hasher.hexdigest()
 
 
 def _freeze_config_value(value):
@@ -258,12 +234,12 @@ class FactCache:
     """Persisted per-file fact cache backed by ``facts.json``.
 
     Promises:
-    - Fail closed to an empty cache on format, code-digest, checksum, or shape mismatches.
-    - Drop entries from other graph-code digests and trim oldest LRU entries under ``FACTS_MAX_ENTRIES`` and ``FACTS_LIMIT``.
+    - Fail closed to an empty cache on format, checksum, or shape mismatches; an edit to graph code alone never discards facts.
+    - Raise ``FACTS_FORMAT`` whenever a change alters what a reader stores for an unchanged file (adding, removing or renaming a fact, or changing how one is computed).
+    - Trim oldest LRU entries under ``FACTS_MAX_ENTRIES`` and ``FACTS_LIMIT``.
     """
 
-    def __init__(self, *, code_digest, python_version, gen=0, entries=None):
-        self.code_digest = code_digest
+    def __init__(self, *, python_version, gen=0, entries=None):
         self.python_version = python_version
         self.gen = gen
         self.entries = {} if entries is None else entries
@@ -273,11 +249,11 @@ class FactCache:
         self._settings_hashes = {}
 
     @classmethod
-    def from_data(cls, data, *, code_digest, python_version):
+    def from_data(cls, data, *, python_version):
         """Construct a ``FactCache`` from parsed ``facts.json`` data, failing closed on mismatch."""
-        empty = cls(code_digest=code_digest, python_version=python_version)
+        empty = cls(python_version=python_version)
         if (not isinstance(data, dict) or type(data.get('format')) is not int or data['format'] != FACTS_FORMAT
-                or data.get('code') != code_digest or not isinstance(data.get('entries'), dict)):
+                or not isinstance(data.get('entries'), dict)):
             return empty
         rows = data['entries']
         if len(rows) > FACTS_MAX_ENTRIES:
@@ -294,11 +270,8 @@ class FactCache:
         for key, row in rows.items():
             if (isinstance(key, str) and isinstance(row, dict)
                     and type(row.get('g')) is int and row['g'] >= 0 and 'v' in row):
-                foreign_code = row.get('c')
-                if foreign_code is not None and foreign_code != code_digest:
-                    continue
                 entries[key] = {'g': row['g'], 'v': row['v']}
-        return cls(code_digest=code_digest, python_version=python_version, gen=gen, entries=entries)
+        return cls(python_version=python_version, gen=gen, entries=entries)
 
     def _raw_digest(self, raw):
         digest = self._bytes_hashes.get(raw)
@@ -353,15 +326,13 @@ class FactCache:
         """Serialize trimmed entries as compact UTF-8 JSON within ``FACTS_LIMIT``, or None."""
         next_gen = self.gen + 1
         ordered = sorted(
-            ((k, {'g': row['g'], 'v': row['v']}) for k, row in self.entries.items()
-             if row.get('c', self.code_digest) == self.code_digest),
+            ((k, {'g': row['g'], 'v': row['v']}) for k, row in self.entries.items()),
             key=lambda item: (-item[1]['g'], item[0]),
         )[:FACTS_MAX_ENTRIES]
         while True:
             entries = dict(ordered)
             payload = {
                 'format': FACTS_FORMAT,
-                'code': self.code_digest,
                 'gen': next_gen,
                 'entries': entries,
                 'checksum': _entries_digest(entries),
