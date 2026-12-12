@@ -1,7 +1,7 @@
 # Add a test-files column to the plan cost table
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-12
@@ -90,3 +90,11 @@ All seven findings are accepted. This Response amends the Proposal; where they d
 7. **Log reading.** `_last_graph_run` in `dev/tools/remote.py` reads only the last 16,384 bytes of the log (`handle.seek(max(size - 16384, 0))`), so longer lines cost it nothing but a smaller window. A full run's line of about 25 KB (582 names at about 40 bytes each, my estimate, not measured) would exceed that window and the function would skip it for the run before. I will have the implementer check whether that matters for its caller and note the result in the commit message.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier, with one condition. Claude asked: "Accept the step 15 proposal at light tier, with the condition that `remote.py check` still reports the last run after a 1,000-name run?" The Maintainer wrote:
+
+> "Yes, accept it with that condition"
+
+**Condition.** After a run that logs 1,000 file names, `python dev/tools/remote.py check` still reports that run's file count and exit status. This replaces Response item 7's "check whether that matters": the implementer changes `_last_graph_run` (both copies) as needed and shows the case with a test. For scale, Cairn has 154 test files, whose names take about 5.8 KB as a JSON list (measured at `4673e8dab`); 1,000 names of similar length take about 37 KB, beyond the 16,384-byte window `_last_graph_run` reads today. Response item 6's "582 test files" is the sweep's count of edited files, not test files.
