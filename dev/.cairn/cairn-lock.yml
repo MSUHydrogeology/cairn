@@ -539,14 +539,14 @@
     {
       "base_hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:9d908502df389d2a0402789c98c102dfcca6648d89ab471160147f6f8ea0fc56",
+      "hash": "sha256:a18b009c868c5081922fb467816f0b46b8be9615b0e209d497a3189a9bc7f31f",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:0aacc74ead4b1cafc25850096c51dbf3f59ebae6f0af9cf65a7b8408ba3e933d",
       "dst": "dev/tools/_test_graph/core/facts.py",
-      "hash": "sha256:0b17128b54bb72e6fd383b587d4cf879df47b00e5047bee84a4ea7b70838d048",
+      "hash": "sha256:c40de7bd3bcaaac80ce1f565690140288e941bb03c0ec7dff9bd32fc56fdf76f",
       "src": "modules/default-on/_test_graph/core/facts.py",
       "verbatim": true
     },
@@ -587,7 +587,7 @@
     {
       "base_hash": "sha256:f526612b3317b5ed28ad513f346319c8e2e8032420ad8b93d2ad6a8d63bb5474",
       "dst": "dev/tools/_test_graph/core/select.py",
-      "hash": "sha256:53b20f84239ef8f28665381b4dafd1b1968aafbb678bf68fbcec76a2c8308bc1",
+      "hash": "sha256:72e08995e49d6fd755ad1cc679a8265933ade796a22a5b25b2fcf9f4a12023e5",
       "src": "modules/default-on/_test_graph/core/select.py",
       "verbatim": true
     },
@@ -738,7 +738,7 @@
     {
       "base_hash": "sha256:716517e5a19ec6024997fdbd8881f3ab17b15ca6205e588de9d4c7893f5379d8",
       "dst": "dev/tools/_test_graph/languages/javascript/reader.py",
-      "hash": "sha256:42d24d9238722cde2217a3eca3b85d796d02da310edf7522e520c74c40217ccd",
+      "hash": "sha256:39ed8429bf4c1fe7292f16a4ec228a886ea6d6dfc99b5ab015680ad526cf7749",
       "src": "modules/default-on/_test_graph/languages/javascript/reader.py",
       "verbatim": true
     },
@@ -847,7 +847,7 @@
     {
       "base_hash": "sha256:5a8485d93e20e65742ca8db720af762edd81539bf77658be4befe56df40ddfb8",
       "dst": "dev/tools/_test_graph/languages/python/reader.py",
-      "hash": "sha256:12376ecdf1128cf4e82a2e16eb1e0b4958834f221abb83b46c8fa27cd1a1bb29",
+      "hash": "sha256:40b023538972b6830b534462cf30e7cb6b10b97e5933c97c6f15286659573526",
       "src": "modules/default-on/_test_graph/languages/python/reader.py",
       "verbatim": true
     },
