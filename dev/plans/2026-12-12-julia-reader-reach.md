@@ -1,7 +1,7 @@
 # Plan: Keep known Julia test targets when module resolution is partial (#133, plan 4 of 5)
 
 **Source proposal**: [Julia reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -102,7 +102,11 @@ planned symbols checked: `julia.reader._included`, `julia.reader.complete_owners
 
 I accept the finding. Follow supported literal includes in the importing scope and reuse the existing source and cycle limits. Keep includes inside a reached module in that module's scope. The existing Julia fixture will check the owner promise edit, the two required-input refusals and the independent comparable key.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
+
+`8535d9d3e` keeps a module link through a supported top-level literal include chain. The existing fixture shows that a promise edit to the reached module selects the consumer and changes its key. Refusing or removing that module makes the consumer's key nonmatching. The independent test still has a comparable key. An unrequested module with a computed include stays outside the importing scope. `9854a1c3b8` finalizes the installed reader. Both reader copies match and installer integrity verified 157 files.
+
+I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 26.87 seconds. The final four replay selections and unverified lists match the baseline, and `coverage 0366b199f4 9854a1c3b8` exited 0. I ran no Julia runtime, release certification or second-host check.
 
 ## Plan costs
 
