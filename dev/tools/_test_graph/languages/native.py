@@ -209,19 +209,33 @@ def _named_in_folder(path, folder):
     return any(os.path.samefile(part, folder) for part in (path, *path.parents)) or same_folder(path, folder)
 
 
+def recorded_program(caller, section, name, env_name):
+    """Return a host program's recorded spelling.
+
+    Promises:
+    - Return the stored path unchanged, or None if the entry is absent or marked unused.
+    - Refuse a stale entry and name the entry and its invocation override.
+    """
+    record = select.session_kernel().read_environment(Path(caller)).get(section, {}).get(name, {})
+    if record.get('state') == 'stale':
+        raise ValueError(f'the recorded {section}.{name} is stale. Update the entry or set {env_name}.')
+    entry = record.get('value')
+    return entry.get('path') if isinstance(entry, dict) else entry
+
+
 def project_program(value, env_name, default, *, root, section='compilers', name=None, executable=True,
                     preserve_argv=False, environment_root=None):
     """Resolve a project program or its host fallback without running it.
 
     Promises:
     - Refuse network-share spellings before any filesystem access.
-    - Bind checkout-relative files to their committed bytes and refuse absolute checkout paths.
+    - Bind checkout-relative files to their committed bytes.
     - For a bare name, prefer an invocation override to the caller's recorded choice and use the fixed absolute PATH
       when neither is configured. Refuse a stale recorded choice unless overridden.
     - Return the resolved path and a tracked name, or None for a host file.
     - With ``preserve_argv``, preserve the checked spelling of a host program's path.
-    - Use ``environment_root`` for the caller's local record when supplied. An absolute program
-      must lie outside the caller and the acquisition. Tracked programs come from the acquisition.
+    - Use ``environment_root`` for the caller's local record when supplied. Refuse absolute paths
+      controlled by the caller's Git index or inside a separate acquisition.
     """
     if value is not None and (not isinstance(value, str) or not value or not value.isprintable()):
         raise ValueError('program name must be printable text')
@@ -235,18 +249,9 @@ def project_program(value, env_name, default, *, root, section='compilers', name
         return path, value
     caller = root if environment_root is None else Path(environment_root).resolve()
     if value is not None and not Path(value).is_absolute():
-        record = select.session_kernel().read_environment(caller).get(section, {}).get(name or value, {})
-        entry = record.get('value')
-        if os.environ.get(env_name):
-            value = os.environ[env_name]
-        elif record.get('state') == 'stale':
-            raise ValueError(f'the recorded {env_name} program is stale')
-        elif isinstance(entry, dict) and 'path' in entry:
-            value = entry['path']
-        elif isinstance(entry, str):
-            value = entry
-        else:
-            value = shutil.which(value, path=os.pathsep.join(p for p in os.defpath.split(os.pathsep) if os.path.isabs(p)))
+        selected = os.environ.get(env_name) or recorded_program(caller, section, name or value, env_name)
+        value = selected or shutil.which(
+            value, path=os.pathsep.join(p for p in os.defpath.split(os.pathsep) if os.path.isabs(p)))
     if value is None:
         value = os.environ.get(env_name) or (default() if callable(default) else default)
     if not value or len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
@@ -255,14 +260,17 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     if not given.is_absolute():
         raise ValueError(f'{env_name} must name an absolute program')
     path = given.resolve(strict=True)
-    if _named_in_folder(given, root) or caller != root and _named_in_folder(given, caller):
-        raise ValueError('an absolute program path may not lie inside the checkout')
+    if caller != root and _named_in_folder(given, root):
+        raise ValueError('an absolute program path may not lie inside the private checkout')
+    if select.session_kernel().is_tracked_program(caller, given):
+        raise ValueError('Git tracks the absolute program or its environment. Use a plain checkout-relative path '
+                         'to a tracked executable or name an untracked installation.')
     if not path.is_file() or executable and not os.access(path, os.X_OK):
         raise ValueError('program is not an executable regular file' if executable else 'file is not regular')
     return (given if preserve_argv else path), None
 
 
-def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None):
+def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None, project_root=None):
     """Return the identity of a selected or host-discovered executable.
 
     Promises:
@@ -270,6 +278,8 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
       ``default`` (a path or a function that returns one or None).
     - Require an absolute, regular executable whose given and resolved paths are outside the checkout. Require a
       plain path when ``plain`` is set and apply ``check`` to the resolved path when supplied.
+    - For a program already selected by ``project_program``, allow an untracked executable inside
+      ``project_root`` when measuring that same checkout. Keep refusing paths inside a private acquisition.
     - Return the resolved path and byte hash. With ``version_args``, run one bounded probe and return its first line,
       trimmed output and a hash of the raw output.
 
@@ -290,7 +300,9 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
     root = Path(root).resolve()
     try:
         path = given.resolve(strict=True)
-        if _named_in_folder(given, root):
+        if _named_in_folder(given, root) and (
+                selected is None or project_root is None or Path(project_root).resolve() != root
+                or select.session_kernel().is_tracked_program(root, given)):
             raise ValueError(f'the program {env_name} names lies inside the checkout')
         if (plain and path != given) or not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f'the program {env_name} names must be a plain executable file')
@@ -313,22 +325,26 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
 
 
 def host_folder(env_name, root):
-    """Return a host-set package folder: absolute, existing, outside the checkout, with no ``:`` in it.
+    """Return an existing host-set package folder.
 
-    An empty entry in a path list expands to the user's own defaults, so the folder's path and the checkout's must
-    hold no ``:``.
+    Promises:
+    - Refuse invalid folder spellings before inspecting the filesystem.
+    - Return the resolved path of an existing folder outside the checkout.
+    - Keep path-list separators out of the folder and checkout paths.
     """
     value = os.environ.get(env_name)
     if not value:
         raise ValueError(f'{env_name} is unset: name the host folder')
-    root = Path(root).resolve()
+    reason = select.session_kernel().folder_refusal(value, Path(root))
+    if reason is not None:
+        raise ValueError(f'{env_name}: {reason}')
     folder = Path(value)
-    if ':' in value or ':' in str(root):
-        raise ValueError(f'{env_name} and the checkout path must hold no ":"')
     try:
-        if not folder.is_absolute() or not folder.is_dir() or folder.resolve(strict=True).is_relative_to(root):
-            raise ValueError(f'{env_name} must name an existing absolute folder outside the checkout')
         resolved = folder.resolve(strict=True)
+        if os.pathsep in str(resolved):
+            raise ValueError(f'{env_name} resolves to a path with a path-list separator. Name another folder.')
+        if not resolved.is_dir():
+            raise ValueError(f'{env_name} must name an existing folder')
     except (OSError, RuntimeError) as error:
         raise ValueError(f'{env_name} is unavailable') from error
     return resolved

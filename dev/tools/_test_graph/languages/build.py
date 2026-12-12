@@ -120,13 +120,14 @@ def _sdk():
     return {'path': str(Path(path).resolve()), 'version': _ask(['/usr/bin/xcrun', '--show-sdk-version'])}
 
 
-def _compiler(role, root, entry=None, *, probe_project=False):
+def _compiler(role, root, entry=None, *, probe_project=False, environment_root=None):
     """Return the identity of the C, C++ or Fortran compiler ``role``: its program, hashes and report version."""
     env, default, probe = _TOOL_HOSTS[role]
     default = default or (_clangxx if role == 'cxx' and entry and 'build' in entry else _clang)
     value = (entry or {}).get(role)
     if value is not None:
-        path, tracked = shared.project_program(value, env, default, root=root, name=role)
+        path, tracked = shared.project_program(value, env, default, root=root, name=role,
+                                               environment_root=environment_root)
         if tracked and not probe_project:
             return {'path': tracked, 'sha256': '', 'version': '', 'version_sha256': '',
                     'harness_version': '', 'project_input': tracked}
@@ -139,7 +140,8 @@ def _compiler(role, root, entry=None, *, probe_project=False):
                 raise ValueError('project compiler did not report its version')
             program = {'path': str(path), 'sha256': '', 'version': text.splitlines()[0], 'version_sha256': ''}
         else:
-            program = shared.toolchain(env, default, ['--version'], root=root, selected=str(path))
+            program = shared.toolchain(env, default, ['--version'], root=root, selected=str(path),
+                                       project_root=environment_root or root)
     else:
         tracked = None
         program = shared.toolchain(env, default, ['--version'], root=root)
@@ -155,11 +157,12 @@ def _compiler(role, root, entry=None, *, probe_project=False):
             'harness_version': version, **({'project_input': tracked} if tracked else {})}
 
 
-def _jar(env_name, default, root, value=None):
+def _jar(env_name, default, root, value=None, *, environment_root=None):
     """Return a local jar's resolved host identity or checkout-relative tracked name."""
     if value is not None:
         path, tracked = shared.project_program(value, env_name, str(Path.home() / default), root=root,
-                                               section='settings', name=env_name, executable=False)
+                                               section='settings', name=env_name, executable=False,
+                                               environment_root=environment_root)
         return {'path': tracked or str(path), 'sha256': '' if tracked else shared.file_sha256(path),
                 **({'project_input': tracked} if tracked else {})}
     value = os.environ.get(env_name) or str(Path.home() / default)
@@ -173,16 +176,18 @@ def _jar(env_name, default, root, value=None):
     return {'path': str(path), 'sha256': shared.file_sha256(path)}
 
 
-def _jdk(root, entry=None):
+def _jdk(root, entry=None, *, environment_root=None):
     """Return the identity of the JDK's ``java`` and ``javac`` (one ``bin``), its home and its version."""
     entry = entry or {}
     def program(role, env, default, args):
         if role not in entry:
             return shared.toolchain(env, default, args, root=root)
-        path, tracked = shared.project_program(entry[role], env, default, root=root, name=role)
+        path, tracked = shared.project_program(entry[role], env, default, root=root, name=role,
+                                               environment_root=environment_root)
         if tracked:
             return {'path': str(path), 'sha256': '', 'version': '', 'version_sha256': '', 'project_input': tracked}
-        return shared.toolchain(env, default, args, root=root, selected=str(path))
+        return shared.toolchain(env, default, args, root=root, selected=str(path),
+                                project_root=environment_root or root)
     java = program('java', 'CAIRN_JAVA', _java_bin, ['-version'])
     if 'project_input' in java or 'javac' in entry and '/' in entry['javac'] and not Path(entry['javac']).is_absolute():
         javac = program('javac', 'CAIRN_JAVAC', str(Path(java['path']).with_name('javac')), ['--version'])
@@ -197,7 +202,7 @@ def _jdk(root, entry=None):
     return {'java': java, 'javac': javac, 'reported': found['java.home'], 'version': found['java.version']}
 
 
-def _compilers(row, root, entry):
+def _compilers(row, root, entry, *, environment_root=None):
     """Measure required compilers and the available defaults a project build can invoke."""
     required = {role for role in row.tools if role in _TOOL_HOSTS} | (set(entry) & set(_TOOL_HOSTS))
     roles = tuple(dict.fromkeys((*(role for role in row.tools if role in _TOOL_HOSTS),
@@ -205,7 +210,7 @@ def _compilers(row, root, entry):
     found = {}
     for role in roles:
         try:
-            found[role] = _compiler(role, root, entry)
+            found[role] = _compiler(role, root, entry, environment_root=environment_root)
         except (OSError, ValueError):
             if role in required:
                 raise
@@ -218,19 +223,23 @@ def identity(language, root, *, config):
     Promises:
     - Bind the selected host compiler and jar identities and the build tools into the runner identity.
     - Identify tracked project programs and jars by checkout-relative name without running those programs for measurement.
+    - Resolve named project programs against the caller's environment when checking an acquisition.
     """
     shared.refuse_host()
     root, row = Path(root).resolve(), ROWS[language]
     entry = config['plugins'][language]
+    environment_root = config.get('environment_root')
     bridge = f'_test_graph/languages/{language}/runner.py'
     hashes = shared.source_hashes(root, config, bridge=bridge, driver=row.driver, build=BUILD_PATH, **row.extras)
     if 'build' in entry:
         hashes.update(shared.source_hashes(root, config, wrapper=WRAPPER))
     if language == 'java':
-        jdk = _jdk(root, entry)
-        junit = _jar('CAIRN_JUNIT', '.local/share/junit/junit-platform-console-standalone-1.13.4.jar', root, entry.get('junit'))
-        gson = _jar('CAIRN_GSON', '.local/share/gson/gson-2.15.0.jar', root, entry.get('gson'))
-        tools = _compilers(row, root, entry)
+        jdk = _jdk(root, entry, environment_root=environment_root)
+        junit = _jar('CAIRN_JUNIT', '.local/share/junit/junit-platform-console-standalone-1.13.4.jar', root,
+                     entry.get('junit'), environment_root=environment_root)
+        gson = _jar('CAIRN_GSON', '.local/share/gson/gson-2.15.0.jar', root, entry.get('gson'),
+                    environment_root=environment_root)
+        tools = _compilers(row, root, entry, environment_root=environment_root)
         project_inputs = sorted(item['project_input'] for item in (jdk['java'], jdk['javac'], junit, gson, *tools.values())
                                 if 'project_input' in item)
         project_java = jdk['java'].get('project_input')
@@ -240,7 +249,7 @@ def identity(language, root, *, config):
                 'javac_version': jdk['javac']['version'], 'junit': junit, 'gson': gson,
                 **({'project_inputs': project_inputs} if project_inputs else {}),
                 **({'tools': tools, 'sdk': _sdk()} if tools else {}), **hashes}
-    tools = _compilers(row, root, entry)
+    tools = _compilers(row, root, entry, environment_root=environment_root)
     main = tools[row.tools[0]]
     project_inputs = sorted(tool['project_input'] for tool in tools.values() if 'project_input' in tool)
     return {'path': main['path'], 'version': main['harness_version'], 'sha256': main['sha256'],
@@ -488,7 +497,8 @@ def _project_build(state, files):
     if '/' in first and not os.path.isabs(first):
         program = state.verify(first)
     elif os.path.isabs(first):
-        program = shared.project_program(first, 'CAIRN_BUILD', None, root=state.root)[0]
+        program = shared.project_program(first, 'CAIRN_BUILD', None, root=state.root,
+                                         environment_root=state.config.get('environment_root'))[0]
     else:
         program = shutil.which(first, path=os.pathsep.join(part for part in os.defpath.split(os.pathsep)
                                                             if os.path.isabs(part)))
@@ -616,7 +626,8 @@ def run(language, root, paths, *, config, **options):
     if runtime.get('project_inputs'):
         for role in runtime.get('tools', {}):
             if 'project_input' in runtime['tools'][role]:
-                measured = _compiler(role, root, config['plugins'][language], probe_project=True)
+                measured = _compiler(role, root, config['plugins'][language], probe_project=True,
+                                     environment_root=config.get('environment_root'))
                 versions[role] = measured['version']
                 if language != 'java' and role == row.tools[0]:
                     version = measured['harness_version']

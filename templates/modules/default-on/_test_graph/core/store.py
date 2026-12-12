@@ -1941,8 +1941,8 @@ def run_command(root, out, err, *, config, named, candidate):
     if not chosenFiles <= candidate.files or len(chosenFiles) > candidate.batch_limit:
         print('nothing recorded: choose a bounded batch of required release files', file=err)
         return 4
-    config = _scope_plugins(config, chosenFiles)
-    fingerprint = environment_fingerprint(root, config=config)
+    config = _release_config(candidate, config, chosenFiles)
+    fingerprint = _release_fingerprint(root, config)
     origin = candidate.origin(fingerprint)
     accepted = _is_admitted(board, fingerprint)
     name = select._safe(Path(root).name)[:200]
@@ -1959,7 +1959,7 @@ def run_command(root, out, err, *, config, named, candidate):
 
     def unchanged():
         candidate.verify()
-        return candidate.origin(environment_fingerprint(root, config=config)) == origin
+        return candidate.origin(_release_fingerprint(root, config)) == origin
 
     def start(paths, markExpr):
         """One start and its fold: ``(status, folded results or None, why)``. Nothing is recorded here."""
@@ -2370,6 +2370,22 @@ def _read_project_python(root, config, board):
                 return stamp, None
             return stamp, measured
     return None, None
+
+
+def release_project_python_stamp(root, config):
+    """Return the selected Python's admitted observation for the release candidate.
+
+    Promises:
+    - Read saved graph evidence and passively recheck the executable and the watched packages.
+    - Refuse without launching a child if there is no observation that still applies.
+    """
+    path = find_store(root)
+    if path is not None:
+        board = read_board(path, pytest_hash(root, config=config), config=config)
+        stamp, measured = _read_project_python(root, config, board)
+        if measured is not None:
+            return stamp
+    raise ValueError('the graph has no verifiable project Python observation. Run the graph on its Python tests first.')
 
 
 def _is_admitted(board, fingerprint, *, pytest=None):
@@ -3565,6 +3581,19 @@ def _release_gap(candidate, path, info, accepted):
     return f'{state}; a protected file is never accepted' if protected else f'{state} and not accepted'
 
 
+def _release_config(candidate, config, paths):
+    config = _scope_plugins(config, paths)
+    if _uses_pytest(config) and config.get('python_interpreter'):
+        config = {**config, 'project_python_stamp': candidate.project_python_stamp}
+    return config
+
+
+def _release_fingerprint(root, config):
+    if _uses_pytest(config) and config.get('python_interpreter'):
+        return _ordinary_fingerprint(root, config=config)
+    return environment_fingerprint(root, config=config)
+
+
 def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     """Report from the ordinary results whether every release file of this host passes; return 0, 1 or 2.
 
@@ -3579,8 +3608,8 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
         tree, ids = select.read_worktree(candidate.root, config, err)
         files = board_report(board, tree, ids, config=config)['files']
         if fingerprint is None:
-            config = _scope_plugins(config, candidate.files)
-            fingerprint = environment_fingerprint(candidate.root, config=config)
+            config = _release_config(candidate, config, candidate.files)
+            fingerprint = _release_fingerprint(candidate.root, config)
         environment = _is_admitted(board, fingerprint)
         projection = _certify_core().project(
             board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path), accepted),
@@ -3669,8 +3698,8 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     """
     verdict = io.StringIO()
     try:
-        config = _scope_plugins(config, candidate.files)
-        fingerprint = environment_fingerprint(candidate.root, config=config)
+        config = _release_config(candidate, config, candidate.files)
+        fingerprint = _release_fingerprint(candidate.root, config)
         origin = candidate.origin(fingerprint)
         if _release_verdict(candidate, board, verdict, err, config, fingerprint=fingerprint):
             out.write(verdict.getvalue())
@@ -3688,14 +3717,14 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         for path in paths:
             print(f'  sampled {select._safe(path)}', file=out)
         candidate.verify()
-        if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+        if candidate.origin(_release_fingerprint(candidate.root, config)) != origin:
             raise ValueError('the release environment changed before execution')
         results, codes = {}, []
         for backend, batch in _plugin_batches(paths, config).items():
             code, raw = _launch_plugin(backend, candidate.root, batch, config=config, release=True,
                                        fingerprint=fingerprint, shuffle_seed=seed)
             candidate.verify()
-            if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+            if candidate.origin(_release_fingerprint(candidate.root, config)) != origin:
                 raise ValueError('the release environment changed during execution')
             folded, why = _fold_plugin(backend, candidate.root, batch, code, raw, config=config)
             if folded is None:

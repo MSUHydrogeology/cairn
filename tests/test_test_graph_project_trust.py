@@ -56,12 +56,15 @@ def test_tracked_compiler_identity_does_not_execute_or_depend_on_contents(monkey
 
 
 def test_absolute_case_alias_inside_checkout_is_refused(tmp_path):
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
     compiler = tmp_path / 'cc'
     compiler.write_text('')
     compiler.chmod(0o755)
     alias = Path(str(compiler).upper())
     inside_checkout = alias if alias.exists() else compiler
-    with pytest.raises(ValueError, match='inside the checkout'):
+    assert shared.project_program(str(inside_checkout), 'CAIRN_CC', None, root=tmp_path)[0].samefile(compiler)
+    subprocess.run(['git', '-C', str(tmp_path), 'add', '-f', 'cc'], check=True)
+    with pytest.raises(ValueError, match='checkout-relative'):
         shared.project_program(str(inside_checkout), 'CAIRN_CC', None, root=tmp_path)
 
 
@@ -170,16 +173,20 @@ build_files = ["Makefile"]
 
 
 @pytest.mark.native("posix")
-def test_external_compiler_change_changes_identity(tmp_path):
+def test_untracked_compiler_change_changes_identity_in_caller_and_acquisition(tmp_path):
     root = tmp_path / 'checkout'
     root.mkdir()
-    compiler = tmp_path / 'cc'
+    acquisition = tmp_path / 'acquisition'
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    subprocess.run(['git', 'init', '-q', str(acquisition)], check=True)
+    compiler = root / 'cc'
     def write(suffix):
         compiler.write_text('#!/bin/sh\ncase "$1" in --version) echo "stub compiler";; '
                             '*) echo \'#define __VERSION__ "stub-1"\';; esac\n# ' + suffix + '\n')
         compiler.chmod(0o755)
     write('first')
     first = build._compiler('cc', root, {'cc': str(compiler)})
+    assert build._compiler('cc', acquisition, {'cc': str(compiler)}, environment_root=root) == first
     write('second')
     second = build._compiler('cc', root, {'cc': str(compiler)})
     assert first['version'] == second['version'] == 'stub compiler'
@@ -187,16 +194,14 @@ def test_external_compiler_change_changes_identity(tmp_path):
 
 
 def test_bare_program_uses_record_then_environment_override(monkeypatch, tmp_path):
-    from types import SimpleNamespace
     root = tmp_path / 'checkout'
-    root.mkdir()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
     recorded, override = tmp_path / 'recorded', tmp_path / 'override'
     for path in (recorded, override):
         path.write_text('#!/bin/sh\n')
         path.chmod(0o755)
-    kernel = SimpleNamespace(read_environment=lambda root: {
+    monkeypatch.setattr(select.session_kernel(), 'read_environment', lambda root: {
         'compilers': {'cc': {'state': 'settled', 'value': {'path': str(recorded), 'version': '1'}}}})
-    monkeypatch.setattr(select, 'session_kernel', lambda: kernel)
     monkeypatch.delenv('CAIRN_CC', raising=False)
     assert shared.project_program('cc', 'CAIRN_CC', None, root=root, name='cc')[0] == recorded
     monkeypatch.setenv('CAIRN_CC', str(override))
@@ -207,7 +212,7 @@ def test_bare_program_uses_record_then_environment_override(monkeypatch, tmp_pat
 @pytest.mark.native("posix")
 def test_two_distinct_compiler_versions_are_recorded_in_role_order(monkeypatch, tmp_path):
     root = tmp_path / 'checkout'
-    root.mkdir()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
     cc, cxx = tmp_path / 'cc', tmp_path / 'cxx'
     for path, version in ((cc, 'C-only-17'), (cxx, 'CXX-only-23')):
         path.write_text('#!/bin/sh\ncase "$1" in --version) echo "' + version + '";; '

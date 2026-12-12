@@ -10,6 +10,7 @@ Promises:
 - Measure the installation selected by the host without starting MATLAB or
   accepting a launcher from project settings.
 - Launch the fixed driver with only the selected tracked tests and setup.
+- Bind and supply the project Python when the MATLAB table names one.
 - Return evidence only for the requested files, independently named cases,
   and verified runtime, setup, and driver.
 
@@ -43,6 +44,18 @@ _START = ('r = matlabroot; p = split(string(path), pathsep); '
           "addpath(fileparts(getenv('CAIRN_MATLAB_GRAPH_DRIVER')), '-begin'); "
           'test_graph_matlab_runner')
 
+program_keys = frozenset({'python'})
+
+
+def project_inputs(entry):
+    """Name the tracked Python executable that affects MATLAB test results.
+
+    Promises:
+    - Return the checkout-relative executable path when configured, or an empty set.
+    """
+    value = entry.get('python', '')
+    return {value} if '/' in value and not os.path.isabs(value) else set()
+
 
 def _default_launcher():
     if sys.platform == 'darwin':
@@ -68,6 +81,11 @@ def _architecture():
     return None
 
 
+def _project_python(root, config):
+    entry = config.get('plugins', {}).get('matlab', {})
+    return interpreted.python_program({**entry, 'environment_root': config.get('environment_root')}, root, 'python')
+
+
 def facts(root, config, program):
     """Read the installation's ``VersionInfo.xml`` (the identity's MATLAB fields).
 
@@ -78,6 +96,7 @@ def facts(root, config, program):
     - Raise ``ValueError`` for a version file that is unreadable, holds a null
       byte or a DOCTYPE or ENTITY declaration, does not name exactly one build and
       release, or has values of an unexpected form.
+    - Bind the configured project Python without executing it.
     """
     launcher = Path(program['path'])
     install = Path(*launcher.parts[:-2])  # The installed launcher is at <matlabroot>/bin.
@@ -103,6 +122,7 @@ def facts(root, config, program):
         'release': release, 'architecture': architecture,
         'launcher_sha256': program['sha256'],
         'version_sha256': hashlib.sha256(version_bytes).hexdigest(),
+        **interpreted.project_facts(_project_python(root, config)),
     }
 
 
@@ -227,10 +247,16 @@ def _execute(unit):
     if os.name != 'nt':
         install = Path(runtime['matlabroot'])
         (folder / '.matlab7rc.sh').write_bytes(shared.read(install / 'bin/.matlab7rc.sh', shared.INPUT_LIMIT, follow_links=True))
-    env = interpreted.scratch_env(unit, {'MATLAB_PREFDIR': str(folder / 'preferences'),
-                                         'CAIRN_MATLAB_GRAPH_DRIVER': request['driver'],
-                                         'CAIRN_MATLAB_GRAPH_REQUEST': str(request_path),
-                                         'CAIRN_MATLAB_GRAPH_REPORT': str(report_path)})
+    extra = {'MATLAB_PREFDIR': str(folder / 'preferences'),
+             'CAIRN_MATLAB_GRAPH_DRIVER': request['driver'],
+             'CAIRN_MATLAB_GRAPH_REQUEST': str(request_path),
+             'CAIRN_MATLAB_GRAPH_REPORT': str(report_path)}
+    project = _project_python(launch.root, launch.config)
+    if interpreted.project_facts(project).get('project_python') != runtime.get('project_python'):
+        raise ValueError('project Python changed after acquisition')
+    if project is not None:
+        extra['CAIRN_PYTHON'] = str(project['path'])
+    env = interpreted.scratch_env(unit, extra)
     (folder / 'preferences').mkdir()
     interpreted.run_unit(ROW, unit, [runtime['launcher'], '-sd', str(folder), '-batch', _START], env)
     return shared.read(shared.plain_file(folder, report_path.name), shared.REPORT_LIMIT)
@@ -239,7 +265,7 @@ def _execute(unit):
 ROW = interpreted.Row(
     'matlab', 'MATLAB', 'CAIRN_MATLAB', _default_launcher, None, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {key: runtime[key] for key in _RUNTIME_KEYS}, limits=_LIMITS,
-    plain=True, check=_check_launcher, refuse_host=False, one_child=True,
+    plain=True, check=_check_launcher, recorded='matlab', refuse_host=False, one_child=True,
     identity_facts=facts, execute=_execute, shape=_shape)
 
 globals().update(interpreted.interface(ROW))

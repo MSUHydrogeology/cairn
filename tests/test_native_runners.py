@@ -180,20 +180,30 @@ def test_host_folder(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         layer.host_folder("CAIRN_TEST_FOLDER", root)
     monkeypatch.setenv("CAIRN_TEST_FOLDER", str(depot))
-    if os.name == "nt":
-        with pytest.raises(ValueError):
-            layer.host_folder("CAIRN_TEST_FOLDER", root)
-    else:
-        assert layer.host_folder("CAIRN_TEST_FOLDER", root) == depot.resolve()
+    assert layer.host_folder("CAIRN_TEST_FOLDER", root) == depot.resolve()
     inside = root / "depot"
     inside.mkdir()
-    for bad in (str(inside), "relative/depot", str(tmp_path / "missing"), f"{depot}:{depot}"):
+    for bad in (str(inside), "relative/depot", str(tmp_path / "missing"), f"{depot}{os.pathsep}{depot}"):
         monkeypatch.setenv("CAIRN_TEST_FOLDER", bad)
         with pytest.raises(ValueError):
             layer.host_folder("CAIRN_TEST_FOLDER", root)
     monkeypatch.setenv("CAIRN_TEST_FOLDER", str(depot))
     with pytest.raises(ValueError):
-        layer.host_folder("CAIRN_TEST_FOLDER", tmp_path / "check:out")
+        layer.host_folder("CAIRN_TEST_FOLDER", tmp_path / f"check{os.pathsep}out")
+
+
+def test_host_folder_refuses_network_path_before_file_access(tmp_path, monkeypatch):
+    layer.select.session_kernel()  # Load the installed validator before blocking file access.
+    monkeypatch.setenv("CAIRN_TEST_FOLDER", "//example.invalid/share/x")
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("folder spelling reached the filesystem")
+
+    with monkeypatch.context() as guarded:
+        guarded.setattr(os, "stat", unexpected)
+        guarded.setattr(Path, "resolve", unexpected)
+        with pytest.raises(ValueError):
+            layer.host_folder("CAIRN_TEST_FOLDER", tmp_path)
 
 
 def test_toolchain(tmp_path, monkeypatch):
@@ -770,7 +780,6 @@ def test_r_project_library_is_checked_and_an_unset_setting_uses_r_library(tmp_pa
     monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, data))
     program = {key: "x" for key in ("path", "version", "sha256", "version_sha256")}
     program["output"] = f"R version 4.4.3\n/opt/r\n{library}\n"
-    monkeypatch.setenv("CAIRN_R_LIBRARY", str(host))
     with pytest.raises(ValueError, match="unset"):  # a host package, and nowhere to find it
         r._facts(root, config, program)
     entry["library"] = str(host)

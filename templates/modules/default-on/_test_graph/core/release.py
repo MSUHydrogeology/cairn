@@ -152,6 +152,7 @@ class Candidate:
     exact_tree: object
     policy: dict
     lock: dict
+    project_python_stamp: dict | None = None
 
     def verify(self):
         """Recheck the committed candidate and every local leaf.
@@ -166,8 +167,9 @@ class Candidate:
         """Return the candidate identity and effective environment digest.
 
         Promises:
-        - Name the commit, tree, host, Python and pytest versions, and environment, so a release run can
-          refuse a change between its checks.
+        - Bind the commit, tree, host, selected Python and environment so a release run can refuse a change
+          between its checks. The environment holds the project Python observation when configured.
+        - Include the tools' installed pytest version in the comparison.
         """
         environment = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode('utf-8')).hexdigest()
         return {'head': self.head, 'tree': self.tree, 'host': self.host,
@@ -236,7 +238,8 @@ def open_candidate(root: Path) -> Candidate:
 
     Promises:
     - Refuse unsupported hosts, changed bytes and malformed roster policy.
-    - Refuse an interpreter whose major and minor version differ from the policy's ``release_python``.
+    - Check ``release_python`` against the selected interpreter's major and minor version.
+      Reuse the saved project Python probe when the roster uses it, without running the interpreter.
     - Derive test membership from the verified committed tree.
     """
     from . import roster
@@ -280,15 +283,21 @@ def open_candidate(root: Path) -> Candidate:
         if unplaced:
             raise ValueError('certification roster has invalid tier placement')
         protected = frozenset(path for path in tracked if owner.get(Path(path).stem) in policy['no_skip_tiers'])
+    version, stamp = platform.python_version(), None
+    if config.get('python_interpreter') and files.intersection(python):
+        from . import store
+
+        stamp = store.release_project_python_stamp(root, config)
+        version = stamp['version']
     wanted = policy.get('release_python')
-    if wanted is not None and platform.python_version().split('.')[:2] != wanted.split('.'):
-        raise ValueError(f'the release policy requires Python {wanted}; this is Python {platform.python_version()}')
+    if wanted is not None and version.split('.')[:2] != wanted.split('.'):
+        raise ValueError(f'the release policy requires Python {wanted}. The selected Python is {version}.')
     must = frozenset(policy['must_pass'][host])
     if not must <= files:
         raise ValueError('the host must-pass list is missing from the roster')
-    return Candidate(root, exact.head, exact.tree, host, platform.python_version(), files, must, marks, protected,
+    return Candidate(root, exact.head, exact.tree, host, version, files, must, marks, protected,
                      python_reader.test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD', default=10), exact, policy,
-                     lock_report(root, exact.entries))
+                     lock_report(root, exact.entries), stamp)
 
 
 def skip_gap(candidate: Candidate, path: str, result: Mapping) -> str:

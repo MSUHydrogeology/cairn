@@ -16,7 +16,7 @@ own and stop honest mistakes; they do not hold against malicious code.
 Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
 tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
 it has no fixed driver, no setup file, no per-file child and no request-bound report. It accepts a project Python
-setting; the other interpreted rows use host programs. Its row
+setting. MATLAB uses a host launcher and can pass a project Python to its tests. Python's row
 (``driver`` and ``expected`` are None) gets the shared launch: the identity (this file's hash included), the host
 refusal, the committed acquisition and test files (a graph run needs them committed, like every
 language), and the commit, runtime and input checks after the run. Its own ``execute(unit)`` starts pytest; its
@@ -104,6 +104,7 @@ class Row:
     needs: str = ''  # the refusal for a version outside the rule
     plain: bool = False  # refuse a program reached through a link
     check: object = None  # may refuse the program path further
+    recorded: str = ''  # the local interpreter entry to try when the host variable is unset
     refusals: dict = field(default_factory=dict)  # the driver's refusal codes and their messages
     refuse_host: bool = True  # refuse a host that is not the Mac
     one_child: bool = False  # one child for every file (start-up or builds are costly)
@@ -132,17 +133,31 @@ class Unit:
 
 
 def identity(row, root, *, config):
-    """Measure the program, the row's facts and the source hashes (the evidence identity)."""
+    """Measure the evidence identity of an interpreted row.
+
+    Promises:
+    - Bind the row's facts and tool source hashes.
+    - For a row with a recorded launcher, honor the invocation setting first and consult the caller's
+      record before the host default.
+    """
     if row.refuse_host:
         shared.refuse_host()
     root = Path(root).resolve()
     if row.env is None:
-        project = python_program(config, root) if row.plugin == 'python' else None
-        facts = {'project_python': project['binding']} if project else {}
-        if project and project['tracked']:
-            facts['project_inputs'] = [project['tracked']]
+        facts = project_facts(python_program(config, root)) if row.plugin == 'python' else {}
     else:
-        program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)
+        selected = None
+        if row.recorded and not os.environ.get(row.env):
+            caller = config.get('environment_root', root)
+            selected = shared.recorded_program(caller, 'interpreters', row.recorded, row.env)
+        try:
+            program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check,
+                                       selected=selected)
+        except ValueError as error:
+            if selected is None:
+                raise
+            raise ValueError(f'the recorded interpreters.{row.recorded} must name the installed launcher '
+                             f'by its real path. {error}') from error
         if row.version is not None and not row.version.fullmatch(program['version']):
             raise ValueError(row.needs)
         facts = row.identity_facts(root, config, program)
@@ -150,15 +165,16 @@ def identity(row, root, *, config):
     return {**facts, **shared.source_hashes(root, config, interpreted=INTERPRETED_PATH, **files)}
 
 
-def python_program(config, root):
+def python_program(config, root, key='python_interpreter'):
     """Return a selected Python's launch path and checkout-stable binding, or None.
 
     Promises:
+    - Read the named configuration key and return None when it is absent.
     - Preserve the executable spelling needed by virtual environments, and bind its bytes and venv settings.
     - Confirm tracked programs against the commit without executing them or consulting the tools binding.
     - Resolve host-record choices from the caller during an ordinary private acquisition.
     """
-    value = config.get('python_interpreter')
+    value = config.get(key)
     if value is None:
         return None
     path, tracked = shared.project_program(value, 'CAIRN_PYTHON', None, root=root, section='interpreters',
@@ -180,6 +196,21 @@ def python_program(config, root):
         raise ValueError('project Python changed while binding')
     binding = hashlib.sha256(json.dumps([tracked or str(path), tracked or str(target), sha, layout]).encode()).hexdigest()
     return {'path': path, 'target': target, 'tracked': tracked, 'binding': binding}
+
+
+def project_facts(project):
+    """Return the selected Python's identity fields.
+
+    Promises:
+    - Bind the interpreter and list its tracked executable, when present, for acquisition checks.
+    - Return no fields when no project Python was selected.
+    """
+    if project is None:
+        return {}
+    facts = {'project_python': project['binding']}
+    if project['tracked']:
+        facts['project_inputs'] = [project['tracked']]
+    return facts
 
 
 def _report(row, raw, request):

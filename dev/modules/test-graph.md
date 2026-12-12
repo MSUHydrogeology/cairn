@@ -163,7 +163,9 @@ continue to work.
 
 Set `python_interpreter` to use the project's Python for pytest and its
 workers. Name an installed interpreter by absolute path or a program name,
-or use a plain checkout-relative path for a tracked interpreter. The selected
+or use a plain checkout-relative path for a tracked interpreter. For an
+untracked virtual environment, use its own executable path, such as
+`/path/to/project/.venv/bin/python`. The selected
 interpreter must be Python 3.10 or newer and have pytest installed. Cairn's
 tools keep their own interpreter. The runner measures the packages the graph
 watches in the selected interpreter and checks that pytest reports the same
@@ -183,6 +185,7 @@ or add the plugin table to existing graph settings.
 tests = "tests"
 setup = "setup_groundwater.m"
 canaries = ["tests/testPublic.m"]
+python = "python"
 ```
 
 Commit the setup file and inputs. MATLAB starts in the graph's private checkout.
@@ -192,8 +195,26 @@ callees from the caller's opening comment header. A guard is an exact repository
 path, or `path/File.m::name` for one function, local function or method
 (`Class.method`, or the method name alone when it is unique in the file). For
 example, a test that reads one case can guard `src/groundwater_solve.m::groundwater_solve`
-and `cases/verification/series.json`. Point the local environment's
-`CAIRN_MATLAB` at the installed launcher when it needs an explicit path.
+and `cases/verification/series.json`.
+
+Record the installed launcher with `session.py environment set interpreters matlab`.
+Use the actual launcher at `<matlabroot>/bin/matlab` or
+`<matlabroot>\bin\matlab.exe` on Windows. The graph refuses a link.
+Set `CAIRN_MATLAB` to override the record for one run. With neither setting,
+the graph searches for the installed launcher on the Mac.
+
+Add the optional `python` key when MATLAB tests call Python. With a program name
+such as `python`, the graph tries `CAIRN_PYTHON`, the record's `interpreters.python`
+entry, then the program on the system search path. On Windows, record the
+project environment's own `python.exe` with `session.py environment set interpreters python`.
+`CAIRN_PYTHON` overrides a program name in both `python` and `python_interpreter`.
+An interpreter named by checkout-relative path must be tracked.
+MATLAB receives the selected absolute path in `getenv('CAIRN_PYTHON')`.
+For an existing setup that reads another variable, pass the path on in that
+setup, for example `setenv('LHM_CLI_PYTHON', getenv('CAIRN_PYTHON'))`.
+The graph measures the executable, its `pyvenv.cfg` files and declared
+dependencies. A package installed into the environment without updating the
+declared dependencies does not trigger a canary by itself.
 
 The MATLAB reader gives the selector the same facts the Python reader does. An edit
 to comments, help text or blank lines changes no key and reruns nothing, and a guard
@@ -305,7 +326,9 @@ Host settings for these runners include `CAIRN_CC`, `CAIRN_CXX` (default: Apple 
 `~/.local/share/gson/gson-2.15.0.jar`, used by the Java reference model). Each jar's SHA-256 joins the identity; a run
 never downloads anything. You can also name compilers and Java programs or jars in the plugin table, such as `cc`,
 `cxx`, `fc`, `java`, `javac`, `junit` or `gson`. A plain checkout-relative program or jar is a tracked input.
-An absolute program path refers to an installation outside the checkout.
+An absolute program path can name an installation outside the checkout or
+an untracked one inside it. Use a plain checkout-relative path for a tracked
+program.
 
 The default compiler flags are fixed (C11, C++17, `-O2 -ffp-contract=off`, `javac --release 11 -proc:none`).
 The default Fortran build links the gfortran runtime libraries statically.
@@ -339,10 +362,19 @@ details saved with the file's result. To rerun a seeded, shuffled tenth of the
 green release files without writing anything, use
 `python -B dev/tools/test_graph.py run --release-spot-check`.
 
+If the project Python lives inside your working checkout, certify from a clean
+linked worktree at the same commit. The linked worktree shares the graph's saved
+results. Make it resolve the same project Python to reuse those results. For a
+program name in `python_interpreter`, record the working checkout's absolute
+Python path as `interpreters.python` in the linked worktree, or set
+`CAIRN_PYTHON` to that path for the release commands.
+
 The graph uses the project's configured tests when there is no roster table.
 A `[tool.test_graph_roster]` table can define tiers, platform membership and
 release skip rules. An optional `release_python = "3.13"` in that table names the
-Python version the release check requires. Set `host_marker = "native"` in `[tool.test_graph]` to read
+required Python major and minor version. When `python_interpreter` selects a
+project Python, the graph checks that Python's version and uses it for pytest
+in release runs and spot checks. Set `host_marker = "native"` in `[tool.test_graph]` to read
 `@pytest.mark.native("nt")` or `@pytest.mark.native("posix")` from committed
 Python tests. An optional `variants=(...)` names exact parameter IDs. A marked
 case needs an applicable host whose roster runs its file.

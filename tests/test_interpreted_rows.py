@@ -5,6 +5,8 @@ saved here) with the remote half's checks on a local repository.
 Guards:
 - dev/tools/_test_graph/languages/interpreted.py
 - dev/tools/_test_graph/languages/native.py
+- dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
+- dev/tools/_test_graph/languages/python/runner.py::start_pytest
 - dev/tools/_test_graph/core/launcher.py
 - dev/tools/remote.py
 
@@ -277,6 +279,176 @@ _STUB = textwrap.dedent('''\
 def _git(root, *args):
     return subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", *args],
                           cwd=root, check=True, capture_output=True, text=True)
+
+
+@pytest.fixture
+def matlab_project(tmp_path, monkeypatch):
+    matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
+    root = (tmp_path / "checkout").resolve()
+    package = root / "dev/tools/_test_graph/languages"
+    (package / "matlab").mkdir(parents=True)
+    for name in ("native.py", "interpreted.py", "matlab/runner.py", "matlab/test_graph_matlab_runner.m"):
+        shutil.copyfile(ROOT / "dev/tools/_test_graph/languages" / name, package / name)
+    (root / "setup.m").write_text("function setup\nend\n")
+    (root / "tests/matlab").mkdir(parents=True)
+    (root / "tests/matlab/testPublic.m").write_text("function tests = testPublic\ntests = [];\nend\n")
+    _git(root, "init", "-q")
+    _git(root, "add", ".")
+    _git(root, "commit", "-qm", "MATLAB fixture")
+    log = tmp_path / "matlab-python.json"
+    program = tmp_path / "matlab" / "bin" / "matlab"
+    program.parent.mkdir(parents=True)
+    program = place_program(program, f"#!{sys.executable}\n" + textwrap.dedent(f"""\
+        import json, os, sys
+        from pathlib import Path
+
+        request = json.loads(Path(os.environ["CAIRN_MATLAB_GRAPH_REQUEST"]).read_text(encoding="utf-8"))
+        install = Path(*Path(sys.argv[0]).parts[:-2])
+        files = [dict(path=entry["path"], origin=entry["absolute"], collected=["case"],
+                      outcomes=[dict(name="case", passed=True, failed=False, incomplete=False, duration=0.0)])
+                 for entry in request["files"]]
+        report = {{key: request[key] for key in ("protocol", "commit", "driver", "setup")}}
+        report.update(matlabroot=str(install), version="26.1.0", release="R2026a",
+                      architecture="fixture", files=files)
+        Path(os.environ["CAIRN_MATLAB_GRAPH_REPORT"]).write_text(json.dumps(report), encoding="utf-8")
+        Path({str(log)!r}).write_text(json.dumps(os.environ.get("CAIRN_PYTHON")), encoding="utf-8")
+        """))
+    (program.parent / ".matlab7rc.sh").write_text("")
+    program = program.resolve()
+    (Path(*program.parts[:-2]) / "VersionInfo.xml").write_text(
+        "<version>26.1.0</version><release>R2026a</release>")
+    monkeypatch.delenv("CAIRN_MATLAB", raising=False)
+    monkeypatch.delenv("CAIRN_PYTHON", raising=False)
+    monkeypatch.setattr(matlab, "_architecture", lambda: "fixture")
+    config = {"plugins": {"matlab": {"setup": "setup.m", "tests": "tests/matlab",
+                                     "canaries": ["tests/matlab/testPublic.m"]}},
+              "toolFolder": "dev/tools", "testsPrefix": "tests/"}
+    return matlab, root, config, program, log
+
+
+def _program_record(root, **programs):
+    record = root / ".git/cairn/local-env.json"
+    record.parent.mkdir(exist_ok=True)
+    record.write_text(json.dumps({"interpreter": sys.executable, "interpreters": {
+        name: {"path": str(path), "version": "fixture"} for name, path in programs.items()}}))
+
+
+def test_matlab_binds_and_passes_project_python(matlab_project, monkeypatch):
+    matlab, root, config, launcher, log = matlab_project
+    venv = root / ".venv"
+    value = venv / "bin" / "python"
+    value.parent.mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = fixture\n")
+    project = place_program(value, f"#!{sys.executable}\nraise SystemExit('fixture Python must not start')\n")
+    _program_record(root, matlab=launcher, python=project)
+    entry = config["plugins"]["matlab"]
+    paths = entry["canaries"]
+    with monkeypatch.context() as overrides:
+        overrides.setenv("CAIRN_PYTHON", str(project))
+        assert "project_python" not in matlab.identity(root, config=config)
+        assert matlab.run(root, paths, config=config)[0] == 0
+        assert json.loads(log.read_text()) is None
+    entry["python"] = "python"
+    before = matlab.identity(root, config=config)
+    assert before["project_python"]
+    assert matlab.run(root, paths, config=config)[0] == 0
+    assert json.loads(log.read_text()) == str(project)
+    project.write_bytes(project.read_bytes() + b"\n")
+    assert matlab.identity(root, config=config)["project_python"] != before["project_python"]
+    acquisition = native.acquisition
+
+    def change(*args, **kwargs):
+        result = acquisition(*args, **kwargs)
+        project.write_bytes(project.read_bytes() + b"\n")
+        return result
+
+    log.unlink()
+    with monkeypatch.context() as changed:
+        changed.setattr(native, "acquisition", change)
+        with pytest.raises(ValueError, match="project Python"):
+            matlab.run(root, paths, config=config)
+    assert not log.exists()
+    relative = f"tools/{project.name}"
+    (root / "tools").mkdir()
+    shutil.copy2(project, root / relative)
+    _git(root, "add", relative)
+    _git(root, "commit", "-qm", "Track a project Python stand-in")
+    entry["python"] = relative
+    assert matlab.project_inputs(entry) == {relative}
+    assert matlab.identity(root, config=config)["project_inputs"] == [relative]
+    assert matlab.run(root, paths, config=config)[0] == 0
+    assert json.loads(log.read_text()) == str(root / relative)
+
+
+def test_matlab_launcher_from_record_override_and_stale(matlab_project, tmp_path, monkeypatch):
+    matlab, root, config, launcher, _ = matlab_project
+    _program_record(root, matlab=launcher)
+    assert matlab.identity(root, config=config)["launcher"] == str(launcher)
+    missing = tmp_path / launcher.name
+    _program_record(root, matlab=missing)
+    with pytest.raises(ValueError, match="interpreters.matlab"):
+        matlab.identity(root, config=config)
+    monkeypatch.setenv("CAIRN_MATLAB", str(launcher))
+    assert matlab.identity(root, config=config)["launcher"] == str(launcher)
+
+
+def test_matlab_refuses_link_to_recorded_launcher(matlab_project, tmp_path):
+    matlab, root, config, launcher, log = matlab_project
+    link = tmp_path / launcher.name
+    make_symlink(link, launcher)
+    _program_record(root, matlab=link)
+    with pytest.raises(ValueError, match="interpreters.matlab"):
+        matlab.run(root, config["plugins"]["matlab"]["canaries"], config=config)
+    assert not log.exists()
+
+
+def test_both_python_rows_refuse_a_tracked_path_reached_through_an_alias(matlab_project, tmp_path):
+    matlab, root, config, launcher, _ = matlab_project
+    target = tmp_path / "host" / "python"
+    target.parent.mkdir()
+    target = place_program(target, f"#!{sys.executable}\nraise SystemExit('fixture Python must not start')\n")
+    venv = root / ".venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = fixture\n")
+    program = venv / "bin" / target.name
+    make_symlink(program, target)
+    alias = tmp_path / "alias"
+    make_symlink(alias, root, target_is_directory=True)
+    shown = alias / ".venv" / "bin" / target.name
+    assert shown.resolve() != shown
+    _program_record(root, matlab=launcher)
+    config["plugins"]["matlab"]["python"] = config["python_interpreter"] = str(shown)
+    assert interpreted.python_program(config, root)["path"] == shown
+    assert matlab.identity(root, config=config)["project_python"]
+    _git(root, "add", "-f", program.relative_to(root).as_posix())
+    with pytest.raises(ValueError, match="Git tracks"):
+        interpreted.python_program(config, root)
+    with pytest.raises(ValueError, match="Git tracks"):
+        matlab.identity(root, config=config)
+
+
+def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path):
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
+    program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
+    config = select.load_config(ROOT / "dev/tools")
+    config.update(python_interpreter=str(program), watched_distributions=())
+    seen = []
+
+    def run(argv, env, cwd, limits, **options):
+        if not seen:
+            seen.append("probe")
+            return 0, b'{"version":"3.10.1","measurement":{"roots":[],"versions":{}}}', b""
+        seen.append((argv, env))
+        return 4, b"", b""
+
+    monkeypatch.setattr(native, "run_child", run)
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--foreign-option")
+    assert python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config=config, release=True) == (4, None)
+    _, (argv, env) = seen
+    assert argv[:4] == [str(program), "-I", "-B", "-c"] and argv.count("-B") == 1
+    assert "--graph-certification" in argv and "no:cacheprovider" in argv and "-n" not in argv
+    assert env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1" and "PYTEST_ADDOPTS" not in env
+    assert "--disable-plugin-autoload" not in argv
 
 
 @pytest.fixture

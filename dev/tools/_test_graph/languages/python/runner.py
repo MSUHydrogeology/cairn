@@ -262,11 +262,14 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
       release execution, and a ``-m`` text the table does not allow.
     - Run the child without ``PYTEST_ADDOPTS`` or ``PYTEST_PLUGINS``.
     - Run a configured project interpreter in isolated mode with the acquired graph plug-in.
+    - Run release pytest serially with plug-in autoload and the cache provider disabled.
     """
     root = Path(root)
     if workers is not None and not (isinstance(workers, int) and not isinstance(workers, bool)
                                     and 1 <= workers <= 64):
         raise ValueError('-n must be an integer from 1 to 64')
+    if release and workers is not None:
+        raise ValueError('the release launch requires serial execution')
     if shuffle_seed is not None and (
             not release or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
         raise ValueError('shuffling requires a bounded seed and a serial release execution')
@@ -276,13 +279,14 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
     project = interpreted.python_program(config, root)
-    if project and release:
-        raise ValueError('the release launch requires the tools’ installed pytest')
     prefix = [sys.executable, '-m', 'pytest']
     if project:
         if bound is not None and bound.get('project_python') != project['binding']:
             raise ValueError('project Python changed after acquisition')
-        if (config.get('project_python_stamp') or {}).get('binding') != project['binding']:
+        stamp = config.get('project_python_stamp')
+        if not stamp or stamp.get('binding') != project['binding']:
+            if release and stamp:
+                raise ValueError('project Python changed after release verification. Run its Python tests again.')
             observe_project_python(root, config, project)
         plugin = _plugin_file(root, config)
         shared.committed_file(root, shared.head_tracked(root), plugin.relative_to(root).as_posix())
@@ -303,12 +307,10 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     if workers is not None:
         args += ['-n', str(workers), '--dist=load']
     if release:
-        if workers is not None:
-            raise ValueError('the release launch requires serial execution')
-        args.insert(1, '-B')
-        # Set this only for the top-level pytest; nested release checks own their settings.
-        # ``--graph-certification`` marks the release launch for the plug-in and the tests' conftest.
-        args += ['--graph-certification', '--disable-plugin-autoload', '-p', 'no:cacheprovider']
+        if project is None:
+            args.insert(1, '-B')
+            args.append('--disable-plugin-autoload')
+        args += ['--graph-certification', '-p', 'no:cacheprovider']
     if not release:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
@@ -327,6 +329,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     args += ['--', *paths]
     if release:
         env = release_core.execution_environment(root, config=config)
+        if project is not None:
+            # The project may use pytest from before the command-line option was added.
+            env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
     else:
         dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
                    'CAIRN_RELEASE_GATE_ACTIVE')
