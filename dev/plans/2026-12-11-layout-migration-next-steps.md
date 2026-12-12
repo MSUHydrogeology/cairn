@@ -1,7 +1,7 @@
 # Plan: Name the next step at each layout-migration refusal
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-layout-migration-next-steps.md](../proposals/archive/2026-12-11-claude-layout-migration-next-steps.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the scaffold engine is high-risk); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -203,6 +203,14 @@ I accept every finding from both reviews. The plan above is revised in place.
 3. Accepted. The hostile values are a non-hex escape value and a real commit outside `HEAD`'s history (Scope check says why this still delivers the Response's outcome).
 
 **Status.** No finding needs a Maintainer decision and no accepted outcome is removed, so the plan moves to ready-to-implement.
+
+## Implementation evidence — Codex — 2026-12-11
+
+- `f363fa383` stops the two installer entry points from writing bytecode. In a fresh clone, `scaffold.py --manifest` and `verify_integrity.py --target .` each exited 0 without `-B` or the bytecode environment variable. Git status stayed empty even with ignored paths shown.
+- `174dab7f6` prints the verified resume command and next step. `7c357b862` adds the reconcile suggestion and guide. `6c653871` keeps the same refusal in resume and apply when the source cannot supply a migration. A disposable public command probe checked both exit codes, the matching refusal and successful application of a printed `--to` command after the source advanced.
+- On macOS, Cairn Python 3.13.13 recorded 34 passes in 139.93 seconds in `tests/test_upgrade_layout_migration.py` at `7c357b862`. The same one-file graph run on the follow-up commit is in progress. Windows and the whole suite were not run.
+- The macOS replay used a disposable copy of modflow_tools at `71d66b79` and Cairn at `7c357b862`. After the first stage, each action followed the printed instructions. The final migration exited 0, retired the receipt and preserved the moved file byte for byte. The clone containing the scratch reconciliation commit and migration output was retained.
+- On `69bf901b0..7c357b862`, coverage exited 0 and selection named 67 affected files, including the layout test file. The wider refresh belongs to the affected release test batches. Claim, link, snippet and neutrality checks on the implementation record passed.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
