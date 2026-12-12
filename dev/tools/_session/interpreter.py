@@ -115,48 +115,101 @@ def _program_environment(folder: Path) -> Optional[Path]:
     return None
 
 
-def _binding_untrusted(root: Path, cfg: Path,
-                       interpreter: Optional[Path] = None) -> Optional[str]:
-    """Refuse a binding that depends on a path Git tracks in the project."""
+def _binding_git_path(git, root: Path, args: tuple[str, ...]) -> Path:
+    result = git.run_git(str(root), args, timeout=_BINDING_GIT_TIMEOUT_SECONDS)
+    if not result.ok:
+        raise ValueError("Git could not verify the worktree location")
+    lines = result.stdout.decode("utf-8").splitlines()
+    if len(lines) != 1 or not Path(lines[0]).is_absolute():
+        raise ValueError("Git returned an invalid worktree location")
+    return Path(lines[0])
+
+
+def _binding_worktrees(git, root: Path, locations):
+    """Find worktrees of this repository along the walked program path."""
+    folders = {location.parent for location, _check_environment in locations}
+    enclosing = {parent for folder in folders for parent in folder.parents}
+    candidates = set()
+    for folder in folders - enclosing:
+        # A recorded program can be stale. Ask about its nearest extant folder.
+        for parent in (folder, *folder.parents):
+            try:
+                directory = stat.S_ISDIR(parent.stat().st_mode)
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            if directory:
+                candidates.update(Path(path) for path in git.worktree_exclusions(parent))
+                break
+
+    common_args = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+    common = None
+    for candidate in sorted(candidates):
+        if root.samefile(candidate):
+            continue
+        try:
+            (candidate / ".git").lstat()
+        except FileNotFoundError:
+            continue  # worktree_exclusions also identifies bare repositories
+        if common is None:
+            common = _binding_git_path(git, root, common_args)
+        if not common.samefile(_binding_git_path(git, candidate, common_args)):
+            continue
+        top = _binding_git_path(git, candidate, ("rev-parse", "--show-toplevel"))
+        if not top.samefile(candidate):
+            raise ValueError("Git reported a different worktree root")
+        yield candidate
+
+
+def _binding_index_hit(git, root: Path, locations, program_folders) -> bool:
     paths = set()
     environments = set()
-    if interpreter is not None:
-        try:
-            root_name = _canonical_caseless(root.resolve().as_posix()).rstrip("/")
-            root_prefix = root_name + "/"
-            for location, check_environment in _program_locations(Path(interpreter).absolute()):
-                name = _canonical_caseless(location.as_posix())
-                if name.startswith(root_prefix):
-                    paths.add(name[len(root_prefix):])
-                if check_environment:
-                    folder = _program_environment(location.parent)
-                    if folder is not None:
-                        env_name = _canonical_caseless(folder.as_posix()).rstrip("/")
-                        if env_name == root_name or root_name.startswith(env_name + "/"):
-                            environments.add("")
-                        elif env_name.startswith(root_prefix):
-                            environments.add(env_name[len(root_prefix):] + "/")
-        except (OSError, RuntimeError, ValueError):
-            return _BINDING_UNVERIFIED
-    try:
-        proc = _load_git_read_helper().run_git(
-            str(root), ("ls-files", "-z", "--cached", "--stage"),
-            timeout=_BINDING_GIT_TIMEOUT_SECONDS, output_limit=64 * 1024 * 1024)
-    except LifecycleError:
-        return _BINDING_UNVERIFIED
+    root_name = _canonical_caseless(root.resolve().as_posix()).rstrip("/")
+    root_prefix = root_name + "/"
+    for location, _check_environment in locations:
+        name = _canonical_caseless(location.as_posix())
+        if name.startswith(root_prefix):
+            paths.add(name[len(root_prefix):])
+    for folder in program_folders:
+        env_name = _canonical_caseless(folder.as_posix()).rstrip("/")
+        if env_name == root_name or root_name.startswith(env_name + "/"):
+            environments.add("")
+        elif env_name.startswith(root_prefix):
+            environments.add(env_name[len(root_prefix):] + "/")
+
+    proc = git.run_git(str(root), ("ls-files", "-z", "--cached", "--stage"),
+                       timeout=_BINDING_GIT_TIMEOUT_SECONDS, output_limit=64 * 1024 * 1024)
     if proc.state != "completed" or proc.returncode != 0:
-        return _BINDING_UNVERIFIED
+        raise ValueError("Git could not read the worktree index")
     interpreter_hit = False
     for record in proc.stdout.split(b"\0"):
         if not record:
             continue
         head, tab, raw_path = record.partition(b"\t")
         if not tab or not head:
-            return _BINDING_UNVERIFIED
+            raise ValueError("Git returned an invalid index entry")
         entry = raw_path.decode("utf-8", "replace")
         folded = _canonical_caseless(entry)
         if folded in paths or any(folded.startswith(prefix) for prefix in environments):
             interpreter_hit = True
+    return interpreter_hit
+
+
+def _binding_untrusted(root: Path, cfg: Path,
+                       interpreter: Optional[Path] = None) -> Optional[str]:
+    """Refuse a binding that depends on a path Git tracks in the project."""
+    try:
+        git = _load_git_read_helper()
+        locations = tuple(_program_locations(Path(interpreter).absolute())) if interpreter is not None else ()
+        program_folders = {
+            folder for location, check_environment in locations
+            if check_environment and (folder := _program_environment(location.parent)) is not None
+        }
+        interpreter_hit = _binding_index_hit(git, root, locations, program_folders)
+        for owner in _binding_worktrees(git, root, locations):
+            if _binding_index_hit(git, owner, locations, program_folders):
+                interpreter_hit = True
+    except (OSError, RuntimeError, ValueError):
+        return _BINDING_UNVERIFIED
     return _INTERPRETER_TRACKED if interpreter_hit else None
 
 
@@ -166,7 +219,8 @@ def is_tracked_program(root: Path, path: Path) -> bool:
 
     Promises:
     - Check the program, every link traversed, and the nearest Python or Conda
-      environment for tracked paths, using one Git index read.
+      environment against the caller's index and the indexes of enclosing
+      worktrees of the same repository.
     - Refuse if the path or index cannot be checked.
     """
     result = _binding_untrusted(root, root, path)

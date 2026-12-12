@@ -452,7 +452,7 @@
     },
     {
       "dst": "dev/tools/_session/environment.py",
-      "hash": "sha256:66d7c0453f5c1248e277b952a4ed69d3b76fb7fb47838ab20ad34b72dff0104f",
+      "hash": "sha256:dbb1686d1541fe92051345887d922e78c84c7c7e420ec62f1463b1d27b4b141a",
       "src": "skills/_lib/_session/environment.py",
       "verbatim": true
     },
@@ -471,7 +471,7 @@
     },
     {
       "dst": "dev/tools/_session/interpreter.py",
-      "hash": "sha256:a398dfc9925c489016262dda30b84729cdbec278b2d7881e0c8ab7a4adf43d4c",
+      "hash": "sha256:68033f46829d98b36c9e7675620160ede98a79aa66a95649a811f0865175fa1c",
       "src": "skills/_lib/_session/interpreter.py",
       "verbatim": true
     },
@@ -810,7 +810,7 @@
     {
       "base_hash": "sha256:053ec4d4c44b1777969477d97c78c131a44687f654f0f94ab6335b3cd24c153f",
       "dst": "dev/tools/_test_graph/languages/native.py",
-      "hash": "sha256:2d582ca710eb8596743f6aa94b847fa54d76942b36a1e3daa7309bc812c7ab09",
+      "hash": "sha256:6537e16108c6f6bf8856d873751c8f957458a17f0999eb054c1770b816a90b94",
       "src": "modules/default-on/_test_graph/languages/native.py",
       "verbatim": true
     },

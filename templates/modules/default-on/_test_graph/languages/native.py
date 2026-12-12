@@ -235,7 +235,8 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     - Return the resolved path and a tracked name, or None for a host file.
     - With ``preserve_argv``, preserve the checked spelling of a host program's path.
     - Use ``environment_root`` for the caller's local record when supplied. Refuse absolute paths
-      controlled by the caller's Git index or inside a separate acquisition.
+      controlled by the caller's Git index or an enclosing worktree of the same repository,
+      or inside a separate acquisition.
     """
     if value is not None and (not isinstance(value, str) or not value or not value.isprintable()):
         raise ValueError('program name must be printable text')

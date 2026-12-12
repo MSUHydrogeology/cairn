@@ -75,6 +75,7 @@ def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name =
     - Reject control characters, network and device path prefixes, path-list
       separators, and Windows drive-relative paths or extra colons before file
       access. Reject relative paths and parent steps before resolving.
+    - Reject a checkout path that contains the path-list separator before or after resolving.
     - Reject paths inside the checkout, the filesystem root or the home folder.
       Leave existence to the caller.
     """
@@ -84,8 +85,9 @@ def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name =
         return 'Use a local path without a network-share or device prefix.'
     if separator in value:
         return 'Give one path without the path-list separator.'
+    checkout_separator = 'This path cannot be recorded here because the checkout path contains the path-list separator.'
     if separator in str(root):
-        return 'This path cannot be recorded here because the checkout path contains the path-list separator.'
+        return checkout_separator
     if windows:
         drive = re.match(r'^[A-Za-z]:', value)
         if ':' in value[2 if drive else 0:]:
@@ -99,6 +101,8 @@ def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name =
         return 'Remove the parent-folder step (..).'
     try:
         base = root.resolve()
+        if separator in str(base):
+            return checkout_separator
         target = path.resolve()
         if path.is_relative_to(root) or path.is_relative_to(base) or target.is_relative_to(base):
             return 'Choose a path outside the checkout.'
