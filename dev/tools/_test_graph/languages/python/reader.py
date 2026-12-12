@@ -490,7 +490,9 @@ def _module_references(nodes, package, config):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 head = alias.name.split('.')[0]
-                bound = alias.asname or head
+                # An unaliased dotted import loads the child and binds the package.
+                # The statement binding is already recorded by _import_bindings.
+                bound = alias.asname or (head if alias.name == head else '')
                 references.append((bound, (alias.name,), None, True, head in local_roots))
                 if alias.name == 'importlib':
                     importlib_aliases.add(bound)

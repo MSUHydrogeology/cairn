@@ -91,6 +91,8 @@ def _resolve(reference, path, config):
     if not commonjs:
         return ((base, base if base.endswith('.js') else None, by_names),), True, 'unavailable'
     files = tuple(base + suffix for suffix in ('', '.js', '.json', '.node')) if not name.endswith('/') else ()
+    # A manifest may redirect the load. Keep its identity and leave the
+    # first present directory index eligible while the entry is unsettled.
     manifest = base + '/package.json'
     directories = [manifest, *(base + '/index' + suffix for suffix in ('.js', '.json', '.node'))]
     candidates = tuple((candidate, '' if candidate == manifest else candidate if candidate.endswith('.js') else None,
