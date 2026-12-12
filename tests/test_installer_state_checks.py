@@ -4,6 +4,8 @@ Guards:
 - install._scaffold.upgrade._committed_copy_matches
 - install._scaffold.upgrade._git_floor_met
 - install._scaffold.upgrade._git_in_project
+- install._scaffold.upgrade._classify_retired_records
+- install._scaffold.upgrade._cmd_remove_retired
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.security._assert_safe_write
 - templates/skills/_lib/git_read.py
@@ -53,9 +55,11 @@ templates/skills/_lib/board.py — these collision cases depend on the actual sh
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -1562,7 +1566,7 @@ def _install_architecture_fixture(
                           "--cairn-root", str(ROOT), "--non-interactive"]) == 0
 
 
-def _write_architecture_lock(target: Path, lock: dict) -> None:
+def _write_project_lock(target: Path, lock: dict) -> None:
     # Bytes, not text: on Windows write_text would add CRLF, which the edit check
     # then reads as an unsaved edit after a commit made from LF bytes.
     (target / LOCK_REL).write_bytes(s._emit_lock_yaml(lock).encode("utf-8"))
@@ -1602,7 +1606,7 @@ def _old_architecture_review(target: Path, *, recovered: bool = False) -> None:
     (target / cache).parent.mkdir(parents=True, exist_ok=True)
     original_cache.replace(target / cache)
     record.update(dst=ARCH_OLD, base_cache=cache)
-    _write_architecture_lock(target, lock)
+    _write_project_lock(target, lock)
 
 
 _requires_templates = pytest.mark.skipif(
@@ -1626,7 +1630,7 @@ def test_architecture_recorder_guards_the_move_and_its_ancestor(tmp_path, capsys
         unrelated = tmp_path / "private-notes.md"
         unrelated.write_bytes(old_cache.read_bytes())
         record["base_cache"] = unrelated.name
-        _write_architecture_lock(tmp_path, lock)
+        _write_project_lock(tmp_path, lock)
     elif condition in {"occupied-cache", "same-cache"}:
         new_cache.parent.mkdir(parents=True, exist_ok=True)
         new_cache.write_bytes(old_cache.read_bytes() if condition == "same-cache" else b"keep these bytes")
@@ -1701,3 +1705,518 @@ def test_present_and_locked_under_another_source_is_a_distinct_conflict(tmp_path
     obs = s._sha256_hex((target / _TARGET).read_bytes())
     assert s.main(_base(target)
                   + ["--adopt-collisions", f"{_TARGET}@{obs}@" + "0" * 64]) != 0
+
+
+# Retirement decisions through the same upgrade command used by the installer.
+
+SCRIPT = "scripts/onboarding_activate.py"
+SCRIPT_2 = "scripts/foldback_suggest.py"
+NEXT_SESSION = "dev/NEXT_SESSION.md"
+PLAIN_MARKDOWN = "dev/modules/fold-back-ledger.md"
+MATCHES_NONE = "matches none of the versions this Cairn knows"
+CANNOT_TELL = "cannot show it is unchanged"
+
+
+@pytest.fixture
+def project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
+    target = tmp_path / "project"
+    shutil.copytree(pristine_ledger_install, target, symlinks=True)
+    return target
+
+
+def _add_record(project: Path, record: dict) -> None:
+    _edit_records(project, lambda records: records.append(record))
+
+
+def _retirement_command(
+    capsys: pytest.CaptureFixture[str], project: Path, *flags: str,
+) -> tuple[int, str, str]:
+    code = _upgrade_project_state(project, *flags)
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def _git_blob(blob: str) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        ["git", "-C", str(ROOT), "cat-file", "blob", blob],
+        capture_output=True, check=False, timeout=60,
+    )
+
+
+@functools.lru_cache(maxsize=None)
+def _shipped_versions(dst: str) -> tuple[bytes, ...]:
+    """Every version of the template for *dst* the list knows, oldest first."""
+    versions = []
+    for _digest, _commit, blob in ROWS[dst][3]:
+        result = _git_blob(blob)
+        assert result.returncode == 0, f"git has no blob {blob}"
+        versions.append(result.stdout)
+    return tuple(versions)
+
+
+def _retirement_git(project: Path, *args: str, check: bool = True) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t",
+         "-c", "commit.gpgsign=false", *args],
+        capture_output=True, text=True, check=check,
+    )
+    return done.stdout.strip()
+
+
+def _remove_git_folder(path: Path) -> None:
+    """Remove a `.git` folder: Windows marks Git's object files read-only, and
+    will not delete one until that is lifted."""
+    def make_writable(function, name, _error):
+        os.chmod(name, stat.S_IWRITE)
+        function(name)
+
+    shutil.rmtree(path, onexc=make_writable)
+
+
+def _script_record(dst: str, data: bytes, *, base: bytes | None = None) -> dict:
+    return {"dst": dst, "src": ROWS[dst][0], "verbatim": True,
+            "hash": _state_digest(data), "base_hash": _state_digest(data if base is None else base)}
+
+
+def _add_script(project: Path, dst: str = SCRIPT, data: bytes | None = None, *,
+                base: bytes | None = None, write: bool = True) -> Path:
+    """Model a project that installed *dst* from an older Cairn."""
+    data = _shipped_versions(dst)[-1] if data is None else data
+    path = project / dst
+    if write:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    _add_record(project, _script_record(dst, data, base=base))
+    return path
+
+
+def _rebuilt(project: Path, cache: bytes) -> bytes:
+    """The text an install writes for a Markdown template: sized, then tokens."""
+    lock = _lock(project)
+    tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
+    axes = U._embedded_axes(lock.get("profile"))
+    text = cache.decode("utf-8")
+    text = C.strip_conditional_regions(text, axes) if axes else text
+    return s.substitute_tokens(text, tokens).encode("utf-8")
+
+
+def _add_markdown(project: Path, dst: str = NEXT_SESSION, *,
+                  cache: bytes | None = None, file: bytes | None = None,
+                  write_cache: bool = True, write_file: bool = True,
+                  base_cache: str | None = None) -> tuple[Path, Path]:
+    """Model a project that installed the Markdown file *dst* from an older Cairn."""
+    cache = _shipped_versions(dst)[-1] if cache is None else cache
+    file = _rebuilt(project, cache) if file is None else file
+    cache_rel = f"dev/.cairn/base/{dst}"
+    path, cache_path = project / dst, project / cache_rel
+    if write_file:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(file)
+    if write_cache:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_bytes(cache)
+    record = {"dst": dst, "src": ROWS[dst][0], "verbatim": False,
+              "hash": _state_digest(file), "base_hash": _state_digest(cache),
+              "base_cache": base_cache or cache_rel}
+    if dst in s._LIVING_STATE_DSTS:
+        record["living_state"] = True
+    _add_record(project, record)
+    return path, cache_path
+
+
+def _kind_names(report: str, label: str) -> list[str]:
+    """The names a report line `<label>  N: a, b` carries; [] if there is none."""
+    found = re.search(rf"^\s*{re.escape(label)}\s+\d+: (.*)$", report, re.M)
+    return [] if found is None else [n.strip() for n in found.group(1).rstrip(".").split(",")]
+
+
+def _flag(report: str, dst: str) -> str | None:
+    found = re.search(rf"^\s*\[flag\] {re.escape(dst)}: (.*)$", report, re.M)
+    return None if found is None else found.group(1)
+
+
+def _tree_state(root: Path) -> dict[str, str]:
+    """Every file and link under *root* (git's own folder included) with its bytes."""
+    state: dict[str, str] = {}
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        # Git's background maintenance creates this lock for a moment.
+        if path.parent == root / ".git" / "objects" and path.suffix == ".lock":
+            continue
+        if path.is_symlink():
+            state[rel] = "link->" + os.readlink(path)
+        elif path.is_file():
+            state[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+        else:
+            state[rel] = "dir"
+    return state
+
+
+def _step(capsys: pytest.CaptureFixture[str], project: Path, *flags: str,
+          ) -> tuple[int, str, str]:
+    return _retirement_command(capsys, project, "--remove-retired", *flags)
+
+
+def _records(project: Path) -> dict[str, dict]:
+    return {r["dst"]: r for r in _lock(project)["files"]}
+
+
+def _old_project(project: Path) -> tuple[Path, Path]:
+    """An untouched script and an untouched Markdown copy, committed."""
+    script = _add_script(project, SCRIPT)
+    markdown, _cache = _add_markdown(project, NEXT_SESSION)
+    _commit_all(project)
+    return script, markdown
+
+
+def test_retired_file_replacements_are_installed():
+    installed = {dst for _, dst, _ in s.install_manifest()}
+    for _, old_path, _, _, replacement in C._RETIRED_INSTALLS:
+        if replacement is not None:
+            assert replacement.split()[0] in installed, (old_path, replacement)
+
+
+def test_a_planted_record_for_a_plain_project_file_is_never_retired(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    analysis = project / "analysis.py"
+    analysis.write_text("print('mine')\n", encoding="utf-8")
+    _add_record(project, {
+        "dst": "analysis.py", "src": "modules/default-on/nothing-here.py",
+        "verbatim": True, "hash": _state_digest(analysis.read_bytes()),
+        "base_hash": _state_digest(analysis.read_bytes())})
+    # A record one letter off a real row, and one with another source, are not rows.
+    other_case = SCRIPT.replace("scripts", "Scripts", 1)
+    (project / other_case).parent.mkdir(exist_ok=True)
+    (project / other_case).write_bytes(_shipped_versions(SCRIPT)[-1])
+    _add_record(project, {**_script_record(SCRIPT, b"x"), "dst": other_case})
+    other_source = {**_script_record(SCRIPT_2, b"y"), "src": ROWS[SCRIPT_2][0] + "x"}
+    (project / SCRIPT_2).parent.mkdir(exist_ok=True)   # `Scripts/` above is this folder only on a case-insensitive disk
+    (project / SCRIPT_2).write_bytes(_shipped_versions(SCRIPT_2)[-1])
+    _add_record(project, other_source)
+    _commit_all(project)
+    code, out, _err = _retirement_command(capsys, project, "--plan")
+    assert code == 0, out
+    assert sorted(_kind_names(out, "removed-upstream")) == sorted(
+        ["analysis.py", other_case, SCRIPT_2])
+    assert "retired," not in out
+
+
+def test_an_edit_after_init_lock_and_a_bare_finalize_is_kept(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    edited = _shipped_versions(SCRIPT)[-1] + b"# local change\n"
+    # --init-lock records the disk as `hash` and a bare --finalize then copies it into
+    # `base_hash`, so the record itself vouches for the edit.
+    _add_script(project, data=edited)
+    _commit_all(project)
+    code, out, _err = _retirement_command(capsys, project, "--plan")
+    assert code == 0, out
+    assert _kind_names(out, "retired, kept") == [SCRIPT]
+    assert _flag(out, SCRIPT) == MATCHES_NONE
+    assert _kind_names(out, "retired, untouched") == []
+
+
+def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_a_migrated_lockfile_cannot_tell(
+    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    def judged(name: str, setup) -> tuple[str, str | None]:
+        copy = tmp_path / name
+        shutil.copytree(project, copy, symlinks=True)
+        setup(copy)
+        _commit_all(copy)
+        code, out, _err = _retirement_command(capsys, copy, "--plan")
+        assert code == 0, out
+        for label in ("retired, untouched", "retired, kept", "retired, already deleted"):
+            if _kind_names(out, label) == [NEXT_SESSION]:
+                return label, _flag(out, NEXT_SESSION)
+        raise AssertionError(out)
+
+    assert judged("untouched", _add_markdown) == ("retired, untouched", None)
+
+    def added_line(copy: Path) -> None:
+        _add_markdown(copy, file=_rebuilt(copy, _shipped_versions(NEXT_SESSION)[-1]) + b"mine\n")
+    assert judged("added", added_line) == ("retired, kept", MATCHES_NONE)
+
+    def migrated(copy: Path) -> None:
+        _add_markdown(copy)
+        lock = _lock(copy)
+        lock["migrated"] = True
+        _write_project_lock(copy, lock)
+    assert judged("migrated", migrated) == ("retired, kept", CANNOT_TELL)
+
+    def cache_not_a_shipped_version(copy: Path) -> None:
+        _add_markdown(copy, cache=b"# a cache nobody shipped\n")
+    assert judged("unlisted-cache", cache_not_a_shipped_version) == ("retired, kept", CANNOT_TELL)
+
+    def no_cache(copy: Path) -> None:
+        _add_markdown(copy, write_cache=False)
+    assert judged("no-cache", no_cache) == ("retired, kept", CANNOT_TELL)
+
+    # A second Markdown row classifies on its own, as the first does.
+    copy = tmp_path / "second-row"
+    shutil.copytree(project, copy, symlinks=True)
+    _add_markdown(copy, PLAIN_MARKDOWN)
+    _commit_all(copy)
+    code, out, _err = _retirement_command(capsys, copy, "--plan")
+    assert code == 0 and _kind_names(out, "retired, untouched") == [PLAIN_MARKDOWN], out
+
+
+def test_a_base_cache_another_record_also_names_is_cannot_tell(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _add_markdown(project)
+    _add_record(project, {
+        "dst": "docs/other.md", "src": "modules/default-on/nothing.md", "verbatim": False,
+        "hash": _state_digest(b"x"), "base_hash": _state_digest(b"x"),
+        "base_cache": f"dev/.cairn/base/{NEXT_SESSION}"})
+    _commit_all(project)
+    code, out, _err = _retirement_command(capsys, project, "--plan")
+    assert code == 0, out
+    assert _kind_names(out, "retired, kept") == [NEXT_SESSION]
+    assert _flag(out, NEXT_SESSION) == CANNOT_TELL
+
+
+def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
+    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    def blocked(name: str, setup) -> None:
+        copy = tmp_path / name
+        shutil.copytree(project, copy, symlinks=True)
+        dst = setup(copy)
+        _commit_all(copy)
+        code, out, _err = _retirement_command(capsys, copy, "--plan")
+        assert code == 0, out
+        assert _kind_names(out, "retired, already deleted") == [], (name, out)
+        assert _kind_names(out, "retired, kept") == [dst], (name, out)
+        assert "link" in (_flag(out, dst) or ""), (name, out)
+
+    def dangling(copy: Path) -> str:
+        _add_script(copy, write=False)
+        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
+        make_symlink(copy / SCRIPT, copy / "dev" / "nowhere")
+        return SCRIPT
+
+    def folder(copy: Path) -> str:
+        _add_script(copy, write=False)
+        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
+        (copy / SCRIPT).mkdir()
+        return SCRIPT
+
+    def linked_parent(copy: Path) -> str:
+        dst = "scripts/_onboarding/cli.py"
+        _add_script(copy, dst, write=False)
+        (copy / "dev" / "real-folder").mkdir()
+        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
+        make_symlink(copy / "scripts" / "_onboarding", copy / "dev" / "real-folder")
+        return dst
+
+    blocked("dangling", dangling)
+    blocked("folder", folder)
+    blocked("linked-parent", linked_parent)
+
+
+def test_plan_names_each_retired_state_in_fixed_words(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _add_script(project, SCRIPT)                                    # untouched
+    _add_markdown(project, NEXT_SESSION, write_file=False, write_cache=False)  # gone
+    _add_script(project, SCRIPT_2, data=_shipped_versions(SCRIPT_2)[-1] + b"#\n",
+                base=_shipped_versions(SCRIPT_2)[-1])               # matches none
+    _add_markdown(project, PLAIN_MARKDOWN, cache=b"# unlisted\n")   # cannot tell
+    _add_record(project, {                                          # not on the list
+        "dst": "docs/old.md", "src": "modules/default-on/old.md", "verbatim": False,
+        "hash": _state_digest(b"x"), "base_hash": _state_digest(b"x")})
+    _commit_all(project)
+    code, out, _err = _retirement_command(capsys, project, "--plan")
+    assert code == 0, out
+    assert _kind_names(out, "retired, untouched") == [SCRIPT]
+    assert _kind_names(out, "retired, already deleted") == [NEXT_SESSION]
+    assert sorted(_kind_names(out, "retired, kept")) == sorted([SCRIPT_2, PLAIN_MARKDOWN])
+    assert _flag(out, SCRIPT_2) == MATCHES_NONE
+    assert _flag(out, PLAIN_MARKDOWN) == CANNOT_TELL
+    assert _flag(out, SCRIPT) is None and _flag(out, NEXT_SESSION) is None
+    assert _kind_names(out, "removed-upstream") == ["docs/old.md"]
+    assert "differs from every version" not in out
+
+
+def test_plan_writes_nothing_and_a_folder_at_a_retired_name_does_not_crash_it(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _add_script(project, SCRIPT)
+    _add_script(project, SCRIPT_2, write=False)
+    (project / SCRIPT_2).mkdir()
+    (project / SCRIPT_2 / "inner").write_text("x", encoding="utf-8")
+    _add_markdown(project, NEXT_SESSION, write_file=False, write_cache=False)
+    _commit_all(project)
+    before = _tree_state(project)
+    code, out, err = _retirement_command(capsys, project, "--plan")
+    assert code == 0, (out, err)
+    assert "Traceback" not in err
+    assert _tree_state(project) == before
+    assert _kind_names(out, "retired, kept") == [SCRIPT_2]
+
+
+def test_an_uncommitted_or_ignored_copy_is_kept(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    def kept_words(copy: Path, dst: str = SCRIPT) -> tuple[str, str | None]:
+        code, out, _err = _retirement_command(capsys, copy, "--plan")
+        assert code == 0, out
+        if dst in _kind_names(out, "retired, untouched"):
+            return "retired, untouched", None
+        assert dst in _kind_names(out, "retired, kept"), out
+        return "retired, kept", _flag(out, dst)
+
+    # Control: committed and untouched.
+    _add_script(project)
+    _commit_all(project)
+    assert kept_words(project) == ("retired, untouched", None)
+    # Untracked: never committed.
+    other = project.parent / "untracked"
+    shutil.copytree(project, other, symlinks=True)
+    _retirement_git(other, "rm", "-q", "--cached", SCRIPT)
+    _retirement_git(other, "commit", "-q", "-m", "stop tracking the file")
+    assert (other / SCRIPT).is_file()
+    assert kept_words(other) == ("retired, kept", CANNOT_TELL)
+    # Ignored.
+    ignored = project.parent / "ignored"
+    shutil.copytree(project, ignored, symlinks=True)
+    _retirement_git(ignored, "rm", "-q", "--cached", SCRIPT)
+    with (ignored / ".gitignore").open("a", encoding="utf-8") as stream:
+        stream.write(f"\n{SCRIPT}\n")
+    _commit_all(ignored)
+    assert kept_words(ignored) == ("retired, kept", CANNOT_TELL)
+    # The last commit holds another version of the file than the disk does.
+    changed = project.parent / "committed-edit"
+    shutil.copytree(project, changed, symlinks=True)
+    (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[0])
+    _commit_all(changed)
+    (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[-1])
+    assert kept_words(changed) == ("retired, kept", CANNOT_TELL)
+    # A Markdown copy whose cached template was never committed.
+    markdown = project.parent / "markdown-cache"
+    shutil.copytree(project, markdown, symlinks=True)
+    _add_markdown(markdown)
+    _commit_all(markdown)
+    assert kept_words(markdown, NEXT_SESSION) == ("retired, untouched", None)
+    _retirement_git(markdown, "rm", "-q", "--cached", f"dev/.cairn/base/{NEXT_SESSION}")
+    _retirement_git(markdown, "commit", "-q", "-m", "stop tracking the cached template")
+    assert kept_words(markdown, NEXT_SESSION) == ("retired, kept", CANNOT_TELL)
+    # No git at all.
+    no_git = project.parent / "no-git"
+    shutil.copytree(project, no_git, symlinks=True)
+    _remove_git_folder(no_git / ".git")
+    assert kept_words(no_git) == ("retired, kept", CANNOT_TELL)
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0,
+                    reason="a read-only folder stops a removal only for a non-root user on POSIX")
+@pytest.mark.native("posix")
+def test_a_folder_that_will_not_let_the_file_go_keeps_its_record(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    nested = _add_script(project, "scripts/_onboarding/cli.py")
+    _commit_all(project)
+    nested.parent.chmod(0o555)
+    try:
+        code, out, _err = _step(capsys, project)
+    finally:
+        nested.parent.chmod(0o755)
+    assert code == 0, out
+    assert nested.is_file() and "scripts/_onboarding/cli.py" in _records(project)
+
+
+def test_remove_retired_refuses_to_and_force_with_exit_2(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    script, markdown = _old_project(project)
+    before = _tree_state(project)
+    for flags in (("--to", "v0.3.0"), ("--force",)):
+        code, out, err = _step(capsys, project, *flags)
+        assert code == 2, (flags, out, err)
+        assert _tree_state(project) == before
+    code, _out, err = _retirement_command(capsys, project, "--remove-retired", "--plan")
+    assert code == 2 and "mutually exclusive" in err
+
+
+def test_the_step_with_nothing_to_do_exits_0_and_writes_nothing(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _tree_state(project)
+    code, out, _err = _step(capsys, project)
+    assert code == 0 and "nothing" in out.lower(), out
+    assert _tree_state(project) == before
+
+
+def test_a_kept_file_is_not_an_error_and_is_named_in_fixed_words(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _add_script(project, SCRIPT, data=_shipped_versions(SCRIPT)[-1] + b"# mine\n")
+    _add_script(project, SCRIPT_2)
+    (project / "scripts" / "_onboarding").mkdir()
+    _add_script(project, "scripts/_onboarding/cli.py", write=False)
+    (project / "scripts" / "_onboarding" / "cli.py").mkdir()
+    _commit_all(project)
+    code, out, _err = _step(capsys, project)
+    assert code == 0, out
+    assert re.search(rf"kept\s+{re.escape(SCRIPT)}: {re.escape(MATCHES_NONE)}", out), out
+    assert re.search(r"kept\s+scripts/_onboarding/cli.py: a link, a folder", out), out
+    assert {SCRIPT, "scripts/_onboarding/cli.py"} <= set(_records(project))
+    assert SCRIPT_2 not in _records(project)
+    assert (project / SCRIPT).is_file()
+
+
+def test_remove_retired_refuses_a_linked_profile_and_reads_nothing(
+    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _old_project(project)
+    outside = tmp_path / "outside-profile.yml"
+    outside.write_text("project_name: elsewhere\n", encoding="utf-8")
+    profile = project / "dev" / ".cairn" / "profile.yml"
+    profile.unlink(missing_ok=True)
+    make_symlink(profile, outside)
+    before = _tree_state(project)
+    code, out, err = _step(capsys, project)
+    assert code == 2, (out, err)
+    assert "link" in err
+    assert _tree_state(project) == before
+
+
+def test_an_uncommitted_or_ignored_copy_is_kept_by_the_step_too(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _add_script(project, SCRIPT)
+    _add_script(project, SCRIPT_2, data=_shipped_versions(SCRIPT_2)[0])
+    _commit_all(project)
+    # SCRIPT: no longer tracked. SCRIPT_2: the commit holds an earlier shipped version.
+    _retirement_git(project, "rm", "-q", "--cached", SCRIPT)
+    _retirement_git(project, "commit", "-q", "-m", "stop tracking")
+    (project / SCRIPT_2).write_bytes(_shipped_versions(SCRIPT_2)[-1])
+    code, out, _err = _step(capsys, project)
+    assert code == 0, out
+    assert (project / SCRIPT).is_file() and (project / SCRIPT_2).is_file()
+    assert {SCRIPT, SCRIPT_2} <= set(_records(project))
+    for dst in (SCRIPT, SCRIPT_2):
+        assert re.search(rf"kept\s+{re.escape(dst)}: {re.escape(CANNOT_TELL)}", out), out
+
+
+def test_a_subfolder_project_keeps_an_edited_tracked_file(
+    tmp_path: Path, pristine_ledger_install: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = tmp_path / "repo"
+    sub = repo / "inner"
+    shutil.copytree(pristine_ledger_install, sub, symlinks=True)
+    _remove_git_folder(sub / ".git")
+    _retirement_git(repo, "init", "-q", "-b", "main")
+    _add_script(sub, SCRIPT)
+    _add_script(sub, SCRIPT_2)
+    _commit_all(repo)
+    # SCRIPT_2: a later shipped version on disk, the earlier one committed.
+    (sub / SCRIPT_2).write_bytes(_shipped_versions(SCRIPT_2)[0])
+    _commit_all(repo)
+    (sub / SCRIPT_2).write_bytes(_shipped_versions(SCRIPT_2)[-1])
+    code, out, _err = _step(capsys, sub)
+    assert code == 0, out
+    assert not (sub / SCRIPT).exists(), "the committed, untouched copy goes, judged by project names"
+    assert (sub / SCRIPT_2).is_file() and SCRIPT_2 in _records(sub)
