@@ -12,7 +12,7 @@ block, after any ``use``, ``implicit none``, ``program`` or ``module`` line.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
-- Module visibility and source-proven use and ancestry links support private reach; unproved forms are unavailable.
+- Module visibility and source-proven use and ancestry links support private reach. Unsettled links are partial.
 """
 
 import re
@@ -25,6 +25,8 @@ PLUGIN = 'fortran'
 
 _PREFIX = (r'(?:(?:pure|impure|elemental|recursive|non_recursive|module|integer|real|logical|complex|double\s+precision'
            r'|character|type)(?:\s*\([^)]*\))?(?:\s*\*\s*\d+)?\s+)*')
+_DATA_TYPE = r'(?:integer\b|real\b|logical\b|complex\b|character\b|double\s+precision|type\s*\([^)]*\)|class\s*\([^)]*\))'
+_DECLARATION = re.compile(_DATA_TYPE + r'(.*?)::(.*)')
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.f90', comment='!', fold=True,
     starts=(
@@ -88,10 +90,12 @@ def _module_facts(parsed):
     members = {}
     derived = False
     uncertain = uses = False
+    imports = []
     for line in _statements(parsed):
         start = re.match(r'module\s+(?!procedure\b|subroutine\b|function\b)(\w+)\s*$', line)
         if start and current is None:
             current, depth, default, explicit, members, derived, uncertain, uses = start[1], 0, True, {}, {}, False, False, False
+            imports = []
             continue
         if current is None:
             continue
@@ -103,7 +107,7 @@ def _module_facts(parsed):
             visible = {name: explicit.get(name, value if value is not None else default)
                        for name, (value, _) in members.items()}
             unresolved_exports = {name for name, value in explicit.items() if value and name not in members}
-            modules[current] = (visible, uncertain or (uses and default), unresolved_exports)
+            modules[current] = (visible, uncertain or (uses and default), unresolved_exports, imports)
             current = None
             continue
         if depth == 0:
@@ -111,6 +115,7 @@ def _module_facts(parsed):
                 uncertain = True
             if re.match(r'use\b', line) and not re.match(r'use\s*,\s*intrinsic\b', line):
                 uses = True
+                imports.append(line)
             if re.match(r'(?:abstract\s+)?interface\s+\w+', line) or re.search(r'\b(?:operator|assignment)\s*\(', line):
                 uncertain = True
             if (re.match(r'(?:integer|real|logical|complex|character|double\s+precision)\b', line)
@@ -135,7 +140,7 @@ def _module_facts(parsed):
                         else:
                             uncertain = True
                 continue
-            declaration = re.match(r'(?:integer\b|real\b|logical\b|complex\b|character\b|double\s+precision\b|type\s*\([^)]*\)|class\s*\([^)]*\))(.*?)::(.*)', line)
+            declaration = _DECLARATION.match(line)
             if declaration:
                 uncertain |= any(char in declaration[2] for char in ('"', "'"))
                 attributes = declaration[1]
@@ -166,7 +171,7 @@ def _parse(raw):
         return None
     parsed = replace(parsed, definitions=list(parsed.definitions))
     existing = {item.name for item in parsed.definitions}
-    for members, _, _ in _module_facts(parsed).values():
+    for members, _, _, _ in _module_facts(parsed).values():
         for name, public in members.items():
             if name not in existing:
                 parsed.definitions.append(scan.Definition(name, 'function', public, frozenset(), frozenset(), None, frozenset()))
@@ -187,161 +192,206 @@ def snapshot_sources(code, snapshot, config):
     return {setup} if setup in config['rootFiles'] and setup in snapshot else set()
 
 
+_USE = re.compile(r'use\b\s*(?:,\s*(intrinsic|non_intrinsic)\s*)?(?:::)?\s*(\w+)\s*(?:,\s*(.*))?$')
+_RENAME = re.compile(r'\s*(\w+)\s*(?:=>\s*(\w+)\s*)?')
+_PROCEDURE = re.compile(_PREFIX + r'(?P<kind>subroutine|function)\s+(?P<name>\w+)\s*(?:\((?P<args>[^()]*)\))?'
+                        r'(?:\s*result\s*\(\s*(?P<result>\w+)\s*\))?')
+_SCOPE_END = re.compile(r'end\s*(procedure|subroutine|function|block)\b')
+_UNCERTAIN_BINDING = re.compile(
+    _DATA_TYPE + r'|(?:external|intrinsic|procedure|dimension|parameter|common|equivalence|namelist|'
+    r'save|allocatable|pointer|target|optional|intent|value|associate|select\s+type)\b')
+_ASSIGNMENT = re.compile(r'(?:do\s+)?(\w+)\s*(?:\([^=]*\))?\s*=(?!=|>)')
+
+
+def _use_entries(line):
+    """Read one USE statement and keep its supported entries even if some are unsettled."""
+    found = _USE.fullmatch(line)
+    if found is None:
+        return None
+    nature, module, tail = found.groups()
+    only = re.fullmatch(r'only\s*:\s*(.*)', tail or '')
+    items = only[1] if only else tail
+    aliases, partial = {}, False
+    for entry in _entities(items) if items else ():
+        rename = _RENAME.fullmatch(entry)
+        if rename is None or (only is None and rename[2] is None):
+            partial = True
+            continue
+        bound, member = rename[1], rename[2] or rename[1]
+        names = aliases.setdefault(bound, set())
+        names.add(member)
+        partial |= len(names) > 1
+    return nature, module, only is not None, aliases, partial
+
+
+def _ancestor_names(lines):
+    """Find ancestor uses outside proven local bindings, and names with a possible shadow."""
+    scopes = [(None, set(), set())]
+    stack, uncertain = [(None, 0)], set()
+    for line in lines:
+        end = _SCOPE_END.match(line)
+        if end and end[1] == stack[-1][0]:
+            stack.pop()
+            continue
+        signature = _PROCEDURE.match(line)
+        module_procedure = re.fullmatch(r'module\s+procedure\s+\w+', line)
+        if signature or module_procedure or re.fullmatch(r'(?:\w+\s*:\s*)?block', line):
+            parent = stack[-1][1]
+            kind = 'procedure' if module_procedure else 'block'
+            locals_here = set()
+            if signature:
+                kind = signature['kind']
+                if not re.search(r'\bmodule\b', line[:signature.start('kind')]):
+                    scopes[parent][1].add(signature['name'])
+                locals_here.update(re.findall(r'\b\w+\b', signature['args'] or ''))
+                if signature['result']:
+                    locals_here.add(signature['result'])
+            stack.append((kind, len(scopes)))
+            scopes.append((parent, locals_here, set()))
+        _parent, bindings, used = scopes[stack[-1][1]]
+        if use := _use_entries(line):
+            bindings.update(use[3])
+            continue
+        used.update(re.findall(r'\b\w+\b', line))
+        declaration = _DECLARATION.match(line)
+        if declaration:
+            for entity in _entities(declaration[2]):
+                if name := re.match(r'\s*([a-z_]\w*)', entity):
+                    bindings.add(name[1])
+        elif _UNCERTAIN_BINDING.match(line):
+            uncertain.update(re.findall(r'\b\w+\b', line.split('::', 1)[-1]))
+        if assignment := _ASSIGNMENT.match(line):
+            uncertain.add(assignment[1])
+    visible, scoped = set(), []
+    for parent, bindings, used in scopes:
+        in_scope = bindings if parent is None else bindings | scoped[parent]
+        scoped.append(in_scope)
+        visible.update(used - in_scope)
+        uncertain.update(bindings)
+    return visible, uncertain
+
+
+def _reexports(owners, shared):
+    """Keep the source-proven links for one hop through a public re-export."""
+    completed, redirects = {}, {}
+    for module, matches in owners.items():
+        for path, members, partial, exports, imports in matches:
+            possible = {name: set() for name in exports}
+            if exports:
+                for line in imports:
+                    use = _use_entries(line)
+                    if use is None:
+                        partial = True
+                        continue
+                    nature, imported, only, aliases, uncertain = use
+                    if nature == 'intrinsic' or imported == 'cairn_test':
+                        continue
+                    candidates = [owner for owner in owners.get(imported, ()) if owner[0] in shared or owner[0] == path]
+                    partial |= uncertain or len(candidates) != 1
+                    renamed = {name for members in aliases.values() for name in members}
+                    for source, source_members, unsettled, upstream_exports, _ in candidates:
+                        partial |= unsettled or bool(upstream_exports)
+                        for name in exports:
+                            names = aliases.get(name, () if only or name in renamed else (name,))
+                            possible[name].update((source, member) for member in names if source_members.get(member))
+                members = dict(members)
+                for name, choices in possible.items():
+                    partial |= len(choices) != 1
+                    if choices:
+                        members[name] = True
+                        redirects[(path, module, name)] = choices
+            completed.setdefault(module, []).append((path, members, partial))
+    return completed, redirects
+
+
 def complete_snapshot(code, modules, inputs, config):
-    """Link Fortran tests to source-proven module members.
+    """Link Fortran tests to known eligible module members in the supplied snapshot.
 
     Promises:
-    - Resolve known module uses and submodule ancestry against the supplied source without opening files.
-    - Mark project-module forms that cannot be resolved safely as unavailable.
-    - Return False for the partial flag.
+    - Keep eligible module-member and ancestor links when source references remain unsettled.
+    - Mark an unreadable test or required source unavailable. Preserve configured root-file dependencies.
+    - Read only the supplied snapshot. Open no files and run no code.
     """
-    owners = {}
-    for summary in modules.values():
-        path = summary['path']
-        if not path.endswith('.f90') or path not in code:
-            continue
-        parsed = _base_parse(code[path])
-        if parsed:
-            facts = _module_facts(parsed)
-            for name, (members, uncertain, exports) in facts.items():
-                owners.setdefault(name, []).append((path, members, len(facts) == 1 and not uncertain, exports, parsed))
-    redirects = {}
-    for module, matches in owners.items():
-        if len(matches) != 1:
-            continue
-        target, members, safe, exports, parsed = matches[0]
-        if not exports:
-            continue
-        possible = {name: [] for name in exports}
-        for line in _statements(parsed):
-            if line == 'contains':
-                break
-            use = re.fullmatch(r'use\s*(?:::)?\s*(\w+)\s*(?:,\s*(.*))?', line)
-            if not use:
-                continue
-            candidates = owners.get(use[1], [])
-            if len(candidates) != 1:
-                safe = False
-                continue
-            source, source_members, source_safe, source_exports, _ = candidates[0]
-            if not source_safe or source_exports:
-                safe = False
-                continue
-            tail = use[2]
-            aliases = {}
-            only = False
-            if tail:
-                matched = re.fullmatch(r'only\s*:\s*(.*)', tail)
-                only = matched is not None
-                entries = (matched[1] if only else tail).split(',')
-                for entry in entries:
-                    item = re.fullmatch(r'\s*(\w+)\s*(?:=>\s*(\w+)\s*)?', entry)
-                    if item is None or not only and item[2] is None:
-                        safe = False
-                        continue
-                    aliases[item[1]] = item[2] or item[1]
-            for name in exports:
-                remote = aliases.get(name, None if only or name in aliases.values() else name)
-                if remote and source_members.get(remote):
-                    possible[name].append((source, remote))
-        for name, choices in possible.items():
-            if len(choices) != 1:
-                safe = False
-            else:
-                members[name] = True
-                redirects[(target, name)] = choices[0]
-        owners[module] = [(target, members, safe, set(), parsed)]
-    result = {}
-    for summary in modules.values():
-        path = summary['path']
-        if not path.endswith('.f90') or 'fileGuards' not in summary or path not in code:
-            continue
-        parsed = _base_parse(code[path])
+    settings = config['plugins'][PLUGIN]
+    setup = settings['setup']
+    code_roots = tuple(entry['path'].rstrip('/') + '/' for entry in config['roots'] if entry['kind'] == 'code')
+    source_roots = tuple(prefix for prefix, kind in config['kinds'].items() if kind != 'listed')
+    root_files = config['rootFiles']
+    default_build = 'build' not in settings
+    summaries = {summary['path']: summary for summary in modules.values()}
+    paths = {path for path in code if path.endswith('.f90')}
+    shared = {path for path in paths if path.startswith(code_roots) or path == setup}
+    readable, owners, collisions = {}, {}, {}
+    for path in sorted(paths):
+        parsed = _base_parse(code[path]) if path in summaries else None
         if parsed is None:
+            continue
+        readable[path] = parsed
+        names = {item.name for item in parsed.definitions}
+        repeated = collisions[path] = set()
+        for module, (members, partial, exports, imports) in _module_facts(parsed).items():
+            repeated.update(names & members.keys())
+            names.update(members)
+            owners.setdefault(module, []).append((path, members, partial, exports, imports))
+    shared_unavailable = default_build and bool(shared - readable.keys())
+    owners, redirects = _reexports(owners, shared)
+    result = {}
+    for path in sorted(paths):
+        if path not in readable:
             result[path] = ([], set(), True, False)
             continue
+        summary = summaries[path]
+        if 'fileGuards' not in summary:
+            continue
+        parsed = readable[path]
         lines = list(_statements(parsed))
-        links, dependencies, unavailable = [], set(), False
-        text = '\n'.join(lines)
-        used_names = set(re.findall(r'\b\w+\b', '\n'.join(line for line in lines if not re.match(r'use\b', line))))
-        for ancestor in re.findall(r'\bsubmodule\s*\(\s*(\w+)(?:\s*:\s*\w+)?\s*\)', text):
-            matches = owners.get(ancestor, [])
-            if len(matches) != 1:
-                unavailable = True
-                continue
-            target, members, unambiguous, _, _ = matches[0]
-            unavailable |= not unambiguous
-            # Declarations, dummy arguments and assignment targets may bind a
-            # same-spelled local instead of the ancestor member. The reader has
-            # no scope tree, so do not claim a count when those overlap.
-            for line in lines:
-                if re.match(r'use\b', line):
-                    continue
-                declaration = (line.split('::', 1)[1] if '::' in line else
-                               line if re.match(r'(?:integer|real|logical|complex|character|double\s+precision|type|class|'
-                                                r'external|intrinsic|procedure|dimension|parameter|common|equivalence|'
-                                                r'namelist|save|allocatable|pointer|target|optional|intent|value|'
-                                                r'associate|select\s+type)\b', line)
-                               else '')
-                procedure = line if re.match(_PREFIX + r'(?:subroutine|function)\s+\w+', line) else ''
-                assignment = re.match(r'\s*(?:do\s+)?(\w+)\s*(?:\([^=]*\))?\s*=(?!=|>)', line)
-                uncertain_names = set(re.findall(r'\b\w+\b', declaration + ' ' + procedure))
-                if assignment:
-                    uncertain_names.add(assignment[1])
-                if uncertain_names & members.keys():
-                    unavailable = True
-            for name in members:
-                if name in used_names:
-                    source, member = redirects.get((target, name), (target, name))
-                    links.append((name, source, member))
+        guards = {guard.partition('::')[0] for guard in summary['fileGuards']}
+        unavailable = shared_unavailable or any(
+            (guard in code and guard not in summaries) or (guard in paths and guard not in readable)
+            or (guard.endswith('.f90') and guard.startswith(source_roots) and guard not in code
+                and guard not in root_files)
+            for guard in guards)
+        eligible = shared | {path}
+        if not default_build:
+            eligible = eligible | guards | set(settings.get('build_files', ()))
+        links, dependencies, partial = set(), set(), False
+        ancestors = [found[1] for line in lines if (found := re.match(r'submodule\s*\(\s*(\w+)(?:\s*:\s*\w+)?\s*\)', line))]
+        if ancestors:
+            used, shadowed = _ancestor_names(lines)
+        for ancestor in ancestors:
+            matches = [owner for owner in owners.get(ancestor, ()) if owner[0] in eligible]
+            partial |= len(matches) != 1
+            for target, members, uncertain in matches:
+                partial |= uncertain or bool(shadowed & members.keys())
+                for name in used & members.keys():
+                    links.update((name, source, member)
+                                 for source, member in redirects.get((target, ancestor, name), ((target, name),)))
         for line in lines:
             if line.startswith('#') or line.endswith('&') or ';' in line and re.search(r'\buse\b', line):
-                unavailable = True
-            match = re.match(r'use\s*(?:,\s*(intrinsic|non_intrinsic)\s*)?(?:::)?\s*(\w+)\s*(?:,\s*(.*))?$', line)
-            if not match:
-                if re.match(r'use\b', line):
-                    unavailable = True
+                partial = True
+            use = _use_entries(line)
+            if use is None:
+                partial |= bool(re.match(r'use\b', line))
                 continue
-            nature, module, tail = match.groups()
-            matches = owners.get(module, [])
-            if nature == 'intrinsic' or module == 'cairn_test' and not matches:
-                continue  # the compiled plugin always supplies the Cairn test harness module
-            if len(matches) != 1:
-                unavailable = True
+            nature, module, only, aliases, uncertain = use
+            if nature == 'intrinsic' or module == 'cairn_test':
                 continue
-            target, members, unambiguous, _, _ = matches[0]
-            if target in config['rootFiles']:
-                dependencies.add(target)
-            unavailable |= not unambiguous
-            if not tail:
-                links.extend((name, *redirects.get((target, name), (target, name)))
-                             for name, public in members.items() if public and name in parsed.names)
-                continue
-            only = re.fullmatch(r'only\s*:\s*(.*)', tail)
-            if only is None:
-                renamed = set()
-                for entry in tail.split(','):
-                    rename = re.fullmatch(r'\s*(\w+)\s*=>\s*(\w+)\s*', entry)
-                    if rename is None or not members.get(rename[2]):
-                        unavailable = True
-                        continue
-                    renamed.add(rename[2])
-                    if rename[1] in parsed.names:
-                        source, member = redirects.get((target, rename[2]), (target, rename[2]))
-                        links.append((rename[1], source, member))
-                links.extend((name, *redirects.get((target, name), (target, name))) for name, public in members.items()
-                             if public and name not in renamed and name in parsed.names)
-                continue
-            for item in only[1].split(','):
-                item = re.fullmatch(r'\s*(\w+)\s*(?:=>\s*(\w+)\s*)?', item)
-                if item is None:
-                    unavailable = True
-                    continue
-                bound, member = item[1], item[2] or item[1]
-                if member not in members or not members[member]:
-                    unavailable = True
-                elif bound in parsed.names:
-                    source, member = redirects.get((target, member), (target, member))
-                    links.append((bound, source, member))
-        result[path] = (links, dependencies, unavailable, False)
+            matches = [owner for owner in owners.get(module, ()) if owner[0] in eligible]
+            partial |= uncertain or len(matches) != 1
+            renamed = {name for members in aliases.values() for name in members}
+            for target, members, unsettled in matches:
+                if target in root_files:
+                    dependencies.add(target)
+                partial |= unsettled
+                imports = [(bound, member) for bound, names in aliases.items() for member in names]
+                if not only:
+                    imports.extend((name, name) for name, public in members.items() if public and name not in renamed)
+                for bound, member in imports:
+                    if not members.get(member):
+                        partial = True
+                    elif bound in parsed.names:
+                        links.update((bound, source, linked) for source, linked in
+                                     redirects.get((target, module, member), ((target, member),)))
+        partial |= any(member in collisions[source] for _, source, member in links)
+        result[path] = (sorted(links), dependencies, unavailable, partial)
     return result

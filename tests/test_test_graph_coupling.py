@@ -288,6 +288,16 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         files["tests/fortran/test_bridge.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram test_bridge\n"
             "use bridge, only: final => renamed\ncall final()\nend program test_bridge\n")
         files["tests/fortran/test_unknown.f90"] = "! Guards:\n! - lib/lib.f90\nprogram test_unknown\nuse missing_module\nend program test_unknown\n"
+        choice = "module choice\ncontains\nsubroutine available()\nend subroutine available\nend module choice\n"
+        for path in ("lib/choice_a.f90", "lib/choice_b.f90", "tests/fortran/test_choice_decoy.f90"):
+            files[path] = choice
+        files["tests/fortran/test_choices.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram test_choices\n"
+            "use choice, only: alias => available\ncall alias()\nend program test_choices\n")
+        files["lib/mixed.f90"] = ("module hidden_side\nprivate\ncontains\nsubroutine shared_name()\n"
+            "end subroutine shared_name\nend module hidden_side\nmodule public_side\ncontains\n"
+            "subroutine shared_name()\nend subroutine shared_name\nend module public_side\n")
+        files["tests/fortran/test_public_side.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram test_public_side\n"
+            "use public_side, only: shown => shared_name\ncall shown()\nend program test_public_side\n")
     if language == "java":
         files["lib/other/Foreign.java"] = "package other;\nclass Hidden { }\n"
         files["tests/java/OtherTest.java"] = "// Guards:\n// - lib/Lib.java\npackage elsewhere;\nclass OtherTest { int Hidden; }\n"
@@ -444,21 +454,49 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             key = select.result_keys(changed_tree, changed_ids, config)[package]
             assert "plugin:file:Project.toml" in select.key_mismatch(key, key)
         if language == "fortran":
-            assert rows["tests/fortran/test_local.f90"]["private_reach"] is None
-            assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0
-            assert rows["tests/fortran/test_bridge.f90"]["private_reach"] == 0
-            assert rows["tests/fortran/test_unknown.f90"]["private_reach"] is None
+            local, external, bridge, unknown, choices, public_side = (f"tests/fortran/test_{name}.f90" for name in (
+                "local", "external", "bridge", "unknown", "choices", "public_side"))
+            assert rows[external]["private_reach"] == rows[bridge]["private_reach"] == 0
+            for path in (local, unknown, choices, public_side):
+                assert rows[path]["private_reach"] is None, rows[path]
+                assert f"partial:{path}" in text
+            config = select.load_config(root)
+            tree, ids = select.read_worktree(root, config)
+            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            links = {path: set(index["tests"][path]["allImports"]) for path in (local, bridge, choices, public_side)}
+            assert ("other_call", "lib/lib.f90", "other_call") not in links[local]
+            assert ("final", "lib/lib.f90", "shown") in links[bridge]
+            assert links[choices] == {("alias", "lib/choice_a.f90", "available"),
+                                      ("alias", "lib/choice_b.f90", "available")}
+            assert ("shown", "lib/mixed.f90", "shared_name") in links[public_side]
+            keys = select.result_keys(tree, ids, config)
+            for path in (local, unknown, choices, public_side):
+                assert not select.key_mismatch(keys[path], keys[path])
+
             source = root / "lib/lib.f90"
-            source.write_text(code_text.replace("integer, public :: value = 1", "integer, public :: value = 2"))
+            source.write_text(code_text.replace("integer, public :: value = 1", "integer, public :: value = 2"),
+                              encoding="utf-8")
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
-            assert "tests/fortran/test_bridge.f90" in out.getvalue()
-            (root / "lib/bridge.f90").write_text(files["lib/bridge.f90"].replace("use lib", "use missing_module"))
-            _, unavailable, _, _ = _run(root)
-            assert unavailable["tests/fortran/test_bridge.f90"]["private_reach"] is None
-            source.write_text(code_text.replace("value = 1", "value = 1)"))
-            _, malformed, _, _ = _run(root)
-            assert malformed["tests/fortran/test_external.f90"]["private_reach"] is None
+            assert bridge in out.getvalue()
+            (root / "lib/bridge.f90").write_text(files["lib/bridge.f90"].replace("use lib", "use missing_module"),
+                                               encoding="utf-8")
+            _, changed, changed_text, _ = _run(root)
+            assert changed[bridge]["private_reach"] is None
+            assert f"partial:{bridge}" in changed_text
+
+            for required in (setup, "lib/choice_a.f90"):
+                input_path = root / required
+                input_path.write_bytes(b"\xff")
+                changed_tree, changed_ids = select.read_worktree(root, config)
+                keys = select.result_keys(changed_tree, changed_ids, config)
+                assert all(select.key_mismatch(keys[path], keys[path]) for path in (test, external, unknown))
+                input_path.write_text(files[required], encoding="utf-8")
+            (root / local).write_bytes(b"\xff")
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            keys = select.result_keys(changed_tree, changed_ids, config)
+            assert select.key_mismatch(keys[local], keys[local])
+            assert not select.key_mismatch(keys[external], keys[external])
         if language == "java":
             assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
             assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
