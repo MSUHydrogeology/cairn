@@ -1,7 +1,7 @@
 # Plan: Let adopters create the environment record, record folders on Windows, and run the project's Python
 
 **Source proposal**: [#120](../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the interpreter binding, its readers and writer, and shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (an attacker for each new refusal), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -152,6 +152,16 @@ I accept every finding from both reviews; the plan above is revised in place.
 > Use a clean linked worktree (Recommended)
 
 With this decision, verify `certify --release` from a clean linked worktree that resolves the same approved Python as the working checkout containing `.venv`. This replaces the check in the checkout physically containing the virtual environment. Both worktrees share the saved graph. Check that the release worktree reuses green results while inputs and Python match. Ordinary runs may still use `.venv` from the checkout that contains it.
+
+## Implementation evidence — Codex — 2026-12-11
+
+- `36afa997c` implements the shared session record and path checks. The Mac probes covered preview and confirm, replacement, linked worktrees, concurrent writes, refused paths and a real virtual environment preserving its `sys.prefix`.
+- `6cf77bf88` adopts the writer in the installer and remote sync. The affected installed copies match. The commit records its lock changes and the changed rule sentence.
+- `3389fcd8b` implements the project Python and MATLAB binding. In a Mac fixture, ordinary admission in the checkout containing `.venv` recorded three green files. The clean linked release checkout reused them and ran one stale release-only file under the same Python. A second verdict started no tests. The seed-42 spot check passed. A mismatched Python policy and a tracked environment input were refused.
+- Licensed Mac MATLAB R2026a Update 2 received the recorded `CAIRN_PYTHON` and actually ran the project's Python 3.13.13 in a disposable graph case. The first real launch attempt exposed a missing import. The corrected commit `e9bf04c28` passed the same case.
+- On the Windows VM, Conda Python 3.13.17 created the environment record and recorded a folder with spaces on a temporary local `Y:` drive alias. The program verified the saved value. The fixture was removed after Windows initially refused to delete a read-only Git object. No licensed MATLAB installation was found on that VM.
+
+The combined Mac graph test batch began at `3389fcd8b` before the missing import was corrected. The graph has reported failures during that run. Record the completed results and refresh affected files on the corrected code. Scoped prose and installer checks passed. A repo-wide prose check still reports the separate Step 7 control-character examples.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
