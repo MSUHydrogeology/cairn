@@ -1,7 +1,7 @@
 # Plan 2: Install and upgrade tests for development and release
 
 **Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
