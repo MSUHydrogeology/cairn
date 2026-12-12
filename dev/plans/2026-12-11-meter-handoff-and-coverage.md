@@ -106,6 +106,25 @@ Role: Reviewer. I read the plan at `eb1c6785a` and the live code it cites. I ran
 
 The plan is 1,216 words, above its stated 1,000. Not blocking.
 
+## Security Review -- Claude (Security Review, Opus 5.5) -- 2026-12-11
+
+Role: Security Review. I read the plan at `800768fd3` and the code it changes under `templates/skills/_lib/`. I ran no Meter, handoff, test or probe.
+
+**Threat model.** The inputs are provider logs in approved sources, the saved ledger and the consent file. Someone who can write the user's log folders could forge a spawn proof or a parent claim. That is outside the Meter's boundary today, and its harm is wrong cost credit only. The one new refusal is the saved-remote check. Its attacker is a ledger saved under a remote the consent file no longer names, and its harm is another project's totals shown here. It reuses the refresh's own check (`ledger.py` 178), and the `meter.py day` refusal test plants that case.
+
+**What holds.**
+- The display cannot authorize pruning. The receipt path is unchanged, `day`'s result never reaches the prune decision, stderr is still discarded, and output is bounded at both ends.
+- `day` reads no project export, so committed repo content never becomes figures.
+- Context batches are never counted. Incoming events come only from `batches` (`scan.py` 984 to 986); context batches feed only fork checks and links.
+- A revision keeps its `event_key`. A saved `started_at` must be in canonical form (`ledger.py` 281), so a retained link and a fresh spawn proof compare exactly.
+- The session loop sees only project events and only adds rows, so it ends.
+
+**Findings**
+
+1. **The worst named harm has no test.** The proposal says a child credited to the wrong project is worse than an unassigned one. The refusal test plants another parent and a late spawn, not another project. Satisfier: add "spawn proof names a different project" as a third parameter. It should cover both the new join and a retained link reused as proof.
+2. **Conflict on an already linked Codex child is unstated.** The plan makes a retained link count as proof and adds `delegation_conflict` on disagreement. It does not say whether the existing link is withdrawn. Claude's path withdraws it (`readers.py` 627 to 629). Satisfier: say Codex does the same, and let the conflict parameter check it.
+3. **The first-line parent claim must be as strong as today's.** This adds to Reviewer finding 2. Today a Codex parent claim counts only when `read_records` found the header eligible and unconflicted (`readers.py` 1379). Satisfier: say the header read goes through `read_records`. Use its `native_parents` only for a retained row that is proven and has a `run_scope`.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
