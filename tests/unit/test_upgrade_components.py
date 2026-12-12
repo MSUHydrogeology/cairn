@@ -19,10 +19,14 @@ Guards:
 - install._scaffold.upgrade._release_span_note
 - install._scaffold.upgrade._old_tool_hook_notes
 - install._scaffold.install._render_module_inventory
+- install._scaffold.upgrade._record_discovery_outputs
+- install._scaffold.install.run_module_merge_pass
+- templates/modules/default-on/security-verification.md
 - templates/core/AGENTS.md
 - tests._release_tags.release_module_tables
 
 Whole-file guard reasons:
+templates/modules/default-on/security-verification.md -- the stock slot fill uses its declared merge directive.
 templates/core/AGENTS.md -- the upstream review copy preserves the entire shared template across human-team profiles.
 """
 
@@ -1533,3 +1537,436 @@ def test_a_documentation_plan_still_at_docs_gets_the_bridge_not_the_steps(
     assert f"still at {older}" in output
     assert "tagged v0.10.1 guide" in output
     assert "git mv docs/DOCUMENTATION_PLAN.md" not in output
+
+
+def test_stock_module_filled_slot_is_reported_without_attribution(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    from install._scaffold.install import install_core, install_modules, run_module_merge_pass
+
+    target, publisher = prelock_project
+    templates = publisher / "templates"
+    shipped = repository_root(Path(__file__)) / "templates"
+    for name in ("core/AGENTS.md", "modules/default-on/security-verification.md"):
+        destination = templates / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(shipped / name, destination)
+    guide = target / "AGENTS.md"
+    guide.unlink()
+    tokens = {"project_name": "Demo", "test_command": "pytest"}
+    modules = ["security-verification"]
+    install_core(templates, target, tokens, axes=_AXES, preset="solo-greenfield")
+    install_modules(templates, target, tokens, modules)
+    run_module_merge_pass(templates, target, modules, non_interactive=True)
+    assert write_install_lockfile(
+        target, publisher, templates, tokens=tokens, modules=modules, optional=[],
+        profile={"preset": "solo-greenfield", "axes": _AXES},
+    ) is not None
+    agents = guide.read_text(encoding="utf-8")
+    _, start, after_start = agents.partition("<!-- cairn:slot security-verification -->")
+    slot, end, _ = after_start.partition("<!-- cairn:end security-verification -->")
+    assert start and end and "dev/tools/security_verification.py" in slot
+
+    capsys.readouterr()
+    assert _upgrade_project(prelock_project, "--plan") == 0
+    out = capsys.readouterr().out
+    assert any("clean (existing differences; may include installer-filled content)"
+               in line and "AGENTS.md" in line for line in out.splitlines()), out
+    assert "locally-modified (merged clean)" not in out
+
+
+def test_finalize_preserves_verbatim_fork_detection(
+    finalizable_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = finalizable_project
+    forked = target / _VERBATIM_TOOL
+    lock = read_lockfile(target)
+    assert lock is not None
+    prior = next(row for row in lock["files"] if row["dst"] == _VERBATIM_TOOL)
+    forked.write_bytes(forked.read_bytes() + b"\n# adopter fork\n")
+
+    assert _upgrade_project(finalizable_project, "--finalize") == 0
+    saved = read_lockfile(target)
+    assert saved is not None
+    record = next(row for row in saved["files"] if row["dst"] == _VERBATIM_TOOL)
+    assert record["hash"] == "sha256:" + sha256(forked.read_bytes()).hexdigest()
+    assert record["base_hash"] == prior["base_hash"] != record["hash"]
+
+    capsys.readouterr()
+    assert _upgrade_project(finalizable_project, "--plan") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any("verbatim-locally-modified" in line and _VERBATIM_TOOL in line
+               for line in lines), lines
+    detail = next(line for line in lines if f"[flag] {_VERBATIM_TOOL}:" in line)
+    for fragment in ("install baseline", "--finalize", "--stage", "--apply"):
+        assert fragment in detail, detail
+    assert "line endings" not in detail
+
+
+@pytest.mark.parametrize("kind,name", [
+    ("review-only", "dev/notes.md"), ("clean", "dev/\u8bb0\u5f55.md"),
+])
+def test_upgrade_report_supports_legacy_console_encoding(kind, name):
+    import io
+    from contextlib import redirect_stdout
+
+    from install._scaffold.upgrade import FilePlan, _print_upgrade_report
+
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+    plan = FilePlan(name, kind, None, "review this", None, None)
+    with redirect_stdout(console):
+        _print_upgrade_report([plan], {"new_modules": [], "removed_modules": []},
+                              None, mode="stage")
+    console.flush()
+    text = raw.getvalue().decode("cp1252")
+    assert ascii(name)[1:-1] in text
+    assert plan.dst == name
+
+
+def _lock_modes_project(project: tuple[Path, Path]) -> None:
+    target, publisher = project
+    _put_profile(target)
+    assert write_install_lockfile(
+        target, publisher, publisher / "templates",
+        tokens={"project_name": "Demo", "test_command": "pytest"},
+        modules=[], optional=[], profile={"axes": _AXES},
+    ) is not None
+    _put_publisher_inventory(publisher)
+
+
+@pytest.fixture
+def locked_modes_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    upstream = publisher / "templates/core/AGENTS.md"
+    upstream.write_bytes(b"# {{project_name}}\nPrior upstream prose.\n")
+    (target / "AGENTS.md").write_bytes(b"# Demo\nPrior upstream prose.\n")
+    _lock_modes_project(prelock_project)
+    upstream.write_bytes(b"# {{project_name}}\nNew upstream prose.\n")
+    return prelock_project
+
+
+@pytest.fixture
+def locked_modes_documents(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    guide_tail = b"\nStable project guidance.\n\nEnd of guidance.\n"
+    prior = {
+        "AGENTS.md": b"# Previous guidance\n" + guide_tail,
+        "VENDOR.md": b"# OLD VENDOR\n@AGENTS.md\n",
+        "dev/agent_collaboration.md": b"# Previous collaboration guidance\n",
+    }
+    current = {
+        "AGENTS.md": b"# Current guidance\n" + guide_tail,
+        "VENDOR.md": b"# Vendor wrapper\n@AGENTS.md\n",
+        "dev/agent_collaboration.md": b"# Current collaboration guidance\n",
+    }
+    core = publisher / "templates/core"
+    for name, data in prior.items():
+        source, installed = core / name, target / name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        installed.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(data)
+        installed.write_bytes(data)
+    _lock_modes_project(prelock_project)
+    for name, data in current.items():
+        (core / name).write_bytes(data)
+    with (target / "AGENTS.md").open("ab") as guide:
+        guide.write(b"\n<!-- keep me -->\n")
+    return prelock_project
+
+
+@pytest.mark.parametrize("bad_evidence", [
+    "altered-cache", "missing-cache", "missing-digest", "malformed-digest",
+    "unreadable-cache", "invalid-utf8", "legacy-record",
+])
+def test_bad_ancestor_uses_review_recovery_and_preserves_evidence(
+    locked_modes_project: tuple[Path, Path], bad_evidence: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project = locked_modes_project
+    tmp_path, publisher = project
+    from install._scaffold.lockfile import _emit_lock_yaml
+
+    lock = read_lockfile(tmp_path)
+    assert lock is not None
+    rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
+    cache = tmp_path / rec["base_cache"]
+    original_bad = cache.read_bytes()
+    if bad_evidence == "altered-cache":
+        cache.write_bytes(original_bad + b"altered\n")
+    elif bad_evidence == "missing-cache":
+        cache.unlink()
+    elif bad_evidence == "missing-digest":
+        rec.pop("base_hash", None)
+    elif bad_evidence == "malformed-digest":
+        rec["base_hash"] = "sha256:1234"
+    elif bad_evidence == "unreadable-cache":
+        pass
+    elif bad_evidence == "invalid-utf8":
+        cache.write_bytes(b"\xff\xfe invalid utf8")
+        rec["base_hash"] = "sha256:" + sha256(cache.read_bytes()).hexdigest()
+    elif bad_evidence == "legacy-record":
+        rec.pop("base_hash", None)
+    lockfile = tmp_path / _LOCK_PATH
+    lockfile.write_text(_emit_lock_yaml(lock), encoding="utf-8")
+    lock_before_apply = read_lockfile(tmp_path)
+    bad_cache_before_apply = cache.read_bytes() if cache.exists() else None
+    adopter_before = (tmp_path / "AGENTS.md").read_bytes()
+
+    if bad_evidence == "unreadable-cache":
+        # Existing read seam isolates the cache's unreadable state.
+        read_regular = upgrade_module._read_regular_bytes
+
+        def read_with_unreadable_ancestor(path: Path):
+            if path == cache:
+                raise PermissionError("synthetic unreadable cache")
+            return read_regular(path)
+
+        with monkeypatch.context() as patcher:
+            patcher.setattr(upgrade_module, "_read_regular_bytes",
+                            read_with_unreadable_ancestor)
+            assert _upgrade_project(project, "--stage") == 0
+    else:
+        assert _upgrade_project(project, "--stage") == 0
+    stage = tmp_path / _STAGE_DIRECTORY
+    review = stage / "review-only" / "AGENTS.md.theirs"
+    assert review.is_file()
+    assert (tmp_path / "AGENTS.md").read_bytes() == adopter_before
+    assert "AGENTS.md" in json.loads((stage / _STAGE_METADATA).read_text())["review_only"]
+
+    if bad_evidence == "unreadable-cache":
+        rc = _upgrade_project(project, "--apply", "--ack-review-only")
+        assert rc == 1  # the cache became readable after this stage snapshot
+        assert (tmp_path / "AGENTS.md").read_bytes() == adopter_before
+        assert read_lockfile(tmp_path) == lock_before_apply
+        assert stage.exists()
+        return
+
+    # Manual reconciliation selects the displayed upstream text. Apply
+    # records that result and establishes its raw upstream source as the
+    # next ancestor, while the original cache remains untouched evidence.
+    (tmp_path / "AGENTS.md").write_text(review.read_text(), encoding="utf-8")
+    assert _upgrade_project(project, "--apply", "--ack-review-only") == 0
+    lock_after = read_lockfile(tmp_path)
+    assert lock_after is not None
+    rec_after = next(r for r in lock_after["files"] if r["dst"] == "AGENTS.md")
+    assert rec_after["base_cache"] != rec["base_cache"]
+    if bad_cache_before_apply is None:
+        assert not cache.exists()
+    else:
+        assert cache.read_bytes() == bad_cache_before_apply
+    new_base = tmp_path / rec_after["base_cache"]
+    assert rec_after["base_hash"] == "sha256:" + sha256(new_base.read_bytes()).hexdigest()
+    assert new_base.read_bytes() == (publisher / "templates" / rec_after["src"]).read_bytes()
+
+    assert _upgrade_project(project, "--stage") == 0
+    if bad_evidence == "altered-cache":
+        new_base.write_bytes(b"second corrupted ancestor")
+        assert _upgrade_project(project, "--stage") == 0
+        review = stage / "review-only" / "AGENTS.md.theirs"
+        (tmp_path / "AGENTS.md").write_text(review.read_text(), encoding="utf-8")
+        assert _upgrade_project(project, "--apply", "--ack-review-only") == 0
+        second = next(r for r in read_lockfile(tmp_path)["files"]
+                      if r["dst"] == "AGENTS.md")
+        assert second["base_cache"] != rec_after["base_cache"]
+        assert new_base.read_bytes() == b"second corrupted ancestor"
+        assert cache.read_bytes() == bad_cache_before_apply
+        assert (tmp_path / second["base_cache"]).read_bytes() == (
+            publisher / "templates" / second["src"]).read_bytes()
+
+
+def test_crlf_ancestor_is_named_in_the_review_only_reason_but_never_folded(
+    locked_modes_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Diagnostic only: a saved ancestor whose bytes match the recorded
+    digest only after CRLF becomes LF stays review-only, keeps the digest
+    of its raw bytes as evidence, and merges nothing on --stage."""
+    project = locked_modes_project
+    tmp_path, _ = project
+    base = tmp_path / "dev" / ".cairn" / "base" / "AGENTS.md"
+    lf_bytes = base.read_bytes()
+    assert b"\r\n" not in lf_bytes and b"\n" in lf_bytes
+    crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+    base.write_bytes(crlf_bytes)
+    lock = read_lockfile(tmp_path)
+    assert lock is not None
+    rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
+    assert rec["base_hash"] == "sha256:" + sha256(lf_bytes).hexdigest()
+    crlf_digest = "sha256:" + sha256(crlf_bytes).hexdigest()
+
+    capsys.readouterr()
+    assert _upgrade_project(project, "--plan") == 0
+    out = capsys.readouterr().out
+    # Stable fragments, not the whole sentence: the file, the cause, the
+    # review-only status and where to read more.
+    reason = [ln for ln in out.splitlines()
+              if "AGENTS.md" in ln and "line endings" in ln]
+    assert reason, out
+    assert "review-only" in reason[0] and "UPGRADE.md" in reason[0], reason
+
+    assert _upgrade_project(project, "--stage") == 0
+    stage = tmp_path / _STAGE_DIRECTORY
+    assert not (stage / "files" / "AGENTS.md").exists()
+    assert (stage / "review-only" / "AGENTS.md.theirs").is_file()
+    metadata = json.loads((stage / _STAGE_METADATA).read_bytes())
+    assert "AGENTS.md" in metadata["review_only"]
+    evidence = metadata["ancestor_evidence"]["AGENTS.md"]
+    assert evidence["checked_base_hash"] == crlf_digest
+    assert evidence["expected_base_hash"] == rec["base_hash"]
+    assert crlf_digest != rec["base_hash"]
+
+
+def test_altered_ancestor_keeps_the_generic_review_only_reason(
+    locked_modes_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = locked_modes_project
+    tmp_path, _ = project
+    base = tmp_path / "dev" / ".cairn" / "base" / "AGENTS.md"
+    base.write_bytes(base.read_bytes() + b"x")
+    capsys.readouterr()
+    assert _upgrade_project(project, "--plan") == 0
+    out = capsys.readouterr().out
+    assert ("AGENTS.md: saved ancestor is missing or invalid "
+            "(review-only diff)") in out
+    assert "differs only in line endings" not in out
+
+
+def test_apply_rechecks_ancestor_before_each_destination_write(
+    locked_modes_documents: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = locked_modes_documents
+    tmp_path, _ = project
+    second_dst = "VENDOR.md"
+    lock_before = read_lockfile(tmp_path)
+    assert lock_before is not None
+    original_first = (tmp_path / "AGENTS.md").read_bytes()
+    assert _upgrade_project(project, "--stage") == 0
+    stage = tmp_path / _STAGE_DIRECTORY
+    meta = json.loads((stage / _STAGE_METADATA).read_text())
+    evidenced = [dst for dst in meta["staged_files"]
+                 if dst in meta["ancestor_evidence"]]
+    assert "AGENTS.md" in evidenced and second_dst in evidenced
+
+    first_path = tmp_path / evidenced[0]
+    second_evidence_dst = next(dst for dst in evidenced if dst != evidenced[0])
+    second_original = (tmp_path / second_evidence_dst).read_bytes()
+    second_cache = tmp_path / meta["ancestor_evidence"][second_evidence_dst]["base_cache"]
+    real_write_text = Path.write_text
+    changed = False
+
+    def change_later_ancestor_after_first_write(path: Path, *args, **kwargs):
+        nonlocal changed
+        result = real_write_text(path, *args, **kwargs)
+        if path == first_path and not changed:
+            second_cache.write_bytes(second_cache.read_bytes() + b"late change\n")
+            changed = True
+        return result
+
+    monkeypatch.setattr(Path, "write_text", change_later_ancestor_after_first_write)
+    rc = _upgrade_project(project, "--apply")
+    output = capsys.readouterr().err
+    assert rc == 1 and changed
+    assert "during apply" in output and "Earlier files already applied" in output
+    assert first_path.read_bytes() != original_first
+    assert (tmp_path / second_evidence_dst).read_bytes() == second_original
+    assert read_lockfile(tmp_path) == lock_before
+    assert stage.exists()
+
+
+def test_slot_removed_is_not_staged(prelock_project: tuple[Path, Path]) -> None:
+    """A slot-removed (or any non-advancing) file is never staged,
+    so it can never be applied."""
+    target, publisher = prelock_project
+    upstream = publisher / "templates/core/AGENTS.md"
+    before = b"# Demo\n<!-- cairn:slot zzz -->\nMINE\n<!-- cairn:end zzz -->\n"
+    upstream.write_bytes(b"# {{project_name}}\n<!-- cairn:slot zzz -->\nB\n<!-- cairn:end zzz -->\n")
+    guide = target / "AGENTS.md"
+    guide.write_bytes(upstream.read_bytes().replace(b"{{project_name}}", b"Demo"))
+    _lock_modes_project(prelock_project)
+    guide.write_bytes(before)
+    upstream.write_bytes(b"# {{project_name}}\n")
+    assert _upgrade_project(prelock_project, "--stage") == 0
+    assert not (target / _STAGE_DIRECTORY / "files" / "AGENTS.md").exists()
+    assert guide.read_bytes() == before
+
+
+def test_apply_accepts_windows_filesystem_path_rendering(
+    locked_modes_documents: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pathlib import PureWindowsPath
+
+    target, _ = locked_modes_documents
+    assert _upgrade_project(locked_modes_documents, "--stage") == 0
+    files = target.resolve() / _STAGE_DIRECTORY / "files"
+    relative_to = Path.relative_to
+    observed = []
+
+    def windows_relative(path, *other, **kwargs):
+        relative = relative_to(path, *other, **kwargs)
+        if other == (files,):
+            observed.append(relative.as_posix())
+            return PureWindowsPath(relative.as_posix())
+        return relative
+
+    monkeypatch.setattr(Path, "relative_to", windows_relative)
+    assert _upgrade_project(locked_modes_documents, "--apply") == 0
+    assert observed and any("/" in name for name in observed)
+    assert "keep me" in (target / "AGENTS.md").read_text(encoding="utf-8")
+    lock = read_lockfile(target)
+    assert lock is not None
+    assert "dev/agent_collaboration.md" in {row["dst"] for row in lock["files"]}
+
+
+def test_discovery_records_use_windows_posix_keys(
+    prelock_project: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pathlib import PureWindowsPath
+
+    target, publisher = prelock_project
+    target = target.resolve()
+    _put_publisher_inventory(publisher)
+    board = "dev/PLANNING.md"
+    inventory = "dev/modules/README.md"
+    board_template = publisher / "templates/core" / board
+    board_template.write_bytes(b"# Project board\n\n## Onboarding\n")
+    for name in (board, inventory):
+        installed = target / name
+        installed.parent.mkdir(parents=True, exist_ok=True)
+        installed.write_bytes((publisher / "templates/core" / name).read_bytes())
+    profile = _put_profile(target)
+    shutil.copyfile(profile, target / "profile.yml")
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock_before = read_lockfile(target)
+    assert lock_before is not None
+    names = {board, inventory}
+    recorded = {row["dst"]: row["hash"] for row in lock_before["files"]
+                if row["dst"] in names}
+    assert recorded.keys() == names
+
+    module = "dual-review"
+    module_source = "modules/team-gated/dual-review.md"
+    source = publisher / "templates" / module_source
+    source.parent.mkdir(parents=True)
+    shipped = repository_root(Path(__file__)) / "templates"
+    shutil.copyfile(shipped / module_source, source)
+
+    relative_to = Path.relative_to
+    observed = set()
+
+    def windows_relative(path, *other, **kwargs):
+        relative = relative_to(path, *other, **kwargs)
+        if other == (target,):
+            observed.add(relative.as_posix())
+            return PureWindowsPath(relative.as_posix())
+        return relative
+
+    monkeypatch.setattr(Path, "relative_to", windows_relative)
+    assert _upgrade_project(prelock_project, "--adopt-module", module) == 0
+    lock = read_lockfile(target)
+    assert lock is not None
+    assert names <= observed
+    after = {row["dst"]: row["hash"] for row in lock["files"] if row["dst"] in names}
+    assert after.keys() == names
+    for name, digest in after.items():
+        assert digest == "sha256:" + sha256((target / name).read_bytes()).hexdigest()
+        assert digest != recorded[name]
