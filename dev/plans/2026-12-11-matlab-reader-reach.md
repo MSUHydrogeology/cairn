@@ -70,7 +70,7 @@ No new public name.
 
 Size: 150 to 250 changed lines in one copy of the files, twice that with the twins; not measured. Doctrine surface: none; descriptive and shipped text only. At closeout: `CHANGELOG.md` and the board row.
 
-**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. That proposal is light tier, so it has no plan; it is implemented from the proposal itself and is ready to implement. Commit 2 does not wait for it: if #134 has not landed, commit 2 leaves out the `testPkg` row, and that row is added in its own commit once #134 lands. The two touch no common file.
+**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/archive/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. That proposal is light tier, so it has no plan; it is implemented from the proposal itself and is ready to implement. Commit 2 does not wait for it: if #134 has not landed, commit 2 leaves out the `testPkg` row, and that row is added in its own commit once #134 lands. The two touch no common file.
 
 ## Scope check
 
