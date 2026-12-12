@@ -55,6 +55,7 @@ import subprocess
 import pytest
 
 from dev.tools._test_graph.core import cli, select
+from tests._windows_programs import make_symlink
 
 TABLE = """[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "lib", kind = "code"}, {path = "dev", kind = "code"}]
@@ -467,10 +468,10 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         direct = f'#include "helper.{language}"\n'
         files[local] = guard + direct + "int main(void) { return shown(); }\n"
         files[partial] = guard + direct + "#include COMPUTED_HEADER\nint main(void) { return shown(); }\n"
-        earlier = f"tests/{language}/shadow.h"
+        earlier, later = f"tests/{language}/shadow.h", "lib/shadow.h"
         shadow = f"tests/{language}/test_shadow.{language}"
         files[earlier] = "lib.h"
-        files["lib/shadow.h"] = "int other(void);\n"
+        files[later] = "int other(void);\n"
         files[shadow] = guard + '#include "shadow.h"\nint main(void) { return 0; }\n'
     root = _project(tmp_path, files)
     base = TABLE.replace('root_files = []', 'root_files = ["setup.jl"]').replace(
@@ -680,7 +681,7 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert cli.main(["lookup", header], out, err, root) == 0, err.getvalue()
             assert header_test not in out.getvalue()
 
-            # Keep the blob ID and change its Git type. The file on disk is the checkout form Git uses without links.
+            # Change the type in Git while keeping the blob ID on both revisions.
             head = select.verify_revision(root, "HEAD")
             before, before_ids = select.read_revision(root, head, config)
             _git(root, "update-index", "--cacheinfo", f"120000,{before_ids[earlier]},{earlier}")
@@ -688,11 +689,37 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             head = select.verify_revision(root, "HEAD")
             refused, refused_ids = select.read_revision(root, head, config)
             assert shadow in select.select_tests(before, refused, config)["selected"]
-            assert f"unavailable:{shadow}" in _run(root)[2]
-            for snapshot, snapshot_ids in ((refused, refused_ids), select.read_worktree(root, config)):
-                rejected = select.result_keys(snapshot, snapshot_ids, config)
-                assert select.key_mismatch(rejected[shadow], rejected[shadow])
-                assert not select.key_mismatch(rejected[partial], rejected[partial])
+            rejected = select.result_keys(refused, refused_ids, config)
+            assert select.key_mismatch(rejected[shadow], rejected[shadow])
+            assert not select.key_mismatch(rejected[partial], rejected[partial])
+
+            source = root / earlier
+            source.unlink()
+            try:
+                make_symlink(source, root / later)
+            except pytest.skip.Exception:
+                # Keep the revision, replacement and removal checks when the host cannot create a link.
+                pass
+            else:
+                assert f"unavailable:{shadow}" in _run(root)[2]
+                live, live_ids = select.read_worktree(root, config)
+                worktree_keys = select.result_keys(live, live_ids, config)
+                assert select.key_mismatch(worktree_keys[shadow], worktree_keys[shadow])
+                assert not select.key_mismatch(worktree_keys[partial], worktree_keys[partial])
+                source.unlink()
+            source.write_text(files[earlier], encoding="utf-8")
+            regular, regular_ids = select.read_worktree(root, config)
+            regular_key = select.result_keys(regular, regular_ids, config)[shadow]
+            assert not select.key_mismatch(regular_key, regular_key)
+
+            source.unlink()
+            fallback, fallback_ids = select.read_worktree(root, config)
+            fallback_key = select.result_keys(fallback, fallback_ids, config)[shadow]
+            assert not select.key_mismatch(fallback_key, fallback_key)
+            assert select.key_mismatch(regular_key, fallback_key)
+            (root / later).write_text("int next(void);\n", encoding="utf-8")
+            edited, _ = select.read_worktree(root, config)
+            assert shadow in select.select_tests(fallback, edited, config)["selected"]
     else:
         assert row["private_reach"] is None
         _assert_partial(root, rows, text, test)
