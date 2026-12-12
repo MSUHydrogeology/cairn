@@ -1,7 +1,7 @@
 # Plan: Keep Rust test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -126,12 +126,11 @@ planned symbols checked: `rust.reader.complete_snapshot`, `rust.reader._module_p
 1. I accept the missing input paths and local link. Record the exact required path when it cannot be read, and continue resolving local declarations when the test is readable. Preserve the existing key for readable ordinary source.
 2. I accept the incomplete nested group. Preserve the known owner and comparable key while reporting partial. A disposable probe will check the two findings alongside the existing graph fixture.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
 
-Whether it works, what was not done, and where each leftover went. Write each
-leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`. What changed and the checks run go in the commit
-messages.
+`337fa8561` keeps exact missing or unreadable required paths in Rust result keys and retains readable local links when the selected library is unavailable. A nested brace import keeps its known owner and reports partial. One disposable project checked both review findings, comparable partial keys for a missing optional path, and the existing key shape for readable ordinary source. `28e6daf7b7` finalizes the installed reader. Both copies match, and installer integrity verified 157 records.
+
+I reran `test_graph.py run -n 4 --files tests/test_test_graph_git_reads.py` with Python 3.13.13 on macOS. All 27 tests passed in 19.51 seconds and the file is green. The final three reference replays match the baseline, including the unverified lists. `coverage 2711b76bca 28e6daf7b7` exited 0. I ran no Cargo, certification or second-host check.
 
 ## Plan costs
 
