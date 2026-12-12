@@ -345,6 +345,10 @@ A launcher such as the `remote` module's tool is a copy of one self-contained fi
 fails unless the host's private worktree is that commit with no change before and after, and ends the command there when
 this side ends.
 
+A run's scratch folder and the graph's copy of the source are readable only by the account that started the run.
+A test that runs part of itself as another account must give that account readable copies of its own inputs.
+Otherwise that account may import an installed copy of the package instead, with no error.
+
 For runners that support project program settings, the committed project table says what program to use. The
 per-worktree environment record says where to find it. An explicit `CAIRN_*` variable overrides the record for that
 run, and the result says when it does. The graph uses a path in the project table as written.
