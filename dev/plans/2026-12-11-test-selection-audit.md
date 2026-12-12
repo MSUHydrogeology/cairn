@@ -432,6 +432,78 @@ I named the already-shared whole-file reasons for the session launcher’s seven
 
 The shipped changelog and documentation plan carry their tested outcomes in Markdown promise comments. The current installed pages contain different text, so their recorded hashes still refer to those pages. The dual-review tests assert adoption and its refusal paths. The installer owns those promises.
 
+## Closing measurement at F
+
+F is `40a72a60662c15f1dfe3c14a6989b0aaecd3cb3a`.
+I ran the same 521 disposable selector comparisons on the Mac with Cairn Python 3.13.13.
+All exited 0. The comparison took 942.45 seconds while the named graph run was also active. It started no tests.
+The 333 files from S and the 188 Python last-function edits all remained in the comparison.
+
+| Edit | Files | Median at S | Median at F | Mean at S | Mean at F | At most three at S | At most three at F | Outside analysis |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 333 | 4 | 4 | 4.18 | 4.42 | 130 | 136 | 20 |
+| B | 188 | 5 | 5 | 4.78 | 5.14 | 72 | 78 | 2 |
+
+**Target not met.** The median for edit A stayed at four. Removing obsolete session and installer guards and using owner guards where the fixtures exercise a narrow path reduced the count on 24 edits A and 22 edits B. Adding confirmed inputs for the test of the session twins, interpreter binding, write containment and other installed workflows raised the count on 48 edits A and 40 edits B. The remaining 261 edits A and 126 edits B selected the same number.
+
+| Guard declarations | S | F |
+|---|---:|---:|
+| Owner | 1,061 | 1,082 |
+| Whole-file | 772 | 855 |
+| Folder | 15 | 18 |
+| Whole-file without a reason | 103 | 0 |
+
+The audit added 135 whole-file declarations and removed 52.
+The three new folder declarations cover Python package inventories the tests read in full.
+The largest first-edit selection went from 24 to 25. The largest last-function selection fell from 45 to 42.
+
+### Largest selections at F
+
+Here `whole` means a direct file declaration, `owner` names the changed function and `folder` names an enclosing directory. Each selected test counts once. I assigned its most specific matching declaration, or recorded the other route where the test does not name the edited element.
+
+| Edit and rank | Edited file | Definition | Tests | Guard routes |
+|---|---|---|---:|---|
+| A1 | `templates/skills/_lib/git_read.py` | `worktree_exclusions` | 25 | 22 whole, 3 folder |
+| A2 | `install/_scaffold/upgrade.py` | `cmd_upgrade` | 24 | 13 owner, 11 whole |
+| A3 | `templates/skills/_lib/session.py` | `build_parser` | 24 | 22 whole, 2 folder |
+| A4 | `install/_scaffold/lockfile.py` | `read_lockfile` | 23 | 17 owner, 6 whole |
+| A5 | `templates/skills/_lib/tool_startup.py` | `repo_root` | 19 | 16 whole, 3 folder |
+| A6 | `install/_scaffold/config.py` | `load_config` | 18 | 10 owner, 8 whole |
+| A7 | `install/_scaffold/install.py` | `module_merge_directives` | 17 | 2 owner, 15 whole |
+| A8 | `templates/skills/_lib/_session/skill_copies.py` | `reconcile_skill_copies` | 15 | 8 whole, 7 folder |
+| A9 | `dev/tools/git_read.py` | `worktree_exclusions` | 13 | 13 whole |
+| A10 | `templates/core/AGENTS.md` | `end` | 13 | 9 whole, 4 folder |
+| A11 | `install/_scaffold/security.py` | `_read_regular_bytes` | 12 | 3 owner, 9 whole |
+| A12 | `install/verify_integrity.py` | `verify` | 12 | 4 owner, 7 whole, 1 other route |
+| A13 | `templates/skills/_lib/_session/encoder.py` | `encode_display` | 12 | 1 owner, 4 whole, 7 folder |
+| A14 | `install/scaffold.py` | `_verify_within_root` | 11 | 11 whole |
+| A15 | `templates/core/dev/PLANNING.md` | `end` | 11 | 7 whole, 4 folder |
+| B1 | `install/_scaffold/cli.py` | `main` | 42 | 37 owner, 5 whole |
+| B2 | `install/_scaffold/install.py` | `write_install_lockfile` | 30 | 15 owner, 15 whole |
+| B3 | `templates/skills/_lib/git_read.py` | `read_origin_from_config` | 25 | 22 whole, 3 folder |
+| B4 | `templates/skills/_lib/session.py` | `main` | 25 | 1 owner, 22 whole, 2 folder |
+| B5 | `templates/skills/_lib/tool_startup.py` | `load_source` | 19 | 16 whole, 3 folder |
+| B6 | `install/_scaffold/upgrade.py` | `_cmd_upgrade` | 15 | 4 owner, 11 whole |
+| B7 | `templates/skills/_lib/_session/skill_copies.py` | `_heal_skills_fanout` | 15 | 8 whole, 7 folder |
+| B8 | `dev/tools/git_read.py` | `read_origin_from_config` | 13 | 13 whole |
+| B9 | `install/_scaffold/security.py` | `_remove_unchanged_file` | 11 | 2 owner, 9 whole |
+| B10 | `install/scaffold.py` | `_load_engine` | 11 | 11 whole |
+| B11 | `install/verify_integrity.py` | `main` | 11 | 10 whole, 1 other route |
+| B12 | `templates/modules/team-gated/content_scan.py` | `main` | 11 | 7 whole, 4 folder |
+| B13 | `templates/skills/_lib/_session/encoder.py` | `_encode_child_output` | 11 | 4 whole, 7 folder |
+| B14 | `templates/skills/_lib/_session/interpreter.py` | `_read_git_pointer` | 11 | 4 whole, 7 folder |
+| B15 | `dev/tools/tool_startup.py` | `load_source` | 10 | 10 whole |
+
+The other route in A12 and B11 is the dynamic import of the integrity verifier in `tests/test_security_verification.py`. The tests of the session, startup and installer routes explain the other largest selections. The test-specific reasons remain beside their guards.
+
+### Coverage and installed files
+
+`coverage` against S exited 1. Three entries came from removing the stale guard on the development exact-replace file and two of its public promises. The test copies the shipped tool into both layouts and the real scaffold installs from that same source. It never reads the development tool. The separate licensing test still compares these two copies when it runs. The installed integrity check covers the development file's locked bytes. Both copies still match, and `install/verify_integrity.py --target .` verified 160 recorded files at F.
+
+The fourth entry was for the new reference CLI guard on its build engine outside the selector's roots. A disposable change to that input changed the saved result key `guard:reference-model/build_engine.py`. The coverage report flags the unresolved edge. The changed input still makes the saved test result stale.
+
+I compared the parsed bodies of the 71 changed Python files at S and F. With docstrings removed, they match, including the 62 test modules. The claim, link, snippet and full prose checks passed. The prose check reported 231 Markdown files, an existing review-ID warning and an unused link exception.
+
 ## Security Review inputs
 
 - The protected set above.

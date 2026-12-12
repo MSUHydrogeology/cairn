@@ -405,21 +405,13 @@ def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something
 # only shrinks: plan 2 removes an entry in the same commit that adds the file's block or drops its last
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
-    "dev/modules/model-selection.md",
-    "templates/modules/default-on/measurements.py",
     "templates/modules/default-on/token_budget.py",
-    "templates/modules/default-on/verify_counts.py",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
-    "dev/release/gitleaks-version-support.md",
     "dev/tools/_test_graph/core/certify.py",
     "dev/tools/_test_graph/languages/python/environment.py",
-    "templates/core/CHANGELOG.md",
-    "templates/core/dev/README.md",
     "templates/core/dev/upstream/foldback.md",
-    "templates/modules/default-on/documentation_plan_template.md",
     "templates/modules/team-gated/dual-review.md",
-    "templates/modules/team-gated/model-selection.md",
     "tests/check_cairn.py",
     "tests/test_verify_counts.py",
 })
