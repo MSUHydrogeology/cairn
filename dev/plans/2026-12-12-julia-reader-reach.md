@@ -39,7 +39,7 @@ Follow the [documentation plan](../DOCUMENTATION_PLAN.md) for the descriptive mo
 
 ## Scope check
 
-This is the Julia portion of the amended standard-tier decision, after the [Java reader step](2026-12-12-java-reader-reach.md). It delivers all three agreed outcomes through the existing shared interface. Keep Julia runtime and depot rules, the tracked metadata boundary, and the owner and saved-key shapes.
+This is the Julia portion of the amended standard-tier decision, after the [Java reader step](archive/2026-12-12-java-reader-reach.md). It delivers all three agreed outcomes through the existing shared interface. Keep Julia runtime and depot rules, the tracked metadata boundary, and the owner and saved-key shapes.
 
 ## Shown working
 
