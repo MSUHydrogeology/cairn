@@ -69,7 +69,7 @@ The change touches three shipped files and their `dev/tools/` twins: about 10 li
 
 - `store.py` is claimed now by the #126 work ([plan](../plans/archive/2026-12-11-graph-crlf-working-copies.md)).
 - `store.py` and the selection analysis are also changed by the [#130 proposal](archive/2026-12-11-claude-graph-link-speed.md).
-- The project Python probe is near the [#128 proposal](2026-12-11-claude-native-runs-see-the-project-python.md), which concerns native runs.
+- The project Python probe is near the [#128 proposal](archive/2026-12-11-claude-native-runs-see-the-project-python.md), which concerns native runs.
 
 These edits are in different functions. I suggest landing this after #126, so only this change rebases.
 
