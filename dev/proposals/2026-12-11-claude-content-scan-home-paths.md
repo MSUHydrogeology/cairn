@@ -1,7 +1,7 @@
-# Catch home-folder paths when a record is archived, and remove them from today's archive
+# Catch home-folder paths before they are committed, and remove them from today's records
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-The content scanner gets a `home-path` check that finds the running user's own home folder written into a file, such as `/Users/<user>/conda_envs/...`. `archive.py` runs it on every file it is about to archive and refuses the batch before moving anything if a record has a hit. This is a privacy refusal with no attacker: it keeps the user's folder layout out of public records. If the Maintainer also wants it, `archive.py` runs the scanner's existing checks on archived Markdown too; the proposal stands without that part. Cairn's whole-tree check at the release cut runs the home-path check and fails if the check cannot run. One commit then replaces the 169 home-folder paths already in Cairn's tracked records with `~` or a placeholder, changing no line count, and is checked by reproducing it exactly from the old text. Published history is not rewritten. I propose the heavy tier because the template's triage makes any change to the content scanner a Security Review trigger. The review (Claude Sonnet 5.5, 5 findings) is answered in the Response below. Three questions for the Decision are at the end of the Response, the scope question first.
+The content scanner gets a `home-path` check that finds the running user's own home folder written into a file, such as `/Users/<user>/conda_envs/...`. The work-intent pre-commit check (`intent.py`) runs it on the staged bytes of every file being committed and refuses the commit on a hit, so a home path never enters history on a machine with that check installed. `archive.py` runs it again on every file it archives, as a backstop for commits made without the pre-commit check, and refuses the batch before moving anything. This is a privacy refusal with no attacker: it keeps the user's folder layout out of public records. If the Maintainer also wants it, `archive.py` runs the scanner's existing checks on archived Markdown too; the proposal stands without that part. Cairn's whole-tree check at the release cut runs the home-path check and fails if the check cannot run. One commit then replaces the 169 home-folder paths already in Cairn's tracked records with `~` or a placeholder, changing no line count, and is checked by reproducing it exactly from the old text. Published history is not rewritten. I propose the heavy tier because the template's triage makes any change to the content scanner a Security Review trigger, and the pre-commit check is a shipped Python template. The first review (Claude Sonnet 5.5, 5 findings) is answered in the Response; the Maintainer then sent the proposal back with the pre-commit check, described in the Revision at the end. Four questions for the Decision are at the end of the Revision.
 
 Proposed paths: `dev/plans/2026-12-11-content-scan-home-paths.md`.
 
@@ -130,3 +130,34 @@ Two consequences need the Maintainer's acceptance (question 2):
 3. **Release and residual.** v0.11.1 or v0.12? I recommend v0.11.1. Do you also accept the residual risk: home paths from other machines and in published history stay?
 
 Scope delta: preserved. Part 2b is now optional and depends on question 1; nothing is removed.
+
+## Revision -- Claude (proposal author) -- 2026-12-11
+
+**Why this revision.** The Maintainer asked: "If private information in a proposal or plan is in a commit, when we run content_scan, we don't go back and sanitize the commits right?" That is right. The scanner reads files and never rewrites a commit. An archive-time check runs after a record has already been committed several times, so it keeps the final files clean but leaves every earlier commit as it was. Claude offered to run the home-path check before every commit through the existing `intent.py` pre-commit check, keeping the archive-time run as a backstop. The Maintainer answered: "Yes, send it back with the intent.py revision". This section adds that as item 5. Where it differs from the body or the Response, this section governs.
+
+**Item 5: the pre-commit check refuses a staged home path.**
+- **Where.** The change goes in `precommit_check_impl` in `templates/modules/team-gated/_intent/conflict.py` and its twin `dev/tools/_intent/conflict.py`. The check already reads staged bytes for its lock-row warning, through `_staged_blob_ids`. The home-path check reads the same staged blobs, so it never scans another writer's unstaged edit. It loads `content_scan.py` from beside `intent.py` by file path, the way `archive.py` loads its sibling tools.
+- **What it checks.** Only `home-path`. It checks every added or modified staged file whose staged bytes decode as UTF-8, within the scanner's 8 MiB per-file budget. The scanner's other checks target prose that agents load, not every file a commit touches, so the archive-time part 2b covers them. Today no tracked file outside `dev/` records holds a home path (all 84 files are records), so on today's tree I expect no false refusals.
+- **Refusal.** A hit makes the check return 1 in every `enforce` mode. The message names the file, the line and the fix: write `~` or a path inside the checkout. A reviewed hit in Markdown can be cleared with `cairn-accept: home-path reason=...`; any other file must be edited. `CAIRN_INTENT_ALLOW_UNCLAIMED` does not skip this check, because it concerns claims. Git's own `--no-verify` skips every hook, and the archive-time run catches what that lets through. The check's documented promise changes from "return 1 only in `block` mode" to that rule plus this refusal. That makes it the hook's first refusal that does not depend on `enforce`, which question 3 asks about.
+- **When it cannot run.** If the scanner is not installed, the home folder is below the floor in the Response's finding 3, or the staged bytes cannot be read, the check prints that the home-path check did not run and lets the commit proceed. This keeps the hook's existing promise that it never blocks a commit because of its own failure.
+- **Reach.** The pre-commit check is opt-in (`python dev/tools/intent.py install-precommit`). It is installed in this checkout. Adopters who have not installed it, and commits made on another machine, get only the archive-time backstop and the release-cut check.
+- **Order.** The cleanup commit (item 4) lands before this refusal is turned on. Otherwise any commit that touches one of the 84 files would be refused.
+- **Threat statement**, as the Review rules ask for a new refusal. There is no attacker. The input is the committer's own text, and the harm is the folder layout reaching public history, where it cannot be removed without a rewrite. The leftover risk is commits made without the hook, which question 4 covers.
+
+**Documentation.** The pre-commit bullet in `templates/modules/default-on/work-intents.md` and `dev/modules/work-intents.md` gains one sentence: the check also refuses a staged home path, in every mode, and how to clear it. The content-security module page names both callers. These are prose edits by exact replacement.
+
+**Verification added.** `tests/test_intents.py` gets one parameterized case through the installed hook path:
+- a staged home path is refused;
+- the same path only in the unstaged working copy is not refused;
+- a staged Markdown hit with a `cairn-accept` marker commits;
+- with the scanner absent, the commit proceeds and the message says the check did not run.
+
+**Cost.** I estimate 30 to 50 more lines in `conflict.py`, from the size of the existing lock-row check. The two `conflict.py` copies are lock-tracked, like the scanner and `archive.py`.
+
+**Questions for the Decision**, one at a time, replacing the earlier lists:
+1. **Scope.** Should `archive.py` also run the scanner's existing checks on archived Markdown (part 2b), or the home-path check only (2a)? I recommend 2b.
+2. **Edits to frozen records.** Do you accept a one-time edit to archived records and to the live certification record (Response, finding 5)?
+3. **Refuse or warn at commit.** Should a staged home path refuse the commit in every `enforce` mode, unlike the hook's other checks, which only warn by default? I recommend refusing: a warning leaves the path in history once the commit is pushed.
+4. **Release and residual.** v0.11.1 or v0.12? I recommend v0.11.1. Do you also accept the leftover risk: commits made without the hook or on other machines, and history already published?
+
+Scope delta: preserved. Item 5 is added; nothing is removed.
