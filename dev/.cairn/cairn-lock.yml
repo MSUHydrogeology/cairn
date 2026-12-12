@@ -312,7 +312,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:fdbea1a9cb7f011b99e2d820ce45ec90849e0a8b6c870bd5dd47813e6022a533",
+      "hash": "sha256:676bb8fe10b3f2e91b42efa27861ea313c91c71b5824b7844cec76e4ea45787f",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -546,7 +546,7 @@
     {
       "base_hash": "sha256:6979baa8f80fe1d5103a45e0561e73d367fbc317af3192b91b3427a3028badfb",
       "dst": "dev/tools/_test_graph/core/cli.py",
-      "hash": "sha256:4686fd4aeeaf34353044a8fe857273edda030f02ff291c755306d80b2faa8bae",
+      "hash": "sha256:c6296097fd719f05ede5a9df9472747640446ec3a7be9f69b0aa5ee44b5e1f5c",
       "src": "modules/default-on/_test_graph/core/cli.py",
       "verbatim": true
     },
@@ -594,7 +594,7 @@
     {
       "base_hash": "sha256:366df98bcdae48e35de64cdea6bfb3d448313f5461aca084df77369b13feed6c",
       "dst": "dev/tools/_test_graph/core/roster.py",
-      "hash": "sha256:aa82746885a4348762ff3bb3b50a337ce86591ee21ebcd33bdc0580178881a04",
+      "hash": "sha256:1ec4373173d48d0bf6e8b939e4474f2e4847decf3d5cc836085f4f8eb4046c7b",
       "src": "modules/default-on/_test_graph/core/roster.py",
       "verbatim": true
     },

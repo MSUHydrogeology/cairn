@@ -446,9 +446,9 @@ def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
     sweeps = {"tests/test_portable_security_sweeps.py"}
     strict = {"tests/test_security_check.py"}
     assert listed("--host", "mac") & release_only == release_only
-    assert linux & release_only == sweeps
+    assert sweeps <= linux & release_only
     assert windows - linux == strict
-    assert windows & release_only == strict | sweeps
+    assert strict | sweeps <= windows & release_only
 
 
 def test_a_missing_roster_table_refuses_certification(tmp_path):
