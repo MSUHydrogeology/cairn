@@ -722,6 +722,8 @@ Claude asked: "Should the test-selection audit add the missing guards it finds o
 
 ## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-12-12
 
+**Planned symbols checked:** none.
+
 **Finding: Two required session route cases remain red.** `tests/test_session_kernel.py` names `_binding_untrusted` as the owner of the tracked-interpreter Git call. Its instrumentation searches only inside that function. Both session interpreter copies now call `_binding_index_hit`, which owns the `ls-files` call. The named Mac run failed both tracked-interpreter cases. The plan requires the stale files to pass. Once the Maintainer decides the fixture change, point the route at the actual call and rerun the affected file, including its positive and negative controls. The plan's fixture fence remains in force until that decision.
 
 I reviewed committed audit changes from `e63dc66dd` through `40a72a606`, the exception-list correction `702acfdc9`, the shared fixture repair `533eb4a3`, and the evidence recorded at `39d2044b9`. The first audit candidate listed only existing session package files; its replacement folder guards selected the twin and write-routing checks for a new session file in the implementer's probes. The scaffold write-routing check still lists existing Python files because its folder also contains a document it does not read. Its scan discovers new Python files, but those declarations do not select it for a new path. I did not establish another selection route for that case.
