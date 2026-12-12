@@ -15,6 +15,11 @@ Guards:
 - install._scaffold.config.InstallSpec
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config.expand_preset
+- install._scaffold.config.select_optional_templates
+- install._scaffold.install.install_optional
+- install._scaffold.install.install_skills
+- install.verify_integrity.verify
 - install._scaffold.config._MODULE_REQUIRED_TOKENS
 - install._scaffold.lockfile._refuse_secret_tokens
 - install._scaffold.lockfile.classify_verbatim
@@ -22,6 +27,8 @@ Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.slotmerge.substitute_tokens
 - templates/skills/_lib/git_read.py
+- templates/core/AGENTS.md
+- templates/core/VENDOR.md
 - templates/core/CHANGELOG.md
 - templates/core/dev/PLANNING.md
 - templates/core/dev/modules/README.md
@@ -33,6 +40,8 @@ Guards:
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
+templates/core/AGENTS.md — the tests exercise the ungated installed rules and mergeable destination observations.
+templates/core/VENDOR.md — upgrade resolves and records the installed wrapper at its actual path.
 templates/core/CHANGELOG.md — occupied changelog destinations stay intact across the guarded adoption attempts.
 templates/core/dev/PLANNING.md — module adoption retains the project's board bytes while appending a task.
 templates/core/dev/modules/README.md — adoption reconciles the generated module inventory while retaining project edits.
@@ -52,13 +61,14 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from install import scaffold
+from install import scaffold, verify_integrity
 from install._scaffold import upgrade
-from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS
+from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS, expand_preset
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
@@ -1837,3 +1847,469 @@ class TestAdoptModule:
         pre = next(r for r in lock2["files"]
                    if r["dst"] == "dev/modules/architecture-review.md")
         assert pre["src"] == "modules/other/placeholder.md"
+
+
+_GATING_SOURCES = ("core/AGENTS.md", "optional/CONTRIBUTING.md")
+_DIRECTORY_SOURCES = (
+    "core/AGENTS.md", "core/VENDOR.md", "core/NOTICE.md",
+    "core/dev/modules/README.md", "skills/_data/vendor_targets.yml",
+)
+
+
+@pytest.fixture
+def install_selected_templates(tmp_path_factory: pytest.TempPathFactory):
+    def install(target: Path, names, preset: str = "solo-greenfield") -> Path:
+        source = tmp_path_factory.mktemp("scaffold-subset")
+        templates = source / "templates"
+        for name in names:
+            _put(templates, name, (TEMPLATES_ROOT / name).read_bytes())
+        with_inventory = "core/dev/modules/README.md" in names
+        if with_inventory:
+            # The public stage route reads its renderer from the selected publisher.
+            for name in ("config.py", "install.py"):
+                path = f"install/_scaffold/{name}"
+                _put(source, path, (CAIRN_ROOT / path).read_bytes())
+
+        profile = s.load_config(CAIRN_ROOT / "install/profiles" / f"{preset}.yml")
+        modules, summary = expand_preset(profile)
+        axes = summary["axes"]
+        tokens = {"project_name": "Demo", "test_command": "pytest"}
+        optional = s.select_optional_templates(axes)
+        s.create_dev_tree(target)
+        s.install_core(templates, target, tokens, axes=axes, preset=preset)
+        s.install_skills(templates, target, tokens, preset=preset)
+        s.install_optional(templates, target, tokens, optional)
+        if with_inventory:
+            s.install_onboarding(templates, target, None, modules=modules)
+        assert s.write_install_lockfile(
+            target, source, templates, tokens=tokens, modules=modules, optional=optional,
+            profile={"preset": preset, "axes": axes},
+        ) is not None
+        return source
+
+    return install
+
+
+@requires_shipped_templates
+class TestTemplateGatingSafety:
+    def _template(self) -> str:
+        return (TEMPLATES_ROOT / "core" / "AGENTS.md").read_text(
+            encoding="utf-8")
+
+    def test_optional_contributor_file_is_selected_by_human_team(self) -> None:
+        """The human-team axis selects the optional file, not core rules."""
+        from install._scaffold.config import select_optional_templates  # noqa: PLC0415,E501
+        text = self._template()
+        assert "cairn:if human_team" not in text
+        assert select_optional_templates({"human_team": "solo"}) == []
+        expected = [("optional/CONTRIBUTING.md", "CONTRIBUTING.md")]
+        assert select_optional_templates({"human_team": "small-multi"}) == expected
+        assert select_optional_templates({"human_team": "large-multi"}) == expected
+
+    def test_solo_keeps_all_brightlines_without_contributor_file(
+        self, tmp_path: Path, install_selected_templates,
+    ) -> None:
+        install_selected_templates(tmp_path, _GATING_SOURCES, "solo-greenfield")
+        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
+        assert not (tmp_path / "CONTRIBUTING.md").exists()
+        assert "cairn:if" not in agents and "cairn:endif" not in agents
+        assert verify_integrity.verify(tmp_path) == 0
+
+    def test_multi_keeps_brightlines_and_installs_contributor_file(
+        self, tmp_path: Path, install_selected_templates,
+    ) -> None:
+        install_selected_templates(tmp_path, _GATING_SOURCES, "collaborative-team")
+        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
+        contributing = (tmp_path / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        assert "# Contributing to Demo" in contributing
+        assert "{{project_name}}" not in contributing
+        assert "cairn:if" not in agents and "cairn:endif" not in agents
+        assert verify_integrity.verify(tmp_path) == 0
+
+
+def _diverge_agents_base(target: Path) -> None:
+    """Model an *old install + adopter customization*: the cached base
+    AND the adopter's file both carry the old header (so it matches the
+    old base), while the current upstream template carries the new
+    header -> a real upstream change folds into ours, and ours' added
+    line is preserved, with no conflict."""
+    base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
+    base.write_text(
+        base.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1),
+        encoding="utf-8", newline="\n")
+    a = target / "AGENTS.md"
+    a.write_text(
+        a.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1)
+        + "\n<!-- keep me -->\n", encoding="utf-8", newline="\n")
+    lock = s.read_lockfile(target)
+    rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
+    rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())
+    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+
+
+@requires_shipped_templates
+class TestTrackedDirectoryCollisions:
+    def test_plan_prefers_custom_wrapper_file_to_known_name_directory(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        (tmp_path / "VENDOR.md").rename(tmp_path / "CUSTOM.md")
+        (tmp_path / "CUSTOM.md").write_text(
+            "# Custom wrapper\n@AGENTS.md\n", encoding="utf-8",
+        )
+        (tmp_path / "CLAUDE.md").mkdir()
+
+        assert s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                       "--cairn-root", str(source)]) == 0
+        out = capsys.readouterr().out
+        assert "CUSTOM.md" in out, out
+        assert "CLAUDE.md  directory-blocked" not in out, out
+
+    def test_finalize_prefers_custom_wrapper_file_to_known_name_directory(
+        self, install_selected_templates, tmp_path: Path,
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        (tmp_path / "VENDOR.md").rename(tmp_path / "CUSTOM.md")
+        custom = tmp_path / "CUSTOM.md"
+        custom.write_text("# Custom wrapper\n@AGENTS.md\n", encoding="utf-8")
+        (tmp_path / "CLAUDE.md").mkdir()
+
+        assert s.main(["upgrade", "--finalize", "VENDOR.md", "--target",
+                       str(tmp_path), "--cairn-root", str(source)]) == 0
+        wrapper = next(r for r in s.read_lockfile(tmp_path)["files"]
+                       if r["src"] == "core/VENDOR.md")
+        assert wrapper["dst"] == "CUSTOM.md"
+        assert wrapper["hash"] == "sha256:" + s._sha256_hex(custom.read_bytes())
+
+    @pytest.mark.parametrize("review_only", [False, True])
+    def test_stage_catches_directory_that_appears_after_classification(
+        self, install_selected_templates, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        review_only: bool,
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        _diverge_agents_base(tmp_path)
+        if review_only:
+            (tmp_path / "dev/.cairn/base/AGENTS.md").unlink()
+        dst = tmp_path / "AGENTS.md"
+        assert s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                       "--cairn-root", str(source)]) == 0
+
+        real_compute = s._compute_upgrade
+        changed = False
+
+        def classify_then_replace_with_directory(*args, **kwargs):
+            nonlocal changed
+            plans, structural = real_compute(*args, **kwargs)
+            planned = next(fp for fp in plans if fp.dst == "AGENTS.md")
+            assert planned.kind == ("review-only" if review_only else
+                                    "clean-locally-modified")
+            dst.unlink()
+            dst.mkdir()
+            (dst / "nested.txt").write_bytes(b"preserve")
+            changed = True
+            return plans, structural
+
+        upgrade_module = sys.modules[s._compute_upgrade.__module__]
+        monkeypatch.setattr(upgrade_module, "_compute_upgrade",
+                            classify_then_replace_with_directory)
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        assert changed
+        meta = json.loads((tmp_path / "dev/.cairn-upgrade" / s._STAGE_META).read_text())
+        assert "AGENTS.md" in meta["directory_blocked"]
+        assert "AGENTS.md" not in meta["staged_files"]
+        assert "AGENTS.md" not in meta["review_only"]
+        assert not (tmp_path / "dev/.cairn-upgrade/review-only/AGENTS.md.ours").exists()
+        assert (dst / "nested.txt").read_bytes() == b"preserve"
+
+    @pytest.mark.parametrize("observation", ["complete", "missing", "empty", "omitted"])
+    def test_noop_tracked_file_becoming_directory_blocks_apply(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str], observation: str,
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        _diverge_agents_base(tmp_path)
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        stage = tmp_path / "dev/.cairn-upgrade"
+        meta = json.loads((stage / s._STAGE_META).read_text())
+        lock = s.read_lockfile(tmp_path)
+        rec = next(r for r in lock["files"]
+                   if r["src"] != "core/VENDOR.md"
+                   and r["dst"] in meta["directory_observed"]
+                   and r["dst"] not in meta["staged_files"]
+                   and (tmp_path / r["dst"]).is_file())
+        if observation == "missing":
+            del meta["directory_observed"]
+        elif observation == "empty":
+            meta["directory_observed"] = []
+        elif observation == "omitted":
+            meta["directory_observed"].remove(rec["dst"])
+        (stage / s._STAGE_META).write_text(json.dumps(meta))
+        dst = tmp_path / rec["dst"]
+        dst.unlink()
+        dst.mkdir()
+        content = dst / "adopter-data"
+        content.write_bytes(b"preserve")
+        before = content.stat()
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock_before = lock_path.read_bytes()
+        cache_path = tmp_path / "dev/.cairn/base/AGENTS.md"
+        cache_before = cache_path.read_bytes()
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
+                     "--force", "--ack-review-only",
+                     "--cairn-root", str(source)])
+        err = capsys.readouterr().err
+        assert rc == 1
+        expected = {"complete": "became directories",
+                    "missing": "lacks directory observations",
+                    "empty": "incomplete directory observations",
+                    "omitted": "incomplete directory observations"}
+        assert expected[observation] in err
+        assert content.read_bytes() == b"preserve"
+        assert content.stat().st_mode == before.st_mode
+        assert content.stat().st_mtime_ns == before.st_mtime_ns
+        assert lock_path.read_bytes() == lock_before
+        assert cache_path.read_bytes() == cache_before
+        assert stage.exists()
+
+    @pytest.mark.parametrize("wrapper_name", ["VENDOR.md", "CUSTOM.md"])
+    def test_wrapper_observation_cannot_be_omitted(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+        wrapper_name: str,
+    ) -> None:
+        """Apply requires the canonical or custom recorded wrapper destination."""
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        if wrapper_name != "VENDOR.md":
+            (tmp_path / "VENDOR.md").rename(tmp_path / wrapper_name)
+            if wrapper_name == "CUSTOM.md":
+                (tmp_path / wrapper_name).write_text(
+                    "# Custom vendor wrapper\n@AGENTS.md\n", encoding="utf-8")
+            lock_before = s.read_lockfile(tmp_path)
+            other_records_before = [r for r in lock_before["files"]
+                                    if r["src"] != "core/VENDOR.md"]
+            stage = tmp_path / "dev/.cairn-upgrade"
+            capsys.readouterr()
+            rc = s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                         "--cairn-root", str(source)])
+            err = capsys.readouterr().err
+            assert rc == 1
+            assert "Review the full contents" in err
+            assert "--finalize VENDOR.md" in err
+            assert not stage.exists()
+
+            assert s.main(["upgrade", "--target", str(tmp_path), "--finalize",
+                           "VENDOR.md", "--cairn-root", str(source)]) == 0
+            lock_after = s.read_lockfile(tmp_path)
+            wrapper = next(r for r in lock_after["files"]
+                           if r["src"] == "core/VENDOR.md")
+            assert wrapper["dst"] == wrapper_name
+            assert wrapper["hash"] == "sha256:" + s._sha256_hex(
+                (tmp_path / wrapper_name).read_bytes())
+            assert [r for r in lock_after["files"]
+                    if r["src"] != "core/VENDOR.md"] == other_records_before
+        _diverge_agents_base(tmp_path)
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        stage = tmp_path / "dev/.cairn-upgrade"
+        meta = json.loads((stage / s._STAGE_META).read_text())
+        assert wrapper_name in meta["directory_observed"]
+        meta["directory_observed"].remove(wrapper_name)
+        (stage / s._STAGE_META).write_text(json.dumps(meta))
+
+        dst = tmp_path / wrapper_name
+        dst.unlink()
+        dst.mkdir()
+        content = dst / "adopter-data"
+        content.write_bytes(b"preserve wrapper data")
+        before = content.stat()
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock_before = lock_path.read_bytes()
+        cache_path = tmp_path / "dev/.cairn/base/VENDOR.md"
+        cache_before = cache_path.read_bytes()
+
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
+                     "--force", "--ack-review-only",
+                     "--cairn-root", str(source)])
+        err = capsys.readouterr().err
+        assert rc == 1
+        assert "incomplete directory observations" in err
+        assert content.read_bytes() == b"preserve wrapper data"
+        assert content.stat().st_mode == before.st_mode
+        assert content.stat().st_mtime_ns == before.st_mtime_ns
+        assert lock_path.read_bytes() == lock_before
+        assert cache_path.read_bytes() == cache_before
+        assert stage.exists()
+
+    @pytest.mark.parametrize("malformation", [
+        "missing-src", "missing-dst", "files-not-list",
+    ])
+    def test_lock_record_without_src_refuses_apply_cleanly(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str], malformation: str,
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock = s.read_lockfile(tmp_path)
+        if malformation == "missing-src":
+            lock["files"][0].pop("src")
+            diagnostic = "'src' is missing or not text"
+        elif malformation == "missing-dst":
+            lock["files"][0].pop("dst")
+            diagnostic = "'dst' is missing or not text"
+        else:
+            lock["files"] = {"invalid": "record"}
+            diagnostic = "'files' is not a list of records"
+        lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+        malformed_lock = lock_path.read_bytes()
+        cache_path = tmp_path / "dev/.cairn/base/AGENTS.md"
+        cache_before = cache_path.read_bytes()
+
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
+                     "--force", "--ack-review-only",
+                     "--cairn-root", str(source)])
+        err = capsys.readouterr().err
+        assert rc == 2
+        assert diagnostic in err
+        assert "Traceback" not in err
+        assert lock_path.read_bytes() == malformed_lock
+        assert cache_path.read_bytes() == cache_before
+
+    @pytest.mark.parametrize(
+        "missing_ancestor", [False, True], ids=["valid-base", "missing-base"])
+    def test_upgrade_refuses_invalid_tracked_utf8_before_stage_writes(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+        missing_ancestor: bool,
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        agents = tmp_path / "AGENTS.md"
+        agents.write_bytes(b"# invalid tracked text\n\xff")
+        bad_agents = agents.read_bytes()
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock_before = lock_path.read_bytes()
+        cache = tmp_path / "dev/.cairn/base/AGENTS.md"
+        if missing_ancestor:
+            cache.unlink()
+        cache_before = cache.read_bytes() if cache.exists() else None
+
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                     "--cairn-root", str(source)])
+        err = capsys.readouterr().err
+        assert rc == 2
+        assert "AGENTS.md" in err and "not valid UTF-8" in err
+        assert "Traceback" not in err
+        assert agents.read_bytes() == bad_agents
+        assert lock_path.read_bytes() == lock_before
+        assert (cache.read_bytes() if cache.exists() else None) == cache_before
+        assert not (tmp_path / "dev/.cairn-upgrade").exists()
+
+
+    def test_plan_stage_and_recovery_preserve_mergeable_directory(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        _diverge_agents_base(tmp_path)
+        dst = tmp_path / "AGENTS.md"
+        original_file = dst.read_bytes()
+        assert s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                       "--cairn-root", str(source)]) == 0
+        dst.unlink()
+        dst.mkdir()
+        nested = dst / "adopter" / "notes.txt"
+        nested.parent.mkdir()
+        nested.write_bytes(b"keep these bytes\x00\n")
+        nested.chmod(0o640)
+        before_stat = nested.stat()
+        expected_lock = (tmp_path / "dev/.cairn/cairn-lock.yml").read_bytes()
+        expected_cache = (tmp_path / "dev/.cairn/base/AGENTS.md").read_bytes()
+
+        assert s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                       "--cairn-root", str(source)]) == 0
+        assert "BLOCKED" in capsys.readouterr().out
+
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                     "--cairn-root", str(source)])
+        out = capsys.readouterr().out
+        assert rc == 0
+        assert "BLOCKED" in out
+        assert "clean (untouched)" in out
+        stage = tmp_path / "dev/.cairn-upgrade"
+        meta = json.loads((stage / s._STAGE_META).read_text())
+        assert "AGENTS.md" in meta["directory_blocked"]
+        assert "AGENTS.md" not in meta["staged_files"]
+        assert nested.read_bytes() == b"keep these bytes\x00\n"
+        assert nested.stat().st_mode == before_stat.st_mode
+        assert nested.stat().st_mtime_ns == before_stat.st_mtime_ns
+        assert (tmp_path / "dev/.cairn/cairn-lock.yml").read_bytes() == expected_lock
+        assert (tmp_path / "dev/.cairn/base/AGENTS.md").read_bytes() == expected_cache
+
+        # Repairing the live path cannot unlock a stage that recorded a block.
+        saved_dir = tmp_path / "AGENTS.md.saved"
+        saved_nested = saved_dir / nested.relative_to(dst)
+        dst.rename(saved_dir)
+        dst.write_bytes(original_file)
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
+                     "--ack-review-only", "--force",
+                     "--cairn-root", str(source)])
+        err = capsys.readouterr().err
+        assert rc == 1 and "directories" in err and "upgrade --stage" in err
+        assert "restore the tracked path as a regular file" in err
+        assert "choose its absence" not in err
+        assert dst.read_bytes() == original_file
+        assert saved_nested.read_bytes() == b"keep these bytes\x00\n"
+        assert saved_nested.stat().st_mode == before_stat.st_mode
+        assert saved_nested.stat().st_mtime_ns == before_stat.st_mtime_ns
+        assert (tmp_path / "dev/.cairn/cairn-lock.yml").read_bytes() == expected_lock
+        assert stage.exists()
+
+        # Restore the tracked file and create a fresh stage; normal apply works.
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        assert s.main(["upgrade", "--target", str(tmp_path), "--apply",
+                       "--cairn-root", str(source)]) == 0
+
+    def test_verbatim_directory_and_directory_after_stage_block_apply(
+        self, install_selected_templates, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        source = install_selected_templates(tmp_path, _DIRECTORY_SOURCES)
+        lock = s.read_lockfile(tmp_path)
+        rec = next(r for r in lock["files"]
+                   if r.get("verbatim") and (tmp_path / r["dst"]).is_file())
+        dst = tmp_path / rec["dst"]
+        dst.unlink()
+        dst.mkdir(parents=True)
+        content = dst / "nested.txt"
+        content.write_text("adopter data")
+        assert s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                       "--cairn-root", str(source)]) == 0
+        assert "BLOCKED" in capsys.readouterr().out
+        assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
+                       "--cairn-root", str(source)]) == 0
+        meta = json.loads((tmp_path / "dev/.cairn-upgrade" / s._STAGE_META).read_text())
+        assert rec["dst"] in meta["directory_blocked"]
+        assert content.read_text() == "adopter data"
+
+        # A separate staged file becoming a directory is caught before any
+        # destination, lockfile or base-cache write.
+        second = tmp_path / "second"
+        second.mkdir()
+        second_source = install_selected_templates(second, _DIRECTORY_SOURCES)
+        _diverge_agents_base(second)
+        assert s.main(["upgrade", "--target", str(second), "--stage",
+                       "--cairn-root", str(second_source)]) == 0
+        second_agents = second / "AGENTS.md"
+        second_agents.unlink()
+        second_agents.mkdir()
+        nested = second_agents / "nested.txt"
+        nested.write_bytes(b"preserve")
+        lock_before = (second / "dev/.cairn/cairn-lock.yml").read_bytes()
+        cache_before = (second / "dev/.cairn/base/AGENTS.md").read_bytes()
+        rc = s.main(["upgrade", "--target", str(second), "--apply",
+                     "--force", "--cairn-root", str(second_source)])
+        err = capsys.readouterr().err
+        assert rc == 1 and "became directories" in err
+        assert nested.read_bytes() == b"preserve"
+        assert (second / "dev/.cairn/cairn-lock.yml").read_bytes() == lock_before
+        assert (second / "dev/.cairn/base/AGENTS.md").read_bytes() == cache_before
+        assert (second / "dev/.cairn-upgrade").exists()
