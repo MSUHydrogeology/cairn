@@ -19,6 +19,8 @@ Guards:
 - dev/tools/_test_graph/languages/java/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
 - dev/tools/_test_graph/languages/julia/reader.py
+- dev/tools/_test_graph/languages/scan.py::Language
+- dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
 
 Whole-file guard reasons:
