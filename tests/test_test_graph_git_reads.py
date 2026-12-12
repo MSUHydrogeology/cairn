@@ -64,10 +64,12 @@ def test_rust_report_counts_only_lawful_private_module_reach(repo):
     (repo / 'pyproject.toml').write_text(_RUST_TABLE.replace(
         'root_files = ["setup.rs"]', 'root_files = ["setup.rs", "rootlib.rs", "unused.rs"]'))
     (repo / 'src').mkdir()
-    (repo / 'src/lib.rs').write_text(
+    crate = (
+        '// Promises:\n// - The library defines Thing.\n\n'
         'pub fn shown() -> i32 { 1 }\npub(crate) fn hidden() -> i32 { 2 }\n'
         'pub enum Error { Balance(i32), Case(i32) }\npub(crate) enum Secret { Variant }\n'
         'pub struct Thing;\nimpl Thing { pub fn new() -> Self { Thing } }\n')
+    (repo / 'src/lib.rs').write_text(crate)
     (repo / 'src/other.rs').write_text('pub(crate) fn ghost() -> i32 { 9 }\n')
     (repo / 'tests/support.rs').write_text('pub(crate) fn fixture() -> i32 { 0 }\n')
     (repo / 'setup.rs').write_text('fn setup() {}\n')
@@ -88,18 +90,27 @@ def test_rust_report_counts_only_lawful_private_module_reach(repo):
             for row in [json.loads(line)]}
     assert rows['tests/test_rust.rs']['private_reach'] == 3
     assert rows['tests/test_external.rs']['private_reach'] == 0
-    assert rows['tests/test_unknown.rs']['private_reach'] is None
+    partial = 'tests/test_unknown.rs'
+    assert rows[partial]['private_reach'] is None
+    assert f'partial:{partial}' in out.getvalue()
     config = select.load_config(repo)
     tree, ids = select.read_worktree(repo, config)
     assert tree['rootlib.rs'] == (repo / 'rootlib.rs').read_bytes()
     assert ids['rootlib.rs'] == _git(repo, 'hash-object', 'rootlib.rs').decode().strip()
     index = select.build_index(tree, config, infer=False, snapshot=tree)
     assert 'rootlib.rs' in index['modules'] and 'unused.rs' not in index['modules']
+    assert ('Thing', 'src/lib.rs', 'Thing') in index['tests'][partial]['allImports']
+    key = select.result_keys(tree, ids, config)[partial]
+    assert not select.key_mismatch(key, key)
     coverage_out, coverage_err = io.StringIO(), io.StringIO()
-    assert cli.main(['coverage', 'HEAD', 'HEAD'], coverage_out, coverage_err, repo) == 2
-    assert 'tests/test_unknown.rs' in coverage_err.getvalue()
+    assert cli.main(['coverage', 'HEAD', 'HEAD'], coverage_out, coverage_err, repo) == 0, coverage_err.getvalue()
     strict_out, strict_err = io.StringIO(), io.StringIO()
     assert cli.main(['coupling', '--strict'], strict_out, strict_err, repo) == 1
+    (repo / 'src/lib.rs').write_text(crate.replace('defines Thing.', 'constructs Thing.'))
+    updated, updated_ids = select.read_worktree(repo, config)
+    assert partial in select.select_tests(tree, updated, config)['selected']
+    assert select.key_mismatch(key, select.result_keys(updated, updated_ids, config)[partial])
+    (repo / 'src/lib.rs').write_text(crate)
     (repo / 'rootlib.rs').write_text('pub(crate) fn root_hidden() -> i32 { 5 }\n')
     select_out, select_err = io.StringIO(), io.StringIO()
     assert cli.main(['select', 'HEAD'], select_out, select_err, repo) == 0, select_err.getvalue()

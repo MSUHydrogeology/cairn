@@ -132,36 +132,65 @@ def snapshot_inputs(paths, config):
     return {posixpath.join(posixpath.dirname(setup), 'Cargo.toml')}
 
 
-def _snapshot_source_paths(code, config):
-    """Find configured root files named by literal test module paths."""
-    pattern = r'#\s*\[\s*path\s*=\s*"([^"\n]+)"\s*\]\s*(?:pub\s+)?mod\s+[A-Za-z_]\w*\s*;'
-    found = set()
-    for path, raw in code.items():
-        if not path.startswith(config['testsPrefix']) or not path.endswith('.rs'):
+_IDENTIFIER = r'[A-Za-z_]\w*'
+_STRING = re.compile(r'(?:br|r|cr)(#*)".*?"\1|"(?:\\.|[^"\\])*"', re.DOTALL)
+_CFG = re.compile(r'#\s*\[\s*cfg(?:_attr)?\b')
+_PATH = re.compile(r'#\s*\[\s*path\s*=\s*"([^"\n]+)"\s*\]')
+_MODULE_OR_ATTRIBUTE = re.compile(
+    rf'(?P<attribute>#\s*\[[^\[\]]*\])|{_PUBLIC}\bmod\s+(?P<alias>{_IDENTIFIER})\s*;')
+
+
+def _bounded_parse(raw):
+    return _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
+
+
+def _module_paths(parsed, path, available):
+    """Return string-masked text and each module declaration's alias, paths and conditional status."""
+    text = '\n'.join(line for line in parsed.code if line)
+    masked = _STRING.sub(lambda match: ' ' * len(match[0]), text)
+    declarations = []
+    attributes_start, previous_end = None, 0
+    for match in _MODULE_OR_ATTRIBUTE.finditer(masked):
+        if masked[previous_end:match.start()].strip():
+            attributes_start = None
+        previous_end = match.end()
+        if match['attribute'] is not None:
+            if attributes_start is None:
+                attributes_start = match.start()
             continue
-        parsed = _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
-        if parsed is None:
-            continue
-        text = '\n'.join(line for line in parsed.code if line)
-        for reference in re.findall(pattern, text):
-            linked = scan.join_relative(reference, path)
-            if linked in config['rootFiles']:
-                found.add(linked)
-    return found
+        first = match.start() if attributes_start is None else attributes_start
+        last = match.start()
+        attributes_start = None
+        alias = match['alias']
+        references = _PATH.findall(text[first:last])
+        if references:
+            paths = tuple(scan.join_relative(reference, path) for reference in references)
+        else:
+            paths = tuple(target for reference in (alias + '.rs', alias + '/mod.rs')
+                          if (target := scan.join_relative(reference, path)) in available)
+        declarations.append((alias, paths, bool(_CFG.search(masked[first:last]))))
+    return masked, declarations
 
 
 def snapshot_sources(code, snapshot, config):
     """Name Rust root files to index for cross-file links.
 
     Promises:
-    - Return only configured root-file paths named by literal test module paths and present in the snapshot; open no files.
+    - Return only configured root files named by test module declarations and present in the snapshot. Open no files.
     """
-    return _snapshot_source_paths(code, config) & snapshot.keys()
+    roots = set(config['rootFiles']) & snapshot.keys()
+    found = set()
+    for path, raw in code.items():
+        if path.startswith(config['testsPrefix']) and path.endswith('.rs') and (parsed := _bounded_parse(raw)):
+            _text, declarations = _module_paths(parsed, path, roots)
+            for _alias, paths, _conditional in declarations:
+                found.update(roots.intersection(paths))
+    return found
 
 
 def _enum_variants(raw, name):
     """Return source-proven variant names, or None when the enum cannot be read safely."""
-    parsed = _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
+    parsed = _bounded_parse(raw)
     if parsed is None:
         return None
     for item in parsed.definitions:
@@ -205,16 +234,93 @@ def _enum_variants(raw, name):
     return None
 
 
+def _member_facts(parsed):
+    """Read external visibility, test-local visibility and conditional status by member name."""
+    members = {}
+    for item in parsed.definitions:
+        lines = [parsed.code[n - 1] for n in sorted(item.own) if parsed.code[n - 1]]
+        declaration = next((line for line in lines if not line.startswith('#[')), '')
+        local = item.public or bool(re.match(r'pub\s*\(\s*(?:crate|super)\s*\)', declaration))
+        conditional = any(_CFG.match(line) for line in lines)
+        external, nested, uncertain = members.get(item.name, (False, False, False))
+        members[item.name] = (external or item.public, nested or local, uncertain or conditional)
+    return members
+
+
+def _module_links(text, alias, path, members, *, local=False):
+    """Link named, grouped and qualified uses of one readable module."""
+    prefix = rf'\b{re.escape(alias)}::\s*'
+    imports = re.compile(rf'\buse\s+{prefix}(?:\{{([^}}]*)\}}|({_IDENTIFIER}(?:\s+as\s+{_IDENTIFIER})?))\s*;')
+    references, partial = [], False
+    for match in imports.finditer(text):
+        entries = match[1].rstrip().removesuffix(',').split(',') if match[1] is not None else [match[2]]
+        for entry in entries:
+            parts = re.split(r'\s+as\s+', entry.strip())
+            if (len(parts) <= 2 and parts[0] != 'self'
+                    and all(re.fullmatch(_IDENTIFIER, part) for part in parts)):
+                references.append((parts[-1], parts[0]))
+            else:
+                partial = True
+    remaining = imports.sub('', text)
+    direct = re.compile(prefix + f'({_IDENTIFIER})')
+    for match in direct.finditer(remaining):
+        if re.match(r'\s*!', remaining[match.end():]):
+            partial = True
+        else:
+            references.append((alias, match[1]))
+    partial |= bool(re.search(prefix, direct.sub('', remaining)))
+    links = []
+    for bound, member in references:
+        public, test_local, conditional = members.get(member, (False, False, False))
+        visible = test_local if local else public
+        if visible:
+            links.append((bound, path, member))
+        partial |= conditional or not visible
+    return links, partial
+
+
+def _nested_partial(text, links, module_aliases, code, owners):
+    """Return whether an associated path is beyond the enum-variant rule."""
+    known, bindings, partial = set(), {}, False
+    for bound, linked, member in links:
+        binding = (bound, member if bound in module_aliases else None)
+        bindings.setdefault(binding, set()).add((linked, member))
+    for (bound, qualified), candidates in bindings.items():
+        prefix = re.escape(bound)
+        if qualified is not None:
+            prefix += r'::\s*' + re.escape(qualified)
+        matches = list(re.finditer(rf'\b{prefix}::\s*({_IDENTIFIER})', text))
+        if not matches:
+            continue
+        shadowed = re.search(r'\b(?:type|struct|enum|trait)\s+' + re.escape(bound) + r'\b', text)
+        shadowed = shadowed or (qualified is None and re.search(r'\bmod\s+' + re.escape(bound) + r'\b', text))
+        variants = None
+        if len(candidates) == 1 and not shadowed:
+            (linked, member), = candidates
+            if owners[linked]['kinds'].get(member) == 'class':
+                variants = _enum_variants(code.get(linked), member)
+        for match in matches:
+            if variants is None or match[1] not in variants or re.match(r'\s*::', text[match.end():]):
+                partial = True
+            elif qualified is not None:
+                known.add((bound, qualified, match[1]))
+    for alias in module_aliases:
+        prefix = r'\b' + re.escape(alias) + r'::\s*'
+        for first, second in re.findall(rf'{prefix}({_IDENTIFIER})\s*::\s*({_IDENTIFIER})', text):
+            partial |= (alias, first, second) not in known
+    return partial
+
+
 def complete_snapshot(code, modules, inputs, config):
-    """Resolve simple library imports using only the supplied snapshot.
+    """Resolve Rust library and test-local imports from the supplied snapshot.
 
     Promises:
-    - Link supported named, grouped and qualified uses, including source-proven enum variants, to their owner.
-    - Register the manifest as a test dependency even when its input is absent or invalid.
-    - Mark unavailable input or a missing library as unavailable; open no files and execute no code.
-    - Return False for the partial flag.
+    - Link every eligible known owner of a named, grouped or qualified use, including source-proven enum variants.
+    - Keep known links when an unsettled reference makes the answer partial.
+    - Bind the manifest for every Rust test, including an unreadable test. Retain required input dependency paths.
+    - Mark unreadable required inputs unavailable. Open no files and run no code.
     """
-    manifest = posixpath.join(posixpath.dirname(config['plugins'][PLUGIN]['setup']), 'Cargo.toml')
+    manifest, = snapshot_inputs((), config)
     blob, raw = inputs.get(manifest, (None, None))
     name = target = None
     try:
@@ -228,121 +334,53 @@ def complete_snapshot(code, modules, inputs, config):
         if not isinstance(path, str) or path.startswith('/') or any(part in ('', '.', '..') for part in path.split('/')):
             raise ValueError('invalid library path')
         target = posixpath.join(posixpath.dirname(manifest), path)
-        if target not in code:
-            target = None
     except (TypeError, KeyError, AttributeError, ValueError, UnicodeDecodeError):
         name = target = None
     owners = {summary['path']: summary for summary in modules.values()}
+    library_source = _bounded_parse(code.get(target)) if target in owners else None
+    library_members = _member_facts(library_source) if library_source is not None else None
+    owner_members = {target: library_members}
+    root_files = set(config['rootFiles'])
     result = {}
-    for summary in modules.values():
-        path = summary['path']
-        if not path.endswith('.rs') or 'fileGuards' not in summary:
+    for path, source in code.items():
+        if not path.startswith(config['testsPrefix']) or not path.endswith('.rs'):
             continue
-        links, dependencies = [], {manifest}
-        parsed = _parse(code[path]) if isinstance(code.get(path), bytes) and len(code[path]) <= scan.SIZE_LIMIT_BYTES else None
-        unavailable = blob is None or raw is None or name is None or target is None or parsed is None
-        if not unavailable:
-            text = '\n'.join(line for line in parsed.code if line)
-            paths = r'#\s*\[\s*path\s*=\s*"([^"\n]+)"\s*\]\s*(?:pub\s+)?mod\s+([A-Za-z_]\w*)\s*;'
-            path_modules = re.findall(paths, text)
-            text = re.sub(paths, '', text)
-            module_paths = [(scan.join_relative(reference, path), alias) for reference, alias in path_modules]
-            for alias in re.findall(r'\bmod\s+([A-Za-z_]\w*)\s*;', text):
-                candidates = [candidate for reference in (alias + '.rs', alias + '/mod.rs')
-                              if (candidate := scan.join_relative(reference, path)) in code]
-                if len(candidates) == 1:
-                    module_paths.append((candidates[0], alias))
-                else:
-                    unavailable = True
-            if re.search(r'#\s*\[\s*cfg(?:_attr)?\b', text):
-                unavailable = True
-            text = re.sub(r'(?:br|r)(#*)".*?"\1|"(?:\\.|[^"\\])*"', '""', text, flags=re.DOTALL)
-            pattern = (r'\buse\s+' + re.escape(name) + r'::\s*(?:\{([^}]*)\}|'
-                       r'([A-Za-z_]\w*(?:\s+as\s+[A-Za-z_]\w*)?))\s*;')
-            for match in re.finditer(pattern, text):
-                for item in (match[1].split(',') if match[1] is not None else [match[2]]):
-                    parts = re.split(r'\s+as\s+', item.strip())
-                    if (len(parts) <= 2 and parts[0] != 'self'
-                            and all(re.fullmatch(r'[A-Za-z_]\w*', part) for part in parts)):
-                        if parts[0] in owners.get(target, {}).get('public', set()):
-                            links.append((parts[-1], target, parts[0]))
-                        else:
-                            unavailable = True
-                    else:
-                        unavailable = True
-            text = re.sub(pattern, '', text)
-            for member in re.findall(r'\b' + re.escape(name) + r'::\s*([A-Za-z_]\w*)', text):
-                if member in owners.get(target, {}).get('public', set()):
-                    links.append((name, target, member))
-                elif member in owners.get(target, {}).get('kinds', {}):
-                    unavailable = True
-            for linked, alias in module_paths:
-                if linked in config['rootFiles']:
+        summary = owners.get(path)
+        if summary is not None and 'fileGuards' not in summary:
+            continue
+        dependencies = {manifest}
+        parsed = _bounded_parse(source) if summary is not None else None
+        if blob is None or library_source is None or parsed is None:
+            result[path] = ([], dependencies, True, False)
+            continue
+        text, declarations = _module_paths(parsed, path, code)
+        links, partial = _module_links(text, name, target, library_members)
+        partial |= bool(_CFG.search(text))
+        unavailable = False
+        module_aliases = {name}
+        for alias, candidates, conditional in declarations:
+            partial |= alias in module_aliases or len(candidates) > 1
+            module_aliases.add(alias)
+            if not candidates:
+                partial |= conditional
+                unavailable |= not conditional
+            for linked in candidates:
+                if linked in root_files and not conditional:
                     dependencies.add(linked)
-                owner = owners.get(linked)
-                other = _parse(code[linked]) if linked in code and isinstance(code[linked], bytes) and len(code[linked]) <= scan.SIZE_LIMIT_BYTES else None
-                if owner is None or other is None:
-                    unavailable = True
+                if linked not in owner_members:
+                    other = _bounded_parse(code.get(linked)) if linked in owners else None
+                    owner_members[linked] = _member_facts(other) if other is not None else None
+                members = owner_members[linked]
+                if members is None:
+                    partial |= conditional
+                    unavailable |= not conditional
                     continue
-                groups = r'\buse\s+' + re.escape(alias) + r'::\s*\{([^}]*)\}\s*;'
-                referenced = [(alias, member) for member in re.findall(
-                    r'\b' + re.escape(alias) + r'::\s*([A-Za-z_]\w*)', re.sub(groups, '', text))]
-                for group in re.findall(groups, text):
-                    for item in group.split(','):
-                        parts = re.split(r'\s+as\s+', item.strip())
-                        if (len(parts) <= 2 and parts[0] != 'self'
-                                and all(re.fullmatch(r'[A-Za-z_]\w*', part) for part in parts)):
-                            referenced.append((parts[-1], parts[0]))
-                        else:
-                            unavailable = True
-                for bound, member in referenced:
-                    if re.search(r'\b' + re.escape(alias) + r'::\s*' + re.escape(member) + r'\s*!', text):
-                        unavailable = True
-                        continue
-                    definitions = [item for item in other.definitions if item.name == member]
-                    if not definitions:
-                        continue
-                    lines = [other.code[n - 1] for n in sorted(definitions[0].own) if other.code[n - 1]]
-                    if any(re.match(r'#\s*\[\s*cfg(?:_attr)?\b', line) for line in lines):
-                        unavailable = True
-                        continue
-                    declaration = next((line for line in lines if not line.startswith('#[')), '')
-                    visible = (re.match(r'pub\s+(?!\()', declaration) or
-                               re.match(r'pub\s*\(\s*(?:crate|super)\s*\)', declaration))
-                    if visible:
-                        links.append((bound, linked, member))
-                    else:
-                        unavailable = True
-                if re.search(r'\b' + re.escape(alias) + r'::\s*\{', re.sub(groups, '', text)):
-                    unavailable = True
-            if re.search(r'\b' + re.escape(name) + r'::', re.sub(r'\b' + re.escape(name) + r'::\s*[A-Za-z_]\w*', '', text)):
-                unavailable = True
-            module_aliases = {name, *(alias for _, alias in module_paths)}
-            known_nested = set()
-            for bound, linked, member in links:
-                if owners.get(linked, {}).get('kinds', {}).get(member) != 'class':
-                    continue
-                if bound in module_aliases:
-                    prefix = re.escape(bound) + r'::\s*' + re.escape(member)
-                else:
-                    prefix = re.escape(bound)
-                matches = list(re.finditer(r'\b' + prefix + r'::\s*([A-Za-z_]\w*)', text))
-                if not matches:
-                    continue
-                candidates = {(p, n) for b, p, n in links if b == bound and (bound not in module_aliases or n == member)}
-                shadowed = re.search(r'\b(?:type|struct|enum|trait)\s+' + re.escape(bound) + r'\b', text)
-                shadowed = shadowed or (bound not in module_aliases and re.search(
-                    r'\bmod\s+' + re.escape(bound) + r'\b', text))
-                shadowed = shadowed or (bound == name and any(alias == name for _, alias in module_paths))
-                variants = _enum_variants(code.get(linked), member) if len(candidates) == 1 and not shadowed else None
-                for match in matches:
-                    if variants is None or match[1] not in variants or re.match(r'\s*::', text[match.end():]):
-                        unavailable = True
-                    elif bound in module_aliases:
-                        known_nested.add((bound, member, match[1]))
-            for alias in module_aliases:
-                for first, second in re.findall(r'\b' + re.escape(alias) + r'::\s*([A-Za-z_]\w*)\s*::\s*([A-Za-z_]\w*)', text):
-                    if (alias, first, second) not in known_nested:
-                        unavailable = True
-        result[path] = (links, dependencies, unavailable, False)
+                found, uncertain = _module_links(text, alias, linked, members, local=True)
+                links.extend(found)
+                partial |= uncertain
+                if found and linked in root_files:
+                    dependencies.add(linked)
+        links = sorted(set(links))
+        partial |= _nested_partial(text, links, module_aliases, code, owners)
+        result[path] = (links, dependencies, unavailable, partial)
     return result
