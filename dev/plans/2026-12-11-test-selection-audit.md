@@ -350,7 +350,7 @@ The API capability suite copies its facade and network engine directly, includin
 
 ### Batch 6
 
-The six protected test files with retained reasons still exercise their public installers, component engines, source inspections and independent refusal paths. No protected narrowing or drop was needed. The leaf-routing test parses every Python file in the scaffold and session source packages to check which path guards the file's writes use. The new declarations name the 20 previously unlisted files it parses. A disposable implementation edit in the session start module selected that test.
+The six protected test files with retained reasons still exercise their public installers, component engines, source inspections and independent refusal paths. No protected narrowing or drop was needed. The leaf-routing test parses every Python file in the scaffold and session source packages to check which path guards the file's writes use. The first pass named the 20 previously unlisted files it parses, and a disposable session start edit selected that test. During code review I used a folder guard for the shipped session package, where every tracked file is inspected. A new Python file in that package selected the test. The scaffold directory includes the mutation document, which the test does not read. I kept its exact Python declarations, which cover files present at S.
 
 The verification control installs and executes the two capability facades and their shared helpers. Its new file guards name the actual engine, existing policy stubs and installed guide it checks. The skill-security test now names the scanner it loads to check skill output.
 
@@ -360,7 +360,7 @@ The Bandit test also scans the dynamic executable inventory. The full safe-relea
 
 The Git-reader cases load the shipped helper and use the compiled native fixture. I removed five other whole-file declarations after checking the actual imports, fixture roots, subprocess commands and copies. None uses those files. I also dropped the mutation document guard from the lockfile containment test. Its only reference is an unused path constant, and the test does not read the document through the installer.
 
-The session-kernel comparison reads the names and bytes of every existing Python file in both packages. The exact guards name the 24 files present at S. The package-name comparison remains an independent assertion when that test runs. The exact declarations do not provide a selection route for a future Python path. The launcher cases now name the copied helper and Git reader sources that the assertions actually use.
+The session-kernel comparison reads the names and bytes of every existing Python file in both packages. The first pass named the 24 files present at S. During code review I replaced those exact declarations with two folder guards, because the test checks every tracked file in each of these Python packages. An added development component selected the test with the folder guard. It selected nothing with the original exact declarations. An edit to the shipped shared component also selected the test. The launcher cases now name the copied helper and Git reader sources that the assertions actually use.
 
 The three previously unexplained Git and upgrade checks now have whole-file reasons tied to their exercised writes, reads and refusals. The remaining full-module and exact-byte read reasons still match their test roots. I compared the parsed test bodies before and after the changes.
 
@@ -392,7 +392,7 @@ The other retained declarations cover the installed launchers, report components
 
 The broad-run check starts pytest in a temporary project with a copy of the conftest. It never calls or copies the graph command or quality gate, so those whole-file declarations were dropped. The store tests run graph commands through `cli.main`. Their persisted facts cache uses `graph_code_digest`, which reads every Python file in the graph core and language directories. I restored the guard on `core/runner.py` that this batch first dropped.
 
-The native-mark test now guards the checker entry and the refusal and mark-reader definitions that it reaches. The MATLAB report test names the two report-shape functions it actually calls. Disposable helper edits selected both checks. The security manifest retains its whole guard and now names its actual role in the test.
+In the native-mark reader, `native_marks` and `native_host` reach `_mark_reader`. The mark reader and `native_marks` can raise `CheckError`, whose initializer calls the built-in superclass. The guard declarations include both public functions, the reader, the exception class and its initializer. In the MATLAB runner, `_shape` calls `_rows`. Both are listed. The remaining names are module constants, built-ins or an external JSON helper. Disposable edits to the mark reader and report rows selected their tests. The security manifest retains its whole guard and now names its actual role in the test.
 
 The release-policy check still reads `pyproject.toml`. The standalone selector reports this input outside its analysis roots. The saved-pass key uses the tracked file contents, so certification can report it stale after a change.
 
