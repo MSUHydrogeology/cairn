@@ -10,6 +10,8 @@ Someone, an agent or a scientist, proposes something. The author considers its
 feasibility and implementation from several angles; a reviewer gives feedback
 and the author revises. Sometimes the Maintainer adds things, which sometimes
 need review; then the Maintainer decides. A proposal is about 1,000 words.
+`_example.md` beside this template is a real one, with its plan in
+`dev/plans/_example.md`.
 
 <!-- cairn:slot triage-extra-triggers -->
 (Adopter-specific triage triggers beyond the general triggers in this template — e.g.

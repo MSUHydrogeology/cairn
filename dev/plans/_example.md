@@ -1,6 +1,8 @@
 <!-- Example: the real Cairn plan for the proposal in
 `dev/proposals/_example.md`, copied unchanged except that its cost table is
-removed. Not a live plan. -->
+removed. Not a live plan. It names Cairn's own tools and files, so copy its form
+and length, not its content. -->
+<!-- link-check-allow: ../rules/protected-surfaces.md, ../rules/certifying-runs.md, archive/2026-12-09-ship-the-vm-tool.md, archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
 
 # Plan: Restore the shared Windows test runner
 

@@ -131,7 +131,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:abb3220def6cdc51dea21d7b2c21e3b45042501244724b37deb25afa555ef5c8",
+      "hash": "sha256:32e6cba480ffd8d6d2ed47d0cc84fb107a3defa08e8c0731deb1a6a98d38a0e9",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -263,6 +263,13 @@
       "verbatim": false
     },
     {
+      "dst": "dev/plans/_example.md",
+      "hash": "sha256:249351b8156878a7f19e41e8f7d15c427bcf2561699281510c6a84a4414db83e",
+      "src": "core/dev/plans/_example.md",
+      "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
       "dst": "dev/plans/_template.md",
       "hash": "sha256:c73df32035b7d504537e8416284d6203ad38cb632f3463ea6a81732280759de9",
       "src": "core/dev/plans/_template.md",
@@ -273,6 +280,13 @@
       "dst": "dev/plans/archive/README.md",
       "hash": "sha256:9de2b2b85e9666e40373eae19b9bfdebf776ad78e23be295b0d6ed35bede90fc",
       "src": "core/dev/plans/archive/README.md",
+      "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
+      "dst": "dev/proposals/_example.md",
+      "hash": "sha256:296c33aea1d6ebd589060b78cdf8526dbd5b0fe6f2ae42f230f4d4c8d77d48ef",
+      "src": "core/dev/proposals/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
     },

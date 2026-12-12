@@ -547,6 +547,8 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/dev/agent_collaboration.md",             "dev/agent_collaboration.md"),
     ("core/dev/proposals/_template.md",             "dev/proposals/_template.md"),
     ("core/dev/plans/_template.md",                 "dev/plans/_template.md"),
+    ("core/dev/proposals/_example.md",              "dev/proposals/_example.md"),
+    ("core/dev/plans/_example.md",                  "dev/plans/_example.md"),
     ("core/dev/proposals/README.md", "dev/proposals/README.md"),
     ("core/dev/proposals/archive/README.md", "dev/proposals/archive/README.md"),
     ("core/dev/plans/README.md", "dev/plans/README.md"),

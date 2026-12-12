@@ -164,7 +164,7 @@ A fresh agent reviews, not the author. A review is a **dated, attributed section
 
 **Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md, then append and commit your review." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
 
-Write a plan or code review in the form `dev/plans/_template.md` gives.
+Write a proposal, plan or code review in the form its template gives; `dev/proposals/_example.md` and `dev/plans/_example.md` show each one.
 
 ## The review sweep
 

@@ -1,6 +1,8 @@
 <!-- Example: a real Cairn proposal (shared Windows runner, 2026-12-09), copied
 unchanged as a model of length and form. Its plan is `dev/plans/_example.md`.
-Not a live proposal. -->
+Not a live proposal. It names Cairn's own tools and files, so copy its form and
+length, not its content. -->
+<!-- link-check-allow: ../rules/protected-surfaces.md, ../plans/archive/2026-12-09-ship-the-vm-tool.md, ../plans/archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
 
 # Restore the shared Windows test runner
 

@@ -61,6 +61,8 @@ LAYOUT_INSTALLS = (
     ('module:web-hosting-security', 'templates/modules/team-gated/web-hosting-security.md', 'dev/modules/web-hosting-security.md', False, 'templates/modules/team-gated/web-hosting-security.md', 'dev/modules/web-hosting-security.md'),
     ('core', 'templates/core/dev/plans/_template.md', 'dev/plans/_template.md', False, 'templates/core/dev/plans/_template.md', 'dev/plans/_template.md'),
     ('core', 'templates/core/dev/proposals/_template.md', 'dev/proposals/_template.md', False, 'templates/core/dev/proposals/_template.md', 'dev/proposals/_template.md'),
+    ('core', 'templates/core/dev/proposals/_example.md', 'dev/proposals/_example.md', False, 'templates/core/dev/proposals/_example.md', 'dev/proposals/_example.md'),
+    ('core', 'templates/core/dev/plans/_example.md', 'dev/plans/_example.md', False, 'templates/core/dev/plans/_example.md', 'dev/plans/_example.md'),
     ('module:reflections', 'templates/modules/default-on/reflections-README.md', 'dev/reflections/README.md', True, 'templates/modules/default-on/reflections-README.md', 'dev/reflections/README.md'),
     ('core', 'templates/core/dev/rules/README.md', 'dev/rules/README.md', False, 'templates/core/dev/rules/README.md', 'dev/rules/README.md'),
     ('core', 'templates/core/dev/strategy/README.md', 'dev/strategy/README.md', False, 'templates/core/dev/strategy/README.md', 'dev/strategy/README.md'),
