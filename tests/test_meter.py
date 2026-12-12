@@ -1369,6 +1369,6 @@ def test_codex_child_first_header_read_respects_small_reread_limit(tmp_path, mon
     export = read_export(setup)
     report = runpy.run_path(str(METER), run_name="meter_codex_report_test")["build_report"](export)
     assert [(g["plan"], g["replies"]) for g in report["day_by_plan"]] == [("sample-plan", 1)]
-    assert sum(g["replies"] for g in report["session_by_tool"]) == 1
+    assert report["session_named"] is False and report["session_by_tool"] == []
     assert [(r["step"], r["events"]) for r in export["by_plan_step"] if r["events"]] == [("C1", 1)]
 
