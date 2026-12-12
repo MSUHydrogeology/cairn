@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Accepted at standard tier, with the review response and the author's two recommendations (`certify` prints no partial count; the other four readers go to a separate issue). Stop the MATLAB reader from making most of a project's tests impossible to pass. Today the reader gives up on a test whenever a name it calls has a doubtful owner. The graph then never accepts that test's pass. In LHM this happened to 195 of 243 tests. I propose three changes:
+Accepted at standard tier, with the review response, and widened by the Maintainer to every language reader (see the amended Decision). Stop the MATLAB reader from making most of a project's tests impossible to pass. Today the reader gives up on a test whenever a name it calls has a doubtful owner. The graph then never accepts that test's pass. In LHM this happened to 195 of 243 tests. I propose three changes:
 
 1. **Ignore owners MATLAB cannot call.** These are Python definitions and local functions inside other `.m` files.
 2. **Link the whole set when the set is known.** This covers a name with several owners, a call that may go to a class method, and a handle or literal string (`@name`, `feval('name')`, `eval('...')`). It also covers every parent class of a test class, package-qualified ones such as `lhmtest.TestCase` included, which today get no link at all. Extra links only rerun a test more often.
@@ -197,3 +197,14 @@ Claude asked: "Do you accept the #133 proposal at standard tier, with both of th
 author's recommendations?" The Maintainer wrote:
 
 > "Yes, I accept the #133 proposal"
+
+## Decision amended -- Maintainer -- 2026-12-11
+
+The Decision above wrongly records the author's recommendation that the Rust, Java,
+Julia and Fortran readers keep their behaviour. Claude bundled it into the question;
+the Maintainer had not agreed to it. The Maintainer wrote:
+
+> "Why wouldn't we fix those readers now? i didn't realize I'd agreed to anything liek that. All languages = equal"
+
+The accepted scope covers every language reader, not MATLAB alone. The other bundled
+point, that `certify` prints no count of partial tests, is not yet decided.
