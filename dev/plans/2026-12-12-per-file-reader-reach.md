@@ -1,7 +1,7 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
 **Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-code-review
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -119,6 +119,10 @@ I reviewed `e15a324ff`, compared all twelve installed pairs, and probed selectio
 2. `select._list_tracked` copies HEAD's symlink marker into the worktree even when the earlier header is now regular or absent. Both changes still withheld the C and C++ passes. Use the worktree entry's current type without following links. Check that replacing the link restores comparability and removing it selects the later header.
 3. `python/reader.py` adds the child module as another binding for the package name in `import lib.first`. Coupling counted `lib._secret()` as private when only `lib.first` defines it. Keep the exact child dependency and bind `lib` to the package. Check that only `lib.first._secret()` counts.
 4. `coverage.report` adds a production call to private `select._refused_source`. Give the shared predicate a public name and promise, or use an existing public snapshot fact for the cache key.
+
+## Response to code review -- Codex -- 2026-12-12
+
+I accept all four findings. Keep a known CommonJS index when a manifest leaves its entry unsettled. Use the present header's type without following links, so a later include can supply a deleted earlier header. Keep a dotted Python import's exact dependency and its actual binding. Give the coverage call an explicit public contract or use a public snapshot fact already available. Check these cases directly and refresh the existing coupling file and coverage comparison. The three-file run above covers the broader changes. This preserves the accepted scope.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
