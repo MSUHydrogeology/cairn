@@ -189,3 +189,19 @@ All five findings and the added test files are taken, and the plan is revised in
 5. **Timing noise.** Step 4 records both load averages and repeats the pair once if they differ by more than a factor of two.
 
 > **Foundation 2.** `tests/test_reference_scripts.py` and `tests/test_scaffold.py` join the graph run. Both compare the installed Code Map twin byte for byte.
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-12-12
+
+**No remaining findings.** I reviewed the committed implementation from `ed7858d1d` through `8bf918455` and the measurement and verification record at `e203bd95`. The first ranking discarded a shared-word match when every shared word had zero rarity. The existing small public-command fixture failed. The correction retains those matches without changing their weights; the implementer reports that the fixture and the named four-file group then passed.
+
+**Planned symbols checked:** `_rarity_index` indexes target text and code words with the specified weights; `_rarity_leads` scores those postings and excludes the same file and byte-identical twins. I read their callers, the unchanged `_word_lead` and `_neighbors`, and the modified tests. A search for rarity indexing and logarithmic weights under `dev/tools`, `install` and `templates` found the two Code Map copies, including the new index as a known positive. The copies at `8bf918455` have the same SHA-256 digest as the lock row.
+
+The accepted display change applies the existing encoder to completed walk results in every scan mode. Early CLI errors and supervisor failures bypass that walk and retain the earlier JSON-only output path. For example, an invalid `--changed` path containing a directional control is not display-encoded after JSON decoding. This is a pre-existing boundary outside the accepted removal of the `outline_mode` condition; the plan records it. The security test retains its no-execution and no-raw-control assertions, and the changed assertion checks the encoder's visible form.
+
+The implementer reports 4 of 7 replay and 6 of 12 held-out word matches, versus 1 of 7 and 4 of 12 before. On the Mac, Cairn Python 3.13.13 completed `--recommend` in 31.73 seconds; disabling shape took 30.51 seconds. The four named graph files passed 153 cases with four skips. Installer integrity checked 160 files, coverage exited 0, and the prose checks passed; neutrality reported eight findings outside the changed files. I ran no tests or timing probes, and did not check Linux or Windows. These measurements do not establish ranking quality on other projects or timing at other loads.
+
+**Foundations**
+
+1. **What already exists?** The change reuses the existing text tokenizer, shape comparison and display encoder. The input walk and reader boundary are unchanged.
+2. **Is the arc complete?** The recorded replay, timings, installed-copy checks and documentation cover the plan. The early-error display boundary remains as stated above.
+3. **Is there a simpler set of changes?** The two private helpers isolate the posting index and one-query scoring. The measured shape step remains within the plan's three-second limit.
