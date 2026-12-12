@@ -241,7 +241,16 @@ I refreshed the two recorded launcher copies and checked their bytes against the
 
 I ran the two directly changed Mac test files through the graph with Python 3.13.13. The remote tool passed its 48 tests. The native runner file found two older C and C++ reader calls that raised on an empty configuration. `053076df9` restores that existing route, and `3b39745b8` updates only the C reader's install record. Both exact cases passed in a disposable check. I reran the native runner file with `--retry`, and all 84 tests passed in 2.51 seconds. Coverage exited 0 for `a394570e 00a5eb9fd` and `00a5eb9fd 3b39745b8`. The original selection lists 12 Mac files. The run above the ten-file limit awaits the Maintainer's decision. I ran no account-switching test or full graph refresh.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
+
+1. **Broken Unicode passes validation and crashes a direct run.** On macOS with Python 3.13.13, I loaded a two-host JSON file with `"MODEL_HOME": "\ud800"`. `load_hosts` accepted the file and `main` raised `UnicodeEncodeError` before SSH started. The same value check is missing for list entries. Reject characters that cannot encode as UTF-8 in new `env` values and `path_prefix` list entries. Extend the existing public refusal check to expect exit 2 and the host and key on stderr before transport. (`dev/tools/remote.py:109-140`, `tests/test_remote_tool.py:75-100`.)
+2. **The guide overstates which settings reach tests.** Native-language children use a runner-supplied `PATH`. Release Python tests drop shell variables such as `PWD` as well as names in `release_env_drop`. This matters when a project sets a tool folder or expects a shell variable in a test. State both limits in the environment section of the two remote guides. (`dev/modules/remote.md:34-38`, `dev/tools/_test_graph/languages/native.py:354-369`, `dev/tools/_test_graph/core/release.py:29-46`.)
+
+**Foundations**
+
+1. planned symbols checked: `_check_settings`, `_git_identity`, `load_hosts`, `remote_command`, `_check_here`, `_git`, and `child_env`. The two new patterns belong to `_check_settings`. Code Map and a name search found the internal Git reader and `child_env` callers. Neither supplies a reusable launcher helper.
+2. I read `acd325e92` against the accepted proposal and compared the four shipped pairs byte for byte. The changed public functions carry `Promises:` blocks. No added private callable has an external production caller.
+3. The existing tests retain their prior assertions and add coverage for the settings and readiness. The recorded host runs cover direct and launcher behavior. I ran no host or graph tests. The 12-file Mac run awaits the Maintainer's count decision. WSL, MATLAB startup and account switching remain unverified.
 
 ## Plan costs
 
