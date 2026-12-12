@@ -15,7 +15,6 @@ Guards:
 - templates/skills/session-start/SKILL.md
 - .agents/skills/session-start/SKILL.md
 - templates/skills/session-start/drain.md
-- .agents/skills/session-start/drain.md
 - install/fidelity-check.md
 - docs/assets/dual-review-independence.svg
 - templates/onboarding/agent-team-onboarding.md
@@ -36,7 +35,6 @@ dev/modules/model-selection.md — the test compares this file byte for byte wit
 templates/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
 .agents/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
 templates/skills/session-start/drain.md — the test compares this file byte for byte with its twin.
-.agents/skills/session-start/drain.md — the test compares this file byte for byte with its twin.
 install/fidelity-check.md — the test compares its sample roster with the loop document.
 docs/assets/dual-review-independence.svg — the test parses the whole figure for its accessible conclusion and embed geometry.
 templates/onboarding/agent-team-onboarding.md — the test compares an installed onboarding copy with this page.
