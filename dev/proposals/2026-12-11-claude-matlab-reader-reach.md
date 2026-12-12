@@ -12,7 +12,7 @@
 Stop the MATLAB reader from making most of a project's tests impossible to pass. Today the reader gives up on a test whenever a name it calls has a doubtful owner. The graph then never accepts that test's pass. In LHM this happened to 195 of 243 tests. I propose three changes:
 
 1. **Ignore owners MATLAB cannot call.** These are Python definitions and local functions inside other `.m` files.
-2. **Link the whole set when the set is known.** This covers a name with several owners, a call that may go to a class method, and a handle or literal string (`@name`, `feval('name')`, `eval('...')`). Extra links only rerun a test more often.
+2. **Link the whole set when the set is known.** This covers a name with several owners, a call that may go to a class method, and a handle or literal string (`@name`, `feval('name')`, `eval('...')`). It also covers every parent class of a test class, package-qualified ones such as `lhmtest.TestCase` included, which today get no link at all. Extra links only rerun a test more often.
 3. **Add a "partial" answer.** Some references cannot be settled from the text, such as `s.(f)(...)` or `eval` of a computed string. A test that has one keeps the links the reader found and can still be green. The coupling report still says its reach is unknown. A `% Guards:` entry covers a target the reader cannot see.
 
 The core keeps "unavailable", and its never-green effect, for a test whose input the reader cannot read. The other four readers do not change. I propose the standard tier. One scope question is for the Maintainer: should the four other readers get the same treatment? (See "Alternatives considered", item 5.)
@@ -45,6 +45,8 @@ The Maintainer, 2026-12-11, in chat: "Yes, write proposals for #132 to #135". Th
 
 Three other cases behaved differently. `h = @later;` and `evalc('later()')` were linked to `later.m`, by accident: the reader scans string text and reads `name;` as a call. `cellfun(@later, {1})` was neither linked nor unavailable. A change to `later.m` would not rerun that test today.
 
+**Parent classes.** The reader finds a parent class only with the pattern `classdef Name < Parent` and a bare `Parent`. The sibling proposal for #132, #134 and #135 noticed this. I added two tests to the fixture. `classdef testPkg < lhmtest.TestCase`, with the base class in the fixture's `+lhmtest` package folder under its tests root, got no link, even for its call `obj.helper()`. `classdef testBare < Base`, which calls no `Base` method, also got no link. Neither was marked unavailable. So an edit to a shared base class, such as its setup method, reruns none of its subclass tests. The reader also skips owners under the tests root when it builds its owner tables, so a base class there is never linked by name.
+
 ## Proposal
 
 ### 1. Count only owners MATLAB can call
@@ -56,6 +58,7 @@ Three other cases behaved differently. `h = @later;` and `evalc('later()')` were
 Each of these links every owner it names:
 
 - **A name with several owners.** Link each copy. This includes a duplicated superclass name.
+- **Every parent class.** Read each parent in `classdef T < A & pkg.B`, bare or package-qualified. Resolve `pkg.B` to `+pkg/B.m`, and follow the parents' own parents. Link the test to each parent class as a whole, wherever it lives, the tests root included. MATLAB runs a parent's setup and teardown methods without any call in the test, so a call-based link is not enough. A parent with no owner in the project, such as `matlab.unittest.TestCase`, needs no link.
 - **A call that may dispatch to a method.** Link every public method of that name in the project's MATLAB classes, and every protected method of the test's own ancestors. The reader already knows both sets.
 - **A handle or literal string.** Treat `@name`, `feval('name')` and `str2func('name')` as a call to `name`. Read the text of `eval('...')` or `evalc('...')` as code when the argument is one literal.
 - **A name that is also a variable, or the test's own local function.** Link it anyway. The module page already accepts this trade for local functions: "a variable named like a local function counts as a use, which only selects more".
@@ -107,7 +110,7 @@ No rule, doctrine or install contract changes. The changelog entry goes in at co
 
 ## Evidence / verification plan
 
-- **Permanent.** Add one parameterized case to `tests/test_test_graph_matlab_reader.py`, through `result_keys` and `select_tests` on a synthetic tree. Use the six fixture shapes above. For causes 1 to 5, assert two things: the test has no `plugin:reader:` entry, and an edit to each target selects it (both `dup.m` copies, the `Thing.close` method, the handle target). Also assert that edits to the Python `size` method and to the other file's local `contains` select no MATLAB test. For cause 6, assert no `unverified:` entry, and that an edit to a linked helper still selects the test. Keep one unreadable guard target, to show *unavailable* still gives `unverified:`. In `tests/test_test_graph_coupling.py`, update `test_matlab_subclass_source_access` where an answer changes: the two-level `testDeep` gains a link to the protected `Base.guarded`.
+- **Permanent.** Add one parameterized case to `tests/test_test_graph_matlab_reader.py`, through `result_keys` and `select_tests` on a synthetic tree. Use the six fixture shapes above and the two parent-class tests; an edit to the setup method of the `lhmtest.TestCase` base class must select `testPkg`. For causes 1 to 5, assert two things: the test has no `plugin:reader:` entry, and an edit to each target selects it (both `dup.m` copies, the `Thing.close` method, the handle target). Also assert that edits to the Python `size` method and to the other file's local `contains` select no MATLAB test. For cause 6, assert no `unverified:` entry, and that an edit to a linked helper still selects the test. Keep one unreadable guard target, to show *unavailable* still gives `unverified:`. In `tests/test_test_graph_coupling.py`, update `test_matlab_subclass_source_access` where an answer changes: the two-level `testDeep` gains a link to the protected `Base.guarded`.
 - **Other readers unchanged.** Run the existing Rust manifest snapshot case in `tests/test_test_graph_git_reads.py`.
 - **Replay.** Repeat the 2026-12-09 six-commit MATLAB reference replay, before and after. Name every newly selected test; a dropped test is a defect.
 - **Adopter check.** Comment on #133 to ask LHM for counts after the release: unavailable, partial and linked tests, and the number of tests selected by three edits. The edits are to a duplicated helper, a class with a common method name, and a leaf function. The answer is recorded; it does not hold the release.
