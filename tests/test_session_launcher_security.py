@@ -458,8 +458,7 @@ def _make_exe(path: Path, body: str = "#!/bin/sh\nexit 0\n") -> Path:
     {"kind": "present-dir"},                      # present, a directory
     {"nope": "/usr/bin/python"},                  # wrong schema (no interpreter key)
     {"kind": "extra-key"},                        # a valid interpreter plus one more key
-    {"kind": "linked-parent-absent-leaf"},        # symlinked parent, leaf does not exist
-], ids=["bad0", "bad1", "bad2", "bad3", "extra-key", "linked-parent-absent-leaf"])
+], ids=["bad0", "bad1", "bad2", "bad3", "extra-key"])
 @pytest.mark.native(
     "posix",
     variants=(
@@ -480,7 +479,22 @@ def test_tampered_local_env_refuses(repo, bad):
     elif bad.get("kind") == "extra-key":
         bad = {"interpreter": str(_make_exe(repo / "bin" / "python")),
                "evil": "x"}
-    elif bad.get("kind") == "linked-parent-absent-leaf":
+    _binding_path(repo).write_text(json.dumps(bad), encoding="utf-8")
+    # Refuses before running anything: session-start resolves eagerly.
+    rc = lifecycle.main(["session-start"])
+    assert rc == 1
+
+
+@pytest.mark.parametrize("stale_kind", ["plain-absent", "appended-argument", "linked-parent-absent-leaf"],
+                          ids=["plain-absent", "appended-argument", "linked-parent-absent-leaf"])
+def test_stale_interpreter_path_degrades_with_guidance(repo, stale_kind, capsys):
+    sd = lifecycle._state_dir(repo)
+    sd.mkdir(parents=True)
+    if stale_kind == "plain-absent":
+        stale = str(repo / "no" / "such" / "python")
+    elif stale_kind == "appended-argument":
+        stale = f"{repo / 'python'} --foo"
+    else:
         real_dir = repo / "realdir"
         real_dir.mkdir()
         link_dir = repo / "linkdir"
@@ -488,22 +502,7 @@ def test_tampered_local_env_refuses(repo, bad):
             make_symlink(link_dir, real_dir)
         except (OSError, NotImplementedError):
             pytest.skip("host refused to create a symlink")
-        bad = {"interpreter": str(link_dir / "python")}
-    _binding_path(repo).write_text(json.dumps(bad), encoding="utf-8")
-    # Refuses before running anything: session-start resolves eagerly.
-    rc = lifecycle.main(["session-start"])
-    assert rc == 1
-
-
-@pytest.mark.parametrize("stale_kind", ["plain-absent", "appended-argument"],
-                          ids=["plain-absent", "appended-argument"])
-def test_stale_interpreter_path_degrades_with_guidance(repo, stale_kind, capsys):
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    if stale_kind == "plain-absent":
-        stale = str(repo / "no" / "such" / "python")
-    else:
-        stale = f"{repo / 'python'} --foo"
+        stale = str(link_dir / "python")
     _binding_path(repo).write_text(
         json.dumps({"interpreter": stale}), encoding="utf-8")
 
