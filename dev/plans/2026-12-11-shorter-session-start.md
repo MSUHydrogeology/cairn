@@ -1,7 +1,7 @@
 # Plan: Shorten the session-start skill and put its setup offers first
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-shorter-session-start.md](../proposals/archive/2026-12-11-claude-shorter-session-start.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (installer rows and the starter preflight are scaffold-engine changes; doctrine under `docs/methodology/`); `dev/agent_collaboration.md` > "Working tree and commits" (functional prose by exact replacement; agent duties keep an installed home) and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -41,7 +41,7 @@ Proposed paths:
 
 **Commit 3: doctrine.** One sentence in `docs/methodology/session-routines.md`, "Staying aligned through long sessions": the skill lists its setup offers, this one first, as one numbered list in its summary, and keeps drain mode in `drain.md`, read only with `--drain`.
 
-**At closeout.** A `CHANGELOG.md` line with the upgrade note (an edited `SKILL.md` likely gets a merge-conflict report; re-apply the edit), and board row 11. Doctrine surface: the one sentence above; no rule changes.
+**At closeout.** A `CHANGELOG.md` line with the upgrade note (an edited `SKILL.md` likely gets a merge-conflict report; re-apply the edit), and board row 12. Doctrine surface: the one sentence above; no rule changes.
 
 **Overlaps.** The [RULES.md plan's proposal](../proposals/archive/2026-12-11-claude-retire-rules-md.md) also edits `session-routines.md`. The v0.12 [budgeted unattended work proposal](../proposals/2026-11-05-codex-budgeted-unattended-work.md) should cite `drain.md`, not "section 4".
 
@@ -111,7 +111,7 @@ Role: Reviewer. Verdict: REVISE. The shape is sound and I would accept it after 
 
 Role: Security Review. Verdict: REVISE, for one small blocking fix (Finding 1). The plan widens one installer refusal and weakens none, and moving drain mode into `drain.md` adds no new trust edge. The one new risk is in how people answer the new numbered list. I read the plan and the live code at `30c4abe64`; I ran no install, test or planted case.
 
-**What I read.** `preflight_scientific_starter`, `_lock_file_list` and `fan_out_skills` in `install/_scaffold/install.py`; `_SKILLS_MAPPINGS` and `installed_skills` in `install/_scaffold/config.py`; `_source_files` in `templates/skills/_lib/_session/skill_copies.py`; the new-file collision handling in `install/_scaffold/upgrade.py` (the `new-core-blocked` kind); today's skill lines 78 to 92 and 183 to 260; `tests/test_skills_security.py`, `tests/test_generated_output_scan.py`, `tests/test_session_start_drain_rules.py` and `tests/test_scientific_starter.py`.
+**What I read.** `preflight_scientific_starter`, `_lock_file_list` and `fan_out_skills` in `install/_scaffold/install.py`; `_SKILLS_MAPPINGS` and `installed_skills` in `install/_scaffold/config.py`; `_source_files` in `templates/skills/_lib/_session/skill_copies.py`; the new-file collision handling in `install/_scaffold/upgrade.py` (the `new-core-blocked` kind); today's skill lines 78 to 92 and 183 to 260; `tests/test_skills_security.py`, `tests/test_generated_output_scan.py`, `tests/test_session_start_drain_rules.py` and “tests/test_scientific_starter.py” (since moved to `tests/release/test_scientific_starter.py`).
 
 **Trust-boundary walk.**
 - *Path handling, installer.* The preflight change only adds destinations to the same `check` (link, non-folder parent and occupied-leaf refusals). Reading the list from the mappings instead of a hard-coded `("session-start", "session-end")` pair also removes the drift that let `.claude/skills/_data/vendor_targets.yml` go unchecked. The skill-copy walker already refuses linked folders, linked or non-regular sources and unsafe names. So the vendor copy of `drain.md` goes through guards that have already been reviewed. An adopter's own unlocked `.agents/skills/session-start/drain.md` is hard-blocked at upgrade (`new-core-blocked`, "collides with an existing unlocked destination") rather than overwritten.
