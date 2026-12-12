@@ -25,7 +25,9 @@ Guards:
 - install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
-- dev/release/security_check.py
+- dev/release/security_check.py::scan_targets
+- install._scaffold.install.install_manifest
+- install._scaffold.layout_catalog.LAYOUT_INSTALLS
 - templates/modules/default-on/claim_check.py
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
@@ -75,7 +77,6 @@ templates/modules/team-gated/web_hosting_security.py — the test installs this 
 templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/code_map.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-dev/release/security_check.py — the test asserts every expected source is in the scan set this file builds.
 templates/modules/default-on/scanner-check-allow.json — three tests compare the installed seed with this whole file.
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):

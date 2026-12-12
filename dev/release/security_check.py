@@ -667,7 +667,12 @@ def scan_targets() -> list[str]:
     is defence in depth, not a second guard: what actually catches a shipped
     ``.py`` falling out of this set is the on-disk oracle in
     ``tests/test_security_lint.py``, whose input this function never
-    reads."""
+    reads.
+
+    Promises:
+    - Include every shipped verbatim Python file and Cairn's own release
+      and installer executables, including the scaffold engine package.
+    """
     targets: set[str] = set()
     for specs in _MODULE_MAPPINGS.values():
         for spec in specs:

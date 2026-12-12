@@ -324,6 +324,12 @@ The lockfile provenance test loads the audit module through its shipped startup 
 
 The remaining full reads cover loaded installer and lock state, the shipped scripts the tests run or compare, and records that the tests read in full. The development README template now states the existing project-name substitution that its installed-output tests exercise. The installed local README has its own filled text.
 
+### Batch 3
+
+The reference-script checks call `scan_targets` to confirm the installed Python sources appear in the release scan set. The complete local walk found no other definitions in that file reachable from `scan_targets`. It reads the installer manifest and layout mapping imported from their owning modules. Both named dependency guards resolve through lookup. A small disposable edit in `scan_targets` selected the reference-script checks. The function now records the existing scan-set promise in its docstring.
+
+The other whole-file declarations in the measured group retain their documented reason. The notice file guard stays in place. The existing exception for the notice test's wider licensing and byte-copy check is awaiting the Maintainer's decision. The data-file promises stay in their readers because the guarded data is the test input.
+
 ## Security Review inputs
 
 - The protected set above.
