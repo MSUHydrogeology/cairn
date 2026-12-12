@@ -1,7 +1,7 @@
 # Plan 1: The release folder and the graph port test
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-release-and-development-test-sets.md](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`
