@@ -298,7 +298,7 @@ def _base(name, parent=""):
     ("testFeval", b"feval('later');\n", ("src/later.m",), ()),
     ("testHandle", b"h = @later;\n", ("src/later.m",), ()),
     ("testCellfun", b"cellfun(@later, {1});\n", ("src/later.m",), ()),
-    ("testEval", b"eval('later()');\n", ("src/later.m",), ()),
+    ("testEval", b"value = eval('later');\n", ("src/later.m",), ()),
     ("testDynamic", b"v = s.(f)(2);\nx = strcat('uns', 'een()');\neval(x);\nlater();\n",
      ("src/later.m",), ("src/unseen.m",)),
     ("testBare", b"classdef testBare < Base\nend\n", ("src/Base.m",), ()),
@@ -333,7 +333,10 @@ def test_matlab_links_callable_owners_and_keeps_comparable_partial_results(confi
         else:
             changed = before[owner].replace(b"Return one.", b"Return a value.")
         assert changed != before[owner]
-        assert _selected(before, {**before, owner: changed}, config) == ([test] if owner in targets else [])
+        after = {**before, owner: changed}
+        assert _selected(before, after, config) == ([test] if owner in targets else [])
+        if name == "testEval":
+            assert select.key_mismatch(key, _keys(after, config)[test])
 
 
 def test_a_matlab_file_is_data_when_the_plugin_is_off(config):

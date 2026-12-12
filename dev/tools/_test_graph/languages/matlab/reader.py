@@ -542,10 +542,10 @@ def _indirect(tokens, opening, name):
 
 def _calls(tokens, receiver=None):
     """Read direct calls and literal references, with receiver access confined to one method."""
-    calls, own_calls, pending = set(), set(), [tokens]
+    calls, own_calls, pending = set(), set(), [(tokens, False)]
     partial = reassigned = False
     while pending:
-        unit = pending.pop()
+        unit, literal = pending.pop()
         dynamic = set()
         skip = 0
         output_list = output_receiver = False
@@ -585,7 +585,8 @@ def _calls(tokens, receiver=None):
                 continue
             name, end = _qualified_name(unit, k)
             opener = _at(unit, end)[:2]
-            if opener not in (('op', '('), ('op', ';')):
+            bare = literal and depth == 0 and opener in (('nl', ''), ('op', ','))
+            if opener not in (('op', '('), ('op', ';')) and not bare:
                 continue
             calls.add('.' + name if field else name)
             base, dot, member = name.partition('.')
@@ -598,7 +599,7 @@ def _calls(tokens, receiver=None):
                     calls.add(target)
                 if snippet:
                     try:
-                        pending.append(_tokenize(snippet.split('\n'))[0])
+                        pending.append((_tokenize(snippet.split('\n'))[0], True))
                     except _Refused:
                         partial = True
     return calls, own_calls if not reassigned else set(), partial or reassigned
