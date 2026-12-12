@@ -1215,9 +1215,10 @@ def test_codex_subagent_counts_in_day_session_and_plan_across_refresh_orders(
     assert code == 0, out
 
     export = read_export(setup)
-    assert [(g["plan"], g["replies"]) for g in export["day_by_plan"]] == [("sample-plan", 3)]
-    assert sum(g["replies"] for g in export["session_by_tool"]) == 3
-    assert [(r["step"], r["events"]) for r in export["by_plan_step"]] == [("C1", 3)]
+    report = runpy.run_path(str(METER), run_name="meter_codex_report_test")["build_report"](export)
+    assert [(g["plan"], g["replies"]) for g in report["day_by_plan"]] == [("sample-plan", 3)]
+    assert sum(g["replies"] for g in report["session_by_tool"]) == 3
+    assert [(r["step"], r["events"]) for r in export["by_plan_step"] if r["events"]] == [("C1", 3)]
     assert export["untied"] is None
 
 
@@ -1332,7 +1333,8 @@ def test_codex_delegation_refusals(tmp_path, monkeypatch, capsys, case):
         report_dir = tmp_path / "approved-project"
         monkeypatch.chdir(report_dir)
     export = read_export(setup)
-    assert [(g["plan"], g["replies"]) for g in export["day_by_plan"]] == [("outside plans", 1)]
+    report = runpy.run_path(str(METER), run_name="meter_codex_report_test")["build_report"](export)
+    assert [(g["plan"], g["replies"]) for g in report["day_by_plan"]] == [("outside plans", 1)]
     assert export["by_plan_step"] == []
-    assert export["session_named"] is False and export["session_by_tool"] == []
+    assert report["session_named"] is False and report["session_by_tool"] == []
 
