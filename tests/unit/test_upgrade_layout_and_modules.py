@@ -20,6 +20,7 @@ Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.slotmerge.substitute_tokens
 - templates/skills/_lib/git_read.py
+- templates/core/CHANGELOG.md
 - templates/core/dev/PLANNING.md
 - templates/core/dev/modules/README.md
 - templates/modules/team-gated/dual-review.md
@@ -30,6 +31,7 @@ Guards:
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
+templates/core/CHANGELOG.md — occupied changelog destinations stay intact across the guarded adoption attempts.
 templates/core/dev/PLANNING.md — module adoption retains the project's board bytes while appending a task.
 templates/core/dev/modules/README.md — adoption reconciles the generated module inventory while retaining project edits.
 templates/modules/team-gated/dual-review.md — the tests adopt this module and verify its recorded discovery state.
@@ -1301,3 +1303,193 @@ def test_adoption_failed_board_stage_does_not_record_success(
     assert planning.read_bytes() == board_before
     assert lock_path.read_bytes() == lock_before
     assert "dual-review" not in s.read_lockfile(target)["modules"]
+
+
+def _staged_collision(target: Path, *collides: str) -> list[str]:
+    """Install, drop the package, leave `collides` on disk as adopter forks, and
+    `--stage`. Returns the base CLI argv. Each collide gets distinct fork bytes."""
+    _install(target)
+    _make_pre_split(target, keep_on_disk=collides)
+    for c in collides:
+        (target / c).write_text(f"# adopter fork of {c}\n", encoding="utf-8")
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    return base
+
+
+@pytest.fixture(scope="session")
+def collision_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    target = tmp_path_factory.mktemp("collision-seed").resolve()
+    _staged_collision(target, _PKG_DSTS[1])
+    return target
+
+
+def _prepare_new_core_upgrade(target: Path, dst: str) -> None:
+    """Remove one newly mapped root file from an install to model an older
+    adopter before collision handling."""
+    _install(target)
+    lock = s.read_lockfile(target)
+    lock["files"] = [r for r in lock["files"] if r["dst"] != dst]
+    _write_lock(target, lock)
+    (target / dst).unlink()
+
+
+_DUMMY_AUTH = "x.py@" + "0" * 64 + "@" + "0" * 64
+
+
+@requires_intent_package
+@pytest.mark.parametrize("kind", ["link", "directory"])
+def test_new_core_changelog_link_collision_cannot_be_adopted(
+    tmp_path: Path, kind: str,
+):
+    dst = "CHANGELOG.md"
+    target = tmp_path.resolve()
+    _prepare_new_core_upgrade(target, dst)
+    victim = tmp_path.parent / f"{tmp_path.name}-outside-history.md"
+    history = b"# External history\n"
+    sentinel = None
+    if kind == "link":
+        victim.write_bytes(history)
+        make_symlink(target / dst, victim)
+    else:
+        collision_dir = target / dst
+        collision_dir.mkdir()
+        sentinel = collision_dir / "adopter-data.txt"
+        sentinel.write_bytes(history)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+
+    assert s.main(base + ["--stage"]) != 0
+    assert s.main(base + ["--adopt-collisions",
+                          dst + "@" + "0" * 64 + "@" + "0" * 64]) != 0
+    if kind == "link":
+        assert (target / dst).is_symlink()
+        assert victim.read_bytes() == history
+    else:
+        assert (target / dst).is_dir()
+        assert sentinel is not None and sentinel.read_bytes() == history
+    assert not any(r["dst"] == dst
+                   for r in s.read_lockfile(target)["files"])
+
+
+@requires_intent_package
+@pytest.mark.parametrize("change", [
+    "none",
+    "bytes-swapped",
+    "bytes-swapped-and-restaged",
+    "wrong-upstream-digest",
+    "planted-path-instead",
+    "planted-path-beside",
+    "collision-appeared",
+])
+def test_adopt_collisions_refuses_an_authorization_that_no_longer_matches_the_stage(
+        tmp_path, collision_seed, capsys, change):
+    """`--stage` prints the `dst@observed@upstream` triple to authorize. Pasting
+    that triple adopts the file as a fork; once the reviewed bytes, the upstream
+    or the set of collisions has changed (even if the stage was redone over the
+    changed bytes), the same authorization is refused and nothing is recorded."""
+    target = tmp_path.resolve()
+    shutil.copytree(collision_seed, target, symlinks=True, dirs_exist_ok=True)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    collide, second = _PKG_DSTS[1], _PKG_DSTS[2]
+    capsys.readouterr()
+    assert s.main(base + ["--stage"]) == 0
+    triple = _printed_triple_for(capsys.readouterr().out, collide)
+    assert triple is not None
+    authorizations = [triple]
+    if change == "bytes-swapped":
+        (target / collide).write_text("# swapped after review\n", encoding="utf-8")
+    elif change == "bytes-swapped-and-restaged":
+        (target / collide).write_text("# swapped after review\n", encoding="utf-8")
+        assert s.main(base + ["--stage"]) == 0
+    elif change == "wrong-upstream-digest":
+        dst, observed, _upstream = triple.split("@")
+        authorizations = [f"{dst}@{observed}@" + "b" * 64]
+    elif change.startswith("planted-path"):
+        (target / "unreviewed.py").write_text("# planted, never adoptable\n",
+                                              encoding="utf-8")
+        planted = hashlib.sha256(b"# planted, never adoptable\n").hexdigest()
+        forged = f"unreviewed.py@{planted}@" + "0" * 64
+        authorizations = ([forged] if change == "planted-path-instead"
+                          else [triple, forged])
+    elif change == "collision-appeared":
+        (target / second).write_text("# appeared after authorization\n",
+                                     encoding="utf-8")
+
+    rc = s.main(base + ["--adopt-collisions", *authorizations])
+
+    recorded = {r["dst"] for r in s.read_lockfile(target)["files"]} & {
+        collide, second, "unreviewed.py"}
+    assert (rc == 0, recorded) == (
+        (True, {collide}) if change == "none" else (False, set()))
+
+
+@requires_intent_package
+@pytest.mark.parametrize("combo", [
+    ["--plan", "--adopt-collisions", _DUMMY_AUTH],
+    ["--stage", "--adopt-collisions", _DUMMY_AUTH],
+    ["--apply", "--adopt-collisions", _DUMMY_AUTH],
+    ["--adopt-collisions", _DUMMY_AUTH, "--finalize"],
+    ["--plan", "--apply"],
+    ["--stage", "--apply"],
+])
+def test_upgrade_actions_are_mutually_exclusive(tmp_path: Path, combo):
+    # Every mixed-action invocation refuses before any mutation -- in
+    # particular `--plan --adopt-collisions` (a "read-only" combo) must not adopt.
+    target = tmp_path.resolve()
+    collide = _PKG_DSTS[1]
+    _minimal_module_lock(target, modules=[_MODULE])
+    base = ["--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert upgrade.cmd_upgrade(base + combo) == 2
+    assert not any(r["dst"] == collide for r in s.read_lockfile(target)["files"])
+
+
+@requires_intent_package
+def test_adopt_collisions_requires_explicit_authorization(tmp_path: Path):
+    with pytest.raises(SystemExit):
+        upgrade.cmd_upgrade(["--target", str(tmp_path), "--adopt-collisions"])
+
+
+@requires_intent_package
+@pytest.mark.parametrize("dst,expected", [
+    (_PKG_DSTS[1], "new-module-lockconflict"),
+    ("CHANGELOG.md", "new-core-lockconflict"),
+])
+def test_lockconflict_destination_is_distinct_and_not_adoptable(
+    tmp_path: Path, dst: str, expected: str
+):
+    # A new-upstream spec whose dst is already tracked under ANOTHER source
+    # is a provenance conflict, never an adoptable fork.
+    target = tmp_path.resolve()
+    _install(target)
+    collide = dst
+    (target / collide).write_text("# adopter fork\n", encoding="utf-8")
+    lock = s.read_lockfile(target)
+    if collide == "CHANGELOG.md":
+        rec = next(r for r in lock["files"] if r["dst"] == collide)
+        rec["src"] = "modules/bogus/elsewhere.py"
+    else:
+        _make_pre_split(target, keep_on_disk=(collide,))
+        lock = s.read_lockfile(target)
+        lock["files"].append({"src": "modules/bogus/elsewhere.py", "dst": collide,
+                              "verbatim": True,
+                              "hash": "sha256:" + s._sha256_hex(b"x")})
+    _write_lock(target, lock)
+
+    lock = s.read_lockfile(target)
+    plans = {p.dst: p for p in s._compute_upgrade(
+        target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None)[0]}
+    assert plans[collide].kind == expected
+    assert plans[collide].kind not in s._ADVANCING_KINDS
+    # Authorizing it refuses (it is not in the live adoptable set).
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    obs = s._sha256_hex((target / collide).read_bytes())
+    assert s.main(base + ["--adopt-collisions", f"{collide}@{obs}@" + "0" * 64]) != 0
+
+
+@requires_intent_package
+def test_adopt_collisions_refuses_to_ref(tmp_path: Path):
+    _minimal_module_lock(tmp_path, modules=[_MODULE])
+    assert upgrade.cmd_upgrade([
+        "--target", str(tmp_path), "--cairn-root", str(CAIRN_ROOT),
+        "--adopt-collisions", _DUMMY_AUTH, "--to", "HEAD",
+    ]) == 2
