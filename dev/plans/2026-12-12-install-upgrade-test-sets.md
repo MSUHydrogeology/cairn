@@ -13,13 +13,7 @@ Keep full install and upgrade workflows in the release set and check their indiv
 
 Proposed paths:
 - `tests/release/`
-- `tests/unit/test_install_components.py`
-- `tests/unit/test_upgrade_components.py`
-- `tests/test_inventory_digest_contract.py`
-- `tests/test_scaffold_loader_checks.py`
-- `tests/test_installer_advisory_checks.py`
-- `tests/test_installer_state_checks.py`
-- `tests/test_installer_macos_checks.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
 - `tests/_upgrade_fixture.py`
 
 ## What exists
@@ -37,7 +31,7 @@ Expand the all-host release-only group from Plan 1 to cover both products, and a
 
 **Reusable setup.** Keep `tests/_repo_root.py` for lookup from either directory, `tests/_release_tags.py` for tagged inventory data, and `tests/_windows_programs.py` for portable link setup. `tests/test_upgrade_lockfile_path_containment.py` already shares its isolated project and lock helpers with `tests/test_upgrade_refuses_hostile_project_data.py`. Reuse that setup where the protection needs a complete staged tree. For focused non-security cases build only the lock records, template files, profile or Git state the entry needs. `tests/unit/test_merge_module.py`, `tests/test_profile_grammar.py` and `tests/test_verify_integrity.py` are existing homes for the relevant parser, merge and verification checks.
 
-Put remaining focused install and upgrade checks in `tests/unit/test_install_components.py` and `tests/unit/test_upgrade_components.py`. Keep tagged inventory in `tests/test_inventory_digest_contract.py` and the isolated loader checks in `tests/test_scaffold_loader_checks.py`. Group the other protected single-step checks by subject in `tests/test_installer_advisory_checks.py` and `tests/test_installer_state_checks.py`. Keep focused first-session, preset and retired-wrapper checks on the Mac in `tests/test_installer_macos_checks.py`.
+Put focused install and upgrade checks in `tests/unit/test_install_components.py` and `tests/unit/test_upgrade_components.py`. Give the module adoption and layout migration checks their own all-host development file, `tests/unit/test_upgrade_layout_and_modules.py`, to keep both subjects together for their code review. Keep tagged inventory in `tests/test_inventory_digest_contract.py` and the isolated loader checks in `tests/test_scaffold_loader_checks.py`. Group the other protected single-step checks by subject in `tests/test_installer_advisory_checks.py` and `tests/test_installer_state_checks.py`. Keep focused first-session, preset and retired-wrapper checks on the Mac in `tests/test_installer_macos_checks.py`.
 
 **Planned symbols.** No new product symbol or entry point.
 
