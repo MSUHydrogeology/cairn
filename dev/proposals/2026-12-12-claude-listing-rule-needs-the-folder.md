@@ -1,7 +1,7 @@
 # Rerun a folder-listing test only when it lists that folder
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-12
@@ -120,3 +120,9 @@ All five findings are accepted. This Response governs where it differs from the 
 5. **Two more misses.** "What could now pass that failed before" also covers a folder path taken from a constant imported from another module or a `conftest` (`from support import ASSETS`), and a path built through a second assignment step. Neither is followed. A file-local reader missed the imported case before too, and the search found neither shape in `tests/` today.
 
 **Scope delta**: none.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier. Claude asked: "Accept the step 16 proposal on the `docs/` listing rule at light tier?" The Maintainer wrote:
+
+> "Yes, accept it"
