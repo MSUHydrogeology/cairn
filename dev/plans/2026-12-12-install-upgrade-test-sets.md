@@ -1,7 +1,7 @@
 # Plan 2: Install and upgrade tests for development and release
 
 **Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -682,3 +682,9 @@ I compared the original 26-case first-adoption test with the final fixture and a
 1. **What already exists?** The plan identifies shared installer and lock fixtures and uses the existing development and release sets. I inspected the shared layout fixture and the original and replacement divergence check.
 2. **Is the arc complete?** The closeout now names the fault checks and distinguishes recorded commands from reconstructed commands. The initial Mac batch and the corrective batch now provide the reported release evidence.
 3. **Is there a simpler set of changes, including fewer tests?** The existing focused checks and grouped runs can support the plan if their required evidence establishes the stated guard and fault claims. I did not establish that a further reduction preserves all protected assertions.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The code review confirmed that the scratch workflow lost its original import during the move. Commit `41c60f9b` restores the import. The graph recorded the affected file green at `8f4c3bd1d`, and the final preview showed all 22 named installer release files retained applicable Mac passes. The review's earlier request for the exact fault checks is answered in the implementation evidence, which labels commands reconstructed from an observed failing node.
+
+Remaining: none.
