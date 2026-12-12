@@ -32,6 +32,8 @@ on private reach, a missing declaration, a partial answer or a read failure.
 A `partial:` line means the reader linked the references it could resolve
 and left others unresolved. The test can still be green. The `certify`
 summary counts partial tests.
+An unreadable test or required input prevents the graph from keeping a pass
+for that test. An independent test can keep its own saved pass.
 
 ## What it needs
 
@@ -86,11 +88,11 @@ results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
 `cli.py` (the one parser), `facts.py`, which names what a reader returns, and
 `runner.py`, which describes what a runner gives the core.
 `languages/<name>/reader.py` is one language's reader, and `languages/__init__.py`
-has `reader_for(path)`, the one lookup that names the reader of a path. Today the
-readers are Python's, which also holds `environment.py`, MATLAB's, and Markdown's, which
-reads the `promises:` comment of a document or notebook. `reader_for` takes no
-configuration; the core reads a `.m` file only when `[tool.test_graph.plugins.matlab]` is
-set, so a `.m` file in a project without the plugin stays data.
+has `reader_for(path)`, the lookup that names the reader of a path. Each code
+reader supplies syntax and lookup rules through the same interface. The
+Markdown reader reads the `promises:` comment of a document or notebook.
+`reader_for` takes no configuration. The core reads a `.m` file as source only
+when `[tool.test_graph.plugins.matlab]` is set. Otherwise it stays data.
 
 The command also loads `dev/tools/_session/` (the session tool's folder, beside
 `tool_startup.py`) for the display escape, the link-refusing file reads and the atomic
@@ -175,6 +177,11 @@ watches in the selected interpreter and checks that pytest reports the same
 packages. Preview and certification use existing evidence and passive
 checks. If the installation cannot be verified that way, certification
 leaves the environment unadmitted and explains why.
+
+The Python reader keeps the known targets when conditional imports bind the
+same name, including names a project module re-exports. It can follow a literal
+project name passed to `import_module`. Use a `Guards:` entry for a target
+the reader cannot resolve from a computed name.
 
 ## MATLAB tests
 
@@ -275,6 +282,14 @@ requested file, each with its own scratch folder, so one file's global state can
 N of them at once, and each file is saved green as it finishes, only after its own report and checks pass. Rust and
 MATLAB keep one run for every file (cargo builds each crate once; MATLAB starts slowly) and save at the end.
 
+The JavaScript reader follows literal side-effect imports such as
+`import './setup.js'` and uses the known loader order for relative `require`
+paths. The R reader follows both `source('helpers.R')` and
+`source(file = 'helpers.R')`. It keeps both the test-relative and
+checkout-relative links if either could supply the file. A computed path can
+leave either language's test partial. Use a `Guards:` entry to name the source
+when the reader cannot link it.
+
 The Julia reader keeps links from literal includes and known module imports.
 A computed include can leave a test partial while its saved pass still applies.
 Use a `# Guards:` entry for a target reached by a computed path. An unreadable
@@ -343,10 +358,16 @@ on the Mac only, through one build step (`languages/build.py`). Add the plugin t
 with the setup file and every tracked source of the plugin's code roots, in place by absolute path, into a new build
 folder outside the checkout. It builds every requested file before any test runs. A small harness
 (`languages/harness/cairn_test.c`, `.h`, `.f90`, or for Java `CairnJUnitDriver.java`) registers the cases, runs them and
-writes the report. Headers (`.h`) are plain files under a code root: an edit selects the tests whose `Guards:` list
-names them, by the file's content. Each test file has a `Guards:` list in the plugin's comment form (`//`, or `!` in
+writes the report. The graph can track a header through a resolved include or an explicit `Guards:` entry.
+A content edit selects the tests linked to that header. Each test file has a `Guards:` list in the plugin's comment form (`//`, or `!` in
 Fortran). Definitions count at the top level (a class for Java), so a guard reruns on any edit to the whole
 definition.
+
+The C and C++ readers use the default compiler's known include folders. A
+quoted include checks the source file's folder first. A required include the
+graph cannot read prevents reuse for its test. A macro include can make the
+test partial. Use a `// Guards:` entry to name the file when the reader cannot
+resolve the include.
 
 Host settings for these runners include `CAIRN_CC`, `CAIRN_CXX` (default: Apple clang through
 `xcrun`), `CAIRN_FC` (default `/opt/homebrew/bin/gfortran`), `CAIRN_JAVA` and `CAIRN_JAVAC` (JDK 11), `CAIRN_JUNIT`
