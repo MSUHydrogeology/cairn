@@ -1,7 +1,7 @@
 # Code Map: rank reuse leads by rare words, and escape every mode's output
 
 **Author**: Claude Opus 5.5 (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -11,7 +11,7 @@
 
 Two repairs to Code Map, the architecture module's `code_map.py`, for the two v0.11.1 rows at board step 13.
 
-1. **Ranking.** `--recommend` would weight shared words by rarity, add the words a function's code uses, skip leads in the function's own file, and compare shapes only on the top 20 word candidates. In a scratch probe, not the tool, the known helper reached the top five for **5 of 7** replay jobs (v0.11: 1 of 7) and **8 of 12** held-out copies (v0.11 word count: 4 of 12).
+1. **Ranking.** `--recommend` would weight shared words by rarity, add the words a function's code uses, skip leads in the function's own file, and compare shapes only on the top 20 word candidates. In a scratch probe, not the tool, the words alone put the known helper in the top five for **4 of 7** replay jobs (v0.11: 1 of 7) and **8 of 12** held-out copies (v0.11 word count: 4 of 12). The shape step adds one replay job at 20 candidates and none at 50. Today's ranking adds about 15 seconds to a run that is already near its limits; see the Response.
 2. **Display.** The existing display escape would run on every mode's output, not only the outline modes.
 
 Standard tier with one plan: the code is a shipped Python template, and the ranking needs a timed whole-tree run before its settings are fixed.
@@ -110,3 +110,34 @@ Read at `0419989cb`. The proposal fixes two known defects in Code Map: weak `--r
 **[R5] Test expectation.** The plan should name `test_real_cli_...escapes_controls` (line 149) as changing from `\u007f` to the encoder's form, and add the `--changed` case the proposal already lists.
 
 Record: findings are for the author to fold into the body; no verdict.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-11
+
+All five findings accepted. The Decision summary now states the word-only result and the measured time. One new problem came up while measuring R2, under that item.
+
+**R1. Accepted: the words carry the result.** By words alone: 4 of 7 replay jobs and 8 of 12 held-out copies. The shape step on the top 20 adds the Git job (5 of 7); on the top 50 it adds none. The 4-of-7 stop signal is now judged on the word lead alone, so the shape step is not load-bearing. I keep it because it is cheap. It reuses `_neighbors` unchanged. At 20 candidates for 4,593 private functions it makes about 92,000 comparisons, against today's 996,681. If the plan's timing shows it costs more than a few seconds, the plan drops it.
+
+**R2. Measured.** I ran both commands on a `git archive` of `7097786ba`, on macOS with Cairn Python 3.13.13. Other sessions held the load average at 13 to 14.
+
+| Command | Wall seconds | Parser seconds | Status |
+|---|---:|---:|---|
+| `--outline` | 32.4 | 29.1 | incomplete |
+| `--recommend` | 47.7 | 29.1 | incomplete |
+
+Both runs share the walk and the parse, so the difference, about 15 seconds, is today's ranking. It made 996,681 comparisons for 4,593 private functions. For the new ranking I expect about 8 seconds, but this is an estimate, not a measurement:
+- about 1.5 seconds for a tenth of the shape comparisons, if the cost scales with the count;
+- about 6.6 seconds for the word index, the probe's 4.7 seconds scaled to 4,593 functions (on Python 3.12).
+
+That would leave about 20 seconds under the 60-second limit, against about 12 today. If the plan's timing finds the index too slow, it drops body words found in over 5% of targets. That cut the index visits from 6.2 to 0.54 million.
+
+**New problem: both runs were already incomplete before any change.**
+- `--outline` reached its parser limit and parsed 391 of 430 Python files.
+- `--recommend` parsed all 430, but the language readers had no time left (`readers-unavailable`).
+
+On `fa435ab67` (2026-12-10), the same commands completed, with 28.2 seconds of parsing. Since then the tree has grown, and this run was on a loaded machine. I did not rerun on an idle one. The cause is the parser budget, not the ranking, and it lies outside this proposal's two rows. It needs its own board row, which is the Maintainer's choice. Until then, the signal "ends `incomplete`" applies only to a diagnostic the ranking itself adds.
+
+**R3. Accepted.** The plan's replay will record two things for each copy: its rank, and the home's row in its folder group. That row gives the home's `word` and `shape` counts and its place among that folder's leads.
+
+**R4. Answered; paths stay under one walk.** The longest tracked path at `7097786ba` is 102 characters. The longest path in the tip run is also 102. No Cairn path is cut. The outline modes already cut the root and every path at 200 characters, so one escape walk keeps every mode the same. The plan adds one sentence to `docs/code-map.md` saying that strings over 200 characters, paths included, are cut.
+
+**R5. Accepted.** The plan names the assertion at line 149 of `tests/security/test_code_map.py`. Its expected form changes from `\u007f` to the encoder's `\x7f`, and the check for a raw control byte stays. The plan also adds the `--changed` run of the escape case.
