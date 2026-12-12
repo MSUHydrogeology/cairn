@@ -35,6 +35,7 @@ Guards:
 - templates/core/gitattributes.txt
 - templates/core/dev/PLANNING.md
 - templates/core/dev/agent_collaboration.md
+- templates/core/AGENTS.md
 - templates/modules/team-gated/architecture_review_template.md
 - templates/modules/team-gated/issue-capture.md
 - templates/onboarding/solo-greenfield.md
@@ -49,6 +50,7 @@ install/UPGRADE.md — the retirement check reads the guide and compares its com
 templates/core/gitattributes.txt — the lock and verifier use attributes installed from this template.
 templates/core/dev/PLANNING.md — the lock-refusal case checks that the planning file was still installed.
 templates/core/dev/agent_collaboration.md — the scientific starter case protects the installed guide when its saved base is damaged.
+templates/core/AGENTS.md — the staged dirty-tree cases merge an older base and adopter content with the actual upstream template.
 templates/modules/team-gated/architecture_review_template.md — the installed rubric and its matching saved bytes form the recorder's write-set fixture.
 templates/modules/team-gated/issue-capture.md — the legacy-profile fixture carries the actual installed module page alongside the forge tools.
 templates/onboarding/solo-greenfield.md — its task list is the source of the pointer that must be suppressed when the lock write fails.
@@ -2995,3 +2997,538 @@ def test_a_retired_intent_tool_copy_is_removed_and_an_edited_reflection_tool_cop
     assert code == 0, (out, err)
     assert not gone_path.exists(), "an unmodified released copy is removed"
     assert kept_path.read_bytes() == kept_data, "an edited copy is kept with its local change"
+
+
+# Managed upgrade state and original Git evidence
+
+
+def _git_reads_recorded_release() -> bool:
+    """True when ``git`` is on PATH and is 2.45 or newer (the safe Git reader
+    refuses older versions, so the recorded-release read cannot run)."""
+    import subprocess
+    try:
+        said = subprocess.run(["git", "--version"], capture_output=True,
+                              text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    m = re.match(r"git version (\d+)\.(\d+)", said)
+    return m is not None and (int(m.group(1)), int(m.group(2))) >= (2, 45)
+
+
+_VERBATIM_CRLF_DETAIL = (
+    "differs only in line endings (core.autocrlf?); see UPGRADE.md")
+
+
+_VERBATIM_FORK_DETAIL_FRAGMENTS = (
+    "install baseline", "--finalize", "--stage", "--apply")
+
+
+def _assert_fork_detail(detail: str) -> None:
+    """The fork flag says what differs and what to do (66.1), and is not the
+    line-ending text."""
+    for fragment in _VERBATIM_FORK_DETAIL_FRAGMENTS:
+        assert fragment in detail, (fragment, detail)
+    assert "line endings" not in detail, detail
+
+
+def _seed_profile(target: Path, **overrides: str) -> Path:
+    """Write a complete six-axis dev/.cairn/profile.yml so `init-lock` can run
+    (init-lock now requires a committed install-config)."""
+    axes = {"age": "greenfield", "size": "small", "complexity": "simple",
+            "language": "single", "human_team": "solo", "agent_team": "single"}
+    axes.update(overrides)
+    lines = ['project_name: "Demo"', 'test_command: "pytest"']
+    lines += [f"{k}: {v}" for k, v in axes.items()]
+    p = target / "dev" / ".cairn" / "profile.yml"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def _diverge_agents_base(target: Path) -> None:
+    """Model an *old install + adopter customization*: the cached base
+    AND the adopter's file both carry the old header (so it matches the
+    old base), while the current upstream template carries the new
+    header -> a real upstream change folds into ours, and ours' added
+    line is preserved, with no conflict."""
+    base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
+    base.write_text(
+        base.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1),
+        encoding="utf-8", newline="\n")
+    a = target / "AGENTS.md"
+    a.write_text(
+        a.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1)
+        + "\n<!-- keep me -->\n", encoding="utf-8", newline="\n")
+    lock = s.read_lockfile(target)
+    rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
+    rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())
+    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+
+
+@_requires_templates
+@pytest.mark.skipif(not _git_reads_recorded_release(),
+                    reason="needs git 2.45 or newer")
+class TestVerbatimEqualToRecordedRelease:
+    """A verbatim file whose bytes equal both the lockfile ``hash`` and the
+    template at the lockfile's ``cairn_commit`` was never edited, so it is an
+    update even when ``base_hash`` is stale. The commit comes from the project's
+    lockfile, so only a plain hexadecimal id may reach Git."""
+
+    def _git(self, scratch: Path, *args: str) -> str:
+        import subprocess
+        return subprocess.run(
+            ["git", "-C", str(scratch), "-c", "user.name=t",
+             "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false",
+             *args],
+            check=True, capture_output=True, text=True).stdout.strip()
+
+    def _world(self, tmp_path: Path) -> tuple[Path, Path, dict, dict, str]:
+        """A project installed from CAIRN_ROOT and a scratch source repository
+        whose one commit holds the same ``templates/``. One verbatim template
+        then changes in the scratch working tree only, so the project copy
+        equals the template at the scratch commit and differs from the new
+        upstream. The record's ``base_hash`` is stale."""
+        project = tmp_path / "proj"
+        project.mkdir()
+        assert _install_solo_project(project) == 0
+        scratch = tmp_path / "scratch"
+        shutil.copytree(TEMPLATES_ROOT, scratch / "templates")
+        self._git(scratch, "init", "-q")
+        self._git(scratch, "add", "-A")
+        self._git(scratch, "commit", "-q", "-m", "recorded release")
+        commit = self._git(scratch, "rev-parse", "HEAD")
+        lock = s.read_lockfile(project)
+        vrec = next(r for r in lock["files"] if r.get("verbatim")
+                    and (project / r["dst"]).is_file())
+        changed = scratch / "templates" / vrec["src"]
+        changed.write_bytes(changed.read_bytes() + b"\n# upstream change\n")
+        assert vrec["hash"] == "sha256:" + s._sha256_hex(
+            (project / vrec["dst"]).read_bytes())
+        vrec["base_hash"] = "sha256:" + "0" * 64   # well formed, not this file's
+        lock["cairn_commit"] = commit
+        return project, scratch, lock, vrec, commit
+
+    def _plan(self, project: Path, scratch: Path, lock: dict, dst: str):
+        plans, _ = s._compute_upgrade(
+            project, scratch, scratch / "templates", lock, to_ref=None)
+        return next(p for p in plans if p.dst == dst)
+
+    def test_stale_base_hash_on_an_unedited_file_is_an_update(
+        self, tmp_path: Path,
+    ) -> None:
+        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        fp = self._plan(project, scratch, lock, vrec["dst"])
+        assert fp.kind == "verbatim-update"
+        assert fp.applied == (scratch / "templates" / vrec["src"]).read_text(
+            encoding="utf-8")
+
+    def test_an_edited_file_is_never_reclassified_as_an_update(
+        self, tmp_path: Path,
+    ) -> None:
+        """The lockfile ``hash`` is project data: a file whose bytes differ
+        from it stays flagged, and so does one whose bytes differ from the
+        recorded release even when ``hash`` matches them."""
+        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        forked = project / vrec["dst"]
+        forked.write_bytes(forked.read_bytes() + b"\n# adopter edit\n")
+        # hash no longer matches the bytes on disk
+        assert self._plan(project, scratch, lock, vrec["dst"]).kind == (
+            "verbatim-locally-modified")
+        # hash matches the edited bytes, but the recorded release differs
+        vrec["hash"] = "sha256:" + s._sha256_hex(forked.read_bytes())
+        fp = self._plan(project, scratch, lock, vrec["dst"])
+        assert fp.kind == "verbatim-locally-modified"
+        _assert_fork_detail(fp.detail)
+
+    def test_crlf_copy_is_flagged_with_the_line_ending_detail_never_updated(
+        self, tmp_path: Path,
+    ) -> None:
+        assert _install_solo_project(tmp_path) == 0
+        lock = s.read_lockfile(tmp_path)
+        vrec = next(r for r in lock["files"] if r.get("verbatim")
+                    and (tmp_path / r["dst"]).is_file())
+        script = tmp_path / vrec["dst"]
+        lf_bytes = script.read_bytes()
+        assert b"\r\n" not in lf_bytes and b"\n" in lf_bytes
+        script.write_bytes(lf_bytes.replace(b"\n", b"\r\n"))
+        plans, _ = s._compute_upgrade(
+            tmp_path, ROOT, TEMPLATES_ROOT, lock, to_ref=None)
+        fp = next(p for p in plans if p.dst == vrec["dst"])
+        assert fp.kind == "verbatim-locally-modified"
+        assert fp.detail == _VERBATIM_CRLF_DETAIL
+
+    def test_head_as_the_recorded_commit_is_not_read(self, tmp_path: Path) -> None:
+        """Passes before the change (no read exists yet); it guards the new
+        read. Without the hexadecimal test, ``HEAD`` resolves in the scratch
+        repository and its committed template equals the project copy."""
+        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        lock["cairn_commit"] = "HEAD"
+        fp = self._plan(project, scratch, lock, vrec["dst"])
+        assert fp.kind == "verbatim-locally-modified"
+
+    def test_option_shaped_recorded_commit_creates_no_file_and_is_not_read(
+        self, tmp_path: Path,
+    ) -> None:
+        """A regression guard only: ``--end-of-options`` already stops
+        ``--output=`` from creating a file, with or without the hexadecimal
+        test."""
+        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        marker = tmp_path / "created-by-git"
+        lock["cairn_commit"] = f"--output={marker}"
+        fp = self._plan(project, scratch, lock, vrec["dst"])
+        assert fp.kind == "verbatim-locally-modified"
+        assert not marker.exists()
+        assert not list(tmp_path.glob("created-by-git*"))
+        assert not list(scratch.glob("created-by-git*"))
+
+    def test_unknown_recorded_commit_leaves_the_file_flagged(
+        self, tmp_path: Path,
+    ) -> None:
+        """A well-formed commit id that the source repository does not hold
+        makes Git fail; that failure is not an upgrade error."""
+        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        lock["cairn_commit"] = "0123456789abcdef0123456789abcdef01234567"
+        fp = self._plan(project, scratch, lock, vrec["dst"])
+        assert fp.kind == "verbatim-locally-modified"
+
+
+@_requires_templates
+class TestLivingStatePartition:
+    """`verify_integrity` excludes adopter-authored *living-state* files (a
+    living roadmap, the per-goodnight handoff, the fold-back ledger, the signed
+    agreement) from the tamper check -- they are tracked for upgrade but their
+    constant churn must not red the supply-chain check on the shipped
+    apparatus. Captured by the modflow_tools reference adopter (finalize-cadence
+    fold-up)."""
+
+    def test_install_flags_living_state_records(self, tmp_path: Path) -> None:
+        assert _install_solo_project(tmp_path) == 0
+        lock = s.read_lockfile(tmp_path)
+        flagged = {r["dst"] for r in lock["files"] if r.get("living_state")}
+        # PLANNING.md is core -> always present + flagged. A handoff file is
+        # no longer shipped, so a new install records none.
+        assert "dev/PLANNING.md" in flagged
+        assert "CHANGELOG.md" in flagged
+        assert "dev/NEXT_SESSION.md" not in flagged
+        # Apparatus is never flagged.
+        assert "AGENTS.md" not in flagged
+        # Every flagged dst is in the authoritative policy set.
+        assert flagged <= set(s._LIVING_STATE_DSTS)
+
+    def test_editing_living_state_does_not_fail_integrity(
+        self, tmp_path: Path
+    ) -> None:
+        from install.verify_integrity import verify
+
+        assert _install_solo_project(tmp_path) == 0
+        assert verify(tmp_path) == 0
+        # A routine edit to a living-state file stays clean (excluded).
+        for name in ("dev/PLANNING.md", "CHANGELOG.md"):
+            p = tmp_path / name
+            p.write_text(p.read_text(encoding="utf-8") + "\nRoutine edit.\n",
+                         encoding="utf-8")
+            assert verify(tmp_path) == 0
+        # But tampering with shipped apparatus still fails closed.
+        ag = tmp_path / "AGENTS.md"
+        ag.write_text(ag.read_text() + "\n<!-- tampered apparatus -->\n")
+        assert verify(tmp_path) == 1
+
+    def test_finalize_migrates_pre_living_state_lockfile(
+        self, tmp_path: Path
+    ) -> None:
+        """An older lockfile (no ``living_state`` flags) is migrated by
+        ``--finalize``: the flag is stamped from the policy set, so a churned
+        living-state file stops tripping the verifier."""
+        from install.verify_integrity import verify
+
+        assert _install_solo_project(tmp_path) == 0
+        lock = s.read_lockfile(tmp_path)
+        for r in lock["files"]:
+            r.pop("living_state", None)  # simulate a pre-partition lockfile
+        (tmp_path / s._LOCKFILE_REL).write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+        p = tmp_path / "dev" / "PLANNING.md"
+        p.write_text(p.read_text() + "\n<!-- edit -->\n")
+        assert verify(tmp_path) == 1  # stale recorded hash trips pre-migration
+        assert _upgrade_project_state(tmp_path, "--finalize") == 0
+        lock2 = s.read_lockfile(tmp_path)
+        rec = next(r for r in lock2["files"] if r["dst"] == "dev/PLANNING.md")
+        assert rec.get("living_state") is True
+        assert verify(tmp_path) == 0
+
+    def test_living_state_flag_rejected_outside_authoritative_set(
+        self, tmp_path: Path
+    ) -> None:
+        """The living-state opt-out is a *verifier policy*, not
+        a self-asserted lockfile escape hatch.  A record whose ``dst`` is not in
+        ``_LIVING_STATE_DSTS`` may not exclude itself from the tamper check by
+        setting ``living_state: true`` -- otherwise a modified script could be
+        hidden from ``verify_integrity`` by flipping one lockfile field."""
+        from install.verify_integrity import verify
+
+        assert _install_solo_project(tmp_path) == 0
+        assert verify(tmp_path) == 0
+        lock = s.read_lockfile(tmp_path)
+        vrec = next(r for r in lock["files"]
+                    if r.get("verbatim") and r["dst"].endswith(".py"))
+        # Tamper the script on disk -> caught (no flag).
+        f = tmp_path / vrec["dst"]
+        f.write_text(f.read_text() + "\n# tampered\n")
+        assert verify(tmp_path) == 1
+        # Attempt the bypass: mark the *script* record living_state.
+        for r in lock["files"]:
+            if r["dst"] == vrec["dst"]:
+                r["living_state"] = True
+        (tmp_path / s._LOCKFILE_REL).write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+        # Still fails closed -- the flag is honored only for the policy set.
+        assert verify(tmp_path) == 1
+
+
+@_requires_templates
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not available")
+class TestDirtyTreeGuard:
+    def _git(self, target: Path, *argv: str) -> None:
+        import subprocess
+        subprocess.run(["git", "-C", str(target), *argv],
+                       check=True, capture_output=True, text=True)
+
+    def _init_committed(self, target: Path) -> None:
+        """Install, then commit the whole pristine install -> a clean tree."""
+        assert _install_solo_project(target) == 0
+        self._git(target, "init", "-q")
+        self._git(target, "config", "user.email", "t@example.com")
+        self._git(target, "config", "user.name", "Test")
+        self._git(target, "add", "-A")
+        self._git(target, "commit", "-q", "-m", "install")
+
+    def _stage_agents_change(self, target: Path) -> None:
+        """Diverge AGENTS.md (now uncommitted-dirty vs HEAD) and stage the
+        upgrade -- staged_files includes AGENTS.md, the write-set/dirt overlap."""
+        _diverge_agents_base(target)
+        assert _upgrade_project_state(target, "--stage") == 0
+
+    def test_apply_refuses_on_dirty_tracked_intersection(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """(v) --apply refuses when the write-set overlaps a tracked,
+        uncommitted path -- it would clobber in-flight work."""
+        self._init_committed(tmp_path)
+        self._stage_agents_change(tmp_path)  # AGENTS.md dirty + staged
+        rc = _upgrade_project_state(tmp_path, "--apply")
+        assert rc == 1
+        err = capsys.readouterr().err
+        assert "refusing --apply" in err and "AGENTS.md" in err
+        # Not swapped: the diverged ("# OLD") content is untouched on disk.
+        assert "# OLD" in (tmp_path / "AGENTS.md").read_text()
+        # Stage not cleaned -- the upgrade did not proceed.
+        assert (tmp_path / "dev" / ".cairn-upgrade").exists()
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids colon and asterisks in filenames")
+    @pytest.mark.native("posix")
+    def test_literal_pathspec_name_is_a_single_tracked_path(self, tmp_path: Path) -> None:
+        """Caller paths that resemble Git pathspec syntax remain literal."""
+        self._init_committed(tmp_path)
+        special = ":(glob)**.md"
+        (tmp_path / special).write_text("initial\n")
+        self._git(tmp_path, "add", "--", special)
+        self._git(tmp_path, "commit", "-q", "-m", "track literal pathspec name")
+
+        (tmp_path / special).write_text("changed literal path\n")
+        (tmp_path / "AGENTS.md").write_text("ordinary dirty path\n")
+        assert s._dirty_tracked_paths(tmp_path, [special]) == {special}
+        assert s._dirty_tracked_paths(tmp_path, ["AGENTS.md"]) == {"AGENTS.md"}
+        self._git(tmp_path, "add", "--", special)
+        assert s._dirty_tracked_paths(tmp_path, [special]) == {special}
+
+    def test_force_overrides_dirty_guard(self, tmp_path: Path) -> None:
+        """--force overrides the guard: --apply proceeds and swaps."""
+        self._init_committed(tmp_path)
+        self._stage_agents_change(tmp_path)
+        rc = _upgrade_project_state(tmp_path, "--apply", "--force")
+        assert rc == 0
+        ag = (tmp_path / "AGENTS.md").read_text()
+        assert "keep me" in ag and "# OLD" not in ag  # upstream header folded
+        assert not (tmp_path / "dev" / ".cairn-upgrade").exists()  # cleaned
+
+    def test_stage_advises_but_completes_on_dirty(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """--stage writes only the gitignored review surface: it
+        completes on a dirty tree but advises about the overlap."""
+        self._init_committed(tmp_path)
+        _diverge_agents_base(tmp_path)  # AGENTS.md dirty
+        rc = _upgrade_project_state(tmp_path, "--stage")
+        assert rc == 0  # completes
+        err = capsys.readouterr().err
+        assert "advisory" in err and "AGENTS.md" in err
+        assert (tmp_path / "dev" / ".cairn-upgrade" / "files" /
+                "AGENTS.md").exists()
+
+    def test_benign_untracked_dirt_does_not_trip(
+        self, tmp_path: Path
+    ) -> None:
+        """(vii) Untracked scratch is not a tracked uncommitted change -- the
+        guard ignores it and --apply proceeds."""
+        # Install + diverge, then commit the diverged state -> clean tree whose
+        # committed base still differs from upstream, so AGENTS.md still stages.
+        assert _install_solo_project(tmp_path) == 0
+        _diverge_agents_base(tmp_path)
+        self._git(tmp_path, "init", "-q")
+        self._git(tmp_path, "config", "user.email", "t@example.com")
+        self._git(tmp_path, "config", "user.name", "Test")
+        self._git(tmp_path, "add", "-A")
+        self._git(tmp_path, "commit", "-q", "-m", "install+diverge")
+        # Benign dirt: an untracked scratch file, disjoint from the write-set.
+        (tmp_path / "scratch-notes.md").write_text("local scratch\n")
+        assert _upgrade_project_state(tmp_path, "--stage") == 0
+        rc = _upgrade_project_state(tmp_path, "--apply")
+        assert rc == 0  # untracked dirt did not trip the guard
+        ag = (tmp_path / "AGENTS.md").read_text()
+        assert "keep me" in ag and "# OLD" not in ag
+
+    def test_disjoint_tracked_dirt_does_not_trip(
+        self, tmp_path: Path
+    ) -> None:
+        """A tracked file with uncommitted edits that is *not* in the write-set
+        does not trip the guard (the intersection, not mere dirtiness, gates)."""
+        assert _install_solo_project(tmp_path) == 0
+        _diverge_agents_base(tmp_path)
+        self._git(tmp_path, "init", "-q")
+        self._git(tmp_path, "config", "user.email", "t@example.com")
+        self._git(tmp_path, "config", "user.name", "Test")
+        self._git(tmp_path, "add", "-A")
+        self._git(tmp_path, "commit", "-q", "-m", "install+diverge")
+        # Dirty a tracked file outside the write-set (profile.yml is committed
+        # but never part of an upgrade stage).
+        (tmp_path / "profile.yml").write_text("project_name: Edited\n")
+        assert _upgrade_project_state(tmp_path, "--stage") == 0
+        rc = _upgrade_project_state(tmp_path, "--apply")
+        assert rc == 0  # disjoint tracked dirt did not trip the guard
+
+
+@_requires_templates
+class TestManifestHomeAndSelfHeal:
+    """The citation check finds the manifest in `dev/.cairn/` first
+    (legacy `dev/strategy/` fallback); a missing `profile.yml` self-heals
+    from the lockfile (merging tokens + profile), composing with the #56
+    dirty-tree guard."""
+
+    def test_plan_reports_citation_status_through_public_command(
+        self, tmp_path: Path, capsys,
+    ) -> None:
+        assert _install_solo_project(tmp_path) == 0
+        lock = s.read_lockfile(tmp_path)
+        args = ["upgrade", "--target", str(tmp_path), "--plan",
+                "--cairn-root", str(ROOT)]
+
+        canonical = tmp_path / "dev" / ".cairn" / "x-fidelity-manifest.yml"
+        canonical.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
+        assert s.main(args) == 0
+        out, _err = capsys.readouterr()
+        assert "fidelity manifest does NOT cite" not in out
+
+        canonical.write_text('cairn_commit: "0000000"\n')
+        assert s.main(args) == 0
+        out, _err = capsys.readouterr()
+        assert "fidelity manifest does NOT cite" in out
+
+        canonical.unlink()
+        legacy = tmp_path / "dev" / "strategy" / "x-fidelity-manifest.yml"
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
+        assert s.main(args) == 0
+        out, err = capsys.readouterr()
+        assert "fidelity manifest does NOT cite" not in out
+        assert "legacy" in err
+
+        canonical.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
+        legacy.write_text('cairn_commit: "0000000"\n')
+        assert s.main(args) == 0
+        out, err = capsys.readouterr()
+        assert "fidelity manifest does NOT cite" not in out
+        assert "legacy" not in err
+
+    @pytest.mark.parametrize("profile_state", ["present", "empty-lock-profile"])
+    def test_apply_self_heal_preserves_present_profile_or_skips_stub(
+        self, tmp_path: Path, profile_state: str,
+    ) -> None:
+        assert _install_solo_project(tmp_path) == 0
+        profile = tmp_path / "dev" / ".cairn" / "profile.yml"
+        lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
+        if profile_state == "present":
+            _seed_profile(tmp_path, size="large")
+            profile_before = profile.read_bytes()
+            assert _upgrade_project_state(tmp_path, "--stage") == 0
+            assert _upgrade_project_state(tmp_path, "--apply") == 0
+            assert profile.read_bytes() == profile_before
+        else:
+            lock = s.read_lockfile(tmp_path)
+            lock["profile"] = {}
+            lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+            lock_before = lock_path.read_bytes()
+            profile.unlink(missing_ok=True)
+            assert _upgrade_project_state(tmp_path, "--apply") != 0
+            assert not profile.exists()
+            assert lock_path.read_bytes() == lock_before
+
+    def test_self_heal_through_apply_not_stage(self, tmp_path: Path) -> None:
+        """(T-1) self-heal is wired through `cmd_upgrade --apply`; (S-1) `--stage`
+        is a non-mutating preview and must NOT materialize the config."""
+        assert _install_solo_project(tmp_path) == 0
+        prof = tmp_path / "dev" / ".cairn" / "profile.yml"
+        assert not prof.exists()  # install does not write the config there
+        # --stage is a preview: it must not self-heal (S-1).
+        assert _upgrade_project_state(tmp_path, "--stage") == 0
+        assert not prof.exists()
+        # --apply self-heals through the public entry point (T-1).
+        assert _upgrade_project_state(tmp_path, "--apply") == 0
+        assert prof.exists()
+        cfg = s.load_config(prof)
+        assert cfg["project_name"] == "Demo" and all(cfg.get(a) for a in s._AXES)
+
+    @pytest.mark.skipif(shutil.which("git") is None, reason="git not available")
+    def test_self_heal_composes_with_dirty_tree_guard(self, tmp_path: Path) -> None:
+        """(invariant vi) The self-healed profile.yml is untracked, so the #56
+        tracked-only dirty-tree guard does not see it as a collision."""
+        import subprocess
+        assert _install_solo_project(tmp_path) == 0
+        for c in (["init", "-q"], ["config", "user.email", "t@t"],
+                  ["config", "user.name", "t"], ["add", "-A"],
+                  ["commit", "-q", "-m", "install"]):
+            subprocess.run(["git", "-C", str(tmp_path), *c],
+                           check=True, capture_output=True, text=True)
+        # self-heal now writes an untracked profile.yml on a clean committed tree
+        assert s._self_heal_profile_config(tmp_path, s.read_lockfile(tmp_path))
+        dirty = s._dirty_tracked_paths(tmp_path)
+        assert dirty is not None
+        assert "dev/.cairn/profile.yml" not in dirty   # untracked -> excluded
+
+    def test_self_heal_does_not_write_retired_metrics_command(
+            self, tmp_path: Path) -> None:
+        """Defect 18: an old lockfile still carries the retired
+        ``metrics_command`` token. The self-heal writer must not write it, so
+        the materialized profile.yml loads with no unrecognized key."""
+        lock = {
+            "profile": {
+                "preset": "collaborative-team",
+                "axes": {
+                    "age": "greenfield", "size": "medium",
+                    "complexity": "moderate", "language": "single",
+                    "human_team": "small-multi",
+                    "agent_team": "concurrent-multi-type",
+                },
+            },
+            "tokens": {
+                "project_name": "Demo",
+                "test_command": "pytest -q",
+                "metrics_command": "python tools/metrics.py",
+            },
+            "modules": ["claim-check"],
+        }
+        assert s._self_heal_profile_config(tmp_path, lock) is True
+        prof = tmp_path / "dev" / ".cairn" / "profile.yml"
+        assert "metrics_command" not in prof.read_text(encoding="utf-8")
+        cfg = s.load_config(prof)  # raises on any unrecognized key
+        assert cfg["project_name"] == "Demo"
