@@ -98,6 +98,26 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
+
+Read at `6c7fdd5fa` (the plan is unchanged since). I read the plan, its accepted proposal with the Response, the `Guards:` rule in `dev/rules/testing.md`, the selector header in `dev/tools/_test_graph/core/select.py`, and `tests/security/test_git_read_routes.py` lines 13 and 288 to 293. I confirmed the 154 test files, the `tool_startup.py` line numbers (291 to 293, 1016) and that `intent.py` has `claim` and `stage`. I did not re-run the 329-file measurement. This is the Internal review only; the Internal Security Review is separate and not done here.
+
+**[P1] The Security Review has no protected set to read.** "Security Review inputs" lists "the protected set from step 1", but step 1 is implementation work that comes after plan review, and heavy tier puts the Security Review at the plan stage. Proposal Response R5 asked for a fixed, committed list "so that the Security Review reads a fixed set". Today the reviewer would read a promise to build the list. Fix: build the list now (from `SECURITY_FAMILY`, `install/SAFETY.md`, `SECURITY_MUTATIONS.md`, `protected-surfaces.md`), commit it in this plan, and let step 1 only re-check it at S; or say the Security Review reads it at step 1.
+
+**[P2] The planted-edit check cannot find the failure it exists for.** Step 3 plants `_audit_edit = 0` in "the deepest listed helper" and requires `select` to name the test. A listed owner always selects its test, because an owner guard keys on that definition's own lines. The check therefore passes whatever is missing from the list. The failure Response R1 named is an unlisted helper, and `select.py` says an implementation edit to an unlisted helper selects nothing. Fix: for each narrowed guard, walk the calls from the listed owners (an `ast` walk of in-repo callees, no test run) and record each callee as listed, or as not able to change the assertions, with the reason. Keep the planted edit only as a check that the list was written correctly.
+
+**[P3] Edit A is ambiguous for functions with a docstring.** "First statement" placed before a docstring turns the docstring into an ordinary expression and removes that function's `Promises:` text. `select.py` selects guards and callers on a changed promise, so the baseline and the closing figure could count promise changes, not guard hits, and the two measurements might not match. Fix: say the statement goes after the docstring, in step 2 and for the planted check.
+
+**[P4] The `tool_startup.py` case is left open.** Lines 291 to 293 copy the bytes of `dev/tools/tool_startup.py` into the fixture, and line 1016 runs from it. If the test executes that file, any code edit could change the result and the right answer is a whole-file guard on `dev/tools/tool_startup.py` with a reason. The plan says "or owners in it". Fix: state that the grep evidence decides between those two, and that the guard on the templates path is dropped only if nothing reads that path.
+
+**[P5] S is never fixed.** "The start commit S" has no hash. Steps 2 and 6 compare against it, and 11 commits moved the proposal's own baseline. Fix: record S's hash in the Protected set section at step 1.
+
+**Foundations**
+
+1. **What already exists?** No new symbols. `select`, `coverage` and `lookup` cover the measurement. The call walk in P2 is a few lines of `ast`; if `coverage` already gives callees, use it.
+2. **Is the arc complete?** Mostly. Promise blocks added to widely called owners change their callers' selections (promise change reaches guards and direct callers), which step 6 measures but step 5's file count may understate. Take the refresh count from `select S F`, as written, not from the guard edits alone.
+3. **Is there a simpler set of changes, including fewer tests?** No test is added, and that is right. The batch commits could be fewer by taking only the 15 largest selections first, but the proposal fixed the order.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
