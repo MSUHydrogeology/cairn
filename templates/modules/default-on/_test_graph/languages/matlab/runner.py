@@ -13,6 +13,7 @@ Promises:
 - Bind and supply the project Python when the MATLAB table names one.
 - Return evidence only for the requested files, independently named cases,
   and verified runtime, setup, and driver.
+- Count a case flagged both Failed and Incomplete as failed. Refuse other combinations with multiple flags.
 
 Like pytest, this runs the branch's tracked code with your rights; the shared launch code is ``languages/native.py``.
 """
@@ -171,18 +172,22 @@ def _file_request(root, tracked, name):
 
 
 def _rows(file):
-    """Turn one driver file entry's outcome flags into the shared case rows."""
+    """Turn one driver file entry's flags into case rows, giving Failed precedence over Incomplete."""
     if not isinstance(file['outcomes'], list):
         raise ValueError('invalid MATLAB file report')
     rows = []
     for result in file['outcomes']:
         if not isinstance(result, dict) or set(result) != {'name', 'passed', 'failed', 'incomplete', 'duration'}:
             raise ValueError('invalid MATLAB case outcome')
-        flags = [result[key] for key in ('passed', 'failed', 'incomplete')]
-        if (any(type(value) is not bool for value in flags) or sum(flags) != 1):
-            raise ValueError('invalid MATLAB case outcome')
+        flags = tuple(result[key] for key in ('passed', 'failed', 'incomplete'))
+        passed, failed, incomplete = flags
+        if (any(type(value) is not bool for value in flags) or not any(flags)
+                or (passed and (failed or incomplete))):
+            raise ValueError(f"MATLAB's result and Cairn's reader disagree for {file['path']!r} case "
+                             f"{result['name']!r} (Passed={passed!r}, Failed={failed!r}, Incomplete={incomplete!r}). "
+                             "Report these flags to Cairn.")
         rows.append({'file': file['path'], 'case': result['name'],
-                     'outcome': ('passed', 'failed', 'incomplete')[flags.index(True)],
+                     'outcome': 'failed' if failed else 'incomplete' if incomplete else 'passed',
                      'seconds': result['duration']})
     return rows
 

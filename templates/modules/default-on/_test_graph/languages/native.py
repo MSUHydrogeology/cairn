@@ -23,7 +23,7 @@ Promises:
 - ``read_locked`` and ``read_places`` read a copy's ``packages.csv`` (R's package list) and refuse a malformed one.
 - ``run_child`` bounds time and merged output, stops descendants, and passes the caller's environment and input.
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
-  a planned case with no row, or a requested file with no result, counts as failed, never as passed.
+  a planned case with no row, or a requested file with no result or an empty plan, counts as failed.
 - ``refuse_host`` gives the one host refusal.
 - ``begin`` refuses the host and a file outside the plugin's scope (the last always; a row with no
   driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
@@ -843,7 +843,7 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
 
     Promises:
     - Refuse a report of another commit, runtime or file, a repeated or foreign case, and a malformed row.
-    - A planned case with no row, and a requested file with no result, are failed, never passed.
+    - A planned case with no row, and a requested file with no result or an empty plan, are failed.
     """
     refusals = refusals or {}
     if not isinstance(report, dict) or set(report) != {'commit', 'runtime', 'files', 'rows', 'error'}:
@@ -857,6 +857,11 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
         raise ValueError('the native report names a foreign test file')
     check_origins(request['root'], [(wanted[name]['absolute'], entry.get('origin'))
                                     for name, entry in report['files'].items()])
+    for entry in report['files'].values():
+        planned = entry['planned']
+        if not isinstance(planned, list) or not all(_case_name(case) for case in planned) \
+                or len(set(planned)) != len(planned):
+            raise ValueError('the native driver did not plan distinct cases for each requested file')
     rows = {}
     for row in report['rows']:
         if (not isinstance(row, dict) or set(row) != {'file', 'case', 'outcome', 'seconds'}
@@ -875,9 +880,6 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
             files[name] = {'collected': [], 'outcomes': {}}  # no result for a requested file: it fails
             continue
         planned = entry['planned']
-        if not isinstance(planned, list) or not planned or len(set(planned)) != len(planned) \
-                or not all(_case_name(case) for case in planned):
-            raise ValueError('the native driver did not plan distinct cases for each requested file')
         outcomes = {}
         for case in planned:
             row = rows.get((name, case))
@@ -1032,19 +1034,42 @@ def finish(launch, report, request, expected, *, refusals=None):
 
 
 def failed(evidence):
-    """Return 1 when any case of a verified report failed (or none passed), else 0."""
-    bad = any(not result['passed'] for file in evidence['files'].values() for result in file['outcomes'].values())
-    bad = bad or any(not file['collected'] for file in evidence['files'].values())
-    return int(bad)
+    """Return the exit status of verified native evidence.
+
+    Promises:
+    - Return 1 if any case failed or any requested file has no cases, and 0 otherwise.
+    """
+    return int(any(not file['collected'] or any(result['failed'] for result in file['outcomes'].values())
+                   for file in evidence['files'].values()))
+
+
+def case_outcomes(outcomes):
+    """Map verified native case flags to the outcome names the graph records.
+
+    Promises:
+    - Map a failure to ``failed``, an incomplete-only case to ``skipped`` and a pass to ``passed``.
+    """
+    mapped = {}
+    for name, result in outcomes.items():
+        if result['failed']:
+            mapped[name] = 'failed'
+        elif result['incomplete']:
+            mapped[name] = 'skipped'
+        else:
+            mapped[name] = 'passed' if result['passed'] else 'failed'
+    return mapped
 
 
 def fold(raw):
-    """Fold verified cases per file and keep any observation attached to that file."""
+    """Fold verified cases per file and keep any observation attached to that file.
+
+    Promises:
+    - Apply the graph's file classification with incomplete-only native cases counted as skips.
+    """
     from ..core.store import classify_file  # noqa: PLC0415
     rows = {}
     for path, file in raw['files'].items():
-        outcomes = {name: 'passed' if outcome['passed'] else 'failed' for name, outcome in file['outcomes'].items()}
-        row = classify_file(file['collected'], outcomes)
+        row = classify_file(file['collected'], case_outcomes(file['outcomes']))
         row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
         if 'observation' in file:
             row['observation'] = file['observation']

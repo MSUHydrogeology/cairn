@@ -2,6 +2,9 @@
 
 Guards:
 - dev/tools/_test_graph/languages/native.py
+- dev/tools/_test_graph/languages/interpreted.py::_note
+- dev/tools/_test_graph/languages/interpreted.py::progress_pass
+- dev/tools/_test_graph/core/plugins.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
 
 Whole-file guard reasons:
@@ -62,7 +65,7 @@ def test_valid_report_passes(tmp_path):
 
 @pytest.mark.parametrize("defect", ["foreign-file", "foreign-runtime", "foreign-commit", "foreign-origin",
                                     "duplicate-case", "foreign-case", "malformed", "cut-short", "bad-outcome",
-                                    "empty-plan", "refused"])
+                                    "refused"])
 def test_bad_report_is_refused(tmp_path, defect):
     text = _lines(tmp_path)
     if defect == "foreign-file":
@@ -83,8 +86,6 @@ def test_bad_report_is_refused(tmp_path, defect):
         text = text.removesuffix("end\n")
     elif defect == "bad-outcome":
         text = _lines(tmp_path, cases=(("one", "skipped"), ("two", "passed")))
-    elif defect == "empty-plan":
-        text = _lines(tmp_path, planned=(), cases=())
     elif defect == "refused":
         text = f"refuse\tcode\nend\n"
     with pytest.raises(ValueError):
@@ -99,12 +100,28 @@ def test_missing_results_never_pass(tmp_path):
     absent = _validate(tmp_path, f"commit\t{COMMIT}\nruntime\t{RUNTIME['path']}\t{RUNTIME['version']}\nend\n")
     assert layer.failed(absent) == 1
     assert layer.fold(absent)[0]["tests/a.test"]["outcome"] == "fail"
+    empty = _validate(tmp_path, _lines(tmp_path, planned=(), cases=()))
+    assert layer.failed(empty) == 1
+    assert layer.fold(empty)[0]["tests/a.test"]["outcome"] == "fail"
 
 
-def test_skipped_and_incomplete_are_not_passes(tmp_path):
-    evidence = _validate(tmp_path, _lines(tmp_path, cases=(("one", "incomplete"), ("two", "passed"))))
-    assert layer.failed(evidence) == 1
-    assert layer.fold(evidence)[0]["tests/a.test"]["outcome"] == "fail"
+@pytest.mark.parametrize("first, second, outcome, status", [
+    ("incomplete", "passed", "pass", 0),
+    ("incomplete", "incomplete", "skip", 0),
+    ("incomplete", "failed", "fail", 1),
+])
+def test_native_file_outcomes_with_skips(tmp_path, first, second, outcome, status):
+    path = "tests/a.test"
+    evidence = _validate(tmp_path, _lines(tmp_path, cases=(("one", first), ("two", second))))
+    assert layer.failed(evidence) == status
+    assert layer.fold(evidence)[0][path]["outcome"] == outcome
+    if outcome == "pass":
+        from dev.tools._test_graph.languages import interpreted
+
+        interpreted._note(tmp_path, evidence)
+        line = layer.load_json((tmp_path / interpreted.PROGRESS_NAME).read_bytes())
+        saved_path, result = interpreted.progress_pass(line, {path}, {}, None)
+        assert saved_path == path and result["outcome"] == "pass" and result["skipped"] == 1
 
 
 def test_parse_lines_refuses_unknown_and_repeated_lines():
@@ -536,6 +553,10 @@ def test_plugin_names():
                 "java": (True, False, False, False)}
     for name, files in cases.items():
         assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
+    settings = {"matlab": {"tests": "tests/matlab"}}
+    for file in ("+pkg/TestCase.m", "sub/@Foo/testBar.m"):
+        assert plugins.test_plugin(f"tests/matlab/{file}", "tests/", settings) is None
+    assert plugins.test_plugin("tests/matlab/sub/testBar.m", "tests/", settings) == "matlab"
     assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
     assert plugins.PLUGINS["julia"].declaration_extension == ".jl"
     assert plugins.PLUGINS["rust"].declaration_extension == ".rs"

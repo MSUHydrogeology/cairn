@@ -41,6 +41,7 @@ Promises:
 - For a row with an observation stamp, check its installed inputs before and after execution and carry the same
   per-file observation through both the verified report and live progress.
 - Report per-file progress only when the core passed the approved runtime and the runtime measured equals it.
+- Classify native cases the same way in per-file progress and the final report.
 """
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -302,7 +303,7 @@ def _note(folder, evidence):
     """Append one progress line per verified file (the form ``ProgressReader`` reads)."""
     with open(folder / PROGRESS_NAME, 'ab') as handle:
         for path, file in evidence['files'].items():
-            outcomes = {case: 'passed' if result['passed'] else 'failed' for case, result in file['outcomes'].items()}
+            outcomes = shared.case_outcomes(file['outcomes'])
             seconds = {case: result['duration'] for case, result in file['outcomes'].items()}
             line = {'kind': 'file', 'path': path, 'errors': False, 'collected': file['collected'],
                     'outcomes': outcomes, 'seconds': seconds}
