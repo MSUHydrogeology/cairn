@@ -3,7 +3,7 @@
 <!-- claim-check-allow: templates/core/RULES.md -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/rules/conventions.md`; `dev/agent_collaboration.md` > "Working tree and commits"
@@ -197,6 +197,7 @@ I finalized the eight recorded installed paths at `39b5b54c`. The verbatim conte
 After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
 
 The Mac preview selected all 12 named files. Asked about that exact Mac list, the Maintainer approved it on 2026-12-11: “Go ahead and do the tests you need here and in other plans”.
+The named Mac graph run started with Python 3.13.13 and four workers. I will add the saved results when it finishes.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
