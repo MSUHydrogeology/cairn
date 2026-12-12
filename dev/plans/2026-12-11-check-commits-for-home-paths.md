@@ -1,7 +1,7 @@
 # Plan: Check commits for home paths and hidden instructions
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md](../proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates; the content scanner is a Security Review trigger); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Verification"
@@ -25,14 +25,15 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 | Symbol | Job |
 |---|---|
 | `content_scan.home_path_pattern` | New public. Promises: return one pattern matching every distinct home folder named by `Path.home()` and the account database (`pwd`, where present), in its given, resolved and hyphenated spellings and, on Windows, its backslash, forward-slash and doubled-backslash spellings, ignoring case on macOS and Windows, and never matching a longer name; return no pattern and the reason when no folder is at least two levels deep and outside `/tmp` and `/Users/Shared`. |
-| `content_scan.check_commit_text` | New public, the one entry the hook, `archive.py` and the release check share. Promises: for each (path, bytes) pair skip bytes holding NUL; flag `home-path` on every other file, cleared by a marker only in `.md`; when instruction checks are on, run the existing detectors on files inside the audit's scope with the audit's URL rule, not counting a flag on the residual list; return the hits as path, line and pattern id, and a note for each check that could not run. |
+| `content_scan.check_commit_text` | New public, the one entry the hook, `archive.py` and the release check share; the caller passes the repository root. Promises: for each (path, bytes) pair, run the `home-path` check first, on every file, NUL bytes included (decoded as UTF-8 with replacement, and also as UTF-16 when the bytes hold NUL); a marker clears it only in `.md` and only on the marker's own line and the next, never by block; when instruction checks are on, then run the existing detectors on files inside the audit's scope with the audit's URL rule, within the audit's time limit, not counting a flag on the residual list; keep a failure in one file or one check from dropping any other result; return the hits as path, line and pattern id, and a fixed note for each check that could not run, never exception text or a folder name. |
 | `scan_text`, `scan_file` | Extended with an optional `home_pattern` (default off). |
 | `main` | Extended with `--home-path`. |
 | `_home_forms` | New private: the spellings of one folder. |
 | `_scan_home_path` | New private detector. |
 | `_passes_audit_filters` | `audited_text_files`' closure moved to module level, so the scope test reuses it. |
+| `_in_audit_roots` | New private: whether a path is under a root that `load_audit_roots` returns. An unreadable manifest skips the instruction checks with a note; the home-path check still runs. |
 | `_flag_fingerprint` | Extended with optional line text, for staged bytes. |
-| `conflict._load_content_scan`, `conflict._staged_content_refusal` | New private: load the sibling scanner or report it absent; read staged bytes, call `check_commit_text`, print hits or the note, and say whether to refuse. |
+| `conflict._load_content_scan`, `conflict._staged_content_refusal` | New private: load the sibling scanner with `tool_startup.load_source(..., register=True)`, which skips the bytecode cache and registers the module so its `@dataclass` loads; read staged bytes, call `check_commit_text` with the hook's checkout root, print hits or the note, and say whether to refuse. Any exception in loading or checking counts as "could not run". |
 | `archive._content_refusal` | New private: run `check_commit_text` on the batch's final bytes; raise on a hit. |
 | `check_cairn._check_home_paths` | New private: the home-only check over tracked files. |
 
@@ -54,10 +55,10 @@ History is not rewritten.
 **C. The three flags.** If the content-check plan is still live, claim it and add reasoned `cairn-accept` markers for its three flags: `unicode-bidi` on line 122, `unicode-zero-width` and `unicode-bidi` on line 124 (the Security Review's quoted planted characters). If it is archived, nothing to do.
 
 **D. Refusals.**
-1. `conflict.py` (both copies): right after the staged set is known, and before the rename, `warn` and exempt returns, call `_staged_content_refusal`; a hit returns 1 in every mode, and no environment variable skips it. The refusal names each hit as escaped path, line and pattern id, never the line's text, and says how to clear it: write `~` or a path inside the checkout; for a reviewed Markdown hit, add a `cairn-accept` marker with a reason. An absent scanner or a check that cannot run prints one line and lets the commit through. `precommit_check_impl`'s promises and the module promise say so.
+1. `conflict.py` (both copies): right after the staged set is known, and before the rename, `warn` and exempt returns, call `_staged_content_refusal`; a hit returns 1 in every mode, and no environment variable skips it. The refusal names each hit as escaped path, line and pattern id, never the line's text, and says how to clear it: write `~` or a path inside the checkout; for a reviewed Markdown hit, add a `cairn-accept` marker with a reason. Paths are printed escaped as `repr` does (control, bidi and non-ASCII characters as escapes), with a cap on the hits listed and a count of the rest. Clearing it: the fix is `~` or a path inside the checkout; a marker is only for a path that must stay. A staged path with no blob (a deletion or a submodule) is skipped; a blob over `read_blobs`' limit gets a note, not silence. An absent scanner, a check that cannot run, or an unreadable staged list (the existing early return, which now also prints the note) prints one fixed line and lets the commit through. `precommit_check_impl`'s promises and the module promise say so.
 2. `archive.py` (both copies): after rendering and before the first move, `_content_refusal` checks every file in the batch; a hit refuses the batch and changes nothing. An absent scanner prints one line and continues. One promise line.
-3. `tests/check_cairn.py`: unless `--no-content-scan`, `_check_home_paths` runs over every tracked file in whole-tree mode, archives included, or over the named files; a hit is an issue and a missing pattern exits 2.
-4. Module pages, by exact replacement, both copies: `work-intents.md` gains one bullet on the refusal; `content-security.md`, under "Reference implementation", gains one sentence saying the hook runs the checks on staged files. Its merge-time sentence stays.
+3. `tests/check_cairn.py`: unless `--no-content-scan`, `_check_home_paths` runs over every tracked file in whole-tree mode, archives included, or over the named files; a hit is an issue and a missing pattern exits 2. Exiting 2 on a machine whose home folder is shallow, such as `/root` in a container, is intended: the proposal says the release check fails if it cannot run, and the cut runs on the Maintainer's hosts.
+4. Module pages, by exact replacement, both copies: `work-intents.md` gains one bullet on the refusal, saying that `git commit --no-verify` or a missing hook skips it and that `archive.py` and the release check are the backstop; `content-security.md`, under "Reference implementation", gains one sentence saying the hook runs the checks on staged files. Its merge-time sentence stays.
 5. Lock rows for the changed dev copies and pages.
 
 Doctrine surface: none; two module pages describe the tools. At the archive commit: a `CHANGELOG.md` line under `## Unreleased` and board row 14.
@@ -73,12 +74,14 @@ The same as the proposal. Counts are 171 in 85 files, not 169 in 84: the proposa
 Test sources never hold the home path; rows build it at run time.
 
 - `tests/test_content_scan.py`: one parameterized test, one row per detector case: the slash, resolved (a linked home folder) and hyphenated forms flagged; another case flagged on macOS and Windows only; a longer name not flagged; a marked Markdown hit cleared; no pattern for a shallow home folder. A Windows row, `pytest.mark.native("nt")`, builds the spellings from the real home folder.
-- `tests/test_intents.py`: one parameterized hook test, run in `warn` mode with `CAIRN_INTENT_ALLOW_UNCLAIMED` set. It is refused for a staged home path and for `tests/fixtures/redteam/malicious.txt` copied into `dev/` (the planted input, refused once). It is allowed for an unstaged-only path, a marked Markdown hit and an absent scanner. A POSIX row sets `HOME` to another folder and stages the account-database home, refused. The fixture copies the scanner and roots manifest; Guards gain `dev/tools/content_scan.py`.
+- `tests/test_intents.py`: one parameterized hook test, run in `warn` mode with `CAIRN_INTENT_ALLOW_UNCLAIMED` set. It is refused for a staged home path, for a home path in a file that also holds a NUL byte, and for `tests/fixtures/redteam/malicious.txt` copied into `dev/` (the planted input, refused once). It is allowed for an unstaged-only path, a marked Markdown hit and an absent scanner. A POSIX row sets `HOME` to another folder and stages the account-database home, refused. The fixture copies the scanner and roots manifest; Guards gain `dev/tools/content_scan.py`.
 - `tests/test_archive.py`: one parameterized case: refused for a home path and for the planted file, nothing moved; allowed when marked or when the scanner is absent. Guards gain `dev/tools/content_scan.py`.
 - Direct check in D's body: `python tests/check_cairn.py` passes on the tree; it fails on a scratch copy with one planted path.
 - `verify_integrity.py --target .`, `cmp` on each pair, `claim_check`. Graph results in one batch (`test_graph.py select` then `run`). Not checked: Linux.
 
-**Signals the change is wrong.** Markers added without reading the line; ordinary commits refused; the cleanup diff changes anything but paths; a refusal message echoes a line's text.
+**Signals the change is wrong.** Markers added without reading the line; ordinary commits refused; the cleanup diff changes anything but paths; a refusal or note shows a line's text, exception text or a folder name.
+
+**Accepted residuals** (proposal Decision): the check sees only the committer's own home folder, not another person's or machine's, and no other private text; `--no-verify`, a missing hook, another machine and already-published history bypass it. A file padded past the blob limit escapes the hook with a note; the release check reads it from disk.
 
 ## For the Security Review
 
@@ -147,3 +150,24 @@ The Security Review above ran on Sonnet 5.5, below the high floor the rules set.
 On the review's finding about message wording, the Maintainer wrote:
 
 > "Error text isn't a thing we put in proposals though, right?"
+
+## Response -- Claude (plan author) -- 2026-12-11
+
+Every finding of both reviews is accepted; the body above carries each. Status is ready-to-implement.
+
+**Plan review.**
+1. Loader: `tool_startup.load_source(..., register=True)`, and any exception counts as "could not run" (planned symbols). The refused-commit rows would catch a loader that always fails.
+2. Root membership: `_in_audit_roots`; an unreadable manifest skips the instruction checks with a note while the home-path check runs; the hook passes its checkout root.
+3. Entries with no blob are skipped; an over-limit blob gets a note (D1).
+4. Exiting 2 on a shallow home folder is intended (D3).
+
+**Security Review.**
+- Answer 1: the same loader change as Plan review finding 1.
+- Finding 1: notes are fixed sentences with no exception text or folder name; paths are escaped and the list is capped (planned symbols, D1). Following the Maintainer's word on error text, the plan states what a message may and may not carry, not its wording.
+- Finding 2: the home-path check runs first, per file, NUL bytes included, with UTF-16 decoding; failures are isolated per file and per check; the audit's time limit bounds the instruction checks. The over-limit gap is named under Accepted residuals.
+- Finding 3: for `home-path`, markers work by line only; the refusal gives `~` as the fix and a marker only for a path that must stay.
+- Finding 4: D1 says the unreadable-staged-list return now prints the note.
+- Residual risks: both were disposed at the proposal stage. Proposal item 1 chose "only this user's folder" over a generic pattern, and named the leftover risk of `--no-verify`, commits without the hook or on another machine, and published history; the Maintainer wrote "I accept all three questions", which covered that leftover risk. Other private text, such as emails or tokens, is outside the accepted scope. The work-intents bullet now names the backstops.
+- Smaller notes: the policy-file mismatch on a partial stage is already accepted; the time limit is added.
+
+The Maintainer declined a re-run of the Security Review on a higher tier ("No").
