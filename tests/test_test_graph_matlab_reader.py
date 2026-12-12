@@ -281,6 +281,61 @@ def test_a_calls_edit_changes_its_promise_key(config):
     assert _selected(before, after, config) == ["tests/testG.m"]
 
 
+def _entry(name):
+    return f"function value = {name}(varargin)\n% Promises:\n% - Return one.\nvalue = 1;\nend\n".encode()
+
+
+def _base(name, parent=""):
+    return (f"classdef {name}{parent}\nmethods (TestMethodSetup)\nfunction prepare(obj)\n"
+            "% Promises:\n% - Return one.\nvalue = 1;\nend\nend\nend\n").encode()
+
+
+@pytest.mark.parametrize("name, source, targets, ignored", [
+    ("testSize", b"size(ones(2));\n", (), ("src/period.py",)),
+    ("testContains", b"contains('abc', 'a');\n", (), ("src/lib.m",)),
+    ("testDup", b"dup();\n", ("src/a/dup.m", "src/b/dup.m"), ()),
+    ("testClose", b"close(f);\n", ("src/Thing.m",), ()),
+    ("testFeval", b"feval('later');\n", ("src/later.m",), ()),
+    ("testHandle", b"h = @later;\n", ("src/later.m",), ()),
+    ("testCellfun", b"cellfun(@later, {1});\n", ("src/later.m",), ()),
+    ("testEval", b"eval('later()');\n", ("src/later.m",), ()),
+    ("testDynamic", b"v = s.(f)(2);\nx = strcat('uns', 'een()');\neval(x);\nlater();\n",
+     ("src/later.m",), ("src/unseen.m",)),
+    ("testBare", b"classdef testBare < Base\nend\n", ("src/Base.m",), ()),
+    ("testPkg", b"classdef testPkg < lhmtest.TestCase\nend\n", ("tests/+lhmtest/TestCase.m",), ()),
+    ("testCycle", b"classdef testCycle < A\nend\n", ("src/A.m", "src/B.m"), ()),
+    ("testOpaqueGuard", _test("src/broken.m"), (), ()),
+])
+def test_matlab_links_callable_owners_and_keeps_comparable_partial_results(config, name, source, targets, ignored):
+    test = f"tests/{name}.m"
+    before = {
+        "setup.m": SETUP,
+        test: source,
+        "src/period.py": b'class PeriodPlan:\n    def size(self):\n        """Promises:\n        - Return one.\n        """\n        return 1\n',
+        "src/lib.m": b"function lib()\nend\n" + _entry("contains"),
+        "src/a/dup.m": _entry("dup"),
+        "src/b/dup.m": _entry("dup"),
+        "src/Thing.m": b"classdef Thing\nmethods\nfunction close(obj)\n% Promises:\n% - Return one.\nend\nend\nend\n",
+        "src/later.m": _entry("later"),
+        "src/unseen.m": _entry("unseen"),
+        "src/Base.m": _base("Base"),
+        "tests/+lhmtest/TestCase.m": _base("TestCase"),
+        "src/A.m": _base("A", " < B"),
+        "src/B.m": _base("B", " < A"),
+        "src/broken.m": b"function broken()\nif true\n",
+    }
+    key = _keys(before, config)[test]
+    assert bool(select.key_mismatch(key, key)) == (name == "testOpaqueGuard")
+    for owner in (*targets, *ignored):
+        if owner.startswith("tests/"):
+            # A change to a tests-root support file's method body reruns its subclasses.
+            changed = before[owner].replace(b"value = 1;", b"value = 2;")
+        else:
+            changed = before[owner].replace(b"Return one.", b"Return a value.")
+        assert changed != before[owner]
+        assert _selected(before, {**before, owner: changed}, config) == ([test] if owner in targets else [])
+
+
 def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
     off = {**config, "plugins": {}}
     assert select.code_reader("src/lib.m", off) is None

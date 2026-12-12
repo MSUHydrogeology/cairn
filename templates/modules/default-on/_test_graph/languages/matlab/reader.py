@@ -24,6 +24,7 @@ Promises:
   read that way.
 """
 
+from dataclasses import dataclass
 import re
 
 from .. import scan as shared, source_fact as _source_fact
@@ -228,8 +229,8 @@ def _tokenize(lines):
     return tokens, code
 
 
-def _signature_name(tokens, k):
-    """Return the name a ``function`` line declares: the tokens after ``=``, or after ``function`` with no ``=``."""
+def _signature(tokens, k):
+    """Return the function name and its first argument, if named."""
     start = k + 1
     scan = start
     while scan < len(tokens) and tokens[scan][0] != 'nl' and not (
@@ -240,20 +241,12 @@ def _signature_name(tokens, k):
         if tokens[scan][0] == 'op' and tokens[scan][1] == '(' and tokens[scan][3] == 0:
             break
         scan += 1
-    parts = []
-    scan = start
-    while scan < len(tokens):
-        kind, text = tokens[scan][0], tokens[scan][1]
-        if kind == 'id' and (not parts or parts[-1] == '.'):
-            parts.append(text)
-        elif kind == 'op' and text == '.' and parts and parts[-1] != '.':
-            parts.append('.')
-        else:
-            break
-        scan += 1
-    if not parts or parts[-1] == '.':
+    name, after = _qualified_name(tokens, start)
+    if not name or _at(tokens, after)[:2] == ('op', '.'):
         raise _Refused('a function line with no name')
-    return ''.join(parts)
+    argument = _at(tokens, after + 1)
+    receiver = argument[1] if _at(tokens, after)[:2] == ('op', '(') and argument[0] == 'id' else None
+    return name, receiver
 
 
 _END = ('nl', '', 0, 0, False, False)
@@ -264,35 +257,66 @@ def _at(tokens, k):
     return tokens[k] if 0 <= k < len(tokens) else _END
 
 
-def _section_private(tokens, k):
-    """Return True if the ``methods`` section opened at token ``k`` limits access (``Access`` other than ``public``)."""
+def _qualified_name(tokens, k):
+    """Return a bare or dotted name and the index immediately after it."""
+    if _at(tokens, k)[0] != 'id':
+        return '', k
+    parts = [tokens[k][1]]
+    end = k + 1
+    while _at(tokens, end)[:2] == ('op', '.') and _at(tokens, end + 1)[0] == 'id':
+        parts.append(tokens[end + 1][1])
+        end += 2
+    return '.'.join(parts), end
+
+
+def _parent_names(tokens, k):
+    names = []
+    separator = '<'
+    while _at(tokens, k)[:2] == ('op', separator):
+        name, k = _qualified_name(tokens, k + 1)
+        if not name:
+            break
+        names.append(name)
+        separator = '&'
+    return tuple(names)
+
+
+def _method_section(tokens, k):
+    """Read the top-level Access and Static attributes of a methods section."""
     words = []
     if _at(tokens, k + 1)[:2] == ('op', '('):
         scan = k + 2
         while scan < len(tokens) and not (tokens[scan][:2] == ('op', ')') and tokens[scan][3] == 0):
-            words.append(tokens[scan][1])
+            if tokens[scan][3] == 1:
+                words.append(tokens[scan][1].lower())
             scan += 1
-    lowered = [word.lower() for word in words]
-    for position, word in enumerate(lowered):
-        if word == 'access' and lowered[position + 1:position + 2] == ['=']:
-            return words[position + 2:position + 3] != ['public']
-    return False
+    access, static = 'public', False
+    for position, word in enumerate(words):
+        if position and words[position - 1] != ',':
+            continue
+        if word == 'access' and words[position + 1:position + 2] == ['=']:
+            value = words[position + 2:position + 3]
+            access = value[0] if value in (['public'], ['protected']) else 'private'
+        elif word == 'static':
+            static = words[position + 1:position + 3] != ['=', 'false']
+    return access, static
 
 
 def _structure(tokens, flat):
     """Return ``(definitions, class)`` from the tokens, counting block openers against ``end``.
 
-    A definition is ``{'name', 'first', 'last', 'access', 'inClass'}`` (lines; ``access`` is False for a method of a
-    limited ``methods`` section). With ``flat``, functions have no closing ``end`` and each runs to the next one.
+    A definition records its name, source span, method access and first argument when it is an instance method.
+    With ``flat``, functions have no closing ``end`` and each runs to the next one.
     """
     stack = []
     defs = []
     klass = None
     lastCode = 0
 
-    def finish(entry, line):
+    def finish(entry, line, stop):
         if entry.get('def') is not None:
             entry['def']['last'] = line
+            entry['def']['stop'] = stop
 
     for k, (kind, text, line, depth, first, field) in enumerate(tokens):
         if kind != 'id' or field:
@@ -309,7 +333,7 @@ def _structure(tokens, flat):
             if entry['kind'] == 'function':
                 if flat:
                     raise _Refused('an end after a function with no end')
-                finish(entry, line)
+                finish(entry, line, k)
             elif entry['kind'] == 'classdef':
                 klass['last'] = line
         elif text in _OPENERS:
@@ -319,16 +343,19 @@ def _structure(tokens, flat):
                 if any(entry['kind'] != 'function' for entry in stack):
                     raise _Refused('a function inside a block')
                 for entry in stack:
-                    finish(entry, _previous_line(tokens, k))
+                    finish(entry, _previous_line(tokens, k), k)
                 stack.clear()
-                definition = {'name': _signature_name(tokens, k), 'first': line, 'last': line, 'access': True,
-                              'inClass': False, 'k': k}
+                name, _receiver = _signature(tokens, k)
+                definition = {'name': name, 'first': line, 'last': line, 'access': 'public',
+                              'inClass': False, 'k': k, 'receiver': None}
                 defs.append(definition)
                 stack.append({'kind': 'function', 'def': definition})
             elif not stack or (len(stack) == 2 and stack[0]['kind'] == 'classdef' and stack[1].get('name') == 'methods'):
                 inClass = bool(stack)
-                definition = {'name': _signature_name(tokens, k), 'first': line, 'last': line,
-                              'access': not (inClass and stack[1]['private']), 'inClass': inClass, 'k': k}
+                name, receiver = _signature(tokens, k)
+                definition = {'name': name, 'first': line, 'last': line, 'inClass': inClass, 'k': k,
+                              'access': stack[1]['access'] if inClass else 'public',
+                              'receiver': receiver if inClass and not stack[1]['static'] else None}
                 defs.append(definition)
                 stack.append({'kind': 'function', 'def': definition})
             elif stack[-1]['kind'] == 'classdef' and len(stack) == 1:
@@ -345,11 +372,14 @@ def _structure(tokens, flat):
                 scan += 1
             if _at(tokens, scan)[0] != 'id':
                 raise _Refused('a classdef with no name')
-            klass = {'name': tokens[scan][1], 'first': line, 'last': line}
+            klass = {'name': tokens[scan][1], 'first': line, 'last': line,
+                     'parents': _parent_names(tokens, scan + 1), 'static': False}
             stack.append({'kind': 'classdef'})
         elif text in _SECTIONS and first and stack and stack[-1]['kind'] == 'classdef' \
                 and _at(tokens, k + 1)[:2] != ('op', '='):
-            stack.append({'kind': 'section', 'name': text, 'private': text == 'methods' and _section_private(tokens, k)})
+            access, static = _method_section(tokens, k) if text == 'methods' else ('public', False)
+            klass['static'] |= static
+            stack.append({'kind': 'section', 'name': text, 'access': access, 'static': static})
         elif text == 'arguments' and first and stack and stack[-1]['kind'] == 'function' \
                 and _at(tokens, k + 1)[:2] not in (('op', '='), ('op', '.')):
             stack.append({'kind': 'arguments'})
@@ -357,7 +387,7 @@ def _structure(tokens, flat):
         if any(entry['kind'] != 'function' for entry in stack) or len(stack) > 1:
             raise _Refused('an unclosed block')
         for entry in stack:
-            finish(entry, lastCode)
+            finish(entry, lastCode, len(tokens))
     elif stack:
         if all(entry['kind'] == 'function' for entry in stack):
             raise _Unterminated('functions with no end')
@@ -387,6 +417,14 @@ def _help_promises(comments):
         elif active and line:
             found.append(line)
     return found
+
+
+@dataclass(kw_only=True)
+class _Parsed(shared.Parsed):
+    parents: tuple[str, ...]
+    limited_methods: dict[str, str]
+    receivers: tuple[tuple[int, int, str], ...]
+    static_methods: bool
 
 
 def _scan(text):
@@ -439,13 +477,17 @@ def _scan(text):
                     break
                 comments.append(line[1:].strip())
             promises = _help_promises(comments)
-        found.append(shared.Definition(name, 'function', item['access'] if inClass else item is entry, item['span'],
+        found.append(shared.Definition(name, 'function', item['access'] == 'public' if inClass else item is entry, item['span'],
                                  item['span'] | classOwn if inClass else item['span'], promises, uses(item['span'])))
     covered = set()
     for item in found:
         covered |= item.own
     rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
-    return shared.Parsed(code, found, sections, issues, names, rest)
+    return _Parsed(code, found, sections, issues, names, rest,
+                   parents=klass['parents'] if klass else (), static_methods=bool(klass and klass['static']),
+                   limited_methods={item['name']: item['access'] for item in defs
+                                    if item['access'] != 'public' and '.' not in item['name']},
+                   receivers=tuple((item['k'], item['stop'], item['receiver']) for item in defs if item['receiver']))
 
 
 @_source_fact
@@ -467,183 +509,207 @@ def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False
     Promises:
     - Preserve the reader's ordinary facts and refuse opaque files.
     - Mark definitions in a private folder as private.
+    - Include names that literal code calls in the test names the selector uses.
     """
     result = matlab.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
     if result is not None and 'private' in path.split('/')[:-1]:
         result['public'] = set()
+    if result is not None and isTest:
+        calls, _own, _partial = _references(raw)
+        result['names'].update(name.rsplit('.', 1)[-1] for name in calls)
     return result
 
 
-_WORD_CHARS = re.compile(r'[A-Za-z0-9_]+')
-_NO_DOT_CALL = re.compile(r'(?<![.\w])([A-Za-z0-9_]+)\s*([(;])')
-_ANY_PREFIX_CALL = re.compile(r'(?<!\w)([A-Za-z0-9_]+)\s*(?:\(|;)')
+_INDIRECT_CALLS = frozenset(('eval', 'evalc', 'feval', 'str2func'))
+_QUALIFIED_NAME = re.compile(rf'{_IDENTIFIER.pattern}(?:\.{_IDENTIFIER.pattern})*\Z')
+
+
+def _indirect(tokens, opening, name):
+    """Return the target name or code in a literal call, and whether its target is unsettled."""
+    kind, value = _at(tokens, opening + 1)[:2]
+    after = _at(tokens, opening + 2)[:2]
+    if kind != 'str':
+        return '', '', True
+    quote = value[0]
+    literal = value[1:-1].replace(quote * 2, quote)
+    if name in ('eval', 'evalc'):
+        if after == ('op', ')'):
+            return '', literal, False
+    elif after in (('op', ')'), ('op', ',')) and _QUALIFIED_NAME.fullmatch(literal):
+        return literal, '', False
+    return '', '', True
+
+
+def _calls(tokens, receiver=None):
+    """Read direct calls and literal references, with receiver access confined to one method."""
+    calls, own_calls, pending = set(), set(), [tokens]
+    partial = reassigned = False
+    while pending:
+        unit = pending.pop()
+        dynamic = set()
+        skip = 0
+        output_list = output_receiver = False
+        for k, (kind, word, _line, depth, _first, field) in enumerate(unit):
+            if k < skip:
+                continue
+            previous, following = _at(unit, k - 1)[:2], _at(unit, k + 1)[:2]
+            assignment = following == ('op', '=') and _at(unit, k + 2)[:2] != ('op', '=')
+            if kind == 'op':
+                if word == '@':
+                    name, _end = _qualified_name(unit, k + 1)
+                    if name:
+                        calls.add(name)
+                elif word == '(' and previous == ('op', '.'):
+                    dynamic.add(depth)
+                elif word == ')' and depth in dynamic:
+                    dynamic.remove(depth)
+                    partial |= following == ('op', '(')
+                elif word == '[' and depth == 0:
+                    output_list, output_receiver = True, False
+                elif word == ']' and depth == 0:
+                    reassigned |= output_receiver and assignment
+                    output_list = False
+                continue
+            if kind != 'id':
+                continue
+            if not field and word in ('function', 'classdef'):
+                skip = next((n for n in range(k + 1, len(unit)) if unit[n][0] == 'nl' or
+                             (unit[n][3] == 0 and unit[n][:2] in (('op', ';'), ('op', ',')))), len(unit))
+                continue
+            if not field and word == receiver:
+                reassigned |= assignment
+                if output_list and depth == 1 and following not in (('op', '.'), ('op', '('), ('op', '{')):
+                    output_receiver = True
+            if (not field and word in _RESERVED or previous == ('op', '@')
+                    or field and _at(unit, k - 2)[0] == 'id'):
+                continue
+            name, end = _qualified_name(unit, k)
+            opener = _at(unit, end)[:2]
+            if opener not in (('op', '('), ('op', ';')):
+                continue
+            calls.add('.' + name if field else name)
+            base, dot, member = name.partition('.')
+            if not field and dot and base == receiver and '.' not in member:
+                own_calls.add(member)
+            if not field and name in _INDIRECT_CALLS and opener == ('op', '('):
+                target, snippet, unknown = _indirect(unit, end, name)
+                partial |= unknown
+                if target:
+                    calls.add(target)
+                if snippet:
+                    try:
+                        pending.append(_tokenize(snippet.split('\n'))[0])
+                    except _Refused:
+                        partial = True
+    return calls, own_calls if not reassigned else set(), partial or reassigned
+
+
+@_source_fact
+def _references(raw):
+    """Read the test's callable spellings and each instance method's own-object calls."""
+    item = _parsed(raw)
+    tokens, _code = _tokenize(line or '' for line in item.code)
+    calls, own_calls, partial = set(), set(), item.static_methods
+    cursor = 0
+    for start, stop, receiver in (*item.receivers, (len(tokens), len(tokens), None)):
+        outside, _own, unknown = _calls(tokens[cursor:start])
+        calls.update(outside)
+        partial |= unknown
+        if receiver is not None:
+            inside, own, unknown = _calls(tokens[start:stop], receiver)
+            calls.update(inside)
+            own_calls.update(own)
+            partial |= unknown
+        cursor = stop
+    return calls, own_calls, partial
+
+
+def _owner_names(path):
+    """Return the file's bare name and the names qualified by its package folders."""
+    *folders, filename = path.split('/')
+    names = [filename.removesuffix('.m')]
+    for folder in reversed(folders):
+        if not folder.startswith('+'):
+            break
+        names.append(folder[1:] + '.' + names[-1])
+    return names
+
+
+def _parents(path, classes, parsed):
+    """Visit every known ancestor file once, including across duplicate names and cycles."""
+    seen = {path}
+    todo = list(parsed[path].parents)
+    while todo:
+        for owner in classes.get(todo.pop(), ()):
+            if owner not in seen:
+                seen.add(owner)
+                yield owner
+                todo.extend(parsed[owner].parents)
 
 
 def complete_snapshot(code, modules, inputs, config):
-    """Link source-proven superclass methods and caller-relative private functions.
+    """Complete each MATLAB test's source links from the supplied snapshot.
 
     Promises:
-    - Use only the supplied source snapshot and leave unsupported references unavailable.
-    - Return False for the partial flag.
+    - Link every callable MATLAB owner named by a call, handle or literal string, and every known ancestor class.
+    - Link a protected ancestor method when a test calls it through its own object.
+    - Return a partial answer for unsettled references, keeping the links that can be read.
+    - Return unavailable only when a test or a guard target in the snapshot cannot be read.
     """
-    import posixpath
-
     summaries = {item['path']: item for item in modules.values()}
     parsed = {path: _parsed(raw) for path, raw in code.items()
               if path.endswith('.m') and isinstance(raw, bytes) and len(raw) <= shared.SIZE_LIMIT_BYTES}
-    classes = {}
-    private_by_name = {}
-    private_other = []
-    priv_idx = 0
+    classes, entries, private_entries, methods = {}, {}, {}, {}
     for path, item in parsed.items():
-        if not item:
+        source = summaries.get(path)
+        if item is None or source is None:
             continue
-        for definition in item.definitions:
-            if definition.kind == 'class' and posixpath.basename(path) == definition.name + '.m':
-                classes.setdefault(definition.name, []).append(path)
-        private_folder, filename = posixpath.split(path)
-        owner_folder, folder_name = posixpath.split(private_folder)
-        if folder_name == 'private':
-            name = posixpath.splitext(filename)[0]
-            if _WORD_CHARS.fullmatch(name):
-                private_by_name.setdefault(name, []).append((priv_idx, path, owner_folder))
-            else:
-                private_other.append((path, owner_folder, name))
-            priv_idx += 1
-
-    protected_by_owner = {}
-    tests_prefix = config['testsPrefix']
-    public_entries = {}
-    bare_members = {}
-    dotted_members = {}
-    other_members = []
-    for owner, source in summaries.items():
-        if owner.startswith(tests_prefix):
+        names = _owner_names(path)
+        entry = names[0]
+        folder = path.rpartition('/')[0]
+        home, _, parent = folder.rpartition('/')
+        if parent == 'private' and any(definition.public and definition.name == entry for definition in item.definitions):
+            private_entries.setdefault((home, entry), []).append(path)
+        if entry not in source['public']:
             continue
-        name = posixpath.splitext(posixpath.basename(owner))[0]
-        if name in source['public']:
-            public_entries.setdefault(name, []).append(owner)
-        for member in source['kinds']:
-            short = member.rsplit('.', 1)[-1]
-            if not _WORD_CHARS.fullmatch(short):
-                other_members.append((owner, member, r'(?<!\w)' if '.' in member else r'(?<![.\w])', short))
-            elif '.' in member:
-                dotted_members.setdefault(short, []).append((owner, member))
-            else:
-                bare_members.setdefault(short, []).append((owner, member))
+        for name in names:
+            entries.setdefault(name, []).append((path, entry))
+        if source['kinds'][entry] == 'class':
+            for name in names:
+                classes.setdefault(name, []).append(path)
+            for member in source['public']:
+                prefix, dot, method = member.partition('.')
+                if prefix == entry and dot and '.' not in method:
+                    methods.setdefault(method, []).append((path, entry))
 
-    public_order = {name: idx for idx, name in enumerate(public_entries)}
-    public_word_keys = {name for name in public_entries if _WORD_CHARS.fullmatch(name)}
-    public_other = [name for name in public_entries if name not in public_word_keys]
     result = {}
-    for path, summary in summaries.items():
-        if not path.endswith('.m') or 'fileGuards' not in summary:
+    for path, raw in code.items():
+        if not path.endswith('.m'):
             continue
-        item = parsed.get(path)
-        links, unavailable = [], item is None
-        if item:
-            text = '\n'.join(line for line in item.code if line)
-            unavailable |= bool(re.search(r'\.\s*\([^\n]*?\)\s*\(|\b(?:eval|feval|str2func)\s*\(', text))
-            unavailable |= any(guard.split('::', 1)[0] in code and parsed.get(guard.split('::', 1)[0]) is None
-                               for guard in summary['fileGuards'])
-            match = re.search(r'(?m)^\s*classdef\s+\w+\s*<\s*(\w+)\s*$', text)
-            if match:
-                base = match[1]
-                candidates = classes.get(base, [])
-                if len(candidates) != 1:
-                    unavailable = True
+        summary = summaries.get(path)
+        if summary is None:
+            result[path] = ([], (), True, False)
+            continue
+        if 'fileGuards' not in summary:
+            continue
+        calls, own_calls, partial = _references(raw)
+        links = set()
+        folder = path.rpartition('/')[0]
+        for name in calls:
+            links.update((name, owner, entry) for owner, entry in entries.get(name, ()) if owner != path)
+            links.update((name, owner, name) for owner in private_entries.get((folder, name), ()) if owner != path)
+            method = name.rsplit('.', 1)[-1]
+            links.update((klass, owner, klass) for owner, klass in methods.get(method, ()) if owner != path)
+        for owner in _parents(path, classes, parsed):
+            klass = _owner_names(owner)[0]
+            links.add(('', owner, klass))
+            limited = parsed[owner].limited_methods
+            for method in own_calls & limited.keys():
+                if limited[method] == 'protected':
+                    links.add((method, owner, f'{klass}.{method}'))
                 else:
-                    owner = candidates[0]
-                    protected = protected_by_owner.get(owner)
-                    if protected is None:
-                        parent = parsed[owner]
-                        parent_text = '\n'.join(line for line in parent.code if line)
-                        protected = set()
-                        for section in re.finditer(r'(?ms)^\s*methods\s*\(\s*Access\s*=\s*protected\s*\)(.*?)(?=^\s*methods\b|\Z)', parent_text):
-                            protected.update(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?(\w+)\s*\(', section[1]))
-                        protected_by_owner[owner] = protected
-                    receivers = set(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?\w+\s*\(\s*(\w+)', text))
-                    for receiver in receivers:
-                        if (re.search(r'\b' + re.escape(receiver) + r'\s*=', text)
-                                or re.search(r'\bmethods\s*\([^)]*\bStatic\b', text, flags=re.IGNORECASE)):
-                            unavailable = True
-                            continue
-                        for name in re.findall(r'\b' + re.escape(receiver) + r'\.(\w+)\s*\(', text):
-                            member = base + '.' + name
-                            if member in summaries[owner]['public'] or (name in protected and member in summaries[owner]['kinds']):
-                                links.append((name, owner, member))
-                            elif member in summaries[owner]['kinds']:
-                                unavailable = True
-            paren_calls = set()
-            no_dot_calls = set()
-            for found in _NO_DOT_CALL.finditer(text):
-                word, opener = found[1], found[2]
-                no_dot_calls.add(word)
-                if opener == '(':
-                    paren_calls.add(word)
-            any_prefix_calls = {found[1] for found in _ANY_PREFIX_CALL.finditer(text)}
-
-            folder = posixpath.dirname(path)
-            if private_other:
-                for target, owner_folder, name in (
-                        item_p for item_p in (
-                            *(e[1:] + (k,) for k, vals in private_by_name.items() if k in paren_calls for e in vals),
-                            *private_other,
-                        )):
-                    if not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*\(', text):
-                        continue
-                    if owner_folder == folder:
-                        links.append((name, target, name))
-                    else:
-                        unavailable = True
-            else:
-                matched_priv = []
-                for name in paren_calls & private_by_name.keys():
-                    for order, target, owner_folder in private_by_name[name]:
-                        matched_priv.append((order, name, target, owner_folder))
-                matched_priv.sort()
-                for _order, name, target, owner_folder in matched_priv:
-                    if owner_folder == folder:
-                        links.append((name, target, name))
-                    else:
-                        unavailable = True
-
-            for _ord, name in sorted(
-                [(public_order[n], n) for n in (no_dot_calls & public_word_keys)]
-                + [(public_order[n], n) for n in public_other]
-            ):
-                if name not in public_word_keys and not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*(?:\(|;)', text):
-                    continue
-                owners = [owner for owner in public_entries[name] if owner != path]
-                if not owners:
-                    continue
-                reference = r'(?<![.\w])' + re.escape(name) + r'\s*(?:\(|;)'
-                rest = re.sub(reference, '', text)
-                if (len(owners) == 1 and not re.search(r'\b' + re.escape(name) + r'\s*=', text)
-                        and not re.search(r'\b' + re.escape(name) + r'\b', rest)
-                        and name not in summary['kinds']):
-                    links.append((name, owners[0], name))
-                else:
-                    unavailable = True
-
-            linked = {member for _, _, member in links}
-            super_member = match[1] if match else None
-            if not unavailable:
-                for table, seen_names in ((dotted_members, any_prefix_calls), (bare_members, no_dot_calls)):
-                    for short in seen_names & table.keys():
-                        for owner, member in table[short]:
-                            if owner != path and member not in linked and member != super_member:
-                                unavailable = True
-                                break
-                        if unavailable:
-                            break
-                    if unavailable:
-                        break
-            if not unavailable and other_members:
-                for owner, member, prefix, short in other_members:
-                    if (owner != path and member not in linked and member != super_member
-                            and re.search(prefix + re.escape(short) + r'\s*(?:\(|;)', text)):
-                        unavailable = True
-                        break
-        result[path] = (links, (), unavailable, False)
+                    partial = True
+        guards = {guard.partition('::')[0] for guard in summary['fileGuards']}
+        unavailable = any(guard in code and guard not in summaries for guard in guards)
+        result[path] = (sorted(links), (), unavailable, partial)
     return result

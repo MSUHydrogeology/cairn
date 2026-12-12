@@ -174,7 +174,7 @@ def test_helpers_nested_trees_and_tools_outside_the_tests_root_are_not_reported(
 
 def test_a_language_that_cannot_say_what_is_private_prints_no_number_and_others_still_report(tmp_path):
     files = {
-        "setup.m": "function setup\nend\n", "tests/testCanary.m": "% Guards:\n% - lib/mod.py\nr = 1;\n",
+        "setup.m": "function setup\nend\n", "tests/testCanary.m": "% Guards:\n% - lib/mod.py\nr = eval(code);\n",
         "tests/test_r.py": GUARDED + "from lib import mod\nmod._hidden()\n",
     }
     root = _project(tmp_path, files, matlab=True)
@@ -242,12 +242,14 @@ def test_matlab_subclass_source_access(tmp_path):
     table = '\n[tool.test_graph.plugins.matlab]\ntests = "tests/matlab"\nsetup = "setup.m"\ncanaries = ["tests/matlab/testChild.m"]\n'
     files = {
         'setup.m': 'function setup\nend\n',
-        'lib/Base.m': 'classdef Base\n% Promises:\n% - Base methods.\nmethods\nfunction open(obj)\nend\nend\nmethods (Access = protected)\nfunction guarded(obj)\nend\nend\nmethods (Access = private)\nfunction secret(obj)\nend\nend\nend\n',
+        'lib/Base.m': 'classdef Base\n% Promises:\n% - Base methods.\nmethods\nfunction open(obj)\nend\nend\nmethods (Access = protected)\nfunction guarded(obj)\nend\nfunction close(obj)\nend\nend\nmethods (Access = private)\nfunction secret(obj)\nend\nend\nend\n',
+        'lib/Thing.m': 'classdef Thing\nmethods\nfunction close(obj)\nend\nend\nend\n',
         'tests/matlab/testChild.m': 'classdef testChild < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.guarded();\nobj.open();\nend\nend\nend\n',
         'tests/matlab/testPrivate.m': 'classdef testPrivate < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.secret();\nend\nend\nend\n',
         'tests/matlab/testShadow.m': 'classdef testShadow < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj = struct();\nobj.guarded();\nend\nend\nend\n',
         'lib/Middle.m': 'classdef Middle < Base\nend\n',
         'tests/matlab/testDeep.m': 'classdef testDeep < Middle\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.guarded();\nend\nend\nend\n',
+        'tests/matlab/testBareClose.m': 'classdef testBareClose < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(f)\nclose(f);\nend\nend\nend\n',
         'lib/private/other.m': 'function y = other()\ny = 2;\nend\n',
         'tests/matlab/testOther.m': 'function testOther()\n% Guards:\n% - lib/Base.m\ny = other();\nend\n',
         'tests/matlab/private/own.m': 'function y = own()\ny = 1;\nend\n',
@@ -262,8 +264,11 @@ def test_matlab_subclass_source_access(tmp_path):
     assert rows['tests/matlab/testChild.m']['private_reach'] == 1, (rows, text)
     assert rows['tests/matlab/testPrivate.m']['private_reach'] is None
     assert rows['tests/matlab/testShadow.m']['private_reach'] is None
-    assert rows['tests/matlab/testDeep.m']['private_reach'] is None
-    assert rows['tests/matlab/testOther.m']['private_reach'] is None
+    assert 'partial:tests/matlab/testPrivate.m' in text
+    assert 'partial:tests/matlab/testShadow.m' in text
+    assert rows['tests/matlab/testDeep.m']['private_reach'] == 1
+    assert rows['tests/matlab/testBareClose.m']['private_reach'] == 0
+    assert rows['tests/matlab/testOther.m']['private_reach'] == 0
     assert rows['tests/matlab/testOwn.m']['private_reach'] == 0
 
 
