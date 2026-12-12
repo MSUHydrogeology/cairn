@@ -65,10 +65,12 @@ def include_candidates(reference, path, config, plugin, source, headers):
     - Use only the include spelling and the supplied configuration. Open no files.
     """
     name, quoted = reference
-    roots = [native.folder(config, plugin), *(entry['path'] for entry in config['roots']),
-             native.tool_file(config, build.HARNESS)]
-    if quoted:
-        roots.insert(0, posixpath.dirname(path))
+    roots = [posixpath.dirname(path)] if quoted else []
+    if 'setup' in config.get('plugins', {}).get(plugin, {}):
+        roots.append(native.folder(config, plugin))
+    roots.extend(entry['path'] for entry in config.get('roots', ()))
+    if 'toolFolder' in config:
+        roots.append(native.tool_file(config, build.HARNESS))
     paths = dict.fromkeys(posixpath.normpath(posixpath.join(root, name)) for root in roots)
     candidates = []
     for candidate in paths:
