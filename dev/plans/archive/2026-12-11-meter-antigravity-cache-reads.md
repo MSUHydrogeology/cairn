@@ -1,7 +1,7 @@
 # Plan: Meter reads Antigravity cache reads by default and repairs held unknown counts
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md](../proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md), accepted at standard tier as written (Maintainer, 2026-12-11)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md](../../proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md), accepted at standard tier as written (Maintainer, 2026-12-11)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the Meter is a shipped Python template, copied byte-for-byte to `dev/tools/_meter/`); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"
@@ -149,7 +149,7 @@ I found no functional defect in the cache-read default, the bounded re-read, or 
 **Findings** (both non-blocking; each names what closes it)
 
 1. **`read_records` (`templates/skills/_lib/_meter/readers.py` lines 661-674) is a changed public function without a `Promises:` block, and its docstring lags `cache_read_field`.** Commit `6e285b252` changed `read_records` (`readers.py` lines 837-838) to emit `_cache_read_marker(cache_read_field)` when `cache_read_field` is named and absent on the record, yet the function carries no `Promises:` block (`dev/plans/_template.md` line 141, `dev/rules/conventions.md` line 28) and still states "The last two keywords serve the antigravity reader only." Satisfier: add a `Promises:` block to `read_records` in `templates/skills/_lib/_meter/readers.py` and `dev/tools/_meter/readers.py` (refreshing `dev/.cairn/cairn-lock.yml`) covering `cache_read_field` and the tried marker, or disposition as `accept` (pre-existing docstring gap).
-2. **Plan prose drift in "The work" (`dev/plans/2026-12-11-meter-antigravity-cache-reads.md` line 63).** Line 63 still names `max_lines=<saved line>` and `checkpoint_line equals the saved line`, whereas commit `eb8f69fb4` switched `scan.py` lines 806 and 815 to `max_lines=MAX_REREAD_LINES` and `r_stream.checkpoint_line is None` because `_start_bookmark` stores `line: 0` at `offset > 0` (`scan.py` line 495). Satisfier: update line 63 of `dev/plans/2026-12-11-meter-antigravity-cache-reads.md` to name `max_lines=MAX_REREAD_LINES` and `r_stream.checkpoint_line is None`.
+2. **Plan prose drift in "The work" (`dev/plans/archive/2026-12-11-meter-antigravity-cache-reads.md` line 63).** Line 63 still names `max_lines=<saved line>` and `checkpoint_line equals the saved line`, whereas commit `eb8f69fb4` switched `scan.py` lines 806 and 815 to `max_lines=MAX_REREAD_LINES` and `r_stream.checkpoint_line is None` because `_start_bookmark` stores `line: 0` at `offset > 0` (`scan.py` line 495). Satisfier: update line 63 of `dev/plans/archive/2026-12-11-meter-antigravity-cache-reads.md` to name `max_lines=MAX_REREAD_LINES` and `r_stream.checkpoint_line is None`.
 
 **What I checked and what remains uncertain.**
 
@@ -169,6 +169,16 @@ Marked `ready-to-archive`.
 
 <!-- The archive command fills this table from saved measurements. -->
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+Overall coverage is unknown. Recent attribution recovery was partial. 19759 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| code review | gemini-4-hydrogen-high | low | 59 | 2672881.8 | none | unknown | none |
+| code review | gemini-4-neon-high | medium | 2 | 295434.6 | none | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 43 | 2333619.675 | 97.6 s | unknown | none |
+| implement | gemini-4-neon-high | medium | 12 | 1382685.3 | 97.6 s | unknown | none |
+| plan review | claude-opus-5-5 | high | 76 | 4389768 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 28 | 529447.8 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 3 | 70572 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
