@@ -1153,8 +1153,24 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_
     assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
     assert states[CANARY]["state"] == "green"
 
+    # A listing call must take a path built from the folder name; a bare "docs" string does not count.
+    listers = {
+        "tests/test_lists_name.py": 'ASSETS = ROOT / "docs" / "assets"\ndef test_x():\n    return ASSETS.glob("*")\n',
+        "tests/test_lists_pattern.py": 'import glob\ndef test_x():\n    return glob.glob("docs/*.svg")\n',
+        "tests/test_lists_other.py": 'from pathlib import Path\ndef test_x():\n    return "docs", list(Path("data").iterdir())\n',
+    }
+    for path, body in listers.items():
+        (root / path).write_text(body, encoding="utf-8")
+    _git(root, "add", "tests")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Add listing tests")
     (root / config_file).write_text("changed data\n", encoding="utf-8")
-    assert FAILURE in _test_graph(root, "select").stdout.splitlines()
+    chosen = set(_test_graph(root, "select").stdout.splitlines())
+    assert FAILURE in chosen
+    assert {"tests/test_lists_name.py", "tests/test_lists_pattern.py"} <= chosen
+    assert "tests/test_lists_other.py" not in chosen
+    for path in listers:
+        (root / path).unlink()
     (root / document).unlink()
     assert FAILURE in _test_graph(root, "select").stdout.splitlines()
     oid = subprocess.check_output(["git", "rev-parse", f"HEAD:{document}"], cwd=root, text=True).strip()

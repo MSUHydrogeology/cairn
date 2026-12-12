@@ -392,6 +392,65 @@ _GUARD_NAME = r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*'
 _LISTING_CALLS = ('glob', 'rglob', 'iterdir', 'listdir', 'walk', 'scandir')
 
 
+def _scope_nodes(scope):
+    """Yield the nodes of one function or module body, not those of nested functions."""
+    pending = list(ast.iter_child_nodes(scope))
+    while pending:
+        node = pending.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            pending.extend(ast.iter_child_nodes(node))
+
+
+def _listed_roots(tree, roots):
+    """Return the ``roots`` whose folder a listing call takes a path built from.
+
+    The call's receiver or an argument holds the constant ``R`` or one starting
+    ``R/``, directly or through a plain name assigned from such an expression
+    in the same function or at module level. One assignment step is followed.
+    """
+    if not roots:
+        return set()
+
+    def built_from(expr):
+        found = set()
+        for part in ast.walk(expr):
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                found.update(r for r in roots if part.value == r or part.value.startswith(r + '/'))
+        return found
+
+    def assigned(scope):
+        names = {}
+        for node in _scope_nodes(scope):
+            if isinstance(node, ast.Assign) and node.value is not None:
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        names.setdefault(target.id, set()).update(built_from(node.value))
+            elif isinstance(node, ast.AnnAssign) and node.value is not None and isinstance(node.target, ast.Name):
+                names.setdefault(node.target.id, set()).update(built_from(node.value))
+        return names
+
+    found = set()
+    moduleNames = assigned(tree)
+    for scope in [tree, *(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))]:
+        names = moduleNames if scope is tree else {**moduleNames, **assigned(scope)}
+        for node in _scope_nodes(scope):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            called = func.attr if isinstance(func, ast.Attribute) else getattr(func, 'id', '')
+            if called not in _LISTING_CALLS:
+                continue
+            operands = [*node.args, *(k.value for k in node.keywords)]
+            if isinstance(func, ast.Attribute):
+                operands.append(func.value)
+            for operand in operands:
+                found |= built_from(operand)
+                if isinstance(operand, ast.Name):
+                    found |= names.get(operand.id, set())
+    return found
+
+
 def _dotted_name(path, config):
     """Return the dotted module name of a ``.py`` path; the package folder is named by its import name."""
     parts = path[:-3].split('/')
@@ -748,7 +807,6 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                 names = set()
                 rawModules = set()
                 dotted = set()  # every absolute module name imported, and every short string
-                listsFolders = False
                 for node in nodes:
                     if isinstance(node, ast.Name):
                         names.add(node.id)
@@ -765,9 +823,6 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                     elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                         dotted.add(node.module)
                         dotted.update(node.module + '.' + alias.name for alias in node.names)
-                    if isinstance(node, ast.Call):
-                        called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
-                        listsFolders = listsFolders or called in _LISTING_CALLS
                 for _bound, target, member in allImports:
                     rawModules.add(target)
                     if member is not None:
@@ -779,9 +834,9 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                     names=names, rawModules=rawModules, fixtureNames=fixtureNames,
                     promises=promises, fileGuards=fileGuards,
                     imported=dotted | fixtureNames,
-                    lists={
+                    lists=_listed_roots(tree, {
                         prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'listed'
-                    } & fixtureNames if listsFolders else set(),
+                    }),
                 )
                 if declarations:
                     summary['absoluteImports'] = dotted

@@ -1806,9 +1806,10 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
     tests below it, any other module all its guards (a fallback); an
     unparseable module is taken to name changed folder data. A root file
     needs an exact guard or complete root path literal. Two more
-    rules, for the roots that are not walked: a test that holds a string equal
-    to a ``listed`` root's folder name and calls a listing function (``glob``,
-    ``iterdir`` and the like) is selected by any change there; and a changed
+    rules, for the roots that are not walked: a test whose listing call
+    (``glob``, ``iterdir`` and the like) takes a receiver or argument built
+    from a ``listed`` root's folder name, directly or through one local
+    assignment, is selected by any change there; and a changed
     ``.py`` file under a ``plain`` root selects the tests that import its
     dotted name in any absolute form, or hold a string equal to it.
     Declared roots keep only explicit guards and enter here after a promise
