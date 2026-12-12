@@ -1,7 +1,7 @@
 # Plan: Make the DEGRADED content check name the stage, the untracked root and the audit command
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-content-check-names-the-gap.md](../proposals/archive/2026-12-11-claude-content-check-names-the-gap.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk; the content scanner is a Security Review trigger per `dev/proposals/_template.md`); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -159,6 +159,12 @@ Both reviews are answered in the plan body above. Status is ready-to-implement.
 2. **Accepted.** Exact wording in both texts, as in plan-review item 2.
 3. **Accepted.** The second Signals bullet now reads "`security_audit.py`'s content pass changes its result, or any output other than the required-root refusal's new wording.", and it applies to the unchanged `TestOrchestrator` run.
 - Answers 3 and 4 need no change; the 64 KiB cap is noted in the Scope check.
+
+## Implementation evidence — Codex — 2026-12-11
+
+Commit `910886eb1` reports which content check stage failed and gives the audit command. The implementer's disposable solo-greenfield project used Python 3.13.13 and Git 2.53.0 on Mac. After `OPERATOR.md` left the Git index, `security_verification.py local` reported DEGRADED with exit 20. Its detail named the file and said to review it before adding it to Git. After re-adding the file, the command reported CLEAN with exit 0 and listed 42 audited text files.
+
+The planted control-character case passed. The shipped and installed Python copies match, and integrity verification found 157 matching records after one lock hash changed. The named Mac graph run for `tests/test_security_stack.py` is in progress. The implementation checks did not run on Windows or Linux.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
