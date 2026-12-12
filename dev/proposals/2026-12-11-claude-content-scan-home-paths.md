@@ -1,7 +1,7 @@
 # Catch home-folder paths before they are committed, and remove them from today's records
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -161,3 +161,9 @@ Scope delta: preserved. Part 2b is now optional and depends on question 1; nothi
 4. **Release and residual.** v0.11.1 or v0.12? I recommend v0.11.1. Do you also accept the leftover risk: commits made without the hook or on other machines, and history already published?
 
 Scope delta: preserved. Item 5 is added; nothing is removed.
+
+## Maintainer addition -- 2026-12-11
+
+Claude asked: "Should the revised home-path proposal get a second review before your decision?" The Maintainer wrote:
+
+> "No need for a second review"
