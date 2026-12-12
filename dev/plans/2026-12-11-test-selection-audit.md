@@ -382,6 +382,12 @@ The ledger-lock case calls the lock, renewal and release functions, the Meter ke
 
 The compiled-runner checks retain the build component guard because they exercise its report parsing, input discovery and language rows. The security audit threshold test now also names the startup helper it executes when loading the audit module. The remaining whole guards cover their existing install, launcher, native execution and full-file assertions.
 
+### Batch 11
+
+The Meter reader test reaches four functions in the ledger module: the checkpoint deduplication entry, its empty-run helper, sequence comparison and sequence identity. The local walk found only those definitions, parameters and locals. A disposable edit to the sequence identity helper selected the test after replacing the whole ledger guard. The stage, configuration and pricing guards remain whole because their exercised paths use shared constants that the candidate helper-only guards did not establish.
+
+The other retained declarations cover the installed launchers, report components and reference verification workflows as recorded by their tests. The guard changes leave all test bodies intact.
+
 ## Security Review inputs
 
 - The protected set above.
