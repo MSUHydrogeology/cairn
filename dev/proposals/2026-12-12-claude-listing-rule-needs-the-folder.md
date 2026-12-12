@@ -1,7 +1,7 @@
 # Rerun a folder-listing test only when it lists that folder
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-12
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-The test graph reruns a test for a change to a non-Markdown file under `docs/` only when that test calls a listing function on a path built from the folder name `docs`. Today any test that contains the text `docs` anywhere and calls any listing function on anything is rerun, so an edit to one picture in `docs/assets/` selects nine unrelated test files, including the two slowest.
+The test graph reruns a test for a change to a non-Markdown file under `docs/` only when that test calls a listing function on a path built from the folder name `docs`. Today any test that contains the text `docs` anywhere and calls any listing function on anything is rerun, so an edit to one picture in `docs/assets/` selects nine unrelated test files, including the two slowest. The new rule also matches a listing call on a pattern such as `docs/*.svg`, which today's exact-name match misses. The Response below governs where it differs from the Proposal.
 
 ## Context
 
@@ -108,3 +108,15 @@ None. This repairs the selection rule. It does not touch guards, the ten-file li
 - *If accepted*: an edit to a picture or page asset under `docs/` selects its explicit guards only, and no longer nine unrelated test files (about 57 minutes by the proposal's figures, which I did not re-measure). The cost is about 30 lines in the reader, its twin, one test and a lock refresh.
 - *Risk*: a test that scans `docs/` through a path the rule cannot follow stops rerunning for `docs/` edits. None exists in `tests/` today by my search; a future one would fail quietly. The proposal's "Signals the change is wrong" names how it would show.
 - *Alternatives*: do nothing (keep the 57-minute cost), drop the rule or the `docs` root (lose real scans). The proposal rejects each with a reason I find sound.
+
+## Response -- Claude (Strategy author) -- 2026-12-12
+
+All five findings are accepted. This Response governs where it differs from the Proposal.
+
+1. **`facts.py`.** `dev/tools/_test_graph/core/facts.py` line 55 stays as it is. It says `lists` is "what the test uses", and that stays true because the field's shape does not change. Neither `facts.py` nor its twin is edited.
+2. **Docstring.** The sentence replaced is the one at `select.py` lines 1809 to 1812, beginning "a test that holds a string equal to a `listed` root's folder name and calls a listing function". Its replacement says the listing call's receiver or argument must be built from that folder name, directly or through one local assignment.
+3. **The widening.** Rule 1 adds a route: a listing call on a constant starting `R/`, such as `glob.glob("docs/*.svg")`, is now matched, where today only a string equal to `docs` counts. Verification step 2 adds one assertion for it in the same test function.
+4. **The empty selection.** After the fix, `select` for an edit to `docs/assets/cairn-banner.svg` prints no test path and one `unguarded:` line on standard error. I checked the callers at `f83d5ff67`. The only reader of the unguarded list outside `select.py` is `board_report` in `dev/tools/_test_graph/core/store.py` (lines 1343 to 1353). It raises a flag only when the unguarded path is code (`_kind(...) == 'code'` or under the package prefix), and `docs` is a `listed` root. No other `dev/tools` or `dev/release` file reads it, so no gate fails. Verification step 3 records this output.
+5. **Two more misses.** "What could now pass that failed before" also covers a folder path taken from a constant imported from another module or a `conftest` (`from support import ASSETS`), and a path built through a second assignment step. Neither is followed. A file-local reader missed the imported case before too, and the search found neither shape in `tests/` today.
+
+**Scope delta**: none.
