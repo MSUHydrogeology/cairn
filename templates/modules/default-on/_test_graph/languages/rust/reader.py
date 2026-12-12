@@ -289,7 +289,7 @@ def _nested_partial(text, links, module_aliases, code, owners):
         prefix = re.escape(bound)
         if qualified is not None:
             prefix += r'::\s*' + re.escape(qualified)
-        matches = list(re.finditer(rf'\b{prefix}::\s*({_IDENTIFIER})', text))
+        matches = list(re.finditer(rf'\b{prefix}::\s*({_IDENTIFIER}|\{{)', text))
         if not matches:
             continue
         shadowed = re.search(r'\b(?:type|struct|enum|trait)\s+' + re.escape(bound) + r'\b', text)
@@ -339,6 +339,7 @@ def complete_snapshot(code, modules, inputs, config):
     owners = {summary['path']: summary for summary in modules.values()}
     library_source = _bounded_parse(code.get(target)) if target in owners else None
     library_members = _member_facts(library_source) if library_source is not None else None
+    library_unavailable = blob is None or library_members is None
     owner_members = {target: library_members}
     root_files = set(config['rootFiles'])
     result = {}
@@ -349,15 +350,19 @@ def complete_snapshot(code, modules, inputs, config):
         if summary is not None and 'fileGuards' not in summary:
             continue
         dependencies = {manifest}
+        if library_members is None and target is not None:
+            dependencies.add(target)
         parsed = _bounded_parse(source) if summary is not None else None
-        if blob is None or library_source is None or parsed is None:
+        if parsed is None:
             result[path] = ([], dependencies, True, False)
             continue
         text, declarations = _module_paths(parsed, path, code)
-        links, partial = _module_links(text, name, target, library_members)
-        partial |= bool(_CFG.search(text))
-        unavailable = False
-        module_aliases = {name}
+        links, partial, module_aliases = [], bool(_CFG.search(text)), set()
+        unavailable = library_unavailable
+        if not library_unavailable:
+            links, uncertain = _module_links(text, name, target, library_members)
+            partial |= uncertain
+            module_aliases.add(name)
         for alias, candidates, conditional in declarations:
             partial |= alias in module_aliases or len(candidates) > 1
             module_aliases.add(alias)
@@ -373,7 +378,10 @@ def complete_snapshot(code, modules, inputs, config):
                 members = owner_members[linked]
                 if members is None:
                     partial |= conditional
-                    unavailable |= not conditional
+                    if not conditional:
+                        unavailable = True
+                        if linked is not None:
+                            dependencies.add(linked)
                     continue
                 found, uncertain = _module_links(text, alias, linked, members, local=True)
                 links.extend(found)
