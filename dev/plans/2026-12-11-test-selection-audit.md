@@ -318,6 +318,12 @@ The content-scanner install cases compare the scanner roots, residual list and a
 
 JSON and live configuration data stay byte-identical. The existing readers own those contracts. The claim checker owns the exemption input, the content scanner owns its lists and fixture, and the skill-copy reader owns the vendor destinations. A promise cannot be inserted into the raw fixture or JSON data without changing the data. The guarded behavior and test bodies stay as reviewed.
 
+### Batch 2
+
+The lockfile provenance test loads the audit module through its shipped startup helper. It then calls `load_lockfile` and `required_apparatus_dsts`. A local reference walk found one more reached definition, the `AuditDegraded` refusal class. The three named guards cover that route. The startup helper has its own whole-file guard because loading the audit source executes it. A disposable edit to the refusal class selected the provenance test. No other in-file definition was omitted from the walk.
+
+The remaining full reads cover loaded installer and lock state, the shipped scripts the tests run or compare, and records that the tests read in full. The development README template now states the existing project-name substitution that its installed-output tests exercise. The installed local README has its own filled text.
+
 ## Security Review inputs
 
 - The protected set above.

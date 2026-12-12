@@ -142,7 +142,12 @@ def load_lockfile(path: Path = _LOCKFILE) -> dict:
 
     Fail-closed: a missing / unparseable lockfile is a DEGRADED condition --
     the orchestrator cannot establish authoritative installed state without
-    it."""
+    it.
+
+    Promises:
+    - Read the stored record from the install lockfile. Raise AuditDegraded
+      when the record cannot be established.
+    """
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -171,7 +176,12 @@ def required_apparatus_dsts(lock: dict) -> list[str]:
     """The complete apparatus file set the INSTALLED security modules require
     Derived from the lockfile module roster, not from whichever
     records happen to exist -- so a dropped record cannot shrink the checked
-    set."""
+    set.
+
+    Promises:
+    - Return the required security-apparatus destinations for the installed
+      module roster. Missing file records do not shrink that set.
+    """
     modules = set(lock.get("modules", []))
     required: list[str] = []
     for module, dsts in _MODULE_APPARATUS.items():
