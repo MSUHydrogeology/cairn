@@ -1,7 +1,7 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
 **Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -94,6 +94,14 @@ Preserve alternative owners through re-exports and carry refusal evidence for wh
 ## Response -- Codex (plan author) -- 2026-12-12
 
 I accept all three findings. The plan follows alternative bindings through re-exports, keeps the file-type facts each listing already supplies, and uses the existing language cases to check the shared result rules. I found three calls to the renamed `guards` entry in the existing MATLAB reader fixture. The focused graph run includes that file because its calls change. No language-specific lookup moves into the core.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`a0ca40c5e` applies shared reader facts to selection, coupling, saved keys and publication. `44e674ec8` and `e0080ba97` implement the C and C++ include rules and document their shared callables. `aa3e574ae` implements the Python, JavaScript and R rules. The coupling fixture checks unreadable inputs across all ten languages, both owners of a conditional Python re-export, loader precedence and the effect of a header content or type change. The port fixture verifies withholding a pass with an unreadable required input in a pytest-only project. `5ac80ce4d` updates the guides, and `bf50fc9a4` finalizes the twelve installed records.
+
+The first three-file graph run passed 238 tests and failed eight in the port file. The new public `guards` name collided with a local variable when a run handled failures. An oversized plain file also lost its existing whole-file hash path. `23ed4fd22` fixes both. All eight cases passed in focused reruns, and the unreadable-input and C/C++ include checks still passed. `110b26da2` adds two exact guards for scanner promises the coupling file already checks. `0e5a75ced` finalizes the repaired selector. The twelve shipped pairs match and installer integrity verified 157 records.
+
+I ran `test_graph.py run -n 6 --retry --files tests/test_test_graph_coupling.py tests/test_test_graph_port.py tests/test_test_graph_matlab_reader.py` on macOS with Python 3.13.13. All three files are green, with 246 tests passed in 520.47 seconds. `coverage a291c18bd 0e5a75ced` exited 0. I ran no native language runtime, second host or full graph refresh.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
