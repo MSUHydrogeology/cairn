@@ -9,6 +9,9 @@ Guards:
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules
+- install._scaffold.install._substitute_module_inventory
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install.reconcile_generated_blocks
 - install._scaffold.config.InstallSpec
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._CORE_MAPPINGS
@@ -17,6 +20,9 @@ Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.slotmerge.substitute_tokens
 - templates/skills/_lib/git_read.py
+- templates/core/dev/PLANNING.md
+- templates/core/dev/modules/README.md
+- templates/modules/team-gated/dual-review.md
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
 - install/_scaffold/upgrade.py
@@ -24,6 +30,9 @@ Guards:
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
+templates/core/dev/PLANNING.md — module adoption retains the project's board bytes while appending a task.
+templates/core/dev/modules/README.md — adoption reconciles the generated module inventory while retaining project edits.
+templates/modules/team-gated/dual-review.md — the tests adopt this module and verify its recorded discovery state.
 templates/skills/_lib/git_read.py — distinguish the exact shipped reader bytes from changed or unavailable bytes.
 install/_scaffold/upgrade.py — public upgrade actions drive the layout and module cases, including their refusal paths.
 install/_scaffold/layout_migration.py — layout planning and healing depend on the migration logic and its guarded writes.
@@ -35,6 +44,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -891,3 +901,403 @@ def test_plan_points_to_stage_without_a_live_digest(tmp_path: Path, capsys):
     out = capsys.readouterr().out
     assert "upgrade --stage" in out
     assert _printed_triple_for(out, collide) is None
+
+
+# Expected adoptable modules, kept independent of the installer registry.
+_ADOPTION_MODULES = (
+    "reflections", "claim-check", "documentation-plan",
+    "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
+    "work-intents", "security-review", "issue-capture", "model-selection",
+    "test-graph", "doc-drift-prevention", "examples-gallery",
+    "content-security", "python-security", "portable-security-sweeps",
+    "api-access-security", "web-hosting-security", "architecture-review",
+    "security-verification", "adopter-release", "scientific-operator",
+    "benchmarking", "validation", "remote",
+)
+
+
+def _minimal_discovery_project(target: Path, *, files=()) -> None:
+    tokens = {"project_name": "AdoptionDiscovery", "test_command": "pytest", "python_package": "src"}
+    for relative in ("dev/PLANNING.md", "dev/modules/README.md"):
+        template = TEMPLATES_ROOT / "core" / relative
+        data = s.substitute_tokens(template.read_text(encoding="utf-8"), tokens)
+        _put(target, relative, data.encode("utf-8"))
+    _minimal_module_lock(target, files=files, tokens=tokens)
+
+
+@pytest.fixture(scope="module")
+def empty_adoption_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    project = tmp_path_factory.mktemp("empty-adoption")
+    _minimal_discovery_project(project)
+    return project
+
+
+@requires_intent_package
+@pytest.mark.parametrize("old_roster", [True, False], ids=["before-upgrade", "after-upgrade"])
+def test_adoption_preserves_an_edited_retired_inventory_entry(tmp_path: Path, old_roster: bool) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    lock = s.read_lockfile(target)
+    if old_roster:
+        lock["modules"].append("incident-trackers")
+        _write_lock(target, lock)
+    inventory = target / "dev/modules/README.md"
+    edited = (b"<!-- cairn:module id=incident-trackers -->\r\n"
+              b"My project note.\r\n<!-- cairn:module-end id=incident-trackers -->")
+    marker = b"<!-- cairn:generated-modules:start -->"
+    inventory.write_bytes(inventory.read_bytes().replace(marker, marker + b"\n" + edited, 1))
+    assert s.main(["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT),
+                   "--adopt-module", "examples-gallery"]) == 0
+    assert edited in inventory.read_bytes()
+    assert b"<!-- cairn:module id=examples-gallery -->" in inventory.read_bytes()
+
+
+@requires_intent_package
+@pytest.mark.parametrize("module", _ADOPTION_MODULES)
+def test_each_first_adoption_appends_its_task_after_original_board(
+    tmp_path: Path, module: str, empty_adoption_seed: Path,
+) -> None:
+    assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS)
+    target = tmp_path.resolve()
+    shutil.copytree(empty_adoption_seed, target, dirs_exist_ok=True)
+    lock = s.read_lockfile(target)
+    assert lock is not None and module not in lock["modules"]
+    planning = target / "dev/PLANNING.md"
+    original = (b"\xef\xbb\xbf" + planning.read_bytes().replace(b"\n", b"\r\n")
+                .rstrip(b"\r\n") + b"\r\nHuman work kept exactly")
+    planning.write_bytes(original)
+    assert upgrade.cmd_upgrade(["--target", str(target), "--cairn-root",
+                                str(CAIRN_ROOT), "--adopt-module", module]) == 0
+    result = planning.read_bytes()
+    assert result.startswith(original)
+    suffix = result[len(original):]
+    header = f"* [ ] **{module}**".encode()
+    assert suffix.startswith(b"\n" + header)
+    assert suffix.count(header) == 1
+    lines = suffix.decode("utf-8").splitlines()
+    assert len(lines) == 4
+    assert lines[1][len(header):].strip(" \u2014")
+    first_use = "  First use: "
+    assert lines[2].startswith(first_use)
+    action, separator, expected = lines[2][len(first_use):].partition(
+        " Expected result: ")
+    assert separator and action.strip() and expected.strip()
+    entry = "  Entry point: `"
+    assert lines[3].startswith(entry) and lines[3].endswith("`.")
+    assert lines[3][len(entry):-2].strip()
+
+
+@requires_intent_package
+def test_adoption_treats_legacy_task_markers_as_project_text(
+    tmp_path: Path,
+) -> None:
+    """Legacy task tags do not parse, authorize selection, or block adoption."""
+    target = tmp_path.resolve()
+    _install(target)
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    text = planning.read_text(encoding="utf-8")
+    marker = "<!-- cairn:end onboarding-tasks -->"
+    legacy = ("<!-- cairn:module-task id=retired-module -->\n"
+              "* [x] My preserved work\n"
+              "<!-- cairn:module-task-end id=retired-module -->\n")
+    text = text.replace(marker, legacy + marker)
+    planning.write_text(text, encoding="utf-8", newline="\n")
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    prefix = planning.read_bytes()
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+    assert planning.read_bytes().startswith(prefix)
+    assert legacy.encode() in planning.read_bytes()
+
+
+@requires_intent_package
+@pytest.mark.parametrize("already_recorded", [False, True], ids=["new", "recorded"])
+def test_adoption_refuses_ambiguous_markers_without_writes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    already_recorded: bool,
+) -> None:
+    """Malformed discovery markers refuse both adoption branches before writes."""
+    target = tmp_path.resolve()
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
+        "preset: solo-greenfield\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    if already_recorded:
+        assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    lock = target / s._LOCKFILE_REL
+    path = inventory
+    contents = path.read_text(encoding="utf-8")
+    region = "<!-- cairn:generated-modules:start -->"
+    malformed = "<!-- cairn:module id=dual-review"
+    assert region in contents
+    path.write_text(contents.replace(region, region + "\n" + malformed, 1),
+                     encoding="utf-8")
+    before = tuple(item.read_bytes() for item in (planning, inventory, lock))
+
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 2
+    output = capsys.readouterr()
+    assert "manually" in output.out + output.err
+    assert tuple(item.read_bytes() for item in (planning, inventory, lock)) == before
+
+
+@requires_intent_package
+def test_adoption_refuses_unusable_lock_before_writes(tmp_path: Path) -> None:
+    """A JSON object without usable roster/file records is not adoption authority."""
+    target = tmp_path.resolve()
+    _install(target)
+    lock_path = target / s._LOCKFILE_REL
+    lock = s.read_lockfile(target)
+    assert lock is not None
+    lock["files"][0].pop("dst")
+    lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+    before_lock = lock_path.read_bytes()
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    before = (planning.read_bytes(), inventory.read_bytes())
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 2
+    assert lock_path.read_bytes() == before_lock
+    assert (planning.read_bytes(), inventory.read_bytes()) == before
+
+
+@requires_intent_package
+@pytest.mark.parametrize("already_recorded", [False, True])
+@pytest.mark.parametrize("damage", [
+    "hash-malformed", "hash-missing", "base-hash-malformed",
+    "base-hash-missing", "base-cache-missing", "base-cache-invalid",
+    "base-pair-missing",
+])
+def test_adoption_refuses_damaged_baseline_before_writes(
+    tmp_path: Path, already_recorded: bool, damage: str,
+) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    if already_recorded:
+        assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+    lock_path = target / s._LOCKFILE_REL
+    lock = s.read_lockfile(target)
+    record = next(rec for rec in lock["files"] if rec["dst"] == "AGENTS.md")
+    if damage == "hash-malformed":
+        record["hash"] = "broken"
+    elif damage == "hash-missing":
+        record.pop("hash")
+    elif damage == "base-hash-malformed":
+        record["base_hash"] = "sha256:1234"
+    elif damage == "base-hash-missing":
+        record.pop("base_hash")
+    elif damage == "base-cache-missing":
+        record.pop("base_cache")
+    elif damage == "base-cache-invalid":
+        record["base_cache"] = None
+    else:
+        record.pop("base_cache")
+        record.pop("base_hash")
+    lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    before = tuple(path.read_bytes() for path in (lock_path, planning, inventory))
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 2
+    assert tuple(path.read_bytes() for path in (lock_path, planning, inventory)) == before
+    assert ("dual-review" in s.read_lockfile(target)["modules"]) == already_recorded
+
+
+@requires_intent_package
+def test_adoption_accepts_legacy_verbatim_without_base_hash(tmp_path: Path) -> None:
+    source = "skills/_lib/board.py"
+    destination = "dev/tools/board.py"
+    old_tool = (TEMPLATES_ROOT / source).read_bytes()
+    _put(tmp_path, destination, old_tool)
+    _minimal_discovery_project(tmp_path, files=[{
+        "src": source, "dst": destination, "verbatim": True, "hash": _digest(old_tool),
+    }])
+    assert upgrade.cmd_upgrade([
+        "--target", str(tmp_path), "--cairn-root", str(CAIRN_ROOT), "--adopt-module", "dual-review",
+    ]) == 0
+
+
+@requires_intent_package
+@pytest.mark.parametrize("state", ["missing", "malformed"])
+def test_adoption_refuses_missing_or_malformed_lock_before_writes(
+    tmp_path: Path, state: str,
+) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    lock_path = target / s._LOCKFILE_REL
+    if state == "missing":
+        lock_path.unlink()
+    else:
+        lock_path.write_bytes(b"not a lock\n")
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    before = (planning.read_bytes(), inventory.read_bytes(), lock_path.exists())
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "work-intents"]) == 1
+    assert (planning.read_bytes(), inventory.read_bytes(), lock_path.exists()) == before
+
+
+@requires_intent_package
+def test_adoption_refuses_invalid_utf8_board_before_lock_success(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    planning = target / "dev/PLANNING.md"
+    planning.write_bytes(b"\xff\xfe")
+    lock_path = target / s._LOCKFILE_REL
+    before_lock = lock_path.read_bytes()
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 2
+    err = capsys.readouterr().err
+    assert "not UTF-8" in err and "Traceback" not in err
+    assert planning.read_bytes() == b"\xff\xfe"
+    assert lock_path.read_bytes() == before_lock
+
+
+@requires_intent_package
+def test_adoption_refuses_missing_board_before_lock_success(tmp_path: Path) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    planning = target / "dev/PLANNING.md"
+    planning.unlink()
+    lock_path = target / s._LOCKFILE_REL
+    before_lock = lock_path.read_bytes()
+    inventory = target / "dev/modules/README.md"
+    before_inventory = inventory.read_bytes()
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "work-intents"]) == 2
+    assert not planning.exists()
+    assert lock_path.read_bytes() == before_lock
+    assert inventory.read_bytes() == before_inventory
+
+
+@requires_intent_package
+def test_repeat_adoption_does_not_restore_deleted_task_but_updates_inventory(
+    tmp_path: Path,
+) -> None:
+    """A deleted task stays deleted while independent inventory repair continues."""
+    target = tmp_path.resolve()
+    _minimal_discovery_project(target)
+    base = ["--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert upgrade.cmd_upgrade(base + ["--adopt-module", "dual-review"]) == 0
+    planning = target / "dev/PLANNING.md"
+    planning.write_text(re.sub(
+        r"(?m)^\* \[ \] \*\*dual-review\*\*.*\n"
+        r"(?:  .*\n)*", "", planning.read_text(encoding="utf-8")), encoding="utf-8")
+    board_before = planning.read_bytes()
+    inventory = target / "dev/modules/README.md"
+    inventory.write_text(re.sub(
+        r"(?ms)^<!-- cairn:module id=dual-review -->.*?"
+        r"^<!-- cairn:module-end id=dual-review -->\n?", "",
+        inventory.read_text(encoding="utf-8")), encoding="utf-8")
+    assert upgrade.cmd_upgrade(base + ["--adopt-module", "dual-review"]) == 0
+    assert planning.read_bytes() == board_before
+    assert "module id=dual-review" in inventory.read_text(encoding="utf-8")
+
+
+@requires_intent_package
+@pytest.mark.parametrize("rel", ["dev/PLANNING.md", "dev/modules/README.md"])
+@pytest.mark.parametrize("location", ["outside", "inside"])
+def test_adoption_refuses_linked_discovery_destinations(
+    tmp_path: Path, rel: str, location: str,
+) -> None:
+    """Adoption preflights both generated paths before changing any state."""
+    target = tmp_path / "target"
+    target.mkdir()
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
+        "preset: solo-greenfield\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    lock_path = target / s._LOCKFILE_REL
+    lock_before = lock_path.read_bytes()
+    destination = target / rel
+    victim = (tmp_path if location == "outside" else target) / "victim.md"
+    victim_bytes = (b"outside-preserved\n" if location == "outside"
+                    else destination.read_bytes())
+    victim.write_bytes(victim_bytes)
+    destination.unlink()
+    make_symlink(destination, victim)
+    module_doc = target / "dev/modules/dual-review.md"
+    assert not module_doc.exists()
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 2
+    assert victim.read_bytes() == victim_bytes
+    assert lock_path.read_bytes() == lock_before
+    assert destination.is_symlink()
+    assert not module_doc.exists()
+
+
+@requires_intent_package
+def test_adoption_refuses_linked_inventory_parent_before_writes(tmp_path: Path) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    lock_path = target / s._LOCKFILE_REL
+    lock_before = lock_path.read_bytes()
+    modules = target / "dev/modules"
+    moved = target / "dev/modules-real"
+    modules.rename(moved)
+    make_symlink(modules, moved, target_is_directory=True)
+    module_doc = moved / "dual-review.md"
+    assert not module_doc.exists()
+    assert s.main(["upgrade", "--target", str(target), "--cairn-root",
+                   str(CAIRN_ROOT), "--adopt-module", "dual-review"]) == 2
+    assert modules.is_symlink()
+    assert not module_doc.exists()
+    assert lock_path.read_bytes() == lock_before
+
+
+@requires_intent_package
+@pytest.mark.parametrize("rel", ["dev/PLANNING.md", "dev/modules/README.md"])
+def test_adoption_replaces_hardlinked_discovery_without_changing_victim(
+    tmp_path: Path, rel: str,
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    _install(target)
+    destination = target / rel
+    original = destination.read_bytes()
+    victim = tmp_path / "victim.md"
+    victim.write_bytes(original)
+    destination.unlink()
+    os.link(victim, destination)
+    assert s.main(["upgrade", "--target", str(target), "--cairn-root",
+                   str(CAIRN_ROOT), "--adopt-module", "dual-review"]) == 0
+    assert victim.read_bytes() == original
+    assert destination.read_bytes() != original
+    assert destination.stat().st_nlink == 1
+
+
+# Declared exception (internal hook): injects a failure in internal _stage_exclusive during adoption; no public way to fail the stage.
+@requires_intent_package
+def test_adoption_failed_board_stage_does_not_record_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from install._scaffold import upgrade as U
+
+    target = tmp_path.resolve()
+    _install(target)
+    lock_path = target / s._LOCKFILE_REL
+    planning = target / "dev/PLANNING.md"
+    lock_before, board_before = lock_path.read_bytes(), planning.read_bytes()
+    stage = U._stage_exclusive
+
+    def refuse_board(path: Path, data: bytes, root: Path) -> Path:
+        if path == planning:
+            raise PermissionError("board staging refused")
+        return stage(path, data, root)
+
+    monkeypatch.setattr(U, "_stage_exclusive", refuse_board)
+    with pytest.raises(PermissionError, match="board staging refused"):
+        s.main(["upgrade", "--target", str(target), "--cairn-root",
+                str(CAIRN_ROOT), "--adopt-module", "dual-review"])
+    assert planning.read_bytes() == board_before
+    assert lock_path.read_bytes() == lock_before
+    assert "dual-review" not in s.read_lockfile(target)["modules"]
