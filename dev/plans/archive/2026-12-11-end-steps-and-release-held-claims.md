@@ -1,7 +1,7 @@
 # Plan: End a declared step, and release held claims at any archive (#127, #129)
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-end-a-declared-step.md](../proposals/archive/2026-12-11-claude-end-a-declared-step.md) (#127) and [dev/proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md](../proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md) (#129), accepted at standard tier and planned together (Maintainer, 2026-12-11)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-end-a-declared-step.md](../../proposals/archive/2026-12-11-claude-end-a-declared-step.md) (#127) and [dev/proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md](../../proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md) (#129), accepted at standard tier and planned together (Maintainer, 2026-12-11)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates, including the work-intent tool and the Meter, are high-risk); `dev/rules/planning-board.md` > "Claims"; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -173,6 +173,17 @@ Clean pass (`5cac86529`) with no blocking findings. Noted the non-blocking obser
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19717 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code review | gemini-4-hydrogen-high | low | 39 | 1296112.5 | none | unknown |
+| code-review | gemini-4-hydrogen-high | low | 4 | 101335.725 | none | unknown |
+| implement | gemini-4-hydrogen-high | low | 58 | 3256149 | 178.4 s | unknown |
+| implement | gemini-4-neon-high | medium | 22 | 1212839.85 | 178.4 s | unknown |
+| plan authoring | claude-opus-5-5 | high | 98 | 6604311.4 | none | unknown |
+| plan revision | claude-opus-5-5 | high | 2 | 101210.2 | none | unknown |
+| plan-review | claude-opus-5-5 | high | 1 | 52969.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 1 | 55883.2 | none | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).
