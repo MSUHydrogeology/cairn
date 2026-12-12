@@ -51,6 +51,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 14 | Records hold the Maintainer's home-folder path (169 places, 84 files). Check each commit for home paths and hidden instructions; `archive.py` and the release cut repeat it; clean today's records. | Plan ready to implement. | [Plan](plans/2026-12-11-check-commits-for-home-paths.md) · [Proposal](proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md) |
 | 14 | Ship the proposal and plan examples to adopters, and point the review rule at them. | Codex implementing. | [Proposal](proposals/2026-12-11-claude-ship-the-examples.md) |
 | 14 | Work intents: a space-joined file list passed as one argument is recorded as one bogus path, so the claim protects nothing. | Light, ready to implement; for Codex. | [Proposal](proposals/2026-12-11-claude-claim-splits-space-joined-paths.md) |
+| 15 | Plan records: an archived plan has a test-time column but no count of the test files its changes selected, so how often the ten-file run limit needs approval cannot be measured per plan. | Needs a small proposal to carry the selected file count in the plan template (Maintainer, 2026-12-12). A one-edit-per-file sweep at `2f14b50ca` found a median of 2 selected test files and 12 of 582 files over ten. | [Plan template](plans/_template.md) · [Testing rule](rules/testing.md) |
 
 ## v0.12
 
