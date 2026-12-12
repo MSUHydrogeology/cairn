@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:a9e44f2e7b54abf7b2e8a44472a66646242809026d64c2cd1de43738508eb347",
+      "hash": "sha256:ba645b76a23a833ca77a16e557b5ce36fc4a92d79551f0583701007f7210a9f9",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -229,7 +229,7 @@
     },
     {
       "dst": "dev/modules/remote.md",
-      "hash": "sha256:13773913631585f28003a9964734fbe5394f04b6bebf413c072fb62d941077d8",
+      "hash": "sha256:7014bef85fd1a543c905af32ce4254dfb0903d9a52adf1a4f861dbd5b7cd4eb1",
       "src": "modules/team-gated/remote.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -398,8 +398,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:6f7768c3c44dfeb507a6bb8887358ba432ae7a0af748ea492c0efd77351e307f",
       "dst": "dev/tools/_meter/pricing.py",
-      "hash": "sha256:6f7768c3c44dfeb507a6bb8887358ba432ae7a0af748ea492c0efd77351e307f",
+      "hash": "sha256:0bb490992e135ae3a9c4ee36a1c30880c13594df1818a4639448b8f575de8252",
       "src": "skills/_lib/_meter/pricing.py",
       "verbatim": true
     },
@@ -416,8 +417,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
+      "hash": "sha256:cb75799240ac1b1a255a5cb9cbd8886cb1b6a35f0d7bcfc389e23986f97c054f",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },
@@ -452,8 +454,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:dbb1686d1541fe92051345887d922e78c84c7c7e420ec62f1463b1d27b4b141a",
       "dst": "dev/tools/_session/environment.py",
-      "hash": "sha256:dbb1686d1541fe92051345887d922e78c84c7c7e420ec62f1463b1d27b4b141a",
+      "hash": "sha256:e126b63f2b23f6efe23ed6b53a9e6bf091c9240a884e1a10ee92b18a95b201a9",
       "src": "skills/_lib/_session/environment.py",
       "verbatim": true
     },
@@ -588,7 +591,7 @@
     {
       "base_hash": "sha256:79bc94b4ad34c29ef0ffff7d73a76f217c824a7556dfd63489f3b9b15aec89c5",
       "dst": "dev/tools/_test_graph/core/store.py",
-      "hash": "sha256:3ecd9b9a872ea9baad92c9ef084ad45de482db1d862f472393a2bd20987760ec",
+      "hash": "sha256:31a47de4d69e502faadda96f4b55459e6c0654eff2323467e7fb891347f1a6d3",
       "src": "modules/default-on/_test_graph/core/store.py",
       "verbatim": true
     },
@@ -986,15 +989,16 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:b12ecccbeb08a05244e333cad867029dce32c4e68baa9f7cb1033fef48779706",
       "dst": "dev/tools/remote.py",
-      "hash": "sha256:b12ecccbeb08a05244e333cad867029dce32c4e68baa9f7cb1033fef48779706",
+      "hash": "sha256:392e0c476f8ef30ca8f12a3e40c7e89411ae29940acfbabfaf35579e814cbaf5",
       "src": "modules/team-gated/remote.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:db0044f871812d59de265d5572f92358d15c0d74a0cb932cc38eeac53dafd8e2",
       "dst": "dev/tools/session.py",
-      "hash": "sha256:1280d0235b170f986cbe25c8268ad27f91c071a58110c672070736518fc37ecb",
+      "hash": "sha256:29aea1d0acc22360ac1aa3dc9949bc4f2c60f67325bdc233f25b5dbf9b7a3033",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },
