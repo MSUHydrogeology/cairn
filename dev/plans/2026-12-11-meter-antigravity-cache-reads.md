@@ -1,7 +1,7 @@
 # Plan: Meter reads Antigravity cache reads by default and repairs held unknown counts
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md](../proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md), accepted at standard tier as written (Maintainer, 2026-12-11)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the Meter is a shipped Python template, copied byte-for-byte to `dev/tools/_meter/`); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"
@@ -31,6 +31,8 @@ Read at `8591465f4`. Paths are under `templates/skills/_lib/_meter/`; each has a
 
 **Measured** (metadata and counts only, 2026-12-12 03:01 UTC): the Maintainer's Antigravity source holds 77 transcripts, 67 MB in all, the largest 27 MB. Seven changed in the last 4 days (29 MB in all). A full repair read fits well under the 1 GiB run read limit (`MAX_RUN_READ_BYTES`).
 
+**`input_tokens` does not include cache reads** (measured 2026-12-12, counts only, over the same 77 transcripts). Of 9,017 token records carrying both fields, 8,529 have `cache_read_tokens` greater than `input_tokens`; the median ratio is 45. A count that included cache reads could never be smaller than them. So `fresh_input` = `input_tokens` plus `cache_read` = `cache_read_tokens` counts nothing twice. No record carries a total or another cache field from a fixed list of candidate names.
+
 ### Planned symbols
 
 No new public symbol.
@@ -42,8 +44,8 @@ No new public symbol.
 | `readers.py::read_records` | Modify (Antigravity branch): when a field is named and absent on the record, add the tried marker to the reply. |
 | `scan.py::_read_antigravity_piece` | New: one Antigravity read (stream, attribution, `read_records`), extracted from the branch so the repair read and the ordinary read share it. |
 | `scan.py::_cache_read_targets` | New: the session keys of conversations that hold targets. |
-| `scan.py::_scan_approved_sources` | Modify: count-repair admission and the bounded re-read; returns the repair batches. |
-| `scan.py::_refresh_ledger` | Modify: compute targets before the scan, apply the fill before `_new_ledger`. |
+| `scan.py::_scan_approved_sources` | Modify: count-repair admission and the bounded re-read; fills a `repair` dict passed in, as it fills `recovery`, so its return tuple does not change. |
+| `scan.py::_refresh_ledger` | Modify: compute targets before the scan; run the fill after the scan and before `_recover_retained` and `_new_ledger`. |
 | `ledger.py::_fill_unknown_cache_reads` | New, beside `_recover_retained`: fill targets from exact matches and mark the rest tried. |
 
 ## The work
@@ -58,9 +60,9 @@ No new public symbol.
 ### Commit 2: the repair
 
 - **Admission (`scan.py`).** `_refresh_ledger` computes the targets from the prior ledger when the settings name a field, and passes their session keys to the scan. An Antigravity file is admitted for repair when the session key of its conversation (from its path, `brain/<id>/.system_generated/logs/<log_filename>`) is in that set and its saved position is past byte zero. The `--recover-recent` admission is unchanged.
-- **The re-read (`scan.py`).** An admitted file is read from byte zero up to its saved position, never past it, by `_read_antigravity_piece`. The read is complete when it ends at the saved offset and line with the saved digest and the same file identity (`dev`, `ino`). For a file admitted for repair alone, the attribution passed is `(None, "cache_read_repair")`, so no folder search runs; a file also admitted by `--recover-recent` uses the searched attribution as today. The repair batch never enters `incoming`, never changes a cursor, and counts against the run read limit. Then the ordinary path runs as today: an unchanged file keeps its cursor; a grown file is read on from its saved position.
+- **The re-read (`scan.py`).** An admitted file is read from byte zero up to its saved position, never past it, by `_read_antigravity_piece`. The stream is the existing checked re-read: `_iter_approved_lines(..., piece=True, reread=True, resume=<the cursor's dev, ino, offset, digest>, max_lines=<saved line>)` with a byte budget of the saved offset. The read is complete when `resume_failure` is `None` and `checkpoint_line` equals the saved line. `limit_stop` alone does not mean incomplete: the stream sets it whenever the file is longer than where it stopped (`linereader.py` lines 516-517), which is every grown file. A saved offset over `MAX_REREAD_BYTES` (512 MiB) or a saved line over `MAX_REREAD_LINES` (1,000,000) cannot be re-read; its targets are marked tried. For a file admitted for repair alone, the attribution passed is `(None, "cache_read_repair")`, so no folder search runs; a file also admitted by `--recover-recent` uses the searched attribution as today. The repair batch never enters `incoming`, never changes a cursor, and counts against the run read limit. It goes into a `repair` dict, not `recovery["events"]`: `recovery` exists only under `--recover-recent`, and its batches feed `_recover_retained`, where a repair batch's placeholder attribution would read as a failed match and report `retained_recovery_partial`. Then the ordinary path runs as today: an unchanged file keeps its cursor; a grown file is read on from its saved position.
 - **Budget.** A repair read that does not fit the run's remaining bytes adds `catching_up` and is retried next refresh; its targets are not marked.
-- **The fill (`ledger.py` `_fill_unknown_cache_reads`).** For each target whose conversation had a complete re-read:
+- **The fill (`ledger.py` `_fill_unknown_cache_reads`).** `_refresh_ledger` runs it after the scan and before `_recover_retained` and `_new_ledger`, so a `--recover-recent` replay in the same refresh compares a filled count with a known one instead of reporting a count difference. For each target whose conversation had a complete re-read:
   - a re-read reply with the same key, time, fresh input and output, a known cache-read count and no `conflicting_usage` fills that one count;
   - otherwise the target gets the tried marker and stays unknown.
   A re-read that was not complete (identity or digest differs) marks its targets tried and fills nothing. Nothing else on a held reply changes. The fill never adds a reply, never passes through `_merge_retained_event`, and leaves folded days alone.
@@ -76,12 +78,12 @@ As the proposal accepted it. Two corrections: the transcript path is `brain/<id>
 ## Shown working
 
 Permanent tests in `tests/test_meter.py`, through `meter.py refresh` on a synthetic home:
-- One test: a transcript with one reply before the start bookmark and one after; first refresh with `cache_read_field: null` leaves the counted reply unknown. The consent file then drops the setting (default applies) and one reply is appended. The next refresh fills the held reply, counts the appended one once with its count, keeps the pre-bookmark reply out, and gives known weighted tokens; no reply gains `conflicting_usage`. A further refresh leaves the ledger's events unchanged.
+- One test: a transcript with one reply before the start bookmark and one after; first refresh with `cache_read_field: null` leaves the counted reply unknown. The consent file then drops the setting (default applies) and one reply is appended. The next refresh fills the held reply, counts the appended one once with its count, keeps the pre-bookmark reply out, and gives known weighted tokens; no reply gains `conflicting_usage`. Each held reply the repair filled from a record without the field, or could not fill, carries `cache_read_reread_<h>` in its saved reasons, with `<h>` computed in the test from the field name. A further refresh leaves the ledger's events unchanged.
 - One parameterized refusal test, one case per promised refusal: a held known count stays when the re-read shows another value under a newly named field; two replies sharing a key with different cache-read counts fill nothing and are marked; a transcript replaced by a different file of the same length fills nothing.
 
 In `tests/test_meter_config.py`: the default and the `null` case.
 
-One direct check, recorded at closeout: refresh Cairn's own ledger with `python dev/tools/meter.py refresh --report --json`, then count held Antigravity replies by state (filled, tried and still unknown, untried). Expect 0 untried. Before then the count was 582 unknown (2026-12-12 01:06 UTC). The 2026-12-09 day folds no later than about 2026-12-23, sooner past 50,000 held replies (44,948 at 02:53 UTC), so this plan should run early in v0.11.1.
+One direct check, recorded at closeout: refresh Cairn's own ledger with `python dev/tools/meter.py refresh --report --json`, then count held Antigravity replies by state (filled, tried and still unknown, untried). Count separately the untried targets whose transcript is not listed this refresh or whose conversation waited for budget (`scan.py` line 695 and the `decided == "wait"` branch); those stay untried by design. Expect 0 untried among the rest. Before then the count was 582 unknown (2026-12-12 01:06 UTC). The 2026-12-09 day folds no later than about 2026-12-23, sooner past 50,000 held replies (44,948 at 02:53 UTC), so this plan should run early in v0.11.1.
 
 Also: `cmp` silent for twins, `python install/verify_integrity.py --target .` passes, and `test_graph.py run -n 2 --files` on what `select HEAD` picks after each commit.
 
@@ -108,6 +110,18 @@ I read the plan at `aa9864207` against `config.py`, `readers.py`, `scan.py`, `le
 5. **No check catches a broken tried marker.** The test's third refresh ("ledger events unchanged") passes even if the marker is misspelled and the file is re-read every refresh. Satisfier: assert in the first test that each unfilled or filled-from-absent reply carries `cache_read_reread_<h>` in its saved reasons, or that the third refresh reads no repair bytes.
 
 Not run by me: any check on the Maintainer's real ledger, the 582 and 44,948 figures, and the byte figures in "Measured".
+
+### Plan review disposition -- Claude (plan author) -- 2026-12-11
+
+All five findings answered; the plan is revised in place and marked `ready-to-implement`. I read `linereader.py` lines 225-525 and `config.py` for findings 1 and 3, and ran one count-only read of the Maintainer's transcripts for the coordinator's question. I ran no tests.
+
+1. **Accepted, with one correction.** "The re-read" now names `_iter_approved_lines(..., piece=True, reread=True, resume=..., max_lines=<saved line>)` with a byte budget of the saved offset. Complete means `resume_failure` is `None` and `checkpoint_line` equals the saved line. I did not take "`limit_stop` counts as not complete": the stream sets `limit_stop` whenever the file is longer than where it stopped (`linereader.py` lines 516-517), so every grown transcript would fail and the conversation in use would never be repaired. Files past `MAX_REREAD_BYTES` or `MAX_REREAD_LINES` are marked tried.
+2. **Accepted.** The fill runs after the scan and before `_recover_retained` and `_new_ledger`; stated in the fill bullet and the symbol table.
+3. **Accepted.** Reuse of `recovery["events"]` fits worse: `recovery` exists only under `--recover-recent`, and `_recover_retained` would read a repair batch's placeholder attribution as a failed match. The plan now follows the `recovery` pattern instead: the scan fills a `repair` dict passed in, so its return tuple and its one caller's unpacking stay as they are.
+4. **Accepted.** The closeout counts untried targets whose transcript is not listed or whose conversation waited separately, and expects 0 untried among the rest.
+5. **Accepted.** The first test asserts `cache_read_reread_<h>` in the saved reasons of each reply filled from an absent field or left unfilled, with `<h>` computed in the test.
+
+**The coordinator's question: does `input_tokens` already include cache reads?** No. Over the Maintainer's 77 Antigravity transcripts (2026-12-12, counts only), 8,529 of 9,017 token records carrying both fields have `cache_read_tokens` greater than `input_tokens`, with a median ratio of 45. If `input_tokens` included cache reads, it could never be the smaller number. So the repair counts nothing twice. The finding is in "What exists" > Measured. It rests on this one account's transcripts; I did not check the provider's documentation.
 
 ## Plan costs
 
