@@ -1,7 +1,7 @@
 # Plan: Code Map ranking and display escaping
 
 **Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
@@ -54,6 +54,41 @@ One commit per step, by exact replacement. Each code step refreshes the twin by 
    - Measure the shape step alone by running once with it removed. Keep it only if it adds 3 s or less.
    - Record the figures in this plan.
 5. **Prose and record.** Update the replay sentences in `docs/code-map.md` (line 55) and `templates/modules/team-gated/architecture-review.md` (line 43) with the measured result. In `docs/code-map.md`, add one sentence saying that strings over 200 characters, paths included, are cut, and one describing the ranking. Add a `Fixed` line under `## Unreleased` in `CHANGELOG.md`.
+
+## Baseline measurement -- 2026-12-12
+
+I measured on macOS with Cairn Python 3.13.13. The unmodified tool at `ed7858d1d` completed both tip scans with exit 0 and no diagnostics. One-minute load average is recorded at the start and end of each command.
+
+| Mode | Wall time in seconds | One-minute load before / after |
+|---|---:|---|
+| Outline | 27.50 | 7.27 / 6.54 |
+| Recommend | 42.94 | 6.54 / 7.40 |
+
+The two-command difference was 15.44 seconds. The old parser-budget failure did not occur on this run.
+
+The instrumented baseline tool scanned an archive of `35abd704e` in 36.87 seconds, with exit 0 and no diagnostics. It found all 19 queries. Word leads reached 1 of 7 replay homes and 4 of 12 held-out homes. Shape leads reached 0 of 7 and 2 of 12, respectively. Three package-loader homes were absent from the target list. The copy paths below are relative to the historical `dev/tools/` directory.
+
+| Set | Copy | Word rank | Shape rank | Home folder row (position / word / shape) | Home target |
+|---|---|---:|---:|---|---|
+| replay | `_graph/core/select.py:_run_git` | outside top five | outside top five | absent | present |
+| replay | `_graph/core/select.py:_safe` | outside top five | outside top five | 330 / 1, 1 | present |
+| replay | `_graph/core/store.py:_read_json` | outside top five | outside top five | 101 / 1, 6 | present |
+| replay | `_graph/core/store.py:_writer_lock` | outside top five | outside top five | absent | present |
+| replay | `_graph/core/store.py:_write_recipe` | outside top five | outside top five | 238 / 3, 0 | present |
+| replay | `meter.py:_load_package` | outside top five | outside top five | absent | absent |
+| replay | `test_graph.py:_bound_interpreter` | 2 | outside top five | 129 / 9, 1 | present |
+| held-out | `_graph/core/store.py:_read_capped` | outside top five | outside top five | 101 / 1, 6 | present |
+| held-out | `_meter/config.py:_read_limited` | 2 | outside top five | 9 / 9, 5 | present |
+| held-out | `_meter/config.py:_read_account_json` | 5 | 1 | 9 / 9, 5 | present |
+| held-out | `_meter/ledger.py:_write_beside_and_rename` | 1 | 2 | 198 / 2, 1 | present |
+| held-out | `exact_replace.py:_atomic_replace` | outside top five | outside top five | 179 / 2, 6 | present |
+| held-out | `_meter/ledger.py:_take_lock` | outside top five | outside top five | absent | present |
+| held-out | `prose_diff.py:_escape` | outside top five | outside top five | 180 / 1, 7 | present |
+| held-out | `_graph/core/select.py:_read_local_blob` | outside top five | outside top five | absent | present |
+| held-out | `_intent/hooks.py:_resolve_hook_interpreter` | 1 | outside top five | 149 / 1, 1 | present |
+| held-out | `vm.py:_configured_pytest` | outside top five | outside top five | 129 / 9, 1 | present |
+| held-out | `intent.py:_load_engine` | outside top five | outside top five | absent | absent |
+| held-out | `board.py:_trusted_intent_engine` | outside top five | outside top five | absent | absent |
 
 ## Scope check
 
