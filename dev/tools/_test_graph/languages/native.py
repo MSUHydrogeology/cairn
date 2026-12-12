@@ -218,7 +218,7 @@ def recorded_program(caller, section, name, env_name):
     """
     record = select.session_kernel().read_environment(Path(caller)).get(section, {}).get(name, {})
     if record.get('state') == 'stale':
-        raise ValueError(f'the recorded {section}.{name} is stale. Update the entry or set {env_name}.')
+        raise ValueError(f'the recorded {section}.{name} is stale. Refresh the entry or set {env_name}.')
     entry = record.get('value')
     return entry.get('path') if isinstance(entry, dict) else entry
 
