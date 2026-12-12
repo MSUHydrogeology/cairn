@@ -1,7 +1,7 @@
 # Plan: Print the day's Meter usage at handoff and count verified subagents in any refresh order
 
 **Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/custom_session_routines.md`; `dev/rules/testing.md`
@@ -182,6 +182,15 @@ All three findings accepted; the plan is revised in place. I ran no tests.
    - *Satisfier:* Pass `min(MAX_LINE + 1, MAX_REREAD_BYTES, left)` at line 755 in both `_meter/scan.py` twins (plus lockfile finalize), and add a `child_first` case under small `MAX_REREAD_BYTES` to `tests/test_meter.py`.
 2. **Context batches from an earlier Codex source leak across sources in `_read_delegation_context`.** In `templates/skills/_lib/_meter/scan.py` line 663, `all_seen = source_batches + existing_contexts` includes `context_batches` from prior sources without filtering `batch.get("source_alias") == source["alias"]`. When two Codex sources are configured, a context batch from the first source populates `seen_spawns` or `seen_parents` for the second source and can suppress a needed context read there.
    - *Satisfier:* Filter `existing_contexts` to `[batch for batch in existing_contexts if batch.get("source_alias") == source["alias"]]` before computing `read_keys` and `all_seen` in both `_meter/scan.py` twins (plus lockfile finalize).
+
+### Code review disposition -- Antigravity -- 2026-12-12
+
+**Role**: Implementer. **Outcome**: Both findings accepted and fixed at `4d329cc49` (with test assertion aligned at `6cdfe6192`), leaving all 5 newly selected graph files green; plan marked `ready-to-archive`.
+
+1. **Accepted (Finding 1).** `_read_delegation_context` (`templates/skills/_lib/_meter/scan.py` and `dev/tools/_meter/scan.py`, line 755) now passes `min(MAX_LINE + 1, MAX_REREAD_BYTES, left)` to `_iter_approved_lines(..., piece=True, max_lines=1)` and caps `need` with `MAX_REREAD_BYTES`. `test_codex_child_first_header_read_respects_small_reread_limit` in `tests/test_meter.py` exercises `child_first` with `MAX_REREAD_BYTES = child_size + 64`.
+2. **Accepted (Finding 2).** `_read_delegation_context` (line 660 in both `_meter/scan.py` twins) filters `existing_contexts` to `batch.get("source_alias") == source["alias"]` before computing `read_keys` and `all_seen`. This isolation was checked by reading the edit; no two-source Codex test ran.
+
+- **Measured checks after fixes:** `cmp` passed across `_meter/scan.py` twins; `install/verify_integrity.py --target .` matched `157` files against `dev/.cairn/cairn-lock.yml`; `test_graph.py run -n 2` cleared all 5 selected files from `4d329cc49` (`tests/contract/test_cairn_prefix_links.py`, `tests/test_meter_split.py`, `tests/test_security_lint.py`, and `tests/test_skills_security.py` passed before reuse, and `tests/test_meter.py` finished at `73 passed in 1.02s` at `6cdfe6192`; `Python 3.13.13`, macOS).
 
 ## Plan costs
 
