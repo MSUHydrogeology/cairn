@@ -312,6 +312,8 @@ the graph, repeat the adopter replays, or run a native check on another host.
 
 The modflow_tools inventory replay passed with Cairn at `03f54ba75` in a disposable checkout whose only tag was `v0.11.0`. I used the inventory and selected roster from `771fcf08^1`, with a one-byte edit to the `claim-check` entry. Reconciliation removed the retired `incident-trackers` entry, refreshed the `security-verification` path, and preserved the edited entry byte for byte with a note. I ran the reconciler directly. The tagged upgrade through the public command is recorded above.
 
+The fixes for both code review findings are in disposable commit `9bfd6c5d1`. On macOS under Python 3.13.13, the graph recorded both cases in `tests/test_upgrade_lists_old_paths.py` green in 82.80 seconds. Both required environment check files also passed, with 10 cases in 2.51 seconds. This run used the isolated checkout's graph. The fixes still need to land on `0.11.1-dev` after the other session finishes its edits to `install/_scaffold/upgrade.py`.
+
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
 Whether it works, what was not done, and where each leftover went. Write each
