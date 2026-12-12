@@ -23,6 +23,7 @@ exception.
 - Use the existing canonical home and nearby public interface; keep tests, scripts and assets there.
 - Use a known project root when the caller already has it. Installed Cairn tools use `dev/tools/tool_startup.py`: `repo_root()` for the project root and `tool_dir()` for the folder holding the tools, never a count of parents or a folder-name test on `__file__`; Cairn tests use `tests/_repo_root.py`. The layout check flags literal `parents[N]`, chained `.parent.parent`, nested `dirname` calls, and folder-name tests such as `here.name == "tools"` in tools, templates, tests, the installer, and live release tools. Keep an independent path proof or standalone fallback only with a reason at its exact path in `dev/.cairn/root-count-allow.json`.
 - Follow the surrounding file's style.
+- In Markdown, write each paragraph and each list item on one line, and put no blank line between items of one list. In a file still wrapped by hand, keep its line breaks when you edit it.
 - Preserve input data and make units and assumptions explicit when relevant.
 - Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.
 - A function or method called from outside its module, file or class is public: give it no leading underscore. A call from a test does not count.

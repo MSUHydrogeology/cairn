@@ -21,6 +21,7 @@ working instructions close at hand. For prose, use [Cairn Plain Language](plain-
 | Commands | Keep entry points small and make failures visible with useful diagnostics and exit status. |
 | Promises | Record public behavior with the source that owns it. |
 | Tests | Exercise public promises and meaningful refusal cases, not implementation wording. |
+| Markdown | Write each paragraph and each list item on one line, and put no blank line between items of one list. In a file still wrapped by hand, keep its line breaks when you edit it. |
 
 ## Imports and dependencies
 
