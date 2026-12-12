@@ -65,8 +65,15 @@ def _check_non_overlapping_prefixes(prefixes):
             raise ValueError
 
 
+class _ModelsConfigRefused(Unavailable):
+    def __init__(self, part):
+        self.part = part
+        super().__init__("config_invalid")
+
+
 def validate_models_config_bytes(raw):
-    """Validate the closed external model-weight, tier-rule, and adapter config schema."""
+    """Validate the closed price file and record the part checked on refusal."""
+    part = "file"
     try:
         if not isinstance(raw, bytes) or len(raw) > MAX_CONFIG_BYTES:
             raise ValueError
@@ -77,12 +84,15 @@ def validate_models_config_bytes(raw):
         if (type(value) is not dict or not required <= set(value)
                 or set(value) - required - optional):
             raise ValueError
+        part = "schema"
         if value["schema"] != MODELS_CONFIG_SCHEMA:
             raise ValueError
+        part = "ratio_version"
         ratio_version = value["ratio_version"]
         if (not isinstance(ratio_version, str)
                 or not RATIO_VERSION_FORM.fullmatch(ratio_version)):
             raise ValueError
+        part = "tiers"
         if "tiers" in value:
             raw_tiers = value["tiers"]
             if (type(raw_tiers) is not list
@@ -100,6 +110,7 @@ def validate_models_config_bytes(raw):
         else:
             tiers = list(DEFAULT_MODELS_TIERS)
         tier_set = frozenset(tiers)
+        part = "models"
         raw_models = value["models"]
         if type(raw_models) is not dict or len(raw_models) > MAX_MODELS_ENTRIES:
             raise ValueError
@@ -167,6 +178,7 @@ def validate_models_config_bytes(raw):
         _check_non_overlapping_prefixes(all_model_prefixes)
         if any(prefix in models for prefix in all_model_prefixes):
             raise ValueError
+        part = "tier_rules"
         tier_rules = []
         if "tier_rules" in value:
             raw_rules = value["tier_rules"]
@@ -204,20 +216,18 @@ def validate_models_config_bytes(raw):
             "models": models,
             "tier_rules": tier_rules,
         }
-    except Unavailable:
-        raise Unavailable("config_invalid") from None
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError,
+    except (Unavailable, ValueError, TypeError, KeyError, UnicodeError, RecursionError,
             OverflowError, AttributeError):
-        raise Unavailable("config_invalid") from None
+        raise _ModelsConfigRefused(part) from None
 
 
 def _read_project_models(project):
     """Read one project's own price file, `dev/.cairn/meter-models.json`, never through a link.
 
-    Returns `(weights, status)`: status is `"ok"`, `"absent"` (no file) or `"refused"`
+    Returns `(weights, status, refused_part)`. Status is `"ok"`, `"absent"` (no file) or `"refused"`
     (a link at the project folder, `dev`, `dev/.cairn` or the file, a path that does
     not resolve to itself, an oversized, linked-twice, invalid file or one that
-    sets how logs are read). A refused file is never reported as absent.
+    sets how logs are read). Only a refusal has a part name.
     """
     root = Path(project["path"])
     target = root / "dev" / ".cairn" / "meter-models.json"
@@ -225,14 +235,18 @@ def _read_project_models(project):
         raw = read_account_json(target, MAX_CONFIG_BYTES, missing_ok=True,
                                  reason="config_invalid", root=root)
         if raw is None:
-            return None, "absent"
-        return validate_models_config_bytes(raw), "ok"
+            return None, "absent", None
+        return validate_models_config_bytes(raw), "ok", None
+    except _ModelsConfigRefused as exc:
+        return None, "refused", exc.part
     except (Unavailable, OSError, ValueError):
-        return None, "refused"
+        return None, "refused", "file"
 
 
-def load_project_models(config):
+def load_project_models(config, *, refused_parts=None):
     """Return `(weights_by_alias, status_by_alias)` for every consented project.
+
+    When supplied, `refused_parts` records the part name by refused project alias.
 
     Promises:
     - Each project's weights come only from that project's own file, found by
@@ -242,7 +256,10 @@ def load_project_models(config):
     """
     weights, status = {}, {}
     for project in config["projects"]:
-        weights[project["alias"]], status[project["alias"]] = _read_project_models(project)
+        alias = project["alias"]
+        weights[alias], status[alias], part = _read_project_models(project)
+        if refused_parts is not None and part is not None:
+            refused_parts[alias] = part
     return weights, status
 
 

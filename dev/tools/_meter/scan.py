@@ -1008,7 +1008,8 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             return {"status": "disabled", "reason": "config_missing"}
         if not config["enabled"]:
             return {"status": "disabled", "reason": "disabled"}
-        models, models_status = load_project_models(config)
+        refused_parts = {}
+        models, models_status = load_project_models(config, refused_parts=refused_parts)
         report_project = (_current_report_project(config, report_current_directory)
                           if report_current_directory is not None else None)
         area = _meter_area(home)
@@ -1068,6 +1069,10 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                   "stages": len(candidate["stages"]), "coverage": "unknown"}
         if report_current_directory is not None:
             output["current_project_aggregate"] = current_aggregate
+            if report_project is not None:
+                part = refused_parts.get(report_project["alias"])
+                if part is not None:
+                    output["models_config_refused_part"] = part
             if config.get("requested_accounts"):
                 output["requested_accounts_ignored"] = True
         return output
@@ -1258,6 +1263,11 @@ def _main():
                         ["requested_accounts in the consent file is no longer honoured; "
                          "all usage in the approved sources is counted"]
                         if result.get("requested_accounts_ignored") else [])
+                    part = result.get("models_config_refused_part")
+                    if part is not None:
+                        args.notes.append(
+                            f"The price file dev/.cairn/meter-models.json was refused at {part}. "
+                            "See dev/measurement/README.md for the required form.")
                     report = _report.build_report(json.loads(aggregate), args.notes)
                     if emit_json:
                         print(json.dumps(report, sort_keys=True, separators=(",", ":")))

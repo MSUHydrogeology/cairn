@@ -97,7 +97,7 @@ them.
   ```
   {
     "schema": "cairn-meter-models/1",
-    "ratio_version": "<a label for this price list, such as your name and date>",
+    "ratio_version": "cairn-api-token-index/<YYYY-MM-DD, the day you copied the prices>",
     "tiers": ["frontier", "high", "medium", "low"],
     "models": {
       "<model id>": {
@@ -112,6 +112,7 @@ them.
     "tier_rules": [{"prefix": "<model id prefix>", "tier": "<tier>"}]
   }
   ```
+  The Meter refuses a `ratio_version` that does not match `cairn-api-token-index/YYYY-MM-DD`.
   A weighted total is a reference figure for comparing work, never a bill; a
   table leaves out taxes, subscriptions and introductory prices. A request whose
   prompt is over a model's long-prompt limit (for instance 100,000 or 272,000
