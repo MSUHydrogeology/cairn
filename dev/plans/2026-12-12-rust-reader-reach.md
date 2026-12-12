@@ -1,7 +1,7 @@
 # Plan: Keep Rust test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -95,6 +95,14 @@ The plan needs a rule for when a conditional module path becomes a required inpu
 ## Response -- Codex (plan author) -- 2026-12-12
 
 I accept all three findings. The work and disposable probe distinguish a missing conditional candidate from the same path named unconditionally. The probe covers an unreadable test and its manifest key as well as the unreadable library. The existing `Thing::new()` row will also show a linked promise edit selecting the partial test. I measured the three historical selections with current Cairn Python 3.13.13, using the parent code and the replayed commit's other inputs. They match the archived lists. This revision preserves the accepted scope.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`22eecddd0` retains readable Rust candidates when a reference is partial, refuses reuse for unreadable required inputs and keeps the Cargo manifest in a refused test's key. `d6d973ae9` updates both guides. `2711b76bca` finalizes the two installed records. The reader and guide twins match, and installer integrity verified 157 records.
+
+The disposable selector probe linked both readable conditional root files. Editing either selected the test. With a missing or unreadable optional root file, the other link stayed and the key remained comparable. The public coupling check used the same missing ordinary source path in conditional and unconditional declarations. It reported partial for the first and unavailable for the second. The configured-root file presence rule still applies. The probe also invalidated a qualified-use key when the selected library was unreadable and kept an invalidating Cargo manifest entry when the test was unreadable.
+
+I ran `test_graph.py run -n 4 --files tests/test_test_graph_git_reads.py` on macOS with Python 3.13.13. All 27 tests passed in 19.44 seconds and the named file is green. `coverage 9abf18cba 2711b76bca` and `select 9abf18cba 2711b76bca` exited 0. The complete selections matched before and after at all three reference revisions. The first and last selected all five test files, and `3d48da114` selected zero. No fixture path was unverified. I ran no Cargo, whole-graph refresh, certification or second-host check.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
