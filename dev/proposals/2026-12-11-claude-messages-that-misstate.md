@@ -18,7 +18,7 @@ Rewrite six messages from [#121](https://github.com/MSUHydrogeology/cairn/issues
 - `environment check --versions` fails with no reason.
 - `environment set` refuses Windows paths typed in Git Bash.
 
-I propose the light tier because every change alters only what a tool prints. The review (REVISE, 4 findings and 2 smaller points) is answered in the Response below, which amends items 1 to 3 and 6. The content-check message (item 7) moves to its own proposal because it changes a promise in the content scanner. Accepted by the Maintainer on 2026-12-11 at light tier; implementation waits until the #120 proposal settles, because both edit `remote.py`, `environment.py` and `session.py` (see the Decision below).
+Accepted at light tier on 2026-12-11. The six message fixes are implemented after the environment-record work. The content-check change was completed under its separate plan.
 
 ## Context
 
@@ -164,4 +164,8 @@ The proposal as answered in the Response above is accepted. As a light proposal 
 - `18d884129` names the part of the Meter price file that was refused. A disposable two-project check covered all six failure labels and isolated the message to the current project. The check also verified that the stored results and closed receipt retain their existing shape.
 - `9bff19a41` gives the named command for an over-limit partial graph run and explains version-query and JSON errors. A read-only preview with 136 selected files printed the complete next step. The disposable version and JSON checks passed with the existing process environment restrictions and exit codes.
 
-The checks above ran on Mac with Python 3.13.13. I verified the six Python tool copies against their shipped sources and finalized eight installed lock records at `d8f68b9b2`. Integrity verification passed for all 157 records. The four-file Mac graph run is in progress. I did not run the changes on native Windows or Linux.
+The checks above ran on Mac with Python 3.13.13. I verified the six Python tool copies against their shipped sources and finalized eight installed lock records at `d8f68b9b2`. Integrity verification passed for all 157 records. I did not run the changes on native Windows or Linux.
+
+The Mac graph at `d8f68b9b2` recorded `tests/test_remote_tool.py`, `tests/test_meter.py`, `tests/test_test_graph_port.py` and `tests/test_session_environment.py` green. All 288 cases passed with Python 3.13.13 and four workers in 612.23 seconds. The coverage comparison from `4b53e4559` to `d8f68b9b2` exited 0.
+
+I checked both comments on [issue #121](https://github.com/MSUHydrogeology/cairn/issues/121). The Meter probe covers the rejected ratio label from LHM. The [content-check adopter proof](../plans/archive/2026-12-11-content-check-names-the-gap.md) covers the untracked Operator page.
