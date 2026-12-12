@@ -15,6 +15,15 @@ writes an entry through adopter data (lockfile / policy content) -- that is
 what the decoy-key nodes below forbid and test.
 
 Guards:
+- templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/web_hosting_security.py
+- templates/modules/team-gated/_security_net/__init__.py
+- templates/modules/team-gated/_security_net/policy.py
+- templates/modules/team-gated/_security_net/net.py
+- templates/modules/team-gated/_security_net/report.py
+- templates/modules/team-gated/api_access_policy_stub.json
+- templates/modules/team-gated/web_hosting_policy_stub.json
+- dev/modules/security-verification.md
 - templates/modules/default-on/security_verification.py
 - templates/modules/default-on/security-verification.md
 - install/_scaffold/install.py
@@ -22,6 +31,19 @@ Guards:
 - install/_scaffold/slotmerge.py
 
 Whole-file guard reasons:
+templates/modules/team-gated/api_access_security.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/web_hosting_security.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/_security_net/__init__.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/_security_net/policy.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/_security_net/net.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/_security_net/report.py — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/api_access_policy_stub.json — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+templates/modules/team-gated/web_hosting_policy_stub.json — the test installs and runs both real capability children, checks their result documents and exercises binding refusals.
+dev/modules/security-verification.md — the test compares this doctrine twin byte for byte with the template.
+templates/modules/default-on/security-verification.md — the test compares the doctrine source with its twin and installed bytes and checks its designation.
+install/_scaffold/install.py — real installs and module merge directives determine the selected dispatcher and its installed outputs.
+install/_scaffold/config.py — preset expansion and the default-on list determine which installs include the dispatcher.
+install/_scaffold/slotmerge.py — the test calls the slot fidelity checker before and after an adopter edit.
 templates/modules/default-on/security_verification.py — the tests exercise the dispatcher registry, bindings, child reports and installed command.
 
 Checks:

@@ -348,6 +348,14 @@ The prose command fixtures copy the shipped replacer and report sources. They al
 
 The API capability suite copies its facade and network engine directly, including the policy reader and default stub. It does not invoke the installer or load its layout table. The declarations now follow the actual input and refusal paths. The code-map fixture's startup path and the generated scanner allowlist have guard reasons. The code-map stress case also reads a catalog of Python files. That wider set remains open for disposition.
 
+### Batch 6
+
+The six protected test files with retained reasons still exercise their public installers, component engines, source inspections and independent refusal paths. No protected narrowing or drop was needed. The leaf-routing test parses every Python file in the scaffold and session source packages to check which path guards the file's writes use. The new declarations name the 20 previously unlisted files it parses. A disposable implementation edit in the session start module selected that test.
+
+The verification control installs and executes the two capability facades and their shared helpers. Its new file guards name the actual engine, existing policy stubs and installed guide it checks. The skill-security test now names the scanner it loads to check skill output.
+
+The Bandit test also scans the dynamic executable inventory. The full safe-release command runs the independent scan from the release checker at the existing cut trigger. The guard audit leaves that dynamic scan and its independent trigger in place. It does not infer that a green result reruns whenever a scanned file changes.
+
 ## Security Review inputs
 
 - The protected set above.

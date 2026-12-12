@@ -13,12 +13,54 @@ Two contracts:
 Stdlib only.
 
 Guards:
+- install/_scaffold/__init__.py
+- install/_scaffold/_guard.py
+- install/_scaffold/cli.py
+- install/_scaffold/config.py
+- install/_scaffold/layout_catalog.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/merge.py
+- install/_scaffold/slotmerge.py
+- install/_scaffold/upgrade.py
+- templates/skills/_lib/_session/__init__.py
+- templates/skills/_lib/_session/contained.py
+- templates/skills/_lib/_session/encoder.py
+- templates/skills/_lib/_session/end.py
+- templates/skills/_lib/_session/git_state.py
+- templates/skills/_lib/_session/handoff.py
+- templates/skills/_lib/_session/interpreter.py
+- templates/skills/_lib/_session/lock.py
+- templates/skills/_lib/_session/shared.py
+- templates/skills/_lib/_session/start.py
 - install/_scaffold/security.py
 - install/_scaffold/install.py
 - templates/skills/_lib/_session/environment.py
 - templates/skills/_lib/_session/skill_copies.py
 
 Whole-file guard reasons:
+install/_scaffold/__init__.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/_guard.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/cli.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/config.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/layout_catalog.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/layout_migration.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/lockfile.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/merge.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/slotmerge.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/upgrade.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/__init__.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/contained.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/encoder.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/end.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/git_state.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/handoff.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/interpreter.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/lock.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/shared.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+templates/skills/_lib/_session/start.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
+install/_scaffold/security.py — the tests exercise its containment refusals, atomic-write cleanup, and exported exception identity, and inspect its write-function calls.
+install/_scaffold/install.py — the test parses its write functions for containment calls and drives the public gitignore write through the scaffold facade.
 templates/skills/_lib/_session/environment.py — the guard-routing check inspects its write functions for containment calls.
 templates/skills/_lib/_session/skill_copies.py — the guard-routing check inspects its write functions for containment calls.
 

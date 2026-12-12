@@ -26,6 +26,11 @@ Guards:
 - tests/check_cairn.py
 - templates/
 
+Whole-file guard reasons:
+dev/release/security_check.py — the test imports scan target, finding and allowlist logic and runs Bandit on this source.
+install/_scaffold/install.py — the test imports the published manifest and runs Bandit on the scaffold engine source.
+tests/check_cairn.py — the test asserts this source is a scan target and runs Bandit on the selected files.
+
 Checks:
 - The dev gate fails on any MEDIUM-or-higher Bandit finding that is not in its allowlist.
 - The dev gate fails closed on a scanner error or a file the scanner could not read, before any allowlist filtering.

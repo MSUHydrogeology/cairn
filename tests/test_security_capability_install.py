@@ -23,6 +23,12 @@ Guards:
 - templates/modules/team-gated/api_access_security.py
 - templates/modules/team-gated/web_hosting_security.py
 
+Whole-file guard reasons:
+install/_scaffold/install.py — the tests install selected capability groups, check destination collision refusal, and assert the exact written lock records.
+install/_scaffold/config.py — the tests derive expected groups from the module mappings and check preset, selection, and removal behavior.
+templates/modules/team-gated/api_access_security.py — the test copies the templates tree, installs this facade, and runs it with a missing engine member to assert degradation.
+templates/modules/team-gated/web_hosting_security.py — the test installs this selected module and checks its destination and integrity record.
+
 Checks:
 - Neither capability installs unless it is selected explicitly by module list, exact list or preset addition.
 - Selecting api-access-security or web-hosting-security installs its complete file group, and every installed file is recorded in the lockfile.
