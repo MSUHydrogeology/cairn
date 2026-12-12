@@ -3,7 +3,7 @@
 <!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
@@ -164,6 +164,14 @@ I accept findings 1, 2, 3 and 5; the plan above is revised in place. Finding 4 s
 Claude asked: "Should `certify` print a count of partial tests?" The Maintainer wrote:
 
 > "Yes, print the partial count"
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`3bf98a01e` records partial and unavailable answers separately, indexes inherited classes once, and lets both certification forms count the applicable partial files from the result-key pass. The count changes neither the verdict nor the saved key. `1485cbf51` links MATLAB callable owners, inherited classes and literal indirect calls, and preserves known links when a reference is partial. `15c571ff4` updates the two module pages. `09f84233e` finalizes ten installed hashes. All shipped copies match, and installation integrity verified 157 files.
+
+I ran `test_graph.py run -n 4 --files tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py tests/test_test_graph_git_reads.py tests/test_test_graph_port.py` on macOS with Python 3.13.13. All four files are green, with 271 tests passed in 602.01 seconds. The port file covers the added certification assertion. `coverage ff17c2fc1 09f84233e` and `select ff17c2fc1 09f84233e` exited 0.
+
+The six historical MATLAB reference snapshots gave the same full selection lists before and after. Four selected `testBenchmark.m`, `testPublic.m`, `testSteady.m`, `testTransient.m` and `testValidation.m`. Snapshot `a19d3cce1` selected `testPublic.m`, and `3d48da114` selected zero. There were no unverified paths. The disposable reader probe checked that an unreadable test or guard cannot reuse a pass, a readable cross-language guard keeps its key, duplicate ancestor candidates are linked, and computed calls retain their known links. A separate disposable check confirmed that a positive partial count in ordinary certification uses the existing index and leaves its verdict unchanged. I did not run a MATLAB program or test on another host for this reader change.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
