@@ -137,3 +137,13 @@ Conclusion first: the refusals are fail-closed where the plan says, and the home
 - **`git commit --no-verify` and a deleted hook bypass the hook.** The release check and `archive.py` are the backstop, as the plan has them. Say so in the module page bullet so no one reads the hook as the only gate.
 
 Two smaller notes. The policy files (roots, residual list, allowlist) are read from the working tree, while the content scanned is staged; a partial stage can disagree, which the plan already accepts. A scanner run time bound is absent (the audit has one, 120 s); a long staged line could stall a commit, so reuse `_MAX_WALL_SECONDS` and fail open with a note, after the home-path scan has run (finding 2).
+
+## Maintainer addition -- 2026-12-11
+
+The Security Review above ran on Sonnet 5.5, below the high floor the rules set. Claude asked: "Should I run the home-path plan's Security Review again on Opus, as the rules require?" The Maintainer wrote:
+
+> "No"
+
+On the review's finding about message wording, the Maintainer wrote:
+
+> "Error text isn't a thing we put in proposals though, right?"
