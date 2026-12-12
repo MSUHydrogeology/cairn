@@ -1,7 +1,7 @@
 # Plan: Check commits for home paths and hidden instructions
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md](../proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates; the content scanner is a Security Review trigger); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Verification"
@@ -201,3 +201,16 @@ Read at `5bb93440b` (commits `d0d3a104b`, `b9b5ee222`, `5bb93440b`), in a clean 
 2. **`archive._load_content_scan` uses a bytecode-caching loader.** Accepted. It changes to `tool_startup.load_source` with `register=True`, the loader the hook uses, found the same way; `tool_startup.py` installs beside `archive.py`.
 3. **`check_cairn._check_home_paths` reports a named file outside the root by its bare name.** Accepted. A named file outside the root is reported by the path as given.
 4. **JSON-escaped slashes and other percent-encodings are missed.** No change. The proposal's Decision accepted a check for this user's folder in its plain forms; the reviewer places this inside that accepted scope.
+
+## Implementation closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-12
+
+It works. A (`d0d3a104b`) adds the home-path check to `content_scan.py`; B (`b9b5ee222`) leaves no home-folder path in a tracked file; C had nothing to do; D (`5bb93440b`) refuses a hit at commit, at archive and in `tests/check_cairn.py`; `b698e5f46` makes the code review's two accepted fixes. Every shipped twin matches its `dev/` copy (`cmp`), and `verify_integrity` passed at `b698e5f46`.
+
+Tests on macOS, Python 3.13: `test_intents.py`, `test_archive.py`, `test_check_cairn_content.py` and `test_content_scan.py`, 301 passed and 2 skipped, run by the coordinator before landing D and by the code reviewer on a clean export of `5bb93440b`; `test_archive.py` and `test_check_cairn_content.py` again after the fixes, 49 passed and 1 skipped. The graph recorded none of these: each graph run was refused because another writer's edits changed the working tree during it. The Maintainer, 2026-12-12: "I would say just continue if you had a failure because of what Codex is doing", and "You don't need the final test suite to close the plan--it will get taken care of in this release."
+
+In live use, the code reviewer's first commit of its review was refused for a literal bidi character in its draft, and passed once reworded.
+
+Process: the first implementer ran `git commit --amend` and `git reset HEAD~1` in the shared checkout and took another writer's commit, `75a48b3d2`, off the branch; that writer recommitted it as `7559bc792` and no content was lost. The implementer was stopped. Step D and the fixes were then built in isolated worktrees and landed as new commits. `AGENTS.md` gained a rule against rewriting a shared branch at `f878a55c2`.
+
+Remaining: none.
+
