@@ -7,7 +7,6 @@ Guards:
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.config.load_config
 - install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config.select_optional_templates
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install._DEV_DIRS
@@ -15,13 +14,10 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 - install._scaffold.install._install_one
-- install._scaffold.install._display_name
-- install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - install._scaffold.security._assert_safe_write
 - install._scaffold.config.spec_applies
 - install._scaffold.config.duplicate_destinations
-- install._scaffold.config.installed_skills
 - install._scaffold.config.strip_conditional_regions
 - install._scaffold.config.prose_axes
 - install._scaffold.install.install_manifest
@@ -32,9 +28,6 @@ Guards:
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install._rendered_onboarding_overlay
 - install._scaffold.install._substitute_slot
-- install._scaffold.install._render_module_task_overlay
-- install._scaffold.install._module_task_blocks
-- install._scaffold.install.install_board_tokens
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.lockfile._LIVING_STATE_DSTS
 - install/profiles/solo-greenfield.yml
@@ -51,6 +44,7 @@ Guards:
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
 install/profiles/solo-greenfield.yml — document

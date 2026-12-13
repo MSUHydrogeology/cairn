@@ -11,7 +11,6 @@ Guards:
 - dev.tools._test_graph.core.store.board_report
 - dev.tools._test_graph.core.store.persisted_facts
 - dev.tools._test_graph.languages.summarize
-- dev/tools/_test_graph/core/facts.py
 - dev.tools._test_graph.languages.scan.Reader.source_layout
 - dev.tools._test_graph.languages.scan.Reader.line_groups
 - dev.tools._test_graph.core.store.environment_fingerprint
@@ -33,9 +32,15 @@ Guards:
 - dev.tools._test_graph.languages.guard_declaration
 - dev.tools._test_graph.languages.test_hash
 - dev.tools._test_graph.languages.owner_hash
+- dev.tools._test_graph.core.store._print_preview
+- dev.tools._test_graph.core.store._scope_refusal
+- dev.tools._test_graph.languages.reader_for
+- dev.tools._test_graph.languages.reuse_source_analysis
+- dev.tools._test_graph.languages.scan.Reader.summarize
+- tests/
 
 Whole-file guard reasons:
-dev/tools/_test_graph/core/facts.py — computed-load
+tests/ — folder
 """
 
 import ast

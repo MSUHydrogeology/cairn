@@ -19,9 +19,11 @@ Guards:
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
 - install/_scaffold/slotmerge.py
+- install/_scaffold/merge.py
 
 Whole-file guard reasons:
 install/_scaffold/slotmerge.py — document
+install/_scaffold/merge.py — document
 
 Stdlib only.
 """

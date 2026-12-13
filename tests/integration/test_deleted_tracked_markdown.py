@@ -4,6 +4,8 @@ Guards:
 - dev/tools/link_check.py
 - dev/tools/sync_doc_snippets.py
 - tests/check_cairn.py
+- dev.tools.link_check.tracked_markdown
+- dev.tools.sync_doc_snippets.tracked_markdown
 
 Whole-file guard reasons:
 dev/tools/link_check.py — program

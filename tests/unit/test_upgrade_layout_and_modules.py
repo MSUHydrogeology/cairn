@@ -9,16 +9,31 @@ Guards:
 - install._scaffold.config.select_optional_templates
 - install._scaffold.install.install_optional
 - install._scaffold.lockfile._refuse_secret_tokens
-- install._scaffold.lockfile.classify_verbatim
 - install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._resolve_current_profile
 - install._scaffold.upgrade.cmd_upgrade
-- tests/_upgrade_fixture.py::layout
-- templates/skills/_lib/git_read.py
+- install._scaffold.install.install_core
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.upgrade._ADVANCING_KINDS
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._assert_mapping_ownership
+- install._scaffold.upgrade._cmd_adopt_collisions
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._cmd_heal_layout
+- install._scaffold.upgrade._cmd_init_lock
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._git_read_binding_refusal
+- install._scaffold.upgrade._layout_plan
+- install._scaffold.upgrade._write_stage
+- install.verify_integrity.verify
+- templates/core/AGENTS.md
+- templates/modules/team-gated/code_map.py
 
 Whole-file guard reasons:
-templates/skills/_lib/git_read.py — copy
+templates/core/AGENTS.md — document
+templates/modules/team-gated/code_map.py — copy
 """
 
 from __future__ import annotations

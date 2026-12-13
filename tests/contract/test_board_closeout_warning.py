@@ -5,6 +5,9 @@ Guards:
 - dev.tools.board.main
 - templates/core/dev/plans/_template.md
 - templates/skills/_lib/board.py
+- dev.tools.board._artifacts
+- dev.tools.board._closeout_warnings
+- dev.tools.board._encode
 
 Whole-file guard reasons:
 templates/core/dev/plans/_template.md — document

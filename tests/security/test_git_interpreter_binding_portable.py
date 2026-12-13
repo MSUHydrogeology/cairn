@@ -9,40 +9,30 @@ Guards:
 - dev/tools/_session/interpreter.py::is_tracked_program
 - dev/tools/_session/interpreter.py::load_local_env
 - dev/tools/_session/interpreter.py::resolve_interpreter
-- templates.skills._lib._session.environment.set_environment
 - templates.skills._lib._session.interpreter.resolve_interpreter
-- templates.skills._lib._session.shared.LifecycleError
-- templates.skills._lib._session.shared._intent_whoami
 - templates/skills/_lib/session.py
 - dev/tools/session.py
-- dev/tools/_session/__init__.py
 - dev/tools/_session/contained.py
-- dev/tools/_session/encoder.py
 - dev/tools/_session/end.py
 - dev/tools/_session/environment.py
-- dev/tools/_session/git_state.py
 - dev/tools/_session/handoff.py
 - dev/tools/_session/interpreter.py
-- dev/tools/_session/lock.py
 - dev/tools/_session/shared.py
-- dev/tools/_session/skill_copies.py
 - dev/tools/_session/start.py
+- dev/tools/_session/environment.py::set_environment
+- dev/tools/_session/shared.py::LifecycleError
+- dev/tools/_session/shared.py::_intent_whoami
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program
 dev/tools/session.py — program
-dev/tools/_session/__init__.py — document
-dev/tools/_session/contained.py — document
-dev/tools/_session/encoder.py — document
-dev/tools/_session/end.py — document
-dev/tools/_session/environment.py — document
-dev/tools/_session/git_state.py — document
-dev/tools/_session/handoff.py — document
-dev/tools/_session/interpreter.py — document
-dev/tools/_session/lock.py — document
-dev/tools/_session/shared.py — document
-dev/tools/_session/skill_copies.py — document
-dev/tools/_session/start.py — document
+dev/tools/_session/contained.py — computed-load
+dev/tools/_session/end.py — computed-load
+dev/tools/_session/environment.py — computed-load
+dev/tools/_session/handoff.py — computed-load
+dev/tools/_session/interpreter.py — computed-load
+dev/tools/_session/shared.py — computed-load
+dev/tools/_session/start.py — computed-load
 """
 from __future__ import annotations
 

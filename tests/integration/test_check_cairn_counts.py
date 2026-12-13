@@ -3,7 +3,6 @@ the numeric-claim Arm-3 fold-up).
 
 Guards:
 - tests.check_cairn.check_tree
-- tests.check_cairn.measurements
 
 Pins the wiring: a doc annotated ``<count> <!-- verify: <key> -->`` is
 re-measured on every Cairn self-check -- a drifted number or an

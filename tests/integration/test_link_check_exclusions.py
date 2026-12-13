@@ -25,8 +25,6 @@ Both exclusions are **root-anchored**: a ``modules/`` dir nested elsewhere
 * **(e) Fenced code blocks remain skipped; heading anchors unaffected.**
 
 Guards:
-- templates/modules/team-gated/link_check.py::ScannerExemption
-- templates/modules/team-gated/link_check.py::ScannerReviewIdException
 - templates/modules/team-gated/link_check.py::check_links
 - templates/modules/team-gated/link_check.py::filter_sources
 - templates/modules/team-gated/link_check.py::load_scanner_config
@@ -34,6 +32,13 @@ Guards:
 - templates/modules/team-gated/link_check.py::parse_link_allow_directives
 - templates/modules/team-gated/link_check.py::scannable_lines
 - tests.check_cairn.main
+- install._scaffold.config._MODULE_MAPPINGS
+- templates/modules/default-on/documentation-plan.md
+- templates/modules/default-on/scanner-check-allow.json
+
+Whole-file guard reasons:
+templates/modules/default-on/documentation-plan.md — document
+templates/modules/default-on/scanner-check-allow.json — document
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py

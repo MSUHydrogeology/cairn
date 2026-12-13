@@ -17,8 +17,11 @@ Guards:
 - install._scaffold.upgrade._old_tool_hook_notes
 - install._scaffold.install._render_module_inventory
 - install._scaffold.upgrade._record_discovery_outputs
-- install._scaffold.install.run_module_merge_pass
-- tests._release_tags.release_module_tables
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._documentation_plan_move_lines
+- install._scaffold.upgrade._reconcile_upgrade_inventory
+- install._scaffold.upgrade._resolve_vendor_wrapper
 
 """
 

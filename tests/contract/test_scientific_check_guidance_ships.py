@@ -4,6 +4,7 @@
 Guards:
 - dev/plans/_template.md
 - templates/core/dev/plans/_template.md
+- install._scaffold.merge.parse_slots
 
 Whole-file guard reasons:
 dev/plans/_template.md — document

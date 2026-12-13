@@ -12,10 +12,12 @@ Guards:
 - dev.tools._code_map.filesystem._decode_windows_entries
 - dev.tools._code_map.scan._walk
 - dev.tools._code_map.scan.scan_worker
-- install._scaffold.install.create_dev_tree
 - dev/tools/code_map.py
 - templates/modules/team-gated/code_map.py
 - templates/modules/team-gated/architecture_review_template.md
+- dev.tools._code_map.filesystem.WindowsAPI.enumerate
+- dev/tools/_session/contained.py::read_regular_bytes
+- install._scaffold.install.install_modules
 
 Whole-file guard reasons:
 dev/tools/code_map.py — program

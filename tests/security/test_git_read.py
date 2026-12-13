@@ -4,13 +4,9 @@ Guards:
 - templates.skills._lib.git_read.BLOB_BATCH_MAX_IDS
 - templates.skills._lib.git_read.BLOB_LIMIT_MAX_BYTES
 - templates.skills._lib.git_read.GitReadError
-- templates.skills._lib.git_read.HELPER_MAX_BYTES
 - templates.skills._lib.git_read.ORIGIN_CONFIG_MAX_BYTES
 - templates.skills._lib.git_read.ReadResult
-- templates.skills._lib.git_read._DarwinSiginfo
 - templates.skills._lib.git_read._HOOK_INDEX_READS
-- templates.skills._lib.git_read._Snapshot
-- templates.skills._lib.git_read._VERSION_CACHE
 - templates.skills._lib.git_read._WINDOWS_BOOTSTRAP
 - templates.skills._lib.git_read._WORKER_REASONS
 - templates.skills._lib.git_read._argv
@@ -18,11 +14,8 @@ Guards:
 - templates.skills._lib.git_read._capture_posix_git
 - templates.skills._lib.git_read._checked_bytes
 - templates.skills._lib.git_read._checked_digest
-- templates.skills._lib.git_read._component_chain
 - templates.skills._lib.git_read._executable_component_key
 - templates.skills._lib.git_read._kill_posix_group
-- templates.skills._lib.git_read._lstat_chain
-- templates.skills._lib.git_read._parse_version
 - templates.skills._lib.git_read._stat_key
 - templates.skills._lib.git_read._windows_worker_run
 - templates.skills._lib.git_read._worker_reply_result
@@ -35,9 +28,12 @@ Guards:
 - templates.skills._lib.git_read.select_git
 - templates.skills._lib.git_read.worktree_exclusions
 - tests/fixtures/native_git_fixture.cs
+- templates.skills._lib.git_read.capture_windows_git
+- templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-tests/fixtures/native_git_fixture.cs — document
+tests/fixtures/native_git_fixture.cs — program
+templates/skills/_lib/git_read.py — document
 """
 from __future__ import annotations
 

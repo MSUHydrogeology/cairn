@@ -14,9 +14,9 @@ Whole-file guard reasons:
 dev/agent_collaboration.md — document
 docs/plain-language.md — document
 templates/core/dev/agent_collaboration.md — document
-templates/core/dev/plans/_template.md — document
-templates/core/dev/proposals/_template.md — document
-templates/core/dev/strategy/_template.md — document
+templates/core/dev/plans/_template.md — copy
+templates/core/dev/proposals/_template.md — copy
+templates/core/dev/strategy/_template.md — copy
 """
 from pathlib import Path
 import re

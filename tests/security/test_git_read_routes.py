@@ -15,7 +15,6 @@ Guards:
 - templates.skills._lib.git_read.read_version
 - install._scaffold.upgrade.cmd_upgrade
 - dev.tools._intent.hooks.cmd_install_hook
-- dev.tools._intent.cli.main
 - install._scaffold.cli.main
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/prose_diff.py
@@ -25,6 +24,11 @@ Guards:
 - dev/tools/intent.py
 - install._scaffold.install.git_provenance_warning
 - install._scaffold.lockfile._cairn_commit
+- dev.tools._intent.cli._cmd_auto_release
+- dev.tools._intent.conflict.precommit_check_impl
+- dev/tools/tool_startup.py::load_source
+- install._scaffold.lockfile._behind_by_n
+- templates.skills._lib.git_read.read_hooks_path
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — program
