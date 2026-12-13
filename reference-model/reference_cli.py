@@ -15,6 +15,8 @@ Promises:
   and the graph files of the same Cairn revision (its Git history is kept and nothing is deleted from disk); refuse a
   run repository with uncommitted changes, and any action while the copy or its inputs have uncommitted changes in the
   Cairn tree.
+- Write a copy's ``build.json`` ``link`` libraries into the run repository's graph plugin table, so the graph links
+  its tests with the libraries the program links.
 - Run each step as a plain argument list with the child environment of the graph; the first word is a host tool the
   graph's own settings find, or the build's own program; refuse any other placeholder or extra ``PATH``.
 - Stop an action at its first failing step, and run the build (the engine: fetch, setup when its stamp differs, compile)
@@ -82,7 +84,7 @@ LIMITS = {"seconds": 3600, "output": 64 << 20}
 RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Cairn revision its inputs came from
 
 TOOLS = ("cc", "cxx", "fc", "javac", "java", "node", "julia", "rscript", "cargo", "rustc", "matlab", "python")
-LISTS = ("cflags", "cxxflags", "fflags", "files")  # expand to several arguments, so they stand alone
+LISTS = ("cflags", "cxxflags", "fflags", "link", "files")  # expand to several arguments, so they stand alone
 VALUES = ("sdk", "gson", "app", "cases", "case_reader", "out", "case", "revision", "hardware", "os", "store")
 # The tools the interpreted runners find: each resolves through its row's host setting, default and probe
 # (interpreted.py); the compiled four are in build.py.
@@ -91,7 +93,6 @@ _PLACEHOLDER = re.compile(r"\{([a-z_]+)(?::([^{}]*))?\}")
 _ENV_KEY = re.compile(r"[A-Z_][A-Z0-9_]*")
 _REVISION = re.compile(r"[A-Za-z0-9._+-]+")
 _CASE = re.compile(r"[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*")
-_R_TABLE = "[tool.test_graph.plugins.r]\n"
 _R_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9.]{0,99}")
 
 
@@ -181,6 +182,11 @@ def _tree(source, revision, language, destination):
     shutil.move(reference / language, tree)
     for name in ("cases", "SPEC.md", *(["case-reader"] if shared else [])):
         shutil.move(reference / name, tree / name)
+    spec = tree / engine.SPEC
+    link = json.loads(spec.read_text(encoding="utf-8")).get("link") if spec.is_file() else None
+    if link:
+        config = tree / "pyproject.toml"
+        config.write_text(_with_setting(config.read_text(encoding="utf-8"), language, "link", link), encoding="utf-8")
     return tree
 
 
@@ -207,19 +213,21 @@ def _exclude(project, *names):
         path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + "\n".join(add) + "\n", encoding="utf-8")
 
 
-def _r_table_value(raw):
-    return tomllib.loads(raw).get("tool", {}).get("test_graph", {}).get("plugins", {}).get("r", {}).get("library")
+def _table_value(raw, language, key):
+    return tomllib.loads(raw).get("tool", {}).get("test_graph", {}).get("plugins", {}).get(language, {}).get(key)
 
 
-def _with_r_library(raw, library):
-    before, header, after = raw.partition(_R_TABLE)
-    if not header or _R_TABLE in after:
-        raise ValueError("the reference R graph needs one [tool.test_graph.plugins.r] table")
-    if after.startswith("library = "):
+def _with_setting(raw, language, key, value):
+    """Return ``raw`` with ``key = value`` first in its one ``[tool.test_graph.plugins.<language>]`` table."""
+    table = f"[tool.test_graph.plugins.{language}]\n"
+    before, header, after = raw.partition(table)
+    if not header or table in after:
+        raise ValueError(f"the reference {language} graph needs one {table.strip()} table")
+    if after.startswith(f"{key} = "):
         _, _, after = after.partition("\n")
-    elif _r_table_value(raw) is not None:
-        raise ValueError("the reference R graph library setting was moved")
-    return before + header + f"library = {json.dumps(str(library), ensure_ascii=False)}\n" + after
+    elif _table_value(raw, language, key) is not None:
+        raise ValueError(f"the reference {language} graph {key} setting was moved")
+    return before + header + f"{key} = {json.dumps(value, ensure_ascii=False)}\n" + after
 
 
 def prepare(source, revision, language, folder):
@@ -264,10 +272,11 @@ def _update(source, revision, language, project):
         tree = _tree(source, revision, language, work)
         existing_config = project / "pyproject.toml"
         if language == "r" and existing_config.is_file():
-            library = _r_table_value(existing_config.read_text(encoding="utf-8"))
+            library = _table_value(existing_config.read_text(encoding="utf-8"), "r", "library")
             if library is not None:
                 target = tree / "pyproject.toml"
-                target.write_text(_with_r_library(target.read_text(encoding="utf-8"), library), encoding="utf-8")
+                target.write_text(_with_setting(target.read_text(encoding="utf-8"), "r", "library", library),
+                                  encoding="utf-8")
         new = _files(tree)
         tops = {name.split("/")[0] for name in new}
         if old:
@@ -477,7 +486,7 @@ def configure_r_test_library(project, store, *, temp_parent=None):
     tracked = native.head_tracked(project)
     config, raw = native.committed_file(project, tracked, "pyproject.toml")
     library = _r_test_library(project, store, Path(temp_parent or tempfile.gettempdir()))
-    configured = _with_r_library(raw.decode("utf-8"), library).encode("utf-8")
+    configured = _with_setting(raw.decode("utf-8"), "r", "library", str(library)).encode("utf-8")
     if configured != raw:
         contained.write_replacing(config, configured,
                                   before_replace=lambda: native.committed_file(project, tracked, "pyproject.toml"))
@@ -524,6 +533,10 @@ class Values:
             return build._sdk()["path"]
         if name in ("cflags", "cxxflags", "fflags"):
             return list(build._FLAGS[{"cflags": "cc", "cxxflags": "cxx", "fflags": "fc"}[name]])
+        if name == "link":
+            if self.spec is None:
+                raise ValueError(f"{self.language} has no build.json to provide {{link}}")
+            return list(self.spec.link)
         if name == "gson":
             if self.spec is None:
                 raise ValueError(f"{self.language} has no build.json to provide {{gson}}")

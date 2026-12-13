@@ -9,6 +9,23 @@ module groundwater
   integer, parameter, public :: dp = c_double
   integer, parameter, public :: GW_OK = 0, GW_CASE = 1, GW_BALANCE = 2, GW_IO = 3
 
+  ! LAPACK (Accelerate on the Mac): factor and solve a symmetric positive definite tridiagonal system.
+  interface
+    subroutine dpttrf(n, d, e, info)
+      import :: c_double
+      integer, intent(in) :: n
+      real(c_double), intent(inout) :: d(*), e(*)
+      integer, intent(out) :: info
+    end subroutine
+    subroutine dpttrs(n, nrhs, d, e, b, ldb, info)
+      import :: c_double
+      integer, intent(in) :: n, nrhs, ldb
+      real(c_double), intent(in) :: d(*), e(*)
+      real(c_double), intent(inout) :: b(ldb, *)
+      integer, intent(out) :: info
+    end subroutine
+  end interface
+
   ! The cell centers, the heads at each requested step (a column each), the budget of every step (a column of six)
   ! and the wall seconds of setup, the time steps and the balance checks.
   type, public :: solution_t
@@ -58,7 +75,8 @@ contains
     integer(8) :: n, steps, step, i, split, pumped, next_output
     real(dp) :: width, dt, storage_per_m, storage, position, rounded, coordinate, nearest
     real(dp) :: recharge, pumping, end_rate(2), conductance(2), value(2)
-    real(dp), allocatable :: trans(:), face(:), diag(:), source(:), factor(:), head(:), next(:)
+    real(dp), allocatable :: trans(:), face(:), diag(:), source(:), multiplier(:), head(:), next(:)
+    integer :: order, info
     real(dp), allocatable :: net(:), scale(:)
     integer(8) :: end_cell(2), started, stepping, checking, finished, rate
     logical :: fixed(2)
@@ -117,7 +135,7 @@ contains
     recharge = m%recharge_m_day * m%length_m
     pumping = m%well_extraction_m2_day
 
-    allocate(trans(n), face(n - 1), diag(n), source(n), factor(n - 1), head(n), next(n))
+    allocate(trans(n), face(n - 1), diag(n), source(n), multiplier(n - 1), head(n), next(n))
     trans(:split) = m%thickness_m * m%k_left_m_day
     trans(split + 1:) = m%thickness_m * m%k_right_m_day
     face = 1.0_dp / (width / (2.0_dp * trans(:n - 1)) + width / (2.0_dp * trans(2:)))
@@ -132,11 +150,15 @@ contains
     conductance = merge(2.0_dp * trans(end_cell) / width, 0.0_dp, fixed)
     diag(end_cell) = diag(end_cell) + conductance
     source(end_cell) = source(end_cell) + merge(conductance * value, value, fixed)
-    ! Thomas factorization for off-diagonal entries -face, reused at every step.
-    do i = 1, n - 1
-      factor(i) = face(i) / diag(i)
-      diag(i + 1) = diag(i + 1) - factor(i) * face(i)
-    end do
+    ! The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+    order = int(n)
+    multiplier = -face
+    call dpttrf(order, diag, multiplier, info)
+    if (info /= 0) then
+      status = GW_BALANCE
+      message = 'BalanceError: the flow matrix is not positive definite'
+      return
+    end if
 
     call system_clock(stepping)
     sol%cells = n
@@ -152,13 +174,7 @@ contains
     end if
     do step = 1, steps
       next = source + storage * head
-      do i = 1, n - 1
-        next(i + 1) = next(i + 1) + factor(i) * next(i)
-      end do
-      next(n) = next(n) / diag(n)
-      do i = n - 1, 1, -1
-        next(i) = (next(i) + face(i) * next(i + 1)) / diag(i)
-      end do
+      call dpttrs(order, 1, diag, multiplier, next, order, info)
       end_rate = merge(conductance * (value - next(end_cell)), value, conductance /= 0.0_dp)
       sol%budget(1:5, step) = [end_rate(1), end_rate(2), recharge, pumping, storage * sum(next - head)]
       head = next

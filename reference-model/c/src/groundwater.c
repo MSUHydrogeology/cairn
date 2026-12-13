@@ -11,6 +11,12 @@
 #include <time.h>
 #include "groundwater.h"
 
+// LAPACK through its Fortran interface (Accelerate on the Mac): factor and solve a symmetric positive definite
+// tridiagonal system.
+extern void dpttrf_(const int *n, double *d, double *e, int *info);
+extern void dpttrs_(const int *n, const int *nrhs, const double *d, const double *e, double *b, const int *ldb,
+                    int *info);
+
 static int refuse(char *error, int status, const char *format, ...) {
     va_list arguments;
     va_start(arguments, format);
@@ -96,7 +102,7 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
     if (pumped > count - 1) pumped = count - 1;
 
     double *work = malloc(sizeof(double) * (size_t)(7 * count));
-    double *trans = work, *faces = work + count, *pivots = work + 2 * count, *factors = work + 3 * count,
+    double *trans = work, *faces = work + count, *pivots = work + 2 * count, *multipliers = work + 3 * count,
            *source = work + 4 * count, *old = work + 5 * count, *fresh = work + 6 * count;
     solution->cells = (int)count;
     solution->steps = steps;
@@ -128,10 +134,15 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
         pivots[cell[side]] += conductance[side];
         source[cell[side]] += fixed[side] ? conductance[side] * value[side] : value[side];
     }
-    // Thomas factorization for off-diagonal entries -faces, reused at every step.
-    for (long i = 0; i + 1 < count; i++) {
-        factors[i] = faces[i] / pivots[i];
-        pivots[i + 1] -= factors[i] * faces[i];
+    // The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+    const int n = (int)count, one = 1;
+    int info = 0;
+    for (long i = 0; i + 1 < count; i++) multipliers[i] = -faces[i];
+    dpttrf_(&n, pivots, multipliers, &info);
+    if (info) {
+        free(work);
+        gw_free(solution);
+        return refuse(error, GW_BALANCE, "BalanceError: the flow matrix is not positive definite");
     }
     for (long i = 0; i < count; i++) old[i] = model->initial_head_m;
     const double stepping = now();
@@ -139,9 +150,7 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
     if (model->output_steps[0] == 0) { memcpy(solution->heads, old, sizeof(double) * (size_t)count); next = 1; }
     for (long step = 1; step <= steps; step++) {
         for (long i = 0; i < count; i++) fresh[i] = source[i] + storage * old[i];
-        for (long i = 0; i + 1 < count; i++) fresh[i + 1] += factors[i] * fresh[i];
-        fresh[count - 1] /= pivots[count - 1];
-        for (long i = count - 2; i >= 0; i--) fresh[i] = (fresh[i] + faces[i] * fresh[i + 1]) / pivots[i];
+        dpttrs_(&n, &one, pivots, multipliers, fresh, &n, &info);
         double end[2];
         for (int side = 0; side < 2; side++)
             end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - fresh[cell[side]]);

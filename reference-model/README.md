@@ -40,7 +40,7 @@ their benchmark's phase times are the report.
   (`--out` names another folder inside the run repository); both are excluded from the repository. Make source and case
   edits in Cairn and commit them there; the CLI never runs uncommitted inputs.
 - **Build.** `build` is the one engine in [`build_engine.py`](build_engine.py) reading each copy's `build.json` (`inputs`,
-  `fetch`, `setup`, `compile`, `provides`, `verify`): it fetches pinned files into `<modeling folder>/packages/<language>`, runs
+  `fetch`, `setup`, `compile`, `link`, `provides`, `verify`): it fetches pinned files into `<modeling folder>/packages/<language>`, runs
   the setup (Python's venv, Julia's depot, Rust's crates, R's packages) when its stamp differs from the hash of the spec
   and its lock files, and compiles C, C++, Fortran and Java. A language with an empty spec has nothing to build. `verify` names one check run after the setup (R's `host-package-versions`: each host package is installed at its listed version, or no stamp is written); the engine reads `packages.csv` through `languages/native.py`, so it no longer imports a language runner (the CLI still imports the graph). Every other
   action builds first (its compile once per output folder) and stops with the build's error. The stamp shows that setup
@@ -48,7 +48,9 @@ their benchmark's phase times are the report.
 - **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run
   --files`), so each language's tests use the graph's own compile and host settings. For R, the CLI copies the
   pinned host packages to a private temporary library outside home and records its path in the run repository's
-  `[tool.test_graph.plugins.r]` table. The CLI passes
+  `[tool.test_graph.plugins.r]` table. A copy's `build.json` `link` list (C, C++ and Fortran name Apple's Accelerate
+  framework for LAPACK) is used at the program's link as `{link}` and written into the run repository's plugin table,
+  so the graph links the tests with it. The CLI passes
   `--maintainer-approved N` and `--new-environment` only when you type them, and refuses both with `--all`.
 - **Benchmark label.** The report carries the short Cairn `HEAD` and this Mac's CPU name. There is no `-dirty` label:
   while the copy, `cases/`, `case-reader/` or `SPEC.md` has uncommitted changes in the Cairn tree, every action refuses

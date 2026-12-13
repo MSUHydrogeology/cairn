@@ -15,6 +15,13 @@
 #include <sstream>
 #include <system_error>
 
+// LAPACK through its Fortran interface (Accelerate on the Mac): factor and solve a symmetric positive definite
+// tridiagonal system.
+extern "C" {
+void dpttrf_(const int* n, double* d, double* e, int* info);
+void dpttrs_(const int* n, const int* nrhs, const double* d, const double* e, double* b, const int* ldb, int* info);
+}
+
 namespace gw {
 
 namespace {
@@ -95,12 +102,13 @@ Solution solve(const cj_case& m) {
         diagonal[end_cell[side]] += conductance[side];
         source[end_cell[side]] += fixed[side] ? conductance[side] * value[side] : value[side];
     }
-    // Thomas factorization for off-diagonal entries -face, reused at every step.
-    std::vector<double> factor(n - 1);
-    for (long i = 0; i + 1 < n; i++) {
-        factor[i] = face[i] / diagonal[i];
-        diagonal[i + 1] -= factor[i] * face[i];
-    }
+    // The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+    std::vector<double> multiplier(n - 1);
+    std::transform(face.begin(), face.end(), multiplier.begin(), std::negate<>{});
+    const int size = static_cast<int>(n), one = 1;
+    int info = 0;
+    dpttrf_(&size, diagonal.data(), multiplier.data(), &info);
+    if (info != 0) throw BalanceError("the flow matrix is not positive definite");
 
     const auto stepping = std::chrono::steady_clock::now();
     Solution solution;
@@ -114,9 +122,7 @@ Solution solve(const cj_case& m) {
     if (wanted(0)) solution.heads[0] = head;
     for (long step = 1; step <= m.steps; step++) {
         for (long i = 0; i < n; i++) next[i] = source[i] + storage * head[i];
-        for (long i = 0; i + 1 < n; i++) next[i + 1] += factor[i] * next[i];
-        next[n - 1] /= diagonal[n - 1];
-        for (long i = n - 2; i >= 0; i--) next[i] = (next[i] + face[i] * next[i + 1]) / diagonal[i];
+        dpttrs_(&size, &one, diagonal.data(), multiplier.data(), next.data(), &size, &info);
         double end[2];
         for (int side = 0; side < 2; side++)
             end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - next[end_cell[side]]);

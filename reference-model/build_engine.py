@@ -7,8 +7,9 @@ not part of the graph, and it is not a trust root: tested code runs with your ri
 
 Spec fields (a spec holds no others): ``inputs`` (files of the copy, such as lock files, that the setup stamp covers),
 ``fetch`` (``name``, ``url`` and ``sha256`` of each file to download into the store), ``setup`` (steps that make the
-store), ``compile`` (steps that build the program), ``provides`` (placeholder name -> path inside the store) and
-``verify`` (the name of one check run after ``setup`` and before the stamp is written; ``host-package-versions`` only).
+store), ``compile`` (steps that build the program), ``link`` (system libraries the program and the graph's test link
+add, ``{link}`` in a compile step), ``provides`` (placeholder name -> path inside the store) and ``verify`` (the name of
+one check run after ``setup`` and before the stamp is written; ``host-package-versions`` only).
 
 Promises:
 - Fix the store at ``<modeling folder>/packages/<language>`` and refuse one a link takes elsewhere; the spec names no
@@ -41,7 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-FIELDS = {"inputs", "fetch", "setup", "compile", "provides", "verify"}
+FIELDS = {"inputs", "fetch", "setup", "compile", "link", "provides", "verify"}
 VERIFIES = ("host-package-versions",)  # the named checks a spec may ask for after its setup
 FETCH_LIMITS = {"seconds": 300, "bytes": 64 << 20}
 STAMP = ".cairn-build"
@@ -112,6 +113,10 @@ class Spec:
         return self.data.get("compile", [])
 
     @property
+    def link(self):
+        return self.data.get("link", [])
+
+    @property
     def provides(self):
         return self.data.get("provides", {})
 
@@ -159,6 +164,9 @@ def load_spec(tree, *, check_step, provides=("python",)):
         if name not in provides or not _PROVIDED.fullmatch(name):
             raise ValueError(f"provides may set only {', '.join(provides)}, not {name!r}")
         _relative(path, f"provides {name}")
+    link = data.get("link", [])
+    if not isinstance(link, list) or not all(isinstance(word, str) and word for word in link):
+        raise ValueError("link is a list of linker words, such as -framework Accelerate")
     if "verify" in data and data["verify"] not in VERIFIES:
         raise ValueError(f"verify is one of {', '.join(VERIFIES)}, not {data['verify']!r}")
     for phase in ("setup", "compile"):

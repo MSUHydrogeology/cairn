@@ -2,9 +2,11 @@
 
 <!-- promises: Describes the C++ project, its build lines, demo outputs, scientific checks and timing workloads. -->
 
-This project uses C++17 (checked with Apple clang 21) and the C++ standard library. The one case reader, `case-reader/case_json.c`,
-is shared with the C and Fortran copies (C++ reads it as `extern "C"`); it refuses anything outside the closed case schema in `SPEC.md`. The solver,
-the CSV tables and the SVG plot are written here. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` and `build.json` hold the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
+This project uses C++17 (checked with Apple clang 21), the C++ standard library and LAPACK. The one case reader, `case-reader/case_json.c`,
+is shared with the C and Fortran copies (C++ reads it as `extern "C"`); it refuses anything outside the closed case schema in `SPEC.md`. The CSV tables
+and the SVG plot are written here. The solver factors its tridiagonal matrix once with LAPACK `dpttrf` and solves each step with `dpttrs`, from
+Apple's Accelerate framework; `build.json` names it under `link`, and the CLI passes that list to the graph, which links
+the tests with it. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` and `build.json` hold the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
 
 ```sh
 python -B reference-model/reference_cli.py cpp build
