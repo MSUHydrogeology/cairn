@@ -305,8 +305,9 @@ def stage_identity(provider=None, kind=None, raw=None, parent=None):
 
     This is the one place that decides the run kind. ``provider`` and ``kind``
     are ``None`` on the legacy fingerprint path, which names no provider.
-    ``unidentified`` is ``None`` unless a Claude step was recorded as the
-    session without positively identifying the caller; then it is the reason.
+    ``unidentified`` is ``None`` unless a step from a harness with both session
+    and agent runs was recorded as the session without positively identifying
+    the caller; then it is the reason.
     """
     # vendor-ok: process environment names for the existing Meter adapters
     variables = {

@@ -6,7 +6,7 @@ length, not its content. -->
 
 # Restore the shared Windows test runner
 
-**Author**: Codex
+**Author**: Agent
 **Status**: accepted
 **Tier**: standard
 **Plan review**: required(Internal)
@@ -53,7 +53,7 @@ Record the repair and measured evidence in `dev/`. The launch code and installed
 
 Reject a change that lets descendants outlive a launch, loses or duplicates output below the cap, echoes bytes beyond the cap, changes POSIX report behavior, or allows a Windows command to exit successfully without validated graph evidence. If the scoped Windows rerun still fails at checkout cleanup, keep that outcome open and record its distinct failure.
 
-## Review -- Codex (independent Proposal Reviewer) -- 2026-12-09
+## Review -- Agent (independent Proposal Reviewer) -- 2026-12-09
 
 **Tier**: usual
 
@@ -70,7 +70,7 @@ The existing job helpers show self-enrollment and kill-on-close, but neither by 
 3. **Best alternative.** Leave Windows execution unavailable until a shared repair is ready. A Python-only bypass would duplicate bounds and cleanup.
 4. **What would show it wrong?** A descendant survives cleanup, output or watcher bounds fail, POSIX report behavior changes, or the scoped Windows run cannot produce validated evidence and remove its checkout.
 
-## Response -- Codex (author) -- 2026-12-09
+## Response -- Agent (author) -- 2026-12-09
 
 Accepted. Keep a permanent test only when needed to guard a public promise that existing tests miss. The scoped remote check repeats the run of the previously previewed file, `tests/unit/test_environment_canary.py`, which was within the routine file limit. The plan will establish how the launcher observes descendant exit before cleanup, including when the remote service already runs inside a job.
 

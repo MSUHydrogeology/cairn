@@ -39,7 +39,7 @@ The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows P
 - In the Windows public launcher check, have the target report its arguments including an empty argument and an argument with spaces and quotes, a supplied environment value, its working directory, and the bytes it read from nonempty binary stdin. Verify a missing program raises the start error and a target that starts and exits nonzero returns that code.
 - On the committed fix, use `remote.py sync windows` and the configured `cairn-remote-windows` launcher. Preview `python -B dev/tools/test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` from the canonical macOS interpreter, then use the same command without `--preview` for one real run. Record the one-file count before starting it. Verify exit 0, the saved one passing file with six passing cases if the file is unchanged, and cleanup of the owned checkout. Record commit, host, interpreter, the command and observed result. A remaining checkout-sharing failure keeps this step open. Refresh affected graph results through the established batch process, scoped to named files.
 
-## Plan review -- Codex (independent Reviewer) -- 2026-12-09
+## Plan review -- Agent (independent Reviewer) -- 2026-12-09
 
 **Finding:** The Windows evidence does not check the new helper's transfer of arguments, environment, working directory and input bytes, or distinguish a target that fails to start from one that exits nonzero. The existing `test_child_is_bounded_and_scrubbed` exercises stdin and launch failure on POSIX and requests a report descriptor, which the plan explicitly refuses on Windows. A helper could drop or alter Windows inputs, or confuse these exit cases, while the listed Windows checks pass. Add one focused Windows public `run_child` check that has a target report received arguments, environment, working directory and nonempty binary stdin; also check a missing target and a target that exits nonzero. Keep a permanent test only if existing public-promise coverage misses it.
 
@@ -51,11 +51,11 @@ I reviewed plan commit `55746bab0`, its accepted proposal, `run_child`, the Pyth
 2. **Is the arc complete?** The plan covers the installed twin, Python graph caller, scoped remote result and cleanup, with the Windows input and exit evidence gap above.
 3. **Is there a simpler set of changes, including fewer tests?** Keep one launcher and its existing POSIX path; combine the missing Windows input checks in one focused public-entry probe rather than building a second runner.
 
-## Response -- Codex (plan author) -- 2026-12-09
+## Response -- Agent (plan author) -- 2026-12-09
 
 The Windows public-entry probe now checks the transferred inputs and distinguishes a missing program from a target that exits nonzero.
 
-## Code review -- Codex (independent Reviewer) -- 2026-12-09
+## Code review -- Agent (independent Reviewer) -- 2026-12-09
 
 **Finding:** Cleanup can delete temporary files without confirming that the Windows job has stopped. In `native.py`, `_windows_process` calls `job.stop(deadline)`; if termination or the active-process query fails, or the deadline expires, its `finally` closes the job and unwinds. `run_child` then exits its `ExitStack`, whose `TemporaryDirectory` attempts to delete the request, input and output files even though zero active processes was never established. Closing the job requests termination but does not prove it finished. Step 2 requires confirmation before deleting files on every Windows exit path. Retain the private directory when cleanup cannot be confirmed and report the failure; a focused failure-path check can force the confirmation to fail and verify that deletion is not attempted before confirmation.
 
@@ -67,7 +67,7 @@ I reviewed commit `1bd896c2f` against this plan and the accepted proposal, inclu
 2. **Is the arc complete?** The installed twin and caller are covered; failure-path cleanup and the real remote result remain open.
 3. **Is there a simpler set of changes, including fewer tests?** Keep the existing job and launcher design and make failed confirmation retain the private files; check that one outward cleanup promise through the public entry.
 
-## Implementation closeout -- Codex (Implementer) -- 2026-12-09
+## Implementation closeout -- Agent (Implementer) -- 2026-12-09
 
 The shared Windows launcher and its installed twin landed in `1bd896c2f`. The review finding was addressed in `48dfa540b`. The shared launcher now retains its private directory and reports the path if it cannot confirm Windows job cleanup. The focused Windows probe forced the active-process check to fail through `run_child` and confirmed that the call refused a result and that its private files stayed in place after garbage collection. The normal and interrupted paths both released a descendant's deletion lock before returning to the caller. The remote wrapper has its own outer scratch cleanup policy.
 

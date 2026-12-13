@@ -271,7 +271,7 @@
     },
     {
       "dst": "dev/plans/_example.md",
-      "hash": "sha256:8490245654fea969b085fdd7a3edd9789322456c44b31d98c2f89b07299b1fd1",
+      "hash": "sha256:0826f428085455fc72824e204c14458943e48f1a104dd8490bb552a9595716af",
       "src": "core/dev/plans/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -292,7 +292,7 @@
     },
     {
       "dst": "dev/proposals/_example.md",
-      "hash": "sha256:296c33aea1d6ebd589060b78cdf8526dbd5b0fe6f2ae42f230f4d4c8d77d48ef",
+      "hash": "sha256:3c4a205125c9e4cca360cc33505df59293af64310e7916c0a73b023a70b02eaa",
       "src": "core/dev/proposals/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -422,8 +422,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:9911516e421fba899d034403f5c48274df00db9aa4e9adc4b04571cf5da788ad",
       "dst": "dev/tools/_intent/identity.py",
-      "hash": "sha256:9911516e421fba899d034403f5c48274df00db9aa4e9adc4b04571cf5da788ad",
+      "hash": "sha256:6bb9eeaeaabf89c885e564f946b77fd591f86ba14cd28e7bfa94c00318b0b4cf",
       "src": "modules/team-gated/_intent/identity.py",
       "verbatim": true
     },
