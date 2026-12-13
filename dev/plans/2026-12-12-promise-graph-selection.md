@@ -58,3 +58,21 @@ Same as the proposal. Its paths name `select.py`, its readers, the rule, the mod
 - **Measurement round.** B is the commit before the first implementation commit; F is the commit that completes it. Rebuild step 13's covered set at S (`e63dc66dd`) by its rule, and keep the files that still exist. On B and on F, make edits A, B and P as throwaway plumbing commits (step 13's recipe; no checkout or hook) and run `python -B dev/tools/test_graph.py select <base> <edit>` eight at a time with Cairn Python. Edit P adds one sentence to the first function-level `Promises:` block of each Python file. Per edit kind, record the median, mean, counts at three or fewer and above ten, and the 15 largest selections with their guards, beside step 13's S and F. Record `git diff --stat B F -- tests/` so a guard change by other work is not read as a selector effect. The script stays in scratch.
 - **Scratch checks, not kept:** the five listed in the proposal's Evidence section, run with `select` and `status` on throwaway commits of `templates/skills/_lib/git_read.py` and a scratch test without a list.
 - **Existing tests.** Commit first, then run `python -B dev/tools/test_graph.py run --files <list>`. The list is the test files `select B HEAD` names, so it includes `tests/unit/test_test_graph_select.py`. If it has more than ten files, ask for the count first. Also confirm the twins are byte-identical, `python tests/check_cairn.py` passes, and `verify_integrity` says OK.
+
+## Plan review -- Claude Opus 5.5 (independent Reviewer) -- 2026-12-12
+
+**Finding 1 (design, item 3):** `_load_literals` takes every `.py` literal, not only literals that are loaded. A scratch AST probe found 172 non-test functions with such a literal; only 47 also call `spec_from_file_location`, `run_path` or `load_source`. Examples: `select.load_config` holds `'__init__.py'`, which the upward resolver maps to a package init. `handoff.prune_intents` runs `intent.py` as a subprocess. Edit P would measure these links, not path loading. Satisfier: count literals only in a definition that calls one of those loaders. Or state the wider rule and report the extra links.
+
+**Finding 2 (consistency, item 1):** Some callers that item 1 narrows are not named. After item 1, coverage `_candidates` calls `guards(promises=False)` (`coverage.py:248`, `:260`) and gets nothing for product code. Its whole-file branch (`:251–254`) still reads imports. `failure_spread` (`select.py:2904`) narrows, but the plan does not list it as a changed promise. The package `__getattr__` branch (`:1554`) keeps import reach. Satisfier: for each, say whether it narrows or calls `_import_reach`. List `failure_spread` as a changed promise.
+
+**Finding 3 (drift, item 7):** Both rule files say a file guarded whole "carries its own promise block". `dev/rules/testing.md:33` says that block is a module docstring. Item 4 forbids one in a file with symbols such as `git_read.py`. The shipped rule has no import sentence. Its module-level sentence is under "Where promises live" (line 53). Satisfier: item 7 rewrites the whole-file sentence in both files and names the shipped sections correctly.
+
+**Finding 4 (claims):** `claim_check.py` has had one hard flag since before this review: line 47 cites a fixture path that exists only inside the selector test. Satisfier: mark it as a fixture or add a `claim-check-allow` line.
+
+I checked the cited line numbers, counts (129, 165), twins and test names at `420d30c31`; all match. I ran no tests.
+
+**Foundations:**
+
+1. **What already exists?** Coupling's `missing_promises` (`coupling.py:147`) is the unlinked test. `key_mismatch` already treats `unresolved` as stale.
+2. **Is the arc complete?** Yes, apart from Findings 2 and 3.
+3. **Is there a simpler set of changes, including fewer tests?** Scope literals to loader calls. No tests added.
