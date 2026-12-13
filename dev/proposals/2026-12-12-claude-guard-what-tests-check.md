@@ -121,3 +121,21 @@ Proposal Review (d413cdde9), by Claude Opus 5.5 (independent Proposal Reviewer):
 **ACCEPTED** at standard tier. The Maintainer wrote:
 
 > "Yes, accept it at standard tier"
+
+## Code review -- Claude Opus 5.5 (independent Reviewer) -- 2026-12-12
+
+The accepted wording is in place in all five homes. One example sentence lost a word, and the changelog figure reads wrong.
+
+I reviewed `2d2d29c65` against the accepted text above. Both copies of the testing rule carry the definition sentence, the setup rule, the entry-point rule and the table rule; with lines joined, the two paragraphs differ only where they differed before. The lock row's hash equals the SHA-256 of `dev/rules/testing.md` at the commit. `claim_check.py` exits 0 on all six Markdown files, run in the shared tree after confirming it equals the commit. Outside archives, only `dev/.cairn/base/dev/rules/testing.md` still says "could change the test's result"; its row is marked unrecoverable and was not updated by earlier rule changes either.
+
+1. **Finding:** the table example in both rule copies dropped its verb: "a test that one module's script installs at its path guards the table". The accepted Proposal reads "A test that checks one module's script installs at its path"; the commit copied the pre-consolidation text (`4084b49d0`, line 19). Satisfier: in both copies, "a test that one module's script" becomes "a test that checks one module's script", and the lock row is refreshed.
+2. **Finding:** the new CHANGELOG entry says "an edit to one of the 19 most-guarded installer functions now selects 179 development test files in total". 179 and 350 are sums over 19 separate edits, three of them to mapping tables (Context; `cli.main` alone fell from 44 to 25). Satisfier: "Summed over one edit to each of the 19 most-guarded installer functions and tables, the selected development test files fell from 350 to 179." The entry below it still opens "now names only what the test uses directly: functions it calls", which the new entry contradicts. Satisfier: there, "names only what the test uses directly: functions it calls, and files" becomes "names functions, and files", or `wontfix` if the changelog records each step.
+3. **Finding:** the header says "Plan review: required(Internal + Internal Security Review)", and no plan exists. Satisfier: at closeout, one line saying no plan was needed because the Decision fixed the exact words and places, and the Security Review covered the protected batch.
+
+**Foundations:**
+
+1. **What already exists?** The five places that held the direct-use definition; nothing new is added.
+2. **Is the arc complete?** Yes, apart from findings 1 and 2.
+3. **Is there a simpler set of changes, including fewer tests?** No; it is word replacement, with no test change.
+
+**Not checked:** link, snippet, neutrality and integrity gates (author reported OK); no test or `select` run; the 350 and 179 counts.
