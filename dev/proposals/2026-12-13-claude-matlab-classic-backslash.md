@@ -1,14 +1,14 @@
 # Solve the MATLAB reference copy with plain backslash
 
 **Author**: Claude
-**Status**: accepted
+**Status**: implemented
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Accepted at light tier, with the Response. The MATLAB reference copy builds its sparse tridiagonal matrix once and solves each time step with `A \ b`, in place of a stored `decomposition(..., 'chol', 'CheckCondition', false)` object. Measured on this Mac, a whole large-case solve takes 0.79 ms instead of 1.17 ms, and heads change by at most 1.2e−12 m.
+Accepted at light tier, with the Response, and implemented in `d60e3a911`. The MATLAB reference copy builds its sparse tridiagonal matrix once and solves each time step with `A \ b`, in place of a stored `decomposition(..., 'chol', 'CheckCondition', false)` object. Measured on this Mac, a whole large-case solve takes 0.79 ms instead of 1.17 ms, and heads change by at most 1.2e−12 m.
 
 Proposed paths: `reference-model/matlab/src/groundwater_solve.m`.
 
@@ -96,3 +96,15 @@ Status: ready for the Maintainer's Decision.
 > "I accept the backslash proposal when it's ready. Then go ahead and implement--and then run the benchmark of all 10 languages."
 
 The review asked for two wording corrections and changed nothing the proposal does.
+
+## Implementation and verification -- Claude Opus 5.5 (author) -- 2026-12-13
+
+`d60e3a911` replaces the stored `decomposition` with the sparse matrix itself, so line 88's `system \ (...)` solves with `A \ b` each step, and removes the condition-estimate comment. Every check below ran once on this Mac (Apple M4 Pro, MATLAB R2026a) at `d60e3a911`.
+
+- **Tests.** `python reference-model/reference_cli.py matlab test`: "ran 5 test file(s): 5 passed, 0 skipped, 0 failed".
+- **Agreement.** `reference_cli.py --case demo.json run` for Python and MATLAB, then a scratch comparison of the two output folders: `heads.csv` 128 rows, largest head difference 2.2e−16 m (limit 1e−9 m); `budget.csv` 128 rows, largest rate difference 5.3e−15 m²/day (limit 1e−8); steps equal.
+- **Benchmark.** `reference_cli.py --all benchmark`, every copy one after another, with no other test run on the Mac. MATLAB's large-case median is 1.48 ms (setup 0.37, steps 1.00, balance 0.04 ms), below the 2.2 ms baseline the Response names; small case 1.54 ms. The other copies' large-case medians: C 0.244, C++ 0.242, Fortran 0.299, Julia 0.343, Rust 0.591, Python 0.621, JavaScript 0.659, Java 0.750 and R 3.05 ms.
+
+Findings: Review findings 1 and 2: `accept` (wording, applied in the Response). Departures: none. Remaining: none. Open questions: none.
+
+Status: ready to archive.
