@@ -90,3 +90,21 @@ This is the proposal, with four readings for the review:
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
+
+**Finding 1 (public helpers no guard names).** A code edit inside a public definition selects only the tests that name it (`_definition_guards`, `core/select.py:1624-1625`); private reach serves private helpers only. The solver's budget rates come from the public compensated sum (`gw_fsum`, `c/src/groundwater.c:158-192`; R `fsum`, `groundwater_solve.R:159-169`), and tests compute exact solutions with it (`c/tests/test_transient.c:19`, `java/tests/PublicTest.java:106`). Table text comes from the public `gw_text` (`groundwater.c:239-253`; R `number_text`). The planned lists name neither, so an `fsum` edit that breaks every budget selects no test. Satisfier: the Tests list adds "and the public helpers those functions call whose results an assertion depends on, such as the compensated sum in the steady, transient, validation and public tests and the number formatter in the public test"; Selection adds "an edit inside the compensated sum selects the solver's tests".
+
+**Finding 2 (support files).** The Python, Julia, JavaScript, R and Rust support files keep top-of-file blocks over functions (`python/tests/support.py:3-9`, `rust/tests/support/mod.rs:3-4`). The Scope check counts them in, but "Sources" does not name them, and `coverage` skips the tests root (`core/coverage.py:317`), so the Shown working check cannot see them. Satisfier: "Sources" adds "and the support files under the tests root, except C and C++ `support.h`, which no reader reads"; Shown working adds "a scratch read finds no top-of-file `Promises:` list in those support files".
+
+**Finding 3 (R renames).** `profiles` (`groundwater_plot.R:20`, called only at line 56) and `balance_error` (`groundwater_solve.R:23`; tests match only its class string) are called only in their own files but are missing from the rename table. Satisfier: add `.profiles` and `.balance_error`.
+
+**Run approval.** I read the all-guards approval as not reaching this run. It covers files "left out of date when the pass and today's other landed work are done" (2026-12-12) in Cairn's graph; its proposal puts "the 51 reference-model test files" out of scope; these run in scratch per-copy graphs. The plan's ask stands unless the Maintainer reads it otherwise.
+
+I read the plan at `5597e8e28` with the accepted proposal, the testing rule, `select.py`, `coverage.py` and the model's sources and tests. Scratch probes on the readers at `5597e8e28` and `890d34fb7`: the planned layout (license, description, blank line, function block) gives only the function's block in C, R, Rust, Julia and Fortran; the planned MATLAB setup layout gives `@__promises__`; unbulleted `<path> — <label>` lines raise no guard issue; a dotted R helper reaches its public caller. No fault-edit site in `verify_reference_graph.py` holds a renamed name. I ran no test and no `select`.
+
+**Foundations:**
+
+1. **What already exists?** Plan 1's readers, `reference_cli.prepare`, `verify_reference_graph.py` and `coverage --current`; the plan adds no symbol.
+2. **Is the arc complete?** Apart from Findings 1 and 2, yes; the case readers' unguarded refusals go to `Remaining:` as the rule allows.
+3. **Is there a simpler set of changes, including fewer tests?** No; renames and visibility keywords are the least code change, and no test is added.
