@@ -352,3 +352,42 @@ Conclusion first: the batch follows step 3 as written and keeps every high-risk 
 **What holds.** I ran no test. For all 157 changed test files, the `ast` dump without the docstring is identical, and the docstring differences are only guard and reason lines. No new guard sits in a file the test did not already guard (0 violations in a path-mapping script; it does not model `folder` guards beyond a path prefix). Counts match: 314 whole-file lines, 313 with one label (123 document, 85 program, 81 copy, 15 computed-load, 9 folder), and `tests/unit/test_test_graph_select.py` is unedited. The 85 `program` targets are entry files. The 11 dotted constant guards resolve to real names (my first script missed annotated assignments).
 
 **Not checked:** the 521-edit selection numbers, the other 18 `document` labels where the test text never names the file, and whether `computed-load` guards were used where `copy` fits. A direct read settles each. The rule files, README, Sweep C and `CHANGELOG.md` are untouched by the Maintainer's order change.
+
+## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-12
+
+Answers to the Security Review of `835f49eb2` and the code review, in commit `877508eb4` (docstring text only; the AST of every file without its docstring is unchanged; no test was run).
+
+Security Review:
+
+1. Accepted, with the Maintainer's "Yes, guard the refusing functions." The refusal tests (engine copy fallback, skills fanout, skills install, skills security, hostile project data, lockfile path containment, hardening, skills upgrade and self-heal, the six upgrade refusal files, the Git read routes, the session kernel, replacement tools) now also guard the functions that do the refusing (`security.py` containment and safe-write functions, `upgrade.py` refusal and containment functions, `lockfile.py` `read_lockfile` and `_refuse_secret_tokens`, `install.py` link and skill-path checks, `skill_copies.py` `_safe_rel` and `_read_lock_binding`, `git_read.py` `_assert_off_target`, `select_git`, `run_git`, `read_version`). No whole-file engine guard was restored. `_atomic_write` does not exist in the engine; the names are the ones the files define. I chose the functions by name pattern within files the test already guarded; the Maintainer or reviewer may add a function I missed.
+2. Accepted: `tests/test_scaffold_loader_checks.py` guards `install/_scaffold/` as `folder`.
+3. Accepted: `tests/test_skills_security.py` guards `install._scaffold.cli.main` and `install._scaffold.lockfile.read_lockfile` (the mandated exception to the no-new-file rule, as is the folder above).
+4. Accepted: the leftover free-text reason lines are deleted (82 lines in 18 files; the unedited select test keeps its one).
+
+Code review:
+
+1. The sentence "no high-risk file is left without a guard" was true for my pattern, which did not name the Meter, and for the `_session` files only through folder guards. Corrected: the eight `templates/skills/_lib/_meter/` files had no guard; each is restored as `computed-load` in `tests/test_meter_split.py`, which loads the package through the launcher. No test compares the shipped `_meter/` with its `dev/tools/_meter/` twin, so there is no twin `copy` guard; listed below. `_session/__init__.py` and `end.py` are covered by the `folder` guards in `tests/test_session_kernel.py`, the twin check that compares every file name and byte of both packages. With the Meter included, 0 high-risk files are unguarded and 136 of 157 have fewer guarding tests than before.
+2. Done, as Security 4. The Labels check now passes: 322 of 323 whole-file lines carry one label (document 123, program 85, copy 81, computed-load 23, folder 10).
+3. Counted. `coverage b3e126e27 HEAD` now prints 164 new `uncovered` rows in 58 files (174 before this commit). I sorted them by whether any test text names the symbol or file: 120 are named by some test (candidates for a subject guard; I did not verify each is that test's subject, and I added none beyond the next paragraph because a name match is noisy), 44 are named by no test (untested, listed below, the Meter first). The entry-file rule below covers part of the 120.
+
+Maintainer's entry-file rule: a test that runs an entry file also guards the package functions that implement what it checks. Nine program-only tests gained subject guards: `test_meter`, `test_meter_config`, `test_meter_report`, `test_meter_stages` (functions under `dev/tools/_meter/`), `test_intents`, `test_session_launcher`, `test_session_launcher_security` (under the `_intent/` engines), `test_git_read_routes` (`install_core`, `cmd_upgrade`) and `test_scaffold_substrate` (`cli.main`, `_guard.install`). `test_meter_ledger` and `test_meter_split` already had subject guards. Four stay `program` alone because they check the entry file's own start-up or refusal and the implementing functions sit in files the test did not guard before: `test_session_split`, `test_skills_security` (session), `test_status_vocabulary_advisory`, `unit/test_environment_canary`. The five tests naming `dev/tools/meter.py` are `test_meter`, `_config`, `_ledger`, `_report`, `_stages`; the first, second, fourth and fifth gained guards.
+
+Remaining: the eight `templates/skills/_lib/_meter/` files have no twin-identity test; their only guard is the `computed-load` line in `tests/test_meter_split.py`. Home: the Maintainer, whether a byte-identity check should exist.
+Remaining: untested, no test names `read_account_json` in `dev/tools/_meter/config.py`. Home: the Maintainer; high risk (the Meter).
+Remaining: untested, no test names `ApprovedLineStream, enumerate_antigravity` in `dev/tools/_meter/linereader.py`. Home: the Maintainer; high risk (the Meter).
+Remaining: untested, no test names `_staged_content_refusal, lock_row_warnings` in `dev/tools/_intent/conflict.py`. Home: the Maintainer.
+Remaining: untested, no test names `append_record` in `dev/tools/_intent/record_io.py`. Home: the Maintainer.
+Remaining: untested, no test names `shared_intents_path` in `dev/tools/_intent/shared.py`. Home: the Maintainer.
+Remaining: untested, no test names `in_support_folder` in `dev/tools/_test_graph/core/plugins.py`. Home: the Maintainer.
+Remaining: untested, no test names `ExactTree, NativeMarkError, execution_environment, skip_gap` in `dev/tools/_test_graph/core/release.py`. Home: the Maintainer.
+Remaining: untested, no test names `build_trees, git_snapshot, list_revision_strict, resolve_member, test_import_entities` in `dev/tools/_test_graph/core/select.py`. Home: the Maintainer.
+Remaining: untested, no test names `_convert_format, _run_release, _writer_lock, read_json, release_project_python_stamp, test_paths` in `dev/tools/_test_graph/core/store.py`. Home: the Maintainer.
+Remaining: untested, no test names `FactCache, attach_fact_cache, guard_declaration, test_hash` in `dev/tools/_test_graph/languages/__init__.py`. Home: the Maintainer.
+Remaining: untested, no test names `definition_is_public, include_candidates, include_links` in `dev/tools/_test_graph/languages/c/reader.py`. Home: the Maintainer.
+Remaining: untested, no test names `project_facts, run_unit, scratch_env` in `dev/tools/_test_graph/languages/interpreted.py`. Home: the Maintainer.
+Remaining: untested, no test names `complete_owners, snapshot_inputs` in `dev/tools/_test_graph/languages/julia/reader.py`. Home: the Maintainer.
+Remaining: untested, no test names `case_outcomes, check_after, plain_file, recorded_program` in `dev/tools/_test_graph/languages/native.py`. Home: the Maintainer.
+Remaining: untested, no test names `measure_roots` in `dev/tools/_test_graph/languages/python/environment.py`. Home: the Maintainer.
+Remaining: untested, no test names `observe_project_python` in `dev/tools/_test_graph/languages/python/runner.py`. Home: the Maintainer.
+Remaining: untested, no test names `library_folder, package_checksum` in `dev/tools/_test_graph/languages/r/runner.py`. Home: the Maintainer.
+Remaining: untested, no test names `snapshot_inputs` in `dev/tools/_test_graph/languages/rust/reader.py`. Home: the Maintainer.
