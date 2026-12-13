@@ -11,10 +11,7 @@ Run from the Cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_record_move_architecture.py
 
 Guards:
-- install._scaffold.cli.main
 - install._scaffold.upgrade._recovered_base_cache_path
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes

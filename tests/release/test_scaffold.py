@@ -7,26 +7,20 @@ Guards:
 - install._scaffold.slotmerge.find_unpaired_slots
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config.load_config
 - install._scaffold.config.select_optional_templates
 - install._scaffold.config.KNOWN_TOKENS
 - install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.install.install_core
-- install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install._install_one
 - install._scaffold.install._display_name
-- install._scaffold.install.install_onboarding
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._render_module_inventory
 - install._scaffold.config.expand_preset
 - install._scaffold.config._yaml_load
-- install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
-- install._scaffold.security._assert_safe_write
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_scaffold.py

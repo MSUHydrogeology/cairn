@@ -1,7 +1,6 @@
 """A tagged adopter upgrade refreshes shipped inventory without replacing local text.
 
 Guards:
-- install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._inventory_stage_bytes
 - install._scaffold.upgrade._old_path_lines
