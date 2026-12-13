@@ -48,3 +48,15 @@ Matches the [accepted heavy proposal](../proposals/archive/2026-12-12-codex-link
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Terra, independent Reviewer) -- 2026-12-12
+
+**Finding — Registered checkout precedence.** The accepted proposal says a registered local checkout keeps its own report even when it has no matching plan rows. The plan's synthetic checks exercise a registered checkout and an exact match, but do not require a registered local report without a match while the verified main report has one. An implementation that falls back on a missing row instead of the unconfigured-checkout result could then put another report's costs in the table. Add that case to the disposable archive probe: register both checkouts, give only the main report an exact plan row, and verify the local report remains selected and the missing costs stay unknown.
+
+I reviewed plan `69e47feff`, the accepted proposal and its review response, `_stage_logs`, the reciprocal worktree proof, Meter's `plan_costs`, and the existing close and hook paths. Meter checks the configured checkout before refresh; the existing stage-log lookup only returns a distinct shared log when its intent tool belongs to the checkout. I searched for existing archive and shared-intent helpers and first-parent queries; `_archive_commit` and `shared_intents_path` were known positives. A disposable Git probe confirmed that a path-limited first-parent query skips an unrelated merge and returns the earlier archive commit. I did not run archive, stage close, or provider collection. The proposed end-to-end probes still need to establish those behaviors.
+
+**Foundations:**
+
+1. **What already exists?** The verified shared-log lookup, exact Meter project lookup, archive move proof and bounded Git reader provide the pieces; the plan reuses them.
+2. **Is the arc complete?** The accepted scope, shipped copies, lock rows, close behavior and failure probes are covered, subject to the precedence gap above.
+3. **Is there a simpler set of changes, including fewer tests?** Extend the listed disposable synthetic probe rather than add a permanent test; keep existing archive and intent cases.
