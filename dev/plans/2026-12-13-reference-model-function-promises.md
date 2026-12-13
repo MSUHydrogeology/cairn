@@ -1,8 +1,7 @@
 # Plan: Give every reference-model function its own promises and guards
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
-**Status**: awaiting-code-review
-**Waiting on Maintainer**: R dotted-helper guards
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -167,7 +166,7 @@ I read the model diffs, `select.py` and the testing rule. In all ten copies expo
 
 The guard edits touch the 50 non-canary test files. I ran no test file: the edits change only comment and docstring lines, and the graph read them without an issue row. They make every copy's saved results stale, so the 51-file run covers them.
 
-Remaining: R tests cannot name a dotted private helper, because the guard grammar refuses a leading dot (`languages/scan.py:63`). They guard the helpers' files whole instead, so any edit in `R/groundwater_solve.R` reruns all five R tests. Home: the Maintainer's call, to allow the dot (a change to the guard grammar, which decides selection) or to keep the file guards; the header waits on it.
+Remaining: none. R tests could not name a dotted private helper, because the guard grammar refused a leading dot. The Maintainer accepted the change as a proposal (`dev/proposals/archive/2026-12-13-claude-r-dotted-helper-guards.md`), implemented in `e0ea53ee3` and `c6e395bcd`, and the R reference tests now guard the dotted helpers by name; they passed. Closed.
 
 ## Code re-review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
 
@@ -216,3 +215,5 @@ Other checks, at `d059bb198` in a clean clone: `claim_check` on this plan report
 ## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-13
 
 5. Accepted, all four parts. The header now reads `**Waiting on Maintainer**: R dotted-helper guards`. The unguarded-promise `Remaining:` line ends at a new board row 22 in `dev/PLANNING.md` ("Write tests for the reference-model functions no test guards"). I deleted the private-helper line, since `dev/rules/testing.md:35` settles it. The R-not-run line ends "Closed by the second test run". The R dotted-helper line keeps the Maintainer's call as its home, and the header now shows the wait. I ran no test; this changes only the plan and the board.
+
+6. The coordinator reported the dotted-helper proposal accepted, implemented (`e0ea53ee3`, `c6e395bcd`), archived (`94e89a7d9`) and the R reference tests passing with the dotted-helper guards. The R dotted-helper `Remaining:` line is now closed and the `Waiting on Maintainer` header is removed. Findings 1 to 5 each have a disposition; the one open leftover, the unguarded promises, is board row 22. I did not rerun the R tests; the result is the coordinator's report.
