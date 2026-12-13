@@ -73,24 +73,18 @@ that is the reachable leg, not a live FINDINGS run).
 Guards:
 - templates/modules/team-gated/_security_net/net.py
 - templates/modules/team-gated/_security_net/policy.py
-- templates/modules/team-gated/api_access_policy_stub.json
-- templates/modules/team-gated/web_hosting_policy_stub.json
-- templates/modules/team-gated/_security_net/__init__.py
 - templates/modules/team-gated/_security_net/report.py
 - templates/modules/team-gated/api_access_security.py
 - templates/modules/team-gated/web_hosting_security.py
 - templates/modules/default-on/security_verification.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/net.py — the test copies this transport, plants leak injections in it, and sweeps the resulting sinks.
-templates/modules/team-gated/_security_net/policy.py — the test copies this policy reader and plants a policy leak injection before sweeping sinks.
-templates/modules/team-gated/api_access_policy_stub.json — the fixture copies the API stub when no policy is supplied before invoking the facade.
-templates/modules/team-gated/web_hosting_policy_stub.json — the fixture copies the web stub when no policy is supplied before invoking the facade.
-templates/modules/team-gated/_security_net/__init__.py — the fixture copies and loads this package initializer before running the real shared engine.
-templates/modules/team-gated/_security_net/report.py — the tests plant leaks at report-generation sites and sweep the report and other sinks.
-templates/modules/team-gated/api_access_security.py — the tests run this installed facade against authored marker fixtures and sweep every output sink.
-templates/modules/team-gated/web_hosting_security.py — the tests run this installed facade against authored marker fixtures and sweep every output sink.
-templates/modules/default-on/security_verification.py — the aggregate-report cases execute the dispatcher and inspect its output sinks for planted markers.
+templates/modules/team-gated/_security_net/net.py — document
+templates/modules/team-gated/_security_net/policy.py — document
+templates/modules/team-gated/_security_net/report.py — document
+templates/modules/team-gated/api_access_security.py — program
+templates/modules/team-gated/web_hosting_security.py — program
+templates/modules/default-on/security_verification.py — program
 
 Checks:
 - No planted marker reaches any output sink of an installed runner: stdout, stderr, the report or the scratch folder.

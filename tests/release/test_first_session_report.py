@@ -7,12 +7,6 @@ Guards:
 - install._scaffold.install.install_skills
 - install._scaffold.install.load_vendor_targets
 - install._scaffold.install.print_report
-- install/scaffold.py
-- templates/skills/_data/vendor_targets.yml
-
-Whole-file guard reasons:
-install/scaffold.py — the test imports the public scaffold facade and uses it for both installs and their fan-out report.
-templates/skills/_data/vendor_targets.yml — the real vendor table selects the claude-code row whose repeat-install report the test checks.
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_first_session_report.py

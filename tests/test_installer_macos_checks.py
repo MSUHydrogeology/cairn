@@ -6,7 +6,6 @@ Guards:
 - install._scaffold.install.install_skills
 - install._scaffold.install.load_vendor_targets
 - install._scaffold.install.print_report
-- install/scaffold.py
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
 - install._scaffold.config.load_config
@@ -29,12 +28,6 @@ Guards:
 - install._scaffold.config._PRESETS
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.cli.build_arg_parser
-- install/profiles/collaborative-team.yml
-- install/profiles/high-rigor-legacy.yml
-- install/profiles/scientific-project.yml
-- install/profiles/scientific-team.yml
-- install/profiles/solo-greenfield.yml
-- docs/solo-legacy-recipe.md
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade.cmd_upgrade
@@ -51,19 +44,23 @@ Guards:
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
-- install/verify_integrity.py
-- templates/core/VENDOR.md
+- install.verify_integrity.main
+- install/scaffold.py
+- install/profiles/collaborative-team.yml
+- install/profiles/high-rigor-legacy.yml
+- install/profiles/scientific-project.yml
+- install/profiles/scientific-team.yml
+- install/profiles/solo-greenfield.yml
+- docs/solo-legacy-recipe.md
 
 Whole-file guard reasons:
-install/scaffold.py — the profile recipe and fallback cases import the wrapper in a fresh interpreter and call its public summary command.
-install/profiles/solo-greenfield.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/collaborative-team.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/high-rigor-legacy.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/scientific-project.yml — the shipped project profile is a public selection.
-install/profiles/scientific-team.yml — the shipped team profile is a public selection.
-docs/solo-legacy-recipe.md — the documented worked profile is parsed as an example input.
-install/verify_integrity.py — the retired-wrapper rule is repeated inline in this file and the test asserts its verdicts on whole trees.
-templates/core/VENDOR.md — the retirement cases use the installed copy of this wrapper and its actual lock record.
+install/scaffold.py — program
+install/profiles/collaborative-team.yml — document
+install/profiles/high-rigor-legacy.yml — document
+install/profiles/scientific-project.yml — document
+install/profiles/scientific-team.yml — document
+install/profiles/solo-greenfield.yml — document
+docs/solo-legacy-recipe.md — document
 """
 from __future__ import annotations
 

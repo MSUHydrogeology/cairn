@@ -18,10 +18,6 @@ Guards:
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
-- templates/core/NOTICE.md
-
-Whole-file guard reasons:
-templates/core/NOTICE.md — the test verifies the licensing notice as an installed artifact.
 
 Not guarded, by design: the SPDX-header and twin-parity tests read every
 `templates/**/*.py` manifest source and every `dev/tools/` twin. A folder entry

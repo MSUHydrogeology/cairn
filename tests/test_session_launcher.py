@@ -4,24 +4,12 @@ Driven through the real command on scratch git projects. Component-level
 behavior is checked in the `test_session_<component>.py` files.
 
 Guards:
-- templates/skills/_lib/_session/
-- templates/skills/_lib/session.py
+- templates.skills._lib.session.build_parser
+- templates.skills._lib.session.main
 - templates/modules/team-gated/intent.py
-- templates/modules/team-gated/_intent/__init__.py
-- templates/modules/team-gated/_intent/cli.py
-- templates/modules/team-gated/_intent/conflict.py
-- templates/modules/team-gated/_intent/record_io.py
-- templates/modules/team-gated/_intent/shared.py
 
 Whole-file guard reasons:
-templates/skills/_lib/_session/ — these tests run whole commands, which load and exercise every file of the package.
-templates/skills/_lib/session.py — the tests run `session-start` and every `session-end` path (reflection, dry run, handoff, intent prune, meter refresh) through `main`, so most of the file decides an assertion.
-templates/modules/team-gated/intent.py — the intent-prune tests copy this script and run it as the prune subprocess; its loader decides whether the engine runs.
-templates/modules/team-gated/_intent/__init__.py — the copied engine package is loaded through this file.
-templates/modules/team-gated/_intent/cli.py — the prune subprocess runs its `prune` command.
-templates/modules/team-gated/_intent/conflict.py — the prune command reads the claim lifetime here, which decides whether a live claim blocks the prune.
-templates/modules/team-gated/_intent/record_io.py — `prune_released_pairs`, which drops released pairs and keeps unreleased claims, is here.
-templates/modules/team-gated/_intent/shared.py — the ledger path and repository root the prune command works on come from here.
+templates/modules/team-gated/intent.py — program
 
 Checks:
 - Session start gathers commits since the last handoff, in-flight threads and tree state, and falls back gracefully without a handoff commit.

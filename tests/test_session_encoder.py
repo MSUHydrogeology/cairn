@@ -5,10 +5,10 @@ kernel is gone these tests error loudly instead of skipping, which is how a
 deletion sweep would otherwise remove a live surface unnoticed.
 
 Guards:
-- templates/skills/_lib/_session/encoder.py
-- dev/tools/_session/encoder.py
-- dev/tools/session.py
-- templates/skills/_lib/session.py
+- templates.skills._lib._session.encoder._display_unsafe_code_point
+- templates.skills._lib._session.encoder.encode_display
+- dev.tools._session.encoder._display_unsafe_code_point
+- dev.tools._session.encoder.encode_display
 - dev.tools.content_scan._ZERO_WIDTH
 - dev.tools.content_scan._BIDI
 - dev.tools.content_scan._LINE_SEPARATORS
@@ -16,12 +16,12 @@ Guards:
 - dev.tools.content_scan._NONCHARACTER_RANGES
 - dev.tools.content_scan._TAG_RANGE
 - dev.tools.content_scan._ASCII_GUARD
+- dev/tools/session.py
+- templates/skills/_lib/session.py
 
 Whole-file guard reasons:
-templates/skills/_lib/_session/encoder.py — the tests drive this component through the real command and read its refusals and output.
-dev/tools/_session/encoder.py — the installed twin of the component; the tests read it beside the template copy.
-dev/tools/session.py — the test loads this copy as the kernel, compares its bytes with the shipped twin, and the route test rewrites one Git call in its source and runs it (protected: refusal path stays whole).
-templates/skills/_lib/session.py — the shipped twin: compared byte for byte, its source is scanned for embedded invisible characters, and the route test runs it.
+dev/tools/session.py — copy
+templates/skills/_lib/session.py — copy
 
 Checks:
 - The kernel carries its own encoder and needs no loader.

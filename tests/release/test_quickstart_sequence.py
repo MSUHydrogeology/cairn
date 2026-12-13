@@ -46,15 +46,12 @@ Guards:
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install.install_onboarding
 - install/scaffold.py
-- templates/core/
-- templates/modules/default-on/
 - docs/quickstart.md
-- install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
-docs/quickstart.md — the test extracts and runs the commands of Steps 1 to 3 from the whole page.
-install/profiles/solo-greenfield.yml — the quickstart installs from this whole profile.
-install/scaffold.py — the test runs this file by path as the quickstart's install command (a subprocess), so its bytes decide every install assertion.
+install/scaffold.py — program
+docs/quickstart.md — document
+
 templates/core/ and templates/modules/default-on/ (folders) — the test compares the page's count of unfilled block slots and of listed modules with what the install of every file in them produces, so any template edit can change the counts.
 
 Run from the cairn repo root::

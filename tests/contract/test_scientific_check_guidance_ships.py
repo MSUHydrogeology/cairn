@@ -3,13 +3,13 @@
 
 Guards:
 - install._scaffold.merge.parse_slots
+- install._scaffold.slotmerge._SLOT_RE
 - dev/plans/_template.md
 - templates/core/dev/plans/_template.md
-- install._scaffold.slotmerge._SLOT_RE
 
 Whole-file guard reasons:
-dev/plans/_template.md — the test counts one acceptance-doc-tooling slot in this copy of the template, as in the shipped one.
-templates/core/dev/plans/_template.md — the test counts one acceptance-doc-tooling slot in this whole template.
+dev/plans/_template.md — document
+templates/core/dev/plans/_template.md — document
 """
 from pathlib import Path
 

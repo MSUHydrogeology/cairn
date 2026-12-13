@@ -11,7 +11,6 @@ Guards:
 - install._scaffold.upgrade._write_stage
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
-- templates/core/gitattributes.txt
 - install._scaffold.install._install_one
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.install.install_modules
@@ -21,13 +20,12 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._git_read_helper
-- templates/skills/_lib/git_read.py
+- templates.skills._lib.git_read.ReadResult
+- templates.skills._lib.git_read.run_git
 - install._scaffold.install.install_manifest
 - install._scaffold.install.install_onboarding
 - install._scaffold.install.install_optional
 - install._scaffold.config._RETIRED_INSTALLS
-- templates/core/dev/PLANNING.md
-- templates/core/dev/README.md
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot
@@ -36,7 +34,6 @@ Guards:
 - install._scaffold.install._render_module_task_overlay
 - install._scaffold.install._module_task_blocks
 - install._scaffold.config.strip_conditional_regions
-- templates/onboarding/solo-greenfield.md
 - install._scaffold.merge._capped_names
 - install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._theirs_text
@@ -46,21 +43,16 @@ Guards:
 - install._scaffold.upgrade.FilePlan
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
-- install/scaffold.py
 - install._scaffold.upgrade._old_path_names
 - install._scaffold.upgrade._old_path_lines
 - install._scaffold.upgrade._LAYOUT_MOVES
 - install._scaffold.layout_migration.SourceRevision
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes
+- install/scaffold.py
 
 Whole-file guard reasons:
-templates/core/gitattributes.txt — the index advisory cases exercise the install route that installs or preserves this file.
-templates/skills/_lib/git_read.py — the test replaces this reader's run_git and the install's index read runs through it.
-templates/core/dev/PLANNING.md — its onboarding slot determines whether this invocation can seed a task list and report it.
-templates/core/dev/README.md — the slot fixtures install this template, then vary its saved and upstream copies.
-templates/onboarding/solo-greenfield.md — this profile supplies the day-one tasks whose installation controls the pointer.
-install/scaffold.py — the fresh install and subprocess upgrade checks exercise the public launcher and its loader.
+install/scaffold.py — program
 """
 from __future__ import annotations
 

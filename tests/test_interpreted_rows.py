@@ -3,22 +3,28 @@ progress and parallel files on a stub row, and a launcher run (each refusal, wha
 saved here) with the remote half's checks on a local repository.
 
 Guards:
-- dev/tools/_test_graph/languages/interpreted.py
+- dev.tools._test_graph.languages.interpreted.PROGRESS_NAME
+- dev.tools._test_graph.languages.interpreted.ProgressReader
+- dev.tools._test_graph.languages.interpreted.Row
+- dev.tools._test_graph.languages.interpreted.Unit
+- dev.tools._test_graph.languages.interpreted._child
+- dev.tools._test_graph.languages.interpreted.progress_pass
+- dev.tools._test_graph.languages.interpreted.python_program
+- dev.tools._test_graph.languages.interpreted.validate_report
 - dev/tools/_test_graph/languages/javascript/runner.py::_child
 - dev/tools/_test_graph/languages/julia/runner.py::_child
-- dev/tools/_test_graph/languages/native.py
+- dev.tools._test_graph.languages.native.HOST_ENV
+- dev.tools._test_graph.languages.native.refuse_host
+- dev.tools._test_graph.languages.native.validate_report
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
 - dev/tools/_test_graph/languages/python/runner.py::start_pytest
 - dev/tools/_test_graph/languages/r/runner.py::_child
 - dev/tools/_test_graph/languages/rust/runner.py::_execute
-- dev/tools/_test_graph/core/launcher.py
-- dev/tools/remote.py
+- dev.tools._test_graph.core.launcher.forwarded
+- dev.tools._test_graph.core.launcher.resolve
+- dev.tools.remote.launch
+- dev.tools.remote.launch_here
 
-Whole-file guard reasons:
-dev/tools/_test_graph/languages/interpreted.py — the tests exercise row identity, execution, limits and reporting across interpreted languages.
-dev/tools/_test_graph/languages/native.py — the row tests use its child environment and shared launch behavior.
-dev/tools/_test_graph/core/launcher.py — the tests exercise launcher resolution, forwarding and execution.
-dev/tools/remote.py — the tests exercise the remote launcher and its local repository fixture.
 """
 from __future__ import annotations
 

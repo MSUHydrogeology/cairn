@@ -2,7 +2,6 @@
 Tests for the governance presets + the preset-merge engine.
 
 Guards:
-- install/scaffold.py
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
 - install._scaffold.config.load_config
@@ -26,6 +25,7 @@ Guards:
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.cli.main
 - install._scaffold.cli.build_arg_parser
+- install/scaffold.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/scientific-project.yml
@@ -34,13 +34,13 @@ Guards:
 - docs/solo-legacy-recipe.md
 
 Whole-file guard reasons:
-install/scaffold.py — the test also starts the public wrapper as a standalone command.
-install/profiles/solo-greenfield.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
-install/profiles/collaborative-team.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
-install/profiles/high-rigor-legacy.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
-install/profiles/scientific-project.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
-install/profiles/scientific-team.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
-docs/solo-legacy-recipe.md — the documented worked profile is parsed as an example input.
+install/scaffold.py — program
+install/profiles/collaborative-team.yml — document
+install/profiles/high-rigor-legacy.yml — document
+install/profiles/scientific-project.yml — document
+install/profiles/scientific-team.yml — document
+install/profiles/solo-greenfield.yml — document
+docs/solo-legacy-recipe.md — document
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
 

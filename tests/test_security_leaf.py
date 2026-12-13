@@ -28,19 +28,19 @@ Guards:
 - install/_scaffold/install.py
 
 Whole-file guard reasons:
-templates/skills/_lib/_session/ — the write-routing check parses every Python source in the shipped session package.
-install/_scaffold/__init__.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/_guard.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/cli.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/config.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/layout_catalog.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/layout_migration.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/lockfile.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/merge.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/slotmerge.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/upgrade.py — the guard-routing test parses this package source and checks every guarded writer it finds for a containment call.
-install/_scaffold/security.py — the tests exercise its containment refusals, atomic-write cleanup, and exported exception identity, and inspect its write-function calls.
-install/_scaffold/install.py — the test parses its write functions for containment calls and drives the public gitignore write through the scaffold facade.
+install/_scaffold/__init__.py — document
+install/_scaffold/_guard.py — document
+install/_scaffold/cli.py — document
+install/_scaffold/config.py — document
+install/_scaffold/layout_catalog.py — document
+install/_scaffold/layout_migration.py — document
+install/_scaffold/lockfile.py — document
+install/_scaffold/merge.py — document
+install/_scaffold/slotmerge.py — document
+install/_scaffold/upgrade.py — document
+templates/skills/_lib/_session/ — folder
+install/_scaffold/security.py — document
+install/_scaffold/install.py — document
 
 Checks:
 - Unsafe or escaping adopter-tree writes are refused before outside bytes change.

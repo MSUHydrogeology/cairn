@@ -5,14 +5,14 @@ A change to ``SECURITY_FAMILY`` shows up as a diff against the reviewed set in
 this file, not as an edit to the manifest that passes on its own say-so.
 
 Guards:
-- tests/security_manifest.py
 - dev/release/check_release_test_members.py::required_files
 - dev/tools/_test_graph/core/roster.py::release_policy
+- tests/security_manifest.py
 - pyproject.toml
 
 Whole-file guard reasons:
-tests/security_manifest.py — the test loads this file and compares its security-family members with the independently reviewed set.
-pyproject.toml — the test pins the digest of the release policy this file holds, so any policy edit reruns it.
+tests/security_manifest.py — document
+pyproject.toml — document
 """
 
 from __future__ import annotations

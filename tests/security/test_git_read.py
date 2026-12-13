@@ -1,12 +1,44 @@
 """Component controls for the mirrored bounded Git read implementation.
 
 Guards:
-- templates/skills/_lib/git_read.py
+- templates.skills._lib.git_read.BLOB_BATCH_MAX_IDS
+- templates.skills._lib.git_read.BLOB_LIMIT_MAX_BYTES
+- templates.skills._lib.git_read.GitReadError
+- templates.skills._lib.git_read.HELPER_MAX_BYTES
+- templates.skills._lib.git_read.ORIGIN_CONFIG_MAX_BYTES
+- templates.skills._lib.git_read.ReadResult
+- templates.skills._lib.git_read._DarwinSiginfo
+- templates.skills._lib.git_read._HOOK_INDEX_READS
+- templates.skills._lib.git_read._Snapshot
+- templates.skills._lib.git_read._VERSION_CACHE
+- templates.skills._lib.git_read._WINDOWS_BOOTSTRAP
+- templates.skills._lib.git_read._WORKER_REASONS
+- templates.skills._lib.git_read._argv
+- templates.skills._lib.git_read._blob_call
+- templates.skills._lib.git_read._capture_posix_git
+- templates.skills._lib.git_read._checked_bytes
+- templates.skills._lib.git_read._checked_digest
+- templates.skills._lib.git_read._component_chain
+- templates.skills._lib.git_read._executable_component_key
+- templates.skills._lib.git_read._kill_posix_group
+- templates.skills._lib.git_read._lstat_chain
+- templates.skills._lib.git_read._parse_version
+- templates.skills._lib.git_read._stat_key
+- templates.skills._lib.git_read._windows_worker_run
+- templates.skills._lib.git_read._worker_reply_result
+- templates.skills._lib.git_read.capture_windows_git
+- templates.skills._lib.git_read.read_blobs
+- templates.skills._lib.git_read.read_hook_index
+- templates.skills._lib.git_read.read_hooks_path
+- templates.skills._lib.git_read.read_origin_from_config
+- templates.skills._lib.git_read.read_version
+- templates.skills._lib.git_read.run_git
+- templates.skills._lib.git_read.select_git
+- templates.skills._lib.git_read.worktree_exclusions
 - tests/fixtures/native_git_fixture.cs
 
 Whole-file guard reasons:
-templates/skills/_lib/git_read.py — The tests load this source and check bounded Git reads, refusal paths and Windows worker behavior.
-tests/fixtures/native_git_fixture.cs — The Windows cases compile this stand-in and assert the worker handles its controlled responses, hangs and descendants.
+tests/fixtures/native_git_fixture.cs — document
 """
 from __future__ import annotations
 

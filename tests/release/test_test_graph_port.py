@@ -1,44 +1,33 @@
 """Public command-line contract for Cairn's package-free test graph.
 
 Guards:
+- dev.tools._test_graph.core.select._blob_digest
+- dev.tools._test_graph.core.select.load_config
+- dev.tools._test_graph.core.select.read_worktree
+- dev.tools._test_graph.core.select.result_keys
+- dev.tools._test_graph.core.select.settings_hash
+- dev.tools._test_graph.core.select.verify_revision
+- dev.tools._test_graph.languages.reader_for
+- dev.tools._test_graph.core.store.FORMAT
+- dev.tools._test_graph.core.store._GRAPH_NAME
+- dev.tools._test_graph.core.store._PENDING_NAME
+- dev.tools._test_graph.core.store._host_roster
+- dev.tools._test_graph.core.store._launch_generation
+- dev.tools._test_graph.core.store._prepare_run
+- dev.tools._test_graph.core.store._release_only_files
+- dev.tools._test_graph.core.store._run_ordinary
+- dev.tools._test_graph.core.store._save_run
+- dev.tools._test_graph.core.store.find_store
+- dev.tools._test_graph.core.store.merge_run
+- dev.tools._test_graph.core.store.pytest_hash
+- dev.tools._test_graph.core.store.read_board
+- dev.tools._test_graph.core.store.run_command
+- dev.tools._test_graph.core.store.write_board
+- dev.tools._test_graph.languages.python.runner.start_pytest
 - dev/tools/test_graph.py
-- dev/tools/_test_graph/core/cli.py
-- dev/tools/_test_graph/core/select.py
-- dev/tools/_test_graph/core/facts.py
-- dev/tools/_test_graph/languages/__init__.py
-- dev/tools/_test_graph/languages/python/reader.py
-- dev/tools/_test_graph/languages/markdown/reader.py
-- dev/tools/_test_graph/languages/matlab/reader.py
-- dev/tools/_test_graph/core/store.py
-- dev/tools/_test_graph/languages/python/plugin.py
-- dev/tools/_test_graph/languages/python/runner.py
-- dev/tools/_test_graph/core/runner.py
-- dev/tools/_test_graph/core/coverage.py
-- dev/tools/_test_graph/languages/python/environment.py
-- dev/tools/_test_graph/core/status.py
-- dev/tools/_test_graph/core/plugins.py
-- dev/tools/_test_graph/languages/interpreted.py
-- dev/tools/_test_graph/core/release.py
 
 Whole-file guard reasons:
-dev/tools/test_graph.py — the fixture copies and invokes the one command.
-dev/tools/_test_graph/core/cli.py — the fixture invokes every verb through the one parser.
-dev/tools/_test_graph/core/select.py — the fixture copies the selector.
-dev/tools/_test_graph/core/facts.py — the fixture copies the facts the selector and its readers share.
-dev/tools/_test_graph/languages/__init__.py — the fixture copies the lookup that names each path's reader.
-dev/tools/_test_graph/languages/python/reader.py — the fixture copies the Python reader the selector reads source through.
-dev/tools/_test_graph/languages/markdown/reader.py — the fixture copies the Markdown reader the selector reads documents through.
-dev/tools/_test_graph/languages/matlab/reader.py — the fixture copies the MATLAB reader the lookup loads beside the others.
-dev/tools/_test_graph/core/store.py — the fixture copies the store and runner and calls them directly.
-dev/tools/_test_graph/languages/python/plugin.py — the fixture loads the plugin for launch and worker evidence.
-dev/tools/_test_graph/languages/python/runner.py — the fixture starts pytest through the runner and folds its results.
-dev/tools/_test_graph/languages/interpreted.py — the copied shared runner layer participates in the graph commands and its source is included in the persisted-facts cache identity digest.
-dev/tools/_test_graph/core/runner.py — graph commands read this source as part of the persisted-facts cache identity digest.
-dev/tools/_test_graph/core/coverage.py — the fixture copies the coverage report implementation.
-dev/tools/_test_graph/languages/python/environment.py — the fixture copies the environment admission code.
-dev/tools/_test_graph/core/status.py — the fixture copies the shared verdict code.
-dev/tools/_test_graph/core/plugins.py — the fixture exercises the registered pytest entry.
-dev/tools/_test_graph/core/release.py — the Python release fixture exercises the release verdict, saved skips and candidate checks together.
+dev/tools/test_graph.py — program
 """
 
 import base64

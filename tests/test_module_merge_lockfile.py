@@ -44,12 +44,6 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.security._write_by_replacing
-- templates/core/AGENTS.md
-- templates/modules/default-on/security-verification.md
-
-Whole-file guard reasons:
-templates/core/AGENTS.md — the shipped document supplies the bytes the lockfile protects.
-templates/modules/default-on/security-verification.md — the shipped directives determine the authorized merge.
 
 What is pinned here:
 

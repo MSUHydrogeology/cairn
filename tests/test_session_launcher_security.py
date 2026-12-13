@@ -5,35 +5,14 @@ projects: the safety layer's marker and lock, interpreter fallbacks, contained
 writes and meter refresh, and terminal output that must never carry raw project text.
 
 Guards:
-- templates/skills/_lib/tool_startup.py
-- dev/tools/tool_startup.py
-- templates/skills/_lib/_session/
-- templates/skills/_lib/session.py
-- templates/skills/_lib/git_read.py
+- templates.skills._lib.session.main
 - dev/tools/session.py
-- dev/tools/git_read.py
 - dev/tools/intent.py
-- dev/tools/_intent/__init__.py
-- dev/tools/_intent/cli.py
-- dev/tools/_intent/conflict.py
-- dev/tools/_intent/hooks.py
-- dev/tools/_intent/identity.py
-- dev/tools/_intent/record_io.py
-- dev/tools/_intent/shared.py
 
 Whole-file guard reasons:
-dev/tools/_intent/__init__.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/cli.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/conflict.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/hooks.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/identity.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/record_io.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-dev/tools/_intent/shared.py — the handoff test copies the intent package and drives the real claim and release commands through it.
-templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
-dev/tools/tool_startup.py — the real-command fixture copies this helper with the development launcher, which loads it before running session-end.
-templates/skills/_lib/_session/ — these tests run whole commands, which load and exercise every file of the package.
-templates/skills/_lib/session.py — the test loads the whole module and drives its interpreter-binding, refusal and terminal-encoding paths.
-templates/skills/_lib/git_read.py — the tracked-interpreter refusal reads Git's file list through this module (the checkout cases run real git), so what it returns decides whether the program is refused.
+dev/tools/session.py — copy
+dev/tools/intent.py — program
+
 dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
 dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
 

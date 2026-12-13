@@ -21,11 +21,8 @@ Guards:
 - install._scaffold.install._render_module_inventory
 - install._scaffold.upgrade._record_discovery_outputs
 - install._scaffold.install.run_module_merge_pass
-- templates/modules/default-on/security-verification.md
-- templates/core/AGENTS.md
 - tests._release_tags.release_module_tables
 
-Whole-file guard reasons:
 templates/modules/default-on/security-verification.md -- the stock slot fill uses its declared merge directive.
 templates/core/AGENTS.md -- the upstream review copy preserves the entire shared template across human-team profiles.
 """

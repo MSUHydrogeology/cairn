@@ -46,29 +46,15 @@ Guards:
 - install/profiles/solo-greenfield.yml
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
-- templates/core/AGENTS.md
 - templates/core/OPERATOR.md
-- templates/core/VENDOR.md
-- templates/core/dev/README.md
-- templates/core/dev/PLANNING.md
 - templates/modules/team-gated/code_map.py
-- templates/onboarding/solo-greenfield.md
-- templates/onboarding/collaborative-team.md
-- templates/onboarding/high-rigor-legacy.md
 
 Whole-file guard reasons:
-install/profiles/solo-greenfield.yml — use the shipped profile to resolve the solo roster and onboarding axes.
-install/profiles/collaborative-team.yml — use the shipped profile to resolve the collaborative roster and onboarding axes.
-install/profiles/high-rigor-legacy.yml — use the shipped profile to resolve the legacy roster and onboarding axes.
-templates/core/AGENTS.md — every section contributes to the installed entry-page budget.
-templates/core/OPERATOR.md — compare the complete installed copy and check the run-rules slot.
-templates/core/VENDOR.md — the installed wrapper contributes to the entry-page budget.
-templates/core/dev/README.md — the installed document renders the supplied project name.
-templates/core/dev/PLANNING.md — the installed board carries the slot whose seeded tasks are counted.
-templates/modules/team-gated/code_map.py — compare the installed twin byte for byte.
-templates/onboarding/solo-greenfield.md — count all the tasks seeded by this preset.
-templates/onboarding/collaborative-team.md — count all the tasks seeded by this preset.
-templates/onboarding/high-rigor-legacy.md — count all the tasks seeded by this preset.
+install/profiles/solo-greenfield.yml — document
+install/profiles/collaborative-team.yml — document
+install/profiles/high-rigor-legacy.yml — document
+templates/core/OPERATOR.md — copy
+templates/modules/team-gated/code_map.py — copy
 """
 
 from __future__ import annotations

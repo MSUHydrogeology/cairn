@@ -4,22 +4,22 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
+- install._scaffold.install._install_one
+- install._scaffold.config._CORE_MAPPINGS
 - dev/agent_collaboration.md
 - docs/plain-language.md
 - templates/core/dev/agent_collaboration.md
 - templates/core/dev/plans/_template.md
 - templates/core/dev/proposals/_template.md
 - templates/core/dev/strategy/_template.md
-- install._scaffold.install._install_one
-- install._scaffold.config._CORE_MAPPINGS
 
 Whole-file guard reasons:
-dev/agent_collaboration.md — the test reads the Cairn Plain Language section of this copy and compares it with the shipped one.
-docs/plain-language.md — the test reads the copyable standard fenced in this page and compares it with the loop's section.
-templates/core/dev/agent_collaboration.md — the test reads the Cairn Plain Language section of this file and of its installed copy.
-templates/core/dev/plans/_template.md — the test reads this shipped template and its installed copy for the writing rules.
-templates/core/dev/proposals/_template.md — the test reads this shipped template and its installed copy for the writing rules.
-templates/core/dev/strategy/_template.md — the test reads this shipped template and its installed copy for the writing rules.
+dev/agent_collaboration.md — document
+docs/plain-language.md — document
+templates/core/dev/agent_collaboration.md — document
+templates/core/dev/plans/_template.md — document
+templates/core/dev/proposals/_template.md — document
+templates/core/dev/strategy/_template.md — document
 """
 from pathlib import Path
 import re

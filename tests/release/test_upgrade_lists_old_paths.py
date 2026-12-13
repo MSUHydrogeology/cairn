@@ -12,11 +12,9 @@ Guards:
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes
 - install/scaffold.py
-- templates/core/AGENTS.md
 
 Whole-file guard reasons:
-install/scaffold.py — the fixture invokes this public command for the install and old-path upgrade plans.
-templates/core/AGENTS.md — the installed entry supplies the project-overview slot into which the test inserts an old-path reference.
+install/scaffold.py — program
 """
 
 from __future__ import annotations

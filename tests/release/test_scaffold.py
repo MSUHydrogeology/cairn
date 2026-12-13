@@ -27,20 +27,6 @@ Guards:
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - install._scaffold.security._assert_safe_write
-- templates/core/OPERATOR.md
-- templates/core/AGENTS.md
-- templates/core/VENDOR.md
-- templates/core/CHANGELOG.md
-- templates/core/dev/README.md
-- templates/modules/team-gated/code_map.py
-
-Whole-file guard reasons:
-templates/core/OPERATOR.md — the real core install renders this file and the starter install records the destination.
-templates/core/AGENTS.md — the test edits the installed file, checks a normal rerun preserves it and checks force replaces that edit.
-templates/core/VENDOR.md — the real core install renders this file and the starter install records the destination.
-templates/core/CHANGELOG.md — the test reads the installed heading with the project name substituted.
-templates/core/dev/README.md — the real core install renders this file and the starter install records the destination.
-templates/modules/team-gated/code_map.py — the test installs and plans from the source template tree. The guard stays because I could not rule out the source read.
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_scaffold.py

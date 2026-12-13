@@ -26,31 +26,16 @@ Guards:
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
 - install._scaffold.slotmerge.substitute_tokens
-- templates/skills/_lib/git_read.py
-- templates/core/AGENTS.md
-- templates/core/VENDOR.md
-- templates/core/CHANGELOG.md
-- templates/core/dev/PLANNING.md
-- templates/core/dev/modules/README.md
-- templates/modules/team-gated/dual-review.md
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
-- install/_scaffold/upgrade.py
-- install/_scaffold/layout_migration.py
-- install/_scaffold/layout_catalog.py
+- install._scaffold.upgrade._commit_lock_and_caches
+- install._scaffold.upgrade._resolve_current_profile
+- install._scaffold.upgrade.cmd_upgrade
 - tests/_upgrade_fixture.py::layout
+- templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-templates/core/AGENTS.md — the tests exercise the ungated installed rules and mergeable destination observations.
-templates/core/VENDOR.md — upgrade resolves and records the installed wrapper at its actual path.
-templates/core/CHANGELOG.md — occupied changelog destinations stay intact across the guarded adoption attempts.
-templates/core/dev/PLANNING.md — module adoption retains the project's board bytes while appending a task.
-templates/core/dev/modules/README.md — adoption reconciles the generated module inventory while retaining project edits.
-templates/modules/team-gated/dual-review.md — the tests adopt this module and verify its recorded discovery state.
-templates/skills/_lib/git_read.py — distinguish the exact shipped reader bytes from changed or unavailable bytes.
-install/_scaffold/upgrade.py — public upgrade actions drive the layout and module cases, including their refusal paths.
-install/_scaffold/layout_migration.py — layout planning and healing depend on the migration logic and its guarded writes.
-install/_scaffold/layout_catalog.py — layout recovery uses the shipped inventory of known moves.
+templates/skills/_lib/git_read.py — copy
 """
 
 from __future__ import annotations

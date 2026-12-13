@@ -21,8 +21,6 @@ Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.cli.main
 - install.verify_integrity.verify
-- install/verify_integrity.py
-- templates/modules/team-gated/intent.py
 - install._scaffold.lockfile._facade_engine_dir
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
@@ -30,10 +28,10 @@ Guards:
 - install._scaffold.upgrade._check_lockfile_paths
 - install._scaffold.upgrade._lockfile_refusal
 - install._scaffold.config._MODULE_MAPPINGS
+- templates/modules/team-gated/intent.py
 
 Whole-file guard reasons:
-install/verify_integrity.py — the test asserts the integrity check's exit code and messages for whole trees, which every check in the file decides.
-templates/modules/team-gated/intent.py — the test installs this tool and the fork check compares the installed bytes with this file.
+templates/modules/team-gated/intent.py — copy
 
 Layout
 ------

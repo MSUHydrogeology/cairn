@@ -5,12 +5,13 @@ cases replace `_run_tool` with hand-written JSON and record the argv. The
 real-Bandit case runs only where Bandit is installed.
 
 Guards:
+- templates/modules/team-gated/security_audit.py::AuditDegraded
+- templates/modules/team-gated/security_audit.py::ToolRun
+- templates/modules/team-gated/security_audit.py::run_bandit_pass
 - templates/modules/team-gated/security_audit.py
-- templates/skills/_lib/tool_startup.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/security_audit.py — the tests exercise policy loading, the Bandit pass and its return statuses.
-templates/skills/_lib/tool_startup.py — the audit module runs this helper while the test loads it.
+templates/modules/team-gated/security_audit.py — computed-load
 """
 
 import importlib.util

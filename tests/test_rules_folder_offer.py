@@ -17,17 +17,9 @@ Guards:
 - install._scaffold.install.install_skills
 - install.verify_integrity.verify
 - install/scaffold.py
-- install/verify_integrity.py
-- templates/core/dev/rules/README.md
-- templates/skills/session-start/SKILL.md
-- templates/skills/_lib/session.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs this file by path as a subprocess (`upgrade --plan`) and compares its output with and without the record.
-install/verify_integrity.py — the test asserts the integrity check's verdicts on whole trees, which every check in the file decides.
-templates/core/dev/rules/README.md — the test reads the installed copy's one 'Offered when:' line and checks its threshold against the count command.
-templates/skills/session-start/SKILL.md — the test reads one bullet and one command of the installed skill copy; the bullet's place in the file is not fixed.
-templates/skills/_lib/session.py — the hostile-record test runs the installed copy of this whole script.
+install/scaffold.py — program
 """
 from __future__ import annotations
 

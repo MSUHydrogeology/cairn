@@ -47,7 +47,7 @@ Guards:
 - install/scaffold.py
 
 Whole-file guard reasons:
-install/scaffold.py — each surviving test runs this file by path as a subprocess to exercise the plan and stage commands.
+install/scaffold.py — program
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_added_slots.py

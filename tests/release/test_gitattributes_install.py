@@ -14,8 +14,6 @@ Guards:
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
 - install.verify_integrity.verify
-- install/verify_integrity.py
-- templates/core/gitattributes.txt
 - install._scaffold.install._install_one
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.install.install_modules
@@ -25,12 +23,10 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._git_read_helper
-- templates/skills/_lib/git_read.py
+- templates/core/gitattributes.txt
 
 Whole-file guard reasons:
-install/verify_integrity.py — the test imports this verifier while collecting the install and upgrade cases.
-templates/core/gitattributes.txt — the test compares every byte of the installed copy with an expected template and with this file.
-templates/skills/_lib/git_read.py — the upgrade command loads this source-layout reader for its Git checks.
+templates/core/gitattributes.txt — copy
 """
 from __future__ import annotations
 

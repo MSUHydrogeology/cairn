@@ -18,16 +18,15 @@ has NOT landed, and nothing here asserts its shape. This file measures the
 tree **as it stands**.
 
 Guards:
-- install/_scaffold/install.py
-- install/_scaffold/config.py
+- install._scaffold.install._CAPABILITY_NOTICE_MODULES
+- install._scaffold.install.capability_install_notice_lines
+- install._scaffold.config.InstallSpec
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._PRESETS
 - templates/modules/team-gated/api_access_security.py
-- templates/modules/team-gated/web_hosting_security.py
 
 Whole-file guard reasons:
-install/_scaffold/install.py — the tests install selected capability groups, check destination collision refusal, and assert the exact written lock records.
-install/_scaffold/config.py — the tests derive expected groups from the module mappings and check preset, selection, and removal behavior.
-templates/modules/team-gated/api_access_security.py — the test copies the templates tree, installs this facade, and runs it with a missing engine member to assert degradation.
-templates/modules/team-gated/web_hosting_security.py — the test installs this selected module and checks its destination and integrity record.
+templates/modules/team-gated/api_access_security.py — program
 
 Checks:
 - Neither capability installs unless it is selected explicitly by module list, exact list or preset addition.

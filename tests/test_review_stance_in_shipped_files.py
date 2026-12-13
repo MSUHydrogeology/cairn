@@ -6,6 +6,11 @@ fields/placeholders, copy parity, roster fidelity, and the figure's accessible
 structure and geometry.
 
 Guards:
+- install._scaffold.install._install_one
+- install._scaffold.install.install_onboarding
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config.KNOWN_TOKENS
+- install._scaffold.slotmerge.find_unfilled_tokens
 - templates/core/
 - dev/agent_collaboration.md
 - dev/proposals/_template.md
@@ -19,26 +24,21 @@ Guards:
 - docs/assets/dual-review-independence.svg
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
-- install._scaffold.install._install_one
-- install._scaffold.install.install_onboarding
-- install._scaffold.config._CORE_MAPPINGS
-- install._scaffold.config.KNOWN_TOKENS
-- install._scaffold.slotmerge.find_unfilled_tokens
 
 Whole-file guard reasons:
-templates/core/ — the placeholder check reads every file under it, and the shipped loop, agent file and templates are read by name.
-dev/agent_collaboration.md — the test compares this copy of the loop with the shipped one (roster and structure).
-dev/proposals/_template.md — the test compares this copy of the template with the shipped one.
-dev/plans/_template.md — the test compares this copy of the template with the shipped one.
-templates/modules/team-gated/model-selection.md — the test compares this file byte for byte with its twin.
-dev/modules/model-selection.md — the test compares this file byte for byte with its twin.
-templates/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
-.agents/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
-templates/skills/session-start/drain.md — the test compares this file byte for byte with its twin.
-install/fidelity-check.md — the test compares its sample roster with the loop document.
-docs/assets/dual-review-independence.svg — the test parses the whole figure for its accessible conclusion and embed geometry.
-templates/onboarding/agent-team-onboarding.md — the test compares an installed onboarding copy with this page.
-templates/onboarding/dev-tour.md — the test compares an installed onboarding copy with this page.
+templates/core/ — folder
+dev/agent_collaboration.md — copy
+dev/proposals/_template.md — copy
+dev/plans/_template.md — copy
+templates/modules/team-gated/model-selection.md — copy
+dev/modules/model-selection.md — copy
+templates/skills/session-start/SKILL.md — copy
+.agents/skills/session-start/SKILL.md — copy
+templates/skills/session-start/drain.md — copy
+install/fidelity-check.md — document
+docs/assets/dual-review-independence.svg — document
+templates/onboarding/agent-team-onboarding.md — copy
+templates/onboarding/dev-tour.md — copy
 """
 from __future__ import annotations
 

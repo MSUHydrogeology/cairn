@@ -1,14 +1,8 @@
 """The skills-copy refresh the session tool runs at start.
 
 Guards:
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/_session/skill_copies.py
-- templates/skills/_lib/session.py
-
-Whole-file guard reasons:
-templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
-templates/skills/_lib/_session/skill_copies.py — the tests drive this component through the real command and read its refusals and output.
-templates/skills/_lib/session.py — the test loads the whole module and drives its write and refusal paths.
+- templates.skills._lib._session.skill_copies._VENDOR_TARGETS_REL
+- templates.skills._lib._session.skill_copies._heal_skills_fanout
 
 Checks:
 - The refresh skips a missing .claude folder quietly.

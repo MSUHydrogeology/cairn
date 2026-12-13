@@ -23,24 +23,10 @@ Guards:
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.security._write_by_replacing
 - install._scaffold.merge.merge_file
-- install/_scaffold/upgrade.py
-- templates/skills/_lib/_session/skill_copies.py
-- templates/skills/_data/vendor_targets.yml
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-start/drain.md
-- templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
-- templates/skills/_lib/meter.py
 
 Whole-file guard reasons:
-install/_scaffold/upgrade.py — real stage and apply operations add and refresh skill copies, preserve adopter edits, and heal a stale recorded hash.
-templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
-templates/skills/_data/vendor_targets.yml — the upgrade makes copies per this whole target list.
-templates/skills/session-start/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
-templates/skills/session-start/drain.md — the upgrade adds, copies and records this whole file.
-templates/skills/session-end/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
-templates/skills/_lib/session.py — the test checks the verbatim hash policy and the stale-hash heal on this whole file.
-templates/skills/_lib/meter.py — the test checks the upgrade adds and records this whole verbatim file.
+templates/skills/_lib/session.py — copy
 
 Checks:
 - ``upgrade --plan`` lists the skill files an upgrade will add as new files. (bootstrap/UPGRADE.md:513-530)

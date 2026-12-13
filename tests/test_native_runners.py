@@ -1,14 +1,26 @@
 """The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
 
 Guards:
-- dev/tools/_test_graph/languages/native.py
+- dev.tools._test_graph.languages.native.HOST_ENV
+- dev.tools._test_graph.languages.native.check_origins
+- dev.tools._test_graph.languages.native.check_pins
+- dev.tools._test_graph.languages.native.file_sha256
+- dev.tools._test_graph.languages.native.host_folder
+- dev.tools._test_graph.languages.native.load_json
+- dev.tools._test_graph.languages.native.parse_lines
+- dev.tools._test_graph.languages.native.read_locked
+- dev.tools._test_graph.languages.native.read_places
+- dev.tools._test_graph.languages.native.refuse_files
+- dev.tools._test_graph.languages.native.refuse_host
+- dev.tools._test_graph.languages.native.request_lines
+- dev.tools._test_graph.languages.native.run_child
+- dev.tools._test_graph.languages.native.toolchain
+- dev.tools._test_graph.languages.native.validate_report
 - dev/tools/_test_graph/languages/interpreted.py::_note
 - dev/tools/_test_graph/languages/interpreted.py::progress_pass
 - dev/tools/_test_graph/core/plugins.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
 
-Whole-file guard reasons:
-dev/tools/_test_graph/languages/native.py — the tests exercise its shared child launch, input, report and environment contracts.
 """
 from __future__ import annotations
 

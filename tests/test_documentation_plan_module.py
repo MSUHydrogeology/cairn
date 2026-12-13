@@ -10,17 +10,9 @@ Guards:
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
-- templates/modules/default-on/documentation_plan_template.md
-- templates/core/AGENTS.md
-- templates/core/dev/rules/README.md
-- templates/skills/_lib/session.py
 
 Whole-file guard reasons:
-templates/modules/default-on/documentation-plan.md — the citation scan reads every line of this file, a source in the install manifest, for `AGENTS.md > ...` references; the test checks that the file installs, nothing else of it.
-templates/modules/default-on/documentation_plan_template.md — the installed copy is scanned line by line for `cairn/`-prefixed paths.
-templates/core/AGENTS.md — the installed copy supplies the headings every citation must resolve to (`Review`, `Roles`, `Lifecycle and records`), and the file is scanned for citations itself.
-templates/core/dev/rules/README.md — a citation family: the scan requires at least one extracted citation here and that each resolves.
-templates/skills/_lib/session.py — a citation family: the scan requires at least one extracted citation here and that each resolves.
+templates/modules/default-on/documentation-plan.md — document
 
 Not guarded, unavoidably: the scan reads every other source in the install manifest too, so a bad citation added to a file not listed here would not select this test.
 

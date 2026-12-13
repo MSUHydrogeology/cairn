@@ -18,19 +18,14 @@ trusted activation `description`), so security is a first-class acceptance gate:
   no local path, IP, token, or maintainer alias.
 
 Guards:
-- templates/modules/team-gated/content_scan.py
-- install/_scaffold/install.py
-- install/_scaffold/security.py
-- templates/skills/_data/vendor_targets.yml
+- templates/modules/team-gated/content_scan.py::main
+- templates/modules/team-gated/content_scan.py::scan_file
 - templates/skills/
 - templates/skills/_lib/session.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/content_scan.py — the test loads this scanner and uses it to check skill source and installed artifacts.
-install/_scaffold/install.py — the test installs skills and checks installed content and lockfile hashes.
-install/_scaffold/security.py — the installed artifact and hostile-agent checks depend on containment of installer writes.
-templates/skills/_data/vendor_targets.yml — the installer uses the target list when producing the skill artifacts the tests inspect.
-templates/skills/_lib/session.py — the tests scan and run this canonical lifecycle program and inspect its installed copy.
+templates/skills/ — folder
+templates/skills/_lib/session.py — program
 
 Checks:
 - Session start opens no network socket, and no artifact name, status or

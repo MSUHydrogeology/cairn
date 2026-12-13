@@ -40,20 +40,6 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.config.resolve_axes
 - install._scaffold.lockfile.read_lockfile
-- templates/core/dev/PLANNING.md
-- templates/core/dev/modules/README.md
-- templates/onboarding/solo-greenfield.md
-- templates/onboarding/collaborative-team.md
-- templates/onboarding/high-rigor-legacy.md
-- dev/tools/board.py
-
-Whole-file guard reasons:
-templates/core/dev/PLANNING.md — the board supplies the slot and project-owned text.
-templates/core/dev/modules/README.md — the installed inventory scaffold supplies the managed interval.
-templates/onboarding/solo-greenfield.md — the test asserts a seed line of this preset document appears in the installed slot.
-templates/onboarding/collaborative-team.md — the test asserts which seed lines of this preset document are kept or stripped by the agent_team setting, and the model-mapping reminder.
-templates/onboarding/high-rigor-legacy.md — the test asserts which seed lines of this preset document are kept or stripped, and the model-mapping reminder.
-dev/tools/board.py — the test runs this command line on the installed board and asserts it lists the model-mapping reminder.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_seed_roster.py

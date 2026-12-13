@@ -7,8 +7,8 @@ Guards:
 - docs/skills-compatibility.md
 
 Whole-file guard reasons:
-templates/skills/_data/vendor_targets.yml — the vendor manifest is the input to the generated matrix.
-docs/skills-compatibility.md — the committed table is compared with the generated matrix.
+templates/skills/_data/vendor_targets.yml — document
+docs/skills-compatibility.md — document
 
 Checks:
 - The committed compatibility matrix is the output of

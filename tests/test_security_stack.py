@@ -20,40 +20,47 @@ Contracts pinned here:
 
 Guards:
 - dev/tools/content_scan.py::main
-- install/_scaffold/install.py
-- install/_scaffold/config.py
-- install/_scaffold/lockfile.py
-- templates/modules/team-gated/content_scan.py
-- templates/modules/team-gated/content_scan_allowlist.txt
+- install._scaffold.config._MODULE_REQUIRED_TOKENS
+- install._scaffold.config.missing_required_tokens
+- install._scaffold.lockfile._LOCKFILE_REL
+- install._scaffold.lockfile._emit_lock_yaml
+- templates/modules/team-gated/content_scan.py::AuditError
+- templates/modules/team-gated/content_scan.py::audit
+- templates/modules/team-gated/content_scan.py::audited_text_files
+- templates/modules/team-gated/content_scan.py::load_audit_roots
+- templates/modules/team-gated/content_scan.py::load_residual_baseline_checked
+- templates/modules/team-gated/content_scan.py::main
+- templates/modules/team-gated/content_scan.py::print_summary
+- templates/modules/team-gated/content_scan.py::run_content_scan
+- templates/modules/team-gated/content_scan.py::scan_text
+- templates/modules/team-gated/security_audit.py::AuditDegraded
+- templates/modules/team-gated/security_audit.py::CondaScope
+- templates/modules/team-gated/security_audit.py::LocalBuilds
+- templates/modules/team-gated/security_audit.py::ToolRun
+- templates/modules/team-gated/security_audit.py::_kill_tree
+- templates/modules/team-gated/security_audit.py::_run_tool
+- templates/modules/team-gated/security_audit.py::aggregate_tier
+- templates/modules/team-gated/security_audit.py::build_child_env
+- templates/modules/team-gated/security_audit.py::classify_pip_audit_output
+- templates/modules/team-gated/security_audit.py::conda_non_coverage
+- templates/modules/team-gated/security_audit.py::describe_child_env
+- templates/modules/team-gated/security_audit.py::installed_distribution_names
+- templates/modules/team-gated/security_audit.py::integrity_preflight
+- templates/modules/team-gated/security_audit.py::load_lockfile
+- templates/modules/team-gated/security_audit.py::local_build_disposition
+- templates/modules/team-gated/security_audit.py::main
+- templates/modules/team-gated/security_audit.py::parse_pass_env
+- templates/modules/team-gated/security_audit.py::resolve_declared_closure
+- templates/modules/team-gated/security_audit.py::run_adopted_executable_gate
+- templates/modules/team-gated/security_audit.py::run_bandit_pass
+- templates/modules/team-gated/security_audit.py::run_injection_pass
+- templates/modules/team-gated/security_audit.py::run_pip_audit_pass
+- templates/modules/team-gated/security_audit.py::survey_local_builds
+- templates/modules/team-gated/security_audit.py::validate_python_package
 - templates/modules/team-gated/security_audit.py
-- templates/modules/team-gated/_intent/conflict.py
-- templates/modules/team-gated/exact_replace.py
-- templates/modules/team-gated/link_check.py
-- templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/portable_security_sweeps.py
-- templates/modules/team-gated/sync_doc_snippets.py
-- templates/skills/_lib/git_read.py
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/session.py
-- templates/modules/team-gated/python-security.md
 
 Whole-file guard reasons:
-templates/modules/team-gated/_intent/conflict.py — the copied template tree includes this work-intents source. The protected upgrade-plan case reads from that tree.
-templates/modules/team-gated/exact_replace.py — the policy test installs this content-security module source and then plans an upgrade against a copied template tree.
-templates/modules/team-gated/prose_diff.py — the policy test installs this content-security module source and then plans an upgrade against a copied template tree.
-templates/modules/team-gated/link_check.py — the policy test invokes upgrade planning against the copied template tree that includes this source. I kept the guard because the source read could not be ruled out.
-templates/modules/team-gated/sync_doc_snippets.py — the policy test invokes upgrade planning against the copied template tree that includes this source. I kept the guard because the source read could not be ruled out.
-install/_scaffold/install.py — fresh installs exercise required-token preflight and assert that refused installs leave no files.
-install/_scaffold/config.py — the tests resolve selected modules and required tokens before exercising refusal and success.
-install/_scaffold/lockfile.py — the tests read and alter installed records to check preflight and tamper refusals.
-templates/modules/team-gated/content_scan.py — the audit tests load or execute this scanner and check its findings, refusals and exit codes.
-templates/modules/team-gated/content_scan_allowlist.txt — the audit fixture copies this allowlist before running the scanner on a committed tree.
-templates/skills/_lib/git_read.py — the fixture copies the Git reader and checks both legitimate and substituted-helper behavior.
-templates/skills/_lib/session.py — the tamper case modifies the installed session tool and checks the audit detects the changed bytes.
-templates/modules/team-gated/python-security.md — token-preflight checks assert the installed module page is present only after a valid selection.
-templates/modules/team-gated/security_audit.py — the tests exercise its preflight, audit routes and failure reports.
-templates/modules/team-gated/portable_security_sweeps.py — the tests run the sweep and its Git-helper binding checks.
-templates/skills/_lib/tool_startup.py — the audit and sweep fixtures execute this helper to load their bound tools.
+templates/modules/team-gated/security_audit.py — computed-load
 
 Checks:
 - A selected module whose required token is unfilled makes fresh install,

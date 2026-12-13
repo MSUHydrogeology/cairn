@@ -17,12 +17,18 @@ Guards:
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.security._write_by_replacing
-- install/_scaffold/upgrade.py
-- templates/skills/_lib/git_read.py
-
-Whole-file guard reasons:
-install/_scaffold/upgrade.py — the apply and finalize edit checks and the code they must never run are this file's subject (protected: refusal path stays whole).
-templates/skills/_lib/git_read.py — the edit check reads git through this whole helper and the test asserts it starts no project program.
+- install._scaffold.upgrade._EditCheckCannotTell
+- install._scaffold.upgrade._GIT_NOT_STARTED
+- install._scaffold.upgrade._GIT_NO_ANSWER
+- install._scaffold.upgrade._GIT_TIMEOUT_SECONDS
+- install._scaffold.upgrade._STAGING_REL
+- install._scaffold.upgrade._committed_copy_matches
+- install._scaffold.upgrade._dirty_tracked_paths
+- install._scaffold.upgrade._edit_check_prelude
+- install._scaffold.upgrade._finalize_hash_names
+- install._scaffold.upgrade._run_git_sterile
+- install._scaffold.upgrade._self_heal_profile_config
+- install._scaffold.upgrade._working_file_differs
 
 Checks:
 - Upgrade's apply and bare finalize refuse, changing nothing, when a file

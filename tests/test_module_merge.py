@@ -19,12 +19,6 @@ Guards:
 - install._scaffold.slotmerge._slot_is_customized
 - install._scaffold.slotmerge._normalize_for_compare
 - install._scaffold.slotmerge._write_slot_body
-- templates/core/AGENTS.md
-- templates/modules/default-on/security-verification.md
-
-Whole-file guard reasons:
-templates/core/AGENTS.md — the shipped document is the actual merge target.
-templates/modules/default-on/security-verification.md — the module supplies the shipped merge instructions.
 
 Covers:
 * Directive parsing: `cairn:merge-target` + `cairn:merge-content-*`

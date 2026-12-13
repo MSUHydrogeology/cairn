@@ -9,21 +9,20 @@ Guards:
 - install._scaffold.install.install_core
 - install._scaffold.install.install_manifest
 - install._scaffold.upgrade.cmd_upgrade
-- install/verify_integrity.py
-- templates/core/dev/upstream/README.md
-- templates/core/dev/rules/README.md
-- templates/core/dev/strategy/README.md
+- install.verify_integrity.verify
 - install._scaffold.install._install_one
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.merge.parse_slots
+- templates/core/dev/upstream/README.md
+- templates/core/dev/rules/README.md
+- templates/core/dev/strategy/README.md
 - dev/rules/README.md
 
 Whole-file guard reasons:
-dev/rules/README.md — the self-hosted index supplies the linked rule files and project rule index slot.
-install/verify_integrity.py — the test asserts which edits the integrity check tolerates and which it fails, which every check in the file decides (protected: integrity path stays whole).
-templates/core/dev/upstream/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
-templates/core/dev/rules/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
-templates/core/dev/strategy/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
+templates/core/dev/upstream/README.md — copy
+templates/core/dev/rules/README.md — copy
+templates/core/dev/strategy/README.md — copy
+dev/rules/README.md — document
 
 Run from the Cairn repo root:
     python -m pytest bootstrap/tests/test_core_dev_folders.py

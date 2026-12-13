@@ -25,7 +25,7 @@ Guards:
 - tests/conftest.py
 
 Whole-file guard reasons:
-tests/conftest.py — the fixture copies its full pytest plugin and checks the hooks together.
+tests/conftest.py — program
 """
 from __future__ import annotations
 

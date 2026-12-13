@@ -15,12 +15,13 @@ Checks:
   silently break the engine.
 
 Guards:
-- install/_scaffold/merge.py
+- install._scaffold.merge.SlotError
+- install._scaffold.merge.merge_file
+- install._scaffold.merge.parse_slots
 - install/_scaffold/slotmerge.py
 
 Whole-file guard reasons:
-install/_scaffold/merge.py — the test parses this whole file's imports and runs its slot parser and merge.
-install/_scaffold/slotmerge.py — the test parses this whole file's imports and the merge relies on it.
+install/_scaffold/slotmerge.py — document
 
 Stdlib only.
 """

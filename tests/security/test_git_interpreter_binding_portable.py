@@ -3,19 +3,18 @@
 Guards:
 - install._scaffold.cli.main
 - dev.tools.session.main
-- templates/skills/_lib/session.py
-- install/_scaffold/install.py
-- install/_scaffold/cli.py
-- dev/tools/session.py
-- dev/tools/tool_startup.py
-- dev/tools/git_read.py
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/git_read.py
+- install._scaffold.install.write_local_env
 - dev/tools/_session/environment.py::write_binding
 - dev/tools/_session/interpreter.py::check_interpreter_path
 - dev/tools/_session/interpreter.py::is_tracked_program
 - dev/tools/_session/interpreter.py::load_local_env
 - dev/tools/_session/interpreter.py::resolve_interpreter
+- templates.skills._lib._session.environment.set_environment
+- templates.skills._lib._session.interpreter.resolve_interpreter
+- templates.skills._lib._session.shared.LifecycleError
+- templates.skills._lib._session.shared._intent_whoami
+- templates/skills/_lib/session.py
+- dev/tools/session.py
 - dev/tools/_session/__init__.py
 - dev/tools/_session/contained.py
 - dev/tools/_session/encoder.py
@@ -28,52 +27,22 @@ Guards:
 - dev/tools/_session/shared.py
 - dev/tools/_session/skill_copies.py
 - dev/tools/_session/start.py
-- templates/skills/_lib/_session/__init__.py
-- templates/skills/_lib/_session/contained.py
-- templates/skills/_lib/_session/encoder.py
-- templates/skills/_lib/_session/end.py
-- templates/skills/_lib/_session/environment.py
-- templates/skills/_lib/_session/git_state.py
-- templates/skills/_lib/_session/handoff.py
-- templates/skills/_lib/_session/interpreter.py
-- templates/skills/_lib/_session/lock.py
-- templates/skills/_lib/_session/shared.py
-- templates/skills/_lib/_session/skill_copies.py
-- templates/skills/_lib/_session/start.py
 
 Whole-file guard reasons:
-templates/skills/_lib/session.py — The test invokes the shipped session launcher for binding discovery and refusal, including hostile Git configuration and link cases.
-install/_scaffold/install.py — The test calls the installer binding writer and the full installer, asserting bindings stay in the worktree Git directory and linked binding paths are refused.
-install/_scaffold/cli.py — The test runs the installer command on linked binding paths and asserts refusal without changing the outside sentinel.
-dev/tools/session.py — The test invokes the development session launcher for binding initialization and refusal, including unsafe records and linked paths.
-dev/tools/tool_startup.py — The test copies the development startup helper beside the session launcher before checking its binding refusals.
-dev/tools/git_read.py — The test copies the development Git reader beside the session launcher before checking its binding refusals.
-templates/skills/_lib/tool_startup.py — The test copies the shipped startup helper beside the session launcher before checking its binding refusals.
-templates/skills/_lib/git_read.py — The test copies the shipped Git reader beside the session launcher before checking its binding refusals.
-dev/tools/_session/__init__.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/contained.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/encoder.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/end.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/environment.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/git_state.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/handoff.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/interpreter.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/lock.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/shared.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/skill_copies.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-dev/tools/_session/start.py — The legacy binding case reads each Python file in this package and asserts exactly one match.
-templates/skills/_lib/_session/__init__.py — The shipped session route uses this component: the launcher gathers the session namespace that exposes the binding and command routes the tests invoke.
-templates/skills/_lib/_session/contained.py — The shipped session route uses this component: binding validation and writes check linked and contained paths before the tests assert refusal and unchanged outside bytes.
-templates/skills/_lib/_session/encoder.py — The shipped session route uses this component: the binding and command routes render refusal details before the tests check diagnostics and exit status.
-templates/skills/_lib/_session/end.py — The shipped session route uses this component: the handoff command dispatches preparation whose binding refusal must precede the sibling tool.
-templates/skills/_lib/_session/environment.py — The shipped session route uses this component: the installer and environment command write or refuse the bound interpreter record checked by these tests.
-templates/skills/_lib/_session/git_state.py — The shipped session route uses this component: session-start gathers in-flight state before the asserted successful command completes.
-templates/skills/_lib/_session/handoff.py — The shipped session route uses this component: handoff preparation resolves the binding before launching the sibling tool, and session-start surfaces intents.
-templates/skills/_lib/_session/interpreter.py — The shipped session route uses this component: binding lookup, interpreter validation and hostile Git checks determine the tested refusals and interpreter choice.
-templates/skills/_lib/_session/lock.py — The shipped session route uses this component: the binding writer holds a lock while publishing the record whose safe creation and refusal are asserted.
-templates/skills/_lib/_session/shared.py — The shipped session route uses this component: repository discovery and sibling-tool launch use the resolved interpreter and cleaned Git environment checked by the tests.
-templates/skills/_lib/_session/skill_copies.py — The shipped session route uses this component: session-start executes the receipt-owned skill refresh before its asserted successful hostile-configuration control completes.
-templates/skills/_lib/_session/start.py — The shipped session route uses this component: session-start performs Git reads and resolves the binding before the test verifies that no configured program ran.
+templates/skills/_lib/session.py — program
+dev/tools/session.py — program
+dev/tools/_session/__init__.py — document
+dev/tools/_session/contained.py — document
+dev/tools/_session/encoder.py — document
+dev/tools/_session/end.py — document
+dev/tools/_session/environment.py — document
+dev/tools/_session/git_state.py — document
+dev/tools/_session/handoff.py — document
+dev/tools/_session/interpreter.py — document
+dev/tools/_session/lock.py — document
+dev/tools/_session/shared.py — document
+dev/tools/_session/skill_copies.py — document
+dev/tools/_session/start.py — document
 """
 from __future__ import annotations
 

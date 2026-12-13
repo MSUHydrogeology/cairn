@@ -22,21 +22,20 @@ Guards:
 - install._scaffold.upgrade._resolve_current_profile
 - install._scaffold.upgrade._self_heal_profile_config
 - install._scaffold.upgrade._write_init_lock_profile_template
-- install/BOOTSTRAP.md
-- install/_scaffold/cli.py
+- install._scaffold.cli.main
 - install._scaffold.lockfile._PROFILE_REL
+- install/BOOTSTRAP.md
 - install/scaffold.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
-install/BOOTSTRAP.md — the test reads the whole guide's profile examples between its markers and parses them.
-install/_scaffold/cli.py — the test reads the module docstring (the --help text) and parses its profile example; a symbol guard cannot name a module docstring.
-install/scaffold.py — the test runs this loader as a command and asserts importing it never imports yaml, which every line of the loader decides.
-install/profiles/collaborative-team.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
-install/profiles/high-rigor-legacy.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
-install/profiles/solo-greenfield.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
+install/BOOTSTRAP.md — document
+install/scaffold.py — program
+install/profiles/collaborative-team.yml — document
+install/profiles/high-rigor-legacy.yml — document
+install/profiles/solo-greenfield.yml — document
 
 Four properties are under test:
 

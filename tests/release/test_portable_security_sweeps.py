@@ -9,34 +9,25 @@ Covers the install / manifest / group / collision matrix, the
 strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
+- install._scaffold.upgrade._is_project_sweep_policy
 - dev/modules/portable-security-sweeps.md
 - dev/release/gitleaks-version-support.md
-- install/_scaffold/upgrade.py
 - templates/modules/team-gated/portable-security-sweeps.md
 - templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
-- templates/skills/_lib/git_read.py
-- templates/skills/_lib/tool_startup.py
-- dev/tools/tool_startup.py
-- dev/tools/git_read.py
 - dev/tools/portable_security_sweeps.py
 - dev/.cairn/portable_security_policy.json
 - dev/.cairn/cairn-lock.yml
 
 Whole-file guard reasons:
-dev/modules/portable-security-sweeps.md — the lock-record test hashes the installed doctrine and compares it with its recorded digest.
-dev/release/gitleaks-version-support.md — the ledger supplies the recorded support decisions.
-install/_scaffold/upgrade.py — the tests cover scheduled adoption and preservation of existing policies.
-templates/modules/team-gated/portable-security-sweeps.md — the shipped doctrine supplies the reference bytes.
-templates/modules/team-gated/portable_security_sweeps.py — the suite loads the shipped runner and checks its installed bytes.
-templates/modules/team-gated/portable_security_policy.json — the shipped policy is an install and parser input.
-templates/skills/_lib/git_read.py — the runner delegates Git reads to the shipped helper.
-templates/skills/_lib/tool_startup.py — the runner finds its default policy through this file's settings_dir.
-dev/tools/tool_startup.py — The runner fixture copies this development helper beside each copied runner before executing it.
-dev/tools/git_read.py — The runner fixture copies this development reader beside each copied runner before exercising Git refusals.
-dev/tools/portable_security_sweeps.py — The twin test compares this installed runner byte for byte with the shipped runner and reads its license header.
-dev/.cairn/portable_security_policy.json — The twin test compares this installed policy byte for byte with the shipped policy.
-dev/.cairn/cairn-lock.yml — The install-record test reads this lock and compares each recorded digest with its installed file.
+dev/modules/portable-security-sweeps.md — copy
+dev/release/gitleaks-version-support.md — document
+templates/modules/team-gated/portable-security-sweeps.md — copy
+templates/modules/team-gated/portable_security_sweeps.py — copy
+templates/modules/team-gated/portable_security_policy.json — document
+dev/tools/portable_security_sweeps.py — copy
+dev/.cairn/portable_security_policy.json — copy
+dev/.cairn/cairn-lock.yml — document
 
 Run from the cairn repo root:
     python -m pytest tests/release/test_portable_security_sweeps.py

@@ -12,12 +12,6 @@ Guards:
 - install._scaffold.install._install_one
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
-- templates/modules/team-gated/doc-drift-prevention.md
-- templates/modules/team-gated/examples-gallery.md
-
-Whole-file guard reasons:
-templates/modules/team-gated/doc-drift-prevention.md — the test reads one string, `further-reading.md`, from the installed copy; it reads nothing else in the file.
-templates/modules/team-gated/examples-gallery.md — the test reads one string, `further-reading.md`, from the installed copy and appends to that copy to check a reinstall keeps it; it reads nothing else in the file.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

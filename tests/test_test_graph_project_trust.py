@@ -6,14 +6,14 @@ Guards:
 - dev/tools/_test_graph/languages/build.py::identity
 - dev/tools/_test_graph/languages/build.py::run
 - dev/tools/_test_graph/languages/build.py::read_log
-- dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/core/status.py::status_command
 - dev/tools/_test_graph/core/store.py::run_command
 - dev/tools/test_graph.py::main
+- dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 
 Whole-file guard reasons:
-dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — the tests run the wrapper as a program.
+dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — program
 """
 import importlib
 import json

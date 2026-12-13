@@ -7,20 +7,17 @@ first. These tests touch Git, the selector, the installer, the file system and t
 library, in a few seconds. They are a useful smoke check, not a complete one.
 
 Guards:
-- templates/skills/_lib/git_read.py
-- dev/tools/_test_graph/core/select.py
-- dev/tools/_test_graph/languages/python/reader.py
+- templates.skills._lib.git_read.read_version
+- templates.skills._lib.git_read.run_git
+- dev.tools._test_graph.core.select.load_config
+- dev.tools._test_graph.core.select.select_tests
+- install.verify_integrity.verify
 - install/scaffold.py
-- install/verify_integrity.py
 - pyproject.toml
 
 Whole-file guard reasons:
-templates/skills/_lib/git_read.py — the canary loads this helper and reads, lists and shows through it on this machine's Git.
-dev/tools/_test_graph/core/select.py — the canary runs the selector on a small repository and reads a Promises section with it, as a smoke check of this whole tool.
-dev/tools/_test_graph/languages/python/reader.py — the selector reads the canary repository's source through this reader.
-install/scaffold.py — the canary runs a whole fresh install through the launcher, as a smoke check of the environment; the engine's own behavior is guarded by the install tests.
-install/verify_integrity.py — the canary runs this whole check on a fresh install.
-pyproject.toml — the canary reads the canary_folders key of the real project file.
+install/scaffold.py — program
+pyproject.toml — document
 
 Stdlib only, plus Git on the path.
 """

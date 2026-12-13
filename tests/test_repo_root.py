@@ -8,17 +8,17 @@ it returns, the error it raises for a wrong layout, and a symlinked tool
 folder. They also check the real checkout and both shipped copies.
 
 Guards:
+- tests.check_cairn.root_count_errors
 - dev/tools/tool_startup.py
 - templates/skills/_lib/tool_startup.py
 - templates/modules/default-on/claim_check.py
 - dev/.cairn/root-count-allow.json
-- tests.check_cairn.root_count_errors
 
 Whole-file guard reasons:
-dev/tools/tool_startup.py — the tests run the helper itself from each place it knows.
-templates/skills/_lib/tool_startup.py — the template copy is run from the template tree.
-templates/modules/default-on/claim_check.py — a second migrated tool, run the same way.
-dev/.cairn/root-count-allow.json — the parent-counting check reads the allowlist from this file.
+dev/tools/tool_startup.py — program
+templates/skills/_lib/tool_startup.py — program
+templates/modules/default-on/claim_check.py — program
+dev/.cairn/root-count-allow.json — document
 """
 
 from __future__ import annotations

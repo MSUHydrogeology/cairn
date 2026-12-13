@@ -13,7 +13,6 @@ Guards:
 - install._scaffold.install.print_report
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.config._RETIRED_INSTALLS
-- templates/core/dev/PLANNING.md
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install._rendered_onboarding_overlay
@@ -22,15 +21,7 @@ Guards:
 - install._scaffold.install._module_task_blocks
 - install._scaffold.config.strip_conditional_regions
 - install._scaffold.lockfile._LIVING_STATE_DSTS
-- templates/onboarding/solo-greenfield.md
-- templates/onboarding/collaborative-team.md
-- templates/onboarding/high-rigor-legacy.md
 
-Whole-file guard reasons:
-templates/core/dev/PLANNING.md — the test counts the seeded task rows of the installed copy across the whole file.
-templates/onboarding/solo-greenfield.md — the test counts the day-one tasks the install seeds from this whole file.
-templates/onboarding/collaborative-team.md — the test counts the day-one tasks the install seeds from this whole file.
-templates/onboarding/high-rigor-legacy.md — the test counts the day-one tasks the install seeds from this whole file.
 """
 
 from __future__ import annotations

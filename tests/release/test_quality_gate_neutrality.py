@@ -30,8 +30,7 @@ Guards:
 - install/scaffold.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs this public manifest command to discover which shipped file types the neutrality gate must scan.
-
+install/scaffold.py — program
 """
 from __future__ import annotations
 

@@ -2,25 +2,18 @@
 Tests for Cairn installation, lockfile migration, module adoption and upgrade.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/upgrade.py
-- install/_scaffold/install.py
-- install/_scaffold/lockfile.py
-- install/_scaffold/config.py
-- install/_scaffold/merge.py
-- install/_scaffold/security.py
-- install/_scaffold/slotmerge.py
-- install/_scaffold/layout_migration.py
-- install/_scaffold/layout_catalog.py
+- install._scaffold.upgrade._STAGING_REL
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.install._render_module_inventory
+- install._scaffold.lockfile._LOCKFILE_REL
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile._sha256_hex
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.config._KNOWN_VENDOR_WRAPPERS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.layout_migration._git
 - install._scaffold.cli.main
-- install/verify_integrity.py
-- templates/skills/_lib/git_read.py
-- templates/core/AGENTS.md
-- templates/core/OPERATOR.md
-- templates/core/VENDOR.md
-- templates/core/dev/modules/README.md
-- templates/core/dev/rules/README.md
-- templates/modules/team-gated/code_map.py
+- install.verify_integrity.verify
 - tests._release_tags.release_module_tables
 - tests._upgrade_fixture._commit_all
 - tests._upgrade_fixture._install_from_tag
@@ -28,8 +21,11 @@ Guards:
 - tests._upgrade_fixture._pinned_checkout
 - tests._upgrade_fixture._upgrade
 - tests._upgrade_fixture._apply_layout_migration
+- install/scaffold.py
 
 Whole-file guard reasons:
+install/scaffold.py — program
+
 install/scaffold.py -- every test runs the installer and the upgrade verbs through its `main`, or by path as a subprocess.
 install/_scaffold/upgrade.py -- plan, stage, apply, init-lock, finalize and adopt-module are each asserted, with their refusals.
 install/_scaffold/install.py -- every install and the files it writes, the lockfile rows and the refusals before writing are asserted.

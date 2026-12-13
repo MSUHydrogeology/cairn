@@ -1,18 +1,18 @@
 """The session environment record validates and preserves confirmed entries.
 
 Guards:
-- templates/skills/_lib/_session/environment.py
-- templates/skills/_lib/_session/interpreter.py
-- templates/skills/_lib/session.py
+- templates.skills._lib._session.environment.folder_refusal
+- templates.skills._lib._session.environment.read_environment
+- templates.skills._lib._session.environment.set_environment
+- templates.skills._lib._session.interpreter.resolve_interpreter
 - dev/tools/_session/environment.py::check_environment
 - dev/tools/_session/environment.py::environment_summary
 - dev/tools/_session/environment.py::init_environment
 - dev/tools/session.py::build_parser
+- templates/skills/_lib/session.py
 
 Whole-file guard reasons:
-templates/skills/_lib/_session/environment.py — the tests exercise the reader and writer.
-templates/skills/_lib/_session/interpreter.py — the reader uses its Git-admin loader.
-templates/skills/_lib/session.py — the command exposes the writer.
+templates/skills/_lib/session.py — program
 """
 import json
 import os

@@ -1,14 +1,10 @@
 """The handoff lock: who holds it, how a dead holder is reclaimed, and how liveness is read.
 
 Guards:
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/_session/lock.py
-- templates/skills/_lib/session.py
-- templates/skills/_lib/git_read.py
+- templates.skills._lib._session.lock.HandoffLock
+- templates.skills._lib._session.lock._pid_alive
+- templates.skills._lib._session.lock._windows_pid_alive
 
-Whole-file guard reasons:
-templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
-templates/skills/_lib/_session/lock.py — the tests drive this component through the real command and read its refusals and output.
 templates/skills/_lib/session.py -- the tests load the module and drive `main` through session end, the handoff lock, interpreter resolution and the stale-binding path, which spans the file.
 templates/skills/_lib/git_read.py -- `session.py` reads Git state through it for the binding and interpreter checks.
 

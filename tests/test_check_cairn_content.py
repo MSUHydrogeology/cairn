@@ -11,26 +11,14 @@ Run from the cairn repo root:
     python -m pytest tests/
 
 Guards:
+- templates.skills._lib.git_read.run_git
+- dev.tools.git_read.run_git
 - tests/check_cairn.py
-- templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/link_check.py
-- templates/skills/_lib/git_read.py
-- templates/modules/default-on/claim_check.py
-- tests/measurements.py
-- dev/tools/git_read.py
-- dev/tools/tool_startup.py
-- tests/verify_counts.py
 
 Whole-file guard reasons:
-tests/check_cairn.py — the test runs this whole script and asserts its file-class routing, flags and switches.
-templates/modules/team-gated/content_scan.py — check_cairn composes this scanner and the test asserts the strictness class it applies.
-templates/modules/team-gated/link_check.py — the test edits a copy of this loader and asserts the real self-check delegates to it.
-templates/skills/_lib/git_read.py — the test's reader checks run through this helper.
-templates/modules/default-on/claim_check.py — check_cairn composes this checker.
-tests/measurements.py — check_cairn loads this registry.
-dev/tools/git_read.py — the test copies this helper beside the scripts it runs and mutates its text to assert the reader checks.
-dev/tools/tool_startup.py — the copied self-check loads this helper to execute the Git reader.
-tests/verify_counts.py — the test copies this verifier beside check_cairn, which loads it.
+tests/check_cairn.py — program
+templates/modules/team-gated/link_check.py — document
 """
 
 from __future__ import annotations

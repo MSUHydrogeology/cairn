@@ -14,14 +14,14 @@ Run from the cairn repo root::
     python -m pytest bootstrap/tests/test_issue_capture_bootstrap.py
 
 Guards:
-- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
-- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 - install._scaffold.install._install_one
 - install._scaffold.config._MODULE_MAPPINGS
+- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
+- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test runs this whole script and compares the installed copy with it.
-templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test runs this whole script and compares the installed copy with it.
+templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — program
+templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — program
 """
 from __future__ import annotations
 

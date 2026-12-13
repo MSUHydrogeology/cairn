@@ -9,12 +9,8 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install._install_one
-- install/verify_integrity.py
-- templates/core/dev/agent_collaboration.md
+- install.verify_integrity.verify
 
-Whole-file guard reasons:
-install/verify_integrity.py — the test asserts the integrity check's exit codes over whole trees, which every check in the file decides.
-templates/core/dev/agent_collaboration.md — the test edits a default roster paragraph that the installed copy of this file must still contain.
 """
 
 from __future__ import annotations

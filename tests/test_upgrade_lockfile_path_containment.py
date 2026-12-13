@@ -33,18 +33,16 @@ Ordinary upgrade behaviour is pinned in `test_upgrade.py`; this file pins what
 `upgrade` refuses.
 
 Guards:
+- install._scaffold.upgrade._lock_record_identity
+- install._scaffold.upgrade._theirs_bytes
+- install._scaffold.upgrade._theirs_text
+- install._scaffold.security.ScaffoldSecurityError
 - install/scaffold.py
-- install/_scaffold/upgrade.py
-- install/_scaffold/lockfile.py
-- install/_scaffold/security.py
 - templates/core/NOTICE.md
 
 Whole-file guard reasons:
-install/scaffold.py — The tests run the real installer and upgrade command against hostile lockfile paths and assert refusal without outside writes.
-install/_scaffold/upgrade.py — The command tests cover plan, stage, apply, finalize, adoption and retirement refusals. Direct reader tests also check paths before reading.
-install/_scaffold/lockfile.py — The upgrade actions read and validate the hostile lock records whose fields are tested.
-install/_scaffold/security.py — The tested installer and upgrade paths use its containment and safe-read checks.
-templates/core/NOTICE.md — The upstream-reader test compares returned bytes and text with this source.
+install/scaffold.py — program
+templates/core/NOTICE.md — copy
 
 Checks:
 - Every upgrade action that reads the lockfile refuses a record whose src,

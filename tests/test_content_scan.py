@@ -17,8 +17,8 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.install._install_one
 - templates/modules/team-gated/content_scan.py
-- templates/skills/_lib/tool_startup.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/prose_roots.txt
@@ -26,18 +26,16 @@ Guards:
 - templates/modules/team-gated/content_scan_residuals.txt
 - templates/modules/team-gated/content_scan_allowlist.txt
 - tests/fixtures/redteam/malicious.txt
-- install._scaffold.install._install_one
 
 Whole-file guard reasons:
-templates/modules/team-gated/content_scan.py — the test exercises every detection pattern of the scanner and reads the file for raw invisible code points.
-templates/skills/_lib/tool_startup.py — the installed scanner finds its allowlist through this file's settings_dir, and the test reads that allowlist from the installed tree.
-templates/modules/team-gated/prose_diff.py — the test compares the installed copy byte for byte with this file.
-templates/modules/team-gated/exact_replace.py — the test compares the installed copy byte for byte with this file.
-templates/modules/team-gated/prose_roots.txt — the test compares the installed copy byte for byte with this file.
-templates/modules/team-gated/content_scan_roots.txt — the test compares the installed copy byte for byte with this file.
-templates/modules/team-gated/content_scan_residuals.txt — the test compares the installed copy byte for byte with this file.
-templates/modules/team-gated/content_scan_allowlist.txt — the test compares the installed copy byte for byte with this file.
-tests/fixtures/redteam/malicious.txt — the test scans this whole file and expects four detection kinds from it.
+templates/modules/team-gated/content_scan.py — document
+templates/modules/team-gated/prose_diff.py — copy
+templates/modules/team-gated/exact_replace.py — copy
+templates/modules/team-gated/prose_roots.txt — copy
+templates/modules/team-gated/content_scan_roots.txt — copy
+templates/modules/team-gated/content_scan_residuals.txt — copy
+templates/modules/team-gated/content_scan_allowlist.txt — copy
+tests/fixtures/redteam/malicious.txt — document
 """
 
 from __future__ import annotations

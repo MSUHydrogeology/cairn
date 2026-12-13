@@ -26,8 +26,11 @@ Run from the cairn repo root::
     python -m pytest tests/test_claim_check_module.py
 
 Guards:
-- templates/modules/default-on/claim_check.py
-- dev/.cairn/claim-check-allow.json
+- templates/modules/default-on/claim_check.py::allow_glob_error
+- templates/modules/default-on/claim_check.py::check_file
+- templates/modules/default-on/claim_check.py::check_text
+- templates/modules/default-on/claim_check.py::main
+- templates/modules/default-on/claim_check.py::parse_allow_directives
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules
@@ -35,10 +38,11 @@ Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config.expand_preset
-- templates/core/dev/modules/README.md
-- templates/modules/
+- templates/modules/default-on/claim_check.py
 
 Whole-file guard reasons:
+templates/modules/default-on/claim_check.py — computed-load
+
 templates/modules/default-on/claim_check.py -- the unit tests load the module and call its checker and directive functions across the file; the installed-documents test runs the installed copy.
 dev/.cairn/claim-check-allow.json -- `check_file` against the real repository root reads this exemption file, and the node-citation tests rely on its result.
 templates/core/dev/modules/README.md -- the last test installs it as `dev/modules/README.md` and runs the claims check on it.

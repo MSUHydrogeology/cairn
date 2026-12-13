@@ -54,30 +54,30 @@ Guards:
 - templates/modules/default-on/scanner-check-allow.json
 
 Whole-file guard reasons:
-templates/modules/default-on/claim_check.py — the test installs this script byte for byte, checks its lock record and scan-set entry, and runs it and checks it imports only the standard library.
-templates/modules/team-gated/intent.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/__init__.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/cli.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/conflict.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/hooks.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/identity.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/record_io.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_intent/shared.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/link_check.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/sync_doc_snippets.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/content_scan.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/prose_diff.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/exact_replace.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/api_access_security.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_security_net/__init__.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_security_net/policy.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_security_net/net.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/_security_net/report.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/web_hosting_security.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/code_map.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/default-on/scanner-check-allow.json — three tests compare the installed seed with this whole file.
+templates/modules/default-on/claim_check.py — copy
+templates/modules/team-gated/intent.py — copy
+templates/modules/team-gated/_intent/__init__.py — copy
+templates/modules/team-gated/_intent/cli.py — copy
+templates/modules/team-gated/_intent/conflict.py — copy
+templates/modules/team-gated/_intent/hooks.py — copy
+templates/modules/team-gated/_intent/identity.py — copy
+templates/modules/team-gated/_intent/record_io.py — copy
+templates/modules/team-gated/_intent/shared.py — copy
+templates/modules/team-gated/link_check.py — copy
+templates/modules/team-gated/sync_doc_snippets.py — copy
+templates/modules/team-gated/content_scan.py — copy
+templates/modules/team-gated/prose_diff.py — copy
+templates/modules/team-gated/exact_replace.py — copy
+templates/modules/team-gated/api_access_security.py — copy
+templates/modules/team-gated/_security_net/__init__.py — copy
+templates/modules/team-gated/_security_net/policy.py — copy
+templates/modules/team-gated/_security_net/net.py — copy
+templates/modules/team-gated/_security_net/report.py — copy
+templates/modules/team-gated/web_hosting_security.py — copy
+templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — copy
+templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy
+templates/modules/team-gated/code_map.py — copy
+templates/modules/default-on/scanner-check-allow.json — copy
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 * install-path: scripts land verbatim in scripts/ + tools/; the .md

@@ -13,10 +13,8 @@ Run from the cairn repo root:
 Guards:
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security.ScaffoldSecurityError
-- install/_scaffold/install.py
+- install._scaffold.install.install_core
 
-Whole-file guard reasons:
-install/_scaffold/install.py — the symlink and containment refusals the test asserts run in the write functions of this file, at every call site install_core reaches (protected: refusal path stays whole).
 """
 
 from __future__ import annotations

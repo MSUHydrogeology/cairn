@@ -14,16 +14,6 @@ Guards:
 - install._scaffold.install.install_skills
 - install._scaffold.install.install_onboarding
 - install._scaffold.config._SKILLS_MAPPINGS
-- templates/onboarding/solo-greenfield.md
-- templates/onboarding/collaborative-team.md
-- templates/onboarding/high-rigor-legacy.md
-- templates/core/dev/PLANNING.md
-
-Whole-file guard reasons:
-templates/onboarding/solo-greenfield.md — the test counts the session-start pointer that this preset's whole seed list contributes.
-templates/onboarding/collaborative-team.md — the test counts the session-start pointer that this preset's whole seed list contributes.
-templates/onboarding/high-rigor-legacy.md — the test counts the session-start pointer that this preset's whole seed list contributes.
-templates/core/dev/PLANNING.md — the test counts `/session-start` in the installed copy of this file, so a second mention here changes the count.
 
 Checks:
 - A fresh install of any preset reports the installed lifecycle skill count.

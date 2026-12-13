@@ -34,6 +34,12 @@ Guards:
 - dev/.cairn/allowed_signers
 
 Whole-file guard reasons:
+install/container/verify-ref.sh — program
+install/container/acceptance.sh — program
+install/container/recipe.md — document
+install/PROVENANCE.md — document
+dev/.cairn/allowed_signers — document
+
 install/container/verify-ref.sh -- every control test runs the script and the mutants are made from its text.
 install/container/acceptance.sh -- the pin and build blocks are extracted from it and replayed.
 install/container/recipe.md -- the marked documented-build block is extracted and run.

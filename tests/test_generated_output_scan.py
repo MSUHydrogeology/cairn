@@ -20,18 +20,8 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.install._install_one
 - install._scaffold.slotmerge.substitute_tokens
-- templates/modules/team-gated/content_scan.py
-- templates/core/
-- templates/modules/default-on/
-- templates/skills/session-end/
-- templates/skills/session-start/
+- templates/modules/team-gated/content_scan.py::scan_file
 
-Whole-file guard reasons:
-templates/modules/team-gated/content_scan.py — the test's flags are the scanner's verdicts, which its whole pattern set decides over every generated Markdown file.
-templates/core/ — the scan reads every line of each Markdown file installed from this tree.
-templates/modules/default-on/ — the scan reads every line of the claim-check, reflections and reflections-README documents installed from here (a folder, since a module document has no promise block).
-templates/skills/session-end/ — the scan reads every line of the installed `SKILL.md` from here.
-templates/skills/session-start/ — the scan reads every line of the installed `SKILL.md` and `drain.md` from here.
 """
 
 from __future__ import annotations

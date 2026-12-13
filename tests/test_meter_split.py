@@ -9,60 +9,17 @@ with the closed `unavailable` receipt), how a patch on a launcher name reaches
 the code that moved, and that every file of the package has install rows.
 
 Guards:
-- templates/skills/_lib/meter.py
-- templates/skills/_lib/_meter/__init__.py
-- templates/skills/_lib/_meter/report.py
-- templates/skills/_lib/_meter/readers.py
-- templates/skills/_lib/_meter/scan.py
-- templates/skills/_lib/_meter/ledger.py
-- templates/skills/_lib/_meter/pricing.py
-- templates/skills/_lib/_meter/stages.py
-- templates/skills/_lib/_meter/linereader.py
-- templates/skills/_lib/_meter/config.py
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/_session/__init__.py
-- templates/skills/_lib/_session/contained.py
-- templates/skills/_lib/_session/encoder.py
-- templates/skills/_lib/_session/end.py
-- templates/skills/_lib/_session/environment.py
-- templates/skills/_lib/_session/git_state.py
-- templates/skills/_lib/_session/handoff.py
-- templates/skills/_lib/_session/interpreter.py
-- templates/skills/_lib/_session/lock.py
-- templates/skills/_lib/_session/shared.py
-- templates/skills/_lib/_session/skill_copies.py
-- templates/skills/_lib/_session/start.py
+- templates.skills._lib._meter.scan.plan_costs
 - install/_scaffold/lockfile.py::_facade_engine_dir
 - install/_scaffold/config.py::installed_skills
 - install/_scaffold/config.py::offers_meter
 - install._scaffold.config._SKILLS_MAPPINGS
+- templates/skills/_lib/meter.py
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
-templates/skills/_lib/tool_startup.py — the fixture copies this helper and the meter launcher executes it to load its packages.
-templates/skills/_lib/_session/__init__.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/contained.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/encoder.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/end.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/environment.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/git_state.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/handoff.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/interpreter.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/lock.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/shared.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/skill_copies.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/_session/start.py — the fixture copies this session component, which the loaded package imports before the launcher succeeds or refuses.
-templates/skills/_lib/meter.py — the tests load this launcher, run it and compare its refusals.
-templates/skills/_lib/_meter/__init__.py — the package the launcher loads; the tests load it through the launcher.
-templates/skills/_lib/_meter/report.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/readers.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/scan.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/ledger.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/pricing.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/stages.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/linereader.py — the component the package imports; the refusal tests load it with the package.
-templates/skills/_lib/_meter/config.py — the component the package imports; the refusal tests load it with the package.
-install/_scaffold/layout_catalog.py — the layout rows of the package files are read from it.
+templates/skills/_lib/meter.py — program
+install/_scaffold/layout_catalog.py — document
 """
 from __future__ import annotations
 

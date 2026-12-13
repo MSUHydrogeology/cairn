@@ -11,26 +11,11 @@ These exercise the real facade (loaded from its template location); it loads
 unconditionally (the facade is an always-present source artifact).
 
 Guards:
-- templates/skills/_lib/tool_startup.py
-- templates/modules/team-gated/_intent/shared.py
-- templates/modules/team-gated/_intent/record_io.py
-- templates/modules/team-gated/_intent/identity.py
-- templates/modules/team-gated/_intent/conflict.py
-- templates/modules/team-gated/_intent/hooks.py
-- templates/modules/team-gated/intent.py
+- templates/modules/team-gated/intent.py::_load_engine
 - templates/modules/team-gated/_intent/__init__.py
-- templates/modules/team-gated/_intent/cli.py
 
 Whole-file guard reasons:
-templates/skills/_lib/tool_startup.py — the facade and its shared engine load this helper to resolve and import the canonical package.
-templates/modules/team-gated/intent.py — the facade's `_load_engine` is the loader the test breaks and restores.
-templates/modules/team-gated/_intent/__init__.py — the package whose load the test cleans up and whose `__cairn_loaded__` flag it asserts.
-templates/modules/team-gated/_intent/cli.py — the final successful package load imports this module before setting its loaded flag.
-templates/modules/team-gated/_intent/shared.py — the successful retry imports this engine module before the package sets its loaded flag.
-templates/modules/team-gated/_intent/record_io.py — the successful retry imports this engine module before the package sets its loaded flag.
-templates/modules/team-gated/_intent/identity.py — the successful retry imports this engine module before the package sets its loaded flag.
-templates/modules/team-gated/_intent/conflict.py — the successful retry imports this engine module before the package sets its loaded flag.
-templates/modules/team-gated/_intent/hooks.py — the successful retry imports this engine module before the package sets its loaded flag.
+templates/modules/team-gated/_intent/__init__.py — computed-load
 """
 from __future__ import annotations
 

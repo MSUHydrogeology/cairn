@@ -19,28 +19,20 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
-- install/_scaffold/install.py
-- templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
 - templates/skills/session-start/drain.md
 - templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/meter.py
-- templates/skills/_lib/_session/skill_copies.py
-- install/_scaffold/security.py
 
 Whole-file guard reasons:
-install/_scaffold/install.py — the binding writer and the link and denied-access refusals the test asserts run in this file (protected: refusal path stays whole).
-templates/skills/_data/vendor_targets.yml — the install makes copies per this whole target list.
-templates/skills/session-start/SKILL.md — the test compares the installed copy and its lock record's cache with this whole file.
-templates/skills/session-start/drain.md — the test checks the installed copy and its lock record's cache.
-templates/skills/session-end/SKILL.md — the test compares the installed copy and its lock record's cache with this whole file.
-templates/skills/_lib/session.py — the test checks the installed copy is verbatim and runs it read-only.
-templates/skills/_lib/git_read.py — the test checks the installed copy is verbatim.
-templates/skills/_lib/meter.py — the test checks the install writes no consent or ledger for this tool and its copy is verbatim.
-templates/skills/_lib/_session/skill_copies.py — the test's refusal of a skill-copy receipt that is a link is raised in this whole file (protected: refusal path stays whole).
-install/_scaffold/security.py — the receipt and write reads behind that refusal run through this whole file (protected: refusal path stays whole).
+templates/skills/session-start/SKILL.md — copy
+templates/skills/session-start/drain.md — copy
+templates/skills/session-end/SKILL.md — copy
+templates/skills/_lib/session.py — copy
+templates/skills/_lib/git_read.py — copy
+templates/skills/_lib/meter.py — copy
 
 Checks:
 - A fresh install with no modules installs both lifecycle skills and the

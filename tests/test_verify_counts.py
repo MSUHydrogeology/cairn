@@ -6,20 +6,38 @@ by file path (the house ``spec_from_file_location`` pattern) so the tests
 exercise the real files, not a re-implementation.
 
 Guards:
-- tests/verify_counts.py
-- tests/measurements.py
-- templates/modules/default-on/verify_counts.py
-- templates/modules/default-on/measurements.py
-- templates/modules/default-on/token_budget.py
+- tests.verify_counts.main
+- tests.verify_counts.parse_annotations
+- tests.verify_counts.verify_text
+- tests.measurements.Invariant
+- tests.measurements.MEASURE_FNS
+- tests.measurements.REGISTRY
+- tests.measurements.Snapshot
+- tests.measurements.count_defs
+- tests.measurements.count_files
+- tests.measurements.count_lines
+- tests.measurements.git_commits_in_range
+- tests.measurements.measure
+- templates/modules/default-on/verify_counts.py::main
+- templates/modules/default-on/verify_counts.py::parse_annotations
+- templates/modules/default-on/verify_counts.py::verify_text
+- templates/modules/default-on/measurements.py::Invariant
+- templates/modules/default-on/measurements.py::Snapshot
+- templates/modules/default-on/measurements.py::count_defs
+- templates/modules/default-on/measurements.py::count_files
+- templates/modules/default-on/measurements.py::count_lines
+- templates/modules/default-on/measurements.py::git_commits_in_range
+- templates/modules/default-on/measurements.py::measure
 - tests.token_budget.main
-- dev/tools/git_read.py
-- templates/skills/_lib/git_read.py
 - install._scaffold.install.install_modules
 - install._scaffold.install._install_one
 - install._scaffold.config.load_config
 - install._scaffold.cli.main
+- templates/modules/default-on/measurements.py
 
 Whole-file guard reasons:
+templates/modules/default-on/measurements.py — computed-load
+
 tests/verify_counts.py -- loaded by path and every function of it is asserted.
 tests/measurements.py -- loaded by path, copied beside a hostile Git route and run; its symlink, range and binding refusals are asserted.
 templates/modules/default-on/verify_counts.py -- the installed copy is run from a scaffolded project and its exit codes are asserted.

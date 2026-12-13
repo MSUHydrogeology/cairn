@@ -12,22 +12,14 @@ used to sit here are in ``tests/test_session_encoder.py``.
 Guards:
 - dev/tools/session.py
 - templates/skills/_lib/session.py
-- templates/skills/_lib/git_read.py
-- dev/tools/git_read.py
-- dev/tools/tool_startup.py
-- templates/skills/_lib/tool_startup.py
 - dev/tools/_session/
 - templates/skills/_lib/_session/
 
 Whole-file guard reasons:
-dev/tools/session.py — the test compares this copy's bytes with the shipped twin, and the route test rewrites one Git call in its source and runs it (protected: refusal path stays whole).
-templates/skills/_lib/session.py — the shipped twin: compared byte for byte, and the route test runs it.
-templates/skills/_lib/git_read.py — the route test delivers this helper beside each copy of `session.py` and the hostile-PATH refusals run through its `run_git` and `read_version` (protected: refusal path stays whole).
-dev/tools/git_read.py — The route fixture copies the development Git reader beside the session command when using the development launcher.
-dev/tools/tool_startup.py — The route fixture copies the development startup helper beside the session command.
-templates/skills/_lib/tool_startup.py — The route fixture copies the shipped startup helper beside the session command.
-dev/tools/_session/ — the twin test checks every tracked file in this Python package and compares file names and bytes across both copies.
-templates/skills/_lib/_session/ — the twin test checks every tracked file in this Python package and compares file names and bytes across both copies.
+dev/tools/session.py — copy
+templates/skills/_lib/session.py — copy
+dev/tools/_session/ — folder
+templates/skills/_lib/_session/ — folder
 
 Checks:
 - The self-hosted kernel and its shipped twin are byte for byte identical.

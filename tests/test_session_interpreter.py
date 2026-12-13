@@ -6,14 +6,16 @@ from clones built to be hostile, with a stand-in interpreter that only records
 that it ran.
 
 Guards:
-- templates/skills/_lib/_session/interpreter.py
+- templates.skills._lib._session.interpreter._BINDING_GIT_TIMEOUT_SECONDS
+- templates.skills._lib._session.interpreter._INTERPRETER_TRACKED
+- templates.skills._lib._session.interpreter._binding_untrusted
+- templates.skills._lib._session.interpreter._git_binding_path
+- templates.skills._lib._session.interpreter.resolve_interpreter
+- templates.skills._lib.git_read.run_git
 - templates/skills/_lib/session.py
-- templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-templates/skills/_lib/_session/interpreter.py — the tests drive this component through the real command and read its refusals and output.
-templates/skills/_lib/session.py — the test copies this file to `dev/tools/session.py`, runs it as a command and loads the whole module, so every launch, refusal and encoding path is read.
-templates/skills/_lib/git_read.py — the test copies this file beside the command and runs it; it scrubs the caller's Git environment and answers the tracked-binding question, so a change there changes which binding is trusted.
+templates/skills/_lib/session.py — program
 
 Checks:
 - Session start trusts the interpreter only when Git's own record of the project admits it.

@@ -2,33 +2,9 @@
 
 Guards:
 - install/scaffold.py
-- install/_scaffold/__init__.py
-- install/_scaffold/_guard.py
-- install/_scaffold/cli.py
-- install/_scaffold/config.py
-- install/_scaffold/install.py
-- install/_scaffold/layout_catalog.py
-- install/_scaffold/layout_migration.py
-- install/_scaffold/lockfile.py
-- install/_scaffold/merge.py
-- install/_scaffold/security.py
-- install/_scaffold/slotmerge.py
-- install/_scaffold/upgrade.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test launches this file from an unrelated folder and checks that the install succeeds and creates the entry and lockfile.
-install/_scaffold/__init__.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/_guard.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/cli.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/config.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/install.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/layout_catalog.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/layout_migration.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/lockfile.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/merge.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/security.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/slotmerge.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
-install/_scaffold/upgrade.py — the launcher loads this engine module during the real install, whose successful exit and installed entry and lockfile the test asserts.
+install/scaffold.py — program
 
 Stdlib only.
 """

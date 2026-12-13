@@ -2,18 +2,14 @@
 """The three small tools that replace what the sweep removes.
 
 Guards:
-- dev/tools/board.py
-- tests/audit_report.py
+- tests.test_verify_counts._BINDING_MUTATIONS
+- tests.test_verify_counts._assert_bound_member_mutation
+- tests.test_verify_counts._assert_bound_member_positive
+- tests.test_verify_counts._assert_public_route_triplet
 - tests/gen_legacy_code_review_passes.py
-- dev/tools/git_read.py
-- tests/test_verify_counts.py
 
 Whole-file guard reasons:
-dev/tools/board.py — the test loads this whole tool and asserts its roadmap, linked-artifact and ambiguity behavior.
-tests/audit_report.py — the test loads this whole tool.
-tests/gen_legacy_code_review_passes.py — the test runs this whole generator and mutates its bound helper to assert refusals (protected: refusal path stays whole).
-dev/tools/git_read.py — the generator loads and verifies this helper, which refuses a target-local git route (protected: refusal path stays whole).
-tests/test_verify_counts.py — the test imports this file's route-triplet and binding-mutation helpers.
+tests/gen_legacy_code_review_passes.py — program
 
 Each carries one property the thing it replaces had, and these tests pin that
 property rather than the output format. They import unconditionally: a tool

@@ -8,7 +8,6 @@ Guards:
 - install._scaffold.upgrade._cmd_remove_retired
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.security._assert_safe_write
-- templates/skills/_lib/git_read.py
 - install._scaffold.cli.main
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
@@ -28,20 +27,18 @@ Guards:
 - install._scaffold.lockfile._KEPT_EXISTING_DSTS
 - install._scaffold.lockfile._LIVING_STATE_DSTS
 - install._scaffold.security._read_regular_bytes
-- install/_scaffold/upgrade.py
-- install/_scaffold/layout_migration.py
-- install/verify_integrity.py
+- install._scaffold.upgrade._KIND_DISPLAY_LABEL
+- install._scaffold.upgrade._embedded_axes
+- install._scaffold.upgrade._recovered_base_cache_path
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.layout_migration._git
+- install.verify_integrity.main
+- install.verify_integrity.verify
 - install/UPGRADE.md
-- templates/core/gitattributes.txt
-- templates/core/dev/PLANNING.md
-- templates/core/dev/agent_collaboration.md
-- templates/core/AGENTS.md
-- templates/modules/team-gated/architecture_review_template.md
-- templates/modules/team-gated/issue-capture.md
-- templates/onboarding/solo-greenfield.md
-- templates/skills/_lib/board.py
 
 Whole-file guard reasons:
+install/UPGRADE.md — document
+
 templates/skills/_lib/git_read.py -- the retired-file evidence checks exercise the guarded Git read, its environment, its output and its time limits.
 install/_scaffold/upgrade.py — the focused protected cases exercise the public finalize, stage, apply, lock initialization and architecture recorder through this file.
 install/_scaffold/layout_migration.py — the layout move participates in the occupied-destination decision for the board tool.

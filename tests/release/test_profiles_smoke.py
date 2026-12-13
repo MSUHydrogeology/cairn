@@ -17,10 +17,10 @@ Guards:
 - install/scaffold.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs this launcher by path as a subprocess and asserts its exit code and printed summary, so the launcher's own bytes decide the result.
-install/profiles/solo-greenfield.yml — the public summary command reads this actual shipped profile.
-install/profiles/collaborative-team.yml — the public summary command reads this actual shipped profile.
-install/profiles/high-rigor-legacy.yml — the public summary command reads this actual shipped profile.
+install/profiles/collaborative-team.yml — document
+install/profiles/high-rigor-legacy.yml — document
+install/profiles/solo-greenfield.yml — document
+install/scaffold.py — program
 
 Run from the cairn repo root::
 

@@ -15,10 +15,8 @@ Guards:
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
-- install/verify_integrity.py
-
-Whole-file guard reasons:
-install/verify_integrity.py — the test's subject: every check in this whole file decides the verdicts, notes and exit codes asserted.
+- install.verify_integrity.main
+- install.verify_integrity.verify
 
 Checks:
 - Public verification fails on changed, missing or unrecorded install state.

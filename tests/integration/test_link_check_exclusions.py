@@ -25,18 +25,17 @@ Both exclusions are **root-anchored**: a ``modules/`` dir nested elsewhere
 * **(e) Fenced code blocks remain skipped; heading anchors unaffected.**
 
 Guards:
-- templates/modules/default-on/documentation-plan.md
-- templates/modules/team-gated/link_check.py
-- templates/modules/default-on/scanner-check-allow.json
-- tests/check_cairn.py
+- templates/modules/team-gated/link_check.py::ScannerExemption
+- templates/modules/team-gated/link_check.py::ScannerReviewIdException
+- templates/modules/team-gated/link_check.py::check_links
+- templates/modules/team-gated/link_check.py::filter_sources
+- templates/modules/team-gated/link_check.py::load_scanner_config
+- templates/modules/team-gated/link_check.py::main
+- templates/modules/team-gated/link_check.py::parse_link_allow_directives
+- templates/modules/team-gated/link_check.py::scannable_lines
+- tests.check_cairn.main
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
-
-Whole-file guard reasons:
-templates/modules/default-on/documentation-plan.md — the test installs this document and checks its links against the installed scanner settings.
-templates/modules/team-gated/link_check.py — the tests cover both the scanner entry point and its scan policy.
-templates/modules/default-on/scanner-check-allow.json — the real install seeds this file, and the test checks and exercises the installed exceptions.
-tests/check_cairn.py — the tests call its reference check on valid and invalid scratch scanner settings.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py

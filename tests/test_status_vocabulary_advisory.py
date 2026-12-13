@@ -15,11 +15,11 @@ Guards:
 - dev/tools/board.py
 
 Whole-file guard reasons:
-templates/skills/_lib/session.py — the test runs this whole script and asserts the advisory it prints.
-templates/core/AGENTS.md — the test checks the status words this whole file names.
-docs/methodology/lifecycle.md — the test checks the status words this whole page names.
-docs/methodology/plans.md — the test checks the status words this whole page names.
-dev/tools/board.py — the test loads and runs this whole tool and asserts the status-vocabulary advisory it prints.
+templates/skills/_lib/session.py — program
+templates/core/AGENTS.md — document
+docs/methodology/lifecycle.md — document
+docs/methodology/plans.md — document
+dev/tools/board.py — program
 
 Checks:
 - `board` and `session-start` name each status outside the vocabulary in one advisory line, marked unknown or retired.

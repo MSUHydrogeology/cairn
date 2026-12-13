@@ -11,20 +11,10 @@ subject nor its oracle is derived from the other.
 Certificates are generated into ``tmp_path`` and never committed.
 
 Guards:
-- templates/modules/team-gated/_security_net/__init__.py
 - templates/modules/team-gated/web_hosting_security.py
-- templates/modules/team-gated/web_hosting_policy_stub.json
-- templates/modules/team-gated/_security_net/policy.py
-- templates/modules/team-gated/_security_net/net.py
-- templates/modules/team-gated/_security_net/report.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/__init__.py — the fixture copies and loads this package initializer before running the real shared engine.
-templates/modules/team-gated/web_hosting_security.py — the tests run this installed facade against authored loopback HTTP and TLS fixtures and inspect its findings and refusals.
-templates/modules/team-gated/web_hosting_policy_stub.json — the tests install the unmodified policy stub and assert its incomplete result.
-templates/modules/team-gated/_security_net/policy.py — the installed policy reader decides acceptance and refusal of the tested targets.
-templates/modules/team-gated/_security_net/net.py — the installed transport controls the HTTP and TLS requests and the tested containment and refusal paths.
-templates/modules/team-gated/_security_net/report.py — the installed reporter emits the findings and child documents asserted by the tests.
+templates/modules/team-gated/web_hosting_security.py — program
 
 Checks:
 - A conformant loopback target reports CLEAN with no observations; an untouched stub reports INCOMPLETE; empty targets are refused.

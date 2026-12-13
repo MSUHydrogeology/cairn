@@ -3,35 +3,9 @@
 Guards:
 - dev.tools.code_map.main
 - dev/tools/code_map.py
-- dev/tools/tool_startup.py
-- dev/tools/_session/__init__.py
-- dev/tools/_session/contained.py
-- dev/tools/_session/encoder.py
-- dev/tools/_session/end.py
-- dev/tools/_session/environment.py
-- dev/tools/_session/git_state.py
-- dev/tools/_session/handoff.py
-- dev/tools/_session/interpreter.py
-- dev/tools/_session/lock.py
-- dev/tools/_session/shared.py
-- dev/tools/_session/skill_copies.py
-- dev/tools/_session/start.py
 
 Whole-file guard reasons:
-dev/tools/code_map.py — the copied CLI builds outlines, recommendations and escaped summaries asserted by the test.
-dev/tools/tool_startup.py — the copied CLI executes this helper to load the session package.
-dev/tools/_session/__init__.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/contained.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/encoder.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/end.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/environment.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/git_state.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/handoff.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/interpreter.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/lock.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/shared.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/skill_copies.py — the copied session package imports this component before the CLI builds its outline.
-dev/tools/_session/start.py — the copied session package imports this component before the CLI builds its outline.
+dev/tools/code_map.py — program
 """
 import json
 import shutil

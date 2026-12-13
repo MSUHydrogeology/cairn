@@ -3,10 +3,7 @@
 Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.config.format_profile_summary
-- install/_scaffold/config.py
 
-Whole-file guard reasons:
-install/_scaffold/config.py — the tests exercise preset expansion, token gating and the installed module choices through the scaffold.
 """
 
 from __future__ import annotations

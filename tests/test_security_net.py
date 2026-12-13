@@ -24,16 +24,28 @@ The distinction matters and the plan insists on it: those two establish the
 obeyed it with nothing in the path substituted at all.
 
 Guards:
+- templates/modules/team-gated/_security_net/__init__.py::EngineIncomplete
+- templates/modules/team-gated/_security_net/__init__.py::verify_engine_complete
+- templates/modules/team-gated/_security_net/net.py::canonical_ip
+- templates/modules/team-gated/_security_net/net.py::classify_address
+- templates/modules/team-gated/_security_net/net.py::classify_redirect
+- templates/modules/team-gated/_security_net/net.py::normalize_base_url
+- templates/modules/team-gated/_security_net/net.py::perform_request
+- templates/modules/team-gated/_security_net/policy.py::load_policy
+- templates/modules/team-gated/_security_net/policy.py::parse_policy
+- templates/modules/team-gated/_security_net/report.py::SecurityRefusal
+- templates/modules/team-gated/_security_net/report.py::create_report_dir
+- templates/modules/team-gated/_security_net/report.py::write_report
 - templates/modules/team-gated/_security_net/__init__.py
 - templates/modules/team-gated/_security_net/net.py
 - templates/modules/team-gated/_security_net/policy.py
 - templates/modules/team-gated/_security_net/report.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/__init__.py — the fixture copies and loads this package initializer before running the real shared engine.
-templates/modules/team-gated/_security_net/net.py — the tests exercise real sockets, peer checks, redirects, size caps and TLS refusals through this transport.
-templates/modules/team-gated/_security_net/policy.py — the tests parse policies and assert unsafe or malformed targets are refused.
-templates/modules/team-gated/_security_net/report.py — the tests exercise refusal tokens, engine contract checks and private report-directory and file writes supplied by this module.
+templates/modules/team-gated/_security_net/__init__.py — computed-load
+templates/modules/team-gated/_security_net/net.py — computed-load
+templates/modules/team-gated/_security_net/policy.py — computed-load
+templates/modules/team-gated/_security_net/report.py — computed-load
 
 Checks:
 - Refuses a target that is not plain http or https, or that carries credentials, a query, a fragment or a zero port, before any lookup or connection.

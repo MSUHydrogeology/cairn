@@ -23,16 +23,12 @@ subprocess over a real install, with nothing patched.  The helpers come from
 the sibling file, which pins the same kind of project and is not edited here.
 
 Guards:
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.security.ScaffoldSecurityError
 - install/scaffold.py
-- install/_scaffold/upgrade.py
-- install/_scaffold/lockfile.py
-- install/_scaffold/security.py
 
 Whole-file guard reasons:
-install/scaffold.py — The fixture runs the real installer and upgrade command against hostile project state.
-install/_scaffold/upgrade.py — The tests assert profile, lockfile, staged metadata and linked-wrapper refusals across upgrade actions.
-install/_scaffold/lockfile.py — The tests exercise validation and refusal of malicious lockfile content through those actions.
-install/_scaffold/security.py — The tested actions rely on its contained reads and safe writes to avoid linked project paths.
+install/scaffold.py — program
 
 Checks:
 - A linked profile file stops every action that reads it with a one-line exit-2 refusal; `--finalize` is not stopped by it.

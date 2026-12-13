@@ -1,14 +1,15 @@
 """Contained reads and writes: the session tool reads regular files only and replaces files without leaving partial ones.
 
 Guards:
-- templates/skills/_lib/tool_startup.py
-- templates/skills/_lib/_session/contained.py
-- templates/skills/_lib/session.py
-
-Whole-file guard reasons:
-templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
-templates/skills/_lib/_session/contained.py — the tests drive this component through the real command and read its refusals and output.
-templates/skills/_lib/session.py — the test loads the whole module and drives its write and refusal paths.
+- templates.skills._lib._session.contained.DIR_FD_WALK
+- templates.skills._lib._session.contained.RegularFileTooLarge
+- templates.skills._lib._session.contained.assert_not_linked
+- templates.skills._lib._session.contained.is_link
+- templates.skills._lib._session.contained.open_directory
+- templates.skills._lib._session.contained.open_regular
+- templates.skills._lib._session.contained.path_has_link
+- templates.skills._lib._session.contained.read_regular_bytes
+- templates.skills._lib._session.contained.write_replacing
 
 Checks:
 - A link or named pipe is refused without being followed or waited on.

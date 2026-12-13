@@ -31,22 +31,6 @@ Guards:
 - install._scaffold.config._PRESETS
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
-- templates/core/dev/PLANNING.md
-- templates/onboarding/agent-team-onboarding.md
-- templates/onboarding/dev-tour.md
-- templates/onboarding/solo-greenfield.md
-- templates/onboarding/collaborative-team.md
-- templates/onboarding/high-rigor-legacy.md
-- templates/modules/default-on/documentation-plan.md
-
-Whole-file guard reasons:
-templates/core/dev/PLANNING.md — the shipped board supplies the slots into which seeds are inserted.
-templates/onboarding/agent-team-onboarding.md — the adopter install keeps this separate document with resolved references.
-templates/onboarding/dev-tour.md — the adopter install keeps the tour with resolved references.
-templates/onboarding/solo-greenfield.md — the preset document supplies source onboarding text and slots.
-templates/onboarding/collaborative-team.md — the preset document supplies source onboarding text and slots.
-templates/onboarding/high-rigor-legacy.md — the preset document supplies source onboarding text and slots.
-templates/modules/default-on/documentation-plan.md — the test reads the installed copy for its '## Style guide' heading, to show the guide was delivered.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_slot_substitution.py

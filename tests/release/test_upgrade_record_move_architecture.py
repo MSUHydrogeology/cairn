@@ -12,17 +12,14 @@ Run from the Cairn repo root:
 
 Guards:
 - install._scaffold.cli.main
-- install/_scaffold/upgrade.py
+- install._scaffold.upgrade._recovered_base_cache_path
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes
-- install/verify_integrity.py
-- templates/modules/team-gated/architecture_review_template.md
+- install.verify_integrity.main
 
-Whole-file guard reasons:
-templates/modules/team-gated/architecture_review_template.md — the installed rubric supplies the saved and edited bytes that the move recorder preserves.
 install/_scaffold/upgrade.py -- the recorder's plan, refusal and move paths run through this file (protected: refusal path stays whole).
 install/verify_integrity.py -- the test asserts the integrity check's verdicts on whole trees.
 """

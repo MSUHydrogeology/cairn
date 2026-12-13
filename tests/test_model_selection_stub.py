@@ -18,21 +18,20 @@ Guards:
 - install._scaffold.security._read_regular_bytes
 - install._scaffold.security._write_by_replacing
 - install._scaffold.security._assert_safe_write
-- templates/modules/team-gated/check_model_selection.py
-- templates/modules/team-gated/model_selection_mapping_stub.yml
+- templates/modules/team-gated/check_model_selection.py::check_mapping
+- templates/modules/team-gated/check_model_selection.py::main
 - install._scaffold.install._install_one
 - install._scaffold.install._mapping_is_unfilled
 - install._scaffold.install._yaml_dq
-- dev/tools/meter.py
+- dev.tools.meter.main
+- templates/modules/team-gated/model_selection_mapping_stub.yml
 - dev/.cairn/meter-models.json
 - dev/.cairn/model-selection-mapping.yml
 
 Whole-file guard reasons:
-templates/modules/team-gated/check_model_selection.py — the test runs the whole checker on many mappings.
-templates/modules/team-gated/model_selection_mapping_stub.yml — the test checks the installed stub against this whole file.
-dev/tools/meter.py — the alignment test loads this whole script and resolves model names with it.
-dev/.cairn/meter-models.json — the alignment test validates and reads this whole file.
-dev/.cairn/model-selection-mapping.yml — the alignment test reads every row of this whole file.
+templates/modules/team-gated/model_selection_mapping_stub.yml — copy
+dev/.cairn/meter-models.json — document
+dev/.cairn/model-selection-mapping.yml — document
 
 Run from the cairn repo root::
 

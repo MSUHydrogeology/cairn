@@ -1,13 +1,15 @@
 """Release membership decisions from built report and native-mark fixtures.
 
 Guards:
-- dev/release/check_release_test_members.py
+- dev.release.check_release_test_members.CheckError
+- dev.release.check_release_test_members.main
+- dev.release.check_release_test_members.native_host
+- dev.release.check_release_test_members.native_marks
+- dev.release.check_release_test_members.unmatched
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - dev/tools/_test_graph/core/release.py::native_host
 - dev/tools/_test_graph/core/release.py::unmatched
 
-Whole-file guard reasons:
-dev/release/check_release_test_members.py — the command parses the supplied configuration, resolves test identities, and checks the built report. The mark fixtures also use the checker as the public source reader.
 """
 from __future__ import annotations
 

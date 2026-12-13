@@ -14,8 +14,8 @@ Guards:
 - templates/modules/team-gated/issue-capture.md
 
 Whole-file guard reasons:
-templates/core/AGENTS.md — the test compares the installed copy with this whole file after selecting the lifecycle and filling the project name.
-templates/modules/team-gated/issue-capture.md — the test compares the installed copy byte for byte with this whole file.
+templates/core/AGENTS.md — copy
+templates/modules/team-gated/issue-capture.md — copy
 """
 from pathlib import Path
 import subprocess

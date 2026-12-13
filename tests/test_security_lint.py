@@ -21,15 +21,18 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- dev/release/security_check.py
-- install/_scaffold/install.py
+- dev.release.security_check.ALLOWLIST
+- dev.release.security_check._rel
+- dev.release.security_check.finding_key
+- dev.release.security_check.is_blocking
+- dev.release.security_check.scan_targets
+- install._scaffold.install.install_manifest
 - tests/check_cairn.py
 - templates/
 
 Whole-file guard reasons:
-dev/release/security_check.py — the test imports scan target, finding and allowlist logic and runs Bandit on this source.
-install/_scaffold/install.py — the test imports the published manifest and runs Bandit on the scaffold engine source.
-tests/check_cairn.py — the test asserts this source is a scan target and runs Bandit on the selected files.
+tests/check_cairn.py — document
+templates/ — folder
 
 Checks:
 - The dev gate fails on any MEDIUM-or-higher Bandit finding that is not in its allowlist.

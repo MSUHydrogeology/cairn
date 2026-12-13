@@ -4,16 +4,16 @@ The fixture tree holds conftest.py, the checker, and the installed graph
 reader. Each case runs a real pytest in that tree.
 
 Guards:
-- tests/conftest.py
 - dev/release/check_release_test_members.py::native_marks
 - dev/release/check_release_test_members.py::native_host
 - dev/release/check_release_test_members.py::_mark_reader
 - dev/release/check_release_test_members.py::CheckError
 - dev/release/check_release_test_members.py::CheckError.__init__
 - dev/tools/_test_graph/core/release.py::read_native_marks
+- tests/conftest.py
 
 Whole-file guard reasons:
-tests/conftest.py — the fixture runs this collector to apply and cross-check native marks.
+tests/conftest.py — program
 """
 from __future__ import annotations
 

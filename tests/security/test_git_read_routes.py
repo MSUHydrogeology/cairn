@@ -9,38 +9,20 @@ sentinel file. A control first shows plain Git does run the config programs, so
 a quiet result means something.
 
 Guards:
-- templates/skills/_lib/git_read.py
-- templates/skills/_lib/tool_startup.py
-- dev/tools/tool_startup.py
-- dev/tools/git_read.py
 - templates/modules/team-gated/content_scan.py
-- templates/modules/team-gated/content_scan_allowlist.txt
 - templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/prose_roots.txt
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/portable_security_sweeps.py
-- templates/modules/team-gated/portable_security_policy.json
 - install/scaffold.py
-- install/_scaffold/install.py
-- install/_scaffold/upgrade.py
 - dev/tools/intent.py
 
 Whole-file guard reasons:
-templates/skills/_lib/git_read.py — source-layout routes execute this helper under hostile Git configuration.
-templates/skills/_lib/tool_startup.py — install and upgrade copy the templates tree and run the installed helper.
-dev/tools/tool_startup.py — fixtures copy this helper into both layouts and the cached-reader case runs its installed copy.
-dev/tools/git_read.py — installed-layout routes run this helper while checking that hostile Git programs stay silent.
-templates/modules/team-gated/content_scan.py — the source-layout audit runs against the planted Git executable.
-templates/modules/team-gated/content_scan_allowlist.txt — the audit fixture uses this allowlist while checking the refusal.
-templates/modules/team-gated/prose_diff.py — the source-layout report runs against the planted Git executable.
-templates/modules/team-gated/prose_roots.txt — the prose fixture reads this root list when constructing the report inputs.
-templates/modules/team-gated/exact_replace.py — the source-layout replacer runs while the report's Git read is refused.
-templates/modules/team-gated/portable_security_policy.json — the sweep fixture reads this policy when testing both Git refusals.
-install/scaffold.py — the public command runs the install and upgrade routes under hostile Git configuration.
-install/_scaffold/install.py — the install route checks the source and target Git bindings before writing state.
-install/_scaffold/upgrade.py — the upgrade route checks the source Git binding and missing-object refusal.
-dev/tools/intent.py — the installed-layout intent commands exercise Git refusal and hook installation.
-templates/modules/team-gated/portable_security_sweeps.py — the route tests execute the sweep against hostile Git configuration and check its refusal.
+templates/modules/team-gated/content_scan.py — program
+templates/modules/team-gated/prose_diff.py — program
+templates/modules/team-gated/exact_replace.py — program
+templates/modules/team-gated/portable_security_sweeps.py — program
+install/scaffold.py — program
+dev/tools/intent.py — program
 """
 from __future__ import annotations
 

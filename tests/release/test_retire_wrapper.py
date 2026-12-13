@@ -26,12 +26,7 @@ Guards:
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
-- install/verify_integrity.py
-- templates/core/VENDOR.md
-
-Whole-file guard reasons:
-install/verify_integrity.py — the retired-wrapper rule is repeated inline in this file and the test asserts its verdicts on whole trees.
-templates/core/VENDOR.md — the wrapper the test deletes and retires is the installed copy of this file.
+- install.verify_integrity.main
 
 Run from the Cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_retire_wrapper.py

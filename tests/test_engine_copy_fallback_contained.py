@@ -4,29 +4,13 @@ A copy target receives ordinary files from the canonical skills tree. Existing
 redirects and copies without matching ownership receipts remain untouched.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/cli.py
-- install/_scaffold/security.py
+- install._scaffold.cli.main
+- install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.fan_out_skills
-- templates/skills/_lib/_session/skill_copies.py
-- install/_scaffold/upgrade.py
-- templates/skills/_data/vendor_targets.yml
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
-- templates/skills/_lib/session.py
-- templates/skills/_lib/meter.py
+- install/scaffold.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test exercises the scaffold wrapper as a process.
-install/_scaffold/cli.py — the fixture exercises normal install and upgrade command routing.
-install/_scaffold/security.py — the copy checks cover the installer containment boundary.
-templates/skills/_lib/_session/skill_copies.py — the checks cover ownership validation and receipt publication together.
-install/_scaffold/upgrade.py — the upgrade case checks what the command emits for project version data.
-templates/skills/_data/vendor_targets.yml — the claimed skill-copy destinations come from the vendor map.
-templates/skills/session-start/SKILL.md — the fixture copies this exact skill source into the installer input.
-templates/skills/session-end/SKILL.md — the fixture copies this exact skill source into the installer input.
-templates/skills/_lib/session.py — the fixture copies this exact skill source into the installer input.
-templates/skills/_lib/meter.py — the fixture copies this exact skill source into the installer input.
+install/scaffold.py — program
 """
 from __future__ import annotations
 

@@ -21,10 +21,9 @@ Guards:
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
 - install.verify_integrity.verify
-- install/_scaffold/upgrade.py
+- install._scaffold.upgrade._committed_copy_matches
+- install._scaffold.upgrade._embedded_axes
 
-Whole-file guard reasons:
-install/_scaffold/upgrade.py — the removal of retired files, its dirty-file, link and containment refusals run through this file (protected: refusal path stays whole).
 """
 
 from __future__ import annotations

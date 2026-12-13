@@ -10,18 +10,13 @@ and never from a project ``tools/`` folder, and that every file of the package
 has install rows.
 
 Guards:
+- install._scaffold.config._SKILLS_MAPPINGS
 - templates/skills/_lib/session.py
-- templates/skills/_lib/_session/__init__.py
-- templates/skills/_lib/_session/encoder.py
-- install/_scaffold/config.py
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
-templates/skills/_lib/session.py — the tests load this launcher, run it and compare its refusals.
-templates/skills/_lib/_session/__init__.py — the package the launcher loads; the tests load it through the launcher.
-templates/skills/_lib/_session/encoder.py — the code the launcher reaches; the refusal tests run it through the package.
-install/_scaffold/config.py — the install rows of the package files are read from it.
-install/_scaffold/layout_catalog.py — the layout rows of the package files are read from it.
+templates/skills/_lib/session.py — program
+install/_scaffold/layout_catalog.py — document
 """
 from __future__ import annotations
 

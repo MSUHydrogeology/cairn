@@ -25,10 +25,8 @@ Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config.duplicate_destinations
-- templates/skills/_lib/git_read.py
+- templates.skills._lib.git_read.run_git
 
-Whole-file guard reasons:
-templates/skills/_lib/git_read.py — the provenance cases patch and call this helper's checked-bytes read, so its whole behavior decides them.
 """
 
 from __future__ import annotations

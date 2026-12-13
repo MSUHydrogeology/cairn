@@ -2,15 +2,11 @@
 
 Guards:
 - templates/skills/_lib/session.py
-- templates/skills/_lib/_session/skill_copies.py
-- templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
 
 Whole-file guard reasons:
-templates/skills/_lib/session.py — the test runs this whole script's self-heal, its legacy-link preservation and its refusal of a redirected lock or a link at a copy (protected: refusal path stays whole).
-templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
-templates/skills/_data/vendor_targets.yml — the self-heal makes copies per this whole target list.
-templates/skills/session-start/SKILL.md — the test compares copies with this whole file.
+templates/skills/_lib/session.py — program
+templates/skills/session-start/SKILL.md — copy
 
 Checks:
 - `session-start` creates regular copies only under an existing `.claude`
