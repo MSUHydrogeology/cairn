@@ -2,14 +2,10 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/lib.rs::solve
-// - src/lib.rs::EPSILON
-// - src/lib.rs::boundary
-// - src/lib.rs::field
-// - src/lib.rs::integer
 // - src/lib.rs::invalid
-// - src/lib.rs::number
+// - src/lib.rs::finite
+// - src/lib.rs::positive
 // - src/lib.rs::within_balance
-// - src/lib.rs::fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
 // Whole-file guard reasons:
@@ -27,7 +23,7 @@ use support::balance;
 fn validation() {
     let model = case("validation/two-zone.json");
     let solution = solve(&model).unwrap();
-    let heads = &solution.heads[&(model["steps"].as_u64().unwrap() as usize)];
+    let heads = &solution.heads[&model.steps];
     let text = std::fs::read_to_string(case_path("validation/observations.csv")).unwrap();
     let mut lines = text.trim().lines();
     let columns: Vec<&str> = lines.next().unwrap().split(',').collect();

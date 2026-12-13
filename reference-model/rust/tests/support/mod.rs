@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 #![allow(dead_code)]
-use groundwater::{fsum, Solution};
-use serde_json::Value;
+use groundwater::{Case, Solution};
 
 /// True when every pair of values differs by at most `tolerance`.
 ///
@@ -16,16 +15,15 @@ pub fn closeto(actual: &[f64], expected: &[f64], tolerance: f64) -> bool {
 ///
 /// Promises:
 /// - steady_limit gives a tolerance the test files share.
-pub fn steady_limit(model: &Value, expected: &[f64]) -> f64 {
-    let cells = model["cells"].as_f64().unwrap();
-    512.0 * f64::EPSILON * cells * expected.iter().fold(1.0_f64, |m, v| m.max(v.abs()))
+pub fn steady_limit(model: &Case, expected: &[f64]) -> f64 {
+    512.0 * f64::EPSILON * model.cells as f64 * expected.iter().fold(1.0_f64, |m, v| m.max(v.abs()))
 }
 
 /// Check each step's residual and the end-to-end storage balance of a solved case.
 ///
 /// Promises:
 /// - balance gives a tolerance check the test files share.
-pub fn balance(model: &Value, solution: &Solution) {
+pub fn balance(model: &Case, solution: &Solution) {
     for row in &solution.budget {
         let [left, right, recharge, well, storage, residual] = *row;
         let net = left + right + recharge - well;
@@ -33,13 +31,12 @@ pub fn balance(model: &Value, solution: &Solution) {
         assert!((residual - (net - storage)).abs() <= 1e-12);
         assert!(residual.abs() / scale <= 1e-9);
     }
-    let steps = model["steps"].as_u64().unwrap() as usize;
-    if let (Some(initial), Some(last)) = (solution.heads.get(&0), solution.heads.get(&steps)) {
-        let dt = model["dt_day"].as_f64().unwrap();
-        let width = model["length_m"].as_f64().unwrap() / model["cells"].as_f64().unwrap();
-        let change = model["storativity"].as_f64().unwrap() * width * fsum(last.iter().zip(initial).map(|(a, b)| a - b));
-        let input = dt * fsum(solution.budget.iter().map(|r| r[0] + r[1] + r[2] - r[3]));
-        let scale = dt * fsum(solution.budget.iter().flat_map(|r| r[..4].iter().map(|v| v.abs())));
+    if let (Some(initial), Some(last)) = (solution.heads.get(&0), solution.heads.get(&model.steps)) {
+        let dt = model.dt_day;
+        let width = model.length_m / model.cells as f64;
+        let change = model.storativity * width * last.iter().zip(initial).map(|(a, b)| a - b).sum::<f64>();
+        let input = dt * solution.budget.iter().map(|r| r[0] + r[1] + r[2] - r[3]).sum::<f64>();
+        let scale = dt * solution.budget.iter().flat_map(|r| r[..4].iter().map(|v| v.abs())).sum::<f64>();
         assert!((change - input).abs() <= 1e-9 * scale.max(1.0));
     }
 }

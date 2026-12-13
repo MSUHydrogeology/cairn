@@ -2,14 +2,10 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/lib.rs::solve
-// - src/lib.rs::EPSILON
-// - src/lib.rs::boundary
-// - src/lib.rs::field
-// - src/lib.rs::integer
 // - src/lib.rs::invalid
-// - src/lib.rs::number
+// - src/lib.rs::finite
+// - src/lib.rs::positive
 // - src/lib.rs::within_balance
-// - src/lib.rs::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
@@ -23,21 +19,20 @@
 mod setup;
 mod support;
 
-use groundwater::{solve, Error, Solution};
-use serde_json::{json, Value};
+use groundwater::{solve, Boundary, Case, Error, Kind, Solution};
 use setup::case;
 use support::{balance, closeto, steady_limit};
 
-fn last_head<'a>(model: &Value, solution: &'a Solution) -> &'a [f64] {
-    &solution.heads[&(model["steps"].as_u64().unwrap() as usize)]
+fn last_head<'a>(model: &Case, solution: &'a Solution) -> &'a [f64] {
+    &solution.heads[&model.steps]
 }
 
 fn last_rates(solution: &Solution) -> [f64; 6] {
     *solution.budget.last().unwrap()
 }
 
-fn width(model: &Value) -> f64 {
-    model["length_m"].as_f64().unwrap() / model["cells"].as_f64().unwrap()
+fn width(model: &Case) -> f64 {
+    model.length_m / model.cells as f64
 }
 
 #[test]
@@ -64,7 +59,7 @@ fn series() {
 #[test]
 fn equal_zones() {
     let mut model = case("verification/series.json");
-    model["k_right_m_day"] = model["k_left_m_day"].clone();
+    model.k_right_m_day = model.k_left_m_day;
     let solution = solve(&model).unwrap();
     let expected: Vec<f64> = solution.x_m.iter().map(|x| 4.0 - x / 2.0).collect();
     assert!(closeto(last_head(&model, &solution), &expected, steady_limit(&model, &expected)));
@@ -132,7 +127,7 @@ fn well_face() {
     let model = case("verification/mixed-pump.json");
     let solution = solve(&model).unwrap();
     let mut moved = model.clone();
-    moved["well"]["x_m"] = json!(1);
+    moved.well.x_m = 1.0;
     let face = solve(&moved).unwrap();
     assert_eq!(face.steps, solution.steps);
     assert!(closeto(&face.x_m, &solution.x_m, 1e-12));
@@ -142,18 +137,18 @@ fn well_face() {
     // Decimal faces can fall on opposite sides of their intended face in binary64.
     for (length_m, face_x, center_x, left_x) in [(1.0, 0.3, 0.35, 0.299), (0.2, 0.06, 0.07, 0.059)] {
         let mut variant = model.clone();
-        variant["cells"] = json!(10);
-        variant["length_m"] = json!(length_m);
-        variant["interface_m"] = json!(length_m / 2.0);
-        variant["well"]["x_m"] = json!(face_x);
+        variant.cells = 10;
+        variant.length_m = length_m;
+        variant.interface_m = length_m / 2.0;
+        variant.well.x_m = face_x;
         let on_face = solve(&variant).unwrap();
         balance(&variant, &on_face);
-        variant["well"]["x_m"] = json!(center_x);
+        variant.well.x_m = center_x;
         let in_cell = solve(&variant).unwrap();
         same_outputs(&in_cell, &on_face, 1e-9, 1e-8);
-        variant["well"]["x_m"] = json!(left_x);
+        variant.well.x_m = left_x;
         let left = solve(&variant).unwrap();
-        let last = variant["steps"].as_u64().unwrap() as usize;
+        let last = variant.steps;
         let largest = on_face.heads[&last].iter().zip(&left.heads[&last]).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
         assert!(largest > 1e-9);
     }
@@ -162,13 +157,12 @@ fn well_face() {
 #[test]
 fn closed_recharge() {
     let mut model = case("verification/recharge.json");
-    model["left"] = json!({"kind": "inflow", "value": 0});
-    model["right"] = json!({"kind": "inflow", "value": 0});
-    let steps = model["steps"].as_u64().unwrap();
-    model["output_steps"] = json!((0..=steps).collect::<Vec<_>>());
+    model.left = Boundary { kind: Kind::Inflow, value: 0.0 };
+    model.right = model.left;
+    let steps = model.steps;
+    model.output_steps = (0..=steps).collect();
     let solution = solve(&model).unwrap();
-    let cells = model["cells"].as_u64().unwrap() as usize;
-    let dt = model["dt_day"].as_f64().unwrap();
+    let (cells, dt) = (model.cells, model.dt_day);
     for step in &solution.steps {
         let expected = 2.0 + (0.25 / 0.125) * *step as f64 * dt;
         assert!(closeto(&solution.heads[step], &vec![expected; cells], steady_limit(&model, &[expected])));
@@ -180,8 +174,8 @@ fn closed_recharge() {
 
     // At this datum the representable storage increments cannot match the source.
     let mut huge = model.clone();
-    huge["initial_head_m"] = json!(2.0_f64.powi(55));
-    huge["storativity"] = json!(1);
-    huge["output_steps"] = json!([0, steps]);
+    huge.initial_head_m = 2.0_f64.powi(55);
+    huge.storativity = 1.0;
+    huge.output_steps = vec![0, steps];
     assert!(matches!(solve(&huge), Err(Error::Balance(_))));
 }

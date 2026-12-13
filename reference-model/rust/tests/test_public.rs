@@ -4,21 +4,16 @@
 // - src/lib.rs::write_tables
 // - src/lib.rs::BUDGET_HEADER
 // - src/lib.rs::HEAD_HEADER
-// - src/lib.rs::field
 // - src/lib.rs::invalid
-// - src/lib.rs::number
+// - src/lib.rs::finite
+// - src/lib.rs::positive
 // - src/lib.rs::shown
-// - src/lib.rs::text
 // - src/lib.rs::write_svg
 // - src/lib.rs::escape
 // - src/lib.rs::exact
 // - src/lib.rs::profiles
 // - src/lib.rs::solve
-// - src/lib.rs::EPSILON
-// - src/lib.rs::boundary
-// - src/lib.rs::integer
 // - src/lib.rs::within_balance
-// - src/lib.rs::fsum
 // - src/main.rs
 // - cases/demo.json
 // Whole-file guard reasons:
@@ -28,8 +23,7 @@
 mod setup;
 mod support;
 
-use groundwater::{fsum, solve, write_svg, write_tables, Error};
-use serde_json::json;
+use groundwater::{solve, write_svg, write_tables, Error};
 use setup::case;
 use std::fs;
 use support::{balance, closeto};
@@ -58,11 +52,9 @@ fn demo_tables() {
         budget[0],
         ["step", "time_day", "left_in_m2_day", "right_in_m2_day", "recharge_m2_day", "well_out_m2_day", "storage_m2_day", "residual_m2_day"]
     );
-    let steps: Vec<usize> = model["output_steps"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize).collect();
-    let cells = model["cells"].as_u64().unwrap() as usize;
-    let dt = model["dt_day"].as_f64().unwrap();
+    let (steps, cells, dt) = (&model.output_steps, model.cells, model.dt_day);
     assert_eq!(heads.len() - 1, steps.len() * cells);
-    assert_eq!(budget.len() - 1, model["steps"].as_u64().unwrap() as usize);
+    assert_eq!(budget.len() - 1, model.steps);
     for (i, row) in heads[1..].iter().enumerate() {
         let (step, cell) = (steps[i / cells], i % cells);
         assert_eq!(row[0].parse::<usize>().unwrap(), step);
@@ -133,10 +125,12 @@ fn demo_plot() {
             .map(|&x| {
                 1.0 - x
                     - 2.0 / std::f64::consts::PI
-                        * fsum((1..=16).map(|n| {
-                            let n = n as f64;
-                            (n * std::f64::consts::PI * x).sin() * (-time * (n * std::f64::consts::PI).powi(2)).exp() / n
-                        }))
+                        * (1..=16)
+                            .map(|n| {
+                                let n = n as f64;
+                                (n * std::f64::consts::PI * x).sin() * (-time * (n * std::f64::consts::PI).powi(2)).exp() / n
+                            })
+                            .sum::<f64>()
             })
             .collect();
         assert!(closeto(&numbers(&attribute(exact, "data-head-m").unwrap()), &expected, 1e-9));
@@ -160,21 +154,26 @@ fn demo_plot() {
 
 #[test]
 fn invalid_cases() {
-    for (field, value) in [("interface_m", json!(0.51)), ("output_steps", json!([0, 64, 64])), ("storativity", json!(f64::NAN))] {
+    let edits: [(&str, fn(&mut groundwater::Case)); 3] = [
+        ("interface_m", |model| model.interface_m = 0.51),
+        ("output_steps", |model| model.output_steps = vec![0, 64, 64]),
+        ("storativity", |model| model.storativity = f64::NAN),
+    ];
+    for (field, edit) in edits {
         let mut model = case("demo.json");
-        model[field] = value;
+        edit(&mut model);
         assert!(matches!(solve(&model), Err(Error::Case(_))), "{field}");
     }
     let mut overflow = case("demo.json");
-    overflow["dt_day"] = json!(1e308);
-    overflow["steps"] = json!(2);
-    overflow["output_steps"] = json!([0, 2]);
-    overflow["left"]["value"] = json!(0);
+    overflow.dt_day = 1e308;
+    overflow.steps = 2;
+    overflow.output_steps = vec![0, 2];
+    overflow.left.value = 0.0;
     assert!(matches!(solve(&overflow), Err(Error::Case(_))));
     // The public run command refuses the same case before it creates its output directory.
     let folder = scratch("overflow");
     let path = folder.join("overflow.json");
-    fs::write(&path, overflow.to_string()).unwrap();
+    fs::write(&path, serde_json::to_string(&overflow).unwrap()).unwrap();
     let destination = folder.join("outputs");
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_groundwater"))
         .args(["run", path.to_str().unwrap(), destination.to_str().unwrap()])

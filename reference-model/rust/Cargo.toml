@@ -18,4 +18,5 @@ name = "benchmark"
 path = "benchmarks/benchmark.rs"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"

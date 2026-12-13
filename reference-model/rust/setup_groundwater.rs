@@ -3,7 +3,8 @@
 // Promises:
 // - Find the shared case files in the standalone or Cairn source layout and load them.
 #![allow(dead_code)]
-use serde_json::Value;
+use groundwater::Case;
+use serde::de::DeserializeOwned;
 use std::path::{Path, PathBuf};
 
 fn cases() -> PathBuf {
@@ -21,6 +22,11 @@ pub fn case_path(relative: &str) -> PathBuf {
 }
 
 /// The case at a path relative to the cases folder, for example `verification/series.json`.
-pub fn case(relative: &str) -> Value {
+pub fn case(relative: &str) -> Case {
     groundwater::load_case(case_path(relative)).expect("the case file loads")
+}
+
+/// Any JSON file below the cases folder (a study or workload file), read into its type.
+pub fn read<T: DeserializeOwned>(relative: &str) -> T {
+    serde_json::from_str(&std::fs::read_to_string(case_path(relative)).expect("the file reads")).expect("the file parses")
 }

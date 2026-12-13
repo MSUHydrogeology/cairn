@@ -2,14 +2,10 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/lib.rs::solve
-// - src/lib.rs::EPSILON
-// - src/lib.rs::boundary
-// - src/lib.rs::field
-// - src/lib.rs::integer
 // - src/lib.rs::invalid
-// - src/lib.rs::number
+// - src/lib.rs::finite
+// - src/lib.rs::positive
 // - src/lib.rs::within_balance
-// - src/lib.rs::fsum
 // - cases/verification/refinement.json
 // Whole-file guard reasons:
 // cases/verification/refinement.json — document
@@ -17,28 +13,30 @@
 mod setup;
 mod support;
 
-use groundwater::{fsum, solve};
+use groundwater::{solve, Case};
 use serde_json::Value;
-use setup::case;
+use setup::read;
 use support::balance;
 
 fn exact(x: f64) -> f64 {
     let pi = std::f64::consts::PI;
-    1.0 - x - fsum((1..=16).map(|k| {
-        let k = k as f64;
-        2.0 * (k * pi * x).sin() * (-(k * pi).powi(2) * 0.1).exp() / (k * pi)
-    }))
+    1.0 - x
+        - (1..=16)
+            .map(|k| {
+                let k = k as f64;
+                2.0 * (k * pi * x).sin() * (-(k * pi).powi(2) * 0.1).exp() / (k * pi)
+            })
+            .sum::<f64>()
 }
 
-fn errors(trials: &[Value]) -> Vec<f64> {
+fn errors(trials: &[Case]) -> Vec<f64> {
     trials
         .iter()
         .map(|model| {
             let solution = solve(model).unwrap();
-            let steps = model["steps"].as_u64().unwrap() as usize;
-            assert!((steps as f64 * model["dt_day"].as_f64().unwrap() - 0.1).abs() <= 1e-12);
-            let heads = &solution.heads[&steps];
-            assert_eq!(heads.len(), model["cells"].as_u64().unwrap() as usize);
+            assert!((model.steps as f64 * model.dt_day - 0.1).abs() <= 1e-12);
+            let heads = &solution.heads[&model.steps];
+            assert_eq!(heads.len(), model.cells);
             balance(model, &solution);
             heads.iter().zip(&solution.x_m).map(|(h, x)| (h - exact(*x)).abs()).fold(0.0, f64::max)
         })
@@ -46,8 +44,9 @@ fn errors(trials: &[Value]) -> Vec<f64> {
 }
 
 fn study(name: &str, expected: [f64; 3], limits: (f64, f64)) -> Vec<f64> {
-    let cases = case("verification/refinement.json")[name].as_array().unwrap().clone();
-    let ids: Vec<&str> = cases.iter().map(|c| c["id"].as_str().unwrap()).collect();
+    let study: Value = read("verification/refinement.json");
+    let cases: Vec<Case> = serde_json::from_value(study[name].clone()).unwrap();
+    let ids: Vec<&str> = cases.iter().map(|c| c.id.as_str()).collect();
     assert_eq!(ids, [format!("{name}-4"), format!("{name}-8"), format!("{name}-16")]);
     let found = errors(&cases);
     assert!(found.iter().zip(expected).all(|(f, e)| (f - e).abs() <= 0.02 * e));

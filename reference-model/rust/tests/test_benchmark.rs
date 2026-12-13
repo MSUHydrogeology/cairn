@@ -5,14 +5,10 @@
 // - benchmarks/benchmark.rs::STORAGE_REFERENCE
 // - benchmarks/benchmark.rs::check
 // - src/lib.rs::solve
-// - src/lib.rs::EPSILON
-// - src/lib.rs::boundary
-// - src/lib.rs::field
-// - src/lib.rs::integer
 // - src/lib.rs::invalid
-// - src/lib.rs::number
+// - src/lib.rs::finite
+// - src/lib.rs::positive
 // - src/lib.rs::within_balance
-// - src/lib.rs::fsum
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document
@@ -21,11 +17,11 @@ mod setup;
 #[path = "../benchmarks/benchmark.rs"]
 mod benchmark;
 
-use setup::case;
+use setup::read;
 
 #[test]
 fn small_and_large_workloads() {
-    let report = benchmark::run_benchmark(&case("benchmark.json")).unwrap();
+    let report = benchmark::run_benchmark(&read("benchmark.json")).unwrap();
     let ids: Vec<&str> = report.iter().map(|row| row["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["bench-small", "bench-large"]);
     for row in &report {
@@ -36,5 +32,8 @@ fn small_and_large_workloads() {
         assert_eq!(min, seconds.iter().copied().fold(f64::INFINITY, f64::min));
         assert_eq!(max, seconds.iter().copied().fold(0.0, f64::max));
         assert!(min <= median && median <= max);
+        let phases = row["phase_median_seconds"].as_object().unwrap();
+        assert_eq!(phases.keys().map(String::as_str).collect::<Vec<_>>(), ["balance", "setup", "steps"]);
+        assert!(phases.values().all(|v| v.as_f64().unwrap() >= 0.0));
     }
 }
