@@ -41,7 +41,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:5a999722b35ede46f8fc5af5070edd6d253a08b485209566b2c9d1c29fb6f914",
+      "hash": "sha256:75126a2e174e9b88b46a2398814509f2c4f9aec560b11bd34cd2869cb7ea027d",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:e519f5284c31145095c3b111ccfc947ae75fc0e3124a4db12aea296835e9023a",
+      "hash": "sha256:b170e04bf223be38e6fa233d13d06f82284c22f31eeecc1d4502b14aaece911d",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
