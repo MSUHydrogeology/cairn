@@ -5,12 +5,8 @@
 // - benchmarks/benchmark.cpp::bench.run_case
 // - benchmarks/benchmark.cpp::bench.check
 // - benchmarks/benchmark.cpp::bench.median
-// - benchmarks/benchmark.cpp::bench.number
-// - benchmarks/benchmark.cpp::bench.quoted
-// - benchmarks/benchmark.h
 // - cases/benchmark.json
 // Whole-file guard reasons:
-// benchmarks/benchmark.h — computed-load
 // cases/benchmark.json — document
 #include <cstdlib>
 #include <regex>

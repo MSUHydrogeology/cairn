@@ -5,8 +5,6 @@
 ! - benchmarks/benchmark.f90::run_case
 ! - benchmarks/benchmark.f90::check
 ! - benchmarks/benchmark.f90::median
-! - benchmarks/benchmark.f90::number
-! - benchmarks/benchmark.f90::quoted
 ! - benchmarks/benchmark.f90::host
 ! - case-reader/case_json.f90::study_count
 ! - case-reader/case_json.f90::whole_number

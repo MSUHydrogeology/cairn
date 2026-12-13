@@ -7,14 +7,11 @@
 // - benchmarks/benchmark.c::median
 // - benchmarks/benchmark.c::ascending
 // - benchmarks/benchmark.c::now
-// - benchmarks/benchmark.c::put_string
 // - benchmarks/benchmark.c::STORAGE_REFERENCE
 // - case-reader/case_json.c::cj_count
 // - case-reader/case_json.c::cj_integer
-// - benchmarks/benchmark.h
 // - cases/benchmark.json
 // Whole-file guard reasons:
-// benchmarks/benchmark.h — computed-load
 // cases/benchmark.json — document
 #include <stdlib.h>
 #include <string.h>

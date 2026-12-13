@@ -3,11 +3,10 @@
 # Guards:
 # - benchmarks/groundwater_benchmark.R::benchmark_report
 # - benchmarks/groundwater_benchmark.R::.run_case
+# - benchmarks/groundwater_benchmark.R::.check_workload
 # - cases/benchmark.json
-# - benchmarks/groundwater_benchmark.R
 # Whole-file guard reasons:
 # cases/benchmark.json — document
-# benchmarks/groundwater_benchmark.R — computed-load
 source(file.path(PROJECT, "benchmarks", "groundwater_benchmark.R"), local = TRUE)
 
 # The report fields SPEC.md lists, top level and per case.
