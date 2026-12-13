@@ -65,3 +65,28 @@ Descriptive layer: the module page `dev/modules/test-graph.md` and its shipped t
 ## Signals the change is wrong
 
 An adopter upgrade that keeps reporting the file as unknown rather than retired; a test or tool that loads `core/runner.py` by path and now fails; or a reader who cannot find the runner interface from a runner's docstring.
+
+## Review -- Claude Opus 5.5 (claude-e4f56026, fresh Proposal Reviewer; shares the author's agent name) -- 2026-12-12
+
+**Tier**: light as proposed; see the tier note.
+
+I read the proposal at `1cece9007`. Checked: both `runner.py` copies are blob `e9efeab6…` at `v0.11.0` and `HEAD`, SHA-256 `c8c4bf1e…290b`; only `v0.11.0` contains the adding commit `64db4a1e7` (`git tag --contains`), so one digest row is complete; the row's source matches lock line 617; the two `_test_graph` trees match (`diff -r`); `claim_check` passes. Not run: any test or upgrade.
+
+**Finding 1 (missed mention).** `dev/modules/test-graph.md` lines 98–99 at `HEAD`, and its twin, list `runner.py` among the `core/` files ("which describes what a runner gives the core"). The `core/runner` grep misses it. Add to step 2: "drop the `runner.py` clause from the `core/` file list in both module pages", and grep for `` `runner.py`, which describes `` too. An uncommitted shrink of that page (claim 23:25 today) still holds both mentions; edit after it lands.
+
+**Finding 2 (false text would move).** `core/runner.py` says Python's `identity` returns `None`. It does not: `python/runner.py:701` calls `interpreted.identity`, which returns facts and source hashes (`interpreted.py:137–167`). Add to step 1: "drop the sentence saying Python returns `None`."
+
+**Finding 3 (count).** The closeout counts this file as one of four untested file rows (archive plan line 411). Step 6: "row 19's count goes from 72 to 71."
+
+**Finding 4 (evidence).** `tests/test_installer_state_checks.py::test_retired_file_replacements_are_installed` reads the new row's replacement; add it to the evidence list.
+
+**Lock.** Editing the other shipped files changes their lock hashes too; the `certify.py` retirement (`29cb2f600`) finalized changed paths. Step 5's integrity check would catch a miss.
+
+**Tier note.** `install/_scaffold/` is high-risk (`dev/rules/protected-surfaces.md`), and `verify_stems` took standard. The row adds no deletion mechanism, and its digests are checked above.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes; the Maintainer asked for it and the file holds no code.
+2. **How does it fit?** The package that finds runners holds the description; promises stay on runner code.
+3. **Best alternative.** Do nothing; the board item stays open.
+4. **What would show it wrong?** A remaining `runner.py` mention, or an upgrade not removing an unchanged copy.
