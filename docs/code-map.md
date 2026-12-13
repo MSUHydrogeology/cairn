@@ -93,8 +93,8 @@ The collector stops or reports affected analysis incomplete at these limits:
 | Function and class definitions | 20,000 |
 | Neighbor comparisons | 1,000,000 |
 | One parser worker | 5 seconds |
-| All parser workers | 30 seconds |
-| Complete command | 60 seconds |
+| All parser workers | 30 seconds, or 60 with a usable cache directory |
+| Complete command | 60 seconds, or 90 when `--cache-dir` is supplied |
 
 The parser runs in a separate process that can be terminated on timeout. An
 `incomplete` result is not evidence that unreported files or functions are

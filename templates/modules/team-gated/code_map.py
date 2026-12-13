@@ -50,6 +50,7 @@ MAX_COMPARISONS = 1_000_000
 PER_FILE_SECONDS = 5.0
 PARSER_SECONDS = 30.0
 COMMAND_SECONDS = 60.0
+CACHE_EXTRA_SECONDS = 30.0
 _EXCLUDED_DIRECTORIES = (".git", "__pycache__", ".pytest_cache")
 _CACHE_NAME = "facts.json"
 _CACHE_FORMAT = 1
@@ -83,7 +84,7 @@ def _diagnostic(code: str, path: str, message: str, remedy: str) -> dict[str, st
     return {"code": code, "path": path, "message": message, "remedy": remedy}
 
 
-def _empty_result(root: str, mode: str) -> dict[str, Any]:
+def _empty_result(root: str, mode: str, *, cache_requested: bool = False) -> dict[str, Any]:
     return {
         "schema": "cairn-code-map-v1",
         "status": "incomplete",
@@ -105,7 +106,7 @@ def _empty_result(root: str, mode: str) -> dict[str, Any]:
             "comparisons": 0,
             "parser_seconds_limit": PARSER_SECONDS,
             "parser_seconds": 0.0,
-            "command_seconds_limit": COMMAND_SECONDS,
+            "command_seconds_limit": COMMAND_SECONDS + (CACHE_EXTRA_SECONDS if cache_requested else 0),
             "command_seconds": 0.0,
         },
         "components": [],
@@ -1313,7 +1314,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
           ) -> dict[str, Any]:
     filesystem = filesystem or _PosixFilesystem()
     result = _empty_result(root_name, "recommend" if args.get("recommend") else "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
-                           "changed" if args["changed"] else "map")
+                           "changed" if args["changed"] else "map",
+                           cache_requested=bool(args.get("cache_dir")))
     diagnostics = result["diagnostics"]
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
@@ -1338,7 +1340,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         cache_dir = None
     file_facts = _read_file_facts(cache_dir, cache_source, filesystem) if cache_dir is not None else None
     saved_count = len(file_facts) if file_facts is not None else 0
-    deadline = time.monotonic() + PARSER_SECONDS
+    parser_seconds = PARSER_SECONDS + (CACHE_EXTRA_SECONDS if cache_dir is not None else 0)
+    result["budgets"]["parser_seconds_limit"] = parser_seconds
+    deadline = time.monotonic() + parser_seconds
     wanted = set(args["changed"])
     found_wanted: set[str] = set()
 
@@ -1481,7 +1485,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 record["analysis"] = "incomplete"
                 diagnostics.append(_diagnostic(
                     "parser-total-time-limit", relative,
-                    f"parser time limit {PARSER_SECONDS:g} seconds reached",
+                    f"parser time limit {parser_seconds:g} seconds reached",
                     "Narrow the filesystem root or reduce the Python source set."))
                 parsing_open = False
                 continue
@@ -1597,7 +1601,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             result["recommendations"] = _recommendations(
                 symbol_rows, result["outline"], result["shared_but_private"],
                 {path: source["digest"] for path, source in sources.items()},
-                args["command_started"] + COMMAND_SECONDS - 5, diagnostics)
+                args["command_started"] + result["budgets"]["command_seconds_limit"] - 5, diagnostics)
             result["budgets"]["comparisons"] = result["recommendations"]["comparisons"]
         if args.get("planned"):
             planned, error = _planned_lines(args["planned"])
@@ -1754,7 +1758,7 @@ def scan_worker() -> int:
     """
     args = json.loads(sys.argv[2])
     root_name = os.path.abspath(args["root"])
-    result = _empty_result(root_name, "filesystem")
+    result = _empty_result(root_name, "filesystem", cache_requested=bool(args.get("cache_dir")))
     try:
         kernel = _kernel()
     except RuntimeError as exc:  # the session kernel folder is missing or linked
@@ -1807,6 +1811,9 @@ def scan_worker() -> int:
 
 def _supervise_scan(args: dict[str, Any]) -> int:
     started = time.monotonic()
+    failure = _empty_result(os.path.abspath(args["root"]), "filesystem",
+                            cache_requested=bool(args.get("cache_dir")))
+    command_seconds = failure["budgets"]["command_seconds_limit"]
     args = {**args, "command_started": started}
     command = [sys.executable, "-I", os.path.abspath(__file__),
                _WORKER_SCAN, json.dumps(args, ensure_ascii=True)]
@@ -1819,40 +1826,37 @@ def _supervise_scan(args: dict[str, Any]) -> int:
         kwargs["start_new_session"] = True
     process = subprocess.Popen(command, **kwargs)
     try:
-        stdout, stderr = process.communicate(timeout=COMMAND_SECONDS)
+        stdout, stderr = process.communicate(timeout=command_seconds)
     except subprocess.TimeoutExpired:
         if os.name == "posix":
             os.killpg(process.pid, signal.SIGKILL)
         else:
             process.kill()
         process.communicate()
-        result = _empty_result(os.path.abspath(args["root"]), "filesystem")
-        result["budgets"]["command_seconds"] = round(
+        failure["budgets"]["command_seconds"] = round(
             time.monotonic() - started, 3)
-        result["diagnostics"].append(_diagnostic(
-            "command-time-limit", result["root"],
-            f"complete command exceeded {COMMAND_SECONDS:g} seconds",
+        failure["diagnostics"].append(_diagnostic(
+            "command-time-limit", failure["root"],
+            f"complete command exceeded {command_seconds:g} seconds",
             "Narrow the filesystem root; the limit is fixed for this scan."))
-        return _write_result(result, 1)
+        return _write_result(failure, 1)
     if stdout:
         elapsed = time.monotonic() - started
         try:
             result = json.loads(stdout.decode("ascii"))
         except (UnicodeError, json.JSONDecodeError):
-            result = _empty_result(os.path.abspath(args["root"]), "filesystem")
-            result["diagnostics"].append(_diagnostic(
-                "collector-worker-failed", result["root"],
+            failure["diagnostics"].append(_diagnostic(
+                "collector-worker-failed", failure["root"],
                 "worker returned invalid JSON",
                 "Retry with the canonical Python interpreter and a readable root."))
-            return _write_result(result, 2)
+            return _write_result(failure, 2)
         result["budgets"]["command_seconds"] = round(elapsed, 3)
         return _write_result(result, process.returncode or 0)
-    result = _empty_result(os.path.abspath(args["root"]), "filesystem")
-    result["diagnostics"].append(_diagnostic(
-        "collector-worker-failed", result["root"],
+    failure["diagnostics"].append(_diagnostic(
+        "collector-worker-failed", failure["root"],
         stderr.decode("ascii", "backslashreplace")[:500],
         "Retry with the canonical Python interpreter and a readable root."))
-    return _write_result(result, 2)
+    return _write_result(failure, 2)
 
 
 def _changed_paths(paths: list[str]) -> tuple[list[str], list[str]]:
@@ -1877,6 +1881,9 @@ def main(argv: list[str] | None = None) -> int:
     - With an optional ``--cache-dir``, save and reuse matching valid per-file
       facts in the caller's directory outside the source walk on POSIX and
       supported Windows roots. Scan normally if the cache is unusable.
+    - Allow 60 seconds of parsing when the cache directory is admitted, and
+      up to 90 seconds for the command when ``--cache-dir`` is supplied.
+      Without that option, allow 30 seconds of parsing and 60 for the command.
     - Preserve the plan input named by ``--planned``, including when it points
       to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.

@@ -49,7 +49,7 @@ rank the recommendations in the assessment. These are leads, not evidence of
 equivalent behavior; read the code and its promises. The generated outline is
 never committed, and covers only Python without the test graph.
 
-Pass `--cache-dir DIR` with an existing directory outside the files being inspected. For a Git checkout, use the `code-map` directory in the common Git directory, which linked worktrees share. Code Map saves per-file facts there on macOS, Linux, and supported Windows volumes. It scans normally if the cache is unavailable.
+Pass `--cache-dir DIR` with an existing directory outside the files being inspected. For a Git checkout, use the `code-map` directory in the common Git directory, which linked worktrees share. Code Map saves per-file facts there on macOS, Linux, and supported Windows volumes. An admitted cache directory gives parsing up to 60 seconds to build or refresh the saved facts. The command has a 90-second limit with `--cache-dir` and still scans if the cache is unavailable.
 
 From a trusted checkout or a linked worktree, run this example in a POSIX shell. Replace `PLAN.md` with the plan to inspect.
 
