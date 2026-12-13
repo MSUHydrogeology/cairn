@@ -756,7 +756,6 @@ At the end of every session the agent leaves a clean handoff:
 * A status summary.
 * A per-agent reflection (if the reflections module is installed).
 * A scrub of the roadmap board (`dev/PLANNING.md`).
-* A short local next-session note (never committed).
 
 Committing and pushing are never implied — they wait on explicit
 Maintainer approval.

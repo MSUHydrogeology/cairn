@@ -457,8 +457,8 @@ fold-back file's path to `--finalize` explicitly.
 
 Before removing an old collaboration agreement, find references to it.
 Carry your local rules and roster into `dev/agent_collaboration.md`, then
-[record the edit](#recording-an-edit-you-made). Use the installed
-`dev/reflections/README.md` for the local handoff note and its ignore check.
+[record the edit](#recording-an-edit-you-made). A local next-session note under
+`dev/reflections/` is no longer written or read by any routine; delete it if you have one.
 If you have loose files from the original onboarding helper, use the
 [tagged v0.9.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md#files-cairn-stopped-shipping)
 to identify them before removing anything.

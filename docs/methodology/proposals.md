@@ -393,10 +393,7 @@ A `defer` needs a home outside the proposal text; acceptable homes:
 * Its own queued follow-up proposal at
   `dev/proposals/<YYYY-MM-DD>-<author>-<short-title>.md`.
 
-The local next-session note is not an archive-time home — it is
-written only at the goodnight routine. A small, pickable-cold
-follow-up goes to `dev/PLANNING.md` here; the goodnight note may then
-point at that row.
+A small, pickable-cold follow-up goes to `dev/PLANNING.md` here.
 
 The archive commit body must name each deferred item's disposition,
 in the form:

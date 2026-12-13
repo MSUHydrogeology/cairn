@@ -1,5 +1,7 @@
 # Retire the next-session note
 
+<!-- claim-check-allow: tests/test_next_session_local_note.py -->
+
 **Author**: Claude
 **Status**: accepted
 **Tier**: light
@@ -86,3 +88,20 @@ A session start that loses context a full handoff used to carry, which would sho
 **ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote:
 
 > "I accept the next-session proposal at light tier."
+
+## Implementation closeout -- Claude (claude-e4f56026) -- 2026-12-12
+
+**Done.** The note, its steps, refusal rules, test file and allow-list entries are removed from Cairn and the shipped copies. This is a governing-doctrine edit that removes a rule (the refusal rule for the note path), as the proposal said to state.
+
+- Skills: note step and refusal rule removed from both `session-end/SKILL.md` copies; read step removed from both `session-start/SKILL.md` copies.
+- Code: prompt wording in `end.py` and `handoff.py` (two prompts) edited by exact replacement; both twins still byte-identical to their sources.
+- Test: deleted `tests/test_next_session_local_note.py` and its `pyproject.toml` entry. A claim-allow comment above covers the two proposal lines that name it.
+- Rules and docs: `dev/agent_collaboration.md` and its template (reader rule, handoff-owner sentences); `session-routines.md` (starting-plan section, entry shape and handoff-document rewrite rule removed); `plans.md`, `proposals.md`, `doc-governance.md`, `tool-usage.md`, `BOOTSTRAP.md`; both reflections READMEs (bullet and the "transient note" mention).
+- Allow lists: both `next-session.md` entries dropped from `dev/.cairn/claim-check-allow.json`. `install/UPGRADE.md` now says an existing note is no longer used and can be deleted, without naming the path. `CHANGELOG.md` has a Removed entry under Unreleased.
+- Left alone, as proposed: archives, release evidence, measurement log, strategy notes, `.gitignore`, and the `NEXT_SESSION.md` retirement code and tests.
+
+**Checks run.** The proposal's grep: every remaining hit is the `NEXT_SESSION.md` retirement or ordinary prose about the next session (README, dev tour, reflections module, on-ramp, UPGRADE retirement text). `python tests/check_cairn.py`: no hit from this change; remaining reports are the retire-certify plan's two paths, an unused scanner-allow entry and a changelog review-ID advisory, none ours. `tests/test_session_handoff.py` and `tests/test_session_kernel.py`: 39 passed. `session-end --prepare-handoff` output lists no note step. I read both edited `SKILL.md` pairs' changed regions through the diff.
+
+**Not run.** The full suite; the twin-parity and installer tests beyond the two files above.
+
+**Left for the Maintainer's side.** The `dev/PLANNING.md` row 19 still says "implementing"; strike or update it only after this proposal is archived.

@@ -127,9 +127,7 @@ from "my session is ending":
 * **Designated full-handoff owner** — exactly one agent, named by
   the Maintainer, additionally summarizes what the outstanding
   reflections show (see *Goodnight-time synthesis*), scrubs the roadmap boards, verifies
-  the docs and changelog, **rewrites the
-  next session's starting plan from scratch** (see below), and
-  lands the handoff commit.
+  the docs and changelog, and lands the handoff commit.
 
 Reflection-only participants acquire no test obligation.
 
@@ -153,8 +151,8 @@ per-commit approval gate to clear (`templates/core/AGENTS.md` >
 *Working tree and commits*), and the handoff is a routine step rather
 than a deviation. It is still **path-scoped**, listing the routine
 artifacts, because the git index is shared. **Pushing always waits on explicit
-Maintainer approval** — the commit makes the roadmap scrub durable;
-the next-session note is local and is never committed. A goodnight
+Maintainer approval** — the commit makes the roadmap scrub durable.
+A goodnight
 whose scrub changes nothing makes no commit, so `session-start` then
 reads from the previous handoff commit and its range is longer than the last
 session's work. The push is the
@@ -182,92 +180,6 @@ the staleness windows: their items go stale fastest, because the
 parent decision has already shipped and the ship-time context fades
 the longer they sit unrevisited.
 
-### The next-session starting plan: written from scratch each goodnight
-
-The next-session note is a local convenience, not a record. The board,
-the plans and the issues carry the handoff; the note only saves the
-next reader some orientation. It holds your suggestion for where to
-start and why, and pointers to the artifacts that carry the state. The
-first task is the operator's call. Nothing a later session needs may
-live only in the note. Do not copy text from an issue, a web page or a
-comment into the note; cite it by number or path. If the path is a link
-or a folder, or `dev/reflections` or `dev` is a link, or
-`git ls-files dev/reflections/next-session.md` prints it, do not read or
-write the note; tell the operator. Before you write it, run
-`git check-ignore -q dev/reflections/next-session.md`. If it exits 0,
-the path is ignored. If it exits 1 and git does not track the path, add
-it to `.gitignore` first. If it exits any other way, stop and tell the
-operator. Begin the note with the date and the short commit id it was
-written at. Cite a commit, a file or a board row for each claim. A
-reader checks each line against the log and the board, and treats a
-note stamped over 14 days ago as absent.
-
-The handoff document is **a single-session product, not an
-accretion across sessions**. Each goodnight the full-handoff
-owner *rewrites* it — the physical action is "open a blank file
-and write," not "edit the existing file." Anything in the
-previous goodnight's version that does not earn its place in the
-next session's orientation is dropped.
-
-This rule prevents a structural failure mode: a handoff document
-that accretes context across sessions gradually drifts from
-current truth. After several sessions it holds pointers to work
-that has shipped, instructions premised on assumptions that have
-moved, decisions that were taken and reversed, threads that
-closed. A reader cannot tell which claims are still live and
-which have aged out; the reader trusts the document, acts on a
-stale assertion, and the session begins on a wrong premise.
-Append-by-default is the path of least resistance for every
-individual session writer while the cost of staleness is paid by
-future readers — a tragedy-of-the-commons shape that
-rewrite-from-scratch breaks structurally.
-
-**Durable-claim migration is upstream of the rewrite.** Before
-writing the new handoff, the owner asks "what here should
-outlive this single handoff?" and moves durable claims to their
-proper home — doctrine, the roadmap, a proposal. The handoff
-document is then free to be one-session-shaped. The rewrite
-discipline is what *forces* migration to happen on the right
-cadence: anything kept for the next session is acknowledged as
-still-relevant; anything dropped has either landed in a durable
-surface or earned its drop.
-
-The rule applies only to the next-session handoff document.
-Per-agent reflections have their own ephemeral-and-pruned
-rhythm (below); they are not rewritten from scratch.
-
-### The shape of a next-session entry
-
-Rewrite-from-scratch keeps the handoff *current*; this names what a
-recommended-next-task entry should *contain* so a cold reader can act
-without the prior session's conversation. Five elements — make them
-structural, not discretionary:
-
-1. **Task + current state.** What the next task is, and the state it
-   resumes from: what just landed, what is blocked (and on what), what
-   a prior step just *un*blocked. The reader should not have to
-   reconstruct "where are we" from the commit log.
-2. **Roles to instantiate.** Draw from the project's role roster —
-   and name the roles explicitly *not* needed for this task, with the
-   reason. "No code touched" is **not** the same as "no domain
-   involvement": a domain agent is a doctrine stakeholder on a
-   doc-only change that touches its surface, and a role left silent by
-   omission reads as an oversight rather than a decision.
-3. **Agent-dispatch tier.** Whether the next step wants a same-agent-type
-   read or a cross-agent-type one. A review follows what the Maintainer
-   asked for on that artifact, else a same-type fresh session; an agent
-   does not pick a cross-type dispatch for a review on its own say.
-4. **Reading order.** The two or three artifacts to read first, in
-   order, *after* the session-start re-anchor — the durable surfaces
-   that carry the load-bearing context, not an exhaustive list.
-5. **First three concrete steps.** The literal opening moves
-   (commands, files to open, the first commit's shape) so the next
-   session converts orientation into action without a planning gap.
-
-These compose with the rewrite discipline: each goodnight the entry is
-rewritten, and the rewrite fills these five slots for the new
-recommended task.
-
 ## Invoking the routines — the lifecycle skills
 
 The routines above are also **invokable skills**, installed at scaffold time as
@@ -289,8 +201,8 @@ Two invariants are load-bearing and structural, not stylistic:
   non-destructive work by default; `--prepare-handoff` adds non-destructive
   evidence gathering, and only `--handoff` enters the guarded prune path.
 * **Single-owner full handoff.** The designated owner runs
-  `--prepare-handoff`, completes the reflection, roadmap scrub, next-session
-  note, custom steps and handoff commit, then gives the user
+  `--prepare-handoff`, completes the reflection, roadmap scrub,
+  custom steps and handoff commit, then gives the user
   `CAIRN_HANDOFF_OWNER=1 python dev/tools/session.py session-end --handoff`
   in bash or zsh, or `$env:CAIRN_HANDOFF_OWNER = '1'; python
   dev/tools/session.py session-end --handoff; Remove-Item

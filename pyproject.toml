@@ -51,7 +51,7 @@ approved_skips = [
 # cross-platform run and checks that explicitly run only on the Mac. Unlisted tests
 # run on every applicable host.
 system_independent = [
-    "test_agreement_retired",
+    "test_roster_finalization",
     "test_cairn_prefix_links",
     "test_check_cairn_counts",
     "test_claim_check_module",
@@ -138,7 +138,7 @@ patterns = [
     "test_review_stance_in_shipped_files",
     "test_scope_reduction_trap",
     "test_status_vocabulary_advisory",
-    "test_agreement_retired",
+    "test_roster_finalization",
     "test_verification_boundaries",
     "test_profile_grammar",
     "test_manifest",
@@ -147,7 +147,6 @@ patterns = [
     "test_python_floor",
     "test_cairn_prefix_links",
     "test_core_dev_folders",
-    "test_next_session_local_note",
     "test_lockfile_provenance",
     "test_test_graph_roster",
     "test_test_graph_port",
@@ -205,7 +204,6 @@ patterns = [
     "test_quickstart_sequence",
     "test_first_session_report",
     "test_skills_upgrade",
-    "test_finalize_retired_living_state",
     "test_retire_wrapper",
     "test_forge_label_tool",
 ]
@@ -278,7 +276,6 @@ patterns = [
     "test_skills_upgrade",
     "test_scientific_starter",
     "test_quickstart_sequence",
-    "test_finalize_retired_living_state",
     "test_scaffold_substrate",
 ]
 

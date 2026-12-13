@@ -113,7 +113,7 @@ def cmd_session_end(args: argparse.Namespace) -> int:
     mechanizable steps (prune reflections and released intents, surface active
     intents, run metrics) run **only** behind (1) a mutation manifest, (2) the
     maintainer-designation marker, and (3) the fail-closed concurrent-handoff
-    lock. The roadmap scrub, next-session note, custom steps and handoff commit
+    lock. The roadmap scrub, custom steps and handoff commit
     are the owner's judgment steps before the user runs the prune.
 
     Promises:

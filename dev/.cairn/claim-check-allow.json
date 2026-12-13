@@ -62,7 +62,6 @@
         "dev/proposals/archive/2026-06-03-claude-cairn-model-tier-efficiency.md",
         "dev/proposals/archive/2026-06-04-claude-cairn-foldback-drain-7-candidates.md",
         "dev/proposals/archive/2026-06-08-claude-cairn-lifecycle-template-thinning.md",
-        "dev/reflections/next-session.md",
         "docs/DOCUMENTATION_PLAN.md",
         "docs/developer/style.md",
         "docs/developer/vision.md",
@@ -116,7 +115,6 @@
     "install/UPGRADE.md": {
       "paths": [
         "docs/DOCUMENTATION_PLAN.md",
-        "dev/reflections/next-session.md",
         "dev/NEXT_SESSION.md",
         "dev/collaboration_agreement.md",
         "scripts/onboarding_activate.py",

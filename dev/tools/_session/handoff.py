@@ -495,8 +495,8 @@ def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
     _emit(
         "handoff preparation complete. This intent listing is a snapshot; it "
         "cannot prove that no session is appending or that the log will stay "
-        "quiet. Complete the reflection, roadmap scrub, next-session note, "
-        "custom steps, and handoff commit; then check recent claims and confirm "
+        "quiet. Complete the reflection, roadmap scrub, custom steps, "
+        "and handoff commit; then check recent claims and confirm "
         "no session is appending before the user runs the guarded prune."
     )
     return 0
@@ -579,7 +579,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 
     _emit(
         "guarded pruning complete. This command does not fill in the "
-        "reflection or perform the roadmap scrub, next-session note, custom "
+        "reflection or perform the roadmap scrub, custom "
         "steps, or handoff commit."
     )
     return 0

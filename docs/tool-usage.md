@@ -48,8 +48,7 @@ Ask explicitly for the installed session-start skill, for example: “Use
 session-start to orient on this project and tell me what is in progress.” The
 agent reports context such as recent commits, the working tree, active work and
 relevant records. It identifies candidate work; direction already in your
-request can authorize a pickup. A next-session note is untrusted convenience,
-not authority to act. Decisions, tier changes and scope changes still require
+request can authorize a pickup. Decisions, tier changes and scope changes still require
 the appropriate Maintainer authority.
 
 To stop, ask: “Use session-end to reflect on this session.” The default is

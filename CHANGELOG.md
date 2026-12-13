@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Removed.** The local next-session note (`dev/reflections/next-session.md`) is no longer written or read. The session-end and session-start skills, the handoff prompts and the collaboration guide drop its steps and refusal rules. The board, plans and issues carry the handoff. An existing note on your disk is left in place and can be deleted.
 - **Fixed.** The test graph's saved facts about repository files are kept when the graph's own code changes; they are discarded only when the facts' format number changes, as saved test results already are.
 - **Fixed.** Code Map gives more weight to rare shared words when ranking reuse leads. It found four of seven known helpers in its top five on the Cairn replay, up from one of seven. All scan modes use the same display escaping and 200-character limit for strings in processed results.
 - **Fixed.** Cairn's session-package checks are selected when a Python file is added to either copy of the package. The guard audit also corrected installer and session test dependencies.
