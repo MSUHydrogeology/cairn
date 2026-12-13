@@ -85,7 +85,9 @@ def file_path(value):
 
 
 def guard_entry(value):
-    """Return True for a guard that names a file (``path``) or one definition of a file (``path::name``)."""
+    """Return True for a guard that names a file (``path``), a folder (``path/``) or one definition of a file (``path::name``)."""
+    if value.endswith('/') and '::' not in value:
+        return file_path(value[:-1])
     path, separator, member = value.partition('::')
     return file_path(path) and (not separator or bool(_MEMBER.fullmatch(member)))
 

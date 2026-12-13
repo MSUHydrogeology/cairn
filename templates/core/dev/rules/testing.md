@@ -93,13 +93,17 @@ to copy it into a scratch repository is none of these.
 
 The selector reruns a test that has a `Guards:` list only through that list. A
 code edit reruns the tests whose guards name the changed function or file. A
-change to a function's `Promises:` block also reruns the tests that guard its direct callers, one call
-deep; a caller that loads the file by a literal path counts. A change to a
-top-of-file block reruns only the tests whose list names that file. An edit to
-a helper no guard names reruns nothing: check it with temporary tests and keep
-them out of the repository. A test with no `Guards:` list falls back on its
-language's default links: an import, call or include of the changed code
-reruns it.
+change to a function's `Promises:` block also reruns the tests that guard its
+direct callers, one call deep; a caller that loads the file by a literal path
+counts, and so does a MATLAB caller that names the file in its `% Calls:` list.
+A change to a top-of-file block reruns only the tests whose list names that
+file, a folder holding it or its dotted module name. An edit to a helper no
+guard names reruns nothing: check it with temporary tests and keep them out of
+the repository. A test with no `Guards:` list falls back on its language's
+default links: a promise change in code it imports, calls or includes reruns
+it, one call deep as above, and so does a top-of-file change in such a file. A
+body-only edit reruns it only when its reader links the whole file (a module
+loaded by name, a header include).
 
 ## What to keep
 

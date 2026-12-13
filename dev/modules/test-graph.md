@@ -13,11 +13,15 @@ module docstring, and the selector reruns such a test only through that list. A
 code edit selects the tests whose guards name the changed function or file. A
 changed or removed function `Promises:` block also selects the tests that guard
 its direct callers, one call deep; a caller that loads the file by a literal
-path counts. A top-of-file block change selects only the tests whose list names
-the file. An edit to a helper no guard names selects nothing; check it with
-temporary tests kept out of the repository. A test with no `Guards:` list falls
-back on its language reader's default links: an import, call or include of the
-changed code selects it, in every language. Changes to test code, fixtures and support code under the tests
+path counts, and so does a MATLAB caller that names the file in its `% Calls:`
+list. A top-of-file block change selects only the tests whose list names the
+file, a folder holding it or its dotted module name. An edit to a helper no
+guard names selects nothing; check it with temporary tests kept out of the
+repository. A test with no `Guards:` list falls back on its language reader's
+default links, in every language: a promise change in code it imports, calls or
+includes selects it, one call deep as above, and so does a top-of-file change in
+such a file. A body-only edit selects it only when its reader links the whole
+file (a module loaded by name, a header include). Changes to test code, fixtures and support code under the tests
 root, tracked data and explicitly guarded folders can also select tests.
 
 `python dev/tools/test_graph.py coverage --current` prints a read-only inventory
@@ -208,7 +212,7 @@ Commit the setup file and inputs. MATLAB starts in the graph's private checkout.
 It reads a `% Promises:` block from the file that owns the behavior, a
 `% Guards:` list from the test, and a `% Calls:` list of repository-relative
 callees from the caller's opening comment header. A guard is an exact repository
-path, or `path/File.m::name` for one function, local function or method
+path, a folder ending in `/`, or `path/File.m::name` for one function, local function or method
 (`Class.method`, or the method name alone when it is unique in the file). For
 example, a test that reads one case can guard `src/groundwater_solve.m::groundwater_solve`
 and `cases/verification/series.json`.
@@ -369,7 +373,7 @@ with the setup file and every tracked source of the plugin's code roots, in plac
 folder outside the checkout. It builds every requested file before any test runs. A small harness
 (`languages/harness/cairn_test.c`, `.h`, `.f90`, or for Java `CairnJUnitDriver.java`) registers the cases, runs them and
 writes the report. The graph can track a header through a resolved include or an explicit `Guards:` entry.
-A content edit selects the tests linked to that header. Each test file has a `Guards:` list in the plugin's comment form (`//`, or `!` in
+A content edit selects the tests whose list names that header and the tests with no list linked to it. Each test file has a `Guards:` list in the plugin's comment form (`//`, or `!` in
 Fortran). Definitions count at the top level (a class for Java), so a guard reruns on any edit to the whole
 definition.
 

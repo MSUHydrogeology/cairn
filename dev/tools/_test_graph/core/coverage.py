@@ -156,6 +156,11 @@ def _index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
             owners = {(path, '') for path in paths if path.startswith(token)}
         elif '/' in token or token in config['rootFiles']:
             owners = set()
+        elif token in index['modules'] and not index['modules'][token]['path'].startswith(config['testsPrefix']):
+            # A dotted module name: its top-of-file block selects the test (``select._names_module``); no owner edge.
+            if tokenOwners is not None:
+                tokenOwners[token] = set()
+            continue
         else:
             owners, opaque = _resolve(index, names, token)
             kind = 'unreadable-guard' if opaque else 'ambiguous-guard' if len(owners) > 1 else 'unresolved-guard'

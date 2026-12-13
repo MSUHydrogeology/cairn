@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:9dd65b744f6d7e91e3230c80146c5d664a7278aa812f535502dccf2fe4b3f4d2",
+      "hash": "sha256:9f6280c1020d3a15cc57265d9443c6ccc082a639681b8c8a6d25645e62bd44c9",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -320,7 +320,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:01b97af086db52b1eb5a1064339600c482a00cc1623b49feb35a6da8a057fdfd",
+      "hash": "sha256:77d80b0bba8f781d3b2710e746bb51eb4d960661629279456aead5a1915b05bb",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -569,7 +569,7 @@
     {
       "base_hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:6bf3c0df93c483943c0ee91f070641e58e17e0fef63b25feddf941b7114ce08f",
+      "hash": "sha256:cb2452d20ead16a701850176f6dae4e04b819b4d4522595ac408467b7ee8460b",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
@@ -618,7 +618,7 @@
     {
       "base_hash": "sha256:f526612b3317b5ed28ad513f346319c8e2e8032420ad8b93d2ad6a8d63bb5474",
       "dst": "dev/tools/_test_graph/core/select.py",
-      "hash": "sha256:84efc6a213f992243b6dc12b63933be68fcfae97d7793c13d482d235f7372ce0",
+      "hash": "sha256:446d5b05b7e24a0624d50bb60996b3871ba85209bfe8ebfa0939bb9d69f63e21",
       "src": "modules/default-on/_test_graph/core/select.py",
       "verbatim": true
     },
@@ -936,7 +936,7 @@
     {
       "base_hash": "sha256:f5fb840c10943e88c374206faeef7abd51ad31ab503c77dc13bfaa4955b1633e",
       "dst": "dev/tools/_test_graph/languages/scan.py",
-      "hash": "sha256:e2e132fb5be2c24cb406a01036559b863823b13f9be769124407f80531abc106",
+      "hash": "sha256:50f111e80f42accd6d2f82e2bb089832c237b2e141b94c94506c10a5b3054fb4",
       "src": "modules/default-on/_test_graph/languages/scan.py",
       "verbatim": true
     },

@@ -190,6 +190,7 @@ def _changed_definitions(oldTree, newTree, config):
 # come from git's list of tracked files), ``plain`` (tracked Python source and file data) and
 # ``listed`` (an id only; rules 1 and 2).
 _HEX40 = r'[0-9a-f]{40}'
+_MEMBER_NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
 _PROMISE_NAME = r'`{1,2}([A-Za-z_][\w.]*)(?:\([^`]*\))?`{1,2}'
 _WORKTREE = 'WORKTREE'
 _RESERVED_NAMES = frozenset(
@@ -1368,7 +1369,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             continue
         for entity in entities:
             _record_importer(index, entity, pathTest)
-        for name in summary['promises']:
+        for name in summary['promises'] | {token for token in summary['fileGuards'] if _guard_name(index, token)}:
             index['promised'].setdefault(name.rsplit('.', 1)[-1], []).append((name, pathTest))
         for bound, module, member in updated['allImports']:
             if bound in summary['promises'] and member is not None:
@@ -1376,6 +1377,20 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
                 index['guardImports'].setdefault((pathTest, bound), set()).update(
                     owner[1:] for owner in owners if owner[0] == 'def')
     return index
+
+
+def _guard_name(index, token):
+    """Return whether a header-list entry with no folder is a definition name, as ``coverage`` resolves it.
+
+    The comment-header readers put every entry in ``fileGuards``; one that is no
+    code file, root file or folder (``Box.value``) names a definition.
+    """
+    config = index['config']
+    if '/' in token or '::' in token or token in config['rootFiles'] or not _MEMBER_NAME.fullmatch(token):
+        return False
+    if 'codePathSet' not in index:
+        index['codePathSet'] = {summary['path'] for summary in index['modules'].values()} | set(index['opaque'].values())
+    return token not in index['codePathSet']
 
 
 def _name_matches(path, qualName, promised, config):
@@ -2693,7 +2708,8 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
         if test in keys:
             keys[test].update(('plugin:file:' + path, file_value(path)) for path in files)
     for caller, targets in calls.items():
-        tests = edges.get((caller, ''), ())
+        # The caller declares its calls for the whole file, so every guard on the file or one of its definitions counts.
+        tests = set().union(*(found for (path, _name), found in edges.items() if path == caller))
         if not tests:
             continue
         for callee in targets:
@@ -3012,7 +3028,7 @@ def failure_spread(tree, failedFiles, config):
         failedInputs = {path for (path, _), tests in edges.items() if tests & failed}
         for caller, targets in calls.items():
             if failedInputs.intersection(targets):
-                spread.update(edges.get((caller, ''), ()))
+                spread.update(*(found for (path, _name), found in edges.items() if path == caller))
     return sorted(
         path for path in spread - failed
         if is_test_file(path, config) and path.isprintable()
