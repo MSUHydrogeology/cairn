@@ -2,6 +2,11 @@
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
 ! - benchmarks/benchmark.f90::run_benchmark
+! - benchmarks/benchmark.f90::check
+! - src/groundwater.f90::solve
+! - src/groundwater.f90::positive
+! - src/groundwater.f90::within_balance
+! - src/groundwater.f90::fsum
 ! - cases/benchmark.json
 ! Whole-file guard reasons:
 ! cases/benchmark.json — document

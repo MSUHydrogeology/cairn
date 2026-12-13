@@ -2,9 +2,15 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - benchmarks/groundwater_benchmark.R::run_benchmark
+# - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::fsum
 # - cases/benchmark.json
+# - benchmarks/groundwater_benchmark.R
+# - R/groundwater_solve.R
 # Whole-file guard reasons:
 # cases/benchmark.json — document
+# benchmarks/groundwater_benchmark.R — computed-load
+# R/groundwater_solve.R — computed-load
 source(file.path(PROJECT, "benchmarks", "groundwater_benchmark.R"), local = TRUE)
 
 test_that("small and large workloads", {

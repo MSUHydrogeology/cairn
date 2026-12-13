@@ -3,9 +3,17 @@
 ! Guards:
 ! - src/groundwater_output.f90::execute
 ! - src/groundwater_output.f90::write_tables
+! - src/groundwater_output.f90::open_text
 ! - src/groundwater_output.f90::write_svg
+! - src/groundwater_output.f90::escape
+! - src/groundwater_output.f90::exact_head
+! - src/groundwater_output.f90::join
+! - src/groundwater_output.f90::shown
 ! - src/groundwater_output.f90::text
+! - src/groundwater_output.f90::signed
 ! - src/groundwater.f90::solve
+! - src/groundwater.f90::positive
+! - src/groundwater.f90::within_balance
 ! - src/groundwater.f90::fsum
 ! - cases/demo.json
 ! Whole-file guard reasons:

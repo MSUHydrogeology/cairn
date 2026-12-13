@@ -7,11 +7,13 @@
 # - cases/verification/recharge.json
 # - cases/verification/mixed-pump.json
 # - cases/verification/mirrored-pump.json
+# - R/groundwater_solve.R
 # Whole-file guard reasons:
 # cases/verification/series.json — document
 # cases/verification/recharge.json — document
 # cases/verification/mixed-pump.json — document
 # cases/verification/mirrored-pump.json — document
+# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 final <- function(model, result) head_at(result, model[["steps"]])

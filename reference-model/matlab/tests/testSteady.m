@@ -2,6 +2,8 @@
 function tests = testSteady
 % Guards:
 % - src/groundwater_solve.m::groundwater_solve
+% - src/groundwater_solve.m::boundary_terms
+% - src/groundwater_solve.m::end_inflow
 % - cases/verification/series.json
 % - cases/verification/recharge.json
 % - cases/verification/mixed-pump.json

@@ -2,6 +2,14 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - benchmarks/benchmark.c::run_benchmark
+// - benchmarks/benchmark.c::ascending
+// - benchmarks/benchmark.c::check
+// - benchmarks/benchmark.c::now
+// - src/groundwater.c::gw_solve
+// - src/groundwater.c::positive
+// - src/groundwater.c::refuse
+// - src/groundwater.c::within_balance
+// - src/groundwater.c::gw_fsum
 // - benchmarks/benchmark.h
 // - src/groundwater.h
 // - case-reader/case_json.h

@@ -8,8 +8,12 @@
 # - R/groundwater_solve.R::solve_groundwater
 # - R/groundwater_solve.R::fsum
 # - cases/demo.json
+# - R/groundwater_plot.R
+# - R/groundwater_solve.R
 # Whole-file guard reasons:
 # cases/demo.json — document
+# R/groundwater_plot.R — computed-load
+# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 test_that("demo tables", {

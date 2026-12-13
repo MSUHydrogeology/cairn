@@ -2,8 +2,22 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/lib.rs::write_tables
+// - src/lib.rs::BUDGET_HEADER
+// - src/lib.rs::HEAD_HEADER
+// - src/lib.rs::field
+// - src/lib.rs::invalid
+// - src/lib.rs::number
+// - src/lib.rs::shown
+// - src/lib.rs::text
 // - src/lib.rs::write_svg
+// - src/lib.rs::escape
+// - src/lib.rs::exact
+// - src/lib.rs::profiles
 // - src/lib.rs::solve
+// - src/lib.rs::EPSILON
+// - src/lib.rs::boundary
+// - src/lib.rs::integer
+// - src/lib.rs::within_balance
 // - src/lib.rs::fsum
 // - src/main.rs
 // - cases/demo.json

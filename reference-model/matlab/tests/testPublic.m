@@ -2,8 +2,12 @@
 function tests = testPublic
 % Guards:
 % - src/groundwater_run.m::groundwater_run
+% - src/groundwater_run.m::write_output
 % - src/groundwater_plot.m::groundwater_plot
+% - src/groundwater_plot.m::exact_head
 % - src/groundwater_solve.m::groundwater_solve
+% - src/groundwater_solve.m::boundary_terms
+% - src/groundwater_solve.m::end_inflow
 % - cases/demo.json
 % Whole-file guard reasons:
 % cases/demo.json — document

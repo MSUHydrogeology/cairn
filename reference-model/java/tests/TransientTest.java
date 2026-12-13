@@ -2,6 +2,10 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.invalid
+// - src/Groundwater.java::Groundwater.magnitudes
+// - src/Groundwater.java::Groundwater.positive
+// - src/Groundwater.java::Groundwater.withinBalance
 // - src/Groundwater.java::Groundwater.fsum
 // - cases/verification/refinement.json
 // Whole-file guard reasons:

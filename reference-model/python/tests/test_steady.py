@@ -4,6 +4,10 @@
 
 Guards:
 - groundwater.solve
+- groundwater._boundary
+- groundwater._integer
+- groundwater._number
+- groundwater._within_balance
 - tests/support.py::balance
 - tests/support.py::closeto
 - tests/support.py::steady_limit

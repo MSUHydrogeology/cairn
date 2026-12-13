@@ -3,9 +3,19 @@
 // Guards:
 // - src/groundwater.c::gw_execute
 // - src/groundwater.c::gw_write_tables
+// - src/groundwater.c::make_directories
+// - src/groundwater.c::refuse
 // - src/groundwater.c::gw_write_svg
+// - src/groundwater.c::escape
+// - src/groundwater.c::exact_head
+// - src/groundwater.c::numbers
+// - src/groundwater.c::positive
+// - src/groundwater.c::put_label
+// - src/groundwater.c::put_line
+// - src/groundwater.c::shown
 // - src/groundwater.c::gw_text
 // - src/groundwater.c::gw_solve
+// - src/groundwater.c::within_balance
 // - src/groundwater.c::gw_fsum
 // - src/groundwater.h
 // - case-reader/case_json.h

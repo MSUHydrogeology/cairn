@@ -2,6 +2,12 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.EPSILON
+# - src/Groundwater.jl::Groundwater.boundary
+# - src/Groundwater.jl::Groundwater.field
+# - src/Groundwater.jl::Groundwater.integer
+# - src/Groundwater.jl::Groundwater.number
+# - src/Groundwater.jl::Groundwater.within_balance
 # - src/Groundwater.jl::Groundwater.fsum
 # - test/support.jl::balance
 # - cases/verification/refinement.json

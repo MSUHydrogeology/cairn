@@ -2,6 +2,8 @@
 function tests = testTransient
 % Guards:
 % - src/groundwater_solve.m::groundwater_solve
+% - src/groundwater_solve.m::boundary_terms
+% - src/groundwater_solve.m::end_inflow
 % - cases/verification/refinement.json
 % Whole-file guard reasons:
 % cases/verification/refinement.json — document

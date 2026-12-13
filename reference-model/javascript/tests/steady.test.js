@@ -2,6 +2,12 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/groundwater.js::solve
+// - src/groundwater.js::EPSILON
+// - src/groundwater.js::balanceError
+// - src/groundwater.js::boundary
+// - src/groundwater.js::integer
+// - src/groundwater.js::number
+// - src/groundwater.js::withinBalance
 // - src/groundwater.js::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json

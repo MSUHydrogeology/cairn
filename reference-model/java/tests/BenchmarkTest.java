@@ -2,6 +2,13 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - benchmarks/Benchmark.java::Benchmark.run
+// - benchmarks/Benchmark.java::Benchmark.check
+// - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.invalid
+// - src/Groundwater.java::Groundwater.magnitudes
+// - src/Groundwater.java::Groundwater.positive
+// - src/Groundwater.java::Groundwater.withinBalance
+// - src/Groundwater.java::Groundwater.fsum
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document

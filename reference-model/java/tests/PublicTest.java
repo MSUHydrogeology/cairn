@@ -3,8 +3,20 @@
 // Guards:
 // - src/Output.java::Output.execute
 // - src/Output.java::Output.writeTables
+// - src/Output.java::Output.text
+// - src/Output.java::Output.write
 // - src/Output.java::Output.writeSvg
+// - src/Output.java::Output.escape
+// - src/Output.java::Output.exactHead
+// - src/Output.java::Output.join
+// - src/Output.java::Output.label
+// - src/Output.java::Output.line
+// - src/Output.java::Output.shown
 // - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.invalid
+// - src/Groundwater.java::Groundwater.magnitudes
+// - src/Groundwater.java::Groundwater.positive
+// - src/Groundwater.java::Groundwater.withinBalance
 // - src/Groundwater.java::Groundwater.fsum
 // - cases/demo.json
 // Whole-file guard reasons:

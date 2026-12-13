@@ -3,8 +3,22 @@
 // Guards:
 // - src/command.js::execute
 // - src/output.js::writeTables
+// - src/output.js::BUDGET_HEADER
+// - src/output.js::HEAD_HEADER
+// - src/output.js::text
 // - src/output.js::writeSvg
+// - src/output.js::escape
+// - src/output.js::exact
+// - src/output.js::general
+// - src/output.js::profiles
+// - src/output.js::significant
 // - src/groundwater.js::solve
+// - src/groundwater.js::EPSILON
+// - src/groundwater.js::balanceError
+// - src/groundwater.js::boundary
+// - src/groundwater.js::integer
+// - src/groundwater.js::number
+// - src/groundwater.js::withinBalance
 // - src/groundwater.js::fsum
 // - cases/demo.json
 // Whole-file guard reasons:

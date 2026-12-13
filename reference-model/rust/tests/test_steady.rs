@@ -2,6 +2,13 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/lib.rs::solve
+// - src/lib.rs::EPSILON
+// - src/lib.rs::boundary
+// - src/lib.rs::field
+// - src/lib.rs::integer
+// - src/lib.rs::invalid
+// - src/lib.rs::number
+// - src/lib.rs::within_balance
 // - src/lib.rs::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json

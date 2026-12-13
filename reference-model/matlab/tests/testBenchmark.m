@@ -2,6 +2,9 @@
 function tests = testBenchmark
 % Guards:
 % - benchmarks/groundwater_benchmark.m::groundwater_benchmark
+% - src/groundwater_solve.m::groundwater_solve
+% - src/groundwater_solve.m::boundary_terms
+% - src/groundwater_solve.m::end_inflow
 % - cases/benchmark.json
 % Whole-file guard reasons:
 % cases/benchmark.json — document

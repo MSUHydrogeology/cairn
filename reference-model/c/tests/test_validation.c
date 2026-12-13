@@ -2,6 +2,9 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/groundwater.c::gw_solve
+// - src/groundwater.c::positive
+// - src/groundwater.c::refuse
+// - src/groundwater.c::within_balance
 // - src/groundwater.c::gw_fsum
 // - src/groundwater.h
 // - case-reader/case_json.h

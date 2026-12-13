@@ -4,8 +4,10 @@
 # - R/groundwater_solve.R::solve_groundwater
 # - R/groundwater_solve.R::fsum
 # - cases/verification/refinement.json
+# - R/groundwater_solve.R
 # Whole-file guard reasons:
 # cases/verification/refinement.json — document
+# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 exact <- function(x) {

@@ -2,6 +2,8 @@
 function tests = testValidation
 % Guards:
 % - src/groundwater_solve.m::groundwater_solve
+% - src/groundwater_solve.m::boundary_terms
+% - src/groundwater_solve.m::end_inflow
 % - cases/validation/two-zone.json
 % - cases/validation/observations.csv
 % Whole-file guard reasons:

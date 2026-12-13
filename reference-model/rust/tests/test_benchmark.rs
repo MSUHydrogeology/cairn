@@ -2,6 +2,17 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - benchmarks/benchmark.rs::run_benchmark
+// - benchmarks/benchmark.rs::STORAGE_REFERENCE
+// - benchmarks/benchmark.rs::check
+// - src/lib.rs::solve
+// - src/lib.rs::EPSILON
+// - src/lib.rs::boundary
+// - src/lib.rs::field
+// - src/lib.rs::integer
+// - src/lib.rs::invalid
+// - src/lib.rs::number
+// - src/lib.rs::within_balance
+// - src/lib.rs::fsum
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document

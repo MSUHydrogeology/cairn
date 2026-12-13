@@ -4,7 +4,13 @@
 
 Guards:
 - groundwater.solve
+- groundwater._boundary
+- groundwater._integer
+- groundwater._number
+- groundwater._within_balance
 - groundwater._plot.write_svg
+- groundwater._plot._exact
+- groundwater._plot._profiles
 - tests/support.py::balance
 - tests/support.py::closeto
 - src/groundwater/__main__.py

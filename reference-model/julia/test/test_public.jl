@@ -3,8 +3,20 @@
 # Guards:
 # - src/Groundwater.jl::Groundwater.execute
 # - src/Groundwater.jl::Groundwater.write_tables
+# - src/Groundwater.jl::Groundwater.BUDGET_HEADER
+# - src/Groundwater.jl::Groundwater.HEAD_HEADER
 # - src/Groundwater.jl::Groundwater.write_svg
+# - src/Groundwater.jl::Groundwater.escape
+# - src/Groundwater.jl::Groundwater.exact
+# - src/Groundwater.jl::Groundwater.profiles
+# - src/Groundwater.jl::Groundwater.shown
 # - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.EPSILON
+# - src/Groundwater.jl::Groundwater.boundary
+# - src/Groundwater.jl::Groundwater.field
+# - src/Groundwater.jl::Groundwater.integer
+# - src/Groundwater.jl::Groundwater.number
+# - src/Groundwater.jl::Groundwater.within_balance
 # - src/Groundwater.jl::Groundwater.fsum
 # - test/support.jl::balance
 # - test/support.jl::closeto

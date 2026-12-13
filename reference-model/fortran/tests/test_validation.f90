@@ -2,6 +2,8 @@
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
 ! - src/groundwater.f90::solve
+! - src/groundwater.f90::positive
+! - src/groundwater.f90::within_balance
 ! - src/groundwater.f90::fsum
 ! - cases/validation/two-zone.json
 ! - cases/validation/observations.csv
