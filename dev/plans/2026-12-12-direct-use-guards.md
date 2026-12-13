@@ -50,6 +50,159 @@ The same as the proposal, with one reading for review: "reads it as data or as a
 - **Existing checks.** `python tests/check_cairn.py`, `python dev/tools/claim_check.py` and `link_check.py` on the changed prose, the byte comparison of rule copies, and `test_graph.py select <base> HEAD` to name the tests the pass's own changes select. If it names more than ten files, ask for the count first. Run the named files with `test_graph.py run --files <list>`.
 - **Security Review.** The plan-stage Security Review reads this plan; a second one reads the protected batch commit, as the rule requires, and step 1 records that batch's size first. A new negative control is not needed because no check is added or widened.
 
+## Order change -- 2026-12-12
+
+The Maintainer, asked whether this plan must wait for promise-graph selection to land: "It doesn't need to wait, right?" So implementation starts now, with these changes to the order above:
+
+- The worktree is based on `b3e126e27`, the promise-graph implementation still in progress. The `0.11.1-dev` branch is not touched; the coordinator lands these commits.
+- Step 1's `git log` check of promise-graph step 9 is skipped.
+- Step 2, the rule wording, waits until promise-graph lands. The tests carry the five labels before the rule files say so; the rule files, `tests/README.md`, Sweep C item 2 and the lock rows are not changed here.
+- `tests/unit/test_test_graph_select.py` is not edited, because the promise-graph plan is still editing it. Its one whole-file guard (`dev/tools/_test_graph/core/facts.py`, a direct import of `MODULE_PROMISE_UNIT`) is left as it is.
+- A test run over ten files needs the Maintainer's approval of the count. No test was run for this pass.
+
+## Step 1 record -- Claude Sonnet 5.5 (Implementer) -- 2026-12-12
+
+Measured at `b3e126e27` with scratch scripts (kept outside the repository), on Cairn Python 3.13 on the Mac.
+
+- **Counts at the base.** 188 tracked Python files in `tests/`; 165 carry a `Guards:` list. They hold 867 whole-file or folder guard lines (600 Python, 151 Markdown, 98 data, 18 folder) and 1,035 function guards (954 dotted names, 81 `path::name`). 107 files carry a `Whole-file guard reasons:` section at the end of the pass; 157 did at the base. Outside `tests/`, 8 Python files (`examples/` and `reference-model/python/tests/`) and 45 non-Python reference-model tests carry the same section; this pass does not touch them (see Remaining below).
+- **Protected set.** 128 of the 165 files are protected by the rule: 13 security-family files, 5 under `tests/security/`, 36 with a `native` mark, 14 named by a release document, `install/SAFETY.md` or `SECURITY_MUTATIONS.md`, 9 named by another shipped Markdown file, and the rest by guarding a high-risk surface (`install/scaffold.py`, `install/_scaffold/`, `install/verify_integrity.py`, the session reader and writer, `portable_security_sweeps.py` and its policy, Python files under `templates/`, the lock). Counts overlap. 125 of them change in this pass: 743 whole-file or folder guard lines at the base. The 32 ordinary files that change hold 119 lines. The protected batch is its own commit.
+- **Direct-call list.** For each test, an AST list of the repository functions it imports or names, with names imported through `install/scaffold.py` mapped to the engine function that defines them, compared with the guards after the pass: no function of a previously guarded file is left without a guard. 131 removed file guards were replaced by function guards.
+- **Selector.** On a throwaway commit, `select` resolves a dotted guard on an engine function (`install._scaffold.cli.main` in a test that previously guarded only the file), a `path::name` guard (`templates/modules/team-gated/intent.py::_load_engine`) and a folder guard on a Python edit (`install/_scaffold/_guard.py` selects `test_python_floor.py`).
+- **Selection at the base (starting no tests).** 274 covered files (the files the base guards name; step 13's covered set also took roster paths). Edit A: median 2, mean 3.86, 160 at three or fewer, 18 above ten. Edit B (161 files with a function): median 3, mean 5.09, 84 at three or fewer, 13 above ten. The largest: `templates/skills/_lib/git_read.py` (25), `install/_scaffold/upgrade.py` (23), `templates/skills/_lib/session.py` (23); edit B `install/_scaffold/cli.py` (41).
+
+Protected list (the 128 files at the base):
+
+```text
+tests/contract/test_board_closeout_warning.py
+tests/contract/test_scientific_check_guidance_ships.py
+tests/contract/test_stewardship_rules_ship.py
+tests/contract/test_writing_rules_ship.py
+tests/integration/test_deleted_tracked_markdown.py
+tests/integration/test_link_check_exclusions.py
+tests/release/test_first_session_report.py
+tests/release/test_forge_label_tool.py
+tests/release/test_gitattributes_install.py
+tests/release/test_install_time_onboarding.py
+tests/release/test_portable_security_sweeps.py
+tests/release/test_presets.py
+tests/release/test_profiles_smoke.py
+tests/release/test_quality_gate_neutrality.py
+tests/release/test_quickstart_sequence.py
+tests/release/test_release_members_contract.py
+tests/release/test_retire_wrapper.py
+tests/release/test_scaffold.py
+tests/release/test_scaffold_substrate.py
+tests/release/test_scientific_starter.py
+tests/release/test_security_check.py
+tests/release/test_skills_upgrade.py
+tests/release/test_test_graph_port.py
+tests/release/test_upgrade.py
+tests/release/test_upgrade_added_slots.py
+tests/release/test_upgrade_inventory_digests.py
+tests/release/test_upgrade_layout_migration.py
+tests/release/test_upgrade_lists_old_paths.py
+tests/release/test_upgrade_module_additions.py
+tests/release/test_upgrade_record_move_architecture.py
+tests/release/test_upgrade_removes_retired_files.py
+tests/release/test_upgrade_side_door_parity.py
+tests/security/test_code_map.py
+tests/security/test_git_interpreter_binding_portable.py
+tests/security/test_git_read.py
+tests/security/test_git_read_routes.py
+tests/security/test_prose_tools.py
+tests/test_api_access_security.py
+tests/test_board.py
+tests/test_broad_run_guard.py
+tests/test_check_cairn_content.py
+tests/test_claim_check_module.py
+tests/test_code_map_outline.py
+tests/test_config_module.py
+tests/test_content_scan.py
+tests/test_core_dev_folders.py
+tests/test_default_security_stance.py
+tests/test_doc_drift_tools.py
+tests/test_documentation_plan_module.py
+tests/test_drift_surfacing.py
+tests/test_engine_copy_fallback_contained.py
+tests/test_facade_loader_cleanup.py
+tests/test_fork_advisory.py
+tests/test_generated_output_scan.py
+tests/test_hardening.py
+tests/test_install_report_slots.py
+tests/test_installer_advisory_checks.py
+tests/test_installer_macos_checks.py
+tests/test_installer_state_checks.py
+tests/test_interpreted_rows.py
+tests/test_inventory_digest_contract.py
+tests/test_issue_capture_bootstrap.py
+tests/test_lockfile_provenance.py
+tests/test_manifest.py
+tests/test_meter_split.py
+tests/test_model_selection_stub.py
+tests/test_module_board_offers.py
+tests/test_module_merge.py
+tests/test_module_merge_lockfile.py
+tests/test_native_marks_collection.py
+tests/test_native_runners.py
+tests/test_notice_install.py
+tests/test_onboarding_seed_roster.py
+tests/test_onboarding_slot_substitution.py
+tests/test_practice_modules.py
+tests/test_profile_grammar.py
+tests/test_python_floor.py
+tests/test_reference_scripts.py
+tests/test_release_members_components.py
+tests/test_replacement_tools.py
+tests/test_repo_root.py
+tests/test_review_stance_in_shipped_files.py
+tests/test_review_sweep_ships.py
+tests/test_roster_finalization.py
+tests/test_rules_folder_offer.py
+tests/test_scaffold_loader_checks.py
+tests/test_scope_reduction_trap.py
+tests/test_security_audit_threshold.py
+tests/test_security_capability_install.py
+tests/test_security_finding_confidentiality.py
+tests/test_security_leaf.py
+tests/test_security_lint.py
+tests/test_security_marker.py
+tests/test_security_net.py
+tests/test_security_stack.py
+tests/test_security_verification.py
+tests/test_session_contained.py
+tests/test_session_encoder.py
+tests/test_session_environment.py
+tests/test_session_first_session.py
+tests/test_session_handoff.py
+tests/test_session_interpreter.py
+tests/test_session_kernel.py
+tests/test_session_launcher.py
+tests/test_session_launcher_security.py
+tests/test_session_lock.py
+tests/test_session_skill_copies.py
+tests/test_session_split.py
+tests/test_skills_fanout.py
+tests/test_skills_install.py
+tests/test_skills_matrix.py
+tests/test_skills_onboarding.py
+tests/test_skills_security.py
+tests/test_skills_self_heal.py
+tests/test_status_vocabulary_advisory.py
+tests/test_test_graph_project_trust.py
+tests/test_upgrade_edit_check_runs_no_project_programs.py
+tests/test_upgrade_lockfile_path_containment.py
+tests/test_upgrade_refuses_hostile_project_data.py
+tests/test_verify_counts.py
+tests/test_verify_integrity.py
+tests/test_verify_ref.py
+tests/test_web_hosting_security.py
+tests/unit/test_environment_canary.py
+tests/unit/test_install_components.py
+tests/unit/test_merge_module.py
+tests/unit/test_upgrade_components.py
+tests/unit/test_upgrade_layout_and_modules.py
+```
+
 ## Plan review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-12
 
 I read the plan at `14c5227ef`, its accepted proposal and review, the testing rule, the protected-surfaces rule, `tests/README.md`, Sweep C, and the promise-graph plan's items 1 to 9. A docstring parse of `tests/*.py` found 165 files with a `Guards:` list and 855 file-shaped guard lines; 56 of those files guard only files, no function. A search of `dev/`, `install/` and `templates/` found no code that reads `Whole-file guard reasons`, so the plan's claim holds. I ran no selector, test or comparison.
