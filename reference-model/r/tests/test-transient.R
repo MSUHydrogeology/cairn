@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - R/groundwater_solve.R
+# - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::fsum
 # - cases/verification/refinement.json
-# - tests/support.R
 # Whole-file guard reasons:
-# - The solve, the frozen study and the shared check helpers determine these errors.
+# cases/verification/refinement.json — document
 source("support.R", local = TRUE)
 
 exact <- function(x) {

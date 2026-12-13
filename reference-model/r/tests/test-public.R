@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - R/groundwater_solve.R
-# - R/groundwater_run.R
-# - R/groundwater_plot.R
+# - R/groundwater_run.R::groundwater_main
+# - R/groundwater_run.R::write_tables
+# - R/groundwater_plot.R::write_svg
+# - R/groundwater_run.R::number_text
+# - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::fsum
 # - cases/demo.json
-# - tests/support.R
 # Whole-file guard reasons:
-# - Both public routes use these sources, the demo data and the shared budget check.
+# cases/demo.json — document
 source("support.R", local = TRUE)
 
 test_that("demo tables", {

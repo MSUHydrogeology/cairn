@@ -1,9 +1,5 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
-# - The run command writes the tables and refuses a nonfinite final time before creating its
-#   output directory; the plot command writes the SVG with positive-time head profiles.
 # Usage: Rscript R/groundwater_run.R run|plot case.json destination
 
 HEAD_HEADER <- "step,time_day,x_m,head_m"
@@ -12,6 +8,8 @@ BUDGET_HEADER <- paste0("step,time_day,left_in_m2_day,right_in_m2_day,recharge_m
 
 # Decimal text that reads back as the same binary64 number: 15 significant digits when R's own reader (exact
 # for 15 digits and moderate sizes) returns the number, else 17 digits, which always do.
+# Promises:
+# - number_text gives decimal text that reads back as the same binary64 number.
 number_text <- function(value) {
   if (value == 0) return("0")
   if (abs(value) >= 1e-5 && abs(value) < 1e15) {
@@ -22,6 +20,8 @@ number_text <- function(value) {
 }
 
 # Write heads.csv and budget.csv for a solved case into `destination` (created when absent).
+# Promises:
+# - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
 write_tables <- function(model, result, destination) {
   dt <- as.numeric(model[["dt_day"]])
   dir.create(destination, recursive = TRUE, showWarnings = FALSE)
@@ -39,6 +39,9 @@ write_tables <- function(model, result, destination) {
   invisible(NULL)
 }
 
+# Promises:
+# - The run command writes the tables and refuses a nonfinite final time before creating its
+#   output directory; the plot command writes the SVG with positive-time head profiles.
 groundwater_main <- function(arguments) {
   if (length(arguments) != 3L || !(arguments[1] %in% c("run", "plot"))) {
     message("usage: Rscript R/groundwater_run.R run|plot case.json destination")

@@ -1,17 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of
-#   stored water for each workload, outside the timed region.
-# - It reports five wall times, their median and range per workload; the command line adds the
-#   runtime and the supplied host details.
 # Usage: Rscript benchmarks/groundwater_benchmark.R cases/benchmark.json REVISION [HARDWARE]
 
 BENCHMARK_REFERENCES <- list("bench-small" = c(0.266529629940, 0.005, 0.0004),
                              "bench-large" = c(0.263696260131, 0.0015, 0.00012))
 STORAGE_REFERENCE <- 0.0436176191392
 
-check_workload <- function(model, result) {
+.check_workload <- function(model, result) {
   reference <- BENCHMARK_REFERENCES[[model[["id"]]]]
   heads <- head_at(result, model[["steps"]])
   head <- heads[model[["cells"]] %/% 2]
@@ -33,16 +28,21 @@ check_workload <- function(model, result) {
 }
 
 # Time fresh in-memory solves of a workload's cases and check each result.
+# Promises:
+# - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of
+#   stored water for each workload, outside the timed region.
+# - It reports five wall times, their median and range per workload; the command line adds the
+#   runtime and the supplied host details.
 run_benchmark <- function(workload) {
   lapply(workload[["cases"]], function(model) {
-    for (i in seq_len(workload[["warmups"]])) check_workload(model, solve_groundwater(model))
+    for (i in seq_len(workload[["warmups"]])) .check_workload(model, solve_groundwater(model))
     seconds <- numeric(0)
     checked <- NULL
     for (i in seq_len(workload[["repetitions"]])) {
       started <- proc.time()[["elapsed"]]
       result <- solve_groundwater(model)
       seconds <- c(seconds, proc.time()[["elapsed"]] - started)
-      checked <- check_workload(model, result)
+      checked <- .check_workload(model, result)
     }
     c(list(id = model[["id"]], cells = model[["cells"]], steps = model[["steps"]], wall_seconds = seconds,
            median_seconds = median(seconds), min_seconds = min(seconds), max_seconds = max(seconds)), checked)

@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - R/groundwater_solve.R
+# - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::fsum
 # - cases/verification/series.json
 # - cases/verification/recharge.json
 # - cases/verification/mixed-pump.json
 # - cases/verification/mirrored-pump.json
-# - tests/support.R
 # Whole-file guard reasons:
-# - The solver, case fields and shared check helpers jointly determine steady results.
+# cases/verification/series.json — document
+# cases/verification/recharge.json — document
+# cases/verification/mixed-pump.json — document
+# cases/verification/mirrored-pump.json — document
 source("support.R", local = TRUE)
 
 final <- function(model, result) head_at(result, model[["steps"]])

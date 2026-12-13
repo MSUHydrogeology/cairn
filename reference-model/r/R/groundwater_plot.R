@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - write_svg writes the positive-time model profiles with labeled axes and, where the case is the
-#   uniform two-fixed-head transient with initial head equal to the right value, a dashed exact
-#   finite-interval curve of the same color for each time from dimensionless time 0.025 on.
-# - A case with no positive output step signals an error of class case_error.
 
 # The exact finite-interval head at x (m) and time (day); see SPEC.md "Transient and refinement".
-exact_head <- function(x, length_m, time, diffusivity, left, right) {
+.exact_head <- function(x, length_m, time, diffusivity, left, right) {
   u <- x / length_m
   tau <- diffusivity * time / length_m^2
   k <- 1:16
@@ -17,7 +12,7 @@ exact_head <- function(x, length_m, time, diffusivity, left, right) {
   }, numeric(1))
 }
 
-profiles <- function(model, result) {
+.profiles <- function(model, result) {
   length_m <- as.numeric(model[["length_m"]])
   dt <- as.numeric(model[["dt_day"]])
   left <- model[["left"]]
@@ -35,13 +30,13 @@ profiles <- function(model, result) {
     if (reference && diffusivity * time / length_m^2 >= 0.025) {
       xs <- c(0, result$x_m, length_m)
       found[[length(found) + 1L]] <- list(step = step, time = time, kind = "Exact", xs = xs,
-                                          heads = exact_head(xs, length_m, time, diffusivity, left[["value"]], right[["value"]]))
+                                          heads = .exact_head(xs, length_m, time, diffusivity, left[["value"]], right[["value"]]))
     }
   }
   found
 }
 
-escape <- function(text) {
+.escape <- function(text) {
   text <- gsub("&", "&amp;", as.character(text), fixed = TRUE)
   text <- gsub("<", "&lt;", text, fixed = TRUE)
   text <- gsub(">", "&gt;", text, fixed = TRUE)
@@ -49,11 +44,16 @@ escape <- function(text) {
 }
 
 # A value to `digits` significant digits for labels and coordinates, without trailing zeros.
-shown <- function(value, digits) sprintf(paste0("%.", digits, "g"), value)
+.shown <- function(value, digits) sprintf(paste0("%.", digits, "g"), value)
 
 # Write the positive-time model profiles of a solved case to an SVG file.
+# Promises:
+# - write_svg writes the positive-time model profiles with labeled axes and, where the case is the
+#   uniform two-fixed-head transient with initial head equal to the right value, a dashed exact
+#   finite-interval curve of the same color for each time from dimensionless time 0.025 on.
+# - A case with no positive output step signals an error of class case_error.
 write_svg <- function(model, result, destination) {
-  curves <- profiles(model, result)
+  curves <- .profiles(model, result)
   if (length(curves) == 0L) stop(case_error("the plot needs at least one positive output step"))
   low <- min(vapply(curves, function(curve) min(curve$heads), numeric(1)))
   high <- max(vapply(curves, function(curve) max(curve$heads), numeric(1)))
@@ -76,15 +76,15 @@ write_svg <- function(model, result, destination) {
                 x0, y0, x1, y1, color, extra))
   }
   label <- function(x, y, content, attrs = "") {
-    add(sprintf("<text x=\"%s\" y=\"%s\"%s>%s</text>", x, y, attrs, escape(content)))
+    add(sprintf("<text x=\"%s\" y=\"%s\"%s>%s</text>", x, y, attrs, .escape(content)))
   }
-  add(sprintf("<title>%s</title>", escape(paste0("Groundwater head profiles, ", model[["id"]]))))
+  add(sprintf("<title>%s</title>", .escape(paste0("Groundwater head profiles, ", model[["id"]]))))
   add("<rect width=\"100%\" height=\"100%\" fill=\"white\"/>")
   for (index in 0:4) {
     value <- low + (high - low) * index / 4
     line(left, number_text(sy(value)), left + width, number_text(sy(value)), "#e2e8f0")
-    label(left - 9, number_text(sy(value) + 4), shown(value, 3), " text-anchor=\"end\"")
-    label(number_text(sx(length_m * index / 4)), bottom + 19, shown(length_m * index / 4, 3),
+    label(left - 9, number_text(sy(value) + 4), .shown(value, 3), " text-anchor=\"end\"")
+    label(number_text(sx(length_m * index / 4)), bottom + 19, .shown(length_m * index / 4, 3),
           " text-anchor=\"middle\"")
   }
   line(left, top, left, bottom)
@@ -99,10 +99,10 @@ write_svg <- function(model, result, destination) {
     key <- as.character(curve$step)
     if (is.null(colors[[key]])) colors[[key]] <- palette[(length(colors) %% length(palette)) + 1L]
     color <- colors[[key]]
-    name <- paste0(curve$kind, ", ", shown(curve$time, 6), " days")
+    name <- paste0(curve$kind, ", ", .shown(curve$time, 6), " days")
     row <- legend + 23 * (index - 1)
     points <- paste(vapply(seq_along(curve$xs), function(i) {
-      paste0(shown(sx(curve$xs[i]), 12), ",", shown(sy(curve$heads[i]), 12))
+      paste0(.shown(sx(curve$xs[i]), 12), ",", .shown(sy(curve$heads[i]), 12))
     }, ""), collapse = " ")
     dash <- if (curve$kind == "Exact") " stroke-dasharray=\"6 4\"" else ""
     add(paste0("<polyline points=\"", points, "\" fill=\"none\" stroke=\"", color, "\" stroke-width=\"2\"", dash,
@@ -110,7 +110,7 @@ write_svg <- function(model, result, destination) {
                "\" data-time-day=\"", number_text(curve$time), "\"",
                " data-x-m=\"", paste(vapply(curve$xs, number_text, ""), collapse = " "), "\"",
                " data-head-m=\"", paste(vapply(curve$heads, number_text, ""), collapse = " "), "\">",
-               "<title>", escape(name), "</title></polyline>"))
+               "<title>", .escape(name), "</title></polyline>"))
     line(left, row - 4, left + 26, row - 4, color, dash)
     label(left + 36, row, name)
   }

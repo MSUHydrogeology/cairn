@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - R/groundwater_solve.R
+# - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::fsum
 # - cases/validation/two-zone.json
 # - cases/validation/observations.csv
-# - tests/support.R
 # Whole-file guard reasons:
-# - The solve, fitted case, fixed split and shared checks determine the held-out score.
+# cases/validation/two-zone.json — document
+# cases/validation/observations.csv — document
 source("support.R", local = TRUE)
 
 test_that("validation", {
