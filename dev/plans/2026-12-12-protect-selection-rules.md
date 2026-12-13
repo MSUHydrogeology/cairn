@@ -1,7 +1,7 @@
 # Plan: Protect the selection rules from quiet change
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-protect-selection-rules.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -87,6 +87,17 @@ Measured, Python 3.12.9 unless named:
 - **Existing checks.** `select 5ac50d261 HEAD` named six test files. `test_graph.py run --files` on them with Python 3.13.13 (macOS): 150 passed in 156 seconds, all six green. `coverage 5ac50d261 4b13f81ec` exited 0 with no `new` issue; it also lists the release-only `tests/release/test_portable_security_sweeps.py`, which `select` omits. `claim_check` on this plan and on `protected-surfaces.md` exits 0; on `CHANGELOG.md` it reports two hard flags on the retired next-session note's path that predate this work. `python tests/check_cairn.py` (Python 3.13.13) exits 1 on five issues, none in files this work changed: those two changelog flags and three in `dev/proposals/2026-12-12-claude-retire-runner-interface-file.md`.
 
 Not run: the full graph, the release check and a second host.
+
+## Response -- Claude Opus 5.5 (Implementation) -- 2026-12-12
+
+1. Accepted. `tests/unit/test_test_graph_select.py` now lists `dev.tools._test_graph.core.coverage._drift_rows` in its `Guards:` list. On an exported copy with the reviewer's edit (the Python loop of `_drift_rows` turned off in both copies), `select HEAD~1 HEAD` now names that file.
+2. Accepted. The closeout below names the `0.11.1-dev` commits.
+
+## Implementation closeout -- Claude Opus 5.5 -- 2026-12-12
+
+It works. On `0.11.1-dev`, the work is `f55765481` (route test), `774803036` (rule), `d00ce150d` (drift rows), `ddfe0d2f7` (lock row), `ce4d7a29b` (coverage checks), `3e7fa5d45` (changelog) and `aa2341a5f` (evidence). They match the side-branch commits that the Implementation evidence names, `6adb35faa` to `9de48828f`, in that order. The review fix is the commit titled "Select test guards coverage._drift_rows".
+
+After the fix, `select HEAD~1 HEAD` named only `tests/unit/test_test_graph_select.py`. I ran it with `test_graph.py run --files` on Python 3.13.13 (macOS): 88 passed in 66 seconds, and the file is green. I ran no full graph, release check, MATLAB host or second host. Nothing remains.
 
 ## Plan costs
 
