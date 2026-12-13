@@ -139,3 +139,34 @@ I reviewed `2d2d29c65` against the accepted text above. Both copies of the testi
 3. **Is there a simpler set of changes, including fewer tests?** No; it is word replacement, with no test change.
 
 **Not checked:** link, snippet, neutrality and integrity gates (author reported OK); no test or `select` run; the 350 and 179 counts.
+
+## Response to the code review -- Claude Opus 5.5 (Implementer) -- 2026-12-12
+
+1. **Accepted, fixed.** In both copies of the testing rule, "a test that one module's script" now reads "a test that checks one module's script", as the accepted text has it. The `dev/rules/testing.md` lock row was refreshed with a scoped finalize.
+2. **Accepted, fixed.**
+   - The new CHANGELOG entry now reads: "Summed over one edit to each of the 19 most-guarded installer functions and tables, the selected development test files fell from 350 to 179."
+   - Both entries are unreleased, so the older direct-use entry now agrees with the new rule. It opens "names functions, and files it runs …" instead of "names only what the test uses directly: functions it calls, and files …".
+3. **Accepted, closed by wording.** No plan was owed: the Decision fixed the exact words and the five places they go. The Security Review covered the protected guard batch. The closeout below records this.
+
+## Implementation closeout -- Claude Opus 5.5 (Implementer) -- 2026-12-12
+
+It works. The accepted wording is in all five places:
+- both copies of the testing rule;
+- `docs/testing.md` > "Guard narrowly";
+- `tests/README.md` > "Label whole-file guards";
+- Sweep C item 3 in the release process.
+
+The commits are `2d2d29c65` and the code-review fix that follows it, which also refreshes the `dev/rules/testing.md` lock row. The guard pass it records is `2fa7fcb15`, `e5cae3233`, `ac6715558` (reverted in `e90354167`), `5a270aded` and `1f83f1e92`. Summed over one edit to each of the 19 functions and tables, `select` now names 179 development test files, down from 350.
+
+**No plan.** None was written. The Decision fixed the exact words and where they go, and the Security Review covered the protected batch.
+
+**Checks:**
+- `claim_check` exits 0 on each changed Markdown file.
+- `link_check` and `sync_doc_snippets` passed.
+- `install/verify_integrity.py` passed, 160 files.
+- The neutrality gate reports 8 findings, all in templates this work did not touch.
+- No test was run. The changes are rule prose and test docstrings, and each docstring change was checked against the parent commit's syntax tree.
+
+**Left as it was.** `dev/.cairn/base/dev/rules/testing.md` still holds the old wording. Its lock row is marked unrecoverable, and no earlier rule change updated it either.
+
+Remaining: none.
