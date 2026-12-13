@@ -125,3 +125,25 @@ Steps 1 to 7 landed on branch `function-promise-readers-claude-e4f56026`: reader
 
 Remaining: Callers in other files are found only for Python; the table readers and MATLAB record links for tests only, so a promise change in those languages reaches same-file callers only. Home: the Maintainer's call (Scope check).
 Remaining: `tests/test_test_graph_matlab_reader.py` guards `matlab.reader.summarize`, yet the `_scan` repair in `71054c9b6` left its key unchanged; the graph reported it "still failed at this content" until `--retry`. An edit inside `_scan` does not make that test stale. Home: the Maintainer's call.
+
+## Code review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
+
+**Finding 1 (a common layout makes the file unreadable).** `_header_lines` passes over blank lines. So an opening comment with `Promises:`, a blank line, then a `//`, `#` or `!` block with `Promises:` on the first function form one header. `sections` reports a repeated declaration, and `summarize` returns None (opaque). Probe at `081bb8e09`: C, JavaScript, Rust `//`, Julia `#` and R `#` files of that shape all returned None. `///`, `#'` and `!>` escape only because their leftover mark hides the declaration. The module page says such a comment "keeps its `Promises:` for the file". Satisfier: in `table_parser`, when the first definition's block lies in the header, compute `issues` as well as `found` from the header lines outside that block. Add this layout to the new `READERS` case.
+
+**Finding 2 (step 5 is unchecked).** In a scratch clone I deleted both step 5 additions in `select.py`: the member line in `users()` and the full-name spread in `_declared_guards`. Four test files still passed, 250 cases: `tests/unit/test_test_graph_select.py`, `test_native_runners.py`, `test_test_graph_matlab_reader.py` and `test_test_graph_coupling.py`. If that code broke later, callers would silently stop being selected. Satisfier: one `_ROUTES` case in which a method's block edit selects a sibling method's guard.
+
+**Finding 3 (tags join the list).** Roxygen `#' @param`, Javadoc `* @return` and Rust `/// # Examples` lines after `Promises:` became promise text (probe). Roxygen and Javadoc require tags after the description. Editing a tag therefore reruns the guards of the function and its callers. Satisfier: a module-page sentence saying that tags after `Promises:` are read as promises. Alternatively, with Maintainer approval of the rule change, a line starting with `@` or `#` ends a list.
+
+**Finding 4 (MATLAB help runs past blank lines).** `help_promises` now passes over blank lines in local functions and methods; the old code stopped at the first one. A body comment after a blank line joins the list. Probe: `lib#promises` read "- Add one. Check the input first." Satisfier: stop at a blank line once the list has entries. The existing help-text test puts its blank line before the list.
+
+**Finding 5 (coverage misses member callers).** `core/coverage.py:271` still asks `users` for `name.split('.')[0]`. As a result, `coverage <member>` lists none of the same-file callers that selection now reaches. Satisfier: also query the full member name, as `_declared_guards` does.
+
+**Finding 6 (closeout).** The closeout lists `CaseData.value` as a public function, but it is `private static` (`CaseData.java:59`). The closeout also leaves the Julia exception for the exported `fsum` unexplained. Satisfier: correct the sentence and explain the Julia case.
+
+I read the full diff `7d8f36b90^..081bb8e09`. I ran the two reader test files (144 passed, Python 3.12.9). Twins match, and `verify_integrity` says OK. I probed C++, Java and JavaScript visibility, C++ and Rust overloads, and member own and owner lines; all matched step 3. I did not probe Fortran visibility and ran no graph `select`.
+
+**Foundations:**
+
+1. **What already exists?** `Definition.own`/`owner`, `_reaching_publics` and the shared `sections` are reused; two parsers are gone.
+2. **Is the arc complete?** Except for Findings 1, 2 and 5, yes.
+3. **Is there a simpler set of changes, including fewer tests?** No.
