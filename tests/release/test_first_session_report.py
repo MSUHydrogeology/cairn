@@ -4,9 +4,7 @@ report + real invitation).
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.fan_out_skills
-- install._scaffold.install.install_skills
 - install._scaffold.install.load_vendor_targets
-- install._scaffold.install.print_report
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_first_session_report.py

@@ -2,12 +2,8 @@
 forge (plan ``label-tool-for-configured-forge``).
 
 Guards:
-- install._scaffold.config.spec_applies
 - install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.install.install_manifest
 - install._scaffold.install.install_modules
-- install._scaffold.install.resolve_forge
-- install._scaffold.install.trusted_upstream
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade

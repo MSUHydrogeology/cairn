@@ -12,27 +12,12 @@ registry contract, and the UTF-8-text-only constraint).
 
 Guards:
 - install._scaffold.config.InstallSpec
-- install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.upgrade._STAGING_REL
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.security._stage_exclusive
 - install._scaffold.lockfile.classify_verbatim
-- install._scaffold.merge.merge_file
-- install._scaffold.merge.parse_slots
-- install._scaffold.slotmerge.substitute_tokens
-- install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install.reconcile_generated_blocks
 - install.verify_integrity.verify
-- install.verify_integrity.main
-- install._scaffold.upgrade._git_read_binding_refusal
-- install._scaffold.upgrade._lockfile_refusal
-- install._scaffold.upgrade._refuse_if_linked
-- install._scaffold.upgrade._contained_lockfile_path
-- install._scaffold.upgrade._assert_stage_has_no_links
-- install._scaffold.upgrade._assert_mapping_ownership
-- install._scaffold.upgrade._linked_vendor_wrapper_names
-- install._scaffold.upgrade._cannot_tell_refusal
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.config._MODULE_MAPPINGS
 

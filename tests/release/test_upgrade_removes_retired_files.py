@@ -19,14 +19,6 @@ Guards:
 - install.verify_integrity.verify
 - install._scaffold.upgrade._committed_copy_matches
 - install._scaffold.upgrade._embedded_axes
-- install._scaffold.upgrade._git_read_binding_refusal
-- install._scaffold.upgrade._lockfile_refusal
-- install._scaffold.upgrade._refuse_if_linked
-- install._scaffold.upgrade._contained_lockfile_path
-- install._scaffold.upgrade._assert_stage_has_no_links
-- install._scaffold.upgrade._assert_mapping_ownership
-- install._scaffold.upgrade._linked_vendor_wrapper_names
-- install._scaffold.upgrade._cannot_tell_refusal
 
 """
 

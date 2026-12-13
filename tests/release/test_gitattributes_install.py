@@ -3,19 +3,16 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
-- install._scaffold.install.print_report
 - install._scaffold.install._index_crlf_count
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_adopt_collisions
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.install._install_one
 - install._scaffold.lockfile._KEPT_EXISTING_DSTS
 - install._scaffold.lockfile._LIVING_STATE_DSTS
-- install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._git_read_helper
 - templates/core/gitattributes.txt
 - install._scaffold.config._SKILLS_MAPPINGS

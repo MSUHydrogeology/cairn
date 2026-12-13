@@ -12,18 +12,6 @@ Run from the Cairn repo root:
 
 Guards:
 - install._scaffold.upgrade._recovered_base_cache_path
-- install._scaffold.lockfile._sha256_hex
-- install._scaffold.security._assert_safe_write
-- install._scaffold.security._read_regular_bytes
-- install.verify_integrity.main
-- install._scaffold.upgrade._git_read_binding_refusal
-- install._scaffold.upgrade._lockfile_refusal
-- install._scaffold.upgrade._refuse_if_linked
-- install._scaffold.upgrade._contained_lockfile_path
-- install._scaffold.upgrade._assert_stage_has_no_links
-- install._scaffold.upgrade._assert_mapping_ownership
-- install._scaffold.upgrade._linked_vendor_wrapper_names
-- install._scaffold.upgrade._cannot_tell_refusal
 - install._scaffold.upgrade.cmd_upgrade
 
 """

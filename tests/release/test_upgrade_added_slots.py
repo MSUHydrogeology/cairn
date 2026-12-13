@@ -33,15 +33,10 @@ install, with a second copy of `templates/` as the new Cairn release.
 Guards:
 - install._scaffold.merge._capped_names
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._theirs_text
 - install._scaffold.merge._three_way_merge
 - install._scaffold.merge._transplant_slots
-- install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._print_upgrade_report
-- install._scaffold.upgrade._write_stage
-- install._scaffold.upgrade.FilePlan
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
 - install/scaffold.py

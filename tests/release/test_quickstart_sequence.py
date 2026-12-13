@@ -28,11 +28,9 @@ regression gate.
 
 Guards:
 - install._scaffold.config.resolve_axes
-- install._scaffold.install.install_skills
 - install._scaffold.install.print_report
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.slotmerge.apply_module_merges
-- install._scaffold.config.format_profile_summary
 - install._scaffold.cli.main
 - install._scaffold.install.create_dev_tree
 - install/scaffold.py

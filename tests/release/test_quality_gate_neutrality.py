@@ -3,9 +3,6 @@
 Guards:
 - tests.quality_gate.main
 - tests.quality_gate.run_gates
-- tests.quality_gate._build_arg_parser
-- tests.quality_gate._resolve_seeds
-- tests.quality_gate._print_report
 - tests.quality_gate._run_neutrality
 - tests.quality_gate._walk_neutrality_files
 - tests.quality_gate._scan_neutrality_file

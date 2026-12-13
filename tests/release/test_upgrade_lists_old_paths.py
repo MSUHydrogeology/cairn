@@ -8,9 +8,6 @@ Guards:
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install.install_manifest
 - install._scaffold.layout_migration.SourceRevision
-- install._scaffold.merge.parse_slots
-- install._scaffold.security._assert_safe_write
-- install._scaffold.security._read_regular_bytes
 - install/scaffold.py
 
 Whole-file guard reasons:

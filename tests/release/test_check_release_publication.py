@@ -8,7 +8,6 @@ Guards:
 - dev.release.check_release_publication._MAX_RELEASE_BYTES
 - dev.release.check_release_publication._api_child_env
 - dev.release.check_release_publication._fetch_release
-- dev.release.check_release_publication._fetch_release_in_process
 - dev.release.check_release_publication._git_child_env
 - dev.release.check_release_publication._git_config_args
 - dev.release.check_release_publication._release_api_url

@@ -2,24 +2,12 @@
 Tests for Cairn installation, lockfile migration, module adoption and upgrade.
 
 Guards:
-- install._scaffold.upgrade._STAGING_REL
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.install._render_module_inventory
-- install._scaffold.lockfile._LOCKFILE_REL
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile.read_lockfile
-- install._scaffold.config._KNOWN_VENDOR_WRAPPERS
-- install._scaffold.layout_migration._git
 - install._scaffold.cli.main
 - install.verify_integrity.verify
 - tests._release_tags.release_module_tables
-- tests._upgrade_fixture._commit_all
-- tests._upgrade_fixture._install_from_tag
-- tests._upgrade_fixture._lock_payload
-- tests._upgrade_fixture._pinned_checkout
-- tests._upgrade_fixture._upgrade
-- tests._upgrade_fixture._apply_layout_migration
 - install/scaffold.py
 - install._scaffold.config._MODULE_MAPPINGS
 

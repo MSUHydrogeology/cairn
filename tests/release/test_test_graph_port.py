@@ -1,16 +1,9 @@
 """Public command-line contract for Cairn's package-free test graph.
 
 Guards:
-- dev.tools._test_graph.core.select._blob_digest
-- dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.read_worktree
-- dev.tools._test_graph.core.select.result_keys
 - dev.tools._test_graph.core.select.settings_hash
-- dev.tools._test_graph.core.select.verify_revision
-- dev.tools._test_graph.languages.reader_for
 - dev.tools._test_graph.core.store.FORMAT
-- dev.tools._test_graph.core.store._GRAPH_NAME
-- dev.tools._test_graph.core.store._PENDING_NAME
 - dev.tools._test_graph.core.store._host_roster
 - dev.tools._test_graph.core.store._launch_generation
 - dev.tools._test_graph.core.store._prepare_run

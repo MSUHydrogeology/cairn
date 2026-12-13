@@ -2,24 +2,10 @@
 Unit tests for install/scaffold.py.
 
 Guards:
-- install._scaffold.slotmerge.substitute_tokens
-- install._scaffold.slotmerge.find_unfilled_tokens
-- install._scaffold.slotmerge.find_unpaired_slots
-- install._scaffold.slotmerge.find_block_slots
-- install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config.select_optional_templates
-- install._scaffold.config.KNOWN_TOKENS
-- install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.install.install_core
-- install._scaffold.install.install_optional
-- install._scaffold.install.create_dev_tree
 - install._scaffold.install._install_one
 - install._scaffold.install._display_name
-- install._scaffold.install._substitute_module_inventory
-- install._scaffold.install._render_module_inventory
 - install._scaffold.config.expand_preset
 - install._scaffold.config._yaml_load
-- install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._MODULE_MAPPINGS

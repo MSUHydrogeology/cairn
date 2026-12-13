@@ -13,11 +13,8 @@ Guards:
 - install._scaffold.install.format_manifest
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._render_module_inventory
-- install._scaffold.config.format_profile_summary
 - install._scaffold.config._PRESETS
 - install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.cli.build_arg_parser
-- install/scaffold.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/scientific-project.yml
@@ -28,7 +25,6 @@ Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
-install/scaffold.py — program
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 install/profiles/scientific-project.yml — document

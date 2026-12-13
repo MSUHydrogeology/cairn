@@ -11,13 +11,10 @@ upgrade machinery exactly like a ``core/`` file --
 Guards:
 - install._scaffold.config._SKILLS_GITIGNORE
 - install._scaffold.install.seed_gitignore
-- install._scaffold.install.install_skills
 - install._scaffold.install.fan_out_skills
 - install._scaffold.install._assert_ordinary_skill_path
 - install._scaffold.install.load_vendor_targets
 - install._scaffold.lockfile.classify_verbatim
-- install._scaffold.security._write_by_replacing
-- install._scaffold.merge.merge_file
 - templates.skills._lib._session.skill_copies._safe_rel
 - templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
