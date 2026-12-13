@@ -1,7 +1,7 @@
 # Plan: Split Code Map into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
@@ -33,7 +33,7 @@ The test graph store and interpreter binding also resolve the common Git directo
 
 ## The work
 
-1. **Keep one entry point.** Turn `dev/tools/code_map.py` into the thin launcher. Load the adjacent `_code_map` package from the tool's installed folder using the existing path-based `tool_startup.load_package` pattern. Bind the path used for all three worker launches to this launcher. Verify the named package files before importing them from that folder, using the existing contained path checks. The scan root and working directory never choose a module. Keep the current bounded JSON refusal shape when a required installed component cannot load. Match current execution under `-I`, both for the shipped source and for an installed copy.
+1. **Keep one entry point.** Turn `dev/tools/code_map.py` into the thin launcher. Read the exact named `_code_map` constituents from the installed tool's folder through the existing contained file reader. Execute those bytes with `tool_startup.load_source`, registering the checked package and each module before its consumers import it. Bind the launcher path for all worker restarts and its directory for the session and optional-reader lookups. Keep the current source-template lookup. The launcher owns the bounded JSON startup refusal so it can report a missing or refused constituent. Match current execution under `-I` for the shipped source and an installed copy.
 2. **Separate the work.** Place command and worker dispatch in the package CLI, traversal in scan and filesystem modules, cache operations in facts, and parsing, outlines and ranking in analysis. Keep dependencies directed from command to scan to the supporting modules. Reuse `git_read.run_git`, `_session.read_regular_bytes`, `_session.write_replacing` and the shared encoder. Keep the common-directory and Windows job policies where they are while their calling requirements differ. Keep the same comparison rules, output fields, parser budgets, `facts.json` format, Python producer version, reader version, and read-only source boundary.
 3. **Install the package with its module.** Mirror `dev/tools/_code_map/` in `templates/modules/team-gated/_code_map/`. Use the existing Architecture Review install mapping in `install/_scaffold/config.py` for the package files. A clean install or upgrade of the selected module gets the existing launcher and the new package. Check the install lock, module layout, and release keep rules for the new paths. Update `docs/code-map.md`, the optional module guide, and the Unreleased changelog to describe the split and the callable entry path. The release shortlist is the other Step 22 row. No governing doctrine changes.
 
@@ -44,7 +44,8 @@ Matches the accepted v0.11.1 decision at `6d51b703d`. The package split keeps th
 ## Shown working
 
 - Update existing fixtures in `tests/security/test_code_map.py` and `tests/test_code_map_outline.py` to copy the package and address moved implementation helpers through their owning files. Preserve the CLI assertions, Windows native marks, limits and refusal cases. Adjust guards only for the components each file actually checks. Any new permanent case needs separate Maintainer approval.
-- Run the two Code Map files with Cairn Python and use the existing install-component and reference-script checks in `tests/unit/test_install_components.py` and `tests/test_reference_scripts.py` for the installed mapping and twins. On a disposable install, check selection and upgrade, the isolated worker path with a separate scan root, and a missing or redirected package constituent. Use the existing checks for native Windows worker and traversal behavior.
+- Run the two Code Map files with Cairn Python and use the existing install-component and reference-script checks in `tests/unit/test_install_components.py` and `tests/test_reference_scripts.py` for the installed mapping and twins. On a disposable install, run the scan, Python parse and optional-reader paths with a working directory separate from the installation and scan root. Verify bounded JSON status and schema when an internal constituent is missing or redirected, and check that redirected code did not execute. Use the existing checks for native Windows worker and traversal behavior.
+- Check a clean upgrade and an upgrade with one new package member already occupied. The second must preserve the occupied file and leave the previous launcher and lock bytes in place through the existing installer collision handling.
 - On a disposable checkout, run the relocated launcher with an existing valid cache and compare the relevant output from the recorded tool. Exercise standalone Python analysis and optional-reader analysis. Compare ship and Cairn copies, run installer integrity, scoped graph coverage, and the standing prose checks. No scientific result changes.
 
 ## Plan costs
@@ -72,3 +73,8 @@ A scanned repository can control its source files and layout, including when it 
 3. **Check the upgrade with an occupied package destination.** `install/_scaffold/upgrade.py:4311` already blocks apply when a new module member collides. The clean path alone does not establish that the new mapping reaches this guard. In the disposable upgrade check, occupy one new member path and verify that apply refuses, preserves that file and leaves the previous launcher and lock in place.
 
 I reviewed `ca4b503bb`, the accepted decision, the loader and worker launch sites, installer collision handling and CLI fixtures. I ran no behavioral checks or Windows checks.
+
+## Response -- Codex (plan author) -- 2026-12-12
+
+- **Tool directory and checked execution.** Bind the launcher and its directory once and pass both to the package. I verified in a disposable Python 3.13.13 probe that `tool_startup.load_source` registers an initializer as a package, supports relative imports of already checked members, and executes the supplied bytes. Use that existing loader with the contained reader for the fixed list of package files, including worker starts. The installed tool folder stays the source of session helpers and optional readers.
+- **Startup and upgrade.** The launcher emits the existing bounded JSON envelope even if package loading fails. Verify the installed worker paths from a separate working directory, a redirected internal member's refusal, and the upgrade collision behavior. Keep the installer engine's existing handling.
