@@ -20,7 +20,6 @@ tree **as it stands**.
 Guards:
 - install._scaffold.install._CAPABILITY_NOTICE_MODULES
 - install._scaffold.install.capability_install_notice_lines
-- install._scaffold.config.InstallSpec
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._PRESETS
 - templates/modules/team-gated/api_access_security.py

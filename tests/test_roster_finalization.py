@@ -5,7 +5,6 @@ This test runs the public scaffold and upgrade entry points on a scratch install
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- install._scaffold.upgrade._commit_lock_and_caches
 - install.verify_integrity.verify
 
 """

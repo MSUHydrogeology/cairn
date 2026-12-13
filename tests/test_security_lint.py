@@ -26,7 +26,6 @@ Guards:
 - dev.release.security_check.finding_key
 - dev.release.security_check.is_blocking
 - dev.release.security_check.scan_targets
-- install._scaffold.install.install_manifest
 - tests/check_cairn.py
 - templates/
 

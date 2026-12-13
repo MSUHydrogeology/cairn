@@ -24,7 +24,6 @@ Guards:
 - templates/modules/default-on/security_verification.py::_not_applicable_report
 - templates/modules/default-on/security_verification.py::_selected_capability_ids
 - install._scaffold.install.module_merge_directives
-- install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config.expand_preset
 - install._scaffold.config.format_profile_summary
 - install._scaffold.slotmerge.check_slot_fidelity

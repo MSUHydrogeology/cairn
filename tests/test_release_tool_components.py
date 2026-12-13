@@ -5,7 +5,6 @@ Guards:
 - dev.release.check_release_publication._check
 - dev.release.check_release_publication._check_asset
 - dev.release.check_release_publication._check_tag_name
-- dev.release.check_release_publication._fetch_release_in_process
 - dev.release.check_release_publication._parse_remote_refs
 - dev.release.build_release_zip.main
 - dev.release.build_release_zip._release_inputs

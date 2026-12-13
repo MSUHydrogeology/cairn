@@ -20,8 +20,6 @@ Contracts pinned here:
 
 Guards:
 - dev/tools/content_scan.py::main
-- install._scaffold.config._MODULE_REQUIRED_TOKENS
-- install._scaffold.config.missing_required_tokens
 - install._scaffold.lockfile._LOCKFILE_REL
 - templates/modules/team-gated/content_scan.py::AuditError
 - templates/modules/team-gated/content_scan.py::audit

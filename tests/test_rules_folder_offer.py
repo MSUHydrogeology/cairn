@@ -7,8 +7,6 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._print_upgrade_report
-- install._scaffold.install.install_skills
 - install.verify_integrity.verify
 - install/scaffold.py
 

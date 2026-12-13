@@ -11,7 +11,6 @@ Guards:
 - templates.skills._lib._session.interpreter._binding_untrusted
 - templates.skills._lib._session.interpreter._git_binding_path
 - templates.skills._lib._session.interpreter.resolve_interpreter
-- templates.skills._lib.git_read.run_git
 - templates/skills/_lib/session.py
 
 Whole-file guard reasons:
