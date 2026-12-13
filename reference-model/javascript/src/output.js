@@ -3,8 +3,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fsum } from './groundwater.js';
-
 const HEAD_HEADER = 'step,time_day,x_m,head_m';
 const BUDGET_HEADER = 'step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_day,well_out_m2_day,'
   + 'storage_m2_day,residual_m2_day';
@@ -34,9 +32,9 @@ export function writeTables(model, result, destination) {
 function exact(x, length, time, diffusivity, left, right) {
   const u = x / length;
   const tau = (diffusivity * time) / length ** 2;
-  const terms = [];
-  for (let k = 1; k <= 16; k++) terms.push((2 * Math.sin(k * Math.PI * u) * Math.exp(-((k * Math.PI) ** 2) * tau)) / (k * Math.PI));
-  return right + (left - right) * (1 - u - fsum(terms));
+  let departure = 0;
+  for (let k = 1; k <= 16; k++) departure += (2 * Math.sin(k * Math.PI * u) * Math.exp(-((k * Math.PI) ** 2) * tau)) / (k * Math.PI);
+  return right + (left - right) * (1 - u - departure);
 }
 
 function* profiles(model, result) {

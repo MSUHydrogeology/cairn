@@ -13,7 +13,6 @@
 // - src/groundwater.js::integer
 // - src/groundwater.js::number
 // - src/groundwater.js::withinBalance
-// - src/groundwater.js::fsum
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document
@@ -32,5 +31,7 @@ test('small and large workloads', () => {
     assert.equal(row.min_seconds, Math.min(...row.wall_seconds));
     assert.equal(row.max_seconds, Math.max(...row.wall_seconds));
     assert.ok(row.min_seconds <= row.median_seconds && row.median_seconds <= row.max_seconds);
+    assert.deepEqual(Object.keys(row.phase_median_seconds), ['setup', 'steps', 'balance']);
+    assert.ok(Object.values(row.phase_median_seconds).every((value) => value >= 0));
   }
 });

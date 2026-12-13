@@ -8,7 +8,6 @@
 // - src/groundwater.js::integer
 // - src/groundwater.js::number
 // - src/groundwater.js::withinBalance
-// - src/groundwater.js::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json

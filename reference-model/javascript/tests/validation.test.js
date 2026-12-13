@@ -8,7 +8,6 @@
 // - src/groundwater.js::integer
 // - src/groundwater.js::number
 // - src/groundwater.js::withinBalance
-// - src/groundwater.js::fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
 // Whole-file guard reasons:

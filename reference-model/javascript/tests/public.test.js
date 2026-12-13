@@ -19,7 +19,6 @@
 // - src/groundwater.js::integer
 // - src/groundwater.js::number
 // - src/groundwater.js::withinBalance
-// - src/groundwater.js::fsum
 // - cases/demo.json
 // Whole-file guard reasons:
 // cases/demo.json — document
@@ -30,10 +29,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import { execute } from '../src/command.js';
-import { fsum, solve } from '../src/groundwater.js';
+import { solve } from '../src/groundwater.js';
 import { writeSvg, writeTables } from '../src/output.js';
 import { loadCase } from '../setup_groundwater.js';
-import { balance, closeTo } from './support.js';
+import { balance, closeTo, sum } from './support.js';
 
 const folder = () => mkdtempSync(join(tmpdir(), 'groundwater-'));
 
@@ -66,9 +65,9 @@ test('demo tables', () => {
       row.slice(2).forEach((value, j) => assert.equal(Number(value), result.budget[i][j]));
     });
     balance(model, result);
-    const stored = fsum(result.heads.get(model.steps)) * 0.125 / model.cells;
-    const entered = model.dt_day * fsum(result.budget.map(([l, r, g, w]) => l + r + g - w));
-    closeTo(stored, entered, 1e-9 * Math.max(1, model.dt_day * fsum(result.budget.flatMap((row) => row.slice(0, 4).map(Math.abs)))));
+    const stored = sum(result.heads.get(model.steps)) * 0.125 / model.cells;
+    const entered = model.dt_day * sum(result.budget.map(([l, r, g, w]) => l + r + g - w));
+    closeTo(stored, entered, 1e-9 * Math.max(1, model.dt_day * sum(result.budget.flatMap((row) => row.slice(0, 4).map(Math.abs)))));
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -99,7 +98,7 @@ test('demo plot', () => {
       const xs = numbers(attribute(exact, 'data-x-m'));
       assert.deepEqual(xs, [0, ...result.x_m, 1]);
       assert.deepEqual(numbers(attribute(modeled, 'data-head-m')), result.heads.get(step));
-      const expected = xs.map((x) => 1 - x - (2 / Math.PI) * fsum(Array.from({ length: 16 }, (_, i) => (
+      const expected = xs.map((x) => 1 - x - (2 / Math.PI) * sum(Array.from({ length: 16 }, (_, i) => (
         Math.sin((i + 1) * Math.PI * x) * Math.exp(-time * ((i + 1) * Math.PI) ** 2)) / (i + 1))));
       closeTo(numbers(attribute(exact, 'data-head-m')), expected, 1e-9);
       const points = attribute(exact, 'points').split(' ').map((p) => p.split(',').map(Number));

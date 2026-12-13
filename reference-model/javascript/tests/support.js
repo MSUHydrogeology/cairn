@@ -2,9 +2,13 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 import assert from 'node:assert/strict';
 
-import { fsum } from '../src/groundwater.js';
+const EPSILON = Number.EPSILON;
 
-const EPSILON = 2 ** -52;
+/**
+ * Promises:
+ * - sum adds a list of numbers.
+ */
+export const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 /**
  * Assert two numbers, or two same-length lists of numbers, differ by at most ``tolerance``.
@@ -42,9 +46,9 @@ export function balance(model, result) {
   const initial = result.heads.get(0);
   const final = result.heads.get(model.steps);
   if (initial && final) {
-    const change = model.storativity * (model.length_m / model.cells) * fsum(final.map((head, i) => head - initial[i]));
-    const input = model.dt_day * fsum(result.budget.map(([l, r, g, w]) => l + r + g - w));
-    const scale = model.dt_day * fsum(result.budget.flatMap((row) => row.slice(0, 4).map(Math.abs)));
+    const change = model.storativity * (model.length_m / model.cells) * sum(final.map((head, i) => head - initial[i]));
+    const input = model.dt_day * sum(result.budget.map(([l, r, g, w]) => l + r + g - w));
+    const scale = model.dt_day * sum(result.budget.flatMap((row) => row.slice(0, 4).map(Math.abs)));
     closeTo(change, input, 1e-9 * Math.max(1, scale), 'stored volume');
   }
 }

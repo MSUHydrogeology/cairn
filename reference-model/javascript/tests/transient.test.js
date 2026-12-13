@@ -8,18 +8,17 @@
 // - src/groundwater.js::integer
 // - src/groundwater.js::number
 // - src/groundwater.js::withinBalance
-// - src/groundwater.js::fsum
 // - cases/verification/refinement.json
 // Whole-file guard reasons:
 // cases/verification/refinement.json — document
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fsum, solve } from '../src/groundwater.js';
+import { solve } from '../src/groundwater.js';
 import { loadCase } from '../setup_groundwater.js';
-import { balance, closeTo } from './support.js';
+import { balance, closeTo, sum } from './support.js';
 
-const exact = (x) => 1 - x - fsum(Array.from({ length: 16 }, (_, i) => {
+const exact = (x) => 1 - x - sum(Array.from({ length: 16 }, (_, i) => {
   const k = i + 1;
   return (2 * Math.sin(k * Math.PI * x) * Math.exp(-((k * Math.PI) ** 2) * 0.1)) / (k * Math.PI);
 }));
