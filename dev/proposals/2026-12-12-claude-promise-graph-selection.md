@@ -1,7 +1,7 @@
 # Make the promise graph select as designed
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Tier**: standard (proposed)
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
@@ -9,13 +9,22 @@
 
 ## Decision summary
 
-Change which tests a change selects:
-- A code change selects only the tests whose guards name the changed function or file, with no language analysis.
-- A promise change also selects the tests one call deep.
-- An edit to a private helper selects nothing; whoever makes it checks it with temporary tests that are not kept.
-- A saved pass stays current on the same terms.
+Most of the intended selection model already runs; this proposal finishes it.
 
-Measure the effect with the step 13 round of one-file edits, before and after.
+Already true today:
+- A code edit selects only through guards.
+- A private helper edit changes no guard, so it selects nothing; whoever makes it checks it with temporary tests that are not kept.
+- A function's promise change selects the tests that guard it and the tests of its direct callers.
+
+What this proposal changes:
+- Remove the import link and the trusted-list rule.
+- Count a caller that loads a file by a fixed literal path as a caller, so the one-call-deep rule reaches it.
+- Allow a top-of-file `Promises:` block only in a file with no functions or classes; elsewhere promises live on functions.
+- Report a test with no `Guards:` list as unlinked and never reuse its saved pass.
+
+The wide selection from `git_read.py` comes from its 32 whole-file guards, which the direct-use guards proposal handles. This proposal lands first, so tests that reach code indirectly keep a route to rerun until that pass gives them guards.
+
+Measure the effect with the step 13 round of one-file edits, before and after. Edits A and B should keep their medians; only Edit P can move.
 
 Proposed paths: `dev/tools/_test_graph/core/select.py` and the readers it calls, with their shipped copies under `templates/modules/default-on/_test_graph/`; `templates/core/dev/rules/testing.md` and its installed copy; `dev/modules/test-graph.md` and its shipped copy; `dev/.cairn/cairn-lock.yml`.
 
@@ -23,19 +32,25 @@ Proposed paths: `dev/tools/_test_graph/core/select.py` and the readers it calls,
 
 The Maintainer, 2026-12-12, describing the intended model: "the guards are to point to individual files, regardless of language, that when they are changed a test should be re-run. If promises do not change, then the language-specific selection doesn't run. Tests are only selected by guards. And guards can only be used for direct calls/use of a file. If promises do change, then we can do a selection up to 1 call deep." On function guards: "Yes, for function level guards. That is absolutely the preference." On a private helper edit: "that's what temporary development tests are for." And: "we aren't testing private functions." On measuring: "The change to the selector should also include another round of testing like we did earlier, and compare the numbers of tests selected per random file edit."
 
-What the graph does at `ddf5aae90`:
-- **Guards fire on code.** A function guard fingerprints that function's code without docstrings. Each function's `Promises:` block is tracked as its own unit (`name#promises`, `PROMISE_SUFFIX` in `core/facts.py`). A promise edit selects the tests that guard that function, the same tests a code edit selects (`select.py` near line 2005).
-- **The promise link is off.** Commit `07cb91271` (2026-12-02) made the selector skip the promise link for any test whose `Guards:` list does not name the changed module. All 167 test files have such a list, so a promise change in a dependency reruns nothing through promises. To keep the dependency, agents guard it directly, which is why an edit to `templates/skills/_lib/git_read.py` selects 26 test files when two test it directly.
+What the graph does at `ddf5aae90`, confirmed by the review at `0e1ccd436`:
+- **Code edits select only through guards.** A function guard fingerprints that function's code without docstrings (`_edited_owner_tests`, `select.py` line 2122; other units skip at 2302). A private helper changes no guard (`scan.py:494`).
+- **A function's promise change already works.** Each function's `Promises:` block is tracked as its own unit (`name#promises`, `PROMISE_SUFFIX` in `core/facts.py`). A change selects the tests that guard it, importers, and one level of direct users (`_declared_guards`, lines 1885–1890; `_spread_guards`, line 1686).
+- **Only the import link was cut.** Commit `07cb91271` (2026-12-02) made the selector skip bare importers for a top-of-file promise block change (`_opaque_guards`, line 1593).
+- **The wide selection is the guards.** An edit to `templates/skills/_lib/git_read.py` selects 25 to 26 test files because 29 tests guard that file whole (32 whole-file guards); two test it directly. The direct-use guards proposal handles that.
+- **Callers loaded by path are invisible.** Session code loads `git_read.py` by path (`_session/shared.py:168–177`), so `users()` finds no caller of `run_git` outside its own file.
+- **Top-of-file blocks mostly sit beside functions.** 188 of 255 non-test Python files have both a top-of-file block and functions or classes.
 - **The module page describes another design.** `dev/modules/test-graph.md` lines 11–16 say guards name promise owners and that "an implementation edit that leaves the promise intact keeps saved results current". The code does not do that.
 
 ## Proposal
 
-1. **A code change, no promise change.** Select the tests whose `Guards:` list names a changed function, or names the changed file for a file guard. Language readers find which functions changed. No import or call analysis runs for selection.
-2. **A private helper.** An edit only to a function no guard names selects nothing. The testing rule says to check such an edit with temporary tests, and that temporary tests stay out of the repository.
-3. **A promise change.** When a `Promises:` block changes or is removed, select the tests that guard that function. Also select the tests that guard any function which directly calls or uses it: one call deep, no further. A block added where none existed selects only the tests that guard that function, since nothing could rely on a promise that did not exist. This needs the readers to record which source functions call which. The plan confirms what the readers record today and adds the rest.
-4. **Saved results.** A saved pass stays current while the code its guards name, and the promises one call deep from that code, are unchanged. The result key follows the same rule as selection, so "all green" means exactly that.
-5. **Remove the old switch.** The "trusted list" rule from `07cb91271` goes, along with the import-based fallback for tests without guards.
-6. **Words.** The testing rule's guard section and the module page describe this model in the same terms as the selector's promises. The sentence "An import of a module reruns a test when its module promise changes only if the test has no `Guards:` list…" is removed.
+1. **A code change, no promise change.** Holds today; kept. Select the tests whose `Guards:` list names a changed function, or names the changed file for a file guard. No import or call analysis runs for selection.
+2. **A private helper.** Holds today; kept. An edit only to a function no guard names selects nothing. The testing rule says to check such an edit with temporary tests, and that temporary tests stay out of the repository.
+3. **A promise change.** Holds today for a function; kept. When a function's `Promises:` block changes or is removed, select the tests that guard that function, and the tests that guard any function which directly calls or uses it: one call deep, no further. A block added where none existed selects only the tests that guard that function. A caller that loads a file by a fixed literal path counts as use: the readers record it as a caller link. A path computed at run time does not count; those callers carry a guard.
+4. **Top-of-file blocks.** A top-of-file `Promises:` block belongs only to a file with no functions or classes (a script with no symbols, Markdown, data). In a file with symbols, promises live on its functions. A change to a top-of-file block selects only the tests that guard that file. `coverage` stops reporting a missing top-of-file block as a gap in a file with symbols. Moving or deleting the existing blocks in the 188 files with symbols is a separate cleanup pass after the direct-use guards pass, not part of this proposal.
+5. **Saved results and tests with no guard list.** A saved pass stays current while the code its guards name, and the promises one call deep from that code, are unchanged. The result key follows the same rule as selection. A test with no `Guards:` list is reported as unlinked and its saved pass is never reused, so it reruns until it has guards; without this, a source edit would never select it and its pass would stay current forever.
+6. **Remove the old switch.** The "trusted list" rule from `07cb91271` goes, along with the import link and the import-based fallback for tests without guards.
+7. **Words.** The testing rule's guard section and the module page describe this model in the same terms as the selector's promises, including the top-of-file rule and the unlinked-test rule. The sentence "An import of a module reruns a test when its module promise changes only if the test has no `Guards:` list…" is removed.
+8. **Order.** This proposal lands before the direct-use guards pass, so tests that reach code indirectly keep a route to rerun.
 
 ## Measurement round
 
@@ -43,7 +58,9 @@ Repeat the step 13 selector comparison ([plan](../plans/archive/2026-12-11-test-
 
 - **Edit A:** a statement in the first public function.
 - **Edit B:** a statement in the last top-level function, Python only.
-- **Edit P (new):** one added sentence in the first `Promises:` block of each file that has one. This measures the one-call-deep selection.
+- **Edit P (new):** one added sentence in the first function's `Promises:` block of each file that has one. A top-of-file block is not measured. This measures the one-call-deep selection.
+
+Predicted: A and B keep their medians, since they already select only through guards; only P can move.
 
 For each edit kind, before and after, report:
 - the median and mean of test files selected per edit;
@@ -58,7 +75,7 @@ This is the promise graph's original purpose. A test of a function reruns when t
 
 ## Alternatives considered
 
-- **By file, one call deep.** This reruns tests of any file that imports the changed one. It is simpler, but wider than the Maintainer's "1 call deep". The plan may use it where call analysis cannot resolve a call, and must list where.
+- **By file, one call deep.** This reruns tests of any file that imports the changed one. It is simpler, but wider than the Maintainer's "1 call deep", and it would not see a path-loaded caller either. The plan may use it where call analysis cannot resolve a call, and must list where.
 - **Rerun at release whatever the changed files' direct tests cover.** The Maintainer asked what this would prevent. The answer is a narrow case a temporary test should catch, so it is not proposed.
 
 ## Documentation / doctrine surface
@@ -71,14 +88,17 @@ This is the promise graph's original purpose. A test of a function reruns when t
 - Scratch checks, nothing kept:
   - a code-only edit to a `git_read.py` function selects only the tests whose guards name it;
   - a private helper edit selects none;
-  - a promise edit in `git_read.py` also selects the tests that guard functions in `session.py` that call it.
+  - a promise edit in a `git_read.py` function also selects the tests that guard functions in `session.py` that call it, including through the literal-path load;
+  - a test with no `Guards:` list is reported as unlinked and its saved pass is not reused;
+  - a top-of-file block change in a file with symbols selects only the tests that guard that file, and `coverage` no longer flags its absence.
 - The selector's existing test file: cases tied to the removed switch change to match. The protection proposal adds the cases that hold the model in place; this proposal adds none.
 
 ## Signals the change is wrong
 
 - A promise edit selects nothing, or selects tests two or more calls away.
 - A code edit selects a test whose guards do not name the changed function or file.
-- Edit A's median does not fall. If so, the guards themselves are still too wide, and the direct-use guard proposal is the next lever.
+- Edit P selects nothing for a caller that loads the file by a fixed literal path.
+- Edit A's or Edit B's median moves. They should not; the guards themselves are the wide part, and the direct-use guards proposal is the lever for them.
 
 ## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-12
 
@@ -102,3 +122,10 @@ The proposal aims to make selection follow guards for code and promises one call
 4. **What would show it wrong.** P selects nothing for path-loaded callers.
 
 **Does any rule weaken or disappear?** The import sentence goes, as intended. Finding 4 is where coverage could drop without anyone seeing it.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+1. Accepted: Context and Decision summary now say most of the model already runs; the change is the import link, the trusted list, path-loaded callers, top-of-file blocks and unguarded tests. Signals predict A and B keep their medians and only P moves.
+2. Accepted: a fixed literal path counts as use and is recorded as a caller link; a path computed at run time carries a guard; the scratch check matches.
+3. Accepted: top-of-file `Promises:` blocks belong only to files with no symbols; a change selects only that file's guards; `coverage` stops flagging them; cleanup of the 188 files is a later pass; Edit P measures a function's block.
+4. Accepted: a test with no `Guards:` list is reported as unlinked and its saved pass is never reused; stated in item 5 and the testing rule wording. This proposal lands before the direct-use guards pass.
