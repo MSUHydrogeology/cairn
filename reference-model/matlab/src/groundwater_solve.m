@@ -57,8 +57,7 @@ diagonal = storageCoefficient + [0; conductance] + [conductance; 0];
 diagonal(1) = diagonal(1) + leftG;
 diagonal(end) = diagonal(end) + rightG;
 upper = sparse(1:n-1, 2:n, -conductance, n, n);
-% The matrix is symmetric positive definite by construction, so skip the per-solve condition estimate.
-system = decomposition(spdiags(diagonal, 0, n, n) + upper + upper.', 'chol', 'CheckCondition', false);
+system = spdiags(diagonal, 0, n, n) + upper + upper.';
 
 wellCoordinate = (model.well.x_m / model.length_m) * n;
 nearestFace = round(wellCoordinate);
