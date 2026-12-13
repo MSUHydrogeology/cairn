@@ -1,15 +1,15 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
-! - src/groundwater.f90
-! - src/groundwater_output.f90
-! - app/main.f90
-! - case-reader/case_json.c
-! - case-reader/case_json.f90
+! - src/groundwater_output.f90::execute
+! - src/groundwater_output.f90::write_tables
+! - src/groundwater_output.f90::write_svg
+! - src/groundwater_output.f90::text
+! - src/groundwater.f90::solve
+! - src/groundwater.f90::fsum
 ! - cases/demo.json
-! - setup_groundwater.f90
 ! Whole-file guard reasons:
-! - Both public routes use this source, demo data and shared budget check.
+! cases/demo.json — document
 program test_public
   use case_json
   use groundwater

@@ -1,16 +1,17 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
-! - src/groundwater.f90
-! - case-reader/case_json.c
-! - case-reader/case_json.f90
+! - src/groundwater.f90::solve
+! - src/groundwater.f90::fsum
 ! - cases/verification/series.json
 ! - cases/verification/recharge.json
 ! - cases/verification/mixed-pump.json
 ! - cases/verification/mirrored-pump.json
-! - setup_groundwater.f90
 ! Whole-file guard reasons:
-! - The solver, case fields and shared check helpers jointly determine steady results.
+! cases/verification/series.json — document
+! cases/verification/recharge.json — document
+! cases/verification/mixed-pump.json — document
+! cases/verification/mirrored-pump.json — document
 program test_steady
   use case_json
   use groundwater

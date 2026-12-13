@@ -1,13 +1,10 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
-! - benchmarks/benchmark.f90
-! - src/groundwater.f90
-! - case-reader/case_json.c
-! - case-reader/case_json.f90
+! - benchmarks/benchmark.f90::run_benchmark
 ! - cases/benchmark.json
 ! Whole-file guard reasons:
-! - The benchmark, solve and frozen workload cases define this run.
+! cases/benchmark.json — document
 program test_benchmark
   use case_json
   use groundwater

@@ -1,14 +1,5 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-! Promises:
-! - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
-!   inward-signed end rates and one cell extraction.
-! - The solution holds exactly the requested output steps. Each budget column has left, right, recharge, well,
-!   storage and residual rates in order.
-! - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
-!   to the final cell.
-! - An invalid case field, including overflow at the final time, gives status GW_CASE and a failed balance gives
-!   GW_BALANCE, each with a message.
 module groundwater
   use, intrinsic :: iso_c_binding, only: c_double, c_null_char
   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_rint
@@ -29,6 +20,8 @@ module groundwater
   public :: fsum, solve, head_index, itoa
 contains
   ! Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+  ! Promises:
+  ! - fsum sums finite numbers by exact partials, so the total does not depend on term order.
   pure function fsum(values) result(total)
     real(dp), intent(in) :: values(:)
     real(dp) :: total, partials(64), x, y, high, low
@@ -59,7 +52,8 @@ contains
     end do
   end function
 
-  ! The column of `heads` that holds output step `step`, or 0 when it was not requested.
+  ! Promises:
+  ! - head_index gives the column of `heads` that holds output step `step`, or 0 when it was not requested.
   pure function head_index(sol, step) result(index)
     type(solution_t), intent(in) :: sol
     integer(8), intent(in) :: step
@@ -78,6 +72,15 @@ contains
   end function
 
   ! Use the SPEC.md fields of a case and return centers, requested heads and budget rates.
+  ! Promises:
+  ! - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
+  !   inward-signed end rates and one cell extraction.
+  ! - The solution holds exactly the requested output steps. Each budget column has left, right, recharge, well,
+  !   storage and residual rates in order.
+  ! - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
+  !   to the final cell.
+  ! - An invalid case field, including overflow at the final time, gives status GW_CASE and a failed balance gives
+  !   GW_BALANCE, each with a message.
   subroutine solve(m, sol, status, message)
     type(cj_case), intent(in) :: m
     type(solution_t), intent(out) :: sol
@@ -218,6 +221,8 @@ contains
     end subroutine
   end subroutine
 
+  ! Promises:
+  ! - itoa gives the decimal text of a whole number, with no padding.
   function itoa(value) result(text)
     integer(8), intent(in) :: value
     character(:), allocatable :: text

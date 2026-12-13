@@ -1,14 +1,13 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
-! - src/groundwater.f90
-! - case-reader/case_json.c
-! - case-reader/case_json.f90
+! - src/groundwater.f90::solve
+! - src/groundwater.f90::fsum
 ! - cases/validation/two-zone.json
 ! - cases/validation/observations.csv
-! - setup_groundwater.f90
 ! Whole-file guard reasons:
-! - The solve, fitted case, fixed split and shared checks determine the held-out score.
+! cases/validation/two-zone.json — document
+! cases/validation/observations.csv — document
 program test_validation
   use case_json
   use groundwater

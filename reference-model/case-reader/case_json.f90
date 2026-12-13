@@ -1,9 +1,7 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Promises:
-! - cj_case mirrors the C struct of case_json.h field for field, and load_case_file, study_count and whole_number
-!   read through the C reader (case_json.c), which refuses anything outside the closed schema of SPEC.md, and give
-!   back its message.
+! - cj_case mirrors the C struct of case_json.h field for field.
 module case_json
   use, intrinsic :: iso_c_binding
   implicit none
@@ -64,7 +62,8 @@ contains
     text = transfer(buffer(1:n), text)
   end function
 
-  ! The id of a case as text.
+  ! Promises:
+  ! - case_id gives the id of a case as text.
   function case_id(model) result(text)
     type(cj_case), intent(in) :: model
     character(:), allocatable :: text
@@ -79,6 +78,9 @@ contains
   end function
 
   ! Read case `index` (zero-based) of the array `key` of the file; an empty `key` reads the file as one case.
+  ! Promises:
+  ! - load_case_file reads through the C reader (case_json.c), which refuses anything outside the closed schema of
+  !   SPEC.md, and gives back its message.
   logical function load_case_file(path, key, index, model, message)
     character(*), intent(in) :: path, key
     integer, intent(in) :: index
@@ -91,6 +93,9 @@ contains
   end function
 
   ! The number of cases in the array `key` of the file, or -1.
+  ! Promises:
+  ! - study_count reads through the C reader (case_json.c), which refuses anything outside the closed schema of
+  !   SPEC.md, and gives back its message.
   integer function study_count(path, key, message)
     character(*), intent(in) :: path, key
     character(:), allocatable, intent(out) :: message
@@ -101,6 +106,9 @@ contains
   end function
 
   ! A whole-number field (`warmups`, `repetitions`) of a workload file; false when the file refuses.
+  ! Promises:
+  ! - whole_number reads through the C reader (case_json.c), which refuses anything outside the closed schema of
+  !   SPEC.md, and gives back its message.
   logical function whole_number(path, key, value, message)
     character(*), intent(in) :: path, key
     integer, intent(out) :: value

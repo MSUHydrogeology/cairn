@@ -1,13 +1,11 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Guards:
-! - src/groundwater.f90
-! - case-reader/case_json.c
-! - case-reader/case_json.f90
+! - src/groundwater.f90::solve
+! - src/groundwater.f90::fsum
 ! - cases/verification/refinement.json
-! - setup_groundwater.f90
 ! Whole-file guard reasons:
-! - The solve, the frozen study and the shared check helpers determine these errors.
+! cases/verification/refinement.json — document
 program test_transient
   use case_json
   use groundwater

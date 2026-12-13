@@ -1,10 +1,5 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-! Promises:
-! - text gives the shortest text that reads back as the same binary64 number (a whole number has no point).
-! - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and write_svg writes the
-!   positive-time profiles with labeled exact overlays.
-! - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 module groundwater_output
   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
   use case_json
@@ -14,6 +9,8 @@ module groundwater_output
   real(dp), parameter :: pi = 3.14159265358979323846_dp
   public :: text, itoa, write_tables, write_svg, execute
 contains
+  ! Promises:
+  ! - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
   subroutine execute(command, case_path, destination, status, message)
     character(*), intent(in) :: command, case_path, destination
     integer, intent(out) :: status
@@ -32,6 +29,8 @@ contains
   end subroutine
 
   ! The shortest text that reads back as the same binary64 number: plain decimal for exponents -5 to 15, else m.mmme-x.
+  ! Promises:
+  ! - text gives the shortest text that reads back as the same binary64 number (a whole number has no point).
   function text(value) result(out)
     real(dp), intent(in) :: value
     character(:), allocatable :: out
@@ -100,6 +99,8 @@ contains
     if (code /= 0) message = path // ': cannot be written'
   end subroutine
 
+  ! Promises:
+  ! - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
   subroutine write_tables(model, sol, directory, status, message)
     type(cj_case), intent(in) :: model
     type(solution_t), intent(in) :: sol
@@ -180,6 +181,8 @@ contains
   end function
 
   ! Write the positive-time model profiles of a solved case to an SVG file.
+  ! Promises:
+  ! - write_svg writes the positive-time profiles with labeled exact overlays.
   subroutine write_svg(model, sol, path, status, message)
     type(cj_case), intent(in) :: model
     type(solution_t), intent(in) :: sol

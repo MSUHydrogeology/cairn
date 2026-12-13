@@ -1,10 +1,5 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-! Promises:
-! - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-!   workload, outside the timed region.
-! - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-!   supplied host details.
 module benchmark
   use case_json
   use groundwater
@@ -61,6 +56,11 @@ contains
   end subroutine
 
   ! Time fresh in-memory solves of a workload's cases and check each result; count is -1 with a message on failure.
+  ! Promises:
+  ! - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
+  !   workload, outside the timed region.
+  ! - It reports five wall times, their median and range per workload; the command line adds the runtime and the
+  !   supplied host details.
   subroutine run_benchmark(path, rows, count, message)
     character(*), intent(in) :: path
     type(bench_row), intent(out) :: rows(:)
