@@ -3,7 +3,7 @@
 
 Use native Windows, Python 3.13, pytest and Git. Preserve the output in the
 plan's verification record. A failed or skipped case leaves evidence open;
-this runner does not certify the whole tree.
+this runner does not show the whole tree green.
 
 For Miniconda, activate the Python environment in the current shell before
 running this script. The copied-interpreter test needs runtime DLLs such as

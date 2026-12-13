@@ -44,7 +44,7 @@ approved_skips = [
     { host = "windows", node = "tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment", reason = "the test replaces the POSIX capture function; Windows runs the hook-index read in its worker", predicates = ["os.name == 'nt'"] },
     { host = "windows", node = "tests/release/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms", reason = "the POSIX Git shim; Windows reaches Git through a compiled relay", predicates = ["os.name != 'posix'"] },
 ]
-# Cairn's test roster: which tier each test file belongs to and which hosts run it at certification.
+# Cairn's test roster: which tier each test file belongs to and which hosts run it at the release check.
 # Read by dev/tools/_test_graph/core/roster.py; it is not part of the graph's settings above and does not
 # change their hash.
 # The system_independent group runs on the Mac only. It includes tests that need no
@@ -252,7 +252,7 @@ patterns = [
     "test_verify_counts",
 ]
 
-# Release-only test files run on their named hosts at certification. Routine graph runs omit these
+# Release-only test files run on their named hosts at the release check. Routine graph runs omit these
 # files. Focused work on release tooling can name the affected checks. Each
 # group states the hosts its files run on.
 

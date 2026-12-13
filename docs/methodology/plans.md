@@ -317,13 +317,13 @@ A plan response applies the review's exact words, and the plan advances; no revi
 ## Implementation verification
 
 Change verification covers the
-known behavior and acceptance criteria of the change; certification states
+known behavior and acceptance criteria of the change; a scoped check states
 the scope supported by its evidence. Repeating
 one broad command is not independent review.
 
 ### Scoped testing of the change
 
-Run the fewest tests that show the change is right, once. Keep your project's own test guidance in `dev/rules/`. Make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. A direct check that proves the point replaces the tests. Something that would fail if the change were wrong must be read, run or checked once. The whole suite runs at certification, before a release is cut. More than this needs the Maintainer's word. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Run applicable standing prose gates for prose.
+Run the fewest tests that show the change is right, once. Keep your project's own test guidance in `dev/rules/`. Make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. A direct check that proves the point replaces the tests. Something that would fail if the change were wrong must be read, run or checked once. The whole suite runs at the release check, before a release is cut. More than this needs the Maintainer's word. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Run applicable standing prose gates for prose.
 Folder sweepers are
 covered by the release run. Unknown dependencies are not claimed as covered.
 A known required path, check, or acceptance criterion that remains unmet keeps
@@ -380,22 +380,22 @@ existing commands. A whole suite remains optional unless a project requirement
 makes it mandatory; preserve every already-required check. Routine human trust
 and release operations remain separate and unchanged.
 
-**Certify a stated scope.** Existing work records name the tested commit,
-components, checks, results and omissions. A scoped certification covers only
+**State the scope checked.** Existing work records name the tested commit,
+components, checks, results and omissions. A scoped check covers only
 those behaviors: unrelated components, untested combined behavior and earlier
 changes remain unclaimed. Reopen a claim when a later failure contradicts it.
 Required project checks and ceremonies remain owed, including any required
-full suite. Cairn itself retains its full-tree certification pair and triggers
-in `AGENTS.md`; its green run certifies every change at or before that commit
-for bisect. Nothing is pushed when a required certifying run has not passed.
+full suite. Cairn itself retains its full-tree release-check pair and triggers
+in `AGENTS.md`; its green run covers every change at or before that commit
+for bisect. Nothing is pushed when a required whole-tree run has not passed.
 
 Scientific model evidence is recorded with the work or release that requires
-it. A model run is not added to routine tree certification merely because it
+it. A model run is not added to routine whole-tree runs merely because it
 produces scientific evidence. A configured suite member remains required at
-certification, as do all applicable acceptance, safety, security and
+the release check, as do all applicable acceptance, safety, security and
 release checks. Subject or duration does not waive or reschedule a requirement;
 that needs separate authority. This distinction leaves the configured suite,
-its commands and its certification triggers unchanged.
+its commands and its release-check triggers unchanged.
 
 Work confined to ordinary prose or deliberation records runs the applicable
 claim, link, snippet, schema, and neutrality gates rather than an unrelated
@@ -407,12 +407,12 @@ prose-only rule: code, tests, executable templates and snippets, fixtures,
 manifests, and prose a test or manifest pins.
 
 Timing targets are 30 seconds for iteration, 10 seconds per test file, 3
-minutes for integration, and 10 minutes for certification. They are diagnostic,
+minutes for integration, and 10 minutes for the release check. They are diagnostic,
 not agent scores; a miss does not block work. Record misses and add each test
 file over 10 seconds to the test-consolidation list, slowest first.
 
 The test runner refuses a run over its file limit. Do not split a selection to
-get under it, and never use the full-suite override outside certification.
+get under it, and never use the full-suite override outside the release check.
 
 **Plan-local verification records changed promises.** A plan's existing implementation-verification section
 records its changed caller-visible promises, the evidence for them,
@@ -423,8 +423,8 @@ evidence in the existing verification record: final combined revision,
 selected producers and consumers, results and omissions.
 Joined evidence does not repeat unchanged
 behavior solely to bind every result to one revision identifier. A trust
-ceremony retains every prescribed check and record. Release and certification
-duties remain separate. A plan receives its implementation-verification record
+ceremony retains every prescribed check and record. Release duties and the release check
+remain separate. A plan receives its implementation-verification record
 after its own required checks and applicable verification complete:
 
 ```markdown
@@ -449,14 +449,14 @@ plan: an empty section looks like landed evidence. The record is committed in a
 later plan-only commit, so live `HEAD` may advance without changing the tested
 implementation bytes.
 
-Record each actual tree-certification run once in its existing evidence home.
+Record each actual whole-tree run once in its existing evidence home.
 For a release cut, use its existing evidence record.
 For a required push or Maintainer-requested run outside those ceremonies,
-include a `Tree certification -- <tested SHA>` section in a useful commit
+include a `Whole-tree run -- <tested SHA>` section in a useful commit
 message in shared project history; do not create a commit solely for the
 record. Include the tested SHA, commands, results, and the evidence required
 for that run, including failures. Readers can search fetched shared history
-with `git log --all --grep='Tree certification --'`; this searches only refs
+with `git log --all --grep='Whole-tree run --'`; this searches only refs
 available locally. The evidence record is separate from change verification.
 Do not backfill archived plans. An absent record does not prove a run passed.
 
@@ -481,10 +481,10 @@ an implementation record never satisfies or shortens a release gate.
 Code review reads the scoped-testing evidence and checks directly what
 could falsify the change. It does not run a suite. A review finding names the
 missing behavior; where a changed behavior has no test at all, it may name one.
-A fix after a failed certification run that changes
+A fix after a failed whole-tree run that changes
 more than the failing test returns to the same reviewer for a targeted look.
 A ceremony keeps every prescribed check, and whole-tree evidence comes from a
-separate authorized certifying run, never from a reviewer's rerun.
+separate authorized whole-tree run, never from a reviewer's rerun.
 This process does not automatically call for a whole-tree run.
 
 ---
@@ -926,7 +926,7 @@ ledger**:
 
 * **Evidence shipped** — tests, docs, examples, or workflow checks that
   actually landed in the implementation / sharpening commits.
-* **Evidence not shipped** — one line: what was not checked in this plan. Checks not made wait for certification.
+* **Evidence not shipped** — one line: what was not checked in this plan. Checks not made wait for the release check.
 
 This prevents the archive commit from accidentally turning evidence that did not ship
 into "shipped" evidence by implication.

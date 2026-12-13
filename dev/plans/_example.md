@@ -2,7 +2,7 @@
 `dev/proposals/_example.md`, copied unchanged except that its cost table is
 removed. Not a live plan. It names Cairn's own tools and files, so copy its form
 and length, not its content. -->
-<!-- link-check-allow: ../rules/protected-surfaces.md, ../rules/certifying-runs.md, archive/2026-12-09-ship-the-vm-tool.md, archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
+<!-- link-check-allow: ../rules/protected-surfaces.md, archive/2026-12-09-ship-the-vm-tool.md, archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
 
 # Plan: Restore the shared Windows test runner
 
@@ -10,7 +10,7 @@ and length, not its content. -->
 **Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -30,7 +30,7 @@ Restore bounded Python test execution and saved graph results on Windows through
 
 ## Scope check
 
-The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows Python test path, output and time limits, descendant cleanup and the one-file remote rerun are the scope. Language enablement, remote transport and deletion rules, graph selection, evidence validation, certification, and governing doctrine are outside this plan. The transport's existing completion step owns the historical smoke record. Record new measurements in this plan and give the remote owner the exact evidence to close that step.
+The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows Python test path, output and time limits, descendant cleanup and the one-file remote rerun are the scope. Language enablement, remote transport and deletion rules, graph selection, evidence validation, the release check, and governing doctrine are outside this plan. The transport's existing completion step owns the historical smoke record. Record new measurements in this plan and give the remote owner the exact evidence to close that step.
 
 ## Shown working
 

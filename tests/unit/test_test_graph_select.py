@@ -408,7 +408,7 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "templates/modules/default-on/token_budget.py",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
-    "dev/tools/_test_graph/core/certify.py",
+    "dev/tools/_test_graph/core/status.py",
     "dev/tools/_test_graph/languages/python/environment.py",
     "templates/core/dev/upstream/foldback.md",
     "templates/modules/team-gated/dual-review.md",

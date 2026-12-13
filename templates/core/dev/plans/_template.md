@@ -114,10 +114,10 @@ existing homes.
 
 
 
-Record each tree certification once in its existing release
+Record each whole-tree run once in its existing release
 record. For another authorized run, include SHA, commands, results and failures
-in a useful commit message under `Tree certification -- <tested SHA>`; readers
-can find it with `git log --all --grep='Tree certification --'` among locally
+in a useful commit message under `Whole-tree run -- <tested SHA>`; readers
+can find it with `git log --all --grep='Whole-tree run --'` among locally
 fetched refs. Create no record-only commit and backfill no archive; absence is
 not evidence of a pass.
 <!-- cairn:end verification-commands -->

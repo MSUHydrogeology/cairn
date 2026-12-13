@@ -15,7 +15,7 @@ Guards:
 - dev/tools/_test_graph/core/runner.py
 - dev/tools/_test_graph/core/coverage.py
 - dev/tools/_test_graph/languages/python/environment.py
-- dev/tools/_test_graph/core/certify.py
+- dev/tools/_test_graph/core/status.py
 - dev/tools/_test_graph/core/plugins.py
 - dev/tools/_test_graph/languages/interpreted.py
 - dev/tools/_test_graph/core/release.py
@@ -36,7 +36,7 @@ dev/tools/_test_graph/languages/interpreted.py — the copied shared runner laye
 dev/tools/_test_graph/core/runner.py — graph commands read this source as part of the persisted-facts cache identity digest.
 dev/tools/_test_graph/core/coverage.py — the fixture copies the coverage report implementation.
 dev/tools/_test_graph/languages/python/environment.py — the fixture copies the environment admission code.
-dev/tools/_test_graph/core/certify.py — the fixture copies the shared verdict code.
+dev/tools/_test_graph/core/status.py — the fixture copies the shared verdict code.
 dev/tools/_test_graph/core/plugins.py — the fixture exercises the registered pytest entry.
 dev/tools/_test_graph/core/release.py — the Python release fixture exercises the release verdict, saved skips and candidate checks together.
 """
@@ -179,7 +179,7 @@ def test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green(tmp_
     assert "tests/test_sample.py" in _test_graph(root, "select").stdout.splitlines()
     _commit_fixture(root, "src/sample/__init__.py")
     _test_graph(root, "run", "--files", "tests/canary/test_canary.py", "tests/test_sample.py")
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     folders = {line.split()[0]: line.split()[2] for line in status.splitlines() if line.startswith("tests/")}
     assert folders == {"tests/": "1", "tests/canary/": "1"}  # green counts: the sample and the canary
 
@@ -212,7 +212,7 @@ def test_a_package_imported_under_another_name_records_from_its_own_folder(tmp_p
     _git(root, "add", ".")
     _git(root, "-c", "user.name=G", "-c", "user.email=g@example.test", "commit", "-qm", "seed")
     _test_graph(root, "run", "--files", "tests/canary/test_canary.py", "tests/test_sample.py")
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     folders = {line.split()[0]: line.split()[2] for line in status.splitlines() if line.startswith("tests/")}
     assert folders == {"tests/": "1", "tests/canary/": "1"}
 
@@ -224,7 +224,7 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     result = _test_graph(root, "run", "-n", "2", "--files", CANARY, PARALLEL, status=1)
     assert PARALLEL in result.stdout + result.stderr
     assert (root / "teardown-ran").is_file()
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     assert "failed" in status and "skipped" in status
 
 
@@ -246,7 +246,7 @@ def test_remote_graph_keeps_every_temporary_folder_in_the_private_root_and_recor
         payload = base64.urlsafe_b64encode(json.dumps(["run", words]).encode("ascii")).decode("ascii")
         assert remote.main(["_run_here", payload]) == 0
         assert not list(Path(scratch).iterdir())
-    status = _test_graph(graph_root, "status").stdout
+    status = _test_graph(graph_root, "status", status=1).stdout
     assert "test_target.py:" not in status
 
 
@@ -285,7 +285,7 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", *mode,
          f"{Path(__file__).relative_to(ROOT).as_posix()}"
-         "::test_named_runs_reuse_passes_and_leave_uncertified_gaps"],
+         "::test_named_runs_reuse_passes_and_leave_gaps_not_green"],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
     assert result.returncode == 4
     assert "strict release/native evidence does not support xdist workers" in result.stderr
@@ -378,13 +378,13 @@ def test_documented_release_verdict_reads_ordinary_results_and_saved_skips(graph
     _install_fixture_release(root, [TARGET, NEIGHBOR, release_file], marked=[NEIGHBOR], limit=3)
     _commit_fixture(root, "dev", "tests", "pyproject.toml")
 
-    def certify(status):
-        return subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"], cwd=root,
+    def release_check(status):
+        return subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "run", "--release"], cwd=root,
                               capture_output=True, text=True, timeout=300, check=False,
                               env={**os.environ, "PYTHONPATH": str(ROOT)}), status
 
     def verdict(status):
-        result, wanted = certify(status)
+        result, wanted = release_check(status)
         assert result.returncode == wanted, result.stdout + result.stderr
         return result.stdout
 
@@ -458,7 +458,7 @@ def test_an_expected_failure_is_recorded_with_its_reason(graph_root):
 @pytest.mark.skipif(sys.version_info[:2] != (3, 13), reason="release checks use Python 3.13")
 def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monkeypatch):
     root = graph_root
-    signals = root.parent / f"{root.name}-signals"  # outside the checkout, which certify requires exact
+    signals = root.parent / f"{root.name}-signals"  # outside the checkout, which the release check requires exact
     signals.mkdir()
     monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(signals))
     roster = [f"tests/test_sample_{i:02}.py" for i in range(11)]
@@ -482,7 +482,7 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
     _test_graph(root, "run", "--files", CANARY)  # the canary admits this environment
     _test_graph(root, "run", "--files", *[path for path in roster if path != selected[0]])
     assert f"running 1 stale release-only file(s):\n  {selected[0]}" in _test_graph(
-        root, "certify", "--release", timeout=240).stdout
+        root, "run", "--release", timeout=240).stdout
     store = next((root / ".git").glob("test-graph/graph-*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
@@ -499,7 +499,7 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
     board["files"].pop(selected[1])
     store.write_text(json.dumps(board), encoding="utf-8")
     refusal = _test_graph(root, *args, status=1)
-    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
+    assert "release gaps" in refusal.stderr and "PASS" not in refusal.stdout
     assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
     store.write_bytes(before)
 
@@ -512,21 +512,21 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
 def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     assert not (graph_root / "dev/release").exists()
     assert not (graph_root / "tests/security_manifest.py").exists()
-    clean = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"],
+    clean = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "run", "--release"],
                            cwd=graph_root, capture_output=True, text=True, timeout=45, check=False)
     assert clean.returncode == 1, clean.stdout + clean.stderr
     assert "gap" in clean.stdout.lower(), clean.stdout + clean.stderr
     extra = graph_root / "dev/release/__init__.py"
     extra.parent.mkdir(exist_ok=True)
     extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
-    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"],
+    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "run", "--release"],
                             cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)
     assert result.returncode == 2
     assert 'checkout has missing or extra paths' in result.stderr
     assert 'untracked initialization ran' not in result.stdout + result.stderr
 
 
-def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root, monkeypatch):
+def test_named_runs_reuse_passes_and_leave_gaps_not_green(graph_root, monkeypatch):
     from dev.tools._intent import identity
 
     root = graph_root
@@ -555,13 +555,14 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root, monkeypa
     assert (root / "failure-ran").is_file()
     assert not (root / "neighbor-ran").exists()
     assert not (root / "target-ran").exists()
-    cert = _test_graph(root, "certify", status=1).stdout
+    report = _test_graph(root, "status", status=1).stdout
+    cert = report.partition("\nstatus: ")[2]  # the verdict part, after the per-file report
     partial = [int(line.partition(":")[2]) for line in cert.splitlines() if line.startswith("partial tests:")]
     assert partial == [0]
     assert any(FAILURE in line and "failed" in line for line in cert.splitlines())
     assert any(NEIGHBOR in line and "no record" in line for line in cert.splitlines())
     assert TARGET not in cert
-    status = _test_graph(root, "status").stdout.splitlines()
+    status = report.splitlines()
     assert any(Path(FAILURE).name in line and "failed" in line for line in status)
     assert any(Path(NEIGHBOR).name in line and "stale" in line for line in status)
 
@@ -596,10 +597,10 @@ def test_status_refuses_to_reuse_results_when_old_plain_source_is_oversized(grap
          "commit", "-qm", "Record large historical source")
     _test_graph(root, "run", "--files", CANARY, TARGET)
     name = Path(TARGET).name
-    before = _test_graph(root, "status").stdout
+    before = _test_graph(root, "status", status=1).stdout
     assert 'tests/  green 1' in before and name not in before, before
     history.write_text('def result():\n    return 1\n', encoding="utf-8")
-    after = _test_graph(root, "status").stdout
+    after = _test_graph(root, "status", status=1).stdout
     assert f'{name}: stale' in after, after
 
 
@@ -651,7 +652,7 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     _commit_fixture(root, "templates")
     _test_graph(root, "run", "--files", CANARY, TARGET)
     guide.write_bytes(guidance.replace(b"Example.", b"Second uncommitted example."))
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     assert "test_target.py: stale" in status  # the guide it guards whole was edited
 
     guide.write_bytes(guidance.replace(b"Starts enabled.", b"Starts disabled."))
@@ -667,9 +668,9 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     (root / "fail-guide").touch()
     _test_graph(root, "run", "--files", TARGET, status=1)
     (root / "fail-guide").unlink()
-    assert "test_target.py: failed" not in _test_graph(root, "status").stdout  # an unreadable guide never matches a key
+    assert "test_target.py: failed" not in _test_graph(root, "status", status=1).stdout  # an unreadable guide never matches a key
     guide.write_bytes(guidance)
-    assert "test_target.py: stale" in _test_graph(root, "status").stdout  # a failure at other contents is not live
+    assert "test_target.py: stale" in _test_graph(root, "status", status=1).stdout  # a failure at other contents is not live
 
     unguarded_guide.write_bytes(b"\xff")
     required = {TARGET, NEIGHBOR, PARALLEL, FAILURE, CANARY, protected}
@@ -781,14 +782,14 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
     _commit_fixture(root, TARGET)
     changed = _test_graph(root, "run", "--files", TARGET, LIVE, status=4)
     assert "per-file saving stopped: the worktree changed during the run" in changed.stderr
-    assert "test_target.py: stale" in _test_graph(root, "status").stdout
+    assert "test_target.py: stale" in _test_graph(root, "status", status=1).stdout
 
     (root / TARGET).write_text(_test_body("target-ran", 1), encoding="utf-8")
     (root / LIVE).write_text(_live_body([TARGET], end="exit"), encoding="utf-8")
     _commit_fixture(root, TARGET, LIVE)
     crashed = _test_graph(root, "run", "--files", TARGET, LIVE, status=4)
     assert "kept: 1 test file(s) saved green as they finished" in crashed.stderr
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     assert "test_target.py:" not in status and "test_zz_live.py: stale" in status
 
 
@@ -811,7 +812,7 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
     keys = select.result_keys(tree, ids, config)
     assert runner.write_board(runner.find_store(root), runner.pytest_hash(root, config=config), lambda board: runner.merge_run(
         board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, "end of run"), config=config)
-    assert "test_target.py: failed" in _test_graph(root, "status").stdout
+    assert "test_target.py: failed" in _test_graph(root, "status", status=1).stdout
 
 
 def test_a_resumed_run_saves_one_file_after_another(graph_root):
@@ -841,7 +842,7 @@ def test_a_resumed_run_saves_one_file_after_another(graph_root):
     count = preview.split("resume: spread; ", 1)[1].split(" ", 1)[0]
     crashed = _test_graph(root, "run", "--resume", "--maintainer-approved", count, "--files", *everything, status=4)
     assert "kept: 2 test file(s) saved green as they finished" in crashed.stderr
-    status = _test_graph(root, "status").stdout
+    status = _test_graph(root, "status", status=1).stdout
     assert "test_resume_a.py:" not in status and "test_resume_b.py:" not in status
     assert recipe.is_file()
     after = _test_graph(root, "run", "--resume", "--preview", "--files", *everything).stdout
@@ -1122,7 +1123,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     status = runner._run_ordinary(graph_root, False, None, io.StringIO(), err,
                                   spot=1, seed=1, config=config)
     assert status == 0
-    status_text = _test_graph(graph_root, "status").stdout
+    status_text = _test_graph(graph_root, "status", status=1).stdout
     assert "test_target.py: failed" in status_text
 
 
@@ -1558,13 +1559,13 @@ def _commit_host_skipped_file(graph_root):
          "commit", "-qm", "Add host-skipped file")
 
 
-def test_status_run_and_certify_leave_out_a_skipped_file(graph_root):
+def test_status_and_run_leave_out_a_skipped_file(graph_root):
     _commit_host_skipped_file(graph_root)
     _test_graph(graph_root, "run", "--files", CANARY)  # the canary admits this environment
     _test_graph(graph_root, "run", "--files", TARGET)
-    assert "1 test file(s) left out by this platform's skip mark" in _test_graph(graph_root, "status").stdout
-    certify = _test_graph(graph_root, "certify", status=1)
-    assert f"left out by this platform's skip mark: {SKIPPED}" in certify.stdout
+    status = _test_graph(graph_root, "status", status=1)
+    assert "1 test file(s) left out by this platform's skip mark" in status.stdout
+    assert f"left out by this platform's skip mark: {SKIPPED}" in status.stdout
 
 
 def test_a_named_left_out_file_is_deselected_not_refused(graph_root):
@@ -1628,7 +1629,7 @@ def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, 
          "commit", "-qm", "Set up a release roster with a skipped file")
     monkeypatch.setenv("PYTHONPATH", str(ROOT))
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
-    release = subprocess.run([sys.executable, "-c", _RECORD_RELEASE_CONFIG, "certify", "--release"],
+    release = subprocess.run([sys.executable, "-c", _RECORD_RELEASE_CONFIG, "run", "--release"],
                              cwd=root, capture_output=True, text=True, check=False, timeout=600)
     recorded = json.loads(release.stdout.splitlines()[-1])
     assert recorded["seen"] and not any(recorded["seen"]), release.stdout + release.stderr
@@ -1636,7 +1637,7 @@ def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, 
     assert recorded["status"] == 1, release.stdout + release.stderr
     assert f"  {SKIPPED} — stale" in release.stdout.replace("\\", "/"), release.stdout + release.stderr
     refusal = _test_graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
-    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
+    assert "release gaps" in refusal.stderr and "PASS" not in refusal.stdout
 
 
 @pytest.mark.parametrize("case", [
@@ -1659,7 +1660,7 @@ def test_crlf_working_copy_and_line_ending_refusals(graph_root, tmp_path, monkey
         component.write_bytes(component.read_bytes().replace(b"\n", b"\r\n"))
         assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
         run = _test_graph(root, "run", "--files", CANARY, TARGET)
-        status = _test_graph(root, "status").stdout
+        status = _test_graph(root, "status", status=1).stdout
         assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
     elif case == "lf_data_crlf_copy":
         data = root / "tests/notes.txt"
@@ -1677,7 +1678,7 @@ def test_crlf_working_copy_and_line_ending_refusals(graph_root, tmp_path, monkey
         data.write_bytes(b"line one\r\nline two\r\n")
         assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
         run = _test_graph(root, "run", "--files", CANARY, TARGET)
-        status = _test_graph(root, "status").stdout
+        status = _test_graph(root, "status", status=1).stdout
         assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
     elif case == "bat_eol_crlf":
         bat = root / "tests/run.bat"
@@ -1697,7 +1698,7 @@ def test_crlf_working_copy_and_line_ending_refusals(graph_root, tmp_path, monkey
         assert b"\r\n" in bat.read_bytes()
         assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
         run = _test_graph(root, "run", "--files", CANARY, TARGET)
-        status = _test_graph(root, "status").stdout
+        status = _test_graph(root, "status", status=1).stdout
         assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
     elif case == "real_edit_under_eol_lf":
         component = root / "dev/component.py"

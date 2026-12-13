@@ -3,15 +3,15 @@
 <!-- promises: Points to Cairn's release procedure and indexes retained release evidence, its Consumer results and release scan policy, and the exact Git snapshot for historical measurement records. -->
 
 Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its tools
-live beside it. The [evidence index](evidence/certification-evidence/README.md)
-points to retained certification records.
+live beside it. The [evidence index](evidence/graph-evidence/README.md)
+points to retained test-run records.
 
 ## Retained records
 
-- `evidence/certification-evidence/` contains the platform run reports and index used
-  by release certification.
+- `evidence/graph-evidence/` contains the platform run reports and index used
+  by the release check.
 - `evidence/certification-run-2026-11-12-per-file.csv` and its note, plus
-  `evidence/certification-run-2026-11-19.md`, preserve earlier certification results
+  `evidence/certification-run-2026-11-19.md`, preserve earlier release-check results
   cited by current deliberation.
 - `gitleaks-version-support.md` is the verbatim evidence ledger that Cairn's
   version-support test reads. Its historical review cites the original path.

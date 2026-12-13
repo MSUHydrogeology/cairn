@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The security test family, named file by file with an owner and a reason.
 
-``SECURITY_FAMILY`` is the Mac certification's required set. Each member needs
+``SECURITY_FAMILY`` is the Mac release check's required set. Each member needs
 one passing case. A member may skip only a test whose own ``native`` mark names
 the other host, read by ``dev/release/check_release_test_members.py``. Any other
 skip, and every xfail or xpass, fails the release check.

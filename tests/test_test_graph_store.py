@@ -7,8 +7,8 @@ Guards:
 - dev.tools._test_graph.core.store.merge_run
 - dev.tools._test_graph.core.store.read_accepted
 - dev.tools._test_graph.core.cli.main
-- dev.tools._test_graph.core.certify.green
-- dev.tools._test_graph.core.certify.merge_outcomes
+- dev.tools._test_graph.core.status.green
+- dev.tools._test_graph.core.store.save_run_results
 - dev/tools/_test_graph/core/runner.py
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
 - dev.tools._test_graph.core.release.native_roster_problems
@@ -229,9 +229,9 @@ def project(tmp_path):
     return tmp_path
 
 
-def _command(root, *args):
+def _command(root, *args, status=0):
     out, err = io.StringIO(), io.StringIO()
-    assert cli.main(args, out=out, err=err, start=root / "dev/tools") == 0, err.getvalue()
+    assert cli.main(args, out=out, err=err, start=root / "dev/tools") == status, err.getvalue()
     return out.getvalue()
 
 
@@ -359,7 +359,7 @@ def test_an_empty_board_reports_the_reason_without_disclosing_input(project):
         path.unlink(missing_ok=True)
         if text is not None:
             path.write_text(text, encoding="utf-8")
-        report = _command(project, "status")
+        report = _command(project, "status", status=3)
         assert "the graph is empty" in report
         assert secret not in report
         if expected:

@@ -4,7 +4,7 @@
 This release process has two major components:
 
 1. **The sweeps, before the cut.** Seven reviews look for worthwhile improvements. Use the release changes to focus each review. Different owners can work in parallel and in any order. Bring findings that need a release decision to the Maintainer in one list.
-2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, review shipped instructions and run the security scans, merge to `master`, certify on every host ([Checks to run](#251-checks-to-run) and the [spot check](#252-release-spot-check)), read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
+2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, review shipped instructions and run the security scans, merge to `master`, run the release check on every host ([Checks to run](#251-checks-to-run) and the [spot check](#252-release-spot-check)), read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
 
 Letters mark the sweeps because their order does not matter; numbers mark the cut because its order does.
 
@@ -59,7 +59,7 @@ Sweep C also checks the promises and guards that changed since the last release.
 3. **Still useful.** Each promise states what a caller relies on and still matches the code; each guard names an existing path that could change the test's result. A promise nobody could break, or a guard on a retired file, is not useful.
 4. Report findings only, one line each: the path, what is wrong, and the narrower or simpler wording. Do not report a promise or guard that is fine.
 5. A finding on a protected test goes to the Maintainer, not into an ordinary edit. A protected test is one a release document names as a guard, a security-family test, or a guard on a shipped file (see `dev/rules/protected-surfaces.md`).
-6. Findings join the sweep's findings list for the Maintainer to triage. Other fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or certifies results; a graph-rule concern goes to the Maintainer as a design question.
+6. Findings join the sweep's findings list for the Maintainer to triage. Other fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or accepts results; a graph-rule concern goes to the Maintainer as a design question.
 
 #### 1.2.3 Sweep F: redundancy and consolidation
 
@@ -93,7 +93,7 @@ Run `python -B dev/tools/test_graph.py run --files tests/test_inventory_digest_c
 - [ ] [Step 2. Finish the content commits](#22-step-2-finish-the-content-commits)
 - [ ] [Step 3. Review shipped instructions and run security scans](#23-step-3-review-shipped-instructions-and-run-security-scans)
 - [ ] [Step 4. Merge into `master`](#24-step-4-merge-into-master)
-- [ ] [Step 5. Certify on every host](#25-step-5-certify-on-every-host)
+- [ ] [Step 5. Run the release check on every host](#25-step-5-run-the-release-check-on-every-host)
 - [ ] [Step 6. Read what changed in the checks](#26-step-6-read-what-changed-in-the-checks)
 - [ ] [Step 7. Sign the tag locally](#27-step-7-sign-the-tag-locally)
 - [ ] [Step 8. Build and try the ZIP](#28-step-8-build-and-try-the-zip)
@@ -146,15 +146,15 @@ On the Mac, make a fresh `git clone` of the Mac's repository at `/private/tmp/ca
 
 After Step 3 passes, the agent names the full commit checked in that step and local `master` in chat. In an attended run, only after the Maintainer directly approves that exact commit and branch in the agent’s active chat, the agent serializes access to the checkout and target ref through the post-check. Check a clean checkout attached to `master`, record its tip and confirm it is an ancestor of or equal to the approved commit. Immediately before `git merge --ff-only <approved-commit>`, recheck `master`, cleanliness and the recorded tip. Stop on a missing, ambiguous or relayed approval, a dirty, detached or different checkout, an ahead or diverged target, a changed branch or tip, or a failed command. Before releasing the checkout and ref, confirm the same branch names the exact approved commit and the checkout is clean; stop on mismatch. Drain, scheduled and other unattended runs park the merge even after earlier approval. Step 9 is the push.
 
-### 2.5 Step 5. Certify on every host
+### 2.5 Step 5. Run the release check on every host
 
-Follow [Checks to run](#251-checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, repeat Steps 3 and 4 for the new commit before certifying it. Then run the [spot check](#252-release-spot-check) on each host.
+Follow [Checks to run](#251-checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, repeat Steps 3 and 4 for the new commit before running the release check on it. Then run the [spot check](#252-release-spot-check) on each host.
 
 #### 2.5.1 Checks to run
 
 Run these checks against the release candidate.
 
-**A green graph certifies.** On each host, in a clean worktree at the candidate, certify it as [Certifying runs](../rules/certifying-runs.md) describes: `python -B dev/tools/test_graph.py certify --release` must exit 0. It runs that host's stale release-only files, then gives the verdict from the graph's saved results. Keep each host's verdict for the release notes.
+**All green on each host.** On each required host, in a `git worktree` of the host's main checkout at the candidate (or the main checkout when it has no uncommitted changes), with Python 3.13 and Git history, every applicable test file is green in the graph. The graph is green when `python -B dev/tools/test_graph.py status` exits 0 ([what green means](../modules/test-graph.md#what-green-means)), and `python -B dev/tools/test_graph.py run --release` must exit 0 in a clean worktree at the candidate. It refuses a Python other than the release policy's `release_python` (3.13), verifies the exact committed checkout, runs that host's release-only files whose saved results are stale, and records them as ordinary results. It then gives the verdict from the graph's saved results. A saved result is keyed by the file's inputs, not by the interpreter that ran it, so a green result from an earlier run counts at the cut; the Python check covers the release-check process only. Each skip in a no-skip tier must match the release policy, read from the skipped cases saved with the file's result. The release check does not run a failed, skipped or stale ordinary file; it names it. To fill that gap, run `python -B dev/tools/test_graph.py run --files <path>` and run the release check again. Step 3 checks the candidate's commit and bytes independently in the cut clone. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 
@@ -175,7 +175,7 @@ Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BU
 
 #### 2.5.2 Release spot check
 
-After each host's graph is green, run the spot check on that host ([Certifying runs](../rules/certifying-runs.md) says what it checks):
+After each host's graph is green, run the spot check on that host. It reruns one tenth of that host's green release files, release-only files included, rounding up, in a seeded shuffled order, as a check on the saved results, and writes nothing:
 
 ```bash
 python -B dev/tools/test_graph.py run --release-spot-check

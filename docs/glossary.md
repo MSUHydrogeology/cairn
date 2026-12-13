@@ -168,13 +168,13 @@ must stay exactly identical, and a test checks that they do.
 all at once: scoped testing of the change, the release check (a green test
 graph on each required host, plus the independent security checks), and a
 review that names a failure no check would catch. A whole-tree
-certifying run is separate. Re-running someone else's test command is not the
+run is separate. Re-running someone else's test command is not the
 third job.
 
-**Certifying run** — the full test suite on a clean, committed tree. It is run
-only before a push when required (pushing may require a certifying run; ask the
+**Whole-tree run** — the full test suite on a clean, committed tree. It is run
+only before a push when required (pushing may require a whole-tree run; ask the
 Maintainer), before a release cut,
-or when the Maintainer asks. One green run certifies every change at or before
+or when the Maintainer asks. One green run covers every change at or before
 it. Each actual run is recorded once in the applicable release
 evidence, or in a useful commit message for other authorized runs. The
 change-verification record remains separate.

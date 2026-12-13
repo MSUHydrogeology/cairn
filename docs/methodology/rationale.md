@@ -496,7 +496,7 @@ extracted from" a reference instance — but an extraction is a
 *snapshot*: the reference instance keeps accreting operating doctrine
 incident-by-incident, and core silently falls behind. The R-F fidelity
 gate cannot see this — it audits faithfulness to the manifest, so it
-certifies a faithful install of a *thin* core and is structurally
+confirms a faithful install of a *thin* core and is structurally
 blind to core *incompleteness*. The **doctrine harvest** is the
 standing process that closes that gap.
 

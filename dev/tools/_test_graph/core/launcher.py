@@ -4,8 +4,8 @@
 
 A launcher is a program the host chose (a remote shell, a container, a test VM). The core hands it the whole ``run``
 command and the exact commit it was run at, and the graph then runs wherever the launcher puts it, with that host's own
-store, roster, refusals and certification. This machine saves nothing from it: ``status``, ``certify`` and
-``releasable`` read only results this host's own graph made. What a launcher returns (an exit code and text) is
+store, roster and refusals. This machine saves nothing from it: ``status`` and
+``run --release`` read only results this host's own graph made. What a launcher returns (an exit code and text) is
 outside input.
 
 The program is named by the host setting ``CAIRN_LAUNCHER_<NAME>`` (capitals, ``-`` as ``_``), never by project
@@ -19,7 +19,7 @@ Promises:
   working tree, or answers ``identity`` without its name, a host and the hash of the file it is.
 - Read the launcher's hash before its first run, the identity query included, and again after the run; a changed
   file gives no pass.
-- Save nothing and certify nothing from what the launcher returns.
+- Save nothing and accept nothing from what the launcher returns.
 """
 
 import json

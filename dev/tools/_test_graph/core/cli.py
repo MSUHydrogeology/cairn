@@ -12,12 +12,12 @@
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
   python test_graph.py run --resume [--files PATH ...]
   python test_graph.py run --release-spot-check [--seed N]
-  python test_graph.py certify [--release]
-  python test_graph.py roster check|list|cert-files|release-only ...
+  python test_graph.py run --release
+  python test_graph.py roster check|list|release-files|release-only ...
 
 This module parses one command line and hands each verb to the code that owns it: the selector in ``select.py``
 (``init``, ``select``, ``coverage``, ``lookup``, ``replay``) and the store and runner in ``store.py`` (``status``,
-``run``, ``certify``, ``roster``). Each verb keeps the exit codes it had as a separate command.
+``run``, ``roster``). Each verb keeps the exit codes it had as a separate command.
 
 Promises:
 - Parse one command line and hand each verb to the code that owns it: the selector verbs to ``select.py`` and the store and runner verbs to ``store.py``.
@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import coupling, launcher, plugins as test_graph_plugins, release, select
+from . import coupling, launcher, plugins as test_graph_plugins, release, select, status
 from .. import languages
 from . import store
 
@@ -64,19 +64,20 @@ def _build_parser():
     replay = sub.add_parser('replay', help='measure select over a list of commits')
     replay.add_argument('--commits', required=True, help='file with one revision per line')
     replay.add_argument('--junit', help='junit XML report, for the seconds of each selection')
-    sub.add_parser('status', help='show which test files are green, stale or failed')
-    parserCertify = sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
-    parserCertify.add_argument('--release', action='store_true',
-                               help="check this host's release files on the exact checkout; runs its stale "
-                                    'release-only files first')
+    sub.add_parser('status', help='show which test files are green, stale or failed, and whether the tree is all '
+                                  'green or accepted (exit 0, or 1 not all green, 2 malformed accepted file, '
+                                  '3 empty graph); runs no test')
     parserRoster = sub.add_parser('roster', help='list or check Cairn’s test roster: '
-                                  'check, list [TIER] [--json], cert-files [--host H], release-only [--host H]')
+                                  'check, list [TIER] [--json], release-files [--host H], release-only [--host H]')
     parserRoster.add_argument('rest', nargs=argparse.REMAINDER, help='the roster module’s own arguments')
     parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
     selection = parserRun.add_mutually_exclusive_group()
     selection.add_argument('--full', action='store_true', help='run every ordinary test file')
     selection.add_argument('--files', nargs='+', metavar='PATH',
                            help='run only these tracked tests (root-relative paths with /) and required canaries')
+    selection.add_argument('--release', action='store_true',
+                           help="run only this host's stale release-only files on the exact committed checkout "
+                                'with the release Python, then report whether every release file is green')
     selection.add_argument('--release-spot-check', action='store_true',
                            help='rerun one shuffled 10 percent sample of this host’s green release files; '
                                 'writes nothing')
@@ -187,7 +188,7 @@ def _selector_command(args, out, err, start):
 def _through_launcher(args, root, config, out, err):
     """Hand the whole ``run`` command and the commit it was run at to the launcher; save nothing here."""
     if args.cross_platform:
-        print('usage: --launcher excludes --cross-platform; release certification reads only this host\'s own graph',
+        print('usage: --launcher excludes --cross-platform; the release check reads only this host\'s own graph',
               file=err)
         return 2
     try:
@@ -201,8 +202,14 @@ def _through_launcher(args, root, config, out, err):
 
 
 def _store_command(args, out, err, start):
-    """Run a store or runner verb (``status``, ``run``, ``certify``, ``roster``)."""
+    """Run a store or runner verb (``status``, ``run``, ``roster``)."""
     release_spot = getattr(args, 'release_spot_check', False)
+    release_run = getattr(args, 'release', False)
+    if release_run and (args.retry or args.preview or args.resume or args.maintainer_approved is not None
+                        or args.workers is not None or args.spot is not None or args.seed is not None
+                        or args.cross_platform or args.launcher is not None or args.new_environment):
+        print('usage: --release takes no other run option', file=err)
+        return 2
     if release_spot and (args.retry or args.preview or args.resume or args.maintainer_approved is not None
                          or args.workers is not None or args.spot is not None
                          or args.cross_platform
@@ -212,11 +219,11 @@ def _store_command(args, out, err, start):
     candidate = None
     pathStart = select.tool_folder() if start is None else Path(start).resolve()
     try:
-        if release_spot or getattr(args, 'release', False):
+        if release_spot or release_run:
             directory = pathStart.parent if pathStart.is_file() else pathStart
             top = select.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
             if not top.ok or not top.stdout:
-                raise ValueError('the certification checkout does not identify a Git root')
+                raise ValueError('the release checkout does not identify a Git root')
             candidate = release.open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
         config = select.load_config(pathStart)
         if candidate is not None and config['root'].resolve() != candidate.root:
@@ -241,7 +248,7 @@ def _store_command(args, out, err, start):
             print(f'refused: {select._safe(str(error))}', file=err)
             return 2
     with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):
-        if args.verb == 'run' and not release_spot:
+        if args.verb == 'run' and not release_spot and not release_run:
             if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
                 print('usage: --resume uses the saved run options', file=err)
                 return 2
@@ -297,32 +304,12 @@ def _store_command(args, out, err, start):
                     print(f'usage: --seed is from 0 to {store._MAX_SEED - 1}', file=err)
                     return 2
                 return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
-            if args.verb == 'certify':
-                if candidate is not None:
-                    return store._certify_release(candidate, out, err, config=config)
-                return store.certify_command(root, board, pathStore, out, err, config=config)
-            if not board['seq']:
-                reason = store._board_file_reason(pathStore, config=config)
-                reason = f'; {reason}' if reason else ''
-                print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
-                      f'{reason}', file=out)
-                return 0
-            tree, ids = select.read_worktree(root, config)
-            config = store._with_skip_mark_leftout(tree, config)
-            store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
-                         codeLabel='package' if config['packagePrefix'] else 'code-root')
-            if config.get('ordinaryLeftOut'):
-                print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
-            misses = board.get(store._MISS_KEY, [])
-            if misses:
-                print(f'misses: {len(misses)} stored, newest first (files that were green and failed):', file=out)
-                store._print_misses(misses[::-1][:store._SHOWN_MISSES], out)
-                if len(misses) > store._SHOWN_MISSES:
-                    print(f'  ({len(misses) - store._SHOWN_MISSES} older not shown)', file=out)
+            if release_run:
+                return store._run_release(candidate, out, err, config=config)
+            return status.status_command(root, board, pathStore, out, err, config=config)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'status failed: {type(error).__name__}', file=err)
             return 2
-        return 0
 
 
 def main(argv=None, out=None, err=None, start=None):
@@ -336,17 +323,20 @@ def main(argv=None, out=None, err=None, start=None):
     the fallbacks and the not-analyzed paths go to ``err``. A revision that
     starts with ``-`` or does not verify is refused with status 2.
 
-    ``status`` prints each test file's state and writes no test results or
+    ``status`` prints each test file's state and says from the records whether the tree is all green or
+    accepted, without running a test (see ``status.status_command``). It writes no test results or
     store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists).
-    Status 0: printed (an empty graph says so); 2: usage or an
-    unexpected failure; 3: the store was refused (not a repository, not its top folder, a link).
+    Status 0: every listed test file is green, or skipped or failed and accepted for this platform, and the
+    environment is accepted; 1: a stale or no-record file, an unaccepted skipped or failed file, or an
+    unaccepted environment; 2: a malformed accepted file, usage or an unexpected failure; 3: an empty graph,
+    or the store was refused (not a repository, not its top folder, a link).
 
-    ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``cert-files``,
+    ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``release-files``,
     ``release-only``) and refuses when ``pyproject.toml`` has no ``[tool.test_graph_roster]`` table.
 
-    ``certify`` says whether the tree is releasable from the records, without running a test (see
-    ``certify_command``). ``certify --release`` first runs this host's stale release-only files on the exact
-    checkout, then gives the release verdict (see ``store._certify_release``). ``run --release-spot-check``
+    ``run --release`` first runs this host's stale release-only files on the exact committed checkout
+    with the release Python, then gives the release verdict; it runs no other file (see
+    ``store._run_release``). ``run --release-spot-check``
     reruns a seeded, shuffled tenth of this host's green release files and writes nothing. ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
     records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
     Status 0: every

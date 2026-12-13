@@ -110,7 +110,7 @@ Cairn's behavioral **test homes** are:
 * **`tests/`** — the engine suite (the scaffold, the module
   merge, the upgrade path, the security stack, the gates). Fast,
   offline, `pytest` + standard library only (`vermin` is the one
-  dev-only floor-check dep). The full suite is a separate tree-certification
+  dev-only floor-check dep). The full suite is a separate whole-tree
   run at the authorized points, not the default for each change.
 * **The example self-tests** — `examples/minimal/test_greet.py` and
   `examples/scientific-minimal/test_water_budget.py`, which prove the
@@ -118,7 +118,7 @@ Cairn's behavioral **test homes** are:
 
 **Speed alone does not establish affected coverage**. Unknown dependencies
 are not claimed as covered: name the uncertainty and keep work open if known
-required evidence remains unmet. Full tree certification is a separate
+required evidence remains unmet. A whole-tree run is a separate
 authorized integration run. Prose-integrity and quality gates (below) are not
 pytest tests; name them under *Examples / smoke checks* and the plan's
 verification commands. Maintainers set high-level needs and material

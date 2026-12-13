@@ -80,7 +80,7 @@ is committed, stop and tell the Maintainer to revoke it; history keeps it.
 ## Verification
 
 Developers follow `dev/agent_collaboration.md` > "Verification" for required
-checks, scoped testing, certification and scientific evidence. Keep independent
+checks, scoped testing, the release check and scientific evidence. Keep independent
 security checks at their existing triggers.
 
 <!-- cairn:slot claim-check -->

@@ -18,7 +18,7 @@ integrity is a security property**, defended in four layers: release
 provenance (which Cairn did I install?), source-integrity review *by file
 class*, generated-output scanning (the artifact agents actually read), and
 executable hardening of the shipped Python. The content scanner is a
-**witness, not a proof** — it forces human review, it does not certify
+**witness, not a proof** — it forces human review, it does not declare
 safety. Full detail: `install/SAFETY.md` (Rules 7–8).
 
 ## Supported versions
@@ -67,7 +67,7 @@ a downstream adopter's agents. Include a reproducer where possible.
   into your tree.)
 * **A clean scanner run as proof.** A clean `check_cairn` / content scan plus
   a by-class human injection review is the bar; the scanner alone never
-  certifies a template safe.
+  declares a template safe.
 
 ## Release security checklist
 

@@ -10,7 +10,7 @@ dev/release/check_release_test_members.py -- every test copies and runs this che
 tests/security_manifest.py -- copied into each scratch project as the policy the checker reads; the expected family, required files and the count of 14 come from it.
 
 
-Small isolated release-shaped fixtures do not run Cairn's certifying suite.
+Small isolated release-shaped fixtures do not run Cairn's release-check suite.
 The real manifest supplies basenames. The fixture names the relocated paths independently.
 """
 from __future__ import annotations

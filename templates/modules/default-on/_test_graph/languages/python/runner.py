@@ -313,7 +313,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
         if project is None:
             args.insert(1, '-B')
             args.append('--disable-plugin-autoload')
-        args += ['--graph-certification', '-p', 'no:cacheprovider']
+        args += ['--graph-release-launch', '-p', 'no:cacheprovider']
     if not release:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]

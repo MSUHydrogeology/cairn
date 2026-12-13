@@ -16,7 +16,6 @@ missing.
 - [Testing](testing.md): promises, test ownership and how to check a change.
 
 <!-- cairn:slot project-rule-index -->
-- [Certifying runs](certifying-runs.md): run authorization and evidence.
 - [Protected surfaces](protected-surfaces.md): checks for protected files and tools.
 - [Conventions](conventions.md): dependencies, naming, placement, and code style.
 - [Working agreements](working-agreements.md): decisions, reviews, and tests.

@@ -451,7 +451,7 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
     assert python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config=config, release=True) == (4, None)
     _, (argv, env) = seen
     assert argv[:4] == [str(program), "-I", "-B", "-c"] and argv.count("-B") == 1
-    assert "--graph-certification" in argv and "no:cacheprovider" in argv and "-n" not in argv
+    assert "--graph-release-launch" in argv and "no:cacheprovider" in argv and "-n" not in argv
     assert env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1" and "PYTEST_ADDOPTS" not in env
     assert "--disable-plugin-autoload" not in argv
 

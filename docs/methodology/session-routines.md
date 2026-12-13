@@ -133,7 +133,7 @@ Reflection-only participants acquire no test obligation.
 
 Slow tests remain due at release and whenever an accepted plan, safety or
 security requirement, or the Maintainer requires them. Change-specific checks,
-the release check and required certification remain due on their existing schedules;
+the release check remain due on their existing schedules;
 goodnight neither replaces nor defers them. The project's concrete
 close-out steps belong in `dev/rules/custom_session_routines.md`, not in this generic
 routine.

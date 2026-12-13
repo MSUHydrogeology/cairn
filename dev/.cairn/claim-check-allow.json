@@ -475,7 +475,7 @@
         "tests/fixtures/scaffold_ast_known_new.json"
       ]
     },
-    "dev/release/evidence/certification-evidence/README.md": {
+    "dev/release/evidence/graph-evidence/README.md": {
       "paths": [
         "release/security_check.py",
         "tests/integration/test_meter.py",

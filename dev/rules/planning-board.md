@@ -24,7 +24,7 @@
 ## The Maintainer's standing directions
 
 - Science projects come first; fix what ships before building anything new.
-- Windows is an equal partner with macOS and Linux; shipped tools support Python 3.12, and Cairn's certifying runs use 3.13.
+- Windows is an equal partner with macOS and Linux; shipped tools support Python 3.12, and Cairn's release checks use 3.13.
 - Ship good scientific code, not perfect; simplify any procedure that gets in the way.
 - Quick iteration makes better software: long development times hide bugs too, and most bugs come from features left half-built, which then need a point release. Finish a feature end to end before polishing its checks (Maintainer, 2026-12-02).
 - A release of defects alone takes a point number; v0.9 is a tightening release, defects first.

@@ -20,7 +20,7 @@ stated here as a contract, not an aspiration:
    structure and presence** of an authority-bearing artifact — a
    blockquote is present, visually isolated, and matches the commit
    message — and reports a *missing or malformed* one. It **never
-   certifies authenticity**: a local tool has no access to the harness's
+   confirms authenticity**: a local tool has no access to the harness's
    chat or system logs, so it cannot know whether a quoted authorization
    was truly given. The **committing harness/operator remains the sole
    guarantor** that the quote is real. The tool reports a missing

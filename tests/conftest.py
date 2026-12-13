@@ -333,14 +333,14 @@ def _full_suite_override() -> bool:
     return os.environ.get(FULL_SUITE_ENV) == FULL_SUITE_VALUE
 
 
-def _certification_launch(config) -> bool:
+def _release_launch(config) -> bool:
     return (bool(os.environ.get(GRAPH_LAUNCH_REQUEST_ENV))
-            and bool(config.getoption("graph_certification", default=False))
+            and bool(config.getoption("graph_release_launch", default=False))
             and bool(config.getoption("graph_results", default=None)))
 
 
 def _scope_limit(config) -> int:
-    return BROAD_RUN_FILE_THRESHOLD if _certification_launch(config) else ROUTINE_RUN_FILE_THRESHOLD
+    return BROAD_RUN_FILE_THRESHOLD if _release_launch(config) else ROUTINE_RUN_FILE_THRESHOLD
 
 
 def _selection_path(config, arg: str) -> Path:
@@ -412,7 +412,7 @@ def _raise_walk_error(error):
 def _approved_whole_suite(config) -> bool:
     if not _full_suite_override():
         return False
-    if _certification_launch(config):
+    if _release_launch(config):
         return True
     if len(config.args) != 1 or config.getoption("pyargs", default=False):
         return False

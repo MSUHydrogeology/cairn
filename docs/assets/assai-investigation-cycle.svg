@@ -7,7 +7,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1200" role="img" aria-labelledby="title description">
   <title id="title">The scientific loop continues without a nightly human signature</title>
-  <desc id="description">A lab resumes its investigation, registers a test, runs it, submits a paper, and receives reproduction and scientific review. Journal acceptance enters the working record and the lab continues. A separate dashed branch takes promising leads, scope changes or instrument changes to Anthony. Acceptance does not certify truth.</desc>
+  <desc id="description">A lab resumes its investigation, registers a test, runs it, submits a paper, and receives reproduction and scientific review. Journal acceptance enters the working record and the lab continues. A separate dashed branch takes promising leads, scope changes or instrument changes to Anthony. Acceptance does not make a result true.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, sans-serif; fill: #172b45; text-anchor: middle; }
     .heading { font-size: 28px; font-weight: 700; }
@@ -67,5 +67,5 @@
     <text x="300" y="1080" class="name">Anthony: human promotion</text>
     <text x="300" y="1117" class="body">Promising leads · scope · instruments</text>
   </g>
-  <text x="300" y="1184" class="body">Journal acceptance does not certify truth.</text>
+  <text x="300" y="1184" class="body">Journal acceptance does not make a result true.</text>
 </svg>

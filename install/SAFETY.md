@@ -229,7 +229,7 @@ proof or a replacement for the human read.
   tree) — strictest overall; see Rule 8.
 
 The scanner is a **witness, not a safety proof** — a high-noise,
-incomplete tripwire that *forces* human review.  It never certifies a
+incomplete tripwire that *forces* human review.  It never declares a
 template safe; a clean scan plus a by-class human injection-review is
 the bar.
 

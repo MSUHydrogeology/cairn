@@ -45,7 +45,7 @@ file and public symbol promises, private symbols with promises, shared module
 contracts, guard coverage and input classes the report cannot classify. Private
 helpers without promises are not reported as missing public symbols. The command
 starts no tests and changes no graph state. Its findings are advisory and do not
-affect selection or certification.
+affect selection or the release check.
 
 ## Where promises live
 

@@ -248,9 +248,9 @@ def open_candidate(root: Path) -> Candidate:
     root = root.resolve(strict=True)
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
     if host is None:
-        raise ValueError('release certification requires Mac, Linux or Windows')
+        raise ValueError('the release check requires Mac, Linux or Windows')
     if not sys.dont_write_bytecode:
-        raise ValueError('start certification with python -B to keep the checkout exact')
+        raise ValueError('start the release check with python -B to keep the checkout exact')
     exact = verify_candidate_checkout(root)
     config = select.load_config(root / 'dev/tools')
     tracked = {path for path, (mode, _) in exact.entries.items()
@@ -270,7 +270,7 @@ def open_candidate(root: Path) -> Candidate:
         policy = roster.release_policy(root / 'pyproject.toml')
         found = [root / path for path in sorted(tracked)]
         def release_files(platform_name):
-            return frozenset(roster.certification_files(found, host=platform_name, config=root / 'pyproject.toml',
+            return frozenset(roster.release_files(found, host=platform_name, config=root / 'pyproject.toml',
                               test_dir=root / 'tests', root=root, tracked_paths=tracked, require_tracked=True))
 
         files = release_files(host)
@@ -281,7 +281,7 @@ def open_candidate(root: Path) -> Candidate:
                 raise ValueError(problems[0])
         owner, unplaced, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
         if unplaced:
-            raise ValueError('certification roster has invalid tier placement')
+            raise ValueError('release roster has invalid tier placement')
         protected = frozenset(path for path in tracked if owner.get(Path(path).stem) in policy['no_skip_tiers'])
     version, stamp = platform.python_version(), None
     if config.get('python_interpreter') and files.intersection(python):
@@ -303,7 +303,7 @@ def open_candidate(root: Path) -> Candidate:
 def skip_gap(candidate: Candidate, path: str, result: Mapping) -> str:
     """Explain why a file's saved skips break the release skip rule, or return an empty string.
 
-    ``result`` is the file's state in the graph (``certify.green``): ``state`` and its newest applicable
+    ``result`` is the file's state in the graph (``status.green``): ``state`` and its newest applicable
     record. Only a file in a no-skip tier or on the host's must-pass list is checked.
 
     Promises:

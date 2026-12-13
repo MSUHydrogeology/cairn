@@ -9,17 +9,17 @@ read back as complete keys. Nothing from the store is executed or imported.
 
 This part holds the store (find it, read it, write it with a merge, keep each result's
 own key), how a run becomes a pass or a failure, the green rule, ``status``, which prints
-each test file's state and writes no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists), and ``run``, which hands approved batches to each language's runner
+each test file's state, says whether every file is green or accepted, and writes no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists), and ``run``, which hands approved batches to each language's runner
 (``languages/<name>/runner.py``, found by ``runner_for``) and uses only the standard library.
 
   python test_graph.py status
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
   python test_graph.py run --resume [--files PATH ...]
   python test_graph.py run --release-spot-check [--seed N]
-  python test_graph.py certify [--release]
+  python test_graph.py run --release
 
 Promises:
-- ``status`` and ``certify`` write no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists). Green means a passing record whose source key and any installed input
+- ``status`` writes no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists). Green means a passing record whose source key and any installed input
   binding still apply, with no later applicable failure. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
 - ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
@@ -44,7 +44,7 @@ Promises:
 - A result stays green while its stored key matches today's, however many runs
   pass between. A failure at a different key does not block a later pass, and a
   record converted from an older store carries no commit.
-- Release certification reads this host's ordinary results on the exact committed checkout,
+- ``run --release`` reads this host's ordinary results on the exact committed checkout,
   after running only its stale release-only files; each saved skip of a no-skip-tier file must
   match the release policy.
 - The local run log records observed additional compiler inputs and the wrapper's
@@ -84,6 +84,7 @@ import sys
 import tempfile
 import time
 import tomllib
+from copy import deepcopy
 from pathlib import Path
 
 from . import facts, release, select
@@ -132,7 +133,6 @@ _MISS_KEY = 'misses'
 _MISS_KEYS = {'path', 'seq', 'commit', 'worktree', 'changed', 'more'}
 _MAX_MISSES = 50
 _MAX_MISS_DEFS = 50
-_SHOWN_MISSES = 5
 _SHOWN_STANDING = 10
 _SHOWN_CHANGED = 5
 # The environment fingerprint. ``pytestIni`` (the hash of the pytest settings file) is the newest part: a fingerprint
@@ -145,7 +145,7 @@ _PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
 _ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
 _MAX_SPOT = 50
 _MAX_SEED = 2 ** 32
-# certify: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
+# ``status``: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
 _ACCEPTED_NAME = 'graph_accepted.txt'
 _OLD_ACCEPTED_NAME = 'board_accepted.txt'  # its earlier name: still read, with a note to rename it
 _ACCEPTED_LIMIT = 64 * 1024
@@ -683,6 +683,35 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     return _empty_board(pytestHash)
 
 
+_KEPT_RECORDS = 3  # records of one outcome a file keeps, each for a different key
+
+
+def save_run_results(board, keys, commit, seq, results, worktree):
+    """Write each result as a record that carries its own key and the commit it ran at.
+
+    ``keys`` maps a test file to its result key. A new record replaces any record
+    of the same outcome with an equal key; a file keeps the newest few records of
+    an outcome, each for a different key. A result with no key is not recorded,
+    so its file stays stale and reruns. A result's ``skips`` (each skipped case's
+    outcome, phase, reason and source) is saved with its record when the runner gave one.
+    Call it only inside the graph's existing writer lock.
+    """
+    for path, result in results.items():
+        if path not in keys:
+            continue
+        records = board['files'].setdefault(path, {}).setdefault(result['outcome'], [])
+        records[:] = [record for record in records if record['key'] != keys[path]]
+        record = {
+            'key': dict(keys[path]), 'commit': commit, 'seq': seq, 'skipped': result['skipped'],
+            'seconds': result['seconds'], 'worktree': worktree,
+        }
+        if result.get('skips'):
+            record['skips'] = deepcopy(result['skips'])
+        records.append(record)
+        records.sort(key=lambda record: record['seq'])
+        del records[:-_KEPT_RECORDS]
+
+
 def merge_run(board, keys, commit, results, worktreeName, misses=()):
     """Apply one run's changes to ``board`` in place; return the run's ``seq``.
 
@@ -712,7 +741,7 @@ def merge_run(board, keys, commit, results, worktreeName, misses=()):
     """
     board['seq'] += 1
     seq = board['seq']
-    _certify_core().merge_outcomes(board, keys, commit, seq, results, worktreeName)
+    save_run_results(board, keys, commit, seq, results, worktreeName)
     if misses:
         kept = board.get(_MISS_KEY, [])
         for miss in misses:
@@ -1011,7 +1040,7 @@ def _is_guarded(raw, config):
 
 # Names no skip-mark file may mention anywhere: each can rebind a name the recognizer reads, or change how
 # pytest decides skipping. A list cannot close every route (a string patch target, a plugin, a conftest hook);
-# the recognizer reads only the file's syntax, and ``certify`` lists every path it leaves out.
+# the recognizer reads only the file's syntax, and ``status`` lists every path it leaves out.
 _SKIP_MARK_BANNED = frozenset({'globals', 'vars', 'setattr', 'delattr', 'exec', 'eval', 'compile', '__import__',
                                'importlib', '__dict__', '__builtins__', 'builtins'})
 
@@ -1313,7 +1342,7 @@ def board_report(board, tree, ids, *, config, cache=None):
                 return [_OBSERVATION_KEY]
             return changed
 
-        state = _certify_core().green(board, path, lambda record, _kind: not differences(record))
+        state = _status_core().green(board, path, lambda record, _kind: not differences(record))
         best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
                 if state['record'] is not None and state['state'] in ('green', 'skipped') else None)
         failed = state['record'] if state['state'] == 'failed' else None
@@ -1409,43 +1438,6 @@ def _print_misses(misses, out):
                   file=out)
         if miss['more']:
             print(f"    ... and {miss['more']} more", file=out)
-
-
-def render_board(report, out, codeLabel='package'):
-    """Print the report as plain text by folder; every stored or read string goes through ``_safe``.
-
-    Per folder: the counts of green, stale, failed and skipped files, then each file
-    that is not plainly green (with its reason, the recording worktree and
-    seconds for a failure, the skip count, or the unguarded flag); then the
-    unguarded list.
-    """
-    folders = {}
-    for path in report['files']:
-        folders.setdefault(path.rsplit('/', 1)[0], []).append(path)
-    for folder in sorted(folders):
-        states = [report['files'][path]['state'] for path in folders[folder]]
-        print(
-            f"{select._safe(folder)}/  green {states.count('green')}  "
-            f"stale {states.count('stale')}  failed {states.count('failed')}  "
-            f"skipped {states.count('skipped')}", file=out)
-        for path in folders[folder]:
-            info = report['files'][path]
-            name = select._safe(path.rsplit('/', 1)[-1])
-            if info['state'] == 'failed':
-                print(
-                    f"  {name}: failed (recorded by {select._safe(info['worktree'])}, "
-                    f"{select._safe(format(info['seconds'], '.1f'))} s)", file=out)
-            elif info['state'] == 'stale':
-                print(f"  {name}: stale ({info['reason']})", file=out)
-            elif info['state'] == 'skipped':
-                print(f"  {name}: " + (f"skipped (all {info['skipped']} tests skipped)" if info['skipped']
-                                    else 'skipped (the file skipped itself at import)')
-                      + (f', with unguarded {codeLabel} changes since then' if info['flag'] else ''), file=out)
-            elif info['flag']:
-                print(f'  {name}: green, but unguarded {codeLabel} changes since its pass', file=out)
-            elif info['skipped']:
-                print(f"  {name}: green, {info['skipped']} skipped", file=out)
-    _print_unguarded(report['unguarded'], out)
 
 
 def pytest_hash(root, *, config):
@@ -1800,10 +1792,10 @@ def _tracked_tests(root, config):
 
 
 
-def _certify_core():
+def _status_core():
     """Load the shared verdict core lazily, after release admission when applicable."""
-    from . import certify as test_graph_certify
-    return test_graph_certify
+    from . import status as test_graph_status
+    return test_graph_status
 
 
 def _roster(root):
@@ -1838,7 +1830,7 @@ def _platform_files(root):
 def _host_roster(root):
     """This host's roster files, or None when there is no roster or the host is not mac, linux or windows.
 
-    Plain ``run``, ``status`` and ``certify`` leave out every test file not flagged for this host."""
+    Plain ``run`` and ``status`` leave out every test file not flagged for this host."""
     if _roster(root) is None or sys.platform not in ('darwin', 'linux', 'win32'):
         return None
     return _platform_files(root)
@@ -1914,7 +1906,7 @@ def _unverified_inputs(paths, keys, config):
 def run_command(root, out, err, *, config, named, candidate):
     """Run named release files in the release launch and record their ordinary results; return the exit status.
 
-    ``certify --release`` calls this for the host's stale release-only files. The worktree is read once before
+    ``run --release`` calls this for the host's stale release-only files. The worktree is read once before
     any start; a read after each start must give the same ids or nothing is recorded. In an environment the
     graph has not accepted, the canary parts run first (``_canary_plan``), as in an ordinary run; a part that
     does not pass records its results, accepts nothing and exits 4. A failed file starts no neighbor. Status 0:
@@ -3175,7 +3167,7 @@ def _print_run_results(plan, results, accepted, out, groups=None):
         if outside:
             shown = ', '.join(select._safe(path) for path in outside[:_SHOWN_STANDING])
             more = f' and {len(outside) - _SHOWN_STANDING} more' if len(outside) > _SHOWN_STANDING else ''
-            print(f'{len(outside)} stale file(s) outside this run (release certification covers them): '
+            print(f'{len(outside)} stale file(s) outside this run (the release check covers them): '
                   f'{shown}{more}', file=out)
     for path in failed:
         print(f'  failed: {select._safe(path)}', file=out)
@@ -3550,99 +3542,6 @@ def read_accepted(root, *, config, err=None):
     return accepted
 
 
-def certify_command(root, board, pathStore, out, err, *, config):
-    """Print whether the tree is releasable from the records; return 0, 1, 2 or 3. Runs and writes nothing.
-
-    Prints the counts of green, skipped, failed, stale and no-record files, the environment line, then
-    every file that is not green with its state and, if accepted, the reason. Status 0 only if every listed
-    test file is green, or skipped or failed and named for this platform in ``graph_accepted.txt``, and
-    this environment is one the graph accepted. Status 1: any stale or no-record file, any skipped or
-    failed file not accepted, or an unaccepted environment. Status 2: a malformed accepted file. Status 3:
-    an empty graph. An accepted entry for a file that is green or not in the tree is a warning only. The
-    accepted file never makes a file green, and ``run`` and ``status`` never read it. Every string from the
-    tree or the accepted file is printed through ``_safe``.
-
-    Promises:
-    - Report the number of partial tests included on this host without changing the verdict.
-    """
-    try:
-        accepted = read_accepted(root, config=config, err=err)
-    except ValueError as error:
-        print(f'certify: {select._safe(str(error))}', file=err)
-        return 2
-    if not board['seq']:
-        print('the graph is empty: nothing has been recorded for this repository',
-              file=err)
-        return 3
-    tree, ids = select.read_worktree(root, config)
-    config = _with_skip_mark_leftout(tree, config)
-    markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
-    files = _on_host(board_report(board, tree, ids, config=config), config)['files']
-    try:
-        config = _scope_plugins(config, files)
-        if _uses_pytest(config) and config.get('python_interpreter'):
-            stamp, measured = _read_project_python(root, config, board)
-            if stamp and stamp.get('roots') is None:
-                print('the project Python installation cannot be checked without execution', file=out)
-            config = {**config, 'project_python_stamp': stamp if measured is not None else None}
-            environment = measured is not None and _is_admitted(
-                board, _ordinary_fingerprint(root, config=config, measured=measured))
-        else:
-            environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
-    except (OSError, RuntimeError, ValueError):
-        environment = False
-    rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
-    projection = _certify_core().project(
-        board, files,
-        lambda path, _board: '' if (
-            files[path]['state'] == 'green' or
-            files[path]['state'] in ('skipped', 'failed') and accepted.get(path) is not None)
-        else files[path]['reason'] or files[path]['state'],
-        admitted=True)
-    for path, info in sorted(files.items()):
-        state = 'no record' if info['state'] == 'stale' and path not in board['files'] else info['state']
-        counts[state] += 1
-        if state == 'green':
-            continue
-        reason = accepted.get(path) if state in ('skipped', 'failed') else None
-        detail = f' ({info["reason"]})' if state == 'stale' else ''
-        shown = f'accepted: {select._safe(reason)}' if reason is not None else 'NOT accepted'
-        rows.append(f'  {select._safe(path)}  {state}{detail}  {shown}')
-    print(f'certify: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
-          file=out)
-    print(f"partial tests: {sum(info['reader_partial'] for info in files.values())}", file=out)
-    skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
-    listed = sum(_is_listed(path, config=config) for path in tree)
-    left = sum(bool(skipped) and select.is_test_file(path, config) and path.startswith(skipped) for path in tree)
-    print(f"graph table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
-          f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
-    print('environment: ' + ('accepted by the graph' if environment else
-                             'NOT accepted by the graph (run `run` to accept it before certifying)'), file=out)
-    for path in markOut:
-        print(f"left out by this platform's skip mark: {select._safe(path)}", file=out)
-    if rows:
-        print('not green:', file=out)
-        print('\n'.join(rows), file=out)
-    leftOut = config.get('ordinaryPlatform')
-    for path in sorted(accepted):
-        if leftOut is not None and path in tree and path not in leftOut:
-            continue
-        if path not in files or files[path]['state'] == 'green':
-            reason = ('not in the tree or left out by its platform skip mark' if path not in files
-                      else 'it is green')
-            print(f'warning: stale acceptance: {select._safe(path)} ({reason})', file=out)
-    blocking = len(projection['gaps'])
-    problems = blocking + (not environment)
-    verdict = 'releasable: every test file is green or accepted for this platform'
-    if problems:
-        verdict = f'not releasable: {blocking} file(s) not green or accepted' + (
-            '' if environment else ', environment not accepted')
-    if markOut:
-        verdict += f"; {len(markOut)} test file(s) left out by this platform's skip mark"
-    print(verdict, file=out)
-    return 1 if problems else 0
-
-
 def _release_gap(candidate, path, info, accepted):
     """Explain why one release file fails the release rule, or return an empty string."""
     if info is None:
@@ -3688,7 +3587,7 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
             config = _release_config(candidate, config, candidate.files)
             fingerprint = _release_fingerprint(candidate.root, config)
         environment = _is_admitted(board, fingerprint)
-        projection = _certify_core().project(
+        projection = _status_core().project(
             board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path), accepted),
             admitted=True)
         gaps = projection['gaps']
@@ -3696,7 +3595,7 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
             candidate.verify()
         lock = release.lock_report(candidate.root, candidate.exact_tree.entries)
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
-        print(f'release certification refused: {select._safe(str(error))}', file=err)
+        print(f'release check refused: {select._safe(str(error))}', file=err)
         return 2
     policy = candidate.policy
     python = f"; Python {policy['release_python']} required" if 'release_python' in policy else ''
@@ -3704,12 +3603,12 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     print(f"release policy: {len(policy['approved_skips'])} approved skip row(s); digest {policy['digest']}{python}",
           file=out)
     if lock['present']:
-        print("the certifier's files match the lock committed with them; "
+        print("the release check's files match the lock committed with them; "
               "this detects an unrefreshed edit, not a deliberate one", file=out)
         for path in lock['missing']:
             print(f'  no lock row: {select.session_kernel().encode_display(path)}', file=out)
     else:
-        print("no install lock; the certifier's files were not compared", file=out)
+        print("no install lock; the release check's files were not compared", file=out)
     green = sum(files.get(path, {}).get('state') == 'green' for path in candidate.files)
     print(f'release files: {len(candidate.files)} required; {green} green; {len(gaps)} gaps', file=out)
     print(f"partial tests: {sum(files[path]['reader_partial'] for path in candidate.files & files.keys())}", file=out)
@@ -3725,12 +3624,12 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
         for path in sorted(gaps):
             print(f'  {select._safe(path)} — {select._safe(gaps[path])}', file=out)
     if not environment:
-        print('environment: NOT accepted by the graph (run `run` to accept it before certifying)', file=out)
+        print('environment: NOT accepted by the graph (run `run` to accept it before the release check)', file=out)
     print('release verdict: ' + ('pass' if not gaps and environment else 'not passed'), file=out)
     return 1 if gaps or not environment else 0
 
 
-def _certify_release(candidate, out, err, *, config):
+def _run_release(candidate, out, err, *, config):
     """Run this host's stale release-only files, then report the release verdict; return 0 to 4.
 
     Promises:
@@ -3781,7 +3680,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         origin = candidate.origin(fingerprint)
         if _release_verdict(candidate, board, verdict, err, config, fingerprint=fingerprint):
             out.write(verdict.getvalue())
-            raise ValueError('resolve the release certification gaps first')
+            raise ValueError('resolve the release gaps first')
         tree, ids = select.read_worktree(candidate.root, config, err)
         files = board_report(board, tree, ids, config=config)['files']
         pool = sorted(path for path in candidate.files if files.get(path, {}).get('state') == 'green')

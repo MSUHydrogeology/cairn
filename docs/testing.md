@@ -94,8 +94,8 @@ A few rules keep this cheap and safe:
   (`--new-environment`).
 * **Each machine keeps its own results.** One store per repository serves every
   worktree, and Mac, Linux and Windows each keep their own record.
-* **Release readiness comes from the results.** `python dev/tools/test_graph.py certify`
-  says, from the recorded results alone, whether every test file is green.
+* **Release readiness comes from the results.** `python dev/tools/test_graph.py status`
+  says, from the recorded results alone, whether every test file is green or accepted.
 * **Plain `pytest` records nothing.** Use it only for temporary development
   checks on uncommitted code; commit permanent graph tests and run them through
   `test_graph.py run` so green results are kept.

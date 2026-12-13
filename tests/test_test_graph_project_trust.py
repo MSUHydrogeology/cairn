@@ -8,7 +8,7 @@ Guards:
 - dev/tools/_test_graph/languages/build.py::read_log
 - dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 - dev/tools/_test_graph/core/select.py::result_keys
-- dev/tools/_test_graph/core/store.py::certify_command
+- dev/tools/_test_graph/core/status.py::status_command
 - dev/tools/_test_graph/core/store.py::run_command
 - dev/tools/test_graph.py::main
 
@@ -75,12 +75,11 @@ def test_project_input_is_a_test_guard():
     assert 'tools/cc' in select._plugin_test_guards(tree, config)['tests/test_a.c']
 
 
-def test_certify_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
+def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     import io
     import json
     import subprocess
-    from types import SimpleNamespace
-    from dev.tools._test_graph.core import store
+    from dev.tools._test_graph.core import status, store
 
     compiler = tmp_path / 'tools' / 'cc'
     compiler.parent.mkdir()
@@ -104,12 +103,13 @@ def test_certify_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     monkeypatch.setattr(store, 'pytest_hash', lambda *args, **kwargs: 'pytest')
     measured = []
     monkeypatch.setattr(store, '_is_admitted', lambda board, value: measured.append(value) or False)
-    monkeypatch.setattr(store, '_certify_core', lambda: SimpleNamespace(project=lambda *args, **kwargs: {'gaps': []}))
+    monkeypatch.setattr(status, 'render_board', lambda *args, **kwargs: None)
+    monkeypatch.setattr(status, 'project', lambda *args, **kwargs: {'gaps': []})
     monkeypatch.setattr(store, '_general_files', lambda tree, config: [])
     config = {'plugins': {'c': {'cc': 'tools/cc'}}, 'skip_folder': '', 'testsPrefix': 'tests/',
               'hash': 'a' * 64, 'roots': [], 'runPlugins': ('c',), 'program_folders': [], 'home_files': [],
-              'programs': [], 'settingsHash': 'settings'}
-    result = store.certify_command(tmp_path, {'seq': 1, 'files': {}}, None, io.StringIO(), io.StringIO(), config=config)
+              'programs': [], 'settingsHash': 'settings', 'packagePrefix': ''}
+    result = status.status_command(tmp_path, {'seq': 1, 'files': {}}, None, io.StringIO(), io.StringIO(), config=config)
     assert result == 1
     assert measured and '@runner:c' in json.loads(measured[0]['programs'])
     assert not marker.exists()
@@ -520,9 +520,9 @@ def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, 
 
     reused = graph('run', '--files', test)
     assert reused.returncode == 0 and 'ran 0 test file(s)' in reused.stdout, reused.stdout + reused.stderr
-    certified = graph('certify')
-    assert certified.returncode == 0, certified.stdout + certified.stderr
-    assert str(outside) not in certified.stdout
+    checked = graph('status')
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert str(outside) not in checked.stdout
 
     prebuilt = root / 'prebuilt/header.PCH'
     original = prebuilt.read_bytes()

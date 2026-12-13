@@ -89,7 +89,7 @@ expected value the code did not compute, and the plausible error (a reversed
 sign, a unit slip) it would catch.
 
 <!-- cairn:slot tests-tier-home -->
-(Name the project's test homes. Speed alone does not establish affected coverage. Name uncertainty; never claim unknown dependencies covered, and keep known unmet checks or criteria open. Certification cannot replace a missing check.
+(Name the project's test homes. Speed alone does not establish affected coverage. Name uncertainty; never claim unknown dependencies covered, and keep known unmet checks or criteria open. A whole-tree run cannot replace a missing check.
  Fill from the project's test plan, or replace with
 `N/A: no test layout` plus the project's scoped test procedure.)
 <!-- cairn:end tests-tier-home -->

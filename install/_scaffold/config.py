@@ -1306,7 +1306,7 @@ _RETIRED_INSTALLS: tuple[
           '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914',
           'f7e3554420a23b37a30b1b82eae683b8760ca73a'),
      ),
-     'dev/tools/test_graph.py certify'),
+     'dev/tools/test_graph.py status'),
     ('modules/default-on/test_graph_coverage.py',
      'dev/tools/test_graph_coverage.py',
      True,
@@ -1433,6 +1433,18 @@ _RETIRED_INSTALLS: tuple[
           '1f13dc33472b414185d45dc7e6dc20609450febe'),
      ),
      'dev/tools/test_graph.py coupling'),
+    ('modules/default-on/_test_graph/core/certify.py',
+     'dev/tools/_test_graph/core/certify.py',
+     True,
+     (
+         ('0d67d36c8d00a22488f3e8ac2a8968e2f8db626ad05f79d625909cbb907b6783',
+          'ec567b59ee9cfbb21e552cb0f785f2b1200978fb',
+          'd801283904c4ed77e8bb2f8cf01ae87068c2b799'),
+         ('45a95b69258524a183f2db8d082a50419f67c975739edf677e46fb227b7477f8',
+          'c1a6c97087116a46a226e642bdc7a29f1c189739',
+          '1c280810e88289231febc53a9a25a87cf47f0c47'),
+     ),
+     'dev/tools/_test_graph/core/status.py'),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1765,8 +1777,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/__init__.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/__init__.py",
                     "dev/tools/_test_graph/core/__init__.py", verbatim=True),
-        InstallSpec("default-on/_test_graph/core/certify.py",
-                    "dev/tools/_test_graph/core/certify.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/core/status.py",
+                    "dev/tools/_test_graph/core/status.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/release.py",
                     "dev/tools/_test_graph/core/release.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/cli.py",

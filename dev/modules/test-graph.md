@@ -20,7 +20,7 @@ of missing file and public symbol promises, private symbols with promises,
 public declarations grouped under a module contract, and resolved guard
 coverage. Its `unclassified-input` rows name input types the report cannot
 confidently interpret. The report starts no tests and writes no graph state.
-These findings do not change test selection or certification.
+These findings do not change test selection or the release check.
 
 `python dev/tools/test_graph.py coupling` reports each test's private reach and
 whether it declares guards. It counts distinct names a test uses that an imported
@@ -30,7 +30,7 @@ check private reach says "private reach not checked"; Markdown is not applicable
 The report starts no tests and writes no graph state. Use `--strict` to exit 1
 on private reach, a missing declaration, a partial answer or a read failure.
 A `partial:` line means the reader linked the references it could resolve
-and left others unresolved. The test can still be green. The `certify`
+and left others unresolved. The test can still be green. The `status`
 summary counts partial tests.
 An unreadable test or required input prevents the graph from keeping a pass
 for that test. An independent test can keep its own saved pass.
@@ -74,7 +74,7 @@ settings activate the native runners a project uses.
    The first run, and any run after the environment changes, must include the
    canary files the runner names. More than the routine limit (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of files needs
    the Maintainer's approval of the count (`--maintainer-approved <count>`).
-5. `python dev/tools/test_graph.py status` shows what is green, stale or failed.
+5. `python dev/tools/test_graph.py status` shows what is green, stale or failed, and exits 0 only when every test file is green or accepted (see "What green means").
 
 Results live in the repository's Git folder, shared by its worktrees; nothing
 is committed. The store folder also keeps a `facts.json` cache that only makes
@@ -84,7 +84,7 @@ commands faster and may be deleted at any time.
 
 The command's code is the `dev/tools/_test_graph/` package. `core/` holds every selection
 rule and the store: `select.py` (guards, reach, result keys), `store.py` (the saved
-results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
+results and the runner), `coverage.py`, `status.py`, `roster.py`, `plugins.py`,
 `cli.py` (the one parser), `facts.py`, which names what a reader returns, and
 `runner.py`, which describes what a runner gives the core.
 `languages/<name>/reader.py` is one language's reader, and `languages/__init__.py`
@@ -145,7 +145,7 @@ change then applies to every language.
 
 Run `git rev-parse --git-common-dir` to find the shared Git directory.
 Cairn v0.11.0 reads format 13 from `test-graph/graph-<platform>.json`.
-The next `run` or `certify` converts a format-11 or format-12 graph at that name.
+The next `run` converts a format-11 or format-12 graph at that name.
 It keeps the original as `graph-<platform>.format-<N>.json` beside it, writes
 format 13, and prints one line naming the backup. The conversion drops saved
 release receipts and each Python result that counts skipped cases without naming
@@ -174,8 +174,8 @@ untracked virtual environment, use its own executable path, such as
 interpreter must be Python 3.10 or newer and have pytest installed. Cairn's
 tools keep their own interpreter. The runner measures the packages the graph
 watches in the selected interpreter and checks that pytest reports the same
-packages. Preview and certification use existing evidence and passive
-checks. If the installation cannot be verified that way, certification
+packages. Preview and the release check use existing evidence and passive
+checks. If the installation cannot be verified that way, the release check
 leaves the environment unadmitted and explains why.
 
 The Python reader keeps the known targets when conditional imports bind the
@@ -335,7 +335,7 @@ crate's checksum when it unpacks it, so that folder is trusted as Julia's depot 
 
 `test_graph.py run --launcher NAME ...` hands the whole `run` command and the exact commit to a launcher, a program
 you chose for a remote shell, a container or a test VM. The graph then runs there, with that host's own store, roster,
-refusals and certification; this machine saves nothing from it, and `status`, `certify` and `releasable` read only
+refusals and release check; this machine saves nothing from it, and `status` and `run --release` read only
 results this host's own graph made. Local is the default. The names a run may pick are the list `launchers = [...]` in
 `[tool.test_graph]`; the host setting `CAIRN_LAUNCHER_<NAME>` (capitals, `-` as `_`) names the file, an absolute plain
 executable file outside the checkout the graph runs from (a copy kept elsewhere, so a branch cannot edit its own launcher). The launcher answers `identity` with its name, its host and the SHA-256 of its own
@@ -418,21 +418,45 @@ Compiled tests and the JVM run with your rights and can read files and use the n
 the inputs the runner observed. Their results name no skipped case, so a skip in a no-skip tier of the release
 roster stays a gap.
 
-## Release certification
+## What green means
+
+A file is green when its saved pass still matches the file's inputs and no later
+failure applies. A graph is all green on a host when every applicable test file is green there
+and `python -B dev/tools/test_graph.py status` exits 0. Results are keyed by the file's inputs,
+not by the interpreter that ran them, and results from runs with workers count. `run` fills a file the graph does not yet show
+green. A run of the whole roster needs the Maintainer's approval.
+
+Each host keeps its own results. A separate clone keeps them in its own store, which is lost
+when the clone is deleted, so `status` in the main checkout must show the result. Use a
+`git worktree` of the host's main checkout at the commit, or the main checkout when it has no
+uncommitted changes. The graph's writer lock waits up to 10 seconds, then records nothing. Two
+operating systems sharing one `.git` folder cannot see each other's lock, so give each host its own
+clean checkout.
+
+A failure, or a skip the graph does not accept, leaves the file unpassed on that host. Fix the
+cause and run that file again. `status` exits 0 when every listed test file is green, or skipped or
+failed and named for this platform in `tests/graph_accepted.txt`, and the environment is accepted.
+It exits 1 for a stale or no-record file, a skipped or failed file that is not accepted, or an
+unaccepted environment; 2 for a malformed accepted file; 3 for an empty graph. The accepted file never
+makes a file green, and `run` never reads it.
+
+## Release check
 
 Run the release check in a clean worktree of the candidate commit and use `-B`
 to keep Python bytecode files out of it:
-`python -B dev/tools/test_graph.py certify --release`. It runs this host's
-release-only files whose saved results are stale, records them as ordinary
-results, and gives the verdict from the graph's saved results. A required file
-that is failed, skipped or stale is named with its reason and not run; run it with
-`python -B dev/tools/test_graph.py run --files <paths>` and certify again. A
+`python -B dev/tools/test_graph.py run --release`. It refuses a Python other than the release
+policy's `release_python`, verifies the exact committed checkout, and runs only this host's
+release-only files whose saved results are stale. It records them as ordinary results, then
+gives the verdict from the graph's saved results; a saved result from an earlier run counts. It
+runs no ordinary file and reruns no failed, skipped or stale ordinary file: a required file that is
+failed, skipped or stale is named with its reason. To fill that gap, run
+`python -B dev/tools/test_graph.py run --files <paths>` and run the release check again. A
 skipped case in a no-skip tier must match the release policy, read from the case
 details saved with the file's result. To rerun a seeded, shuffled tenth of the
 green release files without writing anything, use
 `python -B dev/tools/test_graph.py run --release-spot-check`.
 
-If the project Python lives inside your working checkout, certify from a clean
+If the project Python lives inside your working checkout, run the release check from a clean
 linked worktree at the same commit. The linked worktree shares the graph's saved
 results. Make it resolve the same project Python to reuse those results. For a
 program name in `python_interpreter`, record the working checkout's absolute

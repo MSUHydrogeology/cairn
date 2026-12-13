@@ -330,7 +330,7 @@ directly the changed public paths, negative or edge cases, cross-surface
 assumptions, and claims whose evidence is doubtful. Never run a suite. Point to
 repeatable checks and state outcomes concisely; copying the implementation's
 command alone does not show independent falsification. Where a changed behavior
-has no test at all, a review may name one. A fix after a failed certification run that changes
+has no test at all, a review may name one. A fix after a failed whole-tree run that changes
 more than the failing test returns to the same reviewer for a targeted look.
 
 Within the scope of an authorized arc, the coordinator decides whether
@@ -356,13 +356,13 @@ inventory.
 
 **The reviewer never runs the full suite.** An applicable project requirement
 may call for a full run at an integration point. A change-verification record
-remains separate from evidence for any tree certification; that run does not
+remains separate from evidence for any whole-tree run; that run does not
 supply a missing change check (`docs/methodology/plans.md`).
 
 Plan-local verification records changed promises, the evidence for them,
 and omissions after the plan's required checks and reviews, before
 archive. When a
-ceremony explicitly requires full execution, its authorized certifying run
+ceremony explicitly requires full execution, its authorized whole-tree run
 supplies that tree evidence and its required record; the reviewer does not run
 it.
 
@@ -458,7 +458,7 @@ where this change's bug lives.
 **Falsifiable evidence, not "checked."** A cited claim is credible only
 if it is *falsifiable* — it cites the file path, test node, line, or command
 output that backs it. A bare "checked" is an *incomplete* review. This is the
-guard against review becoming a self-certification ritual.
+guard against review becoming a self-approval ritual.
 
 **Signal the sweep is going ritual.** A coverage line that makes the same unsupported claims of breadth and
 confidence *across* changes — with no difference in finding density between

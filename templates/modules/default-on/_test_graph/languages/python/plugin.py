@@ -108,8 +108,8 @@ def pytest_addoption(parser):
         '--graph-code-root', action='append', default=[], dest='graph_code_roots',
         help='top-level import name of a code root whose loaded modules the promise graph plugin reports')
     parser.getgroup('graph').addoption(
-        '--graph-certification', action='store_true', default=False,
-        dest='graph_certification',
+        '--graph-release-launch', action='store_true', default=False,
+        dest='graph_release_launch',
         help='mark a serial release launch, in which the shuffle seed applies')
     parser.getgroup('graph').addoption(
         '--graph-shuffle-seed', type=int, default=None, dest='graph_shuffle_seed',
@@ -255,7 +255,7 @@ def pytest_collection_modifyitems(session, config, items):
     state = _ACTIVE.get('state')
     seed = config.getoption('graph_shuffle_seed')
     if (state is not None and not state['shuffled'] and seed is not None
-            and config.getoption('graph_certification')):
+            and config.getoption('graph_release_launch')):
         state['shuffled'] = True
         random.Random(seed).shuffle(items)
     yield

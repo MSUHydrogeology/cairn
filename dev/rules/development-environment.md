@@ -104,7 +104,7 @@ pytest at the versions in `environment.yml`: the test graph's saved results are
 tied to them.
 
 For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
-is not the certifying interpreter.
+is not the release-check interpreter.
 
 ### Parallel graph runs
 

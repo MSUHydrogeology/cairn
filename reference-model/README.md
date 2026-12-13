@@ -59,7 +59,7 @@ exits non-zero if any failed.
   `commands.json` beside it.
 
 Run repositories made by hand before the CLI are updated in place the first time the CLI works in them. The graph's
-standalone workflow supports `select`, `run --files` and `status`; roster, coupling and release certification use
+standalone workflow supports `select`, `run --files` and `status`; roster, coupling and the release check use
 Cairn's main project setup.
 
 ## Compare the two runs

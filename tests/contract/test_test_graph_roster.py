@@ -219,7 +219,7 @@ def test_a_system_independent_pattern_matching_a_security_file_fails_the_check(t
     assert "test_prose" not in err
 
 
-def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp_path):
+def test_release_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp_path):
     folder = _tests(tmp_path, "test_signing", "test_prose", "test_hostile_links",
                     "test_brand_new")
     (folder / "deeper").mkdir()
@@ -229,7 +229,7 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
     assert _check(config, folder) == (0, "")
 
     out, err = io.StringIO(), io.StringIO()
-    code = test_graph_roster.main(["cert-files"], config=config, test_dir=folder,
+    code = test_graph_roster.main(["release-files"], config=config, test_dir=folder,
                            root=tmp_path, out=out, err=err)
 
     assert code == 0, err.getvalue()
@@ -241,7 +241,7 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
     assert "3 of 5 test files" in err.getvalue()
 
     out, err = io.StringIO(), io.StringIO()
-    code = test_graph_roster.main(["cert-files", "--host", "mac"], config=config,
+    code = test_graph_roster.main(["release-files", "--host", "mac"], config=config,
                            test_dir=folder, root=tmp_path, out=out, err=err)
     assert code == 0, err.getvalue()
     assert out.getvalue().splitlines() == [
@@ -253,16 +253,16 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
     ]
 
 
-def test_certification_selector_rejects_untracked_files_when_required(tmp_path):
+def test_release_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
     config = _config(tmp_path, _HOST_TIERS, [])
     files = test_graph_roster.find_test_files(folder)
     with pytest.raises(ValueError, match="nontracked paths"):
-        test_graph_roster.certification_files(
+        test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths=set(), require_tracked=True)
     with pytest.raises(ValueError, match="missing discovered paths"):
-        test_graph_roster.certification_files(
+        test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py", "tests/test_missing.py"},
             require_tracked=True)
@@ -380,19 +380,19 @@ def _cert_tree(tmp_path: Path) -> tuple[Path, Path]:
     return config, folder
 
 
-def test_cert_files_leaves_out_release_only_files_and_host_windows_adds_one_back(
+def test_release_files_leaves_out_release_only_files_and_host_windows_adds_one_back(
         tmp_path):
     config, folder = _cert_tree(tmp_path)
     shared = ["tests/deeper/test_nested.py", "tests/test_ordinary.py"]
 
-    code, lines, err = _run(["cert-files"], config, folder, tmp_path)
+    code, lines, err = _run(["release-files"], config, folder, tmp_path)
     assert code == 0, err
     assert lines == shared
     assert "2 of 6 test files run on Linux" in err
 
-    assert _run(["cert-files", "--host", "linux"], config, folder, tmp_path)[1] == shared
+    assert _run(["release-files", "--host", "linux"], config, folder, tmp_path)[1] == shared
 
-    code, lines, err = _run(["cert-files", "--host", "windows"], config, folder,
+    code, lines, err = _run(["release-files", "--host", "windows"], config, folder,
                             tmp_path)
     assert code == 0, err
     assert lines == shared + ["tests/test_strict.py"]
@@ -402,7 +402,7 @@ def test_cert_files_leaves_out_release_only_files_and_host_windows_adds_one_back
     files = test_graph_roster.find_test_files(folder)
     tracked = {p.relative_to(tmp_path).as_posix() for p in files}
     for host, expected in (("linux", shared), ("windows", lines)):
-        assert test_graph_roster.certification_files(
+        assert test_graph_roster.release_files(
             files, host=host, config=config, test_dir=folder, root=tmp_path,
             tracked_paths=tracked, require_tracked=True,
         ) == expected
@@ -436,10 +436,10 @@ def test_release_only_prints_nothing_when_the_configuration_has_no_list(tmp_path
     assert "release-only: 0 of 1 test files" in err
 
 
-def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
+def test_the_real_release_files_include_release_sweeps_on_all_hosts():
     def listed(*verb):
         out, err = io.StringIO(), io.StringIO()
-        assert test_graph_roster.main(["cert-files", *verb], out=out, err=err) == 0, err.getvalue()
+        assert test_graph_roster.main(["release-files", *verb], out=out, err=err) == 0, err.getvalue()
         return set(out.getvalue().splitlines())
 
     release_only = {test_graph_roster._repo_path(p, test_graph_roster.TEST_DIR)
@@ -456,20 +456,20 @@ def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
     assert strict | sweeps <= windows & release_only
 
 
-def test_a_missing_roster_table_refuses_certification(tmp_path):
+def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
     folder = _tests(tmp_path, "test_one")
     files = test_graph_roster.find_test_files(folder)
 
-    def certify(config: Path) -> list[str]:
-        return test_graph_roster.certification_files(
+    def select_release(config: Path) -> list[str]:
+        return test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py"}, require_tracked=True)
 
-    assert certify(_config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])) == [
+    assert select_release(_config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])) == [
         "tests/test_one.py"]
     (tmp_path / "pyproject.toml").write_text("[tool.test_graph]\nroots = []\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no \\[tool.test_graph_roster\\] table"):
-        certify(tmp_path / "pyproject.toml")
+        select_release(tmp_path / "pyproject.toml")
     complete = {"system_independent": [], "release_only": [],
                 "tiers": [{"name": "unit", "patterns": ["test_*"]}]}
     for omitted in complete:
@@ -478,7 +478,7 @@ def test_a_missing_roster_table_refuses_certification(tmp_path):
         (tmp_path / "pyproject.toml").write_text(
             f"[tool.test_graph_roster]\n{table}", encoding="utf-8")
         with pytest.raises(ValueError, match=omitted):
-            certify(tmp_path / "pyproject.toml")
+            select_release(tmp_path / "pyproject.toml")
 
 
 def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
@@ -490,7 +490,7 @@ def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
     return stand_in
 
 
-def test_certification_loads_the_roster_module_from_the_candidate(tmp_path, monkeypatch):
+def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, monkeypatch):
     from dev.tools._test_graph.core import release
 
     folder = ROOT / "dev/tools/_test_graph"
@@ -506,7 +506,7 @@ def test_certification_loads_the_roster_module_from_the_candidate(tmp_path, monk
                 release.lock_report(ROOT, committed)
 
 
-def test_certification_refuses_a_foreign_module_anywhere_in_the_graph_package(tmp_path, monkeypatch):
+def test_the_release_check_refuses_a_foreign_module_anywhere_in_the_graph_package(tmp_path, monkeypatch):
     from dev.tools._test_graph.core import release as graph_release
 
     folder = ROOT / "dev/tools/_test_graph"

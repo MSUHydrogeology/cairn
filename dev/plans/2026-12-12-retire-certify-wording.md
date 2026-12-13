@@ -4,7 +4,7 @@
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -72,3 +72,20 @@ Conclusion first: the plan covers the accepted proposal, and its reuse and impor
 1. **What already exists?** The plan reuses `green`, `project` and `merge_outcomes` unchanged and adds no symbol; the retirement table and the twin comparison are the existing homes. The reuse claim holds on what I read.
 2. **Is the arc complete?** Not yet: the dispatch rules for `run --release` (2), the retirement digests and the upgrade check (3), the pytest option (4) and the changed `status` assertions (1) are the missing steps. The rule-file move and the word walk are complete as stated.
 3. **Is there a simpler set of changes, including fewer tests?** Yes for tests: no new test is needed; the existing five `certify --release` checks, the existing code-0/1/2/3 `certify` checks and the retirement-row test carry the evidence once renamed. The only added edits are the changed expected exit codes in finding 1.
+
+## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-12
+
+All five findings are taken into the work.
+
+1. `status` now exits 1 for stale or unaccepted states and 3 for an empty graph. Every `status` call in `tests/release/test_test_graph_port.py` and `tests/test_test_graph_store.py` that runs in such a state passes the matching expected code; these are changed assertions, each checked against the old exit code of `certify`, not renames.
+2. `run --release` joins the `selection` mutually exclusive group and is dispatched before the ordinary `run` path. It refuses `--retry`, `--preview`, `--resume`, `--maintainer-approved`, `-n`, `--spot`, `--seed`, `--cross-platform`, `--launcher` and `--new-environment` with one usage line (exit 2). The five existing `certify --release` checks in `test_test_graph_port.py` become the `run --release` evidence.
+3. The retirement row for `core/certify.py` carries digests of the v0.11.0 bytes and of the last unreleased bytes, computed with `git cat-file blob` and `shasum`. The `test_graph_certify.py` row stays; its advisory field now names `status`. `core/status.py` is registered where `core/certify.py` was.
+4. The pytest option is `--graph-release-launch` (destination `graph_release_launch`), renamed in `plugin.py`, `runner.py`, `tests/conftest.py`, `tests/test_interpreted_rows.py` and the twins. Adopter trees receive the new flag name.
+5. (a) Codes 2 and 3 are covered by the existing empty-graph check in `test_test_graph_store.py` (now expecting 3) and by one planted malformed accepted file run once against the new `status`; (b) the dated measurement ledger, the strategy files, `dev/PLANNING.md` rows and the active proposal `2026-12-12-claude-guard-the-subject.md` keep their wording and are listed as kept matches; (c) `test_verify_ref.py` "self-certify" is ordinary English and stays; (d) the file count is dropped.
+
+## Change directed by the Maintainer -- 2026-12-12
+
+The Maintainer wrote: "All of status should be in the same place. Of course that would be true."
+
+Everything only `status` uses moved into `core/status.py`: `status_command` (including the empty-graph and misses printing) and `render_board`, with `_SHOWN_MISSES`. `board_report`, `_print_misses` and `_print_unguarded` stay in `store.py` because `run` and the release verdict also call them. `cli.py` dispatches `status` to the one entry point `status.status_command`. `status.py` reaches store helpers when called, so there is no import cycle. The twins match. Tests that called `store.status_command` follow the move; none were added.
+
