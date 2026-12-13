@@ -43,6 +43,8 @@ Guards:
 - templates/core/OPERATOR.md
 - templates/modules/team-gated/code_map.py
 - install._scaffold.cli._fresh_selection
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 install/profiles/solo-greenfield.yml — document

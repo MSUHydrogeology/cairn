@@ -18,6 +18,7 @@ Guards:
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._git_read_helper
 - templates/core/gitattributes.txt
+- install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
 templates/core/gitattributes.txt — copy

@@ -34,6 +34,7 @@ Guards:
 - install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.upgrade._cannot_tell_refusal
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.config._MODULE_MAPPINGS
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

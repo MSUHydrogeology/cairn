@@ -22,6 +22,7 @@ Guards:
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - install._scaffold.cli._fresh_selection
+- install._scaffold.config._MODULE_MAPPINGS
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_scaffold.py

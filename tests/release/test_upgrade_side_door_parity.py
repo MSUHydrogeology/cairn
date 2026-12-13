@@ -33,6 +33,7 @@ Guards:
 - install._scaffold.upgrade._cannot_tell_refusal
 - templates/skills/_lib/board.py
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
 templates/skills/_lib/board.py — copy

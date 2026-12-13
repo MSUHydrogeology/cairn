@@ -25,6 +25,7 @@ Guards:
 - install/profiles/solo-greenfield.yml
 - docs/solo-legacy-recipe.md
 - install._scaffold.cli._fresh_selection
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 install/scaffold.py — program

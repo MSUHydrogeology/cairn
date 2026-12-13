@@ -21,6 +21,7 @@ Guards:
 - tests._upgrade_fixture._upgrade
 - tests._upgrade_fixture._apply_layout_migration
 - install/scaffold.py
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 install/scaffold.py — program

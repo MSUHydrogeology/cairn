@@ -33,6 +33,7 @@ Guards:
 - templates/modules/default-on/claim_check.py::parse_allow_directives
 - install._scaffold.config._DEFAULT_ON_MODULES
 - templates/modules/default-on/claim_check.py
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — computed-load

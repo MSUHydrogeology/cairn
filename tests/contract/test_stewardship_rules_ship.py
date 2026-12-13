@@ -6,6 +6,8 @@ Guards:
 - install._scaffold.slotmerge.substitute_tokens
 - templates/core/AGENTS.md
 - templates/modules/team-gated/issue-capture.md
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 templates/core/AGENTS.md — copy

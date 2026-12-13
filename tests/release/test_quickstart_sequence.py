@@ -37,6 +37,9 @@ Guards:
 - install._scaffold.install.create_dev_tree
 - install/scaffold.py
 - docs/quickstart.md
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
 install/scaffold.py — program
