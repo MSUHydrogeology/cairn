@@ -91,7 +91,7 @@ grows.
 
 **The deliberation and decision process.** `AGENTS.md` carries the
 operational rules — how to make a correct change and operate safely. This
-file carries the roles, the review loop, and the coordination doctrine that
+file carries the roles, review and revision, and the coordination doctrine that
 explain *why* those rules take the shape they do.
 
 ### The AI surface is bimodal

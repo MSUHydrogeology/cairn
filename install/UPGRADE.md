@@ -390,7 +390,7 @@ Each section below kept its heading in `AGENTS.md`; its rules now live in the ho
 | Old `AGENTS.md` section (0.8) | Home in 0.9.0 |
 | --- | --- |
 | Lifecycle and records | `dev/agent_collaboration.md` > "Development lifecycle" |
-| Review | `dev/agent_collaboration.md` > "Review rules", "The review loop" and "The review sweep" |
+| Review | `dev/agent_collaboration.md` > "Review rules", "Review and revise" and "The review sweep" |
 | Roles | `OPERATOR.md` for operators; for developers, `dev/agent_collaboration.md` > "Developer entry" (session start), "Team roles" (the role frames and the model-tier rule), "Agent execution retries", "Session reflections and handoff" (the session-end routine), and `dev/reflections/README.md` > "Local development notes" (machine-specific setup) |
 | Working tree and commits | `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered remote actions" |
 | Verification | `dev/agent_collaboration.md` > "Verification" |

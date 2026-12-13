@@ -64,7 +64,7 @@ that matters moves into a proposal, a strategy note or the roadmap.
 | Path | What it holds |
 |------|---------------|
 | `README.md` | Entry point to the tree. |
-| `agent_collaboration.md` | The roles and the review loop. |
+| `agent_collaboration.md` | The roles, review and revision. |
 | `PLANNING.md` | The roadmap board: queued and active work. |
 | `modules/` | One file per installed optional module. |
 | `upstream/` | Drafts for dependency reports and Cairn fold-back; its README explains the separate channels. |

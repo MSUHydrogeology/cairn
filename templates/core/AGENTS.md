@@ -43,7 +43,7 @@ Before you edit for a plan, declare your step and claim your files with `dev/too
 
 ## Review
 
-Use `dev/agent_collaboration.md` > "Review rules" and "The review loop"
+Use `dev/agent_collaboration.md` > "Review rules" and "Review and revise"
 for review limits, evidence, audience and Maintainer decisions.
 
 ## Roles

@@ -1,4 +1,4 @@
-"""The review loop installs cleanly and stays upgradable.
+"""The review and revise guidance installs cleanly and stays upgradable.
 
 Guards:
 - install._scaffold.cli.main

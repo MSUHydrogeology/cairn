@@ -16,7 +16,7 @@ project is doing, and why* from this tree alone.
 | Path | What it holds |
 |------|---------------|
 | `README.md` (this file) | The entry point to `dev/`. |
-| `agent_collaboration.md` | The role roster, the review loop, and the coordination doctrine. |
+| `agent_collaboration.md` | The role roster, review and revision, and the coordination doctrine. |
 | `PLANNING.md` | The roadmap board — queued and active work (a current-state index; completed work migrates out to archived plans, not a "completed" section). |
 | `.cairn/` | Installer state and generated base cache. |
 | `tools/` | Installed development tools and support. |

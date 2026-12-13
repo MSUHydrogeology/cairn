@@ -21,7 +21,7 @@ rather than restating them, so there is a single source for each rule.
   to human and AI contributors alike.
 * **`dev/README.md`** — the entry point to the `dev/` coordination tree
   (the method: proposals, plans, reviews).
-* **`dev/agent_collaboration.md`** — the team roles, review loop and
+* **`dev/agent_collaboration.md`** — the team roles, review and revision, and
   coordination guidance.
 
 ## How a change lands
