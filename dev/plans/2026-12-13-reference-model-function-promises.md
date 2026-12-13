@@ -1,7 +1,7 @@
 # Plan: Give every reference-model function its own promises and guards
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -31,14 +31,14 @@ Read at `62dcf2bf6`. No file under `reference-model/`, `dev/tools/_test_graph/` 
 |---|---|
 | `main` in `reference-model/python/src/groundwater/__main__.py` | Renamed from `_main`; the run and plot entry, which now carries the file's promises. |
 | `main` in `reference-model/python/benchmarks/benchmark.py` | Renamed from `_main`; the benchmark command's entry. |
-| `.boundary`, `.field`, `.number`, `.whole`, `.within_balance` in `reference-model/r/R/groundwater_solve.R` | Renamed with a leading dot; each is called only in its own file. |
-| `.escape`, `.exact_head`, `.shown` in `reference-model/r/R/groundwater_plot.R`; `.check_workload` in `reference-model/r/benchmarks/groundwater_benchmark.R` | The same. |
+| `.balance_error`, `.boundary`, `.field`, `.number`, `.whole`, `.within_balance` in `reference-model/r/R/groundwater_solve.R` | Renamed with a leading dot; each is called only in its own file. |
+| `.escape`, `.exact_head`, `.profiles`, `.shown` in `reference-model/r/R/groundwater_plot.R`; `.check_workload` in `reference-model/r/benchmarks/groundwater_benchmark.R` | The same. |
 
 ## The work
 
 Declare each step (`intent.py stage --plan dev/plans/2026-12-13-reference-model-function-promises.md --step <n>`) and claim its files first. Commit each copy's source and test edits together, one commit per copy; the case reader goes with C.
 
-**Sources, in every copy.**
+**Sources, in every copy**, and in the support files under the tests root, except C and C++ `support.h`, which no reader reads.
 
 - Move each promise sentence from the top-of-file block into the doc comment directly above the function it describes, in the forms `dev/modules/test-graph.md` lists. Julia uses the function's `"""` docstring. Split a sentence that names several functions; otherwise keep its words. A public function with no sentence gets one at the outward level, from its present doc comment. End each doc comment with its `Promises:` list, so no tag follows it.
 - Delete the top-of-file `Promises:` list. Keep the license and description lines, with a blank line before the first function's block.
@@ -46,11 +46,11 @@ Declare each step (`intent.py stage --plan dev/plans/2026-12-13-reference-model-
 - Make a function private where its language allows, when only its own file calls it: R a leading dot, C `static`, C++ an anonymous namespace, Java `private`, JavaScript not exported, Rust no `pub`, Fortran `private ::`. A function another non-test file calls stays public and gets a block. A Julia helper outside a module, such as `check` in `benchmarks/benchmark.jl`, cannot be private and gets a block. Rename every use in the copy, its tests and its `commands.json` entry.
 - A container's block (Fortran or Julia module, Java class) keeps only promises about the container itself, such as the `cj_case` layout in `case_json.f90`. Public types get a block where `coverage` lists them.
 - Unchanged: `javascript/src/cli.js` (no functions); `fortran/app/main.f90` (its block is already the program's); MATLAB sources; C and C++ headers; setup files, which keep their file block (Scope check). One exception: in `matlab/setup_groundwater.m`, move the `% Promises:` list above the `function` line so it is the file's block again.
-- No behavior changes. Code edits are limited to renames and visibility keywords.
+- No behavior changes. Code edits are limited to renames and visibility keywords. `.balance_error` keeps its condition class string `balance_error`, which the tests match.
 
 **Tests, in every copy.**
 
-- Following the testing rule, a test's `Guards:` list names, as `path::name`, the functions whose behavior its assertions check. In practice: the solver in the steady, transient and validation tests; `run_benchmark` in the benchmark test; the table, plot and command functions, and the solver for its refusals, in the public test. Loader and read-back calls are setup, so they are not guarded: the case reader, `load_case`, `CaseData.read`, `gw_head`, `head_at` and `groundwater_columns`.
+- Following the testing rule, a test's `Guards:` list names, as `path::name`, the functions whose behavior its assertions check. In practice: the solver in the steady, transient and validation tests; `run_benchmark` in the benchmark test; the table, plot and command functions, and the solver for its refusals, in the public test. Each list also names the public helpers those functions call whose results an assertion depends on, because a code edit inside a public helper selects only the tests that name it (`_definition_guards`, `dev/tools/_test_graph/core/select.py:1624-1625`). Examples: the compensated sum (`gw_fsum`, R `fsum`) in the steady, transient, validation and public tests, and the number formatter (`gw_text`, R `number_text`) in the public test. Loader and read-back calls are setup, so they are not guarded: the case reader, `load_case`, `CaseData.read`, `gw_head`, `head_at` and `groundwater_columns`.
 - These whole-file guards stay: case and observation files (`document`); the headers outside the tests root that a test includes directly or through its support header, namely `src/groundwater.h`, `case-reader/case_json.h` and `benchmarks/benchmark.h` (`computed-load`: no function guard can name a symbol in an unread file); an entry file the test runs as a program (`program`).
 - Support files: drop the guard where the reader links the file (C, C++, R, JavaScript, MATLAB, Rust). Python and Julia guard the support functions each test calls.
 - Setup-file guards go, since setup files are root files.
@@ -77,9 +77,9 @@ This is the proposal, with four readings for the review:
 
 ## Shown working
 
-- **Promises and guards, per copy.** Make a scratch copy of the final commit with `reference_cli.prepare` and run `coverage --current`. It should show no `shared-contract-review` and no `unresolved-guard`, `ambiguous-guard` or `unreadable-guard` row. Each remaining `missing-symbol-promise` row should name a definition its language cannot make private, such as C's file-local `kind` and `node` types in `case_json.c`, and is listed in the closeout. A scratch read confirms that each non-Python test has a `::` guard and that every whole-file guard has one labelled reason line.
-- **Selection, in the same copies, not kept.** The first `verify_reference_graph.py` fault edit, inside the solver, selects every test that guards the solver. In R, an edit inside a dotted helper selects the tests that guard `solve_groundwater`. In Python and Julia, an edit inside a support function selects the tests that guard it.
-- **Tests.** `CAIRN_REFERENCE_RUNS=<scratch folder> python -B reference-model/reference_cli.py --all test` runs all 51 test files, at most six per copy, each in its own graph. Then `python -B tests/verify_reference_graph.py python matlab javascript julia r rust c cpp fortran java`. That is more than ten files on one host, so ask the Maintainer to approve the count before starting. Record each toolchain version.
+- **Promises and guards, per copy.** Make a scratch copy of the final commit with `reference_cli.prepare` and run `coverage --current`. It should show no `shared-contract-review` and no `unresolved-guard`, `ambiguous-guard` or `unreadable-guard` row. Each remaining `missing-symbol-promise` row should name a definition its language cannot make private, such as C's file-local `kind` and `node` types in `case_json.c`, and is listed in the closeout. A scratch read confirms that each non-Python test has a `::` guard, that every whole-file guard has one labelled reason line, and that no support file under the tests root keeps a top-of-file `Promises:` list (`coverage` skips the tests root, `dev/tools/_test_graph/core/coverage.py:317`).
+- **Selection, in the same copies, not kept.** The first `verify_reference_graph.py` fault edit, inside the solver, selects every test that guards the solver. An edit inside the compensated sum selects the solver's tests. In R, an edit inside a dotted helper selects the tests that guard `solve_groundwater`. In Python and Julia, an edit inside a support function selects the tests that guard it.
+- **Tests, in two runs.** First, the implementer runs at most ten test files, one per language: each copy's steady test, through `test_graph.py run --files` in a scratch copy that `reference_cli.prepare` exports. Second, once the Maintainer approves the count: `CAIRN_REFERENCE_RUNS=<scratch folder> python -B reference-model/reference_cli.py --all test` runs all 51 test files, at most six per copy, each in its own graph; then `python -B tests/verify_reference_graph.py python matlab javascript julia r rust c cpp fortran java`. The overnight run approval for the all-guards plan does not cover these (the coordinator, 2026-12-13). Record each toolchain version.
 - **Cairn's checks.** `select B HEAD` and `coverage B HEAD` at handoff, where B is the commit before the first implementation commit; `python tests/check_cairn.py`.
 - Closeout: one `Remaining:` line for each promised public function that no test guards.
 
@@ -108,3 +108,11 @@ I read the plan at `5597e8e28` with the accepted proposal, the testing rule, `se
 1. **What already exists?** Plan 1's readers, `reference_cli.prepare`, `verify_reference_graph.py` and `coverage --current`; the plan adds no symbol.
 2. **Is the arc complete?** Apart from Findings 1 and 2, yes; the case readers' unguarded refusals go to `Remaining:` as the rule allows.
 3. **Is there a simpler set of changes, including fewer tests?** No; renames and visibility keywords are the least code change, and no test is added.
+
+## Response -- Claude Opus 5.5 (plan author, claude-e4f56026) -- 2026-12-13
+
+1. Accepted. I confirmed that `gw_solve` calls `gw_fsum` (`reference-model/c/src/groundwater.c:158-192`) and that the tests call it (`test_transient.c:19`, `test_public.c:169`). The Tests list now also names the public helpers whose results an assertion depends on, the compensated sum and the number formatter among them. Shown working adds the compensated-sum selection probe.
+2. Accepted. "Sources" now covers the support files under the tests root, except C and C++ `support.h`. Shown working adds the scratch read, since `coverage` skips the tests root.
+3. Accepted. I confirmed that `profiles` is called only at `groundwater_plot.R:56`, and that the tests match only the class string of `balance_error` (`test-steady.R:134`). The rename table adds `.profiles` and `.balance_error`; the class string stays.
+
+Run approval: the reviewer's reading stands. The coordinator wrote: "Overnight, the implementer runs at most ten test files (one per language); the 51-file run and verify_reference_graph.py wait for the Maintainer's approval of the count." Shown working now splits the runs that way.
