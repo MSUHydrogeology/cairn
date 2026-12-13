@@ -79,3 +79,26 @@ This is the promise graph's original purpose. A test of a function reruns when t
 - A promise edit selects nothing, or selects tests two or more calls away.
 - A code edit selects a test whose guards do not name the changed function or file.
 - Edit A's median does not fall. If so, the guards themselves are still too wide, and the direct-use guard proposal is the next lever.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: usual
+
+The proposal aims to make selection follow guards for code and promises one call deep for contracts, and to measure the effect. I read `core/select.py`, `languages/scan.py` and commit `07cb91271` at `0e1ccd436`. In a scratch clone (Python 3.12.9) I ran `select` on three one-edit commits to `templates/skills/_lib/git_read.py`. A statement in `run_git`, a promise sentence in `read_hooks_path` and a statement in private `_under` each selected the same 25 files; 29 tests guard that file whole. I ran no tests.
+
+**Finding 1 (claims):** Most of the proposed model is already today's behavior. Source code edits select only through `body:` and `file:` keys (`_edited_owner_tests`, line 2122; other units skip at 2302). A private helper changes no owner hash (`scan.py:494`). A function promise change already selects importers, named guards and one level of direct users (`_declared_guards`, 1885–1890; `_spread_guards`, 1686). `07cb91271` only drops bare importers for module-level promises (`_opaque_guards`, 1593). Satisfier: Context and the summary say that items 1, 2 and 4 hold today. The change is: drop import reach, drop the trusted list, and link the callers the readers cannot see. Signals predicts that A and B medians stay the same and only P moves.
+
+**Finding 2 (design):** The example caller link is not visible to the readers. Session code loads `git_read.py` by path (`_session/shared.py:168–177`), and `users()` finds no caller of `run_git` outside its own file. The by-file alternative does not help either: there is no import. Satisfier: item 3 says whether a load from a literal path counts as use, or that such callers carry a guard.
+
+**Finding 3 (design):** Item 3 does not define a module-level `Promises:` block. Edit P edits the first block, which in `git_read.py` (line 9) is the module block. Satisfier: one sentence on what a module block change selects, and Edit P names the kind of block it measures.
+
+**Finding 4 (fail-closed):** Without the import fallback, a source edit never selects a test with no `Guards:` list, so its pass stays current forever. Adopter suites start that way. Satisfier: item 5 and the testing rule say such a test is reported and its saved pass is not reused.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. The model is sound, but it is framed as new when most of it already runs (Finding 1).
+2. **How does it fit the project?** It narrows `guards()` and `_declared_guards`, which also build `result_keys`, so saved keys change once. It comes before the protect-rules and direct-use proposals.
+3. **Best alternative.** Land direct-use guards first; that is what moves A and B.
+4. **What would show it wrong.** P selects nothing for path-loaded callers.
+
+**Does any rule weaken or disappear?** The import sentence goes, as intended. Finding 4 is where coverage could drop without anyone seeing it.
