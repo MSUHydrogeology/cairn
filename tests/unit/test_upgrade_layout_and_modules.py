@@ -1704,7 +1704,8 @@ class TestAdoptModule:
         out = capsys.readouterr()
         assert "dev/modules/architecture-review.md" in out.err
         assert "already tracked under another roster entry" in out.err
-        assert "recorded 2 file(s)" in out.out
+        recorded = len(_MODULE_MAPPINGS[self.NAME]) - 1
+        assert f"recorded {recorded} file(s)" in out.out
         assert "1 already tracked under another roster entry" in out.out
         lock2 = s.read_lockfile(target)
         assert "dev/measurement/architecture_review.md" in {r["dst"] for r in lock2["files"]}

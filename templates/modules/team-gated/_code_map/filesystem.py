@@ -184,6 +184,11 @@ class WindowsAPI:
         }
 
     def admit_root(self, path: str) -> tuple[list[int], str]:
+        """Promises:
+        - Open each component of a local NTFS root by handle, refusing redirects
+          and unsupported path forms.
+        - Return the open handles and filesystem name. Close partial handles on failure.
+        """
         import ntpath
         import re
 
