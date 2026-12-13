@@ -1,7 +1,7 @@
 # Rewrite every guard to follow the current guard rule
 
 **Author**: Claude Opus 5.5 (claude-e4f56026)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
@@ -11,10 +11,11 @@
 
 Every `Guards:` list in Cairn's own tests is rewritten to follow the guard rule now in `dev/rules/testing.md` > "Link the check to what it guards". The work runs overnight on 2026-12-12, by agents, through the usual plan, reviews, closeout and archive.
 
-- **Scope.** All 165 Python test files under `tests/`, module-level and per-test lists alike. Each guard line is kept only if it names what the test checks: a function whose own behavior an assertion depends on, a table whose row the test checks, or a file the test reads as data, runs as a program or loads by path, with a fitting whole-file label. Setup-only and read-back-only guards are removed. A checked function the list does not name is added.
-- **Not in scope.** The rule text, the selector code and the 45 reference-model test files in other languages. The reference model's second plan rewrites those under the same rule when it gives each test function its own guards.
+- **Scope.** The module-level `Guards:` lists in all 165 Python test files under `tests/`, and in the two adopter examples `examples/minimal/test_greet.py` and `examples/scientific-minimal/test_water_budget.py` (which also get the whole-file reason lines the rule requires). `Guards:` text inside a test's string data is test code and stays. Each guard line is kept only if it names what the test checks: a function whose own behavior an assertion depends on, a table whose row the test checks, or a file the test reads as data, runs as a program or loads by path, with a fitting whole-file label. Setup-only and read-back-only guards are removed. A checked function the list does not name is added.
+- **Not in scope.** The rule text, the selector code and the 51 reference-model test files in all ten languages. The reference model's second plan rewrites those under the same rule when it gives each test function its own guards.
 - **Undecided links stay.** A link the agent cannot decide from the test's assertions keeps its guard and is listed in the closeout.
 - **One graph run.** The Maintainer approves running, once, every test file left out of date when the pass and today's other landed work are done, whatever that count is. Today it is 150 files at `2fc81e472`; after the pass it may be most of the graph's files. Failures are fixed or reported in the closeout. No second whole run.
+- **Guard check.** `test_graph.py coverage --current` shows no unresolved, ambiguous or unreadable guard row beyond the 33 present at `e74585fb0`; a passing test cannot show a misspelled guard.
 
 Proposed paths: none new.
 
@@ -73,3 +74,13 @@ I read the proposal at `e74585fb0`, `dev/rules/testing.md` > "Link the check to 
 2. **How does it fit?** It edits only lists; the plan owns the landing order with the two running implementations.
 3. **Best alternative.** Only the 54 most-guarded names: cheaper, leaves most lines unread.
 4. **What would show it wrong?** The proposal's signals, plus a rise in unresolved guard rows.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+All three findings accepted; the header and Decision summary now carry them.
+
+1. **Scope.** The two adopter examples join the scope, with their whole-file reason lines. The reference-model exclusion now reads 51 files in all ten languages, including its six Python tests.
+2. **Evidence.** The guard check from `coverage --current` is added to the Decision summary as a closing condition: no unresolved, ambiguous or unreadable guard row beyond the 33 at `e74585fb0`.
+3. **Wording.** "module-level and per-test lists alike" is replaced: the pass edits module-level lists only, and `Guards:` text inside a test's string data is test code and stays.
+
+On the run the Decision approves: it covers every file the pass edits plus whatever else is out of date, so close to all of `tests/`. No duration is measured; the closeout records it.
