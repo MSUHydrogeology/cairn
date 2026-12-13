@@ -44,7 +44,7 @@ Promises:
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
 - For each language whose reader states what is public (python, c, cpp, java, javascript, julia, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
 - A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
-- A partial test's saved key remains comparable, and a Python literal dynamic import still selects it. An unreadable test or required input prevents reuse for that test.
+- A partial test's saved key remains comparable. An unreadable test or required input prevents reuse for that test.
 - The report starts no test and changes no file.
 """
 import io
@@ -130,21 +130,12 @@ def _run(root, *args):
     return status, rows, out.getvalue(), err.getvalue()
 
 
-def _assert_partial(root, rows, report, path, owners=(), *, settled=()):
+def _assert_partial(root, rows, report, path):
     assert rows[path]["private_reach"] is None and f"partial:{path}" in report
     config = select.load_config(root)
     tree, ids = select.read_worktree(root, config)
     keys = select.result_keys(tree, ids, config)
     assert not select.key_mismatch(keys[path], keys[path])
-    for owner in owners:
-        selected = _select_promise_edit(tree, config, owner)
-        assert path in selected
-        assert set(settled).isdisjoint(selected)
-
-
-def _select_promise_edit(tree, config, owner):
-    edited = {**tree, owner: tree[owner].replace(b"Version one.", b"Version two.")}
-    return select.select_tests(tree, edited, config)["selected"]
 
 
 def _assert_refusals(root, test, required):
@@ -216,7 +207,7 @@ def test_python_keeps_literal_dynamic_imports(tmp_path):
     root = _project(tmp_path, files)
     _, rows, report, _ = _run(root)
     assert rows[settled]["private_reach"] == 0
-    _assert_partial(root, rows, report, partial, (first,), settled=(settled,))
+    _assert_partial(root, rows, report, partial)
     _assert_refusals(root, partial, "lib/required.py")
 
 
@@ -630,13 +621,6 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert rows[local]["private_reach"] == rows[shadow]["private_reach"] == 0
             _assert_partial(root, rows, text, partial)
             config = select.load_config(root)
-            tree, ids = select.read_worktree(root, config)
-            keys = select.result_keys(tree, ids, config)
-            (root / header).write_text("int shown(void);\n#define HEADER_VERSION 2\n", encoding="utf-8")
-            changed, changed_ids = select.read_worktree(root, config)
-            assert header_test in select.select_tests(tree, changed, config)["selected"]
-            after = select.result_keys(changed, changed_ids, config)
-            assert select.key_mismatch(keys[header_test], after[header_test])
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["lookup", header], out, err, root) == 0, err.getvalue()
             assert header_test not in out.getvalue()
@@ -677,9 +661,6 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             fallback_key = select.result_keys(fallback, fallback_ids, config)[shadow]
             assert not select.key_mismatch(fallback_key, fallback_key)
             assert select.key_mismatch(regular_key, fallback_key)
-            (root / later).write_text("int next(void);\n", encoding="utf-8")
-            edited, _ = select.read_worktree(root, config)
-            assert shadow in select.select_tests(fallback, edited, config)["selected"]
     else:
         assert row["private_reach"] is None
         _assert_partial(root, rows, text, test)

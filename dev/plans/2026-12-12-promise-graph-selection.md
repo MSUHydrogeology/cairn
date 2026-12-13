@@ -2,7 +2,6 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-promise-graph-selection.md
 **Status**: implementing
-**Waiting on Maintainer**: approve a 17-file test run
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -191,3 +190,4 @@ What changed:
 - The `unlinked:` key entry, its `status` reason and the `_unverified_inputs` exclusion are gone.
 - The selector parity cases and the MATLAB, C project-trust and store fixtures are back to their state before `497141b4b`. The top-of-file selector test now expects its test with no list to be selected.
 - `CHANGELOG.md`, both testing rules and both module pages say a test with no list falls back on its language's default links.
+- Whole-file reader links follow the same rule. A reader records a whole-file link when a test loads a file by path or names a module without binding a name (a C or C++ source include, R `source()`, Julia `include`, a JavaScript `require`, a Rust `#[path]` module, a Python `import_module` literal). `build_index` now records such a link in `readerFiles` only for a test with no list, or for any test when the file is under the tests root. So a test with a list is no longer selected through one, by a code edit, a data edit or its `reader:file:` key entry. Its key drops the entry too: the key follows selection, so an edit to a file its list does not name keeps its saved pass, as for any other file its list leaves out. In `tests/test_test_graph_coupling.py`, the checks that a listed partial Python test, the C and C++ header test and the C and C++ shadow test were selected through such a link are removed.

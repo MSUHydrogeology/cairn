@@ -1220,6 +1220,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
     - Record unavailable and partial reader answers separately, and index inheritance links by their class.
+    - Record a reader's whole-file links (``readerFiles``) for tests with no ``Guards:`` list, and for every test when the file is under the tests root.
     - Add reader-completed owner facts to copies before resolving links, preserving cached per-file summaries.
     - Index only reader-requested root-file sources, without changing their tree values or Git IDs.
     """
@@ -1347,7 +1348,9 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         updated, whole, unavailable, partial = _per_file_reach(index, summary, snapshot, opaque)
         index['tests'][pathTest] = index['modules'][_dotted_name(pathTest, config)] = updated
         for path in whole:
-            index['readerFiles'].setdefault(path, set()).add(pathTest)
+            # A whole-file reader link selects and keys a test only as ``_default_reach`` allows.
+            if _under_tests(index, path) or _unlinked(index, pathTest):
+                index['readerFiles'].setdefault(path, set()).add(pathTest)
         entities = set(test_import_entities(index, updated))
         refused = {entity[1] for entity in entities if entity[0] == 'opaque'}
         refused.update(index['opaque'][entity[1]] for entity in entities
