@@ -1,7 +1,7 @@
 # Plan: Save Code Map's per-file analysis
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-code-map-file-facts.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Author**: Codex (Implementation)
