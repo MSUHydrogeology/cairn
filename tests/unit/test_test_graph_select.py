@@ -599,6 +599,11 @@ def _key_files():
             + _promised("public", "Return two.", "return _private()")),
         "dev/caller.py": b"from dev.component import result\n\n\ndef read():\n    return result()\n",
         "dev/outer.py": b"from dev.caller import read\n\n\ndef outer():\n    return read()\n",
+        "dev/loader.py": (
+            b"import importlib.util\n\n\ndef load():\n"
+            b"    spec = importlib.util.spec_from_file_location(\"component\", \"component.py\")\n"
+            b"    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n"
+            b"    return module.result()\n"),
         "dev/other.py": b"def plain():\n    return 3\n",
         "dev/whole.py": b'"""Whole.\n\nPromises:\n- It answers.\n"""\n\n\ndef whole():\n    return 4\n',
         "dev/second.py": _promised("result", "Return one."),
@@ -618,6 +623,7 @@ def _key_files():
             body="def test_target():\n    assert result() == 1\n"),
         "tests/test_caller.py": _guarded("dev.caller.read"),
         "tests/test_outer.py": _guarded("dev.outer.outer"),
+        "tests/test_loader.py": _guarded("dev/loader.py"),
         "tests/test_plain.py": _guarded("dev.other.plain"),
         "tests/test_importer.py": _guarded(imports="from dev.other import plain\n\n\n", body="def test_importer():\n    assert plain() == 3\n"),
         "tests/test_whole.py": _guarded("dev/whole.py"),
@@ -735,6 +741,9 @@ _KEY_CASES = {
     "declared-unreadable": ("declared", [_sub("templates/orphan.md", "<!-- promises: Nobody guards it. -->", "<!-- promises: a -->\n<!-- promises: b -->")], set(), True, None),
     "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], set(), True, None),
     "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], set(), True, None),
+    "private-body": ("body", [_sub("dev/component.py", "return result() + 1", "return result() + 2")], set(), False, None),
+    # A new block makes its callers' guards stale without selecting them.
+    "promise-added-caller": ("promise", [_sub("dev/caller.py", "def read():\n", 'def read():\n    """Read.\n\n    Promises:\n    - Return one.\n    """\n')], {"tests/test_outer.py"}, True, None),
 }
 
 
@@ -767,6 +776,33 @@ def test_select_picks_only_files_whose_key_changes(case, config):
     assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
     expected = tests - selected if extra == "rest" else extra
     assert stale - selected == expected, sorted((stale - selected) ^ expected)
+
+
+# Parity case id: the exact tests its edit selects. Changing an expectation needs a proposal and a
+# Maintainer Decision (dev/rules/protected-surfaces.md).
+_ROUTES = {
+    # A code edit selects the guards that name the function or its file.
+    "owner-body": {"tests/test_target.py", "tests/test_facade.py"},
+    # An edit to an unguarded private helper selects nothing.
+    "private-body": set(),
+    # A promise change reaches one call deep, through a literal-path load, counting a caller's whole-file guard.
+    "promise-edit": {"tests/test_target.py", "tests/test_caller.py", "tests/test_facade.py", "tests/test_loader.py"},
+    # An added block selects its own guards and the tests with no list that reach it.
+    "promise-added": {"tests/test_plain.py", "tests/test_importer.py"},
+    # An added block leaves its callers' guards out.
+    "promise-added-caller": {"tests/test_caller.py"},
+    # A top-of-file block selects the file's guards.
+    "module-block": {"tests/test_whole.py"},
+    # A document edit selects the document's guards.
+    "markdown-prose": {"tests/test_prose.py"},
+}
+
+
+@pytest.mark.parametrize("case", list(_ROUTES))
+def test_each_selection_route_selects_exactly_its_tests(case, config):
+    _kind, edits, _extra, _mustSelect, configChange = _KEY_CASES[case]
+    selected, _stale, _tests = _key_stale(select, config, edits, configChange)
+    assert selected == _ROUTES[case], sorted(selected ^ _ROUTES[case])
 
 
 def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):
