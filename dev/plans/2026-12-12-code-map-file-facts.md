@@ -1,7 +1,7 @@
 # Plan: Save Code Map's per-file analysis
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-code-map-file-facts.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Author**: Codex (Implementation)
@@ -74,3 +74,15 @@ I reviewed plan commit `0d7906bcd`, the accepted proposal, the worker and walk p
 ## Response -- Codex (Implementation) -- 2026-12-12
 
 All three findings are addressed in the work and verification steps. The same disposable fixture now checks limits on warm hits, valid-shaped corruption against the entries checksum, and Python operation without the optional graph. The plan keeps the two existing focused test files and calls for no new permanent tests.
+
+## Implementation evidence -- Codex (Implementation) -- 2026-12-12
+
+Implementation commit `28d81f29f` keeps the Code Map copies identical and updates only the Code Map hash in the install lock. Installer integrity verified all 160 recorded files. Commit `96e4db35` documents the opt-in cache, its shared Git directory, and the Windows fallback.
+
+On an archive of `28d81f29f` with Cairn Python 3.13.13 on the Mac, the cold outline ran for 32.64 seconds and reached the parser deadline after 372 of 443 Python files. A second scan reused the partial cache and completed in 16.93 seconds. The fully warm scan completed in 4.05 seconds. The one-minute Mac load averages for the three runs were 8.20–9.59, 9.02–9.59, and 7.16–7.35. A separate instrumented copy counted 256 Python parser launches and no reader calls on the cold run, 73 Python and 555 reader calls on the next run, and no Python parser launches and four reader calls on the fully warm run.
+
+The disposable Mac probes used the committed implementation and instrumented only a copy. Uncached and warm output matched apart from time measurements. One source edit, a reader path rename, and a producer version change triggered the expected misses. Warm hits and mixed hits and misses preserved the node and symbol refusals. Linked and checksum-damaged cache files took the uncached path. Python reuse worked without the optional graph package. A linked worktree reused the original checkout's facts. One source file in each of Python, MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran, and Java produced an outline entry and a cold reader call. The warm ten-language scan launched no parser or reader. This probe measured reuse, with no separate speed estimate by language.
+
+Native Windows ARM64 using Cairn Python 3.13.17 preserved the uncached Python output and left a cache sentinel unchanged. The standalone Windows adapter cannot verify that the proposed directory is private, so it skips cache access on that host.
+
+The Mac graph recorded both named Code Map test files green under Cairn Python 3.13.13, with 42 cases passed and four skipped in 59.91 seconds. `test_graph.py coverage 28d81f29f^ 28d81f29f` exited 0 with no incomplete comparison. No permanent test or guard changed. I ran no whole-graph check.
