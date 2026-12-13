@@ -2,7 +2,9 @@
 """How the Meter's provider readers attribute a mapped Windows folder label.
 
 A label named in the folder map attributes a record only when the record came from the
-source root the map names; from any other root it stays unattributed.
+source root the map names; from any other root it stays unattributed. The Antigravity walk
+lists only the log at its fixed path and skips links, and the line stream yields whole lines
+and ends with a reason rather than raising.
 
 Guards:
 - dev/tools/_meter/ledger.py::_dedupe_checkpoint_sequence
@@ -10,6 +12,8 @@ Guards:
 - dev/tools/_meter/ledger.py::_fork_sequence_compare
 - dev/tools/_meter/ledger.py::_fork_sequence_identity
 - dev.tools._meter.readers.read_records
+- dev.tools._meter.linereader.enumerate_antigravity
+- dev.tools._meter.linereader.ApprovedLineStream
 
 """
 
@@ -19,7 +23,7 @@ import runpy
 
 import pytest
 
-from tests.meter_support import LABEL, MAP, METER, REMOTE, codex_log
+from tests.meter_support import AG_CONVERSATION, LABEL, MAP, METER, REMOTE, codex_log
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="the meter keeps its files private by POSIX modes")
 
@@ -41,3 +45,64 @@ def test_a_mapped_label_in_a_record_from_an_unapproved_root_stays_unattributed(t
 
     assert len(attributed(root)) == 1                           # known positive
     assert attributed(tmp_path / "unapproved-logs") == []
+
+
+def _antigravity_log(root, conversation, data=b'{"input_tokens": 1}\n'):
+    logs = root / "brain" / conversation / ".system_generated" / "logs"
+    logs.mkdir(parents=True)
+    (logs / "transcript.jsonl").write_bytes(data)
+    return logs / "transcript.jsonl"
+
+
+def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_path):
+    namespace = runpy.run_path(str(METER), run_name="meter_walk_test")
+    walk, unavailable = namespace["enumerate_antigravity"], namespace["Unavailable"]
+    root = tmp_path / "antigravity-logs"
+    root.mkdir()
+    assert walk(root) == ([], 0, False)                                    # no brain/ folder: no files
+    plain, linked_log, linked_folder = (AG_CONVERSATION, AG_CONVERSATION[:-1] + "e",
+                                        AG_CONVERSATION[:-1] + "f")
+    _antigravity_log(root, plain)
+    (root / "brain" / plain / "notes.jsonl").write_bytes(b"{}\n")         # beside the log: not listed
+    target = _antigravity_log(tmp_path / "elsewhere", plain)
+    (root / "brain" / linked_log / ".system_generated" / "logs").mkdir(parents=True)
+    (root / "brain" / linked_log / ".system_generated" / "logs" / "transcript.jsonl").symlink_to(target)
+    (root / "brain" / linked_folder).symlink_to(tmp_path / "elsewhere" / "brain" / plain,
+                                                target_is_directory=True)
+    (root / "brain" / "not-a-conversation").mkdir()
+    files, _entries, waiting = walk(root)
+    assert [name for name, _ in files] == [
+        f"brain/{plain}/.system_generated/logs/transcript.jsonl",
+        f"brain/{linked_log}/.system_generated/logs/transcript.jsonl"]
+    assert files[0][1]["size"] > 0 and files[1][1] is None and not waiting  # a linked log carries no metadata
+    (tmp_path / "linked-root").symlink_to(root, target_is_directory=True)
+    for refused in (tmp_path / "missing-root", tmp_path / "linked-root", target):
+        with pytest.raises(unavailable):
+            walk(refused)
+
+
+@pytest.mark.parametrize("case", ["whole", "torn-tail", "over-budget", "linked", "piece"])
+def test_the_line_stream_yields_whole_lines_and_ends_with_a_reason_instead_of_raising(tmp_path, case):
+    namespace = runpy.run_path(str(METER), run_name="meter_stream_test")
+    root = tmp_path / "logs"
+    root.mkdir()
+    data = b'{"a": 1}\n{"b": 2}\n'
+    (root / "log.jsonl").write_bytes(data + (b'{"torn"' if case == "torn-tail" else b""))
+    relative, options, budget = "log.jsonl", {}, 1024
+    if case == "over-budget":
+        budget = 4
+    elif case == "linked":
+        (root / "linked.jsonl").symlink_to(root / "log.jsonl")
+        relative = "linked.jsonl"
+    elif case == "piece":
+        options = {"piece": True, "max_lines": 1}
+    stream = namespace["ApprovedLineStream"](str(root), relative, budget, **options)
+    lines = list(stream)
+    expected = {"whole": (data.splitlines(keepends=True), None),
+                "torn-tail": (data.splitlines(keepends=True), "partial_tail"),
+                "over-budget": ([], "source_budget_exceeded"),
+                "linked": ([], "source_read_unavailable"),
+                "piece": (data.splitlines(keepends=True)[:1], None)}[case]
+    assert (lines, stream.terminal_reason) == expected
+    if case == "piece":
+        assert stream.limit_stop

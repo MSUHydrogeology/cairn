@@ -19,6 +19,15 @@ Guards:
 - dev.tools._test_graph.languages.interpreted.interface
 - dev/tools/_test_graph/languages/matlab/runner.py::_shape
 - dev/tools/_test_graph/languages/matlab/runner.py::_rows
+- dev.tools._test_graph.core.store.read_json
+- dev.tools._test_graph.core.store._convert_format
+- dev.tools._test_graph.core.store.test_paths
+- dev.tools._test_graph.core.store.release_project_python_stamp
+- dev.tools._test_graph.core.release.execution_environment
+- dev.tools._test_graph.core.status.project
+- dev.tools._test_graph.languages.python.runner.launch_pytest
+- dev.tools._test_graph.languages.python.environment.measure
+- dev.tools._test_graph.languages.python.environment.measure_roots
 
 """
 
@@ -684,3 +693,114 @@ def test_a_native_mark_needs_a_roster_that_runs_its_file():
         'mac': set(), 'linux': set(), 'windows': {NEIGHBOR}})
     assert graph_release.native_roster_problems(posix, {
         'mac': set(), 'linux': {NEIGHBOR}, 'windows': set()}) == []
+
+
+@pytest.mark.parametrize("case, expected", [
+    ("plain", {"a": 1}), ("missing", None), ("linked", None), ("oversized", None), ("not-utf8", None),
+    ("invalid", None), ("duplicate", None), ("non-finite", None),
+])
+def test_a_json_file_is_read_only_when_plain_valid_and_within_its_limit(tmp_path, case, expected):
+    path = tmp_path / "store" / "data.json"
+    path.parent.mkdir()
+    content = {"plain": b'{"a": 1}', "oversized": b'{"a": "' + b"x" * 64 + b'"}', "not-utf8": b'{"a": "\xff"}',
+               "invalid": b'{"a": ', "duplicate": b'{"a": 1, "a": 2}', "non-finite": b'{"a": NaN}'}
+    if case == "linked":
+        (tmp_path / "real.json").write_bytes(b'{"a": 1}')
+        make_symlink(path, tmp_path / "real.json")
+    elif case != "missing":
+        path.write_bytes(content[case])
+    assert runner.read_json(path, 32) == expected
+    if case == "oversized":
+        with pytest.raises(Exception, match="read limit"):
+            runner.read_json(path, 32, refuse_large=True)
+
+
+def test_the_runnable_test_paths_are_listed_plain_files_under_the_root(project):
+    config = select.load_config(project / "dev/tools")
+    make_symlink(project / "tests/test_linked.py", project / TARGET)
+    listing = {name: None for name in (TARGET, NEIGHBOR, MISSING, "tests/test_linked.py", "tests/./test_target.py",
+                                       "tests/../tests/test_target.py")}
+    assert runner.test_paths(project, listing, config=config) == [NEIGHBOR, TARGET]
+    assert runner.test_paths(project, listing, {TARGET, MISSING}, config=config) == [TARGET]
+
+
+def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts_nothing(project, monkeypatch):
+    from dev.tools._test_graph.languages import native
+
+    started = []
+    monkeypatch.setattr(native, "run_child", lambda *args, **options: started.append(args))
+    with pytest.raises(ValueError, match="no verifiable project Python observation"):
+        runner.release_project_python_stamp(project, select.load_config(project / "dev/tools"))
+    assert started == []
+
+
+# Declared exception (internal hook): the session kernel's environment reader is replaced so the test names the
+# recorded settings; a real record would need the per-worktree file the session tool writes.
+def test_the_release_environment_drops_launch_controls_and_applies_only_settled_settings(tmp_path, monkeypatch):
+    from dev.tools._test_graph.core import release as graph_release
+
+    inherited = {"PYTEST_ADDOPTS": "-x", "PYTHONPATH": "/elsewhere", "CAIRN_FULL_SUITE": "1", "OLDPWD": "/x",
+                 "CAIRN_NATIVE_RUN_EXTRA": "1", "PROJECT_TOKEN": "listed by the project", "KEPT": "invocation"}
+    for name, value in inherited.items():
+        monkeypatch.setenv(name, value)
+    settings = {"KEPT": {"state": "settled", "value": "record"}, "FROM_RECORD": {"state": "settled", "value": "record"},
+                "OLD_ONE": {"state": "stale", "value": "old"}, "PROJECT_TOKEN": {"state": "settled", "value": "x"}}
+    monkeypatch.setattr(select.session_kernel(), "read_environment", lambda root: {"settings": settings})
+    env = graph_release.execution_environment(tmp_path, config={"release_env_drop": ["project_token"],
+                                                                "pythonpath": ["src"]})
+    assert not {"PYTEST_ADDOPTS", "CAIRN_FULL_SUITE", "OLDPWD", "CAIRN_NATIVE_RUN_EXTRA", "PROJECT_TOKEN",
+                "OLD_ONE"} & set(env)
+    assert env["KEPT"] == "invocation" and env["FROM_RECORD"] == "record"
+    assert env["PYTHONDONTWRITEBYTECODE"] == "1" and env["PYTHONNOUSERSITE"] == "1"
+    assert env["PYTHONPATH"].split(os.pathsep) == [str(tmp_path / "src"), str(tmp_path)]
+
+
+def test_the_release_projection_passes_only_when_no_required_file_has_a_gap():
+    from dev.tools._test_graph.core import status
+
+    def explain(path, board):
+        return "" if path == "a" else "stale"
+
+    assert status.project({}, ["b", "a"], explain, admitted=True) == {
+        "rows": ["a"], "gaps": {"b": "stale"}, "verdict": False}
+    assert status.project({}, ["a"], explain, admitted=True)["verdict"] is True
+    assert status.project({}, ["a"], explain, admitted=False) == {
+        "rows": [], "gaps": {"a": "the candidate was not admitted"}, "verdict": False}
+
+
+def test_pytest_launches_only_through_the_fixed_entry_and_returns_its_exit_status(tmp_path, monkeypatch):
+    from dev.tools._test_graph.languages import native
+
+    monkeypatch.setattr(python_runner, "_RUN_TOTALS", {})
+    env = native.child_env()
+    assert python_runner.launch_pytest([sys.executable, "-m", "pytest", "--version"], cwd=tmp_path,
+                                       env=env).returncode == 0
+    for argv, options in (([sys.executable, "-c", "print(1)"], {}), (["sh", "-c", "pytest"], {}),
+                          ([sys.executable, "-m", "pytest"], {"shell": True})):
+        with pytest.raises(ValueError, match="active interpreter"):
+            python_runner.launch_pytest(argv, cwd=tmp_path, env=env, **options)
+
+
+def _distribution(root, folder, name, version):
+    entry = root / folder
+    entry.mkdir(parents=True)
+    (entry / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8")
+
+
+def test_watched_versions_come_from_the_installation_roots_and_ambiguity_is_refused(tmp_path):
+    from importlib import metadata
+
+    one, two, three = tmp_path / "one", tmp_path / "two", tmp_path / "three"
+    _distribution(one, "demo-1.2.dist-info", "demo", "1.2")
+    assert environment.measure_roots({"demo", "absent"}, {one, two}) == {
+        "roots": sorted([str(one), str(two)]), "versions": {"absent": None, "demo": ["1.2", str(one)]}}
+    _distribution(two, "demo-1.3.dist-info", "demo", "1.3")
+    with pytest.raises(ValueError, match="ambiguous"):
+        environment.measure_roots({"demo"}, {one, two})
+    _distribution(three, "demo-2.0.dist-info", "other", "2.0")
+    with pytest.raises(ValueError, match="invalid"):
+        environment.measure_roots({"demo"}, {three})
+    measured = environment.measure({"pytest"})
+    version, root = measured["versions"]["pytest"]
+    assert version == metadata.version("pytest") and root in measured["roots"]
+    assert environment.measure(set()) == {"roots": [], "versions": {}}

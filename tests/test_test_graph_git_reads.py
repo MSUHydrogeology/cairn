@@ -1,5 +1,7 @@
 """The test graph reads Git only through the session kernel's reviewed reader.
 
+A release candidate's exact checkout refuses any change to its committed leaves, ignored ones included.
+
 Guards:
 - dev.tools._test_graph.core.select._blob_digest
 - dev.tools._test_graph.core.select._list_revision
@@ -23,6 +25,14 @@ Guards:
 - dev.tools._test_graph.core.coverage._renames
 - dev/tools/_test_graph/core/release.py::_identity
 - dev/tools/_test_graph/core/release.py::verify_candidate_checkout
+- dev.tools._test_graph.core.select.git_snapshot
+- dev.tools._test_graph.core.select.session_kernel
+- dev.tools._test_graph.core.select.list_revision_strict
+- dev.tools._test_graph.core.release.ExactTree
+- dev.tools._test_graph.core.release.ExactTree.verify
+- dev.tools._test_graph.core.release.Candidate
+- dev.tools._test_graph.core.release.Candidate.verify
+- dev.tools._test_graph.core.release.Candidate.origin
 
 """
 
@@ -537,3 +547,90 @@ def test_read_revision_ignores_replace_refs(repo):
     later = _git(repo, "rev-parse", "HEAD").decode().strip()
     _git(repo, "replace", head, later)
     assert select.read_revision(repo, head, config) == (tree, ids)
+
+
+def test_the_git_snapshot_is_none_when_no_git_can_be_selected(repo, tmp_path, monkeypatch):
+    assert select.git_snapshot(repo) is not None
+    _without_git(monkeypatch, tmp_path)
+    assert select.git_snapshot(repo) is None
+
+
+def test_the_session_kernel_loads_once_and_refuses_a_tool_folder_without_a_plain_one(tmp_path, monkeypatch):
+    kernel = select.session_kernel()
+    assert select.session_kernel() is kernel
+    api = select.repo_root_api()
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    monkeypatch.setattr(select, "repo_root_api", lambda: {**api, "tool_dir": lambda: str(tools)})
+    for state in ("missing", "linked"):
+        if state == "linked":
+            from tests._windows_programs import make_symlink
+            make_symlink(tools / "_session", repository_root(Path(__file__)) / "dev/tools/_session",
+                         target_is_directory=True)
+        monkeypatch.setattr(select, "_KERNEL", None)
+        with pytest.raises(RuntimeError, match="session kernel"):
+            select.session_kernel()
+
+
+def test_the_strict_listing_names_each_blob_and_refuses_an_entry_that_is_not_a_blob(repo):
+    head = select.verify_revision(repo, "HEAD")
+    assert select.list_revision_strict(repo, head) == {"tests/test_a.py": ("100644", _blob(repo, "tests/test_a.py"))}
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{head},vendored")
+    _git(repo, "commit", "-qm", "A submodule entry")
+    with pytest.raises(ValueError, match="unsupported entry"):
+        select.list_revision_strict(repo, select.verify_revision(repo, "HEAD"))
+
+
+@pytest.mark.parametrize("change", ["extra", "ignored", "missing", "modified", "linked", "mode"])
+def test_the_exact_tree_refuses_any_change_to_the_committed_checkout(repo, change):
+    if change == "mode" and os.name == "nt":
+        pytest.skip("Windows keeps no executable bit")
+    (repo / ".gitignore").write_text("*.log\n")
+    _git(repo, "add", ".gitignore")
+    _git(repo, "commit", "-qm", "Ignore logs")
+    head = select.verify_revision(repo, "HEAD")
+    tree = graph_release.ExactTree(repo, head)
+    tree.verify()                                         # known positive: the clean checkout passes twice
+    target = repo / "tests" / "test_a.py"
+    if change == "extra":
+        (repo / "tests" / "extra.py").write_text("x = 1\n")
+    elif change == "ignored":
+        (repo / "run.log").write_text("an ignored leaf is still a leaf\n")
+    elif change == "missing":
+        target.unlink()
+    elif change == "modified":
+        target.write_bytes(b"def test_a():\n    assert 0\n")
+    elif change == "linked":
+        outside = repo.parent / "outside.py"
+        outside.write_bytes(target.read_bytes())
+        target.unlink()
+        _make_link(target, outside)
+    else:
+        target.chmod(0o755)
+    with pytest.raises(ValueError):
+        tree.verify()
+    with pytest.raises(ValueError):
+        graph_release.ExactTree(repo, head)
+
+
+# Declared exception (internal hook): lock_report is replaced, because it compares the graph modules this process
+# loaded with the candidate's lock rows, and a scratch checkout cannot hold the modules the test process runs.
+def test_a_candidate_rechecks_its_checkout_and_names_what_a_release_compares(repo, monkeypatch):
+    from importlib import metadata
+
+    checked = []
+    monkeypatch.setattr(graph_release, "lock_report", lambda root, entries: checked.append(set(entries)))
+    tree = graph_release.verify_candidate_checkout(repo)
+    candidate = graph_release.Candidate(repo, tree.head, tree.tree, "mac", "3.13.1", frozenset(), frozenset(), {},
+                                        frozenset(), 10, tree, {}, {})
+    candidate.verify()
+    assert checked == [{"tests/test_a.py"}]
+    origin = candidate.origin({"PATH": "/bin"})
+    assert {key: origin[key] for key in ("head", "tree", "host", "python")} == {
+        "head": tree.head, "tree": tree.tree, "host": "mac", "python": "3.13.1"}
+    assert origin["pytest"] == metadata.version("pytest")
+    assert candidate.origin({"PATH": "/bin"}) == origin
+    assert candidate.origin({"PATH": "/usr/bin"})["environment"] != origin["environment"]
+    (repo / "tests" / "test_a.py").write_bytes(b"def test_a():\n    assert 0\n")
+    with pytest.raises(ValueError, match="changed"):
+        candidate.verify()

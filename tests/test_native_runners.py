@@ -26,6 +26,14 @@ Guards:
 - dev.tools._test_graph.languages.native.child_env
 - dev.tools._test_graph.languages.matlab.runner.facts
 - dev.tools._test_graph.languages.r.runner.check_loaded
+- dev.tools._test_graph.languages.r.runner.library_folder
+- dev.tools._test_graph.languages.r.runner.package_checksum
+- dev.tools._test_graph.languages.r.runner.validate_settings
+- dev.tools._test_graph.languages.native.case_outcomes
+- dev.tools._test_graph.languages.native.plain_file
+- dev.tools._test_graph.languages.native.interface
+- dev.tools._test_graph.core.plugins.in_support_folder
+- dev.tools._test_graph.core.select.is_test_file
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
@@ -1101,3 +1109,62 @@ def test_rust_compiled_sources_must_lie_in_the_checkout_or_the_crates(tmp_path):
     (target / "b.d").write_text("x: tests/../../elsewhere.rs\n\ntests/../../elsewhere.rs:\n")
     with pytest.raises(ValueError):
         rust.check_sources(rust.dependency_sources(target, root), root, home, target)
+
+
+def test_a_test_file_is_named_by_its_path_and_settings_without_reading_it():
+    select = importlib.import_module("dev.tools._test_graph.core.select")
+    config = {"testsPrefix": "tests/", "plugins": {"matlab": {"tests": "tests/matlab"}}}
+    assert select.is_test_file("tests/matlab/testAbsent.m", config)       # no such file is read
+    assert select.is_test_file("tests/test_absent.py", config)
+    assert not select.is_test_file("tests/matlab/+pkg/testAbsent.m", config)
+    assert not select.is_test_file("src/test_absent.py", config)
+
+
+@pytest.mark.parametrize("name", ["", "a//b", "./a", "a/../b", "a\\b", "c:a", "missing", "folder", "linked",
+                                  "through/plain"])
+def test_a_native_input_is_a_plain_file_reached_through_plain_folders(tmp_path, name):
+    root = tmp_path / "checkout"
+    (root / "folder").mkdir(parents=True)
+    (root / "plain").write_text("x\n")
+    make_symlink(root / "linked", root / "plain")
+    make_symlink(root / "through", root / "folder", target_is_directory=True)
+    (root / "folder" / "plain").write_text("x\n")
+    assert layer.plain_file(root, "plain") == root / "plain"
+    assert layer.plain_file(root, "folder/plain") == root / "folder" / "plain"
+    with pytest.raises(ValueError):
+        layer.plain_file(root, name)
+
+
+def test_a_native_runner_interface_keeps_its_own_functions_and_adds_the_shared_fold():
+    identity, run = (lambda root, *, config: None), (lambda root, paths, *, config, **options: (0, {}))
+    names = layer.interface(identity, run)
+    assert names["native"] is True and names["identity"] is identity and names["run"] is run
+    raw = {"files": {"tests/a.test": {"collected": True, "outcomes": {
+        "one": {"passed": True, "failed": False, "incomplete": False, "duration": 0.5}}}}}
+    assert names["fold"](Path("."), ["tests/a.test"], 0, raw, config={}) == layer.fold(raw)
+    assert layer.interface(identity, run, live_progress=True)["live_progress"] is True
+
+
+def test_an_installed_r_package_checksum_is_its_metadata_digest_or_empty(tmp_path):
+    import hashlib
+
+    r = _r()
+    package = tmp_path / "library" / "stats"
+    (package / "Meta").mkdir(parents=True)
+    (package / "Meta" / "package.rds").write_bytes(b"metadata")
+    assert r.package_checksum(package) == hashlib.sha256(b"metadata").hexdigest()
+    assert r.package_checksum(tmp_path / "library" / "absent") == ""
+    linked = tmp_path / "library" / "linked"
+    (linked / "Meta").mkdir(parents=True)
+    make_symlink(linked / "Meta" / "package.rds", package / "Meta" / "package.rds")
+    assert r.package_checksum(linked) == ""
+
+
+def test_the_r_library_setting_is_checked_by_its_spelling_alone():
+    r = _r()
+    r.validate_settings({})
+    if os.name != "nt":
+        r.validate_settings({"library": "/no/such/folder"})          # the folder is not opened
+    for value in ("relative/library", "//server/share", "\\\\server\\share", "", "/a:b", "line\nbreak", 7):
+        with pytest.raises(ValueError):
+            r.validate_settings({"library": value})

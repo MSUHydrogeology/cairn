@@ -8,6 +8,7 @@ as unknown and nothing fails.
 
 Guards:
 - dev.tools._meter.scan.main
+- dev.tools._meter.scan._main
 - dev.tools._meter.scan.plan_costs
 - dev.tools._meter.readers.read_records
 - dev.tools._meter.report.build_report

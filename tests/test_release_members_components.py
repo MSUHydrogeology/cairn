@@ -9,6 +9,7 @@ Guards:
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - dev/tools/_test_graph/core/release.py::native_host
 - dev/tools/_test_graph/core/release.py::unmatched
+- dev/tools/_test_graph/core/release.py::NativeMarkError
 
 """
 from __future__ import annotations

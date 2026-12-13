@@ -3,6 +3,8 @@
 Guards:
 - dev.tools._test_graph.languages.build.BUILD_PATH
 - dev.tools._test_graph.languages.build.Build
+- dev.tools._test_graph.languages.build.Build.check
+- dev.tools._test_graph.languages.build.Build.verify
 - dev.tools._test_graph.languages.build.HARNESS
 - dev.tools._test_graph.languages.build.ROWS
 - dev.tools._test_graph.languages.build.check_inputs
@@ -212,3 +214,28 @@ def test_strict_mode_refuses_a_tracked_link_to_a_header_outside_the_checkout(tmp
     state.check([str(root / "src/good.h")], [])
     with pytest.raises(ValueError):
         state.check([str(root / "src/evil.h")], [])
+
+
+def test_a_build_input_is_used_only_while_its_bytes_match_the_commit(tmp_path):
+    select = importlib.import_module("dev.tools._test_graph.core.select")
+
+    def blob(data):
+        digest = select._blob_digest(len(data))
+        digest.update(data)
+        return digest.hexdigest()
+
+    root = (tmp_path / "checkout").resolve()
+    (root / "src").mkdir(parents=True)
+    files = {"src/a.h": b"int a;\n", "src/a.pch": b"\0precompiled\0"}
+    for name, data in files.items():
+        (root / name).write_bytes(data)
+    tracked = {name: (blob(data), None) for name, data in files.items()}
+    state = build.Build("c", root, _config("c"), {}, tracked, set(), tmp_path)
+    assert state.verify("src/a.h") == root / "src/a.h" and "src/a.h" in state.verified
+    assert state.verify("src/a.pch") == root / "src/a.pch" and "src/a.pch" in state.verified_prebuilt
+    with pytest.raises(ValueError, match="not a tracked plain file"):
+        state.verify("src/untracked.h")
+    for name in files:
+        (root / name).write_bytes(b"changed after the commit\n")
+        with pytest.raises(ValueError, match="differs from the acquisition commit"):
+            state.verify(name)

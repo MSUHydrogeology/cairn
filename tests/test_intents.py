@@ -6,14 +6,21 @@ file are reported as an overlap. `stage` records a run key the usage meter reads
 no raw session id. The commit hook warns about an unclaimed staged file. A fresh
 claim from another session warns by default and blocks in opt-in block mode.
 The explicit override allows a blocked commit and still reports the overlap.
-A session can commit its own claimed file in block mode.
+A session can commit its own claimed file in block mode. A record over the size cap is
+refused and nothing is written.
 
 Guards:
 - dev.tools._meter.stages._scoped_run_key
 - dev.tools._intent.cli.main
 - dev.tools._intent.conflict.precommit_check_impl
 - dev.tools._intent.conflict.other_session_overlaps
+- dev.tools._intent.conflict.lock_row_warnings
+- dev.tools._intent.conflict._staged_content_refusal
+- dev.tools._intent.shared.shared_intents_path
+- dev.tools.content_scan.check_commit_text
+- dev.tools.content_scan.home_path_pattern
 - dev.tools._intent.record_io.write_claim
+- dev.tools._intent.record_io.append_record
 - dev.tools._intent.record_io.write_release
 - dev.tools._intent.record_io.active_intents
 - dev.tools._intent.record_io.read_log
@@ -276,6 +283,13 @@ def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
     agreed = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
     assert agreed.returncode == 0, agreed.stderr
     assert repo.records()[-1]["run"] != session_key
+
+
+def test_a_record_over_the_size_cap_is_refused_and_nothing_is_written(repo):
+    stage = repo.intent("stage", "--plan", "dev/plans/" + "p" * 600 + ".md", "--step", "C1",
+                        CODEX_THREAD_ID="codex-cap-test")
+    assert stage.returncode != 0 and "cap is" in stage.stderr
+    assert not repo.log.exists() or repo.records() == []
 
 
 def test_stage_without_any_run_identity_is_refused_and_records_nothing(repo):

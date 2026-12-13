@@ -27,6 +27,15 @@ Guards:
 - dev.tools._test_graph.languages.native.acquisition
 - dev.tools._test_graph.languages.interpreted.identity
 - dev.tools._test_graph.languages.interpreted.run
+- dev.tools._test_graph.languages.interpreted.run_unit
+- dev.tools._test_graph.languages.interpreted.scratch_env
+- dev.tools._test_graph.languages.interpreted.project_facts
+- dev.tools._test_graph.languages.native.begin
+- dev.tools._test_graph.languages.native.check_after
+- dev.tools._test_graph.languages.native.committed_file
+- dev.tools._test_graph.languages.native.head_tracked
+- dev.tools._test_graph.languages.native.recorded_program
+- dev.tools._test_graph.languages.python.runner.observe_project_python
 
 """
 from __future__ import annotations
@@ -463,6 +472,61 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
     assert "--graph-release-launch" in argv and "no:cacheprovider" in argv and "-n" not in argv
     assert env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1" and "PYTEST_ADDOPTS" not in env
     assert "--disable-plugin-autoload" not in argv
+
+
+
+def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(monkeypatch, tmp_path):
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
+    program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
+    config = select.load_config(ROOT / "dev/tools")
+    config.update(python_interpreter=str(program), watched_distributions=())
+    project = interpreted.python_program(config, ROOT)
+    good = {"version": "3.10.1", "measurement": {"roots": [], "versions": {}}, "xdist": False}
+    answers = [
+        ((0, json.dumps(good).encode()), None),
+        ((0, json.dumps({"refusal": "project Python must be at least 3.10"}).encode()), "at least 3.10"),
+        ((0, json.dumps({"refusal": "project Python must have pytest installed"}).encode()), "pytest installed"),
+        ((0, json.dumps({**good, "version": "3.9.2"}).encode()), "at least 3.10"),
+        ((1, b""), "could not report"),
+        ((0, b"not a measurement"), "usable measurement"),
+    ]
+    for (code, raw), refusal in answers:
+        seen = []
+
+        def run(argv, env, cwd, limits, **options):
+            seen.append(argv)
+            return code, raw, b""
+
+        monkeypatch.setattr(native, "run_child", run)
+        if refusal is None:
+            assert python.observe_project_python(ROOT, config, project) == good
+        else:
+            with pytest.raises(ValueError, match=refusal):
+                python.observe_project_python(ROOT, config, project)
+        assert seen[0][:3] == [str(program), "-I", "-B"]
+
+
+def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(tmp_path, monkeypatch):
+    row = ROWS["javascript"]
+    unit = interpreted.Unit(SimpleNamespace(), [], tmp_path, (), "stop-check")
+    assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == native.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
+    assert interpreted.scratch_env(unit, {"TMPDIR": "/given"})["TMPDIR"] == "/given"
+    answer, seen = [0, b"child output", b"end\n"], []
+
+    def run(argv, env, cwd, limits, **options):
+        seen.append((cwd, limits, options))
+        return tuple(answer)
+
+    monkeypatch.setattr(native, "run_child", run)
+    assert interpreted.run_unit(row, unit, ["tool"], {}, report=True) == (0, b"child output", b"end\n")
+    assert seen[0][:2] == (tmp_path, row.limits) and seen[0][2]["watch"] == "stop-check"
+    answer[2] = b""
+    with pytest.raises(ValueError, match=row.label + ".*child output"):
+        interpreted.run_unit(row, unit, ["tool"], {}, report=True)
+    answer[0] = 3
+    with pytest.raises(ValueError, match=row.label):
+        interpreted.run_unit(row, unit, ["tool"], {})
+    assert interpreted.run_unit(row, unit, ["tool"], {}, check=False)[0] == 3
 
 
 @pytest.fixture

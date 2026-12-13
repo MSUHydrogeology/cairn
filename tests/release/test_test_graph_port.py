@@ -24,6 +24,13 @@ Guards:
 - dev.tools._test_graph.core.store.run_command
 - dev.tools._test_graph.core.store.write_board
 - dev.tools._test_graph.languages.python.runner.start_pytest
+- dev.tools._test_graph.core.store._writer_lock
+- dev.tools._test_graph.core.store._run_release
+- dev.tools._test_graph.core.release.open_candidate
+- dev.tools._test_graph.core.release.skip_gap
+- dev.tools._test_graph.languages.python.plugin.pytest_addoption
+- dev.tools._test_graph.languages.python.plugin.pytest_collection_finish
+- dev.tools._test_graph.languages.python.plugin.pytest_collection_modifyitems
 - dev/tools/test_graph.py
 
 Whole-file guard reasons:

@@ -19,6 +19,19 @@ Guards:
 - dev.tools._test_graph.languages.markdown.reader.data_value
 - dev.tools._test_graph.languages.markdown.reader.read_document
 - dev.tools._test_graph.languages.scan.Reader.definition_digests
+- dev.tools._test_graph.core.select.build_trees
+- dev.tools._test_graph.core.select.resolve_member
+- dev.tools._test_graph.core.select.test_import_entities
+- dev.tools._test_graph.core.select.users
+- dev.tools._test_graph.languages.FactCache
+- dev.tools._test_graph.languages.attach_fact_cache
+- dev.tools._test_graph.languages.interpreter_version
+- dev.tools._test_graph.languages.definition_digests
+- dev.tools._test_graph.languages.block_digests
+- dev.tools._test_graph.languages.file_digest
+- dev.tools._test_graph.languages.guard_declaration
+- dev.tools._test_graph.languages.test_hash
+- dev.tools._test_graph.languages.owner_hash
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/facts.py — computed-load
@@ -1122,3 +1135,51 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
     if case == "symlink_facts_file":
         assert facts_path.is_symlink()
         assert outside.read_text(encoding="utf-8") == "sentinel"
+
+
+def test_the_interpreter_version_names_every_part_of_the_running_python(monkeypatch):
+    from types import SimpleNamespace
+
+    base = dict(major=3, minor=13, micro=1, releaselevel="final", serial=0)
+    monkeypatch.setattr(languages, "sys", SimpleNamespace(version_info=SimpleNamespace(**base)))
+    first = languages.interpreter_version()
+    for part, other in (("major", 4), ("minor", 14), ("micro", 2), ("releaselevel", "candidate"), ("serial", 1)):
+        monkeypatch.setattr(languages, "sys", SimpleNamespace(version_info=SimpleNamespace(**{**base, part: other})))
+        assert languages.interpreter_version() != first, part
+
+
+def test_each_cached_reader_call_gives_what_the_reader_gives_cold_remembered_and_from_disk(config):
+    path = "tests/test_cached.py"
+    raw = (b'"""Guards:\n- dev.component.result\n"""\nfrom dev.component import result\n\n\n'
+           b'def test_it():\n    """Promises:\n    - It works.\n    """\n    assert result()\n')
+    reader = languages.reader_for(path)
+    layout = reader.source_layout(raw)
+    calls = {
+        "definition_digests": (lambda: languages.definition_digests(reader, path, raw, config, promises=True),
+                               lambda: reader.definition_digests(raw, promises=True)),
+        "block_digests": (lambda: languages.block_digests(reader, path, raw, config), lambda: reader.block_digests(raw)),
+        "file_digest": (lambda: languages.file_digest(reader, path, raw, "blob", config),
+                        lambda: reader.file_digest(path, raw, "blob")),
+        "guard_declaration": (lambda: languages.guard_declaration(reader, path, raw, config),
+                              lambda: reader.guard_declaration(raw, config)),
+        "test_hash": (lambda: languages.test_hash(reader, path, raw, config), lambda: reader.test_hash(raw, layout)),
+        "owner_hash": (lambda: languages.owner_hash(reader, path, raw, "test_it", config, {}),
+                       lambda: reader.owner_hash(layout, "test_it")),
+    }
+    expected = {name: direct() for name, (_, direct) in calls.items()}
+    assert all(value is not None for value in expected.values())
+    assert {name: cached() for name, (cached, _) in calls.items()} == expected      # no analysis scope
+    cache = languages.FactCache(python_version=languages.interpreter_version())
+    with languages.reuse_source_analysis():
+        languages.attach_fact_cache(cache)
+        assert {name: cached() for name, (cached, _) in calls.items()} == expected  # computed and stored
+        assert {name: cached() for name, (cached, _) in calls.items()} == expected  # remembered
+    saved = languages.FactCache.from_data(json.loads(cache.to_bytes()), python_version=languages.interpreter_version())
+    assert len(saved.entries) == len(calls)
+    with languages.reuse_source_analysis():
+        languages.attach_fact_cache(saved)
+        assert {name: cached() for name, (cached, _) in calls.items()} == expected  # read back from disk
+    assert languages.test_hash(reader, path, None, config) is None
+    assert languages.test_hash(reader, path, raw, config, opaque=True) is None
+    assert languages.owner_hash(reader, path, None, "test_it", config) is None
+    assert languages.file_digest(reader, path, None, "blob", config) == reader.file_digest(path, None, "blob")
