@@ -11,7 +11,8 @@ Promises:
   archive destination, and change nothing.
 - Set a plan's Status to ``archived`` and write its cost table: each step's
   replies and tokens for the plan and its designated source proposal from the
-  report the Meter builds for this checkout, local graph test time and observed
+  report the Meter builds for this checkout or its verified main checkout when
+  the local checkout is unconfigured, local graph test time and observed
   agent turnaround. Keep previously measured rows when current evidence is
   incomplete.
 - On an explicit Meter refresh, check the entire archive batch first. Warn for
@@ -676,6 +677,8 @@ def archive(root, names, *, refresh_meter=False):
     Promises:
     - Verify the entire batch before an explicit Meter refresh and check it
       again before moving files.
+    - Use the verified main checkout report only when the local checkout is
+      unconfigured; keep that checkout for a saved retry after refresh failure.
     - Write matched plan and source-proposal costs by row. Preserve earlier
       measured usage if the export was not refreshed or lacks that row.
       Keep independent timing when new measurements are unavailable.
@@ -707,9 +710,15 @@ def archive(root, names, *, refresh_meter=False):
     report, note, problem = None, "", None
     has_plans = any(path.parts[1] == "plans" for path in documents)
     if has_plans:
-        report, note, problem = _plan_costs(root, refresh_meter)
+        selected = root
+        report, note, problem = _plan_costs(selected, refresh_meter)
+        if problem == "checkout is not configured for Meter":
+            logs = _stage_logs(root)
+            if len(logs) == 2:
+                selected = logs[1].parent.parent
+                report, note, problem = _plan_costs(selected, refresh_meter)
         if refresh_meter and report is None:
-            saved, saved_note, _ = _plan_costs(root, False)
+            saved, saved_note, _ = _plan_costs(selected, False)
             if saved is not None:
                 report, note = saved, saved_note
         elif not refresh_meter:

@@ -58,6 +58,10 @@ def _kernel():
 
 
 def _absolute_pointer(value: str, base: Path) -> Path:
+    if os.name == "nt":
+        normalized = value.replace("/", "\\")
+        if normalized.startswith("\\\\") or normalized.startswith("\\??\\"):
+            raise ValueError("network or device Git pointer")
     path = Path(value)
     if not path.is_absolute():
         path = base / path
@@ -75,7 +79,8 @@ def shared_intents_path() -> tuple[Path, Optional[str]]:
     - Return the main checkout's ``dev/intents.jsonl`` and None only for a
       worktree whose whole ``.git`` pointer chain is verified and link-free.
     - Otherwise return this checkout's own log and a reason, and never follow a
-      link or an unverified pointer to another folder.
+      link or an unverified pointer to another folder. On Windows, refuse
+      network and device pointer targets before inspecting them.
     """
     root = _REPO_ROOT
     local = root / "dev" / "intents.jsonl"

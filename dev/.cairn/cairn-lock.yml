@@ -392,8 +392,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:707d785e0a2d017ddbe435ae770d01c14019af8da76cb3f2b3ab4b5357b3dc6d",
       "dst": "dev/tools/_intent/shared.py",
-      "hash": "sha256:707d785e0a2d017ddbe435ae770d01c14019af8da76cb3f2b3ab4b5357b3dc6d",
+      "hash": "sha256:3c37f9800f011ed0465b644f66a8e98529bbcbb1de0c2f72520c46aafe458585",
       "src": "modules/team-gated/_intent/shared.py",
       "verbatim": true
     },
@@ -944,7 +945,7 @@
     {
       "base_hash": "sha256:2fb25ad6a20212bd46de223243a917a21109a8f7a192113d6ca0e274fc3335d8",
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:68290a44bf212e9bc8175411c72efb5b13511ad5409a7739ea2e5dfe3cf137a8",
+      "hash": "sha256:ca61225d417ba1174fc74ed1ebe1cde7916d7b282e721db4e3e64ab8c451365d",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },

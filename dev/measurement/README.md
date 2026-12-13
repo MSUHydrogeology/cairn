@@ -22,7 +22,12 @@ them.
   several plans, identify the one that carries these costs and mark each
   other plan `**Proposal costs**: omit` when opening it.
 
-  The report belongs to the exact checkout registered with Meter.
+  The report belongs to the exact checkout registered with Meter. If a linked
+  worktree is unconfigured, the archiver uses the verified main checkout's
+  report when that checkout is registered. This recovers only costs already
+  attributed to that project; it does not attribute worktree usage to it.
+  A saved report reads the ledger without collection. An explicit refresh reads
+  the sources and projects covered by existing consent, once per batch.
   A linked worktree can share its claim log while Meter reads that checkout's
   local stage log. For a chat launched in the worktree, use
   `intent.py --log-path dev/intents.jsonl stage` from its root and use the
