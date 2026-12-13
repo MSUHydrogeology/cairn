@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.js
+// - src/groundwater.js::solve
+// - src/groundwater.js::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
 // - cases/verification/mirrored-pump.json
-// - tests/support.js
 // Whole-file guard reasons:
-// - The solver, case fields and shared check helpers jointly determine steady results.
+// cases/verification/series.json — document
+// cases/verification/recharge.json — document
+// cases/verification/mixed-pump.json — document
+// cases/verification/mirrored-pump.json — document
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

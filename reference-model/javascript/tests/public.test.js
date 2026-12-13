@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.js
-// - src/output.js
-// - src/command.js
+// - src/command.js::execute
+// - src/output.js::writeTables
+// - src/output.js::writeSvg
+// - src/groundwater.js::solve
+// - src/groundwater.js::fsum
 // - cases/demo.json
-// - tests/support.js
 // Whole-file guard reasons:
-// - Both public routes use this source, demo data and shared budget check.
+// cases/demo.json — document
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

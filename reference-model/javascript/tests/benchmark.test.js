@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - benchmarks/benchmark.js
-// - src/groundwater.js
+// - benchmarks/benchmark.js::runBenchmark
 // - cases/benchmark.json
 // Whole-file guard reasons:
-// - The benchmark, solve and frozen workload cases define this run.
+// cases/benchmark.json — document
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

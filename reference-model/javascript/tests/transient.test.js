@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.js
+// - src/groundwater.js::solve
+// - src/groundwater.js::fsum
 // - cases/verification/refinement.json
-// - tests/support.js
 // Whole-file guard reasons:
-// - The solve, the frozen study and the shared check helpers determine these errors.
+// cases/verification/refinement.json — document
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

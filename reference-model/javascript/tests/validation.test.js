@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.js
+// - src/groundwater.js::solve
+// - src/groundwater.js::fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
-// - tests/support.js
 // Whole-file guard reasons:
-// - The solve, fitted case, fixed split and shared checks determine the held-out score.
+// cases/validation/two-zone.json — document
+// cases/validation/observations.csv — document
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

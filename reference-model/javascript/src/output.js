@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - writeTables writes the SPEC.md CSV tables with every required row and
-//   binary64 round-trip precision.
-// - writeSvg writes an SVG with positive-time head profiles and labeled
-//   exact overlays for the demo.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,7 +12,12 @@ const BUDGET_HEADER = 'step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_
 /** Shortest decimal text that reads back as the same binary64 value. */
 const text = (value) => String(value);
 
-/** Write heads.csv and budget.csv for a solved case into ``destination`` (created when absent). */
+/**
+ * Write heads.csv and budget.csv for a solved case into ``destination`` (created when absent).
+ * Promises:
+ * - writeTables writes the SPEC.md CSV tables with every required row and
+ *   binary64 round-trip precision.
+ */
 export function writeTables(model, result, destination) {
   const dt = model.dt_day;
   const heads = [HEAD_HEADER];
@@ -61,7 +61,12 @@ const escape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&l
 const significant = (value) => Number(value.toPrecision(3)).toString();
 const general = (value) => Number(value.toPrecision(12)).toString();
 
-/** Write the positive-time model profiles of a solved case to an SVG file. */
+/**
+ * Write the positive-time model profiles of a solved case to an SVG file.
+ * Promises:
+ * - writeSvg writes an SVG with positive-time head profiles and labeled
+ *   exact overlays for the demo.
+ */
 export function writeSvg(model, result, destination) {
   const curves = [...profiles(model, result)];
   if (curves.length === 0) throw new RangeError('the plot needs at least one positive output step');

@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - runBenchmark checks the per-step budget, the midpoint-adjacent head and two
-//   measures of stored water for each workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command
-//   line adds the runtime and the supplied host details.
 // Usage: node benchmarks/benchmark.js cases/benchmark.json --revision REV [--hardware TEXT]
 import { readFileSync } from 'node:fs';
 import { arch, platform, release } from 'node:os';
@@ -40,7 +35,14 @@ const median = (values) => {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 
-/** Time fresh in-memory solves of a workload file's cases and check each result. */
+/**
+ * Time fresh in-memory solves of a workload file's cases and check each result.
+ * Promises:
+ * - runBenchmark checks the per-step budget, the midpoint-adjacent head and two
+ *   measures of stored water for each workload, outside the timed region.
+ * - It reports five wall times, their median and range per workload; the command
+ *   line adds the runtime and the supplied host details.
+ */
 export function runBenchmark(workload) {
   return workload.cases.map((model) => {
     for (let i = 0; i < workload.warmups; i++) check(model, solve(model));

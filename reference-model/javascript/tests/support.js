@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - closeTo and balance give the tolerance checks the test files share.
 import assert from 'node:assert/strict';
 
 import { fsum } from '../src/groundwater.js';
 
 const EPSILON = 2 ** -52;
 
-/** Assert two numbers, or two same-length lists of numbers, differ by at most ``tolerance``. */
+/**
+ * Assert two numbers, or two same-length lists of numbers, differ by at most ``tolerance``.
+ * Promises:
+ * - closeTo gives a tolerance check the test files share.
+ */
 export function closeTo(actual, expected, tolerance, message = '') {
   if (Array.isArray(expected)) {
     assert.equal(actual.length, expected.length, `${message} length`);
@@ -18,10 +20,18 @@ export function closeTo(actual, expected, tolerance, message = '') {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message} ${actual} differs from ${expected} by more than ${tolerance}`);
 }
 
-/** The steady limit of SPEC.md: 512 eps N times the larger of one and the largest reference magnitude. */
+/**
+ * Promises:
+ * - steadyLimit gives the steady limit of SPEC.md: 512 eps N times the larger of one and the largest reference
+ *   magnitude.
+ */
 export const steadyLimit = (model, expected) => 512 * EPSILON * model.cells * Math.max(1, ...[].concat(expected).map(Math.abs));
 
-/** Check each step's residual and the end-to-end storage balance of a solved case. */
+/**
+ * Check each step's residual and the end-to-end storage balance of a solved case.
+ * Promises:
+ * - balance gives a tolerance check the test files share.
+ */
 export function balance(model, result) {
   result.budget.forEach(([left, right, recharge, well, storage, residual], i) => {
     const net = left + right + recharge - well;

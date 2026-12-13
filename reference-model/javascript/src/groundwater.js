@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - Backward Euler conserves water with half-cell fixed-head faces, series
-//   resistance at interfaces, inward-signed end rates and one cell extraction.
-// - Output heads include exactly the requested steps in order. Each budget
-//   row has left, right, recharge, well, storage and residual rates in order.
-// - A well on a cell face goes to the right-hand cell by the SPEC.md
-//   floating-point tie rule. The right end belongs to the final cell.
-// - Invalid case fields, including overflow at the final time, throw a
-//   RangeError, and a failed balance throws an Error named BalanceError.
 
 const EPSILON = 2 ** -52;
 
-/** Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on the order of terms. */
+/**
+ * Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on the order of terms.
+ * Promises:
+ * - fsum sums finite numbers by exact partials, so the total does not depend on the order of terms.
+ */
 export function fsum(values) {
   const partials = [];
   for (let x of values) {
@@ -60,6 +55,15 @@ function balanceError(message) {
 /**
  * Use the SPEC.md fields and return cell centers, requested heads and budget rates.
  * @returns {{x_m: number[], heads: Map<number, number[]>, budget: number[][]}}
+ * Promises:
+ * - Backward Euler conserves water with half-cell fixed-head faces, series
+ *   resistance at interfaces, inward-signed end rates and one cell extraction.
+ * - Output heads include exactly the requested steps in order. Each budget
+ *   row has left, right, recharge, well, storage and residual rates in order.
+ * - A well on a cell face goes to the right-hand cell by the SPEC.md
+ *   floating-point tie rule. The right end belongs to the final cell.
+ * - Invalid case fields, including overflow at the final time, throw a
+ *   RangeError, and a failed balance throws an Error named BalanceError.
  */
 export function solve(model) {
   if (model === null || typeof model !== 'object' || typeof model.id !== 'string' || model.id === '') {
