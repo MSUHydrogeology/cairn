@@ -16,10 +16,11 @@ Guards:
 - install._scaffold.install._provenance_bytes_match
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_core
-- install._scaffold.config.missing_required_tokens
 - install._scaffold.cli.main
 - install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.config.duplicate_destinations
+- install._scaffold.config._CORE_MAPPINGS
+- templates.skills._lib.git_read._checked_bytes
+- templates.skills._lib.git_read.run_git
 
 """
 

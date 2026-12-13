@@ -23,13 +23,11 @@ Guards:
 - install._scaffold.install._lock_file_list
 - install._scaffold.cli.main
 - install._scaffold.slotmerge.apply_module_merges
-- install._scaffold.slotmerge.check_slot_fidelity
 - install._scaffold.slotmerge.merge_module_into_slot
 - install._scaffold.slotmerge.resolve_slot_merge
 - install._scaffold.slotmerge._slot_body_in_text
 - install._scaffold.slotmerge._slot_is_empty
 - install._scaffold.slotmerge._slot_is_customized
-- install._scaffold.slotmerge._normalize_for_compare
 - install._scaffold.slotmerge._write_slot_body
 
 What is pinned here:

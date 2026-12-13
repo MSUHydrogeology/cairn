@@ -9,7 +9,6 @@ with the closed `unavailable` receipt), how a patch on a launcher name reaches
 the code that moved, and that every file of the package has install rows.
 
 Guards:
-- templates.skills._lib._meter.scan.plan_costs
 - install/_scaffold/lockfile.py::_facade_engine_dir
 - install/_scaffold/config.py::installed_skills
 - install/_scaffold/config.py::offers_meter
@@ -24,6 +23,7 @@ Guards:
 - templates/skills/_lib/_meter/readers.py
 - templates/skills/_lib/_meter/report.py
 - templates/skills/_lib/_meter/stages.py
+- templates/skills/_lib/tool_startup.py::load_package
 
 Whole-file guard reasons:
 templates/skills/_lib/meter.py — program

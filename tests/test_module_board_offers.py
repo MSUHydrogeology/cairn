@@ -11,6 +11,11 @@ Guards:
 - install._scaffold.install.optional_modules_block
 - install._scaffold.upgrade._apply_board_offers
 - install._scaffold.upgrade._insert_board_blocks
+- install._scaffold.install.METER_TASK_MARKER
+- install._scaffold.install.PRICE_TASK_MARKER
+- install._scaffold.install._meter_task_block
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install._price_task_block
 """
 
 from pathlib import Path

@@ -12,7 +12,7 @@ Guards:
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/meter.py — program
+dev/tools/meter.py — computed-load
 """
 
 import os

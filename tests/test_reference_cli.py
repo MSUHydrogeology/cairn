@@ -15,6 +15,7 @@ Guards:
 - reference-model/python/build.json
 - reference-model/r/build.json
 - reference-model/rust/build.json
+- dev/tools/test_graph.py
 
 Whole-file guard reasons:
 reference-model/reference_cli.py — computed-load
@@ -30,6 +31,7 @@ reference-model/matlab/build.json — document
 reference-model/python/build.json — document
 reference-model/r/build.json — document
 reference-model/rust/build.json — document
+dev/tools/test_graph.py — program
 
   action runner and exit codes through planted programs and planted Git repositories.
   program as its first word.

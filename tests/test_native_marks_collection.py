@@ -7,13 +7,12 @@ Guards:
 - dev/release/check_release_test_members.py::native_marks
 - dev/release/check_release_test_members.py::native_host
 - dev/release/check_release_test_members.py::_mark_reader
-- dev/release/check_release_test_members.py::CheckError
-- dev/release/check_release_test_members.py::CheckError.__init__
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - tests/conftest.py
+- dev/tools/_test_graph/core/release.py::native_host
 
 Whole-file guard reasons:
-tests/conftest.py — program
+tests/conftest.py — computed-load
 """
 from __future__ import annotations
 

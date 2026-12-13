@@ -10,9 +10,10 @@ read does not drop the capture.
 Guards:
 - dev.tools._meter.stages.capture_project_stages
 - dev/tools/meter.py
+- dev.tools._meter.stages._tie_record
 
 Whole-file guard reasons:
-dev/tools/meter.py — program
+dev/tools/meter.py — computed-load
 """
 
 import os

@@ -10,8 +10,11 @@
 
 Guards:
 - install._scaffold.install.install_manifest
-- install._scaffold.install._lock_file_list
 - install._scaffold.config._CORE_MAPPINGS
+- templates/core/NOTICE.md
+
+Whole-file guard reasons:
+templates/core/NOTICE.md — copy
 
 Not guarded, by design: the SPDX-header and twin-parity tests read every
 `templates/**/*.py` manifest source and every `dev/tools/` twin. A folder entry

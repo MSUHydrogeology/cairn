@@ -17,15 +17,18 @@ Guards:
 - templates/modules/team-gated/check_model_selection.py::main
 - install._scaffold.install._mapping_is_unfilled
 - install._scaffold.install._yaml_dq
-- dev.tools.meter.main
 - templates/modules/team-gated/model_selection_mapping_stub.yml
 - dev/.cairn/meter-models.json
 - dev/.cairn/model-selection-mapping.yml
+- dev.tools._meter.pricing._resolve_model_tier
+- dev.tools._meter.pricing.validate_models_config_bytes
+- dev/tools/meter.py
 
 Whole-file guard reasons:
 templates/modules/team-gated/model_selection_mapping_stub.yml — copy
 dev/.cairn/meter-models.json — document
 dev/.cairn/model-selection-mapping.yml — document
+dev/tools/meter.py — computed-load
 
 Run from the cairn repo root::
 

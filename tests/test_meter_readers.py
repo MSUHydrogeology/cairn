@@ -7,13 +7,10 @@ lists only the log at its fixed path and skips links, and the line stream yields
 and ends with a reason rather than raising.
 
 Guards:
-- dev/tools/_meter/ledger.py::_dedupe_checkpoint_sequence
-- dev/tools/_meter/ledger.py::_empty_agent_runs
-- dev/tools/_meter/ledger.py::_fork_sequence_compare
-- dev/tools/_meter/ledger.py::_fork_sequence_identity
 - dev.tools._meter.readers.read_records
 - dev.tools._meter.linereader.enumerate_antigravity
 - dev.tools._meter.linereader.ApprovedLineStream
+- dev/tools/_meter/config.py::Unavailable
 
 """
 

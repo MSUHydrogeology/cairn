@@ -16,6 +16,11 @@ Run from the cairn repo root::
 Guards:
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
+- install._scaffold.config._MODULE_MAPPINGS
+- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py::load_manifest
+- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py::reconcile
+- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py::load_manifest
+- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py::reconcile
 
 Whole-file guard reasons:
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — program

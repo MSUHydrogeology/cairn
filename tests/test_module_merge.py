@@ -2,7 +2,6 @@
 
 Guards:
 - install._scaffold.cli.main
-- install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.install.module_merge_directives
 - install._scaffold.install._display_name
 - install._scaffold.slotmerge.merge_module_into_slot
@@ -12,6 +11,7 @@ Guards:
 - install._scaffold.slotmerge._slot_is_customized
 - install._scaffold.slotmerge._normalize_for_compare
 - install._scaffold.slotmerge._write_slot_body
+- install._scaffold.slotmerge.parse_module_merge_directives
 
 Covers:
 * Directive parsing: `cairn:merge-target` + `cairn:merge-content-*`

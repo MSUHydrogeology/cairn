@@ -18,6 +18,16 @@ Guards:
 - dev.tools._meter.stages.capture_project_stages
 - dev.tools._meter.ledger._session_block
 - dev/tools/meter.py
+- dev.tools._meter.ledger._fill_unknown_cache_reads
+- dev.tools._meter.ledger._load_ledger
+- dev.tools._meter.ledger._set_aside_old_ledger
+- dev.tools._meter.report.render_day
+- dev.tools._meter.report.render_report
+- dev.tools._meter.scan._refresh_ledger
+- dev.tools._meter.scan._run_explicit_refresh
+- dev.tools._meter.scan._run_saved_day
+- dev.tools._meter.scan._verify_copied_forks
+- dev.tools._meter.stages._tie_record
 
 Whole-file guard reasons:
 dev/tools/meter.py — program

@@ -9,6 +9,14 @@ Tests for the practice-discipline modules.
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.cli._fresh_selection
+- install._scaffold.config._MODULE_MAPPINGS
+- install/scaffold.py
+- templates/modules/team-gated/doc-drift-prevention.md
+- install._scaffold.config._DEFAULT_ON_MODULES
+
+Whole-file guard reasons:
+install/scaffold.py — program
+templates/modules/team-gated/doc-drift-prevention.md — document
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

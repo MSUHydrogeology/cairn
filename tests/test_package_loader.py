@@ -14,9 +14,13 @@ Guards:
 - dev.tools.tool_startup.load_package
 - dev.tools._test_graph.core.select._safe
 - dev/tools/prose_diff.py
+- dev.tools._test_graph.core.select.session_kernel
+- dev/tools/prose_diff.py::_escape
+- dev/tools/test_graph.py
 
 Whole-file guard reasons:
 dev/tools/prose_diff.py — program
+dev/tools/test_graph.py — program
 """
 
 from __future__ import annotations

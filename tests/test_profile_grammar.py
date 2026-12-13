@@ -21,12 +21,18 @@ Guards:
 - install._scaffold.upgrade._self_heal_profile_config
 - install._scaffold.upgrade._write_init_lock_profile_template
 - install._scaffold.cli.main
-- install._scaffold.lockfile._PROFILE_REL
 - install/BOOTSTRAP.md
 - install/scaffold.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
+- install._scaffold.cli::__doc__
+- install._scaffold.config._PROFILE_UNICODE_SPACE_RE
+- install._scaffold.config._as_str_list
+- install._scaffold.config.expand_preset
+- install/profiles/scientific-project.yml
+- install/profiles/scientific-starter.yml
+- install/profiles/scientific-team.yml
 
 Whole-file guard reasons:
 install/BOOTSTRAP.md — document
@@ -34,6 +40,9 @@ install/scaffold.py — program
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 install/profiles/solo-greenfield.yml — document
+install/profiles/scientific-project.yml — document
+install/profiles/scientific-starter.yml — document
+install/profiles/scientific-team.yml — document
 
 Four properties are under test:
 

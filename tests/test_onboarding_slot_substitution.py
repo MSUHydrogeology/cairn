@@ -21,7 +21,18 @@ Guards:
 - install._scaffold.config._MODULE_DISCOVERY
 - install._scaffold.layout_catalog.ONBOARDING_GUIDES
 - install._scaffold.config._PRESETS
-- install._scaffold.config.resolve_axes
+- install._scaffold.config.expand_preset
+- templates/modules/default-on/documentation-plan.md
+- templates/onboarding/agent-team-onboarding.md
+- templates/onboarding/solo-greenfield.md
+- install._scaffold.install._extract_seed_tasks
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._substitute_slot
+
+Whole-file guard reasons:
+templates/modules/default-on/documentation-plan.md — document
+templates/onboarding/agent-team-onboarding.md — copy
+templates/onboarding/solo-greenfield.md — document
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_slot_substitution.py

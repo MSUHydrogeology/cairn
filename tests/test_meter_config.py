@@ -7,12 +7,12 @@ A config file is read only when it is plain, unlinked and within its size limit.
 
 Guards:
 - dev.tools._meter.config.validate_config_bytes
-- dev.tools._meter.config.load_config
 - dev.tools._meter.config.read_account_json
 - dev/tools/meter.py
+- dev/tools/_meter/config.py::Unavailable
 
 Whole-file guard reasons:
-dev/tools/meter.py — program
+dev/tools/meter.py — computed-load
 """
 
 import json

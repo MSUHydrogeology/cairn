@@ -6,18 +6,14 @@ it over, and a long run renews its lease.
 
 Guards:
 - dev/tools/_meter/ledger.py::_take_lock
-- dev/tools/_meter/ledger.py::_beat
 - dev/tools/_meter/ledger.py::_release_lock
-- dev.tools._meter.ledger._LEASE
-- dev.tools._meter.ledger._LEASE_BEAT_SECONDS
-- dev/tools/_meter/config.py::_kernel
 - dev/tools/_meter/config.py::Unavailable
 - dev.tools._meter.config.LEDGER_LOCK_NAME
-- dev.tools._meter.config.LOCK_TAKEOVER_SECONDS
 - dev/tools/meter.py
+- dev/tools/_session/lock.py::HandoffLock
 
 Whole-file guard reasons:
-dev/tools/meter.py — program
+dev/tools/meter.py — computed-load
 """
 
 import json
