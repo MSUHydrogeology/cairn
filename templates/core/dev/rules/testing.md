@@ -74,8 +74,15 @@ and the development guide's verification rule keep.
 ## Link the test to what it guards
 
 Start the test module's `Guards:` list in its docstring. A guard names what the
-test uses directly: it imports, loads by path, runs as a program, or reads as
-data or a document. If edited, it could change the test's result. Name a
+test checks: a function whose own behavior an assertion depends on, or a file
+the test reads as data or a document, runs as a program or loads by path. A call
+that only builds a project or state, or only reads a result back, is setup;
+guard neither. A test that builds a sample project and then checks a generated
+file's text guards that file, not the builder. A test that reaches the checked
+function through `main` or another entry point names that function. A test that
+checks one entry of a shared table through shared code guards the table, not the
+shared code: a test that one module's script installs at its path guards the
+table that maps modules to paths, not the function that copies files. Name a
 function before its file, a file before its folder, a folder only when the test
 reads every file in it, never a file the test only copies. The promise graph
 reaches what the test does not name, one call deep. Each guard reruns the test

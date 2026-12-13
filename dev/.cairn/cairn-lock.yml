@@ -320,7 +320,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:77d80b0bba8f781d3b2710e746bb51eb4d960661629279456aead5a1915b05bb",
+      "hash": "sha256:841db02bb5de3cb8e379c17556d8545ce06deb60dddc0e37da31176d3bc94800",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false

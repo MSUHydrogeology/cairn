@@ -38,7 +38,7 @@ an explicitly approved whole-suite run.
 
 ## Label whole-file guards
 
-Use qualified function guards for behavior the test uses directly. When a test
+Use qualified function guards for behavior the test checks. When a test
 needs a whole-file or folder guard, add `Whole-file guard reasons:` immediately
 after its `Guards:` list, with one line per path in the form `<path> — <label>`
 and no other text. The labels are `document` (reads the file as data or a

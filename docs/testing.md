@@ -105,8 +105,8 @@ A few rules keep this cheap and safe:
 The graph makes a tangle cheaper to run, but it does not untangle it. Two
 habits do:
 
-* **Guard narrowly.** A guard names what, if edited, could change the test's
-  result: a function before its file, a file before its folder.
+* **Guard narrowly.** A guard names what the test checks, not what it calls
+  only to set itself up: a function before its file, a file before its folder.
 * **Keep tests for promises.** Delete tests of private helpers, wording pins and
   near-duplicate inputs, and delete a test when the promise it guarded goes.
 
