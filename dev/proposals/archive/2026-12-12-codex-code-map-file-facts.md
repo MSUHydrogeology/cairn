@@ -5,7 +5,7 @@
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -13,9 +13,9 @@ Let Code Map reuse saved per-file analysis when the source is unchanged, so a se
 
 ## Context
 
-Code Map starts its analysis fresh on each command. Its Python parser shares work for byte-identical files within one scan. The test graph already saves the answers its readers compute. Code Map also needs facts specific to its reuse suggestions, such as words used inside each function and counts of syntax features. See the [previous Code Map work](../plans/archive/2026-12-11-code-map-ranking-and-display.md) and the [test graph facts cache](../plans/archive/2026-12-11-graph-persisted-facts-cache.md).
+Code Map starts its analysis fresh on each command. Its Python parser shares work for byte-identical files within one scan. The test graph already saves the answers its readers compute. Code Map also needs facts specific to its reuse suggestions, such as words used inside each function and counts of syntax features. See the [previous Code Map work](../../plans/archive/2026-12-11-code-map-ranking-and-display.md) and the [test graph facts cache](../../plans/archive/2026-12-11-graph-persisted-facts-cache.md).
 
-I reproduced the [Step 14 timeout](../PLANNING.md#v0111) on the Mac with Cairn Python 3.13.13. On an archive of commit `709aa05af`, `--outline` took 32.4 seconds and parsed 277 of 443 Python files. `--recommend` took 36.0 seconds and parsed 259 of 443. Both returned `incomplete` after hitting the 30-second parsing budget. The original revision, `7097786ba`, also timed out during `--outline`. The current runs started at one-minute load averages of 13.8 and 13.5. I added no load and measured no speedup.
+I reproduced the [Step 14 timeout](../../PLANNING.md#v0111) on the Mac with Cairn Python 3.13.13. On an archive of commit `709aa05af`, `--outline` took 32.4 seconds and parsed 277 of 443 Python files. `--recommend` took 36.0 seconds and parsed 259 of 443. Both returned `incomplete` after hitting the 30-second parsing budget. The original revision, `7097786ba`, also timed out during `--outline`. The current runs started at one-minute load averages of 13.8 and 13.5. I added no load and measured no speedup.
 
 ## Proposal
 
@@ -33,11 +33,11 @@ Plan authors often run Code Map again after changing only a plan or one source f
 
 - Keep the existing scan. This leaves the repeated work and the reproduced timeout.
 - Increase the time limit. That would give the cold scan more time and leave repeat scans doing the same work.
-- Share the test graph's stored facts now. Its cache lacks some fields Code Map needs, and using it directly would make the optional tool depend on the test graph. The [v0.12 shared-core item](../PLANNING.md#v012) is the place to settle the common format and ownership.
+- Share the test graph's stored facts now. Its cache lacks some fields Code Map needs, and using it directly would make the optional tool depend on the test graph. The [v0.12 shared-core item](../../PLANNING.md#v012) is the place to settle the common format and ownership.
 
 ## Documentation / doctrine surface
 
-Explain the cache option and the read-only scan boundary in the [shipped architecture guide](../../templates/modules/team-gated/architecture-review.md). Keep Cairn's tool and its shipped copy aligned, and refresh the corresponding install records. This changes tool behavior and its guide. No governing rule changes.
+Explain the cache option and the read-only scan boundary in the [shipped architecture guide](../../../templates/modules/team-gated/architecture-review.md). Keep Cairn's tool and its shipped copy aligned, and refresh the corresponding install records. This changes tool behavior and its guide. No governing rule changes.
 
 ## Evidence / verification plan
 
