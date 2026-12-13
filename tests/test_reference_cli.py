@@ -359,7 +359,8 @@ def test_exported_repository_excludes_out_and_the_graph_accepts_it(tmp_path):
     assert not any(path.name.startswith(".python-new") for path in folder.iterdir())
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "status"], cwd=project, capture_output=True,
                             env=layer.child_env(), check=False)
-    assert result.returncode == 0, result.stdout + result.stderr
+    # A fresh export has recorded nothing: status reads the repository and reports an empty graph (exit 3).
+    assert result.returncode == 3 and b"the graph is empty" in result.stdout, result.stdout + result.stderr
 
 
 def _source(tmp_path):

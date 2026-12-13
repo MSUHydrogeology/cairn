@@ -40,10 +40,10 @@ _LOOP_IDS = {SHIPPED_LOOP: "shipped-loop", OWN_LOOP: "own-loop"}
 
 
 def _sweep(text: str) -> str:
-    """The raw text of the sweep: its heading to the next `## ` heading."""
-    start = re.search(r"^## The review sweep$", text, re.M)
-    assert start, "no '## The review sweep' heading"
-    end = re.search(r"^## ", text[start.end():], re.M)
+    """The raw text of the sweep: its heading to the next heading of its level or higher."""
+    start = re.search(r"^(#{2,3}) The review sweep$", text, re.M)
+    assert start, "no 'The review sweep' heading"
+    end = re.search(rf"^#{{1,{len(start.group(1))}}} ", text[start.end():], re.M)
     stop = start.end() + end.start() if end else len(text)
     return text[start.start():stop]
 

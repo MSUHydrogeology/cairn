@@ -43,11 +43,12 @@ def _flat(text: str) -> str:
 
 def _section(text: str) -> str:
     """The numbered standard shipped in the full lifecycle."""
-    heading = re.search(r"^## Cairn Plain Language\n\n\*Version ", text, re.MULTILINE)
+    heading = re.search(r"^(#{2,3}) Cairn Plain Language\n\n\*Version ", text, re.MULTILINE)
     assert heading, "no versioned Cairn Plain Language section"
     start = heading.start()
-    end = text.find("\n## ", start + 1)
-    return text[start:] if end == -1 else text[start:end]
+    # The section ends at the next heading of the same or a higher level.
+    end = re.search(rf"^#{{1,{len(heading.group(1))}}} ", text[heading.end():], re.MULTILINE)
+    return text[start:] if end is None else text[start:heading.end() + end.start()]
 
 
 @pytest.fixture(scope="module")

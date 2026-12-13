@@ -400,7 +400,7 @@ def test_agent_team_concurrent_single_type_keeps_coordination_drops_dual_review(
     assert "tools/intent.py" in slot
     assert _COORDINATION_ROUTE in slot
     guidance = (tmp_path / "dev/agent_collaboration.md").read_text(encoding="utf-8")
-    assert "## Coordination" in guidance.splitlines()
+    assert "### Coordination" in guidance.splitlines()
 
 
 # --- (c) the unconditional case -- proves the gate is a real filter, not a

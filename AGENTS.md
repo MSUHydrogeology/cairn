@@ -1,5 +1,7 @@
 # AGENTS.md — Cairn
 
+<!-- promises: Gives agents working on Cairn its operational rules and routes them to the developer and Operator guides. Keeps the section heading that the status-vocabulary advisory points readers to. -->
+
 > Operational rules for agents working here. Read this file and the relevant
 > artifact/evidence before acting. The deliberation record lives in `dev/`;
 > deeper rationale and review procedure live in `docs/methodology/`.

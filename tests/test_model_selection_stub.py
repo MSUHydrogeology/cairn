@@ -925,7 +925,8 @@ class TestNoticeOnEveryInstallPath:
             assert scaffold_main(base + [action]) == 0
             out = capsys.readouterr().out
             assert "NOTE (model-selection)" in out, action
-            assert out.rstrip().endswith("Mapping-record schema\"."), action
+            # Advisories such as the old-path list may follow the notice.
+            assert "Mapping-record schema\".\n" in out, action
 
     def test_other_module_does_not_print_notice(self, tmp_path: Path, capsys) -> None:
         cfg = tmp_path / "profile.yml"
