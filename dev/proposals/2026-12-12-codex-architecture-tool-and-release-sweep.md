@@ -1,7 +1,7 @@
-# Give the architecture tool its own package and improve release recommendations
+# Split Code Map into a package and improve release recommendations
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
@@ -9,13 +9,15 @@
 
 ## Decision summary
 
-Rename the architecture module's executable to `architecture.py` and put its implementation in an adjacent `_architecture/` package that uses existing shared functions. Then improve the release shortlist and switch the sweep once blinded examples show more actionable suggestions at the same review effort. I propose v0.12 alongside the shared code-mapping work.
+In v0.11.1, split `code_map.py` into a launcher and a `dev/tools/_code_map/` package that uses existing shared functions. Ship the package from `templates/modules/team-gated/_code_map/` under the existing optional module. Then improve the release shortlist and switch the sweep once examples set aside from tuning show more actionable suggestions at the same review effort.
 
 Proposed paths:
-- `dev/tools/architecture.py`
-- `dev/tools/_architecture/`
-- `templates/modules/team-gated/architecture.py`
-- `templates/modules/team-gated/_architecture/`
+- `dev/tools/_code_map/`
+- `templates/modules/team-gated/_code_map/`
+
+The original proposal and review below refer to earlier draft paths.
+
+Proposed paths: `dev/tools/architecture.py`, `dev/tools/_architecture/`, `templates/modules/team-gated/architecture.py`, `templates/modules/team-gated/_architecture/`
 
 ## Context
 
@@ -88,3 +90,21 @@ The package would make Architecture easier to maintain. Named pairs would give t
 - **Shared functions.** Code Map already uses `_session.read_regular_bytes`, `_session.write_replacing`, and the shared display encoder. Keep those calls and the shared Git reader. The test graph's store requires the exact Git top-level directory, while Code Map can cache a scan rooted in a repository subfolder. Keep each caller's policy and share the underlying Git lookup only if it can serve both. Check for an existing, equivalent Windows worker control before moving or extracting that code.
 - **Retirement.** Use the existing explicit `upgrade --remove-retired` route for released versions of the old executable, including earlier installed destinations where applicable. Verify which tagged versions actually shipped each destination. Check that an unchanged old copy is removable, a locally changed copy stays, and the new path appears in the upgrade guidance.
 - **Release ranking.** Keep the rename and package move in a plan of its own. Freeze a fresh set of reuse examples before tuning another ranking. Compare actionable pairs under equal review effort and keep today's sweep while that evidence is gathered. Switch the sweep only if the new shortlist is better at that budget. Reviewers continue to treat scan text as data.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote:
+
+> Okay, let's just do \_code_map/ and code_map.py. But the key is to split it up. So, same proposal, just with this name.
+>
+> I accept the proposal as such.
+
+The Maintainer placed the work in the current release:
+
+> This is a right now plan
+
+> v0.11.1
+
+The accepted change is an in-place split at the existing launcher path. For upgrades, check the replacement launcher and the newly installed package. The packaging and release shortlist each have their own verification. Heavy review covers the installed launcher and its worker loading path.
