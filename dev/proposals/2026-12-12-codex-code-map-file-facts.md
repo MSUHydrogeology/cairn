@@ -50,3 +50,22 @@ A warm run still parses unchanged files, an edit can leave a stale result, or ca
 ## Scope delta
 
 None. This is the initial proposal.
+
+## Review -- Codex (independent Proposal Reviewer, GPT-6.2 Sol) -- 2026-12-12
+
+**Tier**: usual
+
+The proposal lets a repeat scan reuse work while still reading current source bytes and reporting analysis that hits its limits. I read commit `6a0e9b080`, including both analysis paths, the test graph cache precedent, and the protected-surface rule. I ran no Code Map command, tests, or timing measurements.
+
+**Finding 1. Specify who can write the cache.** Outside the scan root alone leaves an outside input: a selected file can supply facts to the currently read-only tool (`dev/tools/code_map.py:3-18`). That is heavy as written under the Proposals rule in `dev/agent_collaboration.md`. Ordinary cache code and routine install-record refreshes do not themselves trigger heavy review under `dev/rules/protected-surfaces.md`. Standard fits if the caller opts into a private directory outside the admitted root, with one fixed, tool-owned cache name and no writers from the scanned tree or other users. Use bounded reads and safe replacement in the verified directory. Skip caching if that boundary cannot be established. The Maintainer sets the tier.
+
+**Finding 2. Define what a hit preserves.** The reader receives the relative path, and both analysis paths charge symbol budgets (`dev/tools/code_map.py:739-753`, `dev/tools/code_map.py:1233-1274`). Use one versioned JSON store for successful results, keyed by source digest, installed analysis identity, interpreter, and mode or settings, with relative path for reader facts. Charge hits against the existing limits in scan order. Check that renaming one reader input or upgrading a reader cannot return stale facts.
+
+**Foundations**
+
+1. **Should this happen as framed?** Keep both kinds of per-file result under the private-cache contract in Finding 1.
+2. **How does it fit the project?** Reuse the bounded read and replacement primitives in `dev/tools/_session/contained.py`. Code Map keeps its own cache format and runs without the graph store.
+3. **Best alternative.** Keep the current scan and narrow the root when the full scan times out. Repeat scans would still parse the same files.
+4. **What would show it wrong?** A warm complete scan changes the advice, exceeds the budgets, or writes inside the admitted root.
+
+The guide change can keep every governing rule and state where the cache writes.
