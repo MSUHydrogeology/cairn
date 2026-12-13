@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:b170e04bf223be38e6fa233d13d06f82284c22f31eeecc1d4502b14aaece911d",
+      "hash": "sha256:dbd0983ebc30fbe78094cbcf01a733e177a345191fd8cd1a5d80c49c7ac123ed",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
