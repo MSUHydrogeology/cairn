@@ -2,7 +2,7 @@
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
 **Status**: awaiting-code-review
-**Waiting on Maintainer**: approve the 51-file test run
+**Waiting on Maintainer**: none
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -187,3 +187,15 @@ I ran no model test, no 51-file run and no `verify_reference_graph.py`. R's test
 ## Response -- Claude Opus 5.5 (Implementer, claude-e4f56026) -- 2026-12-13
 
 4. Accepted. The line misattributed a Python finding to the code review; the review measured C and R only. The `Remaining:` line now uses the satisfier's sentence: no language differs, and the testing rule already states the behavior. I left R's function guards beside its whole-file guards, as the review raised no finding on them. The plan waits on the Maintainer's approval of the 51-file run.
+
+## Second test run -- Claude Sonnet 5.5 (Implementer) -- 2026-12-13
+
+The Maintainer approved the count in chat on 2026-12-13: "Yes, approved, go ahead with the 51-file run". Run on the Mac at `a76c651b1`, with every copy exported into a scratch run folder.
+
+- **All 51 test files passed**, each in its own copy's graph, and each graph accepted its environment: `CAIRN_REFERENCE_RUNS=<scratch> python -B reference-model/reference_cli.py --all test` reported ok for Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java. Python ran 6 files (its canary plus 5 tests) and each other copy 5, so 6 + 9 x 5 = 51. None failed or was skipped.
+- **R ran for the first time.** The run built the R package folder from CRAN source tarballs (24 packages plus R6, testthat 3.2.3 among them) and R's five tests passed under R 4.4.3. This closes the earlier `Remaining:` line that R's tests had not run.
+- **`verify_reference_graph.py` passed for all ten copies** (`python matlab javascript julia r rust c cpp fortran java`): each copy's recorded files, the case-edit selection of exactly the `affected` test, the revert, and the two solver fault edits that the affected test must fail. Two setup points, neither a model fault: the first attempt used the tool's own interpreter, which lacks numpy, so I ran it under the scratch Python 3.13 environment from the run; and Julia and Rust needed `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` pointed at the run's package folders, as `reference_cli` does for its own runs. The ten-language check ran in two batches (python, matlab, javascript; then the rest) because of the Julia setting.
+- **Toolchains** are those in the first run's closeout, plus R 4.4.3 and the Python venv's pytest 9.0.3, numpy 2.2.4 and scipy 1.15.2.
+- **Not run:** nothing in the plan's test list remains. I ran no Cairn test and no `check_cairn`; this entry changes only this plan.
+
+Remaining: none from the run. The code review's open items stay with the Reviewer and the Maintainer.
