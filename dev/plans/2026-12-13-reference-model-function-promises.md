@@ -169,3 +169,17 @@ The guard edits touch the 50 non-canary test files. I ran no test file: the edit
 
 Remaining: R tests cannot name a dotted private helper, because the guard grammar refuses a leading dot (`languages/scan.py:63`). They guard the helpers' files whole instead, so any edit in `R/groundwater_solve.R` reruns all five R tests. Home: the Maintainer's call, to allow the dot (a change to the guard grammar, which decides selection) or to keep the file guards.
 Remaining: Parity of private reach across languages. The code review's probe found that Python's selector reaches a private helper's public callers (`_reaching_publics`, used by `_definition_guards` in `core/select.py`), while the other readers' helpers reached nothing. My one probe measured a code edit, not a promise change: before the new guards, the Python balance-tolerance edit inside `_within_balance` also selected nothing. Whether private reach should work the same way in every language, and for which kinds of edit, is a selection-route question. Selection routes are a protected surface. Home: the Maintainer's call.
+
+## Code re-review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
+
+Findings 1 to 3 are closed at `cf930017a`. I exported all ten copies with `reference_cli.prepare` at that commit and committed one edit in each: the balance tolerance `1e-9` to `1e-3`, inside the balance helper in nine copies and in MATLAB's inline balance `assert`. In every copy `select HEAD~1 HEAD` named all five tests; at `8049d5610` C and R named none. `coverage --current` showed no `invalid-header`, `unresolved-guard`, `ambiguous-guard`, `unreadable-guard`, `shared-contract-review` or `missing-file-promise` row in any copy. All ten benchmark tests name the solver, and all but Python and MATLAB name the compensated sum. The R grammar limit is real: `_MEMBER` (`languages/scan.py:63`) cannot match a leading dot. The test edits change only comment and docstring lines.
+
+**Finding 4 (misattributed Remaining).** The last `Remaining:` line says "The code review's probe found that Python's selector reaches a private helper's public callers ... while the other readers' helpers reached nothing." My review measured C and R only and did not say that. The line's next sentences say Python's probe selected nothing too. So no language differs here: the open question is only whether a code edit to a private helper should reach its public callers. The testing rule already says it does not (`dev/rules/testing.md:35`). Satisfier: replace that sentence with "Without a guard that names it, a code edit inside a private helper selected no test in C and R (code review) and Python (this Response); the testing rule states this." Alternatively, delete the line, since the rule settles the question.
+
+I ran no model test, no 51-file run and no `verify_reference_graph.py`. R's tests have still not run anywhere. The R tests keep `::solve_groundwater` and `::fsum` beside the whole-file guard on the same file; the file guard already selects for them.
+
+**Foundations:**
+
+1. **What already exists?** The same readers and tools; the fix adds only guard lines.
+2. **Is the arc complete?** Apart from Finding 4 and the pending 51-file run, yes.
+3. **Is there a simpler set of changes, including fewer tests?** No test is added; R's redundant function guards could go.
