@@ -52,3 +52,19 @@ The standard-tier [Decision](../proposals/archive/2026-12-12-codex-code-map-file
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Internal Plan Reviewer, GPT-6.1 Terra) -- 2026-12-12
+
+**Finding 1: Check budgets on cache hits.** The plan requires hits to spend the existing limits, but its disposable comparison uses complete scans. `dev/tools/code_map.py:1233-1263` checks remaining Python node and symbol limits, and `_reader_worker` spends a separate remaining symbol allowance in batch order. A warm scan could skip those charges and still pass the listed complete-scan comparison and the existing uncached limit checks. Add a disposable public-CLI probe that primes facts, lowers the available node and symbol limits in a disposable tool copy, and compares warm and uncached refusal and counts, including reader hits interleaved with misses.
+
+**Finding 2: Detect valid-shaped corruption.** The plan validates fields and bounds but does not require an integrity check on saved facts. `dev/tools/_test_graph/languages/__init__.py` uses `_entries_digest` to detect changed entries that still parse as JSON. A changed symbol name or node count can pass a shape check and alter advice or budget accounting. Include a checksum over the saved entries, treat a mismatch as a miss, and use a disposable public-CLI probe that changes a valid-shaped saved value without updating the checksum and confirms the uncached result.
+
+**Finding 3: Exercise the optional installation.** The architecture module installs `code_map.py` separately from the optional graph (`install/_scaffold/config.py:2084-2096`), while `_reader_worker` loads `_test_graph` (`dev/tools/code_map.py:707-718`). The named tests copy the local tools, including the graph. A new unconditional reader-version import could make even Python scans fail when the graph is absent. Add a disposable public-CLI check with the graph package absent, both without a cache and with a private cache, and confirm the existing Python behavior and fallback remain usable.
+
+I reviewed plan commit `0d7906bcd`, the accepted proposal, the worker and walk paths, the containment helpers, the graph facts cache, the module install specification, and the named tests. I repeated the plan's reuse search by reading its leads and searched for cache and reader-version implementations; `FactCache` provides a checksum precedent but remains an optional-package dependency. I did not run tests, a Code Map scan, or a platform probe. Actual cache performance and Windows path handling remain unmeasured.
+
+**Foundations:**
+
+1. **What already exists?** The walk already hashes source and reuses identical Python bytes in one outline scan; the isolated reader batch and containment helpers supply reusable machinery.
+2. **Is the arc complete?** The plan covers the accepted common Git location, invalidation inputs, source-read boundary, installed twin and partial-scan reuse. The three checks above address gaps in preserving those outcomes.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing focused tests and combine the missing cases into disposable public-entry probes. Keep the cache independent of the graph package.
