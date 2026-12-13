@@ -16,14 +16,14 @@ Whole-file guard reasons:
 cases/verification/refinement.json — document
 """
 
-from math import exp, fsum, pi, sin
+from math import exp, pi, sin
 
 from groundwater import solve
 from support import balance, closeto
 
 
 def _exact(x):
-    return 1 - x - fsum(2 * sin(k * pi * x) * exp(-((k * pi) ** 2) * 0.1) / (k * pi) for k in range(1, 17))
+    return 1 - x - sum(2 * sin(k * pi * x) * exp(-((k * pi) ** 2) * 0.1) / (k * pi) for k in range(1, 17))
 
 
 def _errors(trials):
@@ -31,7 +31,7 @@ def _errors(trials):
     for case in trials:
         result = solve(case)
         closeto(case["steps"] * case["dt_day"], 0.1, 1e-12)
-        heads = result.heads[case["steps"]]
+        heads = result.head(case["steps"])
         assert len(heads) == case["cells"]
         balance(case, result)
         found.append(max(abs(head - _exact(x)) for head, x in zip(heads, result.x_m, strict=True)))

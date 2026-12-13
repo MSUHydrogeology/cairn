@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """closeto, steady_limit and balance give the tolerance checks the test files share."""
 
-from math import fsum
 from sys import float_info
+
+import numpy as np
 
 
 def closeto(actual, expected, tolerance, message=""):
@@ -12,7 +13,7 @@ def closeto(actual, expected, tolerance, message=""):
     Promises:
     - closeto asserts two numbers, or two same-length lists of numbers, differ by at most a tolerance.
     """
-    if isinstance(expected, (list, tuple)):
+    if isinstance(expected, (list, tuple, np.ndarray)):
         assert len(actual) == len(expected), f"{message} length"
         for index, (a, e) in enumerate(zip(actual, expected)):
             closeto(a, e, tolerance, f"{message}[{index}]")
@@ -26,7 +27,7 @@ def steady_limit(case, expected):
     Promises:
     - steady_limit is the SPEC.md limit: 512 eps N times the larger of one and the largest reference magnitude.
     """
-    values = expected if isinstance(expected, (list, tuple)) else [expected]
+    values = expected if isinstance(expected, (list, tuple, np.ndarray)) else [expected]
     return 512 * float_info.epsilon * case["cells"] * max(1.0, *(abs(value) for value in values))
 
 
@@ -41,9 +42,10 @@ def balance(case, result):
         scale = max(1.0, abs(left) + abs(right) + abs(recharge) + abs(well) + abs(storage))
         closeto(residual, net - storage, 1e-12, f"residual of step {step}")
         assert abs(residual) / scale <= 1e-9, f"step {step} balance"
-    initial, final = result.heads.get(0), result.heads.get(case["steps"])
-    if initial and final:
-        change = case["storativity"] * (case["length_m"] / case["cells"]) * fsum(f - i for f, i in zip(final, initial))
-        entered = case["dt_day"] * fsum(left + right + recharge - well for left, right, recharge, well, *_ in result.budget)
-        scale = case["dt_day"] * fsum(abs(rate) for row in result.budget for rate in row[:4])
+    steps = result.steps.tolist()
+    if 0 in steps and case["steps"] in steps:
+        change = case["storativity"] * (case["length_m"] / case["cells"]) * np.sum(result.head(case["steps"]) - result.head(0))
+        rates = result.budget[:, :4]
+        entered = case["dt_day"] * np.sum(rates[:, 0] + rates[:, 1] + rates[:, 2] - rates[:, 3])
+        scale = case["dt_day"] * np.sum(np.abs(rates))
         closeto(change, entered, 1e-9 * max(1.0, scale), "stored volume")

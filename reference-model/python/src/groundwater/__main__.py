@@ -23,14 +23,14 @@ def _run(case, result, destination):
     destination.mkdir(parents=True, exist_ok=True)
     _write_csv(
         destination / "heads.csv", ("step", "time_day", "x_m", "head_m"),
-        ((step, step * dt, x, head) for step, heads in result.heads.items()
-         for x, head in zip(result.x_m, heads, strict=True)),
+        ((step, step * dt, x, head) for step, heads in zip(result.steps.tolist(), result.heads.tolist(), strict=True)
+         for x, head in zip(result.x_m.tolist(), heads, strict=True)),
     )
     _write_csv(
         destination / "budget.csv",
         ("step", "time_day", "left_in_m2_day", "right_in_m2_day", "recharge_m2_day",
          "well_out_m2_day", "storage_m2_day", "residual_m2_day"),
-        ((step, step * dt, *rates) for step, rates in enumerate(result.budget, start=1)),
+        ((step, step * dt, *rates) for step, rates in enumerate(result.budget.tolist(), start=1)),
     )
 
 

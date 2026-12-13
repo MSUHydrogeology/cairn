@@ -2,14 +2,14 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Head-profile plotting and the finite-interval exact reference."""
 
-from math import exp, fsum, pi, sin
+from math import exp, pi, sin
 from xml.etree import ElementTree
 
 
 def _exact(x, length, time, diffusivity, left, right):
     u = x / length
     tau = diffusivity * time / length**2
-    departure = fsum(
+    departure = sum(
         2 * sin(k * pi * u) * exp(-(k * pi)**2 * tau) / (k * pi)
         for k in range(1, 17)
     )
@@ -26,13 +26,13 @@ def _profiles(case, result):
         and case["k_left_m_day"] == case["k_right_m_day"]
         and case["recharge_m_day"] == case["well"]["extraction_m2_day"] == 0
     )
-    for step, heads in result.heads.items():
+    for step, heads in zip(result.steps.tolist(), result.heads.tolist(), strict=True):
         if step == 0:
             continue
         time = step * dt
-        yield step, time, "Model", result.x_m, heads
+        yield step, time, "Model", result.x_m.tolist(), heads
         if reference and diffusivity * time / length**2 >= 0.025:
-            xs = (0.0, *result.x_m, float(length))
+            xs = (0.0, *result.x_m.tolist(), float(length))
             exact = tuple(_exact(x, length, time, diffusivity, left["value"], right["value"])
                           for x in xs)
             yield step, time, "Exact", xs, exact

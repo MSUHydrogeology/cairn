@@ -28,14 +28,15 @@ from support import balance, closeto
 def test_validation(load_case, case_dir):
     case = load_case("validation/two-zone.json")
     result = solve(case)
-    heads = result.heads[case["steps"]]
+    heads = result.head(case["steps"])
+    centers = result.x_m.tolist()
     with (case_dir / "validation/observations.csv").open(encoding="utf-8", newline="") as stream:
         holdout = [row for row in csv.DictReader(stream) if row["split"] == "holdout"]
     assert len(holdout) == 6
     errors = []
     for row in holdout:
-        assert float(row["x_m"]) in result.x_m, f"no cell center at {row['x_m']}"
-        errors.append(heads[result.x_m.index(float(row["x_m"]))] - float(row["observed_head_m"]))
+        assert float(row["x_m"]) in centers, f"no cell center at {row['x_m']}"
+        errors.append(heads[centers.index(float(row["x_m"]))] - float(row["observed_head_m"]))
     rmse = sqrt(sum(error**2 for error in errors) / len(errors))
     assert rmse <= 0.125
     closeto(rmse, 0.0524402658411, 1e-9)

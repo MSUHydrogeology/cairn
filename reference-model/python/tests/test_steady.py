@@ -32,14 +32,14 @@ from support import balance, closeto, steady_limit
 
 
 def _final(case, result):
-    return result.heads[case["steps"]]
+    return result.head(case["steps"])
 
 
 def test_series(load_case):
     case = load_case("verification/series.json")
     result = solve(case)
     heads = _final(case, result)
-    assert result.x_m == tuple(0.25 + 0.5 * index for index in range(8))
+    assert result.x_m.tolist() == [0.25 + 0.5 * index for index in range(8)]
     expected = [4 - min(x, 1) - max(x - 1, 0) / 3 for x in result.x_m]
     head_limit = steady_limit(case, expected)
     closeto(heads, expected, head_limit, "heads")
@@ -94,8 +94,8 @@ def test_mixed_pump_and_mirrored_pump(load_case):
     closeto(slope[2:], [-0.125] * 5, 4 * limit)
     closeto(list(result.budget[-1][:5]), [0.5, -0.25, 0, 0.25, 0], steady_limit(case, [0.5, -0.25]))
     for step in (1, 96):
-        normal = result.heads[step]
-        closeto(mirrored.heads[step], normal[::-1], steady_limit(case, normal))
+        normal = result.head(step)
+        closeto(mirrored.head(step), normal[::-1], steady_limit(case, normal))
         left, right, *rest = result.budget[step - 1]
         closeto(list(mirrored.budget[step - 1]), [right, left, *rest], steady_limit(case, list(result.budget[step - 1])))
     balance(case, result)
@@ -108,10 +108,9 @@ def test_well_face(load_case):
     moved = copy.deepcopy(case)
     moved["well"]["x_m"] = 1
     face = solve(moved)
-    assert list(face.heads) == list(result.heads)
-    closeto(list(face.x_m), list(result.x_m), 1e-12)
-    for step, heads in result.heads.items():
-        closeto(face.heads[step], heads, 1e-9)
+    assert face.steps.tolist() == result.steps.tolist()
+    closeto(face.x_m, result.x_m, 1e-12)
+    closeto(face.heads.ravel(), result.heads.ravel(), 1e-9)
     for row, expected in zip(face.budget, result.budget, strict=True):
         closeto(list(row), list(expected), 1e-8)
     balance(moved, face)
@@ -125,13 +124,12 @@ def test_well_face(load_case):
         balance(variant, on_face)
         variant["well"]["x_m"] = center_x
         in_cell = solve(variant)
-        for step, heads in on_face.heads.items():
-            closeto(in_cell.heads[step], heads, 1e-9)
+        closeto(in_cell.heads.ravel(), on_face.heads.ravel(), 1e-9)
         for row, expected in zip(in_cell.budget, on_face.budget, strict=True):
             closeto(list(row), list(expected), 1e-8)
         variant["well"]["x_m"] = left_x
         left = solve(variant)
-        a, b = on_face.heads[variant["steps"]], left.heads[variant["steps"]]
+        a, b = on_face.head(variant["steps"]), left.head(variant["steps"])
         assert max(abs(x - y) for x, y in zip(a, b)) > 1e-9, "the left-cell well differs"
 
 
@@ -141,7 +139,7 @@ def test_closed_recharge(load_case):
     case["right"] = {"kind": "inflow", "value": 0}
     case["output_steps"] = list(range(case["steps"] + 1))
     result = solve(case)
-    for step, heads in result.heads.items():
+    for step, heads in zip(result.steps, result.heads, strict=True):
         expected = 2 + (0.25 / 0.125) * step * case["dt_day"]
         closeto(heads, [expected] * case["cells"], steady_limit(case, expected), f"step {step}")
     for row in result.budget:

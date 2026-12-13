@@ -31,3 +31,5 @@ def test_small_and_large_workloads(load_case):
         assert row["min_seconds"] == min(row["wall_seconds"])
         assert row["max_seconds"] == max(row["wall_seconds"])
         assert row["min_seconds"] <= row["median_seconds"] <= row["max_seconds"]
+        assert set(row["phase_median_seconds"]) == {"setup", "steps", "balance"}
+        assert all(value >= 0 for value in row["phase_median_seconds"].values())

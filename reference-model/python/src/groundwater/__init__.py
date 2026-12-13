@@ -2,19 +2,26 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Cell-centered, one-dimensional confined groundwater flow."""
 
-from dataclasses import dataclass
-from math import floor, fsum, isfinite
+from dataclasses import dataclass, field
+from math import floor, isfinite
 from sys import float_info
+from time import perf_counter
 
 import numpy as np
-from scipy.linalg import cho_solve_banded, cholesky_banded
+from scipy.linalg.lapack import dpttrf, dpttrs
 
 
 @dataclass
 class _Result:
-    x_m: tuple[float, ...]
-    heads: dict[int, tuple[float, ...]]
-    budget: list[tuple[float, ...]]
+    x_m: np.ndarray
+    steps: np.ndarray
+    heads: np.ndarray
+    budget: np.ndarray
+    phase_seconds: dict = field(default_factory=dict)
+
+    def head(self, step):
+        """Return the head row at a requested output step."""
+        return self.heads[np.flatnonzero(self.steps == step)[0]]
 
 
 def _number(value, name, *, positive=False):
@@ -45,13 +52,15 @@ def solve(case):
     Promises:
     - Backward Euler conserves water with half-cell fixed-head faces, series
       resistance at interfaces, inward-signed end rates and one cell extraction.
-    - Output heads include exactly the requested steps in order. Each budget
-      tuple has left, right, recharge, well, storage and residual rates in order.
+    - ``heads`` has one row per requested step, in the order of ``steps``. Each
+      ``budget`` row has left, right, recharge, well, storage and residual rates.
     - Assign a well on a cell face to the right-hand cell using the SPEC.md
       floating-point tie rule. The right end belongs to the final cell.
     - Reject invalid case fields, including overflow at the final time, and
       raise ArithmeticError on a failed balance.
+    - ``phase_seconds`` gives the wall time of setup, stepping and the balance checks.
     """
+    started = perf_counter()
     if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"]:
         raise ValueError("id must be a nonempty string")
 
@@ -62,7 +71,6 @@ def solve(case):
         or any(type(n) is not int or not 0 <= n <= steps for n in requested)
         or any(a >= b for a, b in zip(requested, requested[1:]))):
         raise ValueError("output_steps must be increasing integers from zero through steps")
-    output = set(requested)
 
     length = _number(case["length_m"], "length_m", positive=True)
     width = length / count
@@ -109,36 +117,44 @@ def solve(case):
         source[cell] += conductance * value if kind == "head" else value
         boundaries.append((cell, conductance, value))
     # The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
-    factor = cholesky_banded(np.vstack((np.append(0.0, -faces), diagonal)))
+    pivots, multipliers, info = dpttrf(diagonal, -faces)
+    if info:
+        raise ArithmeticError("the flow matrix is not positive definite")
+    stepping = perf_counter()
 
-    heads = {}
-    budget = []
+    heads = np.empty((len(requested), count))
+    budget = np.empty((steps, 6))
     head = np.full(count, initial)
-    if 0 in output:
-        heads[0] = tuple(head.tolist())
+    row = 0
+    if requested[0] == 0:
+        heads[0] = head
+        row = 1
     for step in range(1, steps + 1):
-        new = cho_solve_banded((factor, False), source + storage * head)
-        left, right = [
-            float(conductance * (value - new[cell])) if conductance else value
-            for cell, conductance, value in boundaries
+        new, _ = dpttrs(pivots, multipliers, source + storage * head)
+        budget[step - 1, :5] = [
+            *(conductance * (value - new[cell]) if conductance else value for cell, conductance, value in boundaries),
+            recharge * length, pumping, storage * np.sum(new - head),
         ]
-        storage_rate = storage * fsum(new - head)
-        rates = (left, right, recharge * length, pumping, storage_rate)
-        residual = fsum((left, right, rates[2], -pumping, -storage_rate))
-        if not _within_balance(residual, fsum(map(abs, rates))):
-            raise ArithmeticError(f"water balance failed at step {step}")
-        budget.append((*rates, residual))
         head = new
-        if step in output:
-            heads[step] = tuple(head.tolist())
+        if row < len(requested) and requested[row] == step:
+            heads[row] = head
+            row += 1
+    checking = perf_counter()
 
-    volume = storage_per_m * fsum(head - initial)
-    input_volume = dt * fsum(left + right + source_rate - well_rate
-                             for left, right, source_rate, well_rate, _, _ in budget)
-    volume_scale = dt * fsum(abs(rate) for row in budget for rate in row[:4])
+    rates = budget[:, :5]
+    budget[:, 5] = rates[:, 0] + rates[:, 1] + rates[:, 2] - rates[:, 3] - rates[:, 4]
+    scale = np.maximum(1, np.sum(np.abs(rates), axis=1))
+    failed = np.flatnonzero(~(np.abs(budget[:, 5]) <= 1e-9 * scale))
+    if failed.size:
+        raise ArithmeticError(f"water balance failed at step {failed[0] + 1}")
+    volume = storage_per_m * np.sum(head - initial)
+    input_volume = dt * np.sum(rates[:, 0] + rates[:, 1] + rates[:, 2] - rates[:, 3])
+    volume_scale = dt * np.sum(np.abs(rates[:, :4]))
     if not _within_balance(volume - input_volume, volume_scale):
         raise ArithmeticError("water balance failed over the full run")
-    return _Result(tuple(((np.arange(count) + 0.5) * width).tolist()), heads, budget)
+    finished = perf_counter()
+    return _Result((np.arange(count) + 0.5) * width, np.array(requested), heads, budget,
+                   {"setup": stepping - started, "steps": checking - stepping, "balance": finished - checking})
 
 
 def _within_balance(error, scale):

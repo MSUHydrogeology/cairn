@@ -23,7 +23,7 @@ cases/demo.json — document
 
 import csv
 import json
-from math import exp, fsum, isfinite, pi, sin
+from math import exp, isfinite, pi, sin
 import re
 import subprocess
 import sys
@@ -65,16 +65,16 @@ def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):
         closeto(float(row[2]), result.x_m[index % case["cells"]], 1e-12)
         if step == 0:
             assert float(row[3]) == 0
-        assert float(row[3]) == result.heads[step][index % case["cells"]]
+        assert float(row[3]) == result.head(step)[index % case["cells"]]
     for index, row in enumerate(budget):
         assert int(row[0]) == index + 1
         closeto(float(row[1]), (index + 1) * case["dt_day"], 1e-12)
         for column, value in enumerate(row[2:]):
             assert float(value) == result.budget[index][column]
     balance(case, result)
-    stored = fsum(result.heads[case["steps"]]) * 0.125 / case["cells"]
-    entered = case["dt_day"] * fsum(left + right + recharge - well for left, right, recharge, well, *_ in result.budget)
-    scale = case["dt_day"] * fsum(abs(rate) for row in result.budget for rate in row[:4])
+    stored = sum(result.head(case["steps"])) * 0.125 / case["cells"]
+    entered = case["dt_day"] * sum(left + right + recharge - well for left, right, recharge, well, *_ in result.budget)
+    scale = case["dt_day"] * sum(abs(rate) for row in result.budget for rate in row[:4])
     closeto(stored, entered, 1e-9 * max(1, scale))
 
 
@@ -109,8 +109,8 @@ def test_demo_plot(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):
         assert float(_attribute(exact, "data-time-day")) == time
         xs = numbers(_attribute(exact, "data-x-m"))
         assert xs == [0, *result.x_m, 1]
-        assert numbers(_attribute(modeled, "data-head-m")) == list(result.heads[step])
-        expected = [1 - x - 2 / pi * fsum(sin(n * pi * x) * exp(-time * (n * pi) ** 2) / n for n in range(1, 17))
+        assert numbers(_attribute(modeled, "data-head-m")) == result.head(step).tolist()
+        expected = [1 - x - 2 / pi * sum(sin(n * pi * x) * exp(-time * (n * pi) ** 2) / n for n in range(1, 17))
                     for x in xs]
         closeto(numbers(_attribute(exact, "data-head-m")), expected, 1e-9)
         points = [[float(value) for value in point.split(",")] for point in _attribute(exact, "points").split(" ")]
