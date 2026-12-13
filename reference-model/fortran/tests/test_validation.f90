@@ -4,7 +4,6 @@
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
-! - src/groundwater.f90::fsum
 ! - cases/validation/two-zone.json
 ! - cases/validation/observations.csv
 ! Whole-file guard reasons:

@@ -6,7 +6,7 @@ module groundwater_output
   use groundwater
   implicit none
   private
-  real(dp), parameter :: pi = 3.14159265358979323846_dp
+  real(dp), parameter :: pi = acos(-1.0_dp)
   public :: text, itoa, write_tables, write_svg, execute
 contains
   ! Promises:
@@ -28,65 +28,53 @@ contains
     end if
   end subroutine
 
-  ! The shortest text that reads back as the same binary64 number: plain decimal for exponents -5 to 15, else m.mmme-x.
   ! Promises:
-  ! - text gives the shortest text that reads back as the same binary64 number (a whole number has no point).
+  ! - text writes a number in ES24.16E3 form (17 significant digits), which reads back as the same binary64 number.
   function text(value) result(out)
     real(dp), intent(in) :: value
     character(:), allocatable :: out
-    character(40) :: buffer, format
-    character(:), allocatable :: digits
-    real(dp) :: back
-    integer :: precision, exponent, point, n
-    if (value == 0.0_dp) then
-      out = '0'
-      return
-    end if
-    do precision = 0, 16
-      write(format, '(A,I0,A)') '(ES40.', precision, 'E3)'
-      write(buffer, format) abs(value)
-      read(buffer, *) back
-      if (back == abs(value)) exit
-    end do
-    buffer = adjustl(buffer)
-    point = index(buffer, 'E')
-    read(buffer(point + 1:), *) exponent
-    digits = buffer(1:1) // trim(buffer(3:point - 1))   ! the significant digits without the point
-    if (precision == 0) digits = buffer(1:1)
-    n = len(digits)
-    if (exponent >= -5 .and. exponent < 16) then
-      if (exponent < 0) then
-        out = '0.' // repeat('0', -exponent - 1) // digits
-      else if (n <= exponent + 1) then
-        out = digits // repeat('0', exponent + 1 - n)
-      else
-        out = digits(1:exponent + 1) // '.' // digits(exponent + 2:)
-      end if
-    else
-      out = digits(1:1)
-      if (n > 1) out = out // '.' // digits(2:)
-      out = out // 'e' // trim(adjustl(signed(exponent)))
-    end if
-    if (value < 0.0_dp) out = '-' // out
+    character(24) :: buffer
+    write(buffer, '(ES24.16E3)') value
+    out = trim(adjustl(buffer))
   end function
 
-  function signed(value) result(out)
-    integer, intent(in) :: value
-    character(8) :: out
-    write(out, '(SP,I0)') value
-  end function
-
-  ! `value` to `digits` significant digits, without trailing zeros.
+  ! `value` to `digits` significant digits as a plain decimal (F format), for labels and coordinates.
   function shown(value, digits) result(out)
     real(dp), intent(in) :: value
     integer, intent(in) :: digits
     character(:), allocatable :: out
-    character(40) :: buffer, format
-    real(dp) :: rounded
-    write(format, '(A,I0,A)') '(ES40.', digits - 1, 'E3)'
+    character(48) :: buffer, format
+    if (value == 0.0_dp) then
+      out = '0'
+      return
+    end if
+    write(format, '(A,I0,A)') '(F0.', max(0, digits - 1 - floor(log10(abs(value)))), ')'
     write(buffer, format) value
-    read(buffer, *) rounded
-    out = text(rounded)
+    out = trim(buffer)
+    if (index(out, '.') > 0) then   ! drop trailing zeros and a bare point
+      do while (out(len(out):) == '0')
+        out = out(:len(out) - 1)
+      end do
+      if (out(len(out):) == '.') out = out(:len(out) - 1)
+    end if
+    if (out(1:1) == '.') out = '0' // out             ! F0.d leaves out the zero before the point
+    if (out(1:min(2, len(out))) == '-.') out = '-0' // out(2:)
+  end function
+
+  ! The path in single quotes for the shell, each embedded quote written as '\''.
+  function quoted(path) result(out)
+    character(*), intent(in) :: path
+    character(:), allocatable :: out
+    integer :: i
+    out = "'"
+    do i = 1, len(path)
+      if (path(i:i) == "'") then
+        out = out // "'\''"
+      else
+        out = out // path(i:i)
+      end if
+    end do
+    out = out // "'"
   end function
 
   subroutine open_text(unit, path, status, message)
@@ -111,7 +99,7 @@ contains
     integer(8) :: i, step
     character(:), allocatable :: line
     message = ''
-    call execute_command_line("mkdir -p '" // trim(directory) // "'", exitstat=status)
+    call execute_command_line('mkdir -p ' // quoted(trim(directory)), exitstat=status)
     if (status /= 0) then
       status = GW_IO
       message = trim(directory) // ': cannot create the directory'
@@ -143,14 +131,11 @@ contains
   ! The exact finite-interval head at x (m) and time (day); see SPEC.md "Transient and refinement".
   function exact_head(x, length, time, diffusivity, left, right) result(head)
     real(dp), intent(in) :: x, length, time, diffusivity, left, right
-    real(dp) :: head, u, tau, terms(16)
+    real(dp) :: head, u, tau
     integer :: k
     u = x / length
     tau = diffusivity * time / length**2
-    do k = 1, 16
-      terms(k) = 2.0_dp * sin(k * pi * u) * exp(-(k * pi)**2 * tau) / (k * pi)
-    end do
-    head = right + (left - right) * (1.0_dp - u - fsum(terms))
+    head = right + (left - right) * (1.0_dp - u - sum([(2.0_dp * sin(k * pi * u) * exp(-(k * pi)**2 * tau) / (k * pi), k = 1, 16)]))
   end function
 
   function escape(content) result(out)
@@ -248,7 +233,7 @@ contains
     call open_text(unit, path, status, message)
     if (status /= GW_OK) return
     write(unit, '(A)') '<?xml version="1.0" encoding="utf-8"?>'
-    write(unit, '(A)') '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 ' // text(legend + 24.0_dp * size(curves)) &
+    write(unit, '(A)') '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 ' // shown(legend + 24.0_dp * size(curves), 12) &
       // '" font-family="sans-serif" font-size="13" role="img" aria-label="Groundwater head profiles">'
     write(unit, '(A)') '<title>' // escape('Groundwater head profiles, ' // case_id(model)) // '</title>'
     write(unit, '(A)') '<rect width="100%" height="100%" fill="white"/>'
@@ -307,13 +292,13 @@ contains
     subroutine line(x0, y0, x1, y1, stroke, extra)
       real(dp), intent(in) :: x0, y0, x1, y1
       character(*), intent(in) :: stroke, extra
-      write(unit, '(A)') '<line x1="' // text(x0) // '" y1="' // text(y0) // '" x2="' // text(x1) // '" y2="' // text(y1) &
+      write(unit, '(A)') '<line x1="' // shown(x0, 12) // '" y1="' // shown(y0, 12) // '" x2="' // shown(x1, 12) // '" y2="' // shown(y1, 12) &
         // '" stroke="' // stroke // '"' // extra // '/>'
     end subroutine
     subroutine label(x, y, content, attributes)
       real(dp), intent(in) :: x, y
       character(*), intent(in) :: content, attributes
-      write(unit, '(A)') '<text x="' // text(x) // '" y="' // text(y) // '"' // attributes // '>' // escape(content) // '</text>'
+      write(unit, '(A)') '<text x="' // shown(x, 12) // '" y="' // shown(y, 12) // '"' // attributes // '>' // escape(content) // '</text>'
     end subroutine
   end subroutine
 end module

@@ -14,6 +14,7 @@ module benchmark
     real(dp) :: seconds(MAX_REPETITIONS) = 0.0_dp
     real(dp) :: min = 0.0_dp, median = 0.0_dp, max = 0.0_dp, head_m = 0.0_dp, stored_m2 = 0.0_dp, entered_m2 = 0.0_dp
     real(dp) :: residual = 0.0_dp
+    real(dp) :: phase_median(3) = 0.0_dp   ! median wall seconds of setup, the time steps and the balance checks
   end type
 
   public :: run_benchmark
@@ -43,24 +44,45 @@ contains
     net = sol%budget(1, :) + sol%budget(2, :) + sol%budget(3, :) - sol%budget(4, :)
     row%residual = maxval(abs(sol%budget(6, :)))
     do k = 1, int(model%steps)
-      if (abs(sol%budget(6, k)) > 1.0e-9_dp * max(fsum(abs(sol%budget(1:5, k))), 1.0_dp)) then
+      if (abs(sol%budget(6, k)) > 1.0e-9_dp * max(sum(abs(sol%budget(1:5, k))), 1.0_dp)) then
         message = trim(row%id) // ' failed the per-step balance tolerance'
         return
       end if
     end do
     row%head_m = sol%heads(model%cells / 2, column)
-    row%stored_m2 = model%storativity * width * fsum(sol%heads(:, column) - model%initial_head_m)
-    row%entered_m2 = model%dt_day * fsum(net)
+    row%stored_m2 = model%storativity * width * sum(sol%heads(:, column) - model%initial_head_m)
+    row%entered_m2 = model%dt_day * sum(net)
     ok = abs(row%head_m - head_reference) <= head_limit .and. abs(row%stored_m2 - storage_reference) <= volume_limit &
       .and. abs(row%entered_m2 - storage_reference) <= volume_limit
   end subroutine
+
+  ! The median of a few values (insertion sort).
+  pure real(dp) function median(values)
+    real(dp), intent(in) :: values(:)
+    real(dp) :: sorted(size(values)), swap
+    integer :: i, j, n
+    n = size(values)
+    sorted = values
+    do i = 2, n
+      do j = i, 2, -1
+        if (sorted(j) < sorted(j - 1)) then
+          swap = sorted(j); sorted(j) = sorted(j - 1); sorted(j - 1) = swap
+        end if
+      end do
+    end do
+    if (mod(n, 2) == 1) then
+      median = sorted(n / 2 + 1)
+    else
+      median = (sorted(n / 2) + sorted(n / 2 + 1)) / 2.0_dp
+    end if
+  end function
 
   ! Time fresh in-memory solves of a workload's cases and check each result; count is -1 with a message on failure.
   ! Promises:
   ! - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
   !   workload, outside the timed region.
-  ! - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-  !   supplied host details.
+  ! - It reports five wall times, their median and range and the median time of each solver phase (setup, steps,
+  !   balance) per workload; the command line adds the runtime and the supplied host details.
   subroutine run_benchmark(path, rows, count, message)
     character(*), intent(in) :: path
     type(bench_row), intent(out) :: rows(:)
@@ -70,9 +92,9 @@ contains
     type(solution_t) :: sol
     integer :: cases, warmups, repetitions, index, run, status
     integer(8) :: clock_start, clock_end, rate
-    real(dp) :: sorted(MAX_REPETITIONS), swap
+    real(dp) :: phases(3, MAX_REPETITIONS)
     logical :: ok
-    integer :: i, j
+    integer :: k
     count = -1
     cases = study_count(path, 'cases', message)
     if (cases < 0) return
@@ -92,25 +114,19 @@ contains
         call solve(model, sol, status, message)
         call system_clock(clock_end)
         if (status /= GW_OK) return
-        if (run > warmups) rows(index)%seconds(run - warmups) = real(clock_end - clock_start, dp) / real(rate, dp)
+        if (run > warmups) then
+          rows(index)%seconds(run - warmups) = real(clock_end - clock_start, dp) / real(rate, dp)
+          phases(:, run - warmups) = sol%phase_seconds
+        end if
       end do
       call check(model, sol, rows(index), ok, message)
       if (.not. ok) return
-      sorted(1:repetitions) = rows(index)%seconds(1:repetitions)
-      do i = 2, repetitions
-        do j = i, 2, -1
-          if (sorted(j) < sorted(j - 1)) then
-            swap = sorted(j); sorted(j) = sorted(j - 1); sorted(j - 1) = swap
-          end if
-        end do
+      rows(index)%min = minval(rows(index)%seconds(1:repetitions))
+      rows(index)%max = maxval(rows(index)%seconds(1:repetitions))
+      rows(index)%median = median(rows(index)%seconds(1:repetitions))
+      do k = 1, 3
+        rows(index)%phase_median(k) = median(phases(k, 1:repetitions))
       end do
-      rows(index)%min = sorted(1)
-      rows(index)%max = sorted(repetitions)
-      if (mod(repetitions, 2) == 1) then
-        rows(index)%median = sorted(repetitions / 2 + 1)
-      else
-        rows(index)%median = (sorted(repetitions / 2) + sorted(repetitions / 2 + 1)) / 2.0_dp
-      end if
     end do
     count = cases
     message = ''

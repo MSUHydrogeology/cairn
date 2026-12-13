@@ -57,7 +57,7 @@ contains
   real(dp) function steady_limit(model, expected)
     type(cj_case), intent(in) :: model
     real(dp), intent(in) :: expected(:)
-    steady_limit = 512.0_dp * epsilon_dp * real(model%cells, dp) * max(1.0_dp, maxval(abs(expected)))
+    steady_limit = 512.0_dp * epsilon(1.0_dp) * real(model%cells, dp) * max(1.0_dp, maxval(abs(expected)))
   end function
 
   ! Check each step's residual and the end-to-end storage balance of a solved case.
@@ -79,7 +79,7 @@ contains
     if (first == 0 .or. last == 0) return
     net = sol%budget(1, :) + sol%budget(2, :) + sol%budget(3, :) - sol%budget(4, :)
     scale = abs(sol%budget(1, :)) + abs(sol%budget(2, :)) + abs(sol%budget(3, :)) + abs(sol%budget(4, :))
-    stored = model%storativity * (model%length_m / real(model%cells, dp)) * fsum(sol%heads(:, last) - sol%heads(:, first))
-    call cairn_check(abs(stored - model%dt_day * fsum(net)) <= 1.0e-9_dp * max(model%dt_day * fsum(scale), 1.0_dp), 'the run balances')
+    stored = model%storativity * (model%length_m / real(model%cells, dp)) * sum(sol%heads(:, last) - sol%heads(:, first))
+    call cairn_check(abs(stored - model%dt_day * sum(net)) <= 1.0e-9_dp * max(model%dt_day * sum(scale), 1.0_dp), 'the run balances')
   end subroutine
 end module

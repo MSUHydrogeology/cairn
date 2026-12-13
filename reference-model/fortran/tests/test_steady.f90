@@ -4,7 +4,6 @@
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
-! - src/groundwater.f90::fsum
 ! - cases/verification/series.json
 ! - cases/verification/recharge.json
 ! - cases/verification/mixed-pump.json

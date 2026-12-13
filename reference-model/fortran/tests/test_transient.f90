@@ -4,7 +4,6 @@
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
-! - src/groundwater.f90::fsum
 ! - cases/verification/refinement.json
 ! Whole-file guard reasons:
 ! cases/verification/refinement.json — document
@@ -14,7 +13,7 @@ program test_transient
   use cairn_test
   use setup_groundwater
   implicit none
-  real(dp), parameter :: pi = 3.14159265358979323846_dp
+  real(dp), parameter :: pi = acos(-1.0_dp)
   call cairn_plan('space_4_8_16')
   call cairn_plan('time_4_8_16')
   call cairn_start(__FILE__)
@@ -29,7 +28,7 @@ contains
     do k = 1, 16
       terms(k) = 2.0_dp * sin(k * pi * x) * exp(-(k * pi)**2 * 0.1_dp) / (k * pi)
     end do
-    exact = 1.0_dp - x - fsum(terms)
+    exact = 1.0_dp - x - sum(terms)
   end function
 
   ! The largest head error of each trial of a study, coarse to fine, checked against the tabulated errors and ratios.

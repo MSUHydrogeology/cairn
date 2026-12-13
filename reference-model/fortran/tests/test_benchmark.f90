@@ -6,7 +6,6 @@
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
-! - src/groundwater.f90::fsum
 ! - cases/benchmark.json
 ! Whole-file guard reasons:
 ! cases/benchmark.json — document
@@ -38,6 +37,7 @@ contains
         end do
         call cairn_check(rows(r)%min == minval(rows(r)%seconds(1:5)) .and. rows(r)%max == maxval(rows(r)%seconds(1:5)), 'the range')
         call cairn_check(rows(r)%min <= rows(r)%median .and. rows(r)%median <= rows(r)%max, 'the median lies in the range')
+        call cairn_check(all(rows(r)%phase_median >= 0.0_dp), 'the phase medians are times')
       end do
     end if
     call cairn_end()

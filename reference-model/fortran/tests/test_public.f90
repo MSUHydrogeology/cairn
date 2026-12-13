@@ -10,11 +10,10 @@
 ! - src/groundwater_output.f90::join
 ! - src/groundwater_output.f90::shown
 ! - src/groundwater_output.f90::text
-! - src/groundwater_output.f90::signed
+! - src/groundwater_output.f90::quoted
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
-! - src/groundwater.f90::fsum
 ! - cases/demo.json
 ! Whole-file guard reasons:
 ! cases/demo.json — document
@@ -25,7 +24,7 @@ program test_public
   use cairn_test
   use setup_groundwater
   implicit none
-  real(dp), parameter :: pi = 3.14159265358979323846_dp
+  real(dp), parameter :: pi = acos(-1.0_dp)
   call cairn_plan('demo_tables')
   call cairn_plan('demo_plot')
   call cairn_plan('invalid_cases')
@@ -240,7 +239,7 @@ contains
           do m = 1, 16
             terms(m) = sin(m * pi * xs(i)) * exp(-time * (m * pi)**2) / m
           end do
-          expected(i) = 1.0_dp - xs(i) - 2.0_dp / pi * fsum(terms)
+          expected(i) = 1.0_dp - xs(i) - 2.0_dp / pi * sum(terms)
         end do
         call attribute(exact, 'data-head-m', a, found)
         call cairn_check(closeto(numbers(a), expected, 1.0e-9_dp), 'the exact heads match the finite-interval series')
