@@ -58,17 +58,27 @@ In all scan modes, the display encoder cuts each string in a processed scan resu
 
 ## Reuse analysis across runs
 
-Pass `--cache-dir DIR` to save per-file analysis in `facts.json` in an existing private directory. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
+Pass `--cache-dir DIR` to save per-file analysis in `facts.json` in an existing directory outside the scanned files. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
 
 In a trusted Git checkout, put the cache in `code-map` under the common Git directory, beside the test graph's directory. The following example runs from the checkout root in a POSIX shell. Git returns the same common directory from a linked worktree.
 
 ```bash
 git_common_dir=$(git rev-parse --path-format=absolute --git-common-dir) &&
-  mkdir -p -m 700 "$git_common_dir/code-map" &&
+  mkdir -p "$git_common_dir/code-map" &&
   python -I dev/tools/code_map.py --root . --outline --cache-dir "$git_common_dir/code-map"
 ```
 
-Pass the same private directory to repeat scans. Caching is supported on macOS and Linux. Code Map uses its normal uncached scan on Windows or when it cannot verify the cache directory. The scanned sources stay read-only. You can delete the cache to reclaim space.
+On Windows, use PowerShell from the checkout root.
+
+```powershell
+$gitCommonDir = git rev-parse --path-format=absolute --git-common-dir
+if ($LASTEXITCODE -ne 0) { throw "Git could not find the common directory" }
+$cacheDir = Join-Path $gitCommonDir "code-map"
+New-Item -ItemType Directory -Force -Path $cacheDir -ErrorAction Stop | Out-Null
+python -I dev/tools/code_map.py --root . --outline --cache-dir $cacheDir
+```
+
+Pass the same cache directory to repeat scans on macOS, Linux, or supported Windows volumes. The directory can be shared. Code Map falls back to an uncached scan when the cache is unavailable. The scanned sources stay read-only. You can delete the cache to reclaim space.
 
 ## Fixed Limits
 

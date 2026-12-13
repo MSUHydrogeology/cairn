@@ -22,10 +22,10 @@ import ast
 import base64
 import collections
 import contextlib
-import errno
 import functools
 import hashlib
 import io
+import itertools
 import json
 import math
 import os
@@ -130,94 +130,66 @@ def _kernel():
     return runpy.run_path(helper)["load_package"](folder, "_session", "_cairn_code_map_session")
 
 
-@functools.lru_cache(maxsize=1)
-def _darwin_acl_calls():
-    """Bind the native access-control list checks for macOS privacy."""
-    import ctypes as c
-
-    lib = c.CDLL(None, use_errno=True)
-    lib.acl_get_link_np.argtypes = [c.c_char_p, c.c_int]
-    lib.acl_get_link_np.restype = c.c_void_p
-    lib.acl_get_entry.argtypes = [c.c_void_p, c.c_int, c.POINTER(c.c_void_p)]
-    lib.acl_get_entry.restype = c.c_int
-    lib.acl_get_tag_type.argtypes = [c.c_void_p, c.POINTER(c.c_int)]
-    lib.acl_get_tag_type.restype = c.c_int
-    lib.acl_free.argtypes = [c.c_void_p]
-    lib.acl_free.restype = c.c_int
-    return c, lib
-
-
-def _cache_acl_safe(path: Path) -> bool:
-    """Check for additional grants that the mode bits do not reflect on macOS."""
-    if sys.platform != "darwin":
-        return True  # On Linux, the group mode bits bound the POSIX ACL mask.
-    c, lib = _darwin_acl_calls()
-    acl = lib.acl_get_link_np(os.fsencode(path), 0x100)  # ACL_TYPE_EXTENDED
-    if not acl:
-        return c.get_errno() == errno.ENOENT
-    try:
-        entry, tag = c.c_void_p(), c.c_int()
-        index = 0  # ACL_FIRST_ENTRY
-        while lib.acl_get_entry(acl, index, c.byref(entry)) == 0:
-            if lib.acl_get_tag_type(entry, c.byref(tag)) != 0 or tag.value != 2:  # ACL_EXTENDED_DENY
-                return False
-            index = -1  # ACL_NEXT_ENTRY
-        return c.get_errno() == errno.EINVAL  # No more entries.
-    finally:
-        lib.acl_free(acl)
-
-
-def _cache_directory(value: str | Path | None, root_fd: int
+def _cache_directory(value: str | Path, source: os.stat_result
                      ) -> tuple[Path, os.stat_result] | None:
-    """Verify a caller-private directory outside the source walk."""
-    if not value or sys.platform not in ("darwin", "linux"):
-        return None  # No standalone verifier for Windows directory ACLs.
+    """Locate an ordinary cache directory outside the source walk."""
     try:
         kernel = _kernel()
         path = Path(value).absolute()
         if kernel.path_has_link(path):
             return None
         path = Path(os.path.abspath(path))
-        uid = os.geteuid()
-        source = os.fstat(root_fd)
-        inside_source = False
         chain = (*reversed(path.parents), path)
         for index, current in enumerate(chain):
             info = current.lstat()
-            if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, uid)
-                    or (info.st_mode & 0o022 and not info.st_mode & stat.S_ISVTX)
-                    or not _cache_acl_safe(current)):
+            if not stat.S_ISDIR(info.st_mode) or kernel.linked(info):
                 return None
             if os.path.samestat(info, source):
-                inside_source = True
                 name = chain[index + 1].name if index + 1 < len(chain) else ""
-                if name in _EXCLUDED_DIRECTORIES:
-                    # On a case-insensitive volume, use the name the walk sees.
-                    fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY, dir_fd=root_fd)
-                    try:
-                        inside_source = name not in _PosixFilesystem().enumerate(fd, MAX_ENTRIES)
-                    finally:
-                        os.close(fd)
-        if (not inside_source and info.st_uid == uid and info.st_mode & 0o777 == 0o700
-                and os.access(path, os.R_OK | os.W_OK | os.X_OK)):
-            return path, info
+                if name not in _EXCLUDED_DIRECTORIES:
+                    return None
+                # Match the name seen by the scan, including on case-insensitive volumes.
+                with os.scandir(current) as entries:
+                    if not any(entry.name == name for entry in itertools.islice(entries, MAX_ENTRIES)):
+                        return None
+        return path, info
     except (OSError, RuntimeError, ValueError, AttributeError):
-        pass
-    return None
+        return None
 
 
-def _cache_file(directory: Path, dir_fd: int) -> None:
-    """Refuse existing cache files with redirects, aliases or foreign access."""
+@contextlib.contextmanager
+def _open_cache_directory(directory: tuple[Path, os.stat_result],
+                          filesystem: _PosixFilesystem | _WindowsFilesystem):
+    """Hold the admitted cache folder open during the cache operation."""
+    path, admitted = directory
+    with contextlib.ExitStack() as opened:
+        if isinstance(filesystem, _WindowsFilesystem):
+            # These handles disallow deletion and rename while path-based I/O runs.
+            handles, _ = filesystem.api.admit_root(str(path))
+            for handle in handles:
+                opened.callback(filesystem.api.close, handle)
+            current = path.stat()
+            fd = None
+        else:
+            fd = opened.enter_context(_kernel().open_directory(path))
+            current = os.fstat(fd)
+        if not os.path.samestat(admitted, current):
+            raise OSError("cache directory changed")
+        yield fd
+
+
+def _cache_file(directory: Path, dir_fd: int | None) -> str | Path:
+    """Return a cache name, refusing existing links and special files."""
     path = directory / _CACHE_NAME
     _kernel().assert_not_linked(path, Path(path.anchor))
+    name = path if dir_fd is None else _CACHE_NAME
     try:
-        info = os.stat(_CACHE_NAME, dir_fd=dir_fd, follow_symlinks=False)
+        info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
     except FileNotFoundError:
-        return
-    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-            or info.st_uid != os.geteuid() or info.st_mode & 0o077
-            or not _cache_acl_safe(path)):
-        raise OSError("cache file is not private")
+        return name
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise OSError("cache file is not an ordinary file with one name")
+    return name
 
 
 def _cache_aliases_plan(directory: Path, planned: str | None) -> bool:
@@ -241,10 +213,11 @@ def _cache_aliases_plan(directory: Path, planned: str | None) -> bool:
         return True
 
 
-def _recheck_cache_directory(path: Path, dir_fd: int, root_fd: int) -> None:
+def _recheck_cache_directory(directory: tuple[Path, os.stat_result], source: os.stat_result) -> None:
     """Refuse to use an open cache directory if its path or admission changed."""
-    checked = _cache_directory(path, root_fd)
-    if checked is None or not os.path.samestat(checked[1], os.fstat(dir_fd)):
+    path, admitted = directory
+    checked = _cache_directory(path, source)
+    if checked is None or not os.path.samestat(checked[1], admitted):
         raise OSError("cache directory changed")
 
 
@@ -308,18 +281,17 @@ def _valid_file_fact(kind: str, row: Any) -> bool:
                     and all(isinstance(field, str) for field in link) for link in row["links"]))
 
 
-def _read_file_facts(directory: tuple[Path, os.stat_result], root_fd: int
+def _read_file_facts(directory: tuple[Path, os.stat_result], source: os.stat_result,
+                     filesystem: _PosixFilesystem | _WindowsFilesystem
                      ) -> dict[str, dict[str, Any]]:
     """Read bounded, checksummed file facts, skipping unusable cache data."""
-    path, admitted = directory
+    path, _ = directory
     kernel = _kernel()
     try:
-        with kernel.open_directory(path) as fd:
-            if not os.path.samestat(admitted, os.fstat(fd)):
-                return {}
-            _cache_file(path, fd)
-            raw = kernel.read_regular_bytes(_CACHE_NAME, _CACHE_MAX_BYTES, dir_fd=fd, one_link=True)
-            _recheck_cache_directory(path, fd, root_fd)
+        with _open_cache_directory(directory, filesystem) as fd:
+            name = _cache_file(path, fd)
+            raw = kernel.read_regular_bytes(name, _CACHE_MAX_BYTES, dir_fd=fd, one_link=True)
+            _recheck_cache_directory(directory, source)
             _cache_file(path, fd)
         data = json.loads(raw)
         if (not isinstance(data, dict) or data.keys() != {"format", "entries", "checksum"}
@@ -336,11 +308,12 @@ def _read_file_facts(directory: tuple[Path, os.stat_result], root_fd: int
             if re.fullmatch(r"[0-9a-f]{64}", digest) and _valid_file_fact(kind, row):
                 facts[key] = row
         return facts
-    except (OSError, RuntimeError, ValueError, AttributeError):
+    except (OSError, RuntimeError, ValueError, AttributeError, _WindowsUnavailable):
         return {}
 
 
-def _write_file_facts(directory: tuple[Path, os.stat_result], root_fd: int,
+def _write_file_facts(directory: tuple[Path, os.stat_result], source: os.stat_result,
+                      filesystem: _PosixFilesystem | _WindowsFilesystem,
                       facts: dict[str, dict[str, Any]], planned: str | None) -> None:
     """Trim successful facts to the cache cap and publish with one replacement."""
     entries = []
@@ -359,23 +332,20 @@ def _write_file_facts(directory: tuple[Path, os.stat_result], root_fd: int,
     entries.reverse()
     envelope["checksum"] = hashlib.sha256(_json_bytes(entries)).hexdigest()
     payload = _json_bytes(envelope)
-    path, admitted = directory
+    path, _ = directory
     kernel = _kernel()
     try:
-        with kernel.open_directory(path) as fd:
-            if not os.path.samestat(admitted, os.fstat(fd)):
-                return
-
+        with _open_cache_directory(directory, filesystem) as fd:
             def recheck():
-                _recheck_cache_directory(path, fd, root_fd)
-                _cache_file(path, fd)
+                _recheck_cache_directory(directory, source)
+                name = _cache_file(path, fd)
                 if _cache_aliases_plan(path, planned):
                     raise OSError("cache file aliases plan input")
+                return name
 
-            recheck()
-            kernel.write_replacing(_CACHE_NAME, payload, mode=0o600, dir_fd=fd,
+            kernel.write_replacing(recheck(), payload, dir_fd=fd,
                                    before_replace=recheck)
-    except (OSError, RuntimeError, ValueError, AttributeError):
+    except (OSError, RuntimeError, ValueError, AttributeError, _WindowsUnavailable):
         pass
 
 
@@ -1359,10 +1329,14 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     parser_time = 0.0
     entries = 0
     parsing_open = True
-    cache_dir = _cache_directory(args.get("cache_dir"), root_fd)
+    cache_source = cache_dir = None
+    if requested_cache := args.get("cache_dir"):
+        with contextlib.suppress(OSError):
+            cache_source = os.stat(root_name) if isinstance(filesystem, _WindowsFilesystem) else os.fstat(root_fd)
+            cache_dir = _cache_directory(requested_cache, cache_source)
     if cache_dir is not None and _cache_aliases_plan(cache_dir[0], args.get("planned")):
         cache_dir = None
-    file_facts = _read_file_facts(cache_dir, root_fd) if cache_dir is not None else None
+    file_facts = _read_file_facts(cache_dir, cache_source, filesystem) if cache_dir is not None else None
     saved_count = len(file_facts) if file_facts is not None else 0
     deadline = time.monotonic() + PARSER_SECONDS
     wanted = set(args["changed"])
@@ -1616,7 +1590,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
     if cache_dir is not None and len(file_facts) > saved_count:
-        _write_file_facts(cache_dir, root_fd, file_facts, args.get("planned"))
+        _write_file_facts(cache_dir, cache_source, filesystem, file_facts, args.get("planned"))
     if outline_mode:
         result.update(_outline_entries(sources, readers, diagnostics))
         if args.get("recommend"):
@@ -1900,8 +1874,9 @@ def main(argv: list[str] | None = None) -> int:
     - Under isolated Python, emit bounded JSON with source analysis and any
       requested reuse leads, without importing or executing scanned files.
     - Load language readers only from the tool's own installation.
-    - With an optional ``--cache-dir``, reuse only matching valid per-file facts
-      under the scan's limits and scan normally if the cache is unusable.
+    - With an optional ``--cache-dir``, save and reuse matching valid per-file
+      facts in the caller's directory outside the source walk on POSIX and
+      supported Windows roots. Scan normally if the cache is unusable.
     - Preserve the plan input named by ``--planned``, including when it points
       to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.
@@ -1916,7 +1891,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="code_map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")
     parser.add_argument("--cache-dir", metavar="DIR",
-                        help="existing private directory for per-file analysis, outside scanned sources")
+                        help="existing directory for per-file analysis, outside scanned sources")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--changed", action="append", default=[], metavar="PATH",
                       help="root-relative changed Python file; repeat as needed")
