@@ -188,11 +188,6 @@ def _archive_move(root: Path, source: str, commit: str) -> tuple[int, bytes]:
     path = PurePosixPath(safe)
     target = (path.parent / "archive" / path.name).as_posix()
     git = _git_read()
-    parents = git.run_git(root, ("rev-list", "--parents", "-n", "1", commit), output_limit=256)
-    if (parents.state != "completed" or parents.returncode != 0
-            or len(parents.stdout.split()) != 2
-            or parents.stdout.split()[0] != commit.encode("ascii")):
-        raise ValueError("the archive commit must have exactly one parent")
     move = git.run_git(root, ("diff-tree", "--no-commit-id", "--no-renames", "-r", "-z",
                               commit, "--", safe, target), output_limit=8192)
     if move.state != "completed" or move.returncode != 0:
@@ -255,6 +250,12 @@ def _latest_archive_touch(root: Path, source: str, tip: str) -> int:
     if (result.state != "completed" or result.returncode != 0
             or not re.fullmatch(rb"[a-f0-9]{40}(?:[a-f0-9]{24})?", candidate)):
         raise ValueError("could not identify the latest archive path change")
+    parents = git.run_git(root, ("rev-list", "--parents", "-n", "1",
+                                 candidate.decode("ascii")), output_limit=256)
+    if (parents.state != "completed" or parents.returncode != 0
+            or len(parents.stdout.split()) != 2
+            or parents.stdout.split()[0] != candidate):
+        raise ValueError("the archive commit must have exactly one parent")
     stamp, blob = _archive_move(root, safe, candidate.decode("ascii"))
     tree = git.run_git(root, ("ls-tree", "-z", "--full-tree", tip, "--",
                               ":(literal)" + safe, ":(literal)" + target),
