@@ -2,7 +2,7 @@
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
 **Status**: awaiting-code-review
-**Waiting on Maintainer**: none
+**Waiting on Maintainer**: R dotted-helper guards
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -138,8 +138,8 @@ Checks, on macOS:
 - **Not run:** the 51-file run and `verify_reference_graph.py`, which wait for the Maintainer's approval of the count.
 
 The plan's R selection check failed at closeout. An edit inside a dotted R helper (`.within_balance`, `.field`, `.shown`) selects no test, although `_reaching_publics` finds `solve_groundwater`. The same edit selects nothing in JavaScript (`withinBalance`), C (`positive`), Python (`_within_balance`), Java (`Output.text`) and Rust (`text`). That is the protected `private-body` route, "An edit to an unguarded private helper selects nothing" (`tests/unit/test_test_graph_select.py`). Reach to public callers applies only to a private helper's promise change. So a fault inside a private helper reruns no test in any copy. Before this plan the whole-file guards reran every test for that edit (measured in C and R by the code review); now none does. Fixed after code review: each test names the private helpers its assertions depend on (see the Response).
-Remaining: No test guards these promised public functions: the entry `main` in `app/main.c`, `app/main.cpp`, `app/main.f90` and `app/Main.java`, which lie outside every copy's graph roots; C `gw_free`, `gw_head`, and the case reader's `cj_count`, `cj_case_at` and `cj_integer`; C++ `gw.load_case` and `gw.load_study_case`; Fortran `case_json`, `load_case_file`, `study_count`, `whole_number`, `case_id`, `head_index` and `itoa`; Java `CaseData`, `CaseData.read`, `readAt`, `count`, `integer`, `copy` and `IoError`, `Groundwater.Solution`, `BalanceError`, `CaseError` and its constructor, `Benchmark.Row` and `Output.WriteError`; JavaScript `src/cli.js`; Julia `load_case`, `BalanceError`, `src/main.jl` `main`, and the benchmark's `check`, `REFERENCES` and `STORAGE_REFERENCE`; MATLAB `groundwater_columns`; Python `benchmarks/benchmark.py` `main`; R `load_case`, `case_error` and `head_at`; Rust `load_case`, `Error`, `Error.fmt`, `Solution` and the benchmark's `main`. The case readers' refusal promises are in this list, and no model test checks them. Home: a later test plan, or the Maintainer's call.
-Remaining: R's tests did not run here, because the R package folder is not built on this Mac. The 51-file run will build it. Home: the 51-file run.
+Remaining: No test guards these promised public functions: the entry `main` in `app/main.c`, `app/main.cpp`, `app/main.f90` and `app/Main.java`, which lie outside every copy's graph roots; C `gw_free`, `gw_head`, and the case reader's `cj_count`, `cj_case_at` and `cj_integer`; C++ `gw.load_case` and `gw.load_study_case`; Fortran `case_json`, `load_case_file`, `study_count`, `whole_number`, `case_id`, `head_index` and `itoa`; Java `CaseData`, `CaseData.read`, `readAt`, `count`, `integer`, `copy` and `IoError`, `Groundwater.Solution`, `BalanceError`, `CaseError` and its constructor, `Benchmark.Row` and `Output.WriteError`; JavaScript `src/cli.js`; Julia `load_case`, `BalanceError`, `src/main.jl` `main`, and the benchmark's `check`, `REFERENCES` and `STORAGE_REFERENCE`; MATLAB `groundwater_columns`; Python `benchmarks/benchmark.py` `main`; R `load_case`, `case_error` and `head_at`; Rust `load_case`, `Error`, `Error.fmt`, `Solution` and the benchmark's `main`. The case readers' refusal promises are in this list, and no model test checks them. Home: board row 22, "Write tests for the reference-model functions no test guards".
+Remaining: R's tests did not run here, because the R package folder is not built on this Mac. Closed by the second test run.
 
 ## Code review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
 
@@ -167,8 +167,7 @@ I read the model diffs, `select.py` and the testing rule. In all ten copies expo
 
 The guard edits touch the 50 non-canary test files. I ran no test file: the edits change only comment and docstring lines, and the graph read them without an issue row. They make every copy's saved results stale, so the 51-file run covers them.
 
-Remaining: R tests cannot name a dotted private helper, because the guard grammar refuses a leading dot (`languages/scan.py:63`). They guard the helpers' files whole instead, so any edit in `R/groundwater_solve.R` reruns all five R tests. Home: the Maintainer's call, to allow the dot (a change to the guard grammar, which decides selection) or to keep the file guards.
-Remaining: Without a guard that names it, a code edit inside a private helper selected no test in C and R (code review) and Python (this Response); the testing rule states this (`dev/rules/testing.md:35`). Whether such an edit should reach the helper's public callers is a selection-route question, and selection routes are a protected surface. Home: the Maintainer's call.
+Remaining: R tests cannot name a dotted private helper, because the guard grammar refuses a leading dot (`languages/scan.py:63`). They guard the helpers' files whole instead, so any edit in `R/groundwater_solve.R` reruns all five R tests. Home: the Maintainer's call, to allow the dot (a change to the guard grammar, which decides selection) or to keep the file guards; the header waits on it.
 
 ## Code re-review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
 
@@ -213,3 +212,7 @@ Other checks, at `d059bb198` in a clean clone: `claim_check` on this plan report
 1. **What already exists?** The run used `reference_cli.py --all test` and `verify_reference_graph.py` unchanged.
 2. **Is the arc complete?** Apart from Finding 5, yes: R has now run, and every check the plan names has run once.
 3. **Is there a simpler set of changes, including fewer tests?** No; the run added no test.
+
+## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-13
+
+5. Accepted, all four parts. The header now reads `**Waiting on Maintainer**: R dotted-helper guards`. The unguarded-promise `Remaining:` line ends at a new board row 22 in `dev/PLANNING.md` ("Write tests for the reference-model functions no test guards"). I deleted the private-helper line, since `dev/rules/testing.md:35` settles it. The R-not-run line ends "Closed by the second test run". The R dotted-helper line keeps the Maintainer's call as its home, and the header now shows the wait. I ran no test; this changes only the plan and the board.

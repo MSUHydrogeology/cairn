@@ -66,6 +66,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 21 | ~~Fix missing Meter costs and failed archive-stage close when archiving plans from linked worktrees.~~ | Done. | [Plan](plans/archive/2026-12-12-linked-worktree-archive-costs.md) |
 | 22 | ~~Keep `code_map.py` as the launcher and split its implementation into `_code_map/`. Reuse existing shared functions.~~ | Done. | [Package plan](plans/archive/2026-12-12-code-map-package.md) |
 | 22 | Improve the release sweep's shortlist of functions that could share code. | Compare the best candidates with the existing pair report on more production examples. | [Shortlist plan](plans/2026-12-13-code-map-release-shortlist.md) |
+| 22 | Write tests for the reference-model functions no test guards (the `Remaining:` list in the plan: C, C++, Fortran, Java, JavaScript, Julia, MATLAB, Python, R and Rust entry points and case-reader functions). | Decide which promises earn a test, starting with the case readers' refusals. | [Plan, Remaining lines](plans/2026-12-13-reference-model-function-promises.md) |
 
 ## v0.12
 
