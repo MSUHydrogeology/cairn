@@ -49,7 +49,7 @@ TABLE = scan.Language(
     starts=((_TYPE, 'class'),),
     leading=re.compile(r'@\w+(?:\(.*\))?$'),
     skip=re.compile(r'(?:package|import)\b'), public=_public, doc=scan.SLASH_DOC,
-    containers=((_TYPE, None),),
+    containers=(_TYPE,),
     members=(
         (_TYPE, 'class'),
         (_MODIFIERS + _GENERIC + r'[\w$.]+(?:\s*<[^()=]*>)?(?:\s*\[\s*\])*\s+(?P<name>[\w$]+)\s*\(', 'function'),

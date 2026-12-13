@@ -64,7 +64,7 @@ TABLE = scan.Language(
     starts=_STARTS,
     leading=re.compile(r'template\s*<'),
     skip=re.compile(r'#'), doc=scan.SLASH_DOC,
-    containers=((r'(?:inline\s+)?namespace\b', None), (r'(?:typedef\s+)?(?:class|struct)\s+\w+\s*(?:[:{].*)?$', None)),
+    containers=(r'(?:inline\s+)?namespace\b', r'(?:typedef\s+)?(?:class|struct)\s+\w+\s*(?:[:{].*)?$'),
     members=(*_STARTS, (r'(?:(?:explicit|virtual|inline|constexpr)\s+)*(?P<name>~?\w+)\s*\(', 'function')),
     member_public=_member_public,
     public=c_reader.definition_is_public, links=c_reader.include_links, resolve=_resolve,

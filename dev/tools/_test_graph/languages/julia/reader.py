@@ -54,7 +54,7 @@ TABLE = scan.Language(
     starts=_STARTS,
     skip=re.compile(r'(?:module|baremodule|using|import)\b'),
     leading=re.compile(r'"""'), doc=re.compile(r'#(?!=)'),
-    containers=((r'(?:bare)?module\s+\w+', None),), members=_STARTS,
+    containers=(r'(?:bare)?module\s+\w+',), members=_STARTS,
 )
 
 _parse = scan.table_parser(TABLE)

@@ -454,14 +454,15 @@ def _scan(text):
         return frozenset(name for number in numbers for name in perLine.get(number, ()))
 
     def help_promises(item):
-        """Read the Promises list of the help block after a declaration's statement."""
+        """Read the Promises list of the help block after a declaration's statement; blank lines are passed over."""
         end = next((token[2] for token in tokens[item['k']:] if token[0] == 'nl'), item['first'])
         comments = []
         for number in range(end + 1, item['last'] + 1):
             line = lines[number - 1].strip()
-            if not line.startswith('%'):
+            if line and not line.startswith('%'):
                 break
-            comments.append(line[1:].rstrip())
+            if line:
+                comments.append(line[1:].rstrip())
         return shared.section_lines(comments, 'Promises')
 
     found = []

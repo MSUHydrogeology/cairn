@@ -125,7 +125,7 @@ TABLE = scan.Language(
     ),
     leading=re.compile(r'#\['),
     skip=re.compile(r'#!\['), public=_public, doc=scan.SLASH_DOC,
-    containers=((r'(?:unsafe\s+)?impl\b', None),), members=((_FN, 'function'),), member_public=_method_public,
+    containers=(r'(?:unsafe\s+)?impl\b',), members=((_FN, 'function'),), member_public=_method_public,
 )
 
 _parse = scan.table_parser(TABLE)

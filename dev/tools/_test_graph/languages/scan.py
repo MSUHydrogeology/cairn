@@ -606,9 +606,8 @@ class Language:
     - ``doc`` matches the marker of a line comment that can hold a definition's block; a language with ``/* */``
       block comments also reads one such block, and one with a ``triple`` quote reads a docstring that opens the
       definition. A language without ``doc`` reads no function block.
-    - ``containers`` pairs a pattern for a container's definition line with a pattern for the body statement its
-      members follow, or None when they start at the top of the body. ``members`` are the patterns of a member
-      statement. A container whose pattern match names nothing adds no part to its members' names. The member
+    - ``containers`` are the patterns of a container's definition line and ``members`` those of a member statement
+      in its body. A container whose definition names nothing adds no part to its members' names. The member
       visibility callback receives ``(line, name, chain, before)``: the member's statement, its name, the enclosing
       containers as ``(name, line, public)`` from the outermost, and the container body statements before it.
     """
@@ -809,7 +808,7 @@ def table_parser(language):
     starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
     rules = (
         [(re.compile(pattern, flags), kind) for pattern, kind in language.members],
-        [(re.compile(pattern, flags), re.compile(body, flags) if body else None) for pattern, body in language.containers],
+        [re.compile(pattern, flags) for pattern in language.containers],
     )
 
     @_source_fact
@@ -935,9 +934,7 @@ def _nodes(language, rules, code, depth, begins, end):
 
 def _members(language, rules, code, depth, number, last):
     """Return the member nodes of the definition on line ``number`` when it is a container, else none."""
-    patterns, containers = rules
-    container = next((after for pattern, after in containers if pattern.match(code[number - 1])), False)
-    if container is False:
+    if not any(pattern.match(code[number - 1]) for pattern in rules[1]):
         return []
     level = depth[number - 1]
     body, entered, end = [], False, last
@@ -951,9 +948,6 @@ def _members(language, rules, code, depth, number, last):
         elif entered:
             end = n - 1
             break
-    if container is not None:
-        start = next((position for position, n in enumerate(body) if container.match(code[n - 1])), len(body))
-        body = body[start + 1:]
     return _member_nodes(language, rules, code, depth, body, end)
 
 

@@ -5,13 +5,14 @@
 It reads ``.f90`` files only when the project's configuration holds the ``fortran`` plugin; the other Fortran
 suffixes are not read. Fortran ignores case, so patterns and names are matched in lower case. A definition is a
 top-level ``program``, ``module``, ``submodule``, ``subroutine`` or ``function`` (with any prefix such as ``pure`` or
-a type). A ``module`` is a container: each procedure after its ``contains`` is a member with its own lines, under its
-bare name, because ``use`` binds it bare. A guard on a procedure also covers its module's own lines; a guard on a
-module covers all of it. A procedure's visibility is its module's accessibility for it. A ``submodule`` and a
-program's internal procedures stay one definition each. A unit runs from its opening statement to its ``end``
-statement, and units nest (internal procedures, interface bodies). Comments are ``!``; a line that ends in ``&``
-continues. The header is the first ``!`` comment block, after any ``use``, ``implicit none``, ``program`` or
-``module`` line. A definition's ``Promises:`` block is the ``!``, ``!>`` or ``!!`` comment directly above it.
+a type). A ``module`` is a container: each procedure in its body, after ``contains`` or in an interface block, is a
+member with its own lines, under its bare name, because ``use`` binds it bare. A guard on a procedure also covers
+its module's own lines; a guard on a module covers all of it. A procedure's visibility is its module's accessibility
+for it. A ``submodule`` and a program's internal procedures stay one definition each. A unit runs from its opening
+statement to its ``end`` statement, and units nest (internal procedures, interface bodies). Comments are ``!``; a
+line that ends in ``&`` continues. The header is the first ``!`` comment block, after any ``use``, ``implicit
+none``, ``program`` or ``module`` line. A definition's ``Promises:`` block is the ``!``, ``!>`` or ``!!`` comment
+directly above it.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -41,7 +42,7 @@ TABLE = scan.Language(
     unit_continuation='&',
     unit_end=re.compile(r'end\s*(?:program|module|submodule|subroutine|function)\b', re.IGNORECASE),
     skip=re.compile(r'(?:use|implicit\s+none|program|module)\b', re.IGNORECASE), doc=re.compile(r'![>!]?'),
-    containers=((r'module\s+(?!procedure\b|subroutine\b|function\b)\w+\s*$', r'contains\s*$'),),
+    containers=(r'module\s+(?!procedure\b|subroutine\b|function\b)\w+\s*$',),
     members=((_PREFIX + r'(?:subroutine|function)\s+(?P<name>\w+)', 'function'),),
 )
 

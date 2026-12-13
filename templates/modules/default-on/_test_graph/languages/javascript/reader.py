@@ -139,7 +139,7 @@ TABLE = scan.Language(
     ),
     skip=re.compile(r'(?:import|export)\b(?!\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|var)\b)'
                     r'|[\'"]use strict[\'"]'), doc=scan.SLASH_DOC,
-    containers=((r'(?:export\s+)?(?:default\s+)?class\s+[A-Za-z_$]', None),),
+    containers=(r'(?:export\s+)?(?:default\s+)?class\s+[A-Za-z_$]',),
     members=((r'(?:static\s+)?(?:async\s+)?(?:[gs]et\s+)?\*?\s*(?P<name>#?[A-Za-z_$][\w$]*)\s*\(', 'function'),),
     member_public=_method_public,
     public=_exported, links=_links, resolve=_resolve,
