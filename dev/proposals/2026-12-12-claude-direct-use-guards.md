@@ -1,8 +1,8 @@
 # Guards name only what a test uses directly
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
-**Tier**: standard (proposed), with one Security Review of the protected-test batch if the Maintainer authorizes it
+**Status**: accepted
+**Tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Supersedes**: [guard-the-subject](2026-12-12-claude-guard-the-subject.md)
@@ -99,3 +99,9 @@ I read commit `3e43b1e87`: this proposal, `dev/rules/testing.md` and its templat
 5. Program hand-off: the guard stays on the entry file only, since a folder guard would rerun every program test on any package edit; the report list gains files left unguarded.
 
 Count corrected: 26 test files guard `git_read.py` whole, 32 either copy.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier, with the proposal review response. The Maintainer wrote:
+
+> "I accept the direct-use guards proposal at standard tier"
