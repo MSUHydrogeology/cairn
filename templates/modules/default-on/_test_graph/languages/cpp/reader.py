@@ -3,10 +3,15 @@
 """The C++ reader of the test graph: a table row for ``languages/scan.py``.
 
 It reads ``.cpp`` files only when the project's configuration holds the ``cpp`` plugin; a header has no owner and
-is a plain file guarded by its blob id. A definition is a top-level function (a definition or a prototype, with
-``Class::name`` kept whole), ``class``, ``struct``, ``enum``, ``union`` or ``namespace`` with a name, or ``#define``;
-a ``template <...>`` line belongs to the item below it, and a guard names a top-level item. Blocks are the braces.
-Comments, strings, directives and the header follow the C reader. A ``static`` definition is private.
+is a plain file guarded by its blob id. A definition is a top-level function (a definition or a prototype),
+``class``, ``struct``, ``enum``, ``union`` or ``namespace``, or ``#define``; a ``template <...>`` line belongs to the
+item below it. A ``namespace`` (named, anonymous or ``a::b``), ``class`` or ``struct`` is a container: each function
+or type declared in its body is a member named ``Container.member``, and ``::`` becomes ``.``, so an out-of-class
+``Class::name`` definition is ``Class.name``. An anonymous namespace adds no part to its members' names. A guard on a
+member also covers its containers' own lines; a guard on a container covers all of it. Blocks are the braces.
+Comments, strings, directives, the header and a definition's ``Promises:`` block follow the C reader. A member is
+private inside an anonymous namespace, when ``static`` at namespace level, or under ``private:`` or ``protected:``
+(the default in a ``class``); a top-level ``static`` definition is private.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -29,16 +34,43 @@ _HEADERS = ('.h', '.hpp', '.hh', '.hxx')
 def _resolve(reference, path, config):
     return c_reader.include_candidates(reference, path, config, PLUGIN, '.cpp', _HEADERS)
 
+
+def _member_public(line, name, chain, before):
+    """C++'s rule for a container member.
+
+    Promises:
+    - Return false inside an anonymous namespace, for a ``static`` namespace member, and under ``private:`` or
+      ``protected:``, which a ``class`` body starts with; true otherwise.
+    """
+    if any(not part for part, _line, _public in chain):
+        return False
+    kind = re.match(r'(?:typedef\s+)?(class|struct)\b', chain[-1][1])
+    if kind is None:
+        return c_reader.definition_is_public(line, name, '')
+    access = 'private' if kind[1] == 'class' else 'public'
+    for statement in before:
+        found = re.match(r'(public|protected|private)\s*:(?!:)', statement)
+        if found:
+            access = found[1]
+    return access == 'public'
+
+
+_STARTS = (
+    (r'#\s*define\s+(?P<name>\w+)', 'function'),
+    (r'(?:inline\s+)?namespace\s+(?P<name>\w+(?:::\w+)*)\s*(?:\{.*)?$', 'class'),
+    (r'(?:inline\s+)?namespace\s*(?P<name>)(?:\{.*)?$', 'class'),
+    (r'(?:typedef\s+)?(?:class|struct|enum(?:\s+class)?|union)\s+(?P<name>\w+)\s*(?:[:{].*)?$', 'class'),
+    (r'(?:(?:static|inline|extern|constexpr|const|unsigned|signed|struct|enum|volatile)\s+)*(?:[\w:<>,]+[\s*&]+)+'
+     r'(?P<name>[\w:~]+)\s*\(', 'function'),
+)
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.cpp', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
-    starts=(
-        (r'#\s*define\s+(?P<name>\w+)', 'function'),
-        (r'(?:typedef\s+)?(?:class|struct|enum(?:\s+class)?|union|namespace)\s+(?P<name>\w+)\s*(?:[:{].*)?$', 'class'),
-        (r'(?:(?:static|inline|extern|constexpr|const|unsigned|signed|struct|enum|volatile)\s+)*(?:[\w:<>,]+[\s*&]+)+'
-         r'(?P<name>[\w:~]+)\s*\(', 'function'),
-    ),
+    starts=_STARTS,
     leading=re.compile(r'template\s*<'),
-    skip=re.compile(r'#'),
+    skip=re.compile(r'#'), doc=scan.SLASH_DOC,
+    containers=((r'(?:inline\s+)?namespace\b', None), (r'(?:typedef\s+)?(?:class|struct)\s+\w+\s*(?:[:{].*)?$', None)),
+    members=(*_STARTS, (r'(?:(?:explicit|virtual|inline|constexpr)\s+)*(?P<name>~?\w+)\s*\(', 'function')),
+    member_public=_member_public,
     public=c_reader.definition_is_public, links=c_reader.include_links, resolve=_resolve,
 )
 

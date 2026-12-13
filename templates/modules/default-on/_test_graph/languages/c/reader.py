@@ -8,7 +8,8 @@ a plain file guarded by its blob id. A definition is a top-level function (a def
 are ``//`` and ``/* */``; strings and character literals are one-line. Preprocessor lines and their backslash
 continuations keep their text for include and definition lookup. A file whose strings, comments or brackets do not
 balance is refused. The header is the first ``//`` comment block, after any ``#`` line. A ``static`` definition is
-private.
+private. A definition's ``Promises:`` block is the comment directly above it: ``//`` or ``///`` lines, or one ``/* */``
+block with a leading ``*`` removed from its inner lines. Blocks go in the ``.c`` file, since a header is not read.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -98,7 +99,7 @@ TABLE = scan.Language(
         (r'(?:(?:static|inline|extern|const|unsigned|signed|struct|enum|volatile)\s+)*(?:\w+[\s*]+)+(?P<name>\w+)\s*\(',
          'function'),
     ),
-    skip=re.compile(r'#'),
+    skip=re.compile(r'#'), doc=scan.SLASH_DOC,
     public=definition_is_public, links=include_links, resolve=_resolve,
 )
 

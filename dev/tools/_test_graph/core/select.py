@@ -190,7 +190,7 @@ def _changed_definitions(oldTree, newTree, config):
 # come from git's list of tracked files), ``plain`` (tracked Python source and file data) and
 # ``listed`` (an id only; rules 1 and 2).
 _HEX40 = r'[0-9a-f]{40}'
-_MEMBER_NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
+_MEMBER_NAME = re.compile(r'[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 _PROMISE_NAME = r'`{1,2}([A-Za-z_][\w.]*)(?:\([^`]*\))?`{1,2}'
 _WORKTREE = 'WORKTREE'
 _RESERVED_NAMES = frozenset(
@@ -1710,19 +1710,22 @@ def _load_holders(index):
 
 
 def users(index, path, name):
-    """Return ``{(path, qualified name)}`` of the definitions whose own text uses a top-level name.
+    """Return ``{(path, qualified name)}`` of the definitions whose own text uses a top-level name or a member.
 
     A definition uses a name if it names it in the same file, or names an import
     that resolves to it (a module alias counts when the definition also names
     the attribute). A file loaded by a literal path works like a module alias:
     a definition uses a top-level name of it when its own text names that name
     and names a holder of the file (``_load_holders``): the holder itself, a
-    holder in its own file, or a holder it imports by name. A function of the table's ``dispatch_file`` whose name starts with ``dispatch_prefix``
+    holder in its own file, or a holder it imports by name. A definition uses a
+    member ``C.m`` of its own file, a sibling member included, when its own
+    text names ``m``. A function of the table's ``dispatch_file`` whose name starts with ``dispatch_prefix``
     uses every top-level name of the family modules that file imports, because
     it reaches them through a helper that returns the module.
 
     Promises:
     - Return all indexed direct users of the name, following alternative bindings and literal-path loads.
+    - Count a same-file definition whose own text names a member's last name part as a user of that member.
     - Read only indexed facts; open no source file.
     """
     config = index['config']
@@ -1735,6 +1738,10 @@ def users(index, path, name):
             if is_test_file(home, index['config']) or _is_conftest(home, index['config']):
                 continue
             top = summary['topDefs'] | summary['topNames']
+            members = {}
+            for member in summary['kinds']:
+                if '.' in member:
+                    members.setdefault(member.rsplit('.', 1)[1], set()).add(member)
             direct = {}
             aliases = {}
             for bound, target, member in summary['allImports']:
@@ -1761,6 +1768,7 @@ def users(index, path, name):
                 dispatch = bool(config['dispatch_file']) and home == config['packagePrefix'] + config['dispatch_file'] and qualName.startswith(
                     config['dispatch_prefix'])
                 found = {(home, ref) for ref in (refs & top) - {own}}
+                found |= {(home, member) for ref in refs & members.keys() for member in members[ref] if member != qualName}
                 found |= {binding for ref in refs & direct.keys() for binding in direct[ref]}
                 reached = set(loaded.get((home, qualName), ()))
                 for alias, modules in aliases.items():
@@ -1966,7 +1974,8 @@ def _declared_guards(index, path, name, status='changed'):
     """Return ``(tests, fallback, silent)`` for one declared source promise.
 
     A function's block reaches the tests that guard the function and, one
-    call deep, those that guard its direct users (``_spread_guards``); a block
+    call deep, those that guard its direct users (``_spread_guards``), the
+    same-file users of a member included; a block
     with ``status`` ``'added'`` reaches only the function's guards. A
     top-of-file block reaches the tests whose list names the file, an
     enclosing folder or the module's dotted name, and the tests with no list
@@ -1993,6 +2002,9 @@ def _declared_guards(index, path, name, status='changed'):
     if status == 'added':
         return tests | guards, fallback, []
     callers, broad, silent = _spread_guards(index, path, name.split('.')[0])
+    if '.' in name:  # a member's callers name the member, not its container
+        found, wide, quiet = _spread_guards(index, path, name)
+        callers, broad, silent = callers | found, broad or wide, sorted(set(silent) | set(quiet))
     return tests | guards | callers, fallback or broad, [] if wholeFile else silent
 
 

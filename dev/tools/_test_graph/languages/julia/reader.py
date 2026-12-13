@@ -3,12 +3,15 @@
 """The Julia reader of the test graph: a table row for ``languages/scan.py``.
 
 It reads ``.jl`` files only when the project's configuration holds the ``julia`` plugin. A definition is a top-level
-``function``, ``macro``, ``struct``, ``abstract type``, ``module``, ``const`` or short-form ``f(x) = ...``; a
-``module`` is one definition, so a guard on one of its functions is a guard on the module. A block opens with
+``function``, ``macro``, ``struct``, ``abstract type``, ``module``, ``const`` or short-form ``f(x) = ...``. A
+``module`` is a container: each definition in its body is a member named ``Module.member`` (modules nest), and a
+guard on a member also covers its modules' own lines; a guard on a module covers all of it. A block opens with
 ``function``, ``if``, ``for``, ``begin`` and the like and closes with ``end``; an ``end`` inside brackets is an index.
 Comments are ``#`` and ``#= =#`` (which nest); strings are ``"``, ``\"\"\"`` and the character literal ``'``, which is
 an adjoint after a value. A file whose strings, comments or blocks do not balance is refused. The header is the first
-``#`` comment block, after any ``module``, ``using`` or ``import`` line.
+``#`` comment block, after any ``module``, ``using`` or ``import`` line. A definition's ``Promises:`` block is its
+``\"\"\"`` docstring, which belongs to the definition below it and stays in its code digest, or else the ``#``
+comment directly above it. A module member is public when the module exports it or declares it ``public``.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -34,21 +37,24 @@ def _character_literal(raw, at, previous, last_word):
     return end + 1 if end != -1 else None
 
 
+_STARTS = (
+    (r'(?:function|macro)\s+(?P<name>[^\s(]+)', 'function'),
+    (r'(?:mutable\s+)?struct\s+(?P<name>\w+)', 'class'),
+    (r'(?:abstract|primitive)\s+type\s+(?P<name>\w+)', 'class'),
+    (r'(?:base)?module\s+(?P<name>\w+)', 'class'),
+    (r'const\s+(?P<name>\w+)', 'function'),
+    (r'(?P<name>[A-Za-z_]\w*!?)(?:\{[^}]*\})?\(.*\)\s*(?:where\s+.*)?=(?!=)', 'function'),
+)
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.jl', comment='#', block=('#=', '=#'), nested=True, quotes='', multiline='"',
     triple='"', literal=_character_literal, word_suffix=re.compile(r'!(?!=)'), word_prefixes='.:@$',
     block_end='end',
     openers=frozenset(('function', 'macro', 'module', 'baremodule', 'struct', 'if', 'for', 'while', 'let', 'begin',
                        'try', 'quote', 'do', 'abstract', 'primitive')),
-    starts=(
-        (r'(?:function|macro)\s+(?P<name>[^\s(]+)', 'function'),
-        (r'(?:mutable\s+)?struct\s+(?P<name>\w+)', 'class'),
-        (r'(?:abstract|primitive)\s+type\s+(?P<name>\w+)', 'class'),
-        (r'(?:base)?module\s+(?P<name>\w+)', 'class'),
-        (r'const\s+(?P<name>\w+)', 'function'),
-        (r'(?P<name>[A-Za-z_]\w*!?)(?:\{[^}]*\})?\(.*\)\s*(?:where\s+.*)?=(?!=)', 'function'),
-    ),
+    starts=_STARTS,
     skip=re.compile(r'(?:module|baremodule|using|import)\b'),
+    leading=re.compile(r'"""'), doc=re.compile(r'#(?!=)'),
+    containers=((r'(?:bare)?module\s+\w+', None),), members=_STARTS,
 )
 
 _parse = scan.table_parser(TABLE)
@@ -86,9 +92,9 @@ def _visibility(body, parsed):
     """Return top-level visibility declarations and whether their names are unsupported."""
     visible, incomplete = set(), False
     body_lines = parsed.code
-    _, body_top = scan.source_lines(body, TABLE)
+    _, depth = scan.source_lines(body, TABLE)
     for n, part in enumerate(body_lines):
-        declaration = re.match(r'(?:export|public)\s+(.+)$', part or '') if body_top[n] else None
+        declaration = re.match(r'(?:export|public)\s+(.+)$', part or '') if depth[n] == 0 else None
         if not declaration:
             continue
         text, at = declaration[1], n
@@ -105,10 +111,10 @@ def _visibility(body, parsed):
 
 def _unsupported_definitions(body):
     """Detect top-level forms that could add definitions beyond the scanner's facts."""
-    lines, top = scan.source_lines(body, TABLE)
+    lines, depth = scan.source_lines(body, TABLE)
     starts = [re.compile(pattern) for pattern, _ in TABLE.starts]
-    for line, is_top in zip(lines, top):
-        if not line or not is_top:
+    for line, level in zip(lines, depth):
+        if not line or level != 0:
             continue
         if re.match(r'(?:if|for|while|let|try)\b|@|eval\s*\(', line):
             return True
@@ -126,7 +132,8 @@ def _module_facts(raw):
     if not isinstance(raw, bytes) or len(raw) > scan.SIZE_LIMIT_BYTES:
         return None
     try:
-        lines, top = scan.source_lines(scan.decode(raw), TABLE)
+        lines, depth = scan.source_lines(scan.decode(raw), TABLE)
+        top = [level == 0 for level in depth]
         facts = {}
         for start, line in enumerate(lines):
             match = re.match(r'(?:bare)?module\s+([A-Za-z_]\w*)\s*$', line or '') if top[start] else None
@@ -209,8 +216,8 @@ def snapshot_inputs(paths, config):
 
 def _included(path, body, code, tests_prefix, seen, *, importer=False):
     """Walk top-level includes, collecting member facts only inside a module."""
-    lines, top = scan.source_lines(body, TABLE)
-    top_text = '\n'.join((line or '') if top[n] else '' for n, line in enumerate(lines))
+    lines, depth = scan.source_lines(body, TABLE)
+    top_text = '\n'.join((line or '') if depth[n] == 0 else '' for n, line in enumerate(lines))
     targets, partial = _includes(path, top_text)
     if not importer:
         all_targets, unknown = _includes(path, '\n'.join(line or '' for line in lines))

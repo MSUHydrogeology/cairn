@@ -4,15 +4,19 @@
 
 It reads ``.rs`` files only when the project's configuration holds the ``rust`` plugin. A definition is a top-level
 ``fn``, ``struct``, ``enum``, ``union``, ``trait``, ``mod``, ``const``, ``static``, ``type``, ``macro_rules!`` or
-``impl`` (with or without ``pub``); a guard names a top-level item, never a method. An ``impl`` block belongs to the
-type after ``for``, else the type after ``impl``, generics stripped (``impl<T> Trait for Vec<T>`` belongs to
-``Vec``), so a guard on a type reruns on any edit to its ``impl`` blocks; an ``impl`` whose type cannot be read
-refuses the file. The attribute lines above an item belong to it. Blocks are the braces. Comments are ``//`` and
-``/* */`` (which nest); strings are ``"`` (which may span lines) and the raw forms ``r"..."`` and ``r#"..."#``; a
-tick is a character literal when one character or one escape sits between ticks and a lifetime mark otherwise. A
-file whose strings, comments or brackets do not balance is refused. The header is the first ``//`` comment block,
-after any ``#!`` or ``#![...]`` line.
-Unrestricted ``pub`` items are public; restricted and unmarked items are not.
+``impl`` (with or without ``pub``). An ``impl`` block belongs to the type after ``for``, else the type after
+``impl``, generics stripped (``impl<T> Trait for Vec<T>`` belongs to ``Vec``), so a guard on a type covers its
+``impl`` blocks; an ``impl`` whose type cannot be read refuses the file. An ``impl`` block is a container: each
+``fn`` in it is a member named ``Type.method``, and a guard on a method also covers its block's own lines. Methods
+of the same name in two ``impl`` blocks share one name. A ``trait`` and an inline ``mod`` are one definition each.
+The attribute lines above an item belong to it. Blocks are the braces. Comments are ``//`` and ``/* */`` (which
+nest); strings are ``"`` (which may span lines) and the raw forms ``r"..."`` and ``r#"..."#``; a tick is a character
+literal when one character or one escape sits between ticks and a lifetime mark otherwise. A file whose strings,
+comments or brackets do not balance is refused. The header is the first ``//`` comment block, after any ``#!`` or
+``#![...]`` line. A definition's ``Promises:`` block is the comment directly above it: ``//`` or ``///`` lines, or one
+``/* */`` block; ``//!`` documents the enclosing item and is not read. Unrestricted ``pub`` items are public;
+restricted and unmarked items are not. A method is public when it is unrestricted ``pub`` or belongs to an
+``impl Trait for Type`` block.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -100,22 +104,32 @@ def _impl_name(code, number):
     return found['name']
 
 
+def _method_public(line, name, chain, before):
+    """Rust's rule for a method of an ``impl`` block.
+
+    Promises:
+    - Return true for an unrestricted ``pub`` method and for any method of an ``impl Trait for Type`` block.
+    """
+    return _public(line, name, '') or bool(re.search(r'\bfor\b(?!\s*<)', chain[-1][1].split('{')[0]))
+
+
 _PUBLIC = r'(?:pub(?:\s*\([^)]*\))?\s+)?'
 _NAME = r'(?P<name>\w+)'
+_FN = _PUBLIC + r'(?:(?:default|const|async|unsafe|safe)\s+)*(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+' + _NAME
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.rs', comment='//', block=('/*', '*/'), nested=True, quotes='', multiline='"',
     literal=_character_literal, raw_open=_raw_string, word_prefixes='.:@$', word_suffix=re.compile(r'!(?!=)'),
     definition_name=_impl_name,
     starts=(
-        (_PUBLIC + r'(?:(?:default|const|async|unsafe|safe)\s+)*(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+' + _NAME,
-         'function'),
+        (_FN, 'function'),
         (_PUBLIC + r'(?:unsafe\s+)?(?:auto\s+)?(?:struct|enum|union|trait|mod|type)\s+' + _NAME, 'class'),
         (_PUBLIC + r'(?:const|static)\s+(?:mut\s+)?' + _NAME, 'function'),
         (r'macro_rules!\s*' + _NAME, 'function'),
         (r'(?:unsafe\s+)?impl\b', 'class'),
     ),
     leading=re.compile(r'#\['),
-    skip=re.compile(r'#!\['), public=_public,
+    skip=re.compile(r'#!\['), public=_public, doc=scan.SLASH_DOC,
+    containers=((r'(?:unsafe\s+)?impl\b', None),), members=((_FN, 'function'),), member_public=_method_public,
 )
 
 _parse = scan.table_parser(TABLE)

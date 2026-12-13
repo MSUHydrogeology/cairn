@@ -5,11 +5,17 @@
 A language reader gives the core the facts ``core/facts.py`` describes. Three jobs are the same in every language
 and live here once:
 
-- The header parse reads the ``Promises:``, ``Guards:`` and ``Calls:`` lists of a file's opening comments. A language
-  gives its comment marker (and, for MATLAB, its own rule for where the block starts).
+- The section rule reads the ``Promises:``, ``Guards:`` and ``Calls:`` lists of a comment or docstring block: the
+  file's opening comments, and the block of one function. A list ends at a heading no more indented than its
+  declaration (``Word words:``, text after the colon allowed) or at a line underlined with ``---`` or ``===``. A
+  language gives its comment marker (and, for MATLAB, its own rule for where the block starts).
 - The table scanner applies the plugin's comment markers, literal rules and definition patterns. It finds top-level
   definitions. Each runs to the line before the next definition. A plugin can attach leading lines to a definition
-  and supply its name where a pattern alone cannot determine it. The scanner refuses files it cannot read.
+  and supply its name where a pattern alone cannot determine it. Inside a container (a class, namespace, module or
+  ``impl`` block the plugin names) it finds the members, recursively: a member starts on a statement at the
+  container body's depth and runs to the line before the next statement at that depth, and its name is
+  ``Container.member``. A definition's block is the comment directly above its first line, or a docstring that
+  opens it; its ``Promises:`` list is that definition's. The scanner refuses files it cannot read.
 - ``Reader`` publishes the code reader interface the core calls. A plugin can supply its own parser and canonical
   inputs for shared digest and layout operations.
 
@@ -51,17 +57,14 @@ class FileDeclarations:
 
 
 DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
-COMMENT_HEADING = re.compile(r'^[A-Za-z][\w -]*:\s*(.*)$')
+_HEADING = re.compile(r'[A-Za-z][A-Za-z0-9 /-]*:.*')
+_UNDERLINE = re.compile(r'-{3,}|={3,}')
 _FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
-_MEMBER = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
+_MEMBER = re.compile(r'[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 
 
-def header_comments(lines, marker, skip=None):
-    """Read the first comment block of a file, after any shebang and any line ``skip`` matches.
-
-    ``marker`` is the line-comment marker. Blank lines before and inside the block are passed over; the block ends
-    at the first line that is not a comment.
-    """
+def _header_lines(lines, marker, skip=None):
+    """Yield ``(line number, text)`` for the first comment block of a file; see ``header_comments``."""
     started = False
     for number, raw in enumerate(lines):
         line = raw.strip()
@@ -69,11 +72,21 @@ def header_comments(lines, marker, skip=None):
             continue
         if line.startswith(marker) and not (number == 0 and line.startswith('#!')):
             started = True
-            yield line[len(marker):].strip()
+            yield number + 1, line[len(marker):].rstrip()
         elif number == 0 and line.startswith('#!') or not started and skip is not None and skip.match(line):
             continue
         else:
             return
+
+
+def header_comments(lines, marker, skip=None):
+    """Read the first comment block of a file, after any shebang and any line ``skip`` matches.
+
+    ``marker`` is the line-comment marker. Blank lines before and inside the block are passed over; the block ends
+    at the first line that is not a comment. Each line keeps its indent after the marker.
+    """
+    for _number, text in _header_lines(lines, marker, skip):
+        yield text
 
 
 def file_path(value):
@@ -92,20 +105,64 @@ def guard_entry(value):
     return file_path(path) and (not separator or bool(_MEMBER.fullmatch(member)))
 
 
-def sections(comments):
-    """Return ``({section: [entries]}, [problem lines])`` for the lists in a block of comment text."""
-    found, issues = {}, []
-    active = None
-    for line in comments:
-        declaration = DECLARATION.fullmatch(line)
-        if declaration:
-            active = declaration[1].lower()
-            if active in found or declaration[2]:
-                issues.append(line)
-            found.setdefault(active, [])
-        elif COMMENT_HEADING.fullmatch(line):
+def _indent(line):
+    return len(line) - len(line.lstrip())
+
+
+def _lists(comments):
+    """Return ``[(section, declaration line, [lines])]`` for the lists in a block, under the shared section rule.
+
+    A list starts at a ``Promises:``, ``Guards:`` or ``Calls:`` line. It ends at a heading: a line no more indented
+    than that declaration and shaped ``Word words:``, or a line underlined with three or more ``-`` or ``=``.
+    """
+    lines = list(comments)
+    found, active = [], None
+    for number, line in enumerate(lines):
+        text = line.strip()
+        declaration = DECLARATION.fullmatch(text)
+        heading = active is not None and text and _indent(line) <= active[1] and (
+            _HEADING.fullmatch(text) or number + 1 < len(lines) and _UNDERLINE.fullmatch(lines[number + 1].strip()))
+        if heading or active is None and declaration:
             active = None
-        elif active and line:
+            if declaration:
+                active = (declaration[1].lower(), _indent(line), text, [])
+                found.append(active)
+        elif active is not None:
+            active[3].append(line)
+    return [(name, text, entries) for name, _indent_at, text, entries in found]
+
+
+def section_lines(comments, name):
+    """Return the lines of one list in a block of comment or docstring text.
+
+    Promises:
+    - Return the lines of the named list in a comment or docstring block under the shared section rule, or None when
+      the block has none. Each line keeps its indent relative to the block.
+    - Pass over a declaration with text after its colon, which no list starts.
+    """
+    for section, text, entries in _lists(comments):
+        if section == name.lower() and not DECLARATION.fullmatch(text)[2]:
+            return entries
+    return None
+
+
+def sections(comments):
+    """Return ``({section: [entries]}, [problem lines])`` for the lists in a block of comment text.
+
+    Promises:
+    - Read every ``Promises:``, ``Guards:`` and ``Calls:`` list under the shared section rule. A promise entry is a
+      stripped line; a guard or call entry is a ``- path`` line. Report a repeated declaration, text after a
+      declaration, an unreadable entry and an empty list as problems.
+    """
+    found, issues = {}, []
+    for active, declaration, entries in _lists(comments):
+        if active in found or DECLARATION.fullmatch(declaration)[2]:
+            issues.append(declaration)
+        found.setdefault(active, [])
+        for line in entries:
+            line = line.strip()
+            if not line:
+                continue
             if active == 'promises':
                 found[active].append(line)
             elif line.startswith('- ') and (
@@ -546,6 +603,14 @@ class Language:
     - The links callback uses None for a recognizable reference with an unsettled target. The resolve callback
       receives ``(reference, source path, config)`` and returns the path candidates, search-order flag and missing
       outcome in ``core/facts.py``.
+    - ``doc`` matches the marker of a line comment that can hold a definition's block; a language with ``/* */``
+      block comments also reads one such block, and one with a ``triple`` quote reads a docstring that opens the
+      definition. A language without ``doc`` reads no function block.
+    - ``containers`` pairs a pattern for a container's definition line with a pattern for the body statement its
+      members follow, or None when they start at the top of the body. ``members`` are the patterns of a member
+      statement. A container whose pattern match names nothing adds no part to its members' names. The member
+      visibility callback receives ``(line, name, chain, before)``: the member's statement, its name, the enclosing
+      containers as ``(name, line, public)`` from the outermost, and the container body statements before it.
     """
 
     plugin: str
@@ -575,31 +640,37 @@ class Language:
     links: object = None
     resolve: object = None
     extra_names: re.Pattern = None
+    doc: re.Pattern = None
+    containers: tuple = ()
+    members: tuple = ()
+    member_public: object = None
 
 
+SLASH_DOC = re.compile(r'//(?!!)/?')  # ``//`` and ``///`` comments; Rust's ``//!`` documents the enclosing item
 _IDENT = re.compile(r'[A-Za-z_$][\w$]*')
 _OPEN, _CLOSE = '([{', ')]}'
 
 
 def source_lines(text, language):
-    """Return ``(code, top)`` for the lines of a file.
+    """Return ``(code, depth)`` for the lines of a file.
 
     Promises:
     - Keep one entry per source line after applying the language's comment rules.
-    - Mark blank or comment-only lines as None and identify lines starting outside open brackets,
-      blocks, strings and comments.
+    - Mark blank or comment-only lines as None. Give each line's count of open brackets and blocks at its start, or
+      None for a line that starts inside a string, a comment or a continued directive; a top-level line has depth 0.
     """
     lines = text.split('\n')
-    code, top = [], []
+    code, depth = [], []
     brackets = blocks = 0
     state = None  # None, ('comment', depth), ('string', quote, triple)
     previous = ''  # the last significant character of the code so far
     last_word = ''
     continued = False  # inside a continued directive
     for raw in lines:
-        top.append(state is None and brackets == 0 and blocks == 0)
+        depth.append(brackets + blocks if state is None else None)
         if language.directive and state is None and (continued or raw.lstrip().startswith(language.directive)):
-            top[-1] = top[-1] and not continued
+            if continued:
+                depth[-1] = None
             continued = bool(language.directive_continuation and raw.rstrip().endswith(language.directive_continuation))
             line = raw.split(language.comment)[0].strip()
             code.append(line or None)
@@ -712,7 +783,7 @@ def source_lines(text, language):
         raise Refused('an unclosed string or comment')
     if brackets or blocks:
         raise Refused('an unclosed bracket or block')
-    return code, top
+    return code, depth
 
 
 def join_relative(reference, path):
@@ -731,35 +802,70 @@ def table_parser(language):
 
     Promises:
     - Return a memoized parser that returns parsed facts or None for refused source.
+    - Give each member of a container its own lines and its ``Promises:`` block, and its guard the lines of every
+      enclosing container's own text. A container's guard covers the whole container.
     """
     flags = re.IGNORECASE if language.fold else 0
     starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
+    rules = (
+        [(re.compile(pattern, flags), kind) for pattern, kind in language.members],
+        [(re.compile(pattern, flags), re.compile(body, flags) if body else None) for pattern, body in language.containers],
+    )
 
     @_source_fact
     def parse(raw):
         try:
             text = decode(raw)
-            code, top = source_lines(text, language)
+            code, depth = source_lines(text, language)
             if language.unit_end is not None:
-                top = _unit_top(code, starts, language)
+                depth = _unit_depth(code, starts, language)
             lines = text.split('\n')
-            found, issues = sections(header_comments(lines, language.comment, language.skip))
-            begins = _begins(language, starts, code, top)
+            header = list(_header_lines(lines, language.comment, language.skip))
+            found, issues = sections(text for _number, text in header)
+            statements = [number for number, line in enumerate(code, 1) if line is not None and depth[number - 1] == 0]
+            begins = _begins(language, starts, code, statements)
+            nodes = _nodes(language, rules, code, depth, begins, len(code))
         except (ValueError, IndexError, RecursionError, MemoryError):
             return None
         lower = str.lower if language.fold else str
         names = {lower(name) for line in code if line for name in _IDENT.findall(line)}
         if language.extra_names:
             names |= {name for line in code if line for name in language.extra_names.findall(line)}
-        definitions, covered = [], set()
         everything = '\n'.join(line for line in code if line)
-        for index, (first, name, kind, line) in enumerate(begins):
-            last = begins[index + 1][0] - 1 if index + 1 < len(begins) else len(code)
+        definitions = []
+        heading = {number for number, _text in header}
+
+        def words(numbers):
+            return frozenset(lower(word) for number in numbers if code[number - 1]
+                             for word in _IDENT.findall(code[number - 1]))
+
+        def add(node, prefix, chain, enclosing):
+            first, number, name, kind, line, last, members, before = node
             span = frozenset(range(first, last + 1))
-            covered |= span
-            uses = frozenset(lower(word) for number in span if code[number - 1] for word in _IDENT.findall(code[number - 1]))
-            visible = language.public(line, name, everything) if language.public else True
-            definitions.append(Definition(name, kind, visible, span, span, None, uses))
+            own = span.difference(*(range(member[0], member[5] + 1) for member in members))
+            if not chain:
+                visible = language.public(line, name, everything) if language.public else True
+            else:
+                visible = bool(language.member_public and language.member_public(line, name, tuple(chain), before))
+            qualified = '.'.join(part for part in (prefix, name) if part)
+            block = _comment_above(lines, code, first, language)
+            promises = None if block is None else section_lines(block[1], 'Promises')
+            if block is not None and not chain and heading & set(range(block[0], first)):
+                # The opening block is this definition's block: its Promises are the definition's.
+                outside = sections(text for number, text in header if not block[0] <= number < first)[0]
+                if 'promises' in outside:
+                    found['promises'] = outside['promises']
+                else:
+                    found.pop('promises', None)
+            if name:  # an unnamed container (C++'s anonymous namespace) is no definition
+                definitions.append(Definition(qualified, kind, visible, own, (span if members else own) | enclosing,
+                                              promises, words(span if members else own)))
+            for member in members:
+                add(member, qualified, [*chain, (name, line, visible)], enclosing | own)
+
+        for node in nodes:
+            add(node, '', [], frozenset())
+        covered = set().union(*(item.own for item in definitions))
         rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
         links = tuple(language.links(everything)) if language.links else ()
         return Parsed(code, definitions, found, issues, names, rest, links)
@@ -767,14 +873,13 @@ def table_parser(language):
     return parse
 
 
-def _unit_top(code, starts, language):
-    """Track unit boundaries and continued lines using the plugin's patterns and marker."""
-    top, depth, continued = [], 0, False
+def _unit_depth(code, starts, language):
+    """Count open program units at each line's start using the plugin's patterns and marker (None: a continued line)."""
+    found, depth, continued = [], 0, False
     for line in code:
+        found.append(None if continued else depth)
         if line is None:
-            top.append(depth == 0 and not continued)
             continue
-        top.append(depth == 0 and not continued)
         if not continued:
             if language.unit_end.match(line):
                 depth -= 1
@@ -785,16 +890,15 @@ def _unit_top(code, starts, language):
         continued = bool(language.unit_continuation and line.endswith(language.unit_continuation))
     if depth:
         raise Refused('a program unit with no end')
-    return top
+    return found
 
 
-def _begins(language, starts, code, top):
-    """Return ``[(first line, name, kind, definition line)]`` of the top-level definitions of a stripped file.
+def _begins(language, starts, code, statements):
+    """Return ``[(first line, definition line, name, kind)]`` of the definitions among some statements.
 
-    A top-level statement (a line that starts at the top level and the lines inside it) that ``leading`` matches
-    belongs to the definition that follows it, so its first line moves the definition's start up.
+    A statement that ``leading`` matches belongs to the definition that follows it, so its first line moves the
+    definition's start up.
     """
-    statements = [number for number, line in enumerate(code, 1) if line is not None and top[number - 1]]
     begins = []
     for position, number in enumerate(statements):
         for pattern, kind in starts:
@@ -806,9 +910,105 @@ def _begins(language, starts, code, top):
                     name = language.definition_name(code, number)
                 else:
                     raise Refused('a definition has no name rule')
-                name = name.lower() if language.fold else name
+                name = (name.lower() if language.fold else name).replace('::', '.')
                 while position and language.leading and language.leading.match(code[statements[position - 1] - 1]):
                     position -= 1
-                begins.append((statements[position], name, kind, code[number - 1]))
+                begins.append((statements[position], number, name, kind))
                 break
     return begins
+
+
+def _nodes(language, rules, code, depth, begins, end):
+    """Return the top-level definitions, each with its members.
+
+    A node is ``(first line, definition line, name, kind, statement, last line, members, before)``; ``before`` holds
+    the statements of the enclosing body before a member. A top-level definition runs to the line before the next
+    one; a member runs to the line before the next statement of its container's body.
+    """
+    nodes = []
+    for index, (first, number, name, kind) in enumerate(begins):
+        last = begins[index + 1][0] - 1 if index + 1 < len(begins) else end
+        nodes.append((first, number, name, kind, code[number - 1], last,
+                      _members(language, rules, code, depth, number, last), ()))
+    return nodes
+
+
+def _members(language, rules, code, depth, number, last):
+    """Return the member nodes of the definition on line ``number`` when it is a container, else none."""
+    patterns, containers = rules
+    container = next((after for pattern, after in containers if pattern.match(code[number - 1])), False)
+    if container is False:
+        return []
+    level = depth[number - 1]
+    body, entered, end = [], False, last
+    for n in range(number + 1, last + 1):
+        if code[n - 1] is None or depth[n - 1] is None:
+            continue
+        if depth[n - 1] > level:
+            entered = True
+            if depth[n - 1] == level + 1:
+                body.append(n)
+        elif entered:
+            end = n - 1
+            break
+    if container is not None:
+        start = next((position for position, n in enumerate(body) if container.match(code[n - 1])), len(body))
+        body = body[start + 1:]
+    return _member_nodes(language, rules, code, depth, body, end)
+
+
+def _member_nodes(language, rules, code, depth, body, end):
+    """Return the member nodes among the statements of a container body that ends on line ``end``."""
+    nodes = []
+    for first, number, name, kind in _begins(language, rules[0], code, body):
+        last = next((n - 1 for n in body if n > number), end)
+        before = tuple(code[n - 1] for n in body if n < first)
+        nodes.append((first, number, name, kind, code[number - 1], last,
+                      _members(language, rules, code, depth, number, last), before))
+    return nodes
+
+
+def _comment_above(lines, code, first, language):
+    """Return ``(first comment line, [text])`` for the comment directly above line ``first``, or None.
+
+    The language's comment markers are removed and each line keeps its indent relative to the block. A definition
+    whose first line opens a ``triple``-quoted docstring takes that docstring instead.
+    """
+    if language.doc is None:
+        return None
+    opener = language.triple * 3
+    if language.triple and (code[first - 1] or '').startswith(opener):
+        text = lines[first - 1].lstrip()[3:]
+        found = []
+        for n in range(first, len(lines) + 1):
+            text = text if n == first else lines[n - 1]
+            if opener in text:
+                found.append(text[:text.index(opener)])
+                return first, found
+            found.append(text)
+        return None
+    number = first - 1
+    if number < 1 or code[number - 1] is not None or not lines[number - 1].strip():
+        return None
+    if language.block == ('/*', '*/') and lines[number - 1].rstrip().endswith('*/'):
+        start = number
+        while start > 1 and '/*' not in lines[start - 1]:
+            start -= 1
+        if not lines[start - 1].lstrip().startswith('/*') or any(code[n - 1] is not None for n in range(start, number)):
+            return None
+        found = []
+        for n in range(start, number + 1):
+            text = lines[n - 1].rstrip()
+            if n == number:
+                text = text[:-2]
+            if n == start:
+                text = text.lstrip()[2:].lstrip('*')
+            elif text.lstrip().startswith('*'):
+                text = text.lstrip()[1:]
+            found.append(text.rstrip())
+        return start, found
+    found = []
+    while number >= 1 and code[number - 1] is None and (marker := language.doc.match(lines[number - 1].strip())):
+        found.append(lines[number - 1].strip()[marker.end():].rstrip())
+        number -= 1
+    return (number + 1, found[::-1]) if found else None

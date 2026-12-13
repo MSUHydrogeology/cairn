@@ -160,26 +160,6 @@ def _file_bytes(path, parsed):
     return None if text is None else text.encode('utf-8')
 
 
-def _doc_section(node, name):
-    """Read a literal docstring section, or return None if its heading is absent."""
-    lines = (ast.get_docstring(node) or '').splitlines()
-    for start, line in enumerate(lines):
-        if line.strip() == name + ':':
-            break
-    else:
-        return None
-    indent = len(line) - len(line.lstrip())
-    for end in range(start + 1, len(lines)):
-        text = lines[end].strip()
-        if not text or not text[0].isalpha() or len(lines[end].lstrip()) + indent != len(lines[end]):
-            continue
-        if re.fullmatch(r'[\w][\w /-]*:', text):
-            return lines[start + 1:end]
-        if end + 1 < len(lines) and re.fullmatch(r' ' * indent + r'(?:-{3,}|={3,})\s*', lines[end + 1]):
-            return lines[start + 1:end]
-    return lines[start + 1:]
-
-
 def _without_docstrings(node):
     """Copy the statement branches that change when leading docstrings are removed."""
     changes = {}
@@ -290,7 +270,7 @@ def _promise_texts(tree, definitions):
     sections.extend((name + _PROMISE_SUFFIX, node) for name, node in definitions)
     texts = {}
     for key, node in sections:
-        block = _doc_section(node, 'Promises')
+        block = scan.section_lines((ast.get_docstring(node) or '').splitlines(), 'Promises')
         if block is not None:
             texts.setdefault(key, []).append(' '.join(' '.join(block).split()))
     return texts
@@ -670,7 +650,7 @@ def _attribute_chains(nodes):
 
 def _test_guards(tree, config, issues=None):
     """Return the symbol and file guards a test declares."""
-    section = _doc_section(tree, 'Guards')
+    section = scan.section_lines((ast.get_docstring(tree) or '').splitlines(), 'Guards')
     if section is None or issues is not None and not any(line.strip() for line in section):
         if issues is not None:
             issues.add('')

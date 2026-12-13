@@ -3,12 +3,16 @@
 """The JavaScript reader of the test graph: a table row for ``languages/scan.py``.
 
 It reads ``.js`` files only when the project's configuration holds the ``javascript`` plugin. A definition is a
-top-level ``function``, ``class``, ``const``, ``let`` or ``var`` (with or without ``export``); a method belongs to its
-class. Blocks are the braces. Comments are ``//`` and ``/* */``; strings are ``'``, ``"`` and the backtick, and a
-``/`` starts a pattern only where a value cannot end. A file whose strings, comments or brackets do not balance is
-refused. The header is the first ``//`` comment block, after any ``import`` or ``export`` line. A definition is public
-when it is exported (``export``, an ``export { }`` list, ``export default name`` or CommonJS ``exports``); a test's
-relative ``import`` and ``require`` calls supply ordered path candidates, with the member when named.
+top-level ``function``, ``class``, ``const``, ``let`` or ``var`` (with or without ``export``). A ``class`` is a
+container: each method in its body is a member named ``Class.method``, and a guard on a method also covers its
+class's own lines; a guard on a class covers all of it. Blocks are the braces. Comments are ``//`` and ``/* */``;
+strings are ``'``, ``"`` and the backtick, and a ``/`` starts a pattern only where a value cannot end. A file whose
+strings, comments or brackets do not balance is refused. The header is the first ``//`` comment block, after any
+``import`` or ``export`` line that declares nothing. A definition's ``Promises:`` block is the comment directly
+above it: ``//`` or ``///`` lines, or one ``/* */`` or ``/** */`` block with a leading ``*`` removed from its inner
+lines. A definition is public when it is exported (``export``, an ``export { }`` list, ``export default name`` or
+CommonJS ``exports``); a method is public when its class is exported and its name does not start with ``#``. A
+test's relative ``import`` and ``require`` calls supply ordered path candidates, with the member when named.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -48,6 +52,15 @@ def _exported(line, name, code):
     listed.update(found[1] or found[2] for found in _COMMONJS_NAME.finditer(code))
     listed.update(found[1] for found in _EXPORT_DEFAULT.finditer(code))
     return name in listed
+
+
+def _method_public(line, name, chain, before):
+    """JavaScript's rule for a method.
+
+    Promises:
+    - Return true when the method's class is exported and the method's name does not start with ``#``.
+    """
+    return chain[-1][2] and not name.startswith('#')
 
 
 def _members(clause):
@@ -128,7 +141,11 @@ TABLE = scan.Language(
         (r'(?:export\s+)?(?:default\s+)?class\s+' + _NAME, 'class'),
         (r'(?:export\s+)?(?:const|let|var)\s+' + _NAME, 'function'),
     ),
-    skip=re.compile(r'(?:import|export)\b|[\'"]use strict[\'"]'),
+    skip=re.compile(r'(?:import|export)\b(?!\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|var)\b)'
+                    r'|[\'"]use strict[\'"]'), doc=scan.SLASH_DOC,
+    containers=((r'(?:export\s+)?(?:default\s+)?class\s+[A-Za-z_$]', None),),
+    members=((r'(?:static\s+)?(?:async\s+)?(?:[gs]et\s+)?\*?\s*(?P<name>#?[A-Za-z_$][\w$]*)\s*\(', 'function'),),
+    member_public=_method_public,
     public=_exported, links=_links, resolve=_resolve,
 )
 

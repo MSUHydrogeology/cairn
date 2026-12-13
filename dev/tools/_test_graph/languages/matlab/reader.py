@@ -4,7 +4,10 @@
 
 This module only scans text. It never runs MATLAB and never runs the code it reads. It removes comments, finds the
 function, local function, method and class definitions, and reads the ``Promises:``, ``Guards:`` and ``Calls:`` lists a
-file declares in its opening comments. The core receives them as the same facts the Python reader gives.
+file declares in its opening comments. The help block after a ``function`` line holds that function's ``Promises:``
+(the main function's included), and the help block after a ``classdef`` line holds its class's. Only ``Promises:``
+in the comments above the first declaration are the file's; the help block of that declaration still gives a test
+its ``Guards:`` and ``Calls:``. The core receives them as the same facts the Python reader gives.
 
 The scanner keeps text as code wherever it is unsure, and refuses the file (the facts call it opaque) when it cannot
 count the blocks: a ``'`` is a transpose only after a name that is not a keyword, ``)``, ``]``, ``}``, ``.`` or another
@@ -41,8 +44,8 @@ PLUGIN = 'matlab'  # the core reads a ``.m`` file only when ``config['plugins']`
 _ENTRY = re.compile(r'^(function|classdef)\b')
 
 
-def _header_comments(lines):
-    """Read opening comments, including the help block after an entry declaration."""
+def _header_comments(lines, help=True):
+    """Read opening comments, including the help block after an entry declaration unless ``help`` is False."""
     before_entry = True
     continuation = False
     for raw in lines:
@@ -52,8 +55,8 @@ def _header_comments(lines):
         elif not line:
             continue
         elif line.startswith('%'):
-            yield line[1:].strip()
-        elif before_entry and _ENTRY.match(line):
+            yield line[1:].rstrip()
+        elif before_entry and help and _ENTRY.match(line):
             before_entry = False
             continuation = line.split('%', 1)[0].rstrip().endswith('...')
         else:
@@ -372,7 +375,7 @@ def _structure(tokens, flat):
                 scan += 1
             if _at(tokens, scan)[0] != 'id':
                 raise _Refused('a classdef with no name')
-            klass = {'name': tokens[scan][1], 'first': line, 'last': line,
+            klass = {'name': tokens[scan][1], 'first': line, 'last': line, 'k': k,
                      'parents': _parent_names(tokens, scan + 1), 'static': False}
             stack.append({'kind': 'classdef'})
         elif text in _SECTIONS and first and stack and stack[-1]['kind'] == 'classdef' \
@@ -403,22 +406,6 @@ def _previous_line(tokens, k):
     return tokens[k][2]
 
 
-def _help_promises(comments):
-    """Return the lines of the ``Promises:`` list in a help block, or None when it has none."""
-    found, active = None, False
-    for line in comments:
-        declaration = shared.DECLARATION.fullmatch(line)
-        if declaration:
-            active = declaration[1].lower() == 'promises'
-            if active:
-                found = [] if found is None else found
-        elif shared.COMMENT_HEADING.fullmatch(line):
-            active = False
-        elif active and line:
-            found.append(line)
-    return found
-
-
 @dataclass(kw_only=True)
 class _Parsed(shared.Parsed):
     parents: tuple[str, ...]
@@ -435,6 +422,11 @@ def _scan(text):
     except _Unterminated:
         defs, klass = _structure(tokens, True)
     sections, issues = shared.sections(_header_comments(lines))
+    opening = shared.sections(_header_comments(lines, help=False))[0]
+    if 'promises' in opening:  # only the comments above the first declaration hold the file's promises
+        sections['promises'] = opening['promises']
+    else:
+        sections.pop('promises', None)
     first = next((token for token in tokens if token[0] != 'nl'), None)
     form = ('classdef' if klass is not None else 'function' if first is not None and first[:2] == ('id', 'function')
             else 'script')
@@ -461,22 +453,25 @@ def _scan(text):
     def uses(numbers):
         return frozenset(name for number in numbers for name in perLine.get(number, ()))
 
+    def help_promises(item):
+        """Read the Promises list of the help block after a declaration's statement."""
+        end = next((token[2] for token in tokens[item['k']:] if token[0] == 'nl'), item['first'])
+        comments = []
+        for number in range(end + 1, item['last'] + 1):
+            line = lines[number - 1].strip()
+            if not line.startswith('%'):
+                break
+            comments.append(line[1:].rstrip())
+        return shared.section_lines(comments, 'Promises')
+
     found = []
     if klass is not None:
-        found.append(shared.Definition(klass['name'], 'class', True, classOwn, classLines, None, uses(classOwn)))
+        found.append(shared.Definition(klass['name'], 'class', True, classOwn, classLines, help_promises(klass),
+                                       uses(classOwn)))
     for item in defs:
         inClass = item['inClass']
         name = f"{klass['name']}.{item['name']}" if inClass else item['name']
-        promises = None
-        if item is not entry:
-            end = next((token[2] for token in tokens[item['k']:] if token[0] == 'nl'), item['first'])
-            comments = []
-            for number in range(end + 1, item['last'] + 1):
-                line = lines[number - 1].strip()
-                if not line.startswith('%'):
-                    break
-                comments.append(line[1:].strip())
-            promises = _help_promises(comments)
+        promises = help_promises(item)
         found.append(shared.Definition(name, 'function', item['access'] == 'public' if inClass else item is entry, item['span'],
                                  item['span'] | classOwn if inClass else item['span'], promises, uses(item['span'])))
     covered = set()

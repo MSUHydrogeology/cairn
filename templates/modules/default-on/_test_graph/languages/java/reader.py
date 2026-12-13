@@ -3,11 +3,15 @@
 """The Java reader of the test graph: a table row for ``languages/scan.py``.
 
 It reads ``.java`` files only when the project's configuration holds the ``java`` plugin. A definition is a top-level
-``class``, ``interface``, ``enum``, ``record`` or ``@interface`` (with any modifiers); a method belongs to its class,
-so a guard on a class reruns on any edit to its methods. Annotation lines above a class belong to it. Blocks are the
-braces. Comments are ``//`` and ``/* */``; strings and character literals are one-line. The header is the first ``//``
-comment block, after any ``package`` or ``import`` line. A top-level type is public when its declaration has the
-``public`` modifier; otherwise it is package-private.
+``class``, ``interface``, ``enum``, ``record`` or ``@interface`` (with any modifiers). A type is a container, to any
+depth: each method, constructor and nested type in its body is a member named ``Type.member``, and a guard on a
+member also covers its types' own lines; a guard on a type covers all of it. Annotation lines above a definition
+belong to it. Blocks are the braces. Comments are ``//`` and ``/* */``; strings and character literals are one-line.
+The header is the first ``//`` comment block, after any ``package`` or ``import`` line. A definition's ``Promises:``
+block is the comment directly above it: ``//`` or ``///`` lines, or one ``/* */`` or ``/** */`` block with a leading
+``*`` removed from its inner lines. A top-level type is public when its declaration has the ``public`` modifier;
+otherwise it is package-private. A member is public when it and every enclosing type are ``public``, or when it
+belongs to a public interface.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -26,14 +30,35 @@ def _public(line, name, code):
     return bool(re.match(r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*public\b', line))
 
 
+def _member_public(line, name, chain, before):
+    """Java's rule for a member of a type.
+
+    Promises:
+    - Return true when the member and every enclosing type are ``public``, or when the member belongs to a public
+      interface; false otherwise.
+    """
+    if not all(public for _name, _line, public in chain):
+        return False
+    return _public(line, name, '') or bool(re.search(r'\binterface\s+\w', chain[-1][1]))
+
+
+_TYPE = (r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)'
+         r'\s+(?P<name>\w+)')
+_MODIFIERS = r'(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*'
+_GENERIC = r'(?:<[^()=]*>\s*)?'
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.java', comment='//', block=('/*', '*/'),
-    starts=(
-        (r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)'
-         r'\s+(?P<name>\w+)', 'class'),
-    ),
+    starts=((_TYPE, 'class'),),
     leading=re.compile(r'@\w+(?:\(.*\))?$'),
-    skip=re.compile(r'(?:package|import)\b'), public=_public,
+    skip=re.compile(r'(?:package|import)\b'), public=_public, doc=scan.SLASH_DOC,
+    containers=((_TYPE, None),),
+    members=(
+        (_TYPE, 'class'),
+        (_MODIFIERS + _GENERIC + r'[\w$.]+(?:\s*<[^()=]*>)?(?:\s*\[\s*\])*\s+(?P<name>[\w$]+)\s*\(', 'function'),
+        (r'(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:public|protected|private)\s+' + _GENERIC + r'(?P<name>[\w$]+)\s*\(', 'function'),
+        (r'(?P<name>[A-Z][\w$]*)\s*\([^()]*\)\s*(?:throws\s+[\w$.,\s]+)?\{', 'function'),
+    ),
+    member_public=_member_public,
 )
 
 _parse = scan.table_parser(TABLE)
@@ -87,7 +112,7 @@ def complete_snapshot(code, modules, inputs, config):
         declared = _PACKAGE.search(text)
         package = re.sub(r'\s+', '', declared[1]) if declared else ''
         sources[path] = (package, text)
-        for name in summary['kinds']:
+        for name in summary['topDefs']:
             types.setdefault((package, name), []).append((path, name in summary['public']))
     unreadable = java_paths - sources.keys()
     entry = config.get('plugins', {}).get(PLUGIN, {})

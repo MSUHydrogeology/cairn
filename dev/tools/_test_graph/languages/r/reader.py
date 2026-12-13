@@ -7,7 +7,8 @@ It reads ``.R`` files only when the project's configuration holds the ``r`` plug
 function, and top-level statements after it belong to it. Blocks are the braces. Comments are ``#``; strings are
 ``"`` and ``'`` (which may span lines), raw strings ``r"(...)"`` and backtick names. A file whose strings, comments
 or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang. A name that
-starts with a dot is private. A test's literal ``source`` paths are its links, and its names include dotted ones.
+starts with a dot is private. A test's literal ``source`` paths are its links, and its names include dotted ones. A
+function's ``Promises:`` block is the ``#`` or roxygen ``#'`` comment directly above it.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -64,7 +65,7 @@ TABLE = scan.Language(
     starts=(
         (r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()', 'function'),
     ),
-    public=_visible, links=_links, resolve=_resolve, extra_names=_DOTTED_NAME,
+    public=_visible, links=_links, resolve=_resolve, extra_names=_DOTTED_NAME, doc=re.compile(r"#'?"),
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
