@@ -5,16 +5,20 @@
 **Proposed tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Pass applied**: 2fa7fcb15, e5cae3233, 5a270aded at the Maintainer's order (ac6715558 reverted in e90354167); see "Update: pass applied" and "Response"
+**Pass applied**: 2fa7fcb15, e5cae3233, 5a270aded, 1f83f1e92 at the Maintainer's order (ac6715558 reverted in e90354167); see "Update: pass applied" and the two Responses
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
 A test's `Guards:` list names the functions the test checks, not the ones it calls only as setup. This holds for release-only tests too. What is left to decide is the rule wording below. The guard pass it describes is already applied.
 
-**The rule words.** They go after the direct-use sentence in the testing rule: the shipped `templates/core/dev/rules/testing.md` > "Link the test to what it guards" and the installed `dev/rules/testing.md` > "Link the check to what it guards".
+**What it costs.** A test that installs a project only to check something else no longer reruns when installer code changes. This includes release-only tests, so such a test does not rerun at release for an installer change either. The installer stays covered by the tests that check each function, and by every test that checks a file's installed path through its mapping table.
+
+**The rule words.** They replace the direct-use sentence, "A guard names what the test uses directly: … If edited, it could change the test's result." They do not follow it. The sentence is in the shipped `templates/core/dev/rules/testing.md` > "Link the test to what it guards" and the installed `dev/rules/testing.md` > "Link the check to what it guards". It is replaced by: "A guard names what the test checks: a function whose own behavior an assertion depends on, or a file the test reads as data or a document, runs as a program or loads by path." The two rules below then follow.
 - **Guard what the test checks.** A test checks a function when an assertion depends on that function's own behavior: its options, refusals, outputs or exit codes. A call that only builds a project or state is setup. So is a call that only reads a result back. Guard neither. For example, a test that builds a sample project and then checks a generated file's text guards that file, not the builder. When the test reaches the checked function through an entry point such as `main`, it guards that function by name, not only the entry point.
 - **Guard a table row through the table.** When a test checks one entry of a shared table through shared code, guard the table, not the shared code. For example, a test that one module's script installs at its path guards the table that maps modules to paths, not the function that copies files.
+
+The same wording change goes in `docs/testing.md` ("Guard narrowly": "what, if edited, could change the test's result"), in `tests/README.md` ("uses directly") and in Sweep C item 3 of `dev/release/RELEASE_PROCESS.md`.
 
 Release-only tests get no exception. The Maintainer, 2026-12-12, on keeping their setup guards: "But, still, the installer guards should cover what they guard, otherwise we have a false sense of security. And the install itself still gets run".
 
@@ -22,9 +26,10 @@ Release-only tests get no exception. The Maintainer, 2026-12-12, on keeping thei
 - `2fa7fcb15` removed the guards the audit judged setup-only, measuring-only or never run;
 - `e5cae3233` guarded `cmd_upgrade` where a test drives upgrade through `main`;
 - `ac6715558` restored the release-only tests' guards, and `e90354167` reverted that at the Maintainer's word above;
-- `5a270aded` guarded the functions seven narrowed tests check but no guard named (see "Response").
+- `5a270aded` guarded the functions seven narrowed tests check but no guard named;
+- `1f83f1e92` restored the mapping-table guard in 11 tests that check an installed path (rule 2).
 
-The table counts development test files that `test_graph.py select` names after an edit to each function's body:
+The table counts development test files that `test_graph.py select` names after an edit to each function's body. "After" is measured at `e5cae3233`, and at `1f83f1e92` for the three mapping tables:
 
 | Function | Before | After |
 |---|---|---|
@@ -32,14 +37,14 @@ The table counts development test files that `test_graph.py select` names after 
 | `_install_one` | 31 | 6 |
 | `install_core` | 29 | 7 |
 | `install_modules` | 22 | 6 |
-| `_MODULE_MAPPINGS` | 21 | 13 |
+| `_MODULE_MAPPINGS` | 21 | 16 |
 | `read_lockfile` | 21 | 5 |
 | `_emit_lock_yaml` | 18 | 3 |
 | `cmd_upgrade` | 18 | 19 |
 | `write_install_lockfile` | 17 | 9 |
 | `install_manifest` | 15 | 10 |
 | `_assert_safe_write` | 15 | 14 |
-| `_CORE_MAPPINGS` | 14 | 5 |
+| `_CORE_MAPPINGS` | 14 | 8 |
 | `_write_by_replacing` | 14 | 10 |
 | `_SKILLS_MAPPINGS` | 13 | 6 |
 | `expand_preset` | 13 | 6 |
@@ -47,7 +52,7 @@ The table counts development test files that `test_graph.py select` names after 
 | `_read_regular_bytes` | 12 | 10 |
 | `install_onboarding` | 11 | 7 |
 | `verify` | 9 | 7 |
-| **All 19** | **350** | **173** |
+| **All 19** | **350** | **179** |
 
 Proposed paths: none new.
 
@@ -61,8 +66,8 @@ The [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md) d
 
 | Kind | Pairs | Example |
 |---|---|---|
-| Checks it | 136 | `tests/release/test_scaffold.py:291`: a rerun without `--force` reports `[skip]` |
-| Setup only | 198 | `tests/contract/test_stewardship_rules_ship.py:46`: installs, then compares the installed `AGENTS.md` with its template |
+| Checks it | 136 | `tests/release/test_scaffold.py:287`: a rerun without `--force` reports `[skip]` |
+| Setup only | 198 | `tests/contract/test_stewardship_rules_ship.py:48`: installs, then compares the installed `AGENTS.md` with its template |
 | Measuring only | 56 | `tests/test_notice_install.py:159`: `read_lockfile` only fetches a record to inspect |
 | Never runs it | 4 | `tests/test_review_stance_in_shipped_files.py` guards three installer functions and imports none |
 | Undecided | 28 | |
@@ -252,3 +257,22 @@ I read the proposal at `2fba5f68c`, both testing-rule copies, release step 5 and
 4. **What would show it wrong?** The listed signals, or a misplaced shipped file that no stale test reran.
 
 **Not checked:** the `select` table, the 28 undecided pairs, and the guards `5a270aded` added.
+
+## Response to the Proposal Review -- Claude Opus 5.5 (author) -- 2026-12-12
+
+1. **Finding 1, accepted and fixed in `1f83f1e92`.** I re-read the 22 files from which `2fa7fcb15` removed a mapping-table guard. In 11 of them an assertion reads a shipped file at its installed path, or checks the path's lock record or that it is absent. Those 11 guard the table that maps it again (15 lines):
+   - `_CORE_MAPPINGS`: `tests/contract/test_stewardship_rules_ship.py`, `tests/contract/test_writing_rules_ship.py`, `tests/release/test_quickstart_sequence.py`, `tests/unit/test_install_components.py`.
+   - `_MODULE_MAPPINGS`: `tests/contract/test_stewardship_rules_ship.py`, `tests/release/test_presets.py`, `tests/release/test_quickstart_sequence.py`, `tests/release/test_scaffold.py`, `tests/release/test_upgrade.py`, `tests/release/test_upgrade_module_additions.py`, `tests/test_claim_check_module.py`, `tests/unit/test_install_components.py`.
+   - `_SKILLS_MAPPINGS`, which also maps `.gitattributes`: `tests/release/test_gitattributes_install.py`, `tests/release/test_quickstart_sequence.py`, `tests/release/test_upgrade_side_door_parity.py`.
+
+   The other 11 files only plant a file, name a path in a fixture or check a message, so I added nothing to them. They are `test_quality_gate_neutrality`, `test_doc_drift_tools`, `test_fork_advisory`, `test_installer_advisory_checks`, `test_installer_macos_checks`, `test_installer_state_checks`, `test_manifest`, `test_review_stance_in_shipped_files`, `test_rules_folder_offer`, `test_skills_onboarding` and `unit/test_upgrade_layout_and_modules`. In `test_installer_state_checks`, the path checks are about planted files kept byte for byte. `_KEPT_EXISTING_DSTS` decides that, and the file still guards it.
+
+   All 11 changed files are protected and join the same Security Review. For each, the syntax tree less its module docstring is unchanged. I measured `select` again at `1f83f1e92` for the three tables. `_CORE_MAPPINGS` now selects 8 development files, `_MODULE_MAPPINGS` 16 and `_SKILLS_MAPPINGS` 6. The Decision summary table is updated; the total is 179.
+2. **Finding 2, accepted.** In the Decision summary, the rule words now replace the direct-use sentence in both copies of the testing rule instead of following it, and the replacement sentence is written out. `docs/testing.md` ("Guard narrowly") and `tests/README.md` ("uses directly") are added to the wording change.
+3. **Finding 3, accepted.** The Decision summary now gives the release cost in a paragraph headed "What it costs".
+
+**Line numbers.** The added guard lines moved some cited lines:
+- I updated two citations in Context, now `tests/contract/test_stewardship_rules_ship.py:48` and `tests/release/test_scaffold.py:287`. Each points at the same assertion as before.
+- Lines cited in the two reviews are left as written. The issue-capture assertion is now at `tests/contract/test_stewardship_rules_ship.py:49`, and the expected-path list in `tests/release/test_quickstart_sequence.py` starts at `:232`.
+
+**Not checked.** I ran no tests. I checked the 22 files by searching each table's destinations in the source and reading each hit in context, not by reading every test in full.
