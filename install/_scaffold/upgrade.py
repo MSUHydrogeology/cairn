@@ -4391,8 +4391,9 @@ def _apply_upgrade(
     # (f) Layer-3 dirty-tree guard (#56): refuse to overwrite a tracked path
     #     the adopter has uncommitted edits in -- applying would clobber a
     #     concurrent session's in-flight work. Scoped to tracked paths (benign
-    #     untracked / gitignored dirt does not trip it); --force overrides and
-    #     skips every git call.
+    #     untracked / gitignored dirt does not trip it); --force overrides it
+    #     and skips this check's git calls (the old-path listing still makes
+    #     one git read).
     if not force:
         try:
             collide = _writeset_dirty_collisions(target, staged_meta)
