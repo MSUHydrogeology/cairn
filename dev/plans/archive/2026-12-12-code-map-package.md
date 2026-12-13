@@ -1,10 +1,10 @@
 # Plan: Split Code Map into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md)
 
 ## Build summary
 
@@ -12,7 +12,7 @@ Keep `code_map.py` as the entry point and move the implementation into `_code_ma
 
 ## What exists
 
-The 1,959-line Code Map tool owns argument parsing, three isolated worker modes, filesystem traversal, cached file facts, and reuse suggestions. Workers restart the script's exact path under `python -I`, which keeps the scan root and the current directory out of Python's import search. The command and its shipped copy share `tool_startup.py`, the session file reader, atomic file replacement and display encoder, and the bounded Git reader. Non-Python analysis uses the test graph's language readers when installed. Windows uses its own handle-relative traversal and worker job. [Code Map](../tools/code_map.py) · [Startup](../tools/tool_startup.py) · [Contained files](../tools/_session/contained.py) · [Git reader](../tools/git_read.py)
+The 1,959-line Code Map tool owns argument parsing, three isolated worker modes, filesystem traversal, cached file facts, and reuse suggestions. Workers restart the script's exact path under `python -I`, which keeps the scan root and the current directory out of Python's import search. The command and its shipped copy share `tool_startup.py`, the session file reader, atomic file replacement and display encoder, and the bounded Git reader. Non-Python analysis uses the test graph's language readers when installed. Windows uses its own handle-relative traversal and worker job. [Code Map](../../tools/code_map.py) · [Startup](../../tools/tool_startup.py) · [Contained files](../../tools/_session/contained.py) · [Git reader](../../tools/git_read.py)
 
 The test graph store and interpreter binding also resolve the common Git directory. The store requires the Git top level, while Code Map accepts a scan rooted in a subfolder. The Git reader also has Windows worker-job code, but its worker owns different error handling and cleanup. Keep those callers' contracts when reusing shared functions. The existing package loader supports verified sibling packages and the existing file helpers already do the Code Map reads and writes.
 
@@ -102,3 +102,30 @@ I compared all six package files and the launcher at `62dcf2bf6` with their ship
 - The first Windows run exposed the installer check's old file count and missing Promise declarations in the new package. I updated the existing check to count the module's install mapping and wrote the missing symbol-level Promises, plus a module Promise for the initializer, in `2aace5a1d` and `59ceff297`. The existing whole-file guard check confirmed the expected coverage of declarations. I corrected the helper location in the architecture record.
 - The Windows graph run on Python 3.13.17 passed 448 cases in the five required canary files, then passed 36 cases in `tests/security/test_code_map.py` with four platform skips. The launcher ran these on the Windows VM. The Mac graph rerun on Cairn Python 3.13.13 passed 201 cases with four platform skips. It saved the Code Map security and install-component results. It withheld the graph-selection result after that file's inputs changed during concurrent work. The direct Promise check and the Windows canary covered the package declaration requirement.
 - The code review raised no defect, with Windows evidence and the changelog due. The changelog is recorded with the archive. No full graph run or additional permanent test case was needed.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 25174 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 1 | 11467.6 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 12 | 173456.8 | none | unknown | none |
+| verification-fixes | gpt-6.2-sol | high | 16 | 1749363.6 | 334.4 s | unknown | 3 |
+| code-review | gpt-6.2-sol | high | 9 | 1046112.8 | none | unknown | none |
+| implementation-closeout | gpt-6.2-sol | high | 7 | 611790 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 70 | 6325336.6 | 164.5 s | unknown | 4 |
+| plan-response | gpt-6.2-sol | high | 5 | 384262.4 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 19 | 1308946 | none | 183.36 s (1 run) | none |
+| security-review | gpt-6.2-sol | high | 12 | 168845.2 | none | unknown | none |
+| plan | gpt-6.2-sol | high | 9 | 616618.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 183.321 s (1 run) | unknown |
+| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 141.629 s (1 run) | unknown |
+| dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; decision | gpt-6.2-sol | high | 10 | 669753 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; proposal-response | gpt-6.2-sol | high | 10 | 294195.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; proposal-review | gpt-6.2-sol | high | 15 | 318929.6 | none | 164.509 s (1 run) | none |
+| dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; proposal | gpt-6.2-sol | high | 25 | 543427.6 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
