@@ -13,6 +13,7 @@ Guards:
 - tests.quality_gate._NEUTRALITY_FILE_SUFFIXES
 - tests.quality_gate._VENDOR_DENYLIST
 - tests.quality_gate._PROJECT_DENYLIST
+- tests.quality_gate_unused_def_whitelist.WHITELIST
 - tests.quality_gate._ALL_NEUTRALITY_TOKENS
 - tests.quality_gate._VENDOR_OK_BEGIN_RE
 - tests.quality_gate._VENDOR_OK_END_RE
