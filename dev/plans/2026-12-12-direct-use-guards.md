@@ -1,7 +1,7 @@
 # Plan: Guards name only what a test uses directly
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-direct-use-guards.md
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -426,4 +426,29 @@ The pass was rebuilt on `0.11.1-dev` (tip `9d5948dae`) by cherry-picking the ear
 
 Step 2: the rule wording is in `dev/rules/testing.md`, `templates/core/dev/rules/testing.md`, `tests/README.md` (retitled "Label whole-file guards") and `dev/release/RELEASE_PROCESS.md` Sweep C item 2: the direct-use definition, function guards first, the four file labels and `folder`, and the "carries its own promise block" sentence removed. The lock row of `dev/rules/testing.md` is refreshed and `python install/verify_integrity.py --target .` says OK. The stale base copy `dev/.cairn/base/dev/rules/testing.md` is not the installed text (it differs from both the shipped and the live rule) and has no recorded hash, so I left it. `tests/unit/test_test_graph_select.py` now labels its one whole-file guard (`core/facts.py`) `computed-load`. Step 5: the `CHANGELOG.md` entry is added.
 
-Checked: `claim_check` on the five changed prose files gives no flag from the new text (the two hard flags in `CHANGELOG.md` are older lines citing `dev/reflections/next-session.md`, a retired file). Not checked: any test; `coverage B F`, which the coordinator runs on landing.
+Checked: `claim_check` on the five changed prose files gives no flag from the new text (the two hard flags in `CHANGELOG.md` are older lines citing a retired next-session note). Not checked: any test; `coverage B F`, which the coordinator runs on landing.
+
+## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-12
+
+Conclusion first: the work is landed on `0.11.1-dev` (through `8d23286de`) and no test file was run. Every remaining whole-file or folder guard in `tests/` carries one of the five labels; function guards replace file guards where a test uses the functions directly; the rule words, `tests/README.md`, Sweep C item 2, the lock row and the `CHANGELOG.md` entry are in. The Maintainer's word on running the 103 test files that the pass's own changes select is still pending, so they are recorded as not run. The reason is that no test code changed: the AST of each of the 157 changed test files, less its docstring, equals `0.11.1-dev`'s, and the pass edited only `Guards:` and label text. A test run would show whether a guard list now selects fewer tests, not whether any test result changed.
+
+**Answers to the reviews.** Each finding of the plan review, the plan-stage and protected-batch Security Reviews and the code review is answered in the three Responses above. Dispositions: the refusing-function guards (Security 1), the loader folder guard (Security 2), the `test_skills_security` guards (Security 3), the free-text removal (Security 4) and the guard restore and counts (code review 1 to 3) are `guard`; the plan's wording corrections are `accept`. None is `wontfix`; the items below are `defer`, with the Maintainer as home.
+
+**One late correction.** Rebuilding on the landed promise-graph work dropped the whole-file guard on `core/coupling.py` from `tests/test_test_graph_coupling.py`, the file that test exists to check. It now guards `coupling.report` and `coupling.scan`. Code is unchanged.
+
+**Closeout lists (step 4), measured on the landed tree.**
+
+- Tests left with no guard: none; no test list ended empty.
+- Tests whose direct subject has no `Promises:` block: not measured.
+- Functions guarded by more than ten test files: 19, led by `install._scaffold.cli.main` (60 files), `install._scaffold.install.install_core` (34) and `install._scaffold.install._install_one` (33).
+- Source files some test guarded before the pass and none guards after: 5 (`tests/quality_gate_unused_def_whitelist.py`, `dev/tools/_test_graph/core/runner.py`, `dev/tools/_intent/shared.py`, `CITATION.cff`, `dev/tools/_test_graph/core/coupling.py`; the last still has its two functions guarded).
+- Guards outside `tests/` (8 Python files in `examples/` and `reference-model/python/tests/`, 45 non-Python reference-model tests, `docs/testing.md`): not changed.
+
+Remaining: the 103 test files the pass's changes select are not run, awaiting the Maintainer's word on the count. Home: the Maintainer.
+Remaining: five source files above have no guarding test. Home: the Maintainer, to guard or accept.
+Remaining: 72 of the 164 new `uncovered` rows are untested (the Meter's `read_account_json`, `ApprovedLineStream`, `enumerate_antigravity` and `scan._main` first; the list is in the last Response). Home: the Maintainer.
+Remaining: no test compares the shipped `_meter/` with its `dev/tools/_meter/` twin. Home: the Maintainer.
+Remaining: guards outside `tests/` (listed above) and the stale base copy `dev/.cairn/base/dev/rules/testing.md`. Home: the Maintainer.
+Remaining: `coverage <base> <head>` handoff is for the coordinator at landing. Home: the coordinator.
+
+**Not run:** any test; `tests/check_cairn.py`; `test_graph.py status`. Run: `claim_check` on the five changed prose files (no flag from the new text) and `install/verify_integrity.py --target .` (OK, 160 files), at `8d23286de`'s predecessor.

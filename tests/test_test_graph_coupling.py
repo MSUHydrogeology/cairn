@@ -2,6 +2,8 @@
 
 Guards:
 - dev.tools._test_graph.core.cli.main
+- dev.tools._test_graph.core.coupling.report
+- dev.tools._test_graph.core.coupling.scan
 - dev/tools/_test_graph/core/coverage.py::report
 - dev/tools/_test_graph/core/select.py::build_index
 - dev/tools/_test_graph/core/select.py::read_revision
