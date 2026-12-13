@@ -8,7 +8,7 @@
 
 ## Decision summary
 
-Accepted at light tier, with the Response and the Second response. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs. Implemented on 2026-12-13 except LAPACK in C, C++ and Fortran, which waits on a Maintainer decision (see Implementation).
+Accepted at light tier, with the Response and the Second response. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs. Implemented on 2026-12-13. Two later Maintainer orders added a graph change so C, C++ and Fortran can link LAPACK, and returned MATLAB to numeric arrays (see Implementation, second part).
 
 Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), `tests/verify_reference_graph.py` where its checks name a changed structure or crate, and `reference-model/reference_cli.py` for the profile option.
 
@@ -190,3 +190,39 @@ No copy with an earlier figure got slower. The MATLAB phases add up to about 2.6
 **Not run.** No second host. The graph's release check was not run. No test was added for `--profile`; the profile runs above exercised it.
 
 Status: implemented except the C, C++ and Fortran LAPACK change, which waits on the Maintainer (departure 1).
+
+## Implementation, second part -- Claude Opus 5.5 (Implementer) -- 2026-12-13
+
+C, C++ and Fortran now solve with LAPACK, and MATLAB returns numeric arrays again. Every accepted outcome is delivered. Both changes follow two Maintainer orders given in chat on 2026-12-13 and relayed to me by the coordinating agent:
+
+- Asked "Do you want the test graph changed so that C, C++ and Fortran can link LAPACK, taking the extra link libraries from each copy's build.json?", the Maintainer answered: "Yes, change the graph to link LAPACK." This resolves departure 1 above.
+- After the coordinator measured MATLAB table construction at 9.8 ms per solve against 0.06 ms for plain arrays, the Maintainer wrote: "Also fix MATLAB".
+
+Commits `37c67f00d` (graph), `2404fa5d2` (C, C++, Fortran, CLI), `84c3d112c` and `bf790967d` (MATLAB).
+
+**What changed.**
+- **Graph.** A compiled language's plugin table may set `link`, a list of `-l<name>` words and `-framework <name>` pairs. The graph's own test link puts them after the objects (`dev/tools/_test_graph/languages/build.py` and its shipped twin, byte-identical). Paths, other flags, Java and a project build are refused. The setting joins the result key. The test-graph module page and its twin gained one sentence; the lock file's two hashes were refreshed. The existing settings check in `tests/test_test_graph_project_trust.py` gained one valid and three refused cases.
+- **Copies.** C, C++ and Fortran factor once with `dpttrf` and solve each step with `dpttrs`, through the Fortran interface, from Apple's Accelerate. Each `build.json` holds `"link": ["-framework", "Accelerate"]`, used at the program link as `{link}`. The build engine accepts the field. When the CLI exports a run repository, it writes that list into the copy's graph plugin table, so the program and the tests link the same libraries. The R library writer became the shared `_with_setting` helper. A failed factorization is reported as a balance error ("the flow matrix is not positive definite"); a valid case cannot produce one.
+- **MATLAB.** `groundwater_solve` returns numeric arrays again, and `groundwater_columns.m` (restored) names their columns. `groundwater_run` writes them with `fprintf` and `%.17g`. The plot, the benchmark and the tests index columns as at `bb9119c0b`. The phase timings stay. `testPublic` now names `groundwater_columns` in its Guards list, because the graph reported the restored file unguarded.
+
+**Verification** (Apple M4 Pro, this Mac).
+- **Tests.** `reference_cli.py <language> test` for C, C++ and Fortran: 15 files, all green. Each needed `--new-environment` once, because the graph's runner file changed. MATLAB: 5 files green; after the Guards line, its one stale file reran green.
+- **Graph tests.** `tests/test_compiled_runners.py` and `tests/test_test_graph_project_trust.py` through the graph: 65 passed. `tests/test_reference_cli.py` through the graph: 33 passed.
+- **Graph check.** `tests/verify_reference_graph.py c cpp fortran matlab` (run venv's Python, `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` set) at `bf790967d`: exit 0. Its fresh exports carry the `link` setting, so this also exercises the export step.
+- **Agreement.** The scratch comparison against Python's tables, rerun for the four changed copies on the same five cases (40 table pairs): all within the `SPEC.md` limits. C, C++ and Fortran heads now equal Python's exactly, since all four call the same LAPACK routines; their largest budget difference is 6.7e−16. MATLAB's largest is 1.8e−14.
+- **Scratch checks before commit.** C, C++ and Fortran built with the graph's flags and harness plus Accelerate: 13 cases passed in each.
+
+**Benchmarks.** `reference_cli.py <language> benchmark` once each, one after another, with no other test run on this Mac, at `bf790967d`. Medians of five timed solves of the large case (512 cells, 128 steps); "Earlier today" is the table above.
+
+| Copy | Earlier today | Now | Setup / steps / balance (ms) |
+|---|---|---|---|
+| C | 0.40 ms | 0.53 ms (rerun: 0.25 ms) | 0.006 / 0.53 / 0.000 |
+| C++ | 0.41 ms | 0.35 ms | 0.003 / 0.35 / 0.000 |
+| Fortran | 0.67 ms | 0.28 ms | 0.003 / 0.28 / 0.001 |
+| MATLAB | 13.5 ms | 2.2 ms | 0.80 / 1.27 / 0.05 |
+
+MATLAB is about six times faster: the table construction that took most of its time is gone, and its phases (2.1 ms) now account for nearly all of the solve. C++ and Fortran got faster with LAPACK. C's first run, 0.53 ms, was slower than this morning's 0.40 ms, but its five solves agreed closely (0.529 to 0.535 ms); one rerun gave 0.25 ms (0.239 to 0.306 ms). I do not know why the two C runs differ by a factor of two; with one rerun I cannot say which figure is typical, so both are shown. The small-case MATLAB median (5.8 ms) is above the large case's; I did not investigate why.
+
+**Not run.** No second host. The graph's release check was not run. The MATLAB profile entry was not run.
+
+Status: implemented.
