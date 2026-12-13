@@ -571,7 +571,7 @@
     {
       "base_hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:cb2452d20ead16a701850176f6dae4e04b819b4d4522595ac408467b7ee8460b",
+      "hash": "sha256:ca3d17facce78450dc2dbf3a2c1d02deaeaed7cf2d0a416a981e16c7446bfc7b",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
