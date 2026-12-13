@@ -8,7 +8,7 @@
 **Tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -32,7 +32,7 @@ Nothing imports it. `git grep` finds no code that names the module; the mentions
 
 It shipped in v0.11.0 (tag commit `ec567b59ee9cfbb21e552cb0f785f2b1200978fb`) and is unchanged since: the blob at the tag and at `HEAD` is `e9efeab6d8271421354bf97d1807e18d7100e9ce`, SHA-256 `c8c4bf1e96eb0b2c0a76da356b891aecd2d53f4ba31fa667a243a27f78b9290b`.
 
-The file is also an open item on the board. Row 19 in `dev/PLANNING.md` says `core/runner.py` "need[s] a whole-file guard no label fits", and the [direct-use guards closeout](../plans/archive/2026-12-12-direct-use-guards.md) left it as `Remaining:` for the Maintainer.
+The file is also an open item on the board. Row 19 in `dev/PLANNING.md` says `core/runner.py` "need[s] a whole-file guard no label fits", and the [direct-use guards closeout](../../plans/archive/2026-12-12-direct-use-guards.md) left it as `Remaining:` for the Maintainer.
 
 ## Proposal
 
@@ -47,7 +47,7 @@ The file is also an open item on the board. Row 19 in `dev/PLANNING.md` says `co
 
 **Effect on promises.** The seven bullets stop being graph-read promises; they stay as description. Each runner's functions, and the shared builders `native.interface` and the interpreted rows, keep their own `Promises:` lists, so the behavior is still promised where the code lives. Row 19's untested-promise count drops by whatever the closeout counted for this file.
 
-**Tier: light**, and why. The file runs no code, so removing it changes no behavior. Step 4 adds one data row to an existing table and does not change what `--remove-retired` does. The earlier [verify-stems retirement](archive/2026-12-08-claude-retire-verify-stems.md) took standard tier for "a shipped file, install rows and a lockfile entry"; a reviewer who weighs the install-row change the same way should raise the tier.
+**Tier: light**, and why. The file runs no code, so removing it changes no behavior. Step 4 adds one data row to an existing table and does not change what `--remove-retired` does. The earlier [verify-stems retirement](2026-12-08-claude-retire-verify-stems.md) took standard tier for "a shipped file, install rows and a lockfile entry"; a reviewer who weighs the install-row change the same way should raise the tier.
 
 **Cost to keep:** none after removal; one fewer shipped file. The risk is a missed mention that points an agent to a file that no longer exists; the grep below checks for it.
 
