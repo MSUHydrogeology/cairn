@@ -17,7 +17,7 @@ Four parts:
 - **(c) A number that shows drift.** `status` or `coverage` prints how many tests are linked through promises, and the 15 most-guarded files and functions with their test counts.
 - **(d) One description.** The testing rule and `dev/modules/test-graph.md` say the same thing as the selector's promises.
 
-This depends on the [promise-graph proposal](2026-12-12-claude-promise-graph-selection.md) landing first. It adds no tests beyond the four cases.
+This depends on the [promise-graph proposal](archive/2026-12-12-claude-promise-graph-selection.md) landing first. It adds no tests beyond the four cases.
 
 Proposed paths: `tests/unit/test_test_graph_select.py`; `dev/rules/protected-surfaces.md`; the selection functions in `dev/tools/_test_graph/core/select.py` and the report code that prints the numbers, with their shipped copies under `templates/modules/default-on/_test_graph/`; `templates/core/dev/rules/testing.md` and its installed copy `dev/rules/testing.md`; `dev/modules/test-graph.md` and its shipped copy; `dev/.cairn/cairn-lock.yml`.
 
@@ -25,7 +25,7 @@ Proposed paths: `tests/unit/test_test_graph_select.py`; `dev/rules/protected-sur
 
 The Maintainer, 2026-12-12: "we need to figure out a way to protect this code from changing like this again."
 
-On 2026-12-02, commit `07cb91271` made a test's `Guards:` list switch off the promise link. All 167 test files have such a list, so promise changes stopped selecting anything through promises. Nothing failed, and nobody saw it for ten days. The [promise-graph proposal](2026-12-12-claude-promise-graph-selection.md) describes the effect in its Context: one edit to `git_read.py` selected 26 test files, and two of them test it.
+On 2026-12-02, commit `07cb91271` made a test's `Guards:` list switch off the promise link. All 167 test files have such a list, so promise changes stopped selecting anything through promises. Nothing failed, and nobody saw it for ten days. The [promise-graph proposal](archive/2026-12-12-claude-promise-graph-selection.md) describes the effect in its Context: one edit to `git_read.py` selected 26 test files, and two of them test it.
 
 Three things let it pass:
 - No test said what the selector promises, so no test failed.
