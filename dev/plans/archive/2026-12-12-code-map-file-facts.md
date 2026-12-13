@@ -1,11 +1,11 @@
 # Plan: Save Code Map's per-file analysis
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-code-map-file-facts.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Author**: Codex (Implementation)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -33,11 +33,11 @@ I ran `code_map.py --planned` on an archive of `3dce5ed10` using Cairn Python 3.
 
 1. **Add the opt-in cache.** In `dev/tools/code_map.py`, accept `--cache-dir DIR` and use one fixed filename, `facts.json`. In Git projects the caller supplies the private `code-map` directory in the verified common Git directory. An ordinary checkout uses `.git/code-map/facts.json` and linked worktrees share it. The walk already excludes `.git`. Admit the cache only if it is outside the files of this scan and private to the caller. A linked, unsafe, unverified or unwritable location leaves the scan usable. Reuse the standalone session helpers. Preserve the no-Git, no-cache call and keep the test graph optional. Cap the byte and entry counts. Check a SHA-256 checksum of the entries encoded with `_json_bytes` before reusing them. Publish by replacing the single file after rechecking its directory, so an interrupted or concurrent save leaves a complete cache or a miss. A lost cache entry only costs another parse.
 2. **Reuse the existing results.** Look up the Python result in `_walk` after reading and hashing the source. Reuse the existing parser on a miss. Keep reader hits in their original positions in the isolated batch. Pass either valid saved facts or source bytes to the existing worker. Use the same per-file and total limits for both. Key Python facts by the Code Map facts version. Keep the installed reader's facts version lookup inside the optional reader path. Do not use a worktree name or absolute source path as a key. Charge cached facts to the existing file, byte, node and symbol counts in scan order. Time limits follow elapsed time. A row that cannot fit the remaining limits takes the existing refusal path. Save validated successes from partial scans. Keep error rows, ranking, output escaping and scan completeness rules as they are.
-3. **Ship the same tool and document the option.** Match `templates/modules/team-gated/code_map.py` to the local copy. Update [the shipped architecture guide](../../templates/modules/team-gated/architecture-review.md) and [the Code Map guide](../../docs/code-map.md) with the opt-in path, a linked-worktree example, and uncached behavior. Refresh the existing install lock rows by the installer finalize route and check integrity. Add one Unreleased changelog line. No governing doctrine changes.
+3. **Ship the same tool and document the option.** Match `templates/modules/team-gated/code_map.py` to the local copy. Update [the shipped architecture guide](../../../templates/modules/team-gated/architecture-review.md) and [the Code Map guide](../../../docs/code-map.md) with the opt-in path, a linked-worktree example, and uncached behavior. Refresh the existing install lock rows by the installer finalize route and check integrity. Add one Unreleased changelog line. No governing doctrine changes.
 
 ## Scope check
 
-The standard-tier [Decision](../proposals/archive/2026-12-12-codex-code-map-file-facts.md#decision----maintainer----2026-12-12) covers this private opt-in cache. Code Map owns its file independently of the test graph. The shared v0.12 reader core, graph selection and results remain outside this plan. Step declarations and claims precede each edit.
+The standard-tier [Decision](../../proposals/archive/2026-12-12-codex-code-map-file-facts.md#decision----maintainer----2026-12-12) covers this private opt-in cache. Code Map owns its file independently of the test graph. The shared v0.12 reader core, graph selection and results remain outside this plan. Step declarations and claims precede each edit.
 
 ## Shown working
 
@@ -45,15 +45,31 @@ The standard-tier [Decision](../proposals/archive/2026-12-12-codex-code-map-file
 - On one small disposable tree, use the public CLI for complete uncached and warm scans. Compare the outline and suggestions, ignoring timing. Change one source file and see it analyzed again. Rename a reader input and change a producer version in a disposable copy, and see each miss. Then lower the existing node and symbol limits in that tool copy and compare warm and uncached refusals and counts, including a reader hit followed by a miss.
 - In the same probe, plant a linked cache and check that the scan works and leaves the target's bytes alone. Keep a valid cache, change a saved symbol name without updating the checksum, and check that the CLI produces the uncached result. Remove the optional graph package from the disposable install and compare Python CLI behavior with and without the cache. Check that a linked worktree can share the cache. Use a narrow native Windows check for the cache-path behavior.
 - Run the existing `tests/test_code_map_outline.py` and `tests/security/test_code_map.py` through the Mac graph after the implementation commit, compare the tool copies, and use `install/verify_integrity.py` for the installed rows. Run the prose gates on changed docs. The new checks above are disposable. No whole-graph run.
-- Match each permanent test's `Guards:` to the promises or inputs it actually checks. Prefer a symbol guard. For a whole-file guard, choose one of `document`, `program`, `copy`, or `computed-load`. The separate `folder` label applies only when the test reads every file in the folder. Under `Whole-file guard reasons:`, use one `<path> — <label>` line per guard. The named tests already guard the public CLI and keep their existing protected checks. The disposable cache probes supply evidence for the cache behavior. At implementation handoff, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once and resolve incomplete comparisons. [Approved guard labels](../proposals/archive/2026-12-12-claude-direct-use-guards.md#proposal)
+- Match each permanent test's `Guards:` to the promises or inputs it actually checks. Prefer a symbol guard. For a whole-file guard, choose one of `document`, `program`, `copy`, or `computed-load`. The separate `folder` label applies only when the test reads every file in the folder. Under `Whole-file guard reasons:`, use one `<path> — <label>` line per guard. The named tests already guard the public CLI and keep their existing protected checks. The disposable cache probes supply evidence for the cache behavior. At implementation handoff, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once and resolve incomplete comparisons. [Approved guard labels](../../proposals/archive/2026-12-12-claude-direct-use-guards.md#proposal)
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 22797 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 2 | 124347.2 | none | unknown | none |
+| code-review-response | gpt-6.2-sol | high | 33 | 2131194.2 | 161 s | unknown | 2 |
+| code-review | gpt-6.2-sol | high | 15 | 953485.2 | none | 180.983 s (1 run) | none |
+| implementation | gpt-6.2-sol | high | 78 | 2512625.8 | 161.8 s | 609 s (1 run) | 2 |
+| guard-labels | gpt-6.2-sol | high | 6 | 139709.2 | none | unknown | none |
+| promises-and-guards | gpt-6.2-sol | high | 6 | 132929.2 | none | unknown | none |
+| plan-review-response | gpt-6.2-sol | high | 7 | 162107.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 10 | 199354.4 | none | unknown | none |
+| planning | gpt-6.2-sol | high | 15 | 328326 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 124.591 s (1 run) | unknown |
+| implementation | gpt-6.1-terra | medium | unknown | unknown | unknown | 1015.2 s (1 run) | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Internal Plan Reviewer, GPT-6.1 Terra) -- 2026-12-12
 
