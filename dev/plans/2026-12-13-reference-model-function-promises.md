@@ -1,0 +1,92 @@
+# Plan: Give every reference-model function its own promises and guards
+
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-13
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Build summary
+
+In all ten reference-model copies and the shared case reader, each public function carries its own `Promises:` block and each test guards the functions it checks, with a labelled reason for every whole-file guard.
+
+Implementation starts after the [readers plan](2026-12-12-function-promise-readers.md) is archived.
+
+## What exists
+
+Read at `62dcf2bf6`. No file under `reference-model/`, `dev/tools/_test_graph/` or `tests/verify_reference_graph.py` changed after `081bb8e09`. The probes below ran on scratch copies that `reference_cli.prepare` exported from a clone at `d1d020f7e`; none was kept.
+
+- **Promise blocks.** Every copy except Python and MATLAB has one top-of-file block per source file. The readers now read function blocks, so `test_graph.py coverage --current` in each copy reports a file block over functions as a module contract (`shared-contract-review`). Rows per copy: C 15 (with `case-reader/case_json.c`), R 21, Rust 11, JavaScript 6, Julia 5 plus 7 `missing-symbol-promise` (the `Groundwater` module's block is now the module's own), Python 1 (`benchmarks/benchmark.py`). MATLAB already has function blocks; its one row is `missing-file-promise` for `setup_groundwater.m`, whose block Plan 1 made the function's. I did not measure C++, Fortran or Java.
+- **Visibility.** R counts every name without a leading dot as public (`dev/tools/_test_graph/languages/r/reader.py:31-33`), so all 21 R functions are public, helpers included. A Julia definition outside a module is public (`benchmarks/benchmark.jl` `check`). Rust `fn main` and Python `_main` are private. Visibility changes selection: a code edit inside a private helper reruns the tests of the public functions in its file that reach it; one inside a public helper reruns only the tests that guard that helper.
+- **Guards.** The non-Python tests guard whole files under one free-text reason (`reference-model/c/tests/test_public.c:11-12`). Some guards name what no assertion checks. `test_public.c` guards `app/main.c` but calls `gw_execute` and never runs the program. The Fortran and Java tests guard their setup files, which the graph already hashes whole as root files (`root_files` in each copy's `pyproject.toml`), so any edit there reruns every test.
+- **Support files under the tests root.** I dropped every support guard and edited a code line inside a support function. Rust, C, R, JavaScript and MATLAB still selected the tests that use it, through their readers' links; the selector keeps link reach for support code under the tests root (`select._import_reach`). C++ uses the C include links (`dev/tools/_test_graph/languages/cpp/reader.py:70`). Python (`from support import`) and Julia (`include(joinpath(@__DIR__, "support.jl"))`, and also a literal `include("support.jl")`) selected nothing. A function guard on `closeto` (in `reference-model/python/tests/support.py` or `reference-model/julia/test/support.jl`) selected the test.
+- **Setup files** (`setup_groundwater.*`, `SetupGroundwater.java`) are root files. `coverage` reads them as plugin source files, which the testing rule says need a file block.
+- **Headers.** No reader reads `.h` files, and a `Guards:` list replaces include links outside the tests root (the proposal review's Finding 2).
+- **Checks.** `tests/verify_reference_graph.py <languages>` exports each copy, runs its three probe files, checks that a case edit selects exactly the `affected` test, and checks that two solver fault edits fail it. `reference_cli.py <language> test` runs every test file of a copy through the copy's own graph. No lock row or installed file holds a model file.
+- **Plan 1's code review** found that an opening `Promises:` list followed by a blank line and a function block makes a table-language file opaque (Finding 1), and that doc tags after `Promises:` become promise text (Finding 3). This plan's layout avoids both.
+
+**Planned symbols.** No new function, class or file. Renames only:
+
+| Symbol | Job |
+|---|---|
+| `main` in `reference-model/python/src/groundwater/__main__.py` | Renamed from `_main`; the run and plot entry, which now carries the file's promises. |
+| `main` in `reference-model/python/benchmarks/benchmark.py` | Renamed from `_main`; the benchmark command's entry. |
+| `.boundary`, `.field`, `.number`, `.whole`, `.within_balance` in `reference-model/r/R/groundwater_solve.R` | Renamed with a leading dot; each is called only in its own file. |
+| `.escape`, `.exact_head`, `.shown` in `reference-model/r/R/groundwater_plot.R`; `.check_workload` in `reference-model/r/benchmarks/groundwater_benchmark.R` | The same. |
+
+## The work
+
+Declare each step (`intent.py stage --plan dev/plans/2026-12-13-reference-model-function-promises.md --step <n>`) and claim its files first. Commit each copy's source and test edits together, one commit per copy; the case reader goes with C.
+
+**Sources, in every copy.**
+
+- Move each promise sentence from the top-of-file block into the doc comment directly above the function it describes, in the forms `dev/modules/test-graph.md` lists. Julia uses the function's `"""` docstring. Split a sentence that names several functions; otherwise keep its words. A public function with no sentence gets one at the outward level, from its present doc comment. End each doc comment with its `Promises:` list, so no tag follows it.
+- Delete the top-of-file `Promises:` list. Keep the license and description lines, with a blank line before the first function's block.
+- Each program's entry function carries the promises of its command: `main` in C, C++, Rust (`src/main.rs`, `benchmarks/benchmark.rs`), Julia `src/main.jl` and Python; Java `Main.main`; R `groundwater_main`. Rust's `fn main` stays private, so `coverage` prints one `private-symbol-promise` row for each.
+- Make a function private where its language allows, when only its own file calls it: R a leading dot, C `static`, C++ an anonymous namespace, Java `private`, JavaScript not exported, Rust no `pub`, Fortran `private ::`. A function another non-test file calls stays public and gets a block. A Julia helper outside a module, such as `check` in `benchmarks/benchmark.jl`, cannot be private and gets a block. Rename every use in the copy, its tests and its `commands.json` entry.
+- A container's block (Fortran or Julia module, Java class) keeps only promises about the container itself, such as the `cj_case` layout in `case_json.f90`. Public types get a block where `coverage` lists them.
+- Unchanged: `javascript/src/cli.js` (no functions); `fortran/app/main.f90` (its block is already the program's); MATLAB sources; C and C++ headers; setup files, which keep their file block (Scope check). One exception: in `matlab/setup_groundwater.m`, move the `% Promises:` list above the `function` line so it is the file's block again.
+- No behavior changes. Code edits are limited to renames and visibility keywords.
+
+**Tests, in every copy.**
+
+- Following the testing rule, a test's `Guards:` list names, as `path::name`, the functions whose behavior its assertions check. In practice: the solver in the steady, transient and validation tests; `run_benchmark` in the benchmark test; the table, plot and command functions, and the solver for its refusals, in the public test. Loader and read-back calls are setup, so they are not guarded: the case reader, `load_case`, `CaseData.read`, `gw_head`, `head_at` and `groundwater_columns`.
+- These whole-file guards stay: case and observation files (`document`); the headers outside the tests root that a test includes directly or through its support header, namely `src/groundwater.h`, `case-reader/case_json.h` and `benchmarks/benchmark.h` (`computed-load`: no function guard can name a symbol in an unread file); an entry file the test runs as a program (`program`).
+- Support files: drop the guard where the reader links the file (C, C++, R, JavaScript, MATLAB, Rust). Python and Julia guard the support functions each test calls.
+- Setup-file guards go, since setup files are root files.
+- Replace the free-text reason with one line per whole-file guard, in the form `<path> — <label>`, in the test's comment form, for example `// cases/demo.json — document`. Python too: `src/groundwater/__main__.py — program`.
+
+**Steps.**
+
+1. The shared case reader, C, C++ and Fortran.
+2. Java, JavaScript and Rust.
+3. Julia and R.
+4. Python, and MATLAB's tests and setup file.
+5. Checks (Shown working), closeout, and one `CHANGELOG.md` line at the finishing commit.
+
+Doctrine surface: none. The model's READMEs carry no promise or guard text, and the module page and testing rule are unchanged.
+
+## Scope check
+
+This is the proposal, with four readings for the review:
+
+- **Guards name what tests check.** The proposal says "the functions its cases call, directly or through its own support file". The testing rule changed after the proposal's review (`2d2d29c65`, after `4512e3a71`): setup calls are not guarded. So the C, C++ and Fortran tests drop their `case-reader/` guards. The case readers' refusal promises are then guarded by no test, which also holds today, since no model test checks them. They go in the closeout as `Remaining:`; this plan adds no test.
+- **Support-file guards.** The proposal keeps them. Where the reader links the support file, the link already reruns the users on a support edit (measured above), so the guard goes. In Python and Julia it becomes function guards. Either way, a support edit still reruns the tests that use the file.
+- **Setup files keep a file block.** The testing rule's `missing-file-promise` row asks plugin source files for one, and the graph hashes setup files whole, so it reads no function block there. The check "no source file with functions keeps a top-of-file block" therefore covers code-root files and tests-root support files, not setup files or headers. Fixing MATLAB's setup row is added scope; Plan 1 created that row.
+- **Out of scope:** `reference-model/reference_cli.py` and `reference-model/build_engine.py`, which are Cairn tools, not a copy; `docs/testing.md`'s reasons, the other part of the direct-use guards plan's Remaining item.
+
+## Shown working
+
+- **Promises and guards, per copy.** Make a scratch copy of the final commit with `reference_cli.prepare` and run `coverage --current`. It should show no `shared-contract-review` and no `unresolved-guard`, `ambiguous-guard` or `unreadable-guard` row. Each remaining `missing-symbol-promise` row should name a definition its language cannot make private, such as C's file-local `kind` and `node` types in `case_json.c`, and is listed in the closeout. A scratch read confirms that each non-Python test has a `::` guard and that every whole-file guard has one labelled reason line.
+- **Selection, in the same copies, not kept.** The first `verify_reference_graph.py` fault edit, inside the solver, selects every test that guards the solver. In R, an edit inside a dotted helper selects the tests that guard `solve_groundwater`. In Python and Julia, an edit inside a support function selects the tests that guard it.
+- **Tests.** `CAIRN_REFERENCE_RUNS=<scratch folder> python -B reference-model/reference_cli.py --all test` runs all 51 test files, at most six per copy, each in its own graph. Then `python -B tests/verify_reference_graph.py python matlab javascript julia r rust c cpp fortran java`. That is more than ten files on one host, so ask the Maintainer to approve the count before starting. Record each toolchain version.
+- **Cairn's checks.** `select B HEAD` and `coverage B HEAD` at handoff, where B is the commit before the first implementation commit; `python tests/check_cairn.py`.
+- Closeout: one `Remaining:` line for each promised public function that no test guards.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
