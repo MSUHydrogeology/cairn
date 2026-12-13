@@ -412,21 +412,16 @@ def test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_t
     assert sorted(verdict["selected"]) == ["tests/test_dotted.py", "tests/test_folder.py", "tests/test_names.py"]
 
 
-# Files that a test guards whole and that carry no promise block yet. The Maintainer's rule is that a file
-# guarded whole needs a promise block. The list starts as the block-less Python and Markdown rows of the
+# Files that a test guards whole and that carry no promises yet. The Maintainer's rule is that a file
+# guarded whole states its promises: on its functions and classes, or in a top-of-file block when it has
+# none (as ``coverage`` asks). The list starts as the block-less Python and Markdown rows of the
 # guard table (promise-blocks plan 1, appendix), plus two files guarded whole since it was measured. It
 # only shrinks: plan 2 removes an entry in the same commit that adds the file's block or drops its last
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
-    "templates/modules/default-on/token_budget.py",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
-    "dev/tools/_test_graph/core/status.py",
-    "dev/tools/_test_graph/languages/python/environment.py",
-    "templates/core/dev/upstream/foldback.md",
-    "templates/modules/team-gated/dual-review.md",
     "tests/check_cairn.py",
-    "tests/test_verify_counts.py",
 })
 
 
@@ -456,10 +451,42 @@ def _has_module_block(raw):
     return any(character.isalnum() for text in texts for character in text)
 
 
-def _whole_guards_without_blocks(root, config, tracked=None):
-    """Return the Python and Markdown files some test under ``root`` guards whole that have no promise block.
+def _lacks_python_promises(name, raw, config):
+    """Say whether a Python file lacks the promises ``coverage`` asks of it.
 
-    Reads the ``Guards:`` lists with the graph's parser, the Python module block with its definition reader
+    A file with no functions or classes needs a top-of-file block. A file with them needs a block on each
+    public function, class and public method of a class, as ``coverage``'s ``missing-symbol-promise`` reads
+    them; there too a top-of-file block still covers them (``shared-contract-review``) until the cleanup pass
+    that moves those blocks onto the functions.
+    """
+    from dev.tools._test_graph.core import facts
+    from dev.tools._test_graph.languages.python import reader as python_reader
+
+    summary = python_reader.summarize(name, raw, config, declarations=True)
+    if summary is None:
+        return True
+    if _has_module_block(raw):
+        return False
+    if not summary["kinds"]:
+        return True
+    declared = {unit.removesuffix(facts.PROMISE_SUFFIX) for unit, phrases in summary["declarations"].items()
+                if unit != facts.MODULE_PROMISE_UNIT and phrases and all(phrases)}
+    for definition, kind in summary["kinds"].items():
+        parents = definition.split(".")[:-1]
+        if len(parents) > 1 or (parents and summary["kinds"].get(parents[0]) != "class"):
+            continue
+        if not parents and kind not in ("function", "class"):
+            continue
+        public = definition in summary["public"] or ("." not in definition and definition in summary["exports"])
+        if public and definition not in declared:
+            return True
+    return False
+
+
+def _whole_guards_without_blocks(root, config, tracked=None):
+    """Return the Python and Markdown files some test under ``root`` guards whole that lack their promises.
+
+    Reads the ``Guards:`` lists with the graph's parser, the Python promises with ``_lacks_python_promises``
     and the Markdown block with its document reader. A block with no words in it is no block. With
     ``tracked``, only tracked test files and tracked guarded files count, so a local untracked file
     cannot change the answer.
@@ -489,7 +516,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
             continue
         raw = path.read_bytes()
         if name.endswith(".py"):
-            has_block = _has_module_block(raw)
+            has_block = not _lacks_python_promises(name, raw, config)
         else:
             try:
                 has_block = markdown_reader.read_document(raw, notebook=False) is not None
@@ -510,12 +537,18 @@ def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path, config):
         '"""A module.\n\nPromises:\n- It answers.\n"""\n', encoding="utf-8")
     (scratch / "dev/bare.py").write_text('"""A module."""\n', encoding="utf-8")
     (scratch / "dev/empty.py").write_text('"""A module.\n\nPromises:\n"""\n', encoding="utf-8")
+    (scratch / "dev/functions.py").write_text(
+        '"""A module."""\n\n\ndef answer():\n    """Answer.\n\n    Promises:\n    - It answers.\n    """\n',
+        encoding="utf-8")
+    (scratch / "dev/unpromised.py").write_text('"""A module."""\n\n\ndef answer():\n    return 1\n', encoding="utf-8")
     (scratch / "docs/blocked.md").write_text("<!-- promises: it answers -->\n# Page\n", encoding="utf-8")
     (scratch / "docs/bare.md").write_text("# Page\n", encoding="utf-8")
     (scratch / "tests/test_scratch.py").write_text(
-        '"""A test.\n\nGuards:\n- dev/blocked.py\n- dev/bare.py\n- dev/empty.py\n- docs/blocked.md\n- docs/bare.md\n"""\n',
+        '"""A test.\n\nGuards:\n- dev/blocked.py\n- dev/bare.py\n- dev/empty.py\n- dev/functions.py\n'
+        '- dev/unpromised.py\n- docs/blocked.md\n- docs/bare.md\n"""\n',
         encoding="utf-8")
-    assert _whole_guards_without_blocks(scratch, config) == {"dev/bare.py", "dev/empty.py", "docs/bare.md"}
+    assert _whole_guards_without_blocks(scratch, config) == {
+        "dev/bare.py", "dev/empty.py", "dev/unpromised.py", "docs/bare.md"}
     # With a tracked list, an untracked guarded file and an untracked test file do not count.
     assert _whole_guards_without_blocks(
         scratch, config, tracked={"tests/test_scratch.py", "dev/blocked.py", "dev/bare.py"}) == {"dev/bare.py"}
