@@ -627,6 +627,9 @@ def _run_r6_redundancy(repo_root: Path) -> list[Finding]:
     by external callers via the file's CLI entry point (the
     ``__main__`` guard) is still seen as referenced because
     ``main`` is a referenced name in that guard.
+
+    Promises:
+    - Never report a definition whose name is in the unused-def whitelist.
     """
     files: list[Path] = []
     for root in _R6_SCAN_ROOTS:
