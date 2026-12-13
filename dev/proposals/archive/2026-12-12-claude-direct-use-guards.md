@@ -5,8 +5,8 @@
 **Tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Supersedes**: [guard-the-subject](archive/2026-12-12-claude-guard-the-subject.md)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Supersedes**: [guard-the-subject](2026-12-12-claude-guard-the-subject.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -18,7 +18,7 @@ Proposed paths: the `Guards:` lists and `Whole-file guard reasons:` sections in 
 
 The Maintainer, 2026-12-12: "I want the narrowest possible justification for whole file guards to be established. Then I want every single whole file guard that doesn't one of these criteria to be eliminated." And: "guards can only be used for direct calls/use of a file", with function guards "absolutely the preference". And: "Remove whole file guards that don't meet the criteria we've agreed upon."
 
-At `ed7858d1d`, 167 test files carry 850 whole-file guard lines, 605 of them on Python files. The step 13 audit removed 52 and added 135. Of 829 written reasons, about 330 say only that the test runs, loads, imports or exercises the file. The most-guarded file, `templates/skills/_lib/git_read.py`, is guarded as a whole file by 26 test files (32 count either copy), and two of them call it directly. This proposal changes guards only. How guards select tests is the [promise-graph proposal](archive/2026-12-12-claude-promise-graph-selection.md).
+At `ed7858d1d`, 167 test files carry 850 whole-file guard lines, 605 of them on Python files. The step 13 audit removed 52 and added 135. Of 829 written reasons, about 330 say only that the test runs, loads, imports or exercises the file. The most-guarded file, `templates/skills/_lib/git_read.py`, is guarded as a whole file by 26 test files (32 count either copy), and two of them call it directly. This proposal changes guards only. How guards select tests is the [promise-graph proposal](2026-12-12-claude-promise-graph-selection.md).
 
 ## Proposal
 
