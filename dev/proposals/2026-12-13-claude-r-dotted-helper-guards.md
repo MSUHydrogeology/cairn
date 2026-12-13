@@ -51,3 +51,24 @@ If `dev/rules/testing.md` or the graph's module page states the guard name form,
 ## Signals the change is wrong
 
 A guard with a leading dot resolves to the wrong definition or to none. An entry that was invalid before, other than a single leading dot on the name, becomes valid. An R edit inside a dotted helper selects no test after the change.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+The proposal lets a guard name an R helper whose name starts with a dot, so the R reference tests can drop whole-file guards. I read it at `de4d94e6b` with `languages/scan.py`, the R reader, `select._guard_member` and `_member_guards`, `coverage._index_guards`, the R reference sources and tests, and the plan's R lines. Probe: the R table parser lists `.within_balance` and the other five dotted solver helpers as private definitions, so a guard can find them. I ran no `select`, `coverage` or test.
+
+**Finding 1 (an alternative is missing).** The undotted spelling already resolves. `_guard_member` (`core/select.py:1448-1449`) accepts a name that ends a definition after a dot, and `'.within_balance'` ends with `.within_balance`. So `R/groundwater_solve.R::within_balance` passes `guard_entry` today and names the helper, read directly, not run. Satisfier: add it to "Alternatives considered" with the reason to prefer the dot, for example "The undotted name resolves today by the last-part rule, but it names no definition as written and also matches `x.within_balance`."
+
+**Finding 2 (wrong test home).** `tests/test_interpreted_rows.py` tests runner launch, not reading or selection. `tests/test_test_graph_coupling.py:271-274` already has an R row whose `lib/lib.R` defines `.hidden`. Satisfier: name that file in Proposal item 2 and the Decision summary.
+
+**Finding 3 (second copy of the name pattern).** `select._MEMBER_NAME` (`core/select.py:193`) repeats `_MEMBER`, and only `_MEMBER` changes. A bare `.name` entry is still refused first by `file_path`, so nothing breaks, but the two copies would differ. Satisfier: have `select` import `scan._MEMBER`, or add to item 1 "`select._MEMBER_NAME` keeps the bare-name form."
+
+The documentation surface needs no change: a search finds the name form stated only for MATLAB (`dev/modules/test-graph.md:198`).
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes, on the Maintainer's quoted choice; it matches the other nine languages.
+2. **Fit.** One pattern in two identical files; `_guard_member` matches exact names first.
+3. **Best alternative.** The undotted spelling (Finding 1): no grammar change.
+4. **What would show it wrong?** The proposal's signals suffice.
