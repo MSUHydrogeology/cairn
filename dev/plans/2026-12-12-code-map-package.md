@@ -1,7 +1,7 @@
 # Plan: Split Code Map into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
@@ -96,3 +96,9 @@ I compared all six package files and the launcher at `62dcf2bf6` with their ship
 1. **What already exists?** The startup loader, contained file helpers, Git reader and existing CLI checks supply the split's shared machinery and public-path evidence.
 2. **Is the arc complete?** The checked source loader, installed mapping, worker paths, cache comparison and collision evidence cover the planned transition. Windows graph evidence and the closeout changelog entry remain open.
 3. **Is there a simpler set of changes, including fewer tests?** The implementation keeps one launcher and uses existing checks plus disposable installed and upgrade probes; I found no further simplification needed to establish the stated behavior.
+
+## Closeout -- Codex (Implementation) -- 2026-12-13
+
+- The first Windows run exposed the installer check's old file count and missing Promise declarations in the new package. I updated the existing check to count the module's install mapping and wrote the missing symbol-level Promises, plus a module Promise for the initializer, in `2aace5a1d` and `59ceff297`. The existing whole-file guard check confirmed the expected coverage of declarations. I corrected the helper location in the architecture record.
+- The Windows graph run on Python 3.13.17 passed 448 cases in the five required canary files, then passed 36 cases in `tests/security/test_code_map.py` with four platform skips. The launcher ran these on the Windows VM. The Mac graph rerun on Cairn Python 3.13.13 passed 201 cases with four platform skips. It saved the Code Map security and install-component results. It withheld the graph-selection result after that file's inputs changed during concurrent work. The direct Promise check and the Windows canary covered the package declaration requirement.
+- The code review raised no defect, with Windows evidence and the changelog due. The changelog is recorded with the archive. No full graph run or additional permanent test case was needed.
