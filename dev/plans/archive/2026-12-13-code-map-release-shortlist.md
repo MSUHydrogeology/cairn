@@ -1,11 +1,11 @@
 # Plan: Focus the release sweep on shared code opportunities
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Give the release reviewer one procedure for finding shared code opportunities in
 
 ## What exists
 
-The previous release sweep ran `code_map.py --recommend` and read one lead per folder. A folder result tallies the possible shared helper and drops the identity of each function that might use it. The existing `--release` command outputs function pairs from a bounded whole-tree comparison. `--changed` already names both functions and starts from the files the reviewer supplies. [Release sweep](../release/RELEASE_PROCESS.md) · [Code Map analysis](../tools/_code_map/analysis.py) · [Code Map guide](../../docs/code-map.md)
+The previous release sweep ran `code_map.py --recommend` and read one lead per folder. A folder result tallies the possible shared helper and drops the identity of each function that might use it. The existing `--release` command outputs function pairs from a bounded whole-tree comparison. `--changed` already names both functions and starts from the files the reviewer supplies. [Release sweep](../../release/RELEASE_PROCESS.md) · [Code Map analysis](../../tools/_code_map/analysis.py) · [Code Map guide](../../../docs/code-map.md)
 
 On revision `35abd704e`, none of the seven known helpers appeared among the 34 folder leads. Prior scratch tests of word and structure rankings also found no known pair in 34 leads. I repeated the scratch calculation with a narrower focus based on function definitions changed since v0.10.0. That left 3,222 candidate pairs and only five eligible focal functions in each of the two old sets. None of four rankings recovered a known pair from the original set within 34 leads. One of the five eligible extra cases appeared under the strongest relative word match combined with structure. These were the previously inspected cases. They cannot establish the quality of a new ranking.
 
@@ -114,3 +114,25 @@ I reviewed commit `f97b430ff`, the accepted proposal, Sweep F, the Code Map CLI,
 
 - **Reading effort.** I inspected the same intent and session changes at `8bacfe03f`, using the three-minute and 34-lead limits for both reports. The folder report had two first-ranked leads for those areas. I searched the folders for callers and possible copies and read the suggested functions. In 10 seconds I found that the hook already calls `_precommit_hook_block` and that the `read_log` lead deals with reading intent records. I recorded zero consolidations from those leads. For the focused report I skimmed the neighbor rows for the four link-checking functions, then read the two named pairs that suggested `path_has_link`. In 11 seconds I found one consolidation, as the two callers could share the walk while preserving their error handling. I checked the interpreter and intent tests named by the later change at `066e47deb`. These timings cover source inspection of this known area. I already knew the case locations and did not measure the time to choose those files in a full release review.
 - **Paths and incomplete comparisons.** Sweep F now names the bounded Git reader and NUL delimiters for scripted collection, the literal argument handoff, and how to report a failed or incomplete comparison. It explicitly includes unchanged files in the search for a counterpart. The installed probe demonstrated that a newly added file found a match in unchanged `existing.py`, as well as the argument and refusal cases above.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 25849 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 1 | 21765.2 | none | unknown | none |
+| review-response | gpt-6.2-sol | high | 7 | 167604.4 | none | unknown | none |
+| implementation-review | gpt-6.2-sol | high | 9 | 215159.6 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 8 | 31312.4 | none | unknown | none |
+| implement-sweep | gpt-6.2-sol | high | 18 | 447281.6 | none | unknown | none |
+| evaluation | gpt-6.2-sol | high | 39 | 980048.6 | none | unknown | none |
+| plan-response | gpt-6.2-sol | high | 5 | 510504.6 | none | unknown | none |
+| plan-security-review | gpt-6.2-sol | high | 21 | 256720 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 17 | 3165286.8 | none | 334.188 s (1 run) | none |
+| plan | gpt-6.2-sol | high | 9 | 848485.6 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 334.142 s (1 run) | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
