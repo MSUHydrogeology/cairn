@@ -58,3 +58,24 @@ One external timing program for all ten: it would time each language's start-up 
 ## Signals the change is wrong
 
 A copy's report lacks a listed field or adds one; a benchmark test passes when a field is missing; any copy's large-case median moves by more than its run-to-run spread for reasons other than the checks moving outside the timer.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+The proposal puts one benchmark design and one report field list in `SPEC.md` and has each copy's test check its report. I read commit `037c4a5f8`: `SPEC.md` lines 88 to 92, `commands.json`, all ten harnesses, the C, Python and Rust benchmark tests, `case-reader/case_json.h` and `reference_cli.py` lines 629 to 639. The Context claims match the code except as noted below. I ran one Python probe: rebinding a loop variable frees the old object before the next statement. I ran no model test or benchmark.
+
+**Finding 1:** Step 4 checks fields that no test can reach today. The tests call `run_benchmark`, which returns case rows only (`python/tests/test_benchmark.py` line 26, `c/tests/test_benchmark.c` line 33). The top-level fields are built in `main`, and the C, C++, Fortran and Java entries sit in `app/`, outside the graph roots, so no test runs them (archived case-reader proposal, Response 2). The C, C++ and Fortran readers cannot list a JSON object's keys (`case_json.h` lines 29 to 33). Satisfier: add to step 1 "One benchmark function builds the whole report; the entry point only prints it." In step 4, the test calls that function, and the proposal says how the C, C++ and Fortran tests read the keys.
+
+**Finding 2:** The model copy also frees the previous result inside the timer. Python's `result = solve(case)` (line 54) frees the old arrays before `perf_counter` is read. MATLAB line 33 does the same with `heads` and `budget`. Satisfier: the step 3 bullet reads "C++, Fortran, Python and MATLAB drop the previous result before the timer starts". Step 1 adds "in garbage-collected runtimes, drop the reference; a collection during the solve is accepted".
+
+**Finding 3:** The profiling bullet has no workable form. Julia and R run their entry code only as the program file (`benchmark.jl` line 73, `groundwater_benchmark.R` line 55), so a `-e` wrapper would have to copy it. Julia also needs its compile pass (line 80). The other copies do not all profile through `commands.json`: C, C++, Fortran and Rust have no profile entry. Profiling runs apart from the benchmark, so the report is unaffected. Satisfier: delete the Julia and R bullet. In Context, write "MATLAB, Python, JavaScript and Java profile through `commands.json`; C, C++, Fortran and Rust have no profiler entry."
+
+**Finding 4:** The third signal says "the checks moving outside the timer", but no copy times its checks today. Satisfier: replace those words with "the release moving outside the timer (Finding 2)".
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. A shared field list, with a test in each copy, answers the Maintainer's "functionally the same design".
+2. **How does it fit the project?** It edits existing harnesses and tests. Apart from Finding 1's report function, it adds no file.
+3. **Best alternative.** One Python check in `reference_cli.py benchmark` that rejects a report whose fields differ from `SPEC.md`. It runs on every benchmark run, but no graph test guards it.
+4. **What would show it wrong?** A copy's test passes after the scratch edit removes `os`, or a copy's report adds or loses a field that no test notices.
