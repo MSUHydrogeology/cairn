@@ -5,11 +5,6 @@
 // - benchmarks/benchmark.rs::run_case
 // - benchmarks/benchmark.rs::STORAGE_REFERENCE
 // - benchmarks/benchmark.rs::check
-// - src/lib.rs::solve
-// - src/lib.rs::invalid
-// - src/lib.rs::finite
-// - src/lib.rs::positive
-// - src/lib.rs::within_balance
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document

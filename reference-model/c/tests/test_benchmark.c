@@ -11,18 +11,10 @@
 // - benchmarks/benchmark.c::STORAGE_REFERENCE
 // - case-reader/case_json.c::cj_count
 // - case-reader/case_json.c::cj_integer
-// - src/groundwater.c::gw_solve
-// - src/groundwater.c::positive
-// - src/groundwater.c::refuse
-// - src/groundwater.c::within_balance
 // - benchmarks/benchmark.h
-// - src/groundwater.h
-// - case-reader/case_json.h
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // benchmarks/benchmark.h — computed-load
-// src/groundwater.h — computed-load
-// case-reader/case_json.h — computed-load
 // cases/benchmark.json — document
 #include <stdlib.h>
 #include <string.h>

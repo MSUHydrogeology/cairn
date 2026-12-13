@@ -6,11 +6,6 @@ Guards:
 - benchmarks/benchmark.py::benchmark_report
 - benchmarks/benchmark.py::_benchmark
 - benchmarks/benchmark.py::_check
-- groundwater.solve
-- groundwater._boundary
-- groundwater._integer
-- groundwater._number
-- groundwater._within_balance
 - cases/benchmark.json
 
 Whole-file guard reasons:

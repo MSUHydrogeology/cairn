@@ -7,13 +7,6 @@
 // - benchmarks/benchmark.js::STORAGE_REFERENCE
 // - benchmarks/benchmark.js::check
 // - benchmarks/benchmark.js::median
-// - src/groundwater.js::solve
-// - src/groundwater.js::EPSILON
-// - src/groundwater.js::balanceError
-// - src/groundwater.js::boundary
-// - src/groundwater.js::integer
-// - src/groundwater.js::number
-// - src/groundwater.js::withinBalance
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document

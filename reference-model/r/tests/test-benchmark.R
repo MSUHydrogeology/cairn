@@ -3,15 +3,8 @@
 # Guards:
 # - benchmarks/groundwater_benchmark.R::benchmark_report
 # - benchmarks/groundwater_benchmark.R::.run_case
-# - R/groundwater_solve.R::solve_groundwater
 # - cases/benchmark.json
 # - benchmarks/groundwater_benchmark.R
-# - R/groundwater_solve.R::.balance_error
-# - R/groundwater_solve.R::.boundary
-# - R/groundwater_solve.R::.field
-# - R/groundwater_solve.R::.number
-# - R/groundwater_solve.R::.whole
-# - R/groundwater_solve.R::.within_balance
 # Whole-file guard reasons:
 # cases/benchmark.json — document
 # benchmarks/groundwater_benchmark.R — computed-load

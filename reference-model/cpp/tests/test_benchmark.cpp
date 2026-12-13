@@ -7,17 +7,10 @@
 // - benchmarks/benchmark.cpp::bench.median
 // - benchmarks/benchmark.cpp::bench.number
 // - benchmarks/benchmark.cpp::bench.quoted
-// - src/groundwater.cpp::gw.solve
-// - src/groundwater.cpp::gw.positive
-// - src/groundwater.cpp::gw.within_balance
 // - benchmarks/benchmark.h
-// - src/groundwater.h
-// - case-reader/case_json.h
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // benchmarks/benchmark.h — computed-load
-// src/groundwater.h — computed-load
-// case-reader/case_json.h — computed-load
 // cases/benchmark.json — document
 #include <cstdlib>
 #include <regex>

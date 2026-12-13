@@ -10,9 +10,6 @@
 ! - benchmarks/benchmark.f90::host
 ! - case-reader/case_json.f90::study_count
 ! - case-reader/case_json.f90::whole_number
-! - src/groundwater.f90::solve
-! - src/groundwater.f90::positive
-! - src/groundwater.f90::within_balance
 ! - cases/benchmark.json
 ! Whole-file guard reasons:
 ! cases/benchmark.json — document
