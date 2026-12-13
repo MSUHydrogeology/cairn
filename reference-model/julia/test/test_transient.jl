@@ -2,13 +2,11 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - src/Groundwater.jl::Groundwater.solve
-# - src/Groundwater.jl::Groundwater.EPSILON
 # - src/Groundwater.jl::Groundwater.boundary
 # - src/Groundwater.jl::Groundwater.field
 # - src/Groundwater.jl::Groundwater.integer
 # - src/Groundwater.jl::Groundwater.number
 # - src/Groundwater.jl::Groundwater.within_balance
-# - src/Groundwater.jl::Groundwater.fsum
 # - test/support.jl::balance
 # - cases/verification/refinement.json
 # Whole-file guard reasons:
@@ -18,7 +16,7 @@ using Groundwater
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))
 include(joinpath(@__DIR__, "support.jl"))
 
-exact(x) = 1 - x - fsum(2 * sin(k * pi * x) * exp(-(k * pi)^2 * 0.1) / (k * pi) for k in 1:16)
+exact(x) = 1 - x - sum(2 * sin(k * pi * x) * exp(-(k * pi)^2 * 0.1) / (k * pi) for k in 1:16)
 
 function errors(trials)
     return map(trials) do model

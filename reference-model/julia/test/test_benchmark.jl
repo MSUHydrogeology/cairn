@@ -3,13 +3,11 @@
 # Guards:
 # - benchmarks/benchmark.jl::run_benchmark
 # - src/Groundwater.jl::Groundwater.solve
-# - src/Groundwater.jl::Groundwater.EPSILON
 # - src/Groundwater.jl::Groundwater.boundary
 # - src/Groundwater.jl::Groundwater.field
 # - src/Groundwater.jl::Groundwater.integer
 # - src/Groundwater.jl::Groundwater.number
 # - src/Groundwater.jl::Groundwater.within_balance
-# - src/Groundwater.jl::Groundwater.fsum
 # - cases/benchmark.json
 # Whole-file guard reasons:
 # cases/benchmark.json — document
@@ -27,5 +25,7 @@ include(joinpath(@__DIR__, "..", "benchmarks", "benchmark.jl"))
         @test row.min_seconds == minimum(row.wall_seconds)
         @test row.max_seconds == maximum(row.wall_seconds)
         @test row.min_seconds <= row.median_seconds <= row.max_seconds
+        @test sort(collect(keys(row.phase_median_seconds))) == ["balance", "setup", "steps"]
+        @test all(>=(0), values(row.phase_median_seconds))
     end
 end

@@ -4,6 +4,7 @@
 using Groundwater
 using JSON
 using Statistics: median
+using Profile
 
 """
 Promises:
@@ -26,10 +27,10 @@ function check(model, result)
     heads = result.heads[model["steps"]]
     head = heads[model["cells"] ÷ 2]
     width = model["length_m"] / model["cells"]
-    stored = model["storativity"] * width * fsum(heads .- model["initial_head_m"])
-    entered = model["dt_day"] * fsum(row[1] + row[2] + row[3] - row[4] for row in result.budget)
+    stored = model["storativity"] * width * sum(heads .- model["initial_head_m"])
+    entered = model["dt_day"] * sum(row[1] + row[2] + row[3] - row[4] for row in result.budget)
     for row in result.budget
-        abs(row[6]) <= 1e-9 * max(1.0, fsum(abs.(row[1:5]))) || error("$(model["id"]) failed the per-step balance tolerance")
+        abs(row[6]) <= 1e-9 * max(1.0, sum(abs, row[1:5])) || error("$(model["id"]) failed the per-step balance tolerance")
     end
     (abs(head - head_reference) <= head_limit && abs(stored - STORAGE_REFERENCE) <= volume_limit &&
      abs(entered - STORAGE_REFERENCE) <= volume_limit) || error("$(model["id"]) failed its reference head or volume tolerance")
@@ -43,8 +44,9 @@ Time fresh in-memory solves of a workload's cases and check each result.
 Promises:
 - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
   of stored water for each workload, outside the timed region.
-- It reports five wall times, their median and range per workload; the command line adds
-  the runtime and the supplied host details.
+- It reports five wall times, their median and range and the median time of each solver
+  phase (setup, steps, balance) per workload; the command line adds the runtime and the
+  supplied host details.
 """
 function run_benchmark(workload)
     return map(workload["cases"]) do model
@@ -52,23 +54,36 @@ function run_benchmark(workload)
             check(model, solve(model))
         end
         seconds = Float64[]
+        phases = NamedTuple[]
         checked = nothing
         for _ in 1:workload["repetitions"]
             started = time_ns()
             result = solve(model)
             push!(seconds, (time_ns() - started) / 1e9)
+            push!(phases, result.phase_seconds)
             checked = check(model, result)
         end
+        phase_medians = Dict(string(name) => median(phase[name] for phase in phases) for name in keys(phases[1]))
         (id=model["id"], cells=model["cells"], steps=model["steps"], wall_seconds=seconds,
-         median_seconds=median(seconds), min_seconds=minimum(seconds), max_seconds=maximum(seconds), checked...)
+         median_seconds=median(seconds), min_seconds=minimum(seconds), max_seconds=maximum(seconds),
+         phase_median_seconds=phase_medians, checked...)
     end
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     length(ARGS) >= 2 || (println(stderr, "usage: julia --project=. benchmarks/benchmark.jl cases/benchmark.json REVISION [HARDWARE]"); exit(2))
     workload = JSON.parsefile(ARGS[1]; dicttype=Dict{String,Any})
+    profile = get(ENV, "GROUNDWATER_PROFILE", "")
+    if isempty(profile)
+        cases = run_benchmark(workload)
+    else
+        run_benchmark(workload)  # compile first, so the profile shows the solve
+        Profile.clear()
+        cases = @profile run_benchmark(workload)
+        open(io -> Profile.print(IOContext(io, :displaysize => (1000, 200)); format=:flat, sortedby=:count), profile, "w")
+    end
     report = Dict("hardware" => length(ARGS) >= 3 ? ARGS[3] : string(Sys.ARCH), "os" => string(Sys.KERNEL),
                   "runtime" => "julia $VERSION", "source_revision" => ARGS[2], "warmups" => workload["warmups"],
-                  "repetitions" => workload["repetitions"], "cases" => run_benchmark(workload))
+                  "repetitions" => workload["repetitions"], "cases" => cases)
     println(JSON.json(report, 2))
 end

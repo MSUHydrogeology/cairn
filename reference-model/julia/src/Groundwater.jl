@@ -3,8 +3,9 @@
 module Groundwater
 
 import JSON
+using LinearAlgebra: SymTridiagonal, ldiv!, ldlt
 
-export solve, write_tables, write_svg, load_case, execute, fsum, BalanceError
+export solve, write_tables, write_svg, load_case, execute, BalanceError
 
 """
 Promises:
@@ -20,37 +21,8 @@ struct Result
     steps::Vector{Int}                    # the requested output steps, in order
     heads::Dict{Int,Vector{Float64}}
     budget::Vector{NTuple{6,Float64}}     # left, right, recharge, well, storage, residual
+    phase_seconds::NamedTuple{(:setup, :steps, :balance),NTuple{3,Float64}}
 end
-
-"""
-Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
-
-Promises:
-- fsum sums finite numbers by exact partials, so the total does not depend on term order.
-"""
-function fsum(values)
-    partials = Float64[]
-    for value in values
-        x = Float64(value)
-        kept = 0
-        for y in partials
-            abs(x) < abs(y) && ((x, y) = (y, x))
-            high = x + y
-            low = y - (high - x)
-            low != 0 && (partials[kept += 1] = low)
-            x = high
-        end
-        resize!(partials, kept)
-        push!(partials, x)
-    end
-    total = 0.0
-    for part in partials
-        total += part
-    end
-    return total
-end
-
-const EPSILON = 2.0^-52
 
 function field(model, name)
     haskey(model, name) || throw(ArgumentError("$name is required"))
@@ -92,8 +64,10 @@ Promises:
   tie rule. The right end belongs to the final cell.
 - Invalid case fields, including overflow at the final time, throw an ArgumentError
   and a failed balance throws a BalanceError.
+- `phase_seconds` gives the wall time of setup, stepping and the balance checks.
 """
 function solve(model)
+    started = time_ns()
     (model isa AbstractDict && get(model, "id", nothing) isa AbstractString && !isempty(model["id"])) ||
         throw(ArgumentError("id must be a nonempty string"))
     count = integer(model, "cells", 2)
@@ -117,7 +91,7 @@ function solve(model)
     right_t = thickness * number(model, "k_right_m_day"; positive=true)
     face_position = number(model, "interface_m") / width
     split = Int(round(face_position))
-    (0 < split < count && abs(face_position - split) <= 64 * EPSILON * count) ||
+    (0 < split < count && abs(face_position - split) <= 64 * eps() * count) ||
         throw(ArgumentError("interface_m must be on an interior cell face"))
 
     recharge = number(model, "recharge_m_day")
@@ -128,7 +102,7 @@ function solve(model)
         throw(ArgumentError("well requires x_m within the domain and nonnegative extraction"))
     coordinate = (location / length_m) * count
     nearest = round(coordinate)
-    if 0 < nearest < count && abs(coordinate - nearest) <= 8 * EPSILON * max(1, abs(coordinate))
+    if 0 < nearest < count && abs(coordinate - nearest) <= 8 * eps() * max(1, abs(coordinate))
         coordinate = nearest
     end
     pumped_cell = min(count, Int(floor(coordinate)) + 1)  # one-based
@@ -147,47 +121,36 @@ function solve(model)
         push!(boundaries, (cell, conductance, value))
     end
 
-    # Thomas factorization for off-diagonal entries -faces, reused at every step.
-    pivots = copy(diagonal)
-    factors = zeros(count - 1)
-    for (i, face) in enumerate(faces)
-        factors[i] = face / pivots[i]
-        pivots[i+1] -= factors[i] * face
-    end
-    function advance(old)
-        new = source .+ storage .* old
-        for i in 1:count-1
-            new[i+1] += factors[i] * new[i]
-        end
-        new[count] /= pivots[count]
-        for i in count-1:-1:1
-            new[i] = (new[i] + faces[i] * new[i+1]) / pivots[i]
-        end
-        return new
-    end
+    # The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+    factor = ldlt(SymTridiagonal(diagonal, -faces))
+    stepping = time_ns()
 
     heads = Dict{Int,Vector{Float64}}()
-    budget = NTuple{6,Float64}[]
+    rates = NTuple{5,Float64}[]
     head = fill(initial, count)
+    new = similar(head)
     0 in output && (heads[0] = copy(head))
     for step in 1:steps
-        new = advance(head)
+        ldiv!(new, factor, source .+ storage .* head)
         left, right = ((conductance != 0 ? conductance * (value - new[cell]) : value)
                        for (cell, conductance, value) in boundaries)
-        storage_rate = storage * fsum(new .- head)
-        rates = (left, right, recharge * length_m, pumping, storage_rate)
-        residual = fsum((left, right, rates[3], -pumping, -storage_rate))
-        within_balance(residual, fsum(abs.(rates))) || throw(BalanceError("water balance failed at step $step"))
-        push!(budget, (rates..., residual))
-        head = new
+        push!(rates, (left, right, recharge * length_m, pumping, storage * sum(new .- head)))
+        head, new = new, head
         step in output && (heads[step] = copy(head))
     end
+    checking = time_ns()
 
-    volume = storage_per_m * fsum(head .- initial)
-    input_volume = dt * fsum(row[1] + row[2] + row[3] - row[4] for row in budget)
-    volume_scale = dt * fsum(abs(value) for row in budget for value in row[1:4])
+    budget = [(row..., row[1] + row[2] + row[3] - row[4] - row[5]) for row in rates]
+    for (step, row) in enumerate(budget)
+        within_balance(row[6], sum(abs, row[1:5])) || throw(BalanceError("water balance failed at step $step"))
+    end
+    volume = storage_per_m * sum(head .- initial)
+    input_volume = dt * sum(row[1] + row[2] + row[3] - row[4] for row in budget)
+    volume_scale = dt * sum(abs(value) for row in budget for value in row[1:4])
     within_balance(volume - input_volume, volume_scale) || throw(BalanceError("water balance failed over the full run"))
-    return Result((Float64.(1:count) .- 0.5) .* width, collect(Int, requested), heads, budget)
+    finished = time_ns()
+    phases = (setup=(stepping - started) / 1e9, steps=(checking - stepping) / 1e9, balance=(finished - checking) / 1e9)
+    return Result((Float64.(1:count) .- 0.5) .* width, collect(Int, requested), heads, budget, phases)
 end
 
 """
@@ -234,7 +197,7 @@ end
 function exact(x, length_m, time, diffusivity, left, right)
     u = x / length_m
     tau = diffusivity * time / length_m^2
-    departure = fsum(2 * sin(k * pi * u) * exp(-(k * pi)^2 * tau) / (k * pi) for k in 1:16)
+    departure = sum(2 * sin(k * pi * u) * exp(-(k * pi)^2 * tau) / (k * pi) for k in 1:16)
     return right + (left - right) * (1 - u - departure)
 end
 
@@ -260,7 +223,7 @@ function profiles(model, result::Result)
 end
 
 escape(text) = replace(string(text), "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;")
-shown(value, digits) = string(parse(Float64, string(round(value; sigdigits=digits))))
+shown(value, digits) = string(round(value; sigdigits=digits))
 
 """
 Write the positive-time model profiles of a solved case to an SVG file.

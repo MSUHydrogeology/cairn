@@ -34,9 +34,9 @@ function balance(model, result)
     end
     if haskey(result.heads, 0) && haskey(result.heads, model["steps"])
         initial, final = result.heads[0], result.heads[model["steps"]]
-        change = model["storativity"] * (model["length_m"] / model["cells"]) * fsum(final .- initial)
-        input = model["dt_day"] * fsum(row[1] + row[2] + row[3] - row[4] for row in result.budget)
-        scale = model["dt_day"] * fsum(abs(value) for row in result.budget for value in row[1:4])
+        change = model["storativity"] * (model["length_m"] / model["cells"]) * sum(final .- initial)
+        input = model["dt_day"] * sum(row[1] + row[2] + row[3] - row[4] for row in result.budget)
+        scale = model["dt_day"] * sum(abs(value) for row in result.budget for value in row[1:4])
         @test abs(change - input) <= 1e-9 * max(1.0, scale)
     end
 end

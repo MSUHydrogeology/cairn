@@ -11,13 +11,11 @@
 # - src/Groundwater.jl::Groundwater.profiles
 # - src/Groundwater.jl::Groundwater.shown
 # - src/Groundwater.jl::Groundwater.solve
-# - src/Groundwater.jl::Groundwater.EPSILON
 # - src/Groundwater.jl::Groundwater.boundary
 # - src/Groundwater.jl::Groundwater.field
 # - src/Groundwater.jl::Groundwater.integer
 # - src/Groundwater.jl::Groundwater.number
 # - src/Groundwater.jl::Groundwater.within_balance
-# - src/Groundwater.jl::Groundwater.fsum
 # - test/support.jl::balance
 # - test/support.jl::closeto
 # - cases/demo.json
@@ -88,7 +86,7 @@ attribute(tag, name) = (m = match(Regex("$name=\"([^\"]*)\""), tag); m === nothi
             xs = numbers(attribute(exact, "data-x-m"))
             @test xs == [0.0; result.x_m; 1.0]
             @test numbers(attribute(modeled, "data-head-m")) == result.heads[step]
-            expected = [1 - x - 2 / pi * fsum(sin(n * pi * x) * exp(-time * (n * pi)^2) / n for n in 1:16) for x in xs]
+            expected = [1 - x - 2 / pi * sum(sin(n * pi * x) * exp(-time * (n * pi)^2) / n for n in 1:16) for x in xs]
             @test closeto(numbers(attribute(exact, "data-head-m")), expected, 1e-9)
             points = [parse.(Float64, split(p, ',')) for p in split(attribute(exact, "points"))]
             (x0, y1), (x1, y0) = points[1], points[end]
