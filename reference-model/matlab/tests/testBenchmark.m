@@ -21,5 +21,8 @@ for workload = report
     testCase.verifyEqual(workload.median_s, median(workload.seconds));
     testCase.verifyEqual(workload.min_s, min(workload.seconds));
     testCase.verifyEqual(workload.max_s, max(workload.seconds));
+    testCase.verifyEqual(string(fieldnames(workload.phase_median_s)), ["setup"; "steps"; "balance"]);
+    phases = workload.phase_median_s;
+    testCase.verifyGreaterThanOrEqual([phases.setup, phases.steps, phases.balance], zeros(1, 3));
 end
 end

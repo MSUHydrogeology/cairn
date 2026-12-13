@@ -10,7 +10,9 @@ python -B reference-model/reference_cli.py matlab run
 python -B reference-model/reference_cli.py matlab plot
 ```
 
-The solve writes `heads.csv` and `budget.csv`. The plot command writes a PNG
+The solve writes `heads.csv` and `budget.csv`. `groundwater_solve` returns the heads and the
+budget as tables with named variables; `groundwater_run` writes them with `fprintf` and `%.17g`, because `writetable`
+keeps only 15 significant digits. The plot command writes a PNG
 with numerical profiles and the exact finite-interval curves. With a returned
 figure handle, MATLAB callers can also inspect the lines and their data. Use
 another case JSON file with `groundwater_run` to exercise different aquifer
@@ -27,6 +29,6 @@ python -B reference-model/reference_cli.py matlab test
 python -B reference-model/reference_cli.py matlab benchmark
 ```
 
-The benchmark checks head, storage and water balance and prints the five individual solve times and their median, minimum and maximum in seconds. It prints the Cairn revision (the short `HEAD`), the Mac's CPU name and operating system, and the MATLAB runtime alongside the timings; `--revision` and `--hardware` replace the first two.
+The benchmark checks head, storage and water balance and prints the five individual solve times, their median, minimum and maximum in seconds and the median time of each solver phase (setup, the time steps and the balance checks). `benchmark --profile` runs it under MATLAB's `profile` and saves the HTML report in `profile-matlab/` in the output folder. It prints the Cairn revision (the short `HEAD`), the Mac's CPU name and operating system, and the MATLAB runtime alongside the timings; `--revision` and `--hardware` replace the first two.
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. The tests locate the shared cases in either layout.

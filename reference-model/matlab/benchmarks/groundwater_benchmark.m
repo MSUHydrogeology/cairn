@@ -4,7 +4,8 @@ function report = groundwater_benchmark(caseFile)
 % Promises:
 % - Check the per-step budget, the midpoint-adjacent head and two measures of
 %   stored water for each workload, outside the timed region.
-% - Report five wall times, their median and range, runtime and supplied host metadata.
+% - Report five wall times, their median and range, the median time of each solver phase
+%   (setup, steps, balance), runtime and supplied host metadata.
 suite = jsondecode(fileread(caseFile));
 expectedIds = {'bench-small', 'bench-large'};
 assert(isequal({suite.cases.id}, expectedIds) && suite.warmups == 1 && suite.repetitions == 5, ...
@@ -13,7 +14,6 @@ exactHeads = [0.266529629940, 0.263696260131];
 headLimits = [0.005, 0.0015];
 volumeLimits = [0.0004, 0.00012];
 exactVolume = 0.0436176191392;
-[~, ~, headColumn, budgetColumn] = groundwater_columns;
 
 fprintf('MATLAB %s (%s)\n', version, computer);
 fprintf('Cairn revision: %s\nHardware: %s\nOS: %s\n', ...
@@ -26,16 +26,18 @@ for workload = 1:numel(suite.cases)
     end
 
     seconds = zeros(1, suite.repetitions);
+    phases = zeros(suite.repetitions, 3);
     for repetition = 1:suite.repetitions
         started = tic;
-        [heads, budget] = groundwater_solve(model);
+        [heads, budget, phaseSeconds] = groundwater_solve(model);
         seconds(repetition) = toc(started);
+        phases(repetition, :) = [phaseSeconds.setup, phaseSeconds.steps, phaseSeconds.balance];
 
-        rates = budget(:, budgetColumn.left_in_m2_day:budgetColumn.storage_m2_day);
-        residual = max(abs(budget(:, budgetColumn.residual_m2_day)) ./ max(1, sum(abs(rates), 2)));
+        rates = budget{:, ["left_in_m2_day", "right_in_m2_day", "recharge_m2_day", "well_out_m2_day", "storage_m2_day"]};
+        residual = max(abs(budget.residual_m2_day) ./ max(1, sum(abs(rates), 2)));
         assert(residual <= 1e-9, 'groundwater:BenchmarkBalance', ...
             '%s budget exceeds the per-step residual limit.', model.id);
-        final = heads(heads(:, headColumn.step) == model.steps, headColumn.head_m);
+        final = heads.head_m(heads.step == model.steps);
         midpointHead = final(model.cells / 2);
         assert(abs(midpointHead - exactHeads(workload)) <= headLimits(workload), ...
             'groundwater:BenchmarkHead', '%s midpoint-adjacent head exceeds the limit.', model.id);
@@ -53,6 +55,9 @@ for workload = 1:numel(suite.cases)
     report(workload).median_s = median(seconds);
     report(workload).min_s = min(seconds);
     report(workload).max_s = max(seconds);
+    phaseMedians = median(phases, 1);
+    report(workload).phase_median_s = struct('setup', phaseMedians(1), 'steps', phaseMedians(2), ...
+        'balance', phaseMedians(3));
     report(workload).head_m = midpointHead;
     report(workload).stored_m2 = stored;
     report(workload).net_m2 = net;
@@ -62,6 +67,7 @@ for workload = 1:numel(suite.cases)
     fprintf('  Wall times (s): %s\n', strtrim(sprintf('%.9f ', seconds)));
     fprintf('  Median / min / max (s): %.9f / %.9f / %.9f\n', ...
         report(workload).median_s, report(workload).min_s, report(workload).max_s);
+    fprintf('  Phase medians, setup / steps / balance (s): %.9f / %.9f / %.9f\n', phaseMedians);
     fprintf('  Head (m): %.12f; stored and net input (m^2): %.12f %.12f; scaled residual: %.3g\n', ...
         midpointHead, stored, net, residual);
 end

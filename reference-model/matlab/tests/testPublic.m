@@ -42,11 +42,13 @@ testCase.verifyEqual(heads.time_day, steps * model.dt_day, 'AbsTol', 1e-12);
 testCase.verifyEqual(heads.x_m, repmat(x, numel(model.output_steps), 1), 'AbsTol', 1e-12);
 testCase.verifyEqual(heads.head_m(heads.step == 0), zeros(model.cells, 1));
 testCase.verifyEqual(budget.time_day, (1:model.steps)' * model.dt_day, 'AbsTol', 1e-12);
-verify_groundwater_balance(testCase, model, heads{:,:}, budget{:,:});
+verify_groundwater_balance(testCase, model, heads, budget);
 
 [expectedHeads, expectedBudget] = groundwater_solve(model);
-testCase.verifyEqual(heads{:,:}, expectedHeads);
-testCase.verifyEqual(budget{:,:}, expectedBudget);
+testCase.verifyEqual(heads.Properties.VariableNames, expectedHeads.Properties.VariableNames);
+testCase.verifyEqual(budget.Properties.VariableNames, expectedBudget.Properties.VariableNames);
+testCase.verifyEqual(heads{:,:}, expectedHeads{:,:});
+testCase.verifyEqual(budget{:,:}, expectedBudget{:,:});
 end
 
 function testDemoPlot(testCase)
@@ -55,8 +57,7 @@ model = jsondecode(fileread(casePath));
 outputDir = tempname;
 mkdir(outputDir);
 testCase.addTeardown(@rmdir, outputDir, 's');
-[heads, ~] = groundwater_solve(model);
-[~, ~, col] = groundwater_columns;
+heads = groundwater_solve(model);
 
 png = fullfile(outputDir, 'heads.png');
 fig = groundwater_plot(casePath, png);
@@ -72,14 +73,14 @@ positive = model.output_steps(model.output_steps > 0);
 testCase.verifyNumElements(findobj(ax, 'Type', 'line'), 2 * numel(positive));
 for step = positive(:)'
     t = step * model.dt_day;
-    sample = heads(heads(:, col.step) == step, :);
+    sample = heads(heads.step == step, :);
     numeric = findobj(ax, 'Type', 'line', 'DisplayName', sprintf('Model, t = %.6g days', t));
     reference = findobj(ax, 'Type', 'line', 'DisplayName', sprintf('Exact, t = %.6g days', t));
     testCase.assertNumElements(numeric, 1);
     testCase.assertNumElements(reference, 1);
     testCase.verifyNotEqual(numeric.LineStyle, reference.LineStyle);
-    testCase.verifyEqual(numeric.XData(:), sample(:, col.x_m), 'AbsTol', 1e-12);
-    testCase.verifyEqual(numeric.YData(:), sample(:, col.head_m), 'AbsTol', 1e-9);
+    testCase.verifyEqual(numeric.XData(:), sample.x_m, 'AbsTol', 1e-12);
+    testCase.verifyEqual(numeric.YData(:), sample.head_m, 'AbsTol', 1e-9);
     x = reference.XData(:);
     testCase.verifyEqual(x([1 end]), [0; model.length_m], 'AbsTol', 1e-12);
     testCase.verifyGreaterThan(numel(x), model.cells);
