@@ -33,6 +33,7 @@ Guards:
 - install._scaffold.upgrade._assert_mapping_ownership
 - install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.upgrade._cannot_tell_refusal
+- install._scaffold.upgrade.cmd_upgrade
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

@@ -32,6 +32,7 @@ Guards:
 - install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.upgrade._cannot_tell_refusal
 - templates/skills/_lib/board.py
+- install._scaffold.upgrade.cmd_upgrade
 
 Whole-file guard reasons:
 templates/skills/_lib/board.py — copy

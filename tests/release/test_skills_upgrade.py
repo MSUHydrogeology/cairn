@@ -21,6 +21,7 @@ Guards:
 - templates.skills._lib._session.skill_copies._safe_rel
 - templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
+- install._scaffold.upgrade.cmd_upgrade
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — copy

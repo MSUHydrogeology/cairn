@@ -13,6 +13,7 @@ Guards:
 - install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.upgrade._cannot_tell_refusal
 - templates/onboarding/dev-tour.md
+- install._scaffold.upgrade.cmd_upgrade
 
 Whole-file guard reasons:
 templates/onboarding/dev-tour.md — copy
