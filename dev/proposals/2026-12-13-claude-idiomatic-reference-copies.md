@@ -226,3 +226,13 @@ MATLAB is about six times faster: the table construction that took most of its t
 **Not run.** No second host. The graph's release check was not run. The MATLAB profile entry was not run.
 
 Status: implemented.
+
+## Implementation closeout -- Claude Opus 5.5 (Implementer) -- 2026-12-13
+
+Every accepted outcome is delivered, in commits `3a0efccd3` to `6fcc5afeb` and `37c67f00d` to `63215ef3f` on `0.11.1-dev`. The coordinator relayed that the graph's `link` setting carries out the Maintainer's "Yes, change the graph to link LAPACK." and needs no further Decision.
+
+Review findings: 1 (item 9 accepts booleans) `accept`, item 9 dropped; 2 (Java field checks) `accept`; 3 (Rust `serde` derive) `accept`, then superseded by the Second response, which derives `Deserialize`; 4 (C reader caps) `accept`; 5 (Fortran keeps its solver) `accept`, then superseded by the Second response, which moved Fortran, C and C++ to LAPACK; 6 (R-style step vector) `accept`; 7 (eight copies) `accept`; 8 (signals) `accept`.
+
+Departures 2 to 6 of the first implementation record stand as written; departure 1 is resolved by the second part. Open questions: none.
+
+Remaining: the C benchmark's two runs (0.53 ms and 0.25 ms) differ by a factor of two, cause unknown, as recorded in the second part. The MATLAB, Julia and Java profile entries have not been run.
