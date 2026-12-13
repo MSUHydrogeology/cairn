@@ -1,7 +1,7 @@
 # Plan: Protect the selection rules from quiet change
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-protect-selection-rules.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -74,6 +74,19 @@ Same as the proposal, plus `CHANGELOG.md`, the lock row and the two coverage che
 - **Repository numbers.** Run `coverage --current` once here and report both rows.
 - **Existing checks.** Commit first, then run `python -B dev/tools/test_graph.py run --files <list>` with the files `select B HEAD` names; if over ten, ask for the count first. Confirm the twins are byte-identical, `claim_check` exits 0 and `python tests/check_cairn.py` passes.
 - Not run: the full graph.
+
+## Implementation evidence -- Claude Opus 5.5 (Implementer) -- 2026-12-12
+
+`6adb35faa` adds `dev/loader.py` and `tests/test_loader.py` to the parity fixture, the `private-body` and `promise-added-caller` cases, and `test_each_selection_route_selects_exactly_its_tests` with the seven planned rows. No existing parity case's expected stale set changed. `6923e55a9` adds the rule paragraph to `dev/rules/protected-surfaces.md`. `d13f60822` adds `coverage._drift_rows` and its `report` line; the twins are byte-identical. `1bc16ad9f` refreshes the `coverage.py` lock row with `--finalize`. `32ef11022` adds the two coverage checks. `4b13f81ec` adds the changelog line.
+
+Measured, Python 3.12.9 unless named:
+
+- **Step 4 counts.** The Python coverage fixture gives `promise-caller-reach\t1`, `most-guarded\tdev/component.py\t1` and `most-guarded\tdev/component.py:result\t1`. The MATLAB `% Calls:` fixture gives `promise-caller-reach\t1`, as the plan assumed.
+- **Scratch mutations**, on an exported copy of `32ef11022`, one at a time. Each failed only the planned case: (1) no `_spread_guards` call in `_declared_guards`: `promise-edit` lacks `test_caller` and `test_loader`; (2) no `_declared_path_guards` in `_spread_guards`: `promise-edit` lacks `test_loader`; (3) `'added'` falls through to callers: `promise-added-caller` also selects `test_outer`; (4) no plugin route in `_drift_rows`: the MATLAB check reads 0.
+- **Repository numbers.** `coverage --current` here: `promise-caller-reach\t94`; the top `most-guarded` rows are `main` in `install/_scaffold/cli.py` at 31, then `cmd_upgrade` in `install/_scaffold/upgrade.py` at 29.
+- **Existing checks.** `select 5ac50d261 HEAD` named six test files. `test_graph.py run --files` on them with Python 3.13.13 (macOS): 150 passed in 156 seconds, all six green. `coverage 5ac50d261 4b13f81ec` exited 0 with no `new` issue; it also lists the release-only `tests/release/test_portable_security_sweeps.py`, which `select` omits. `claim_check` on this plan and on `protected-surfaces.md` exits 0; on `CHANGELOG.md` it reports two hard flags on the retired next-session note's path that predate this work. `python tests/check_cairn.py` (Python 3.13.13) exits 1 on five issues, none in files this work changed: those two changelog flags and three in `dev/proposals/2026-12-12-claude-retire-runner-interface-file.md`.
+
+Not run: the full graph, the release check and a second host.
 
 ## Plan costs
 
