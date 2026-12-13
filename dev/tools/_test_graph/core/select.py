@@ -90,6 +90,7 @@ from pathlib import Path
 
 from . import facts, plugins as test_graph_plugins
 from .. import languages
+from ..languages import scan
 
 
 def repo_root_api():
@@ -190,7 +191,6 @@ def _changed_definitions(oldTree, newTree, config):
 # come from git's list of tracked files), ``plain`` (tracked Python source and file data) and
 # ``listed`` (an id only; rules 1 and 2).
 _HEX40 = r'[0-9a-f]{40}'
-_MEMBER_NAME = re.compile(r'[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 _PROMISE_NAME = r'`{1,2}([A-Za-z_][\w.]*)(?:\([^`]*\))?`{1,2}'
 _WORKTREE = 'WORKTREE'
 _RESERVED_NAMES = frozenset(
@@ -1386,7 +1386,7 @@ def _guard_name(index, token):
     code file, root file or folder (``Box.value``) names a definition.
     """
     config = index['config']
-    if '/' in token or '::' in token or token in config['rootFiles'] or not _MEMBER_NAME.fullmatch(token):
+    if '/' in token or '::' in token or token in config['rootFiles'] or not scan._MEMBER.fullmatch(token):
         return False
     if 'codePathSet' not in index:
         index['codePathSet'] = {summary['path'] for summary in index['modules'].values()} | set(index['opaque'].values())

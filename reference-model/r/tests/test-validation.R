@@ -5,11 +5,15 @@
 # - R/groundwater_solve.R::fsum
 # - cases/validation/two-zone.json
 # - cases/validation/observations.csv
-# - R/groundwater_solve.R
+# - R/groundwater_solve.R::.balance_error
+# - R/groundwater_solve.R::.boundary
+# - R/groundwater_solve.R::.field
+# - R/groundwater_solve.R::.number
+# - R/groundwater_solve.R::.whole
+# - R/groundwater_solve.R::.within_balance
 # Whole-file guard reasons:
 # cases/validation/two-zone.json — document
 # cases/validation/observations.csv — document
-# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 test_that("validation", {

@@ -7,13 +7,17 @@
 # - cases/verification/recharge.json
 # - cases/verification/mixed-pump.json
 # - cases/verification/mirrored-pump.json
-# - R/groundwater_solve.R
+# - R/groundwater_solve.R::.balance_error
+# - R/groundwater_solve.R::.boundary
+# - R/groundwater_solve.R::.field
+# - R/groundwater_solve.R::.number
+# - R/groundwater_solve.R::.whole
+# - R/groundwater_solve.R::.within_balance
 # Whole-file guard reasons:
 # cases/verification/series.json — document
 # cases/verification/recharge.json — document
 # cases/verification/mixed-pump.json — document
 # cases/verification/mirrored-pump.json — document
-# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 final <- function(model, result) head_at(result, model[["steps"]])

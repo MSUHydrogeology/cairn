@@ -8,12 +8,18 @@
 # - R/groundwater_solve.R::solve_groundwater
 # - R/groundwater_solve.R::fsum
 # - cases/demo.json
-# - R/groundwater_plot.R
-# - R/groundwater_solve.R
+# - R/groundwater_plot.R::.profiles
+# - R/groundwater_plot.R::.exact_head
+# - R/groundwater_plot.R::.escape
+# - R/groundwater_plot.R::.shown
+# - R/groundwater_solve.R::.balance_error
+# - R/groundwater_solve.R::.boundary
+# - R/groundwater_solve.R::.field
+# - R/groundwater_solve.R::.number
+# - R/groundwater_solve.R::.whole
+# - R/groundwater_solve.R::.within_balance
 # Whole-file guard reasons:
 # cases/demo.json — document
-# R/groundwater_plot.R — computed-load
-# R/groundwater_solve.R — computed-load
 source("support.R", local = TRUE)
 
 test_that("demo tables", {

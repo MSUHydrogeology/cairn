@@ -60,7 +60,7 @@ DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
 _HEADING = re.compile(r'[A-Za-z][A-Za-z0-9 /-]*:.*')
 _UNDERLINE = re.compile(r'-{3,}|={3,}')
 _FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
-_MEMBER = re.compile(r'[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
+_MEMBER = re.compile(r'\.?[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 
 
 def _header_lines(lines, marker, skip=None):

@@ -12,6 +12,7 @@ Guards:
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
+- dev/tools/_test_graph/languages/scan.py::guard_entry
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
@@ -57,6 +58,7 @@ import subprocess
 import pytest
 
 from dev.tools._test_graph.core import cli, select
+from dev.tools._test_graph.languages import scan
 from tests._windows_programs import make_symlink
 
 TABLE = """[tool.test_graph]
@@ -326,6 +328,31 @@ def test_matlab_subclass_source_access(tmp_path):
     assert rows['tests/matlab/testBareClose.m']['private_reach'] == 0
     assert rows['tests/matlab/testOther.m']['private_reach'] == 0
     assert rows['tests/matlab/testOwn.m']['private_reach'] == 0
+
+
+def test_an_r_guard_may_name_a_dotted_helper(tmp_path):
+    lib = "# Promises:\n# - x\nshown <- function() 1\n.hidden <- function() 2\n"
+    guarded, plain = "tests/r/test-dot.R", "tests/r/test-plain.R"
+    files = {
+        "setup.R": "# setup\n", "lib/lib.R": lib,
+        guarded: "# Guards:\n# - lib/lib.R::.hidden\nsource(\"../../lib/lib.R\")\n.hidden()\n",
+        plain: "# Guards:\n# - lib/lib.R::shown\nsource(\"../../lib/lib.R\")\nshown()\n",
+    }
+    root = _project(tmp_path, files)
+    (root / "pyproject.toml").write_text(
+        TABLE + f'\n[tool.test_graph.plugins.r]\ntests = "tests/r"\nsetup = "setup.R"\ncanaries = ["{plain}"]\n', encoding="utf-8")
+    config = select.load_config(root)
+
+    def keys():
+        tree, ids = select.read_worktree(root, config)
+        return select.result_keys(tree, ids, config)
+
+    before = keys()
+    (root / "lib/lib.R").write_text(lib.replace("function() 2", "function() 3"), encoding="utf-8")
+    after = keys()
+    assert select.key_mismatch(before[guarded], after[guarded])
+    assert not select.key_mismatch(before[plain], after[plain])
+    assert scan.guard_entry("lib/lib.R::.hidden") and not scan.guard_entry("lib/lib.R::..hidden")
 
 
 @pytest.mark.parametrize("language", sorted(_LANGUAGES))
