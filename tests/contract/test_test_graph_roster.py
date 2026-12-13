@@ -11,8 +11,6 @@ table of ``pyproject.toml`` assign tiers, and these checks keep every test
 placed exactly once.
 
 Guards:
-- dev.tools._test_graph.core.roster.TEST_DIR
-- dev.tools._test_graph.core.roster._repo_path
 - dev.tools._test_graph.core.roster.classify
 - dev.tools._test_graph.core.roster.find_test_files
 - dev.tools._test_graph.core.roster.load_release_only
@@ -20,7 +18,6 @@ Guards:
 - dev.tools._test_graph.core.roster.main
 - dev.tools._test_graph.core.roster.release_files
 - dev.tools._test_graph.core.roster.release_only_files
-- dev.tools._test_graph.core.select.repo_root_api
 - dev/tools/_test_graph/core/release.py::lock_report
 - pyproject.toml
 

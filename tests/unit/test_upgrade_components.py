@@ -3,10 +3,8 @@
 Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.merge.merge_file
-- install._scaffold.merge._three_way_merge
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.install.write_install_lockfile
-- install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._write_stage

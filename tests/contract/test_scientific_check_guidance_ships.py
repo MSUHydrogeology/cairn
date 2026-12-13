@@ -2,8 +2,6 @@
 """Keep the acceptance-template machine slot available to the installer.
 
 Guards:
-- install._scaffold.merge.parse_slots
-- install._scaffold.slotmerge._SLOT_RE
 - dev/plans/_template.md
 - templates/core/dev/plans/_template.md
 

@@ -2,7 +2,6 @@
 """Keep the small-fix rule and its capture pointer on the real install path.
 
 Guards:
-- install._scaffold.config.strip_conditional_regions
 - install._scaffold.slotmerge.substitute_tokens
 - templates/core/AGENTS.md
 - templates/modules/team-gated/issue-capture.md

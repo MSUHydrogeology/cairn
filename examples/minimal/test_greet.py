@@ -3,6 +3,9 @@
 Guards:
 - examples/minimal/greet.py
 
+Whole-file guard reasons:
+examples/minimal/greet.py — computed-load
+
 Run with: ``python -m pytest test_greet.py`` (Cairn does not run this;
 your test framework does -- see ../../docs/workflow-role.md).
 """

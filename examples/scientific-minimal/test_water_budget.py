@@ -9,6 +9,11 @@ Guards:
 - examples/scientific-minimal/data/water_budget_2025.csv
 - examples/scientific-minimal/data/unbalanced.csv
 
+Whole-file guard reasons:
+examples/scientific-minimal/water_budget.py — computed-load
+examples/scientific-minimal/data/water_budget_2025.csv — document
+examples/scientific-minimal/data/unbalanced.csv — document
+
 Run with: ``python -m pytest test_water_budget.py``.  Cairn does not
 run this; your test framework does -- see ``../../docs/workflow-role.md``.
 """

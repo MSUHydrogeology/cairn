@@ -34,7 +34,6 @@ Guards:
 - templates/modules/team-gated/link_check.py::parse_link_allow_directives
 - templates/modules/team-gated/link_check.py::scannable_lines
 - tests.check_cairn.main
-- install._scaffold.install.install_optional
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py

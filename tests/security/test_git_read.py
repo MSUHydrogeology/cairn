@@ -26,7 +26,6 @@ Guards:
 - templates.skills._lib.git_read._stat_key
 - templates.skills._lib.git_read._windows_worker_run
 - templates.skills._lib.git_read._worker_reply_result
-- templates.skills._lib.git_read.capture_windows_git
 - templates.skills._lib.git_read.read_blobs
 - templates.skills._lib.git_read.read_hook_index
 - templates.skills._lib.git_read.read_hooks_path

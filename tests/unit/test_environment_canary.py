@@ -9,15 +9,11 @@ library, in a few seconds. They are a useful smoke check, not a complete one.
 Guards:
 - templates.skills._lib.git_read.read_version
 - templates.skills._lib.git_read.run_git
-- dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.select_tests
 - install.verify_integrity.verify
-- install._scaffold.cli.main
-- install/scaffold.py
 - pyproject.toml
 
 Whole-file guard reasons:
-install/scaffold.py — program
 pyproject.toml — document
 
 Stdlib only, plus Git on the path.
