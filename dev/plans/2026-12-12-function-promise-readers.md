@@ -82,3 +82,19 @@ Not containers in this plan: Rust `trait` and inline `mod`, C++ `union`, Fortran
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-12
+
+**Finding 1 (callers are never asked for).** Step 5 changes `users()`, but a member's block change asks for its container's users: `_declared_guards` calls `_spread_guards(index, path, name.split('.')[0])` (`core/select.py:1995`). For `gw.solve` that means the users of `gw`, a name code inside the namespace never writes, so a same-file caller's guard is still not selected. `users()` also removes the caller's own top name (`- {own}`, `select.py:1763`), which would drop a sibling member. Satisfier: step 5 adds "`_declared_guards` spreads from the member's full name as well as its top name, and a sibling member of the same container counts as a user."
+
+**Finding 2 (Julia docstring against step 7).** Step 2 keeps a Julia `"""` docstring in its function's code digest. Step 7 expects "A block-only edit changes only the promise digest." A Julia row in its usual form fails that, or the test gets weakened to pass. Satisfier: step 7 adds "except a Julia docstring, whose edit also changes the function's digest".
+
+**Finding 3 (precedent).** Step 3 says a member's guard covers its containers' own lines "as a Python method's guard covers its class's own lines". It does not: a scratch probe showed the Python reader's `owner_hash` for `C.m` unchanged after a class attribute edit. MATLAB does this (`matlab/reader.py:480-481`). Satisfier: cite MATLAB's method rule.
+
+I read the plan at `f96fcb6a6` with the accepted proposal, `scan.py`, the Python, MATLAB, C and C++ readers, and `users`, `_declared_guards` and `_reaching_publics` in `select.py`. A second scratch probe applied my reading of step 1's rule to the tracked Python files: 7 of 999 `Promises:` and `Guards:` sections differ from `_doc_section`. Two are `core/facts.py` and its twin, now ending before a "Parity:" paragraph that is not a promise. Five are `Guards:` lists ending before trailing prose that `_test_guards` already skipped. Neither probe was kept. I ran no reader test and no `select`.
+
+**Foundations:**
+
+1. **What already exists?** `Definition.own` and `owner`, MATLAB's method layout and `_reaching_publics` already carry the member model; the planned symbols reuse them.
+2. **Is the arc complete?** Twins, lock rows, module page, facts format and both test files are named; the caller path in Finding 1 is the gap. The plan does not say whether an unreadable line in an opening comment that becomes a definition's block still makes the file opaque (step 1 against step 2).
+3. **Is there a simpler set of changes, including fewer tests?** No. The shared rule removes two parsers, and step 7 adds no test file.
