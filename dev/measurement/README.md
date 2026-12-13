@@ -13,8 +13,9 @@ them.
   batch and request one refresh under the existing consent. Commit the archive
   move. In the same run, pass the saved line on stdin to
   `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`.
-  A failed commit leaves the stage active. Report the archiver's warning if
-  current costs could not be verified.
+  An unrelated commit can arrive before this close. A failed archive commit
+  leaves the stage active. Report the archiver's warning if current costs
+  could not be verified.
 
   Declare proposal drafting and review against the exact proposal path. The
   archive table labels proposal rows by source and preserves earlier measured
