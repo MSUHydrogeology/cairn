@@ -21,7 +21,7 @@ dev/measurement/collision_log.md
 dev/measurement/*
 !dev/measurement/README.md
 # Measurement OUTPUTS are regenerated, never authored: tracking them dirties the
-# tree on every run, which breaks the clean pre/post state a Boundary B record
+# tree on every run, which breaks the clean pre/post state a verification record
 # requires. The generator is tracked; what it emits is not.
 dev/measurement/snapshots/
 dev/measurement/suite-cost.md

@@ -68,7 +68,7 @@ select a tier or remove an obligation:
 The proposal path starts with a proposal; standard/heavy work opens a plan
 when triage requires one. The proposal Decision sets
 its ceremony tier: `light` is one short review and no plan even when execution
-spans multiple areas or needs wide Boundary B; `standard` is one
+spans multiple areas; `standard` is one
 pass per stage; `heavy` adds one Security Review, at the plan stage. Light is the default. The
 author's higher proposed tier stands unless the Decision changes it. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. If an
 agent discovers a new boundary, it stops and reports it for reassessment.
@@ -168,7 +168,7 @@ print a warning and still list it.
   instruction to a particular contributor; implementation follows
   as separate, tracked work. **The Decision commit does not archive
   an *accepted* proposal**: it stays in `dev/proposals/` and moves
-  to `archive/` later — after light-tier Boundary B is recorded, at the
+  to `archive/` later — after light-tier verification is recorded, at the
   plan-open commit (non-trivial standard/heavy work), or at the
   standard/heavy trivial implementing commit. Only a *rejected* or *superseded*
   proposal archives in the Decision commit itself.
@@ -204,14 +204,14 @@ carve-out applies only to appended review-finding sections.
 ### Trivial vs. non-trivial
 
 Not every change needs the full apparatus. A **trivial standard/heavy** change —
-a single commit, a single area, no deferred follow-ups, and a
-Boundary B that would run `bounded` (a defect repair meeting the three
+a single commit, a single area, and no deferred follow-ups
+(a defect repair meeting the three
 conditions in lane 1 stays trivial even on a named surface) — is implemented and has its
 proposal archived in one commit, with no code review. A
 **non-trivial standard/heavy** change — landing across multiple commits, touching
-multiple areas, carrying multi-stage sequencing, leaving deferred
-follow-ups, or needing Boundary B in `wide` mode — opens a plan. A light
-proposal never opens one; its accepted proposal carries the later Boundary B
+multiple areas, carrying multi-stage sequencing, or leaving deferred
+follow-ups — opens a plan. A light
+proposal never opens one; its accepted proposal carries the later verification
 record and archives only after that record lands.
 
 ## The plan lifecycle

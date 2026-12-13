@@ -257,8 +257,7 @@ coverage, skip the plan when:**
   review.
 
 The implementing commit re-reads these conditions against what it actually
-touched. Boundary B mode does not decide whether work needs a plan or create a
-plan-local integration run; the named risk surfaces and unbounded effects
+touched. The named risk surfaces and unbounded effects
 remain independent plan and code-review triggers. Each plan records the evidence for its changed
 promises, including reused evidence and its limits, and completes its required checks,
 reviews and dispositions before archive. Light has one short proposal review
@@ -315,14 +314,14 @@ A plan response applies the review's exact words, and the plan advances; no revi
 
 ---
 
-## Implementation verification boundaries
+## Implementation verification
 
-A plan maps verification to three boundaries. Change verification covers the
+Change verification covers the
 known behavior and acceptance criteria of the change; certification states
 the scope supported by its evidence. Repeating
 one broad command is not independent review.
 
-### Boundary A — Iteration (scoped)
+### Scoped testing of the change
 
 Run the fewest tests that show the change is right, once. Keep your project's own test guidance in `dev/rules/`. Make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. A direct check that proves the point replaces the tests. Something that would fail if the change were wrong must be read, run or checked once. The whole suite runs at certification, before a release is cut. More than this needs the Maintainer's word. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Run applicable standing prose gates for prose.
 Folder sweepers are
@@ -407,18 +406,6 @@ A **substantive surface** is anything that is not ordinary prose under the
 prose-only rule: code, tests, executable templates and snippets, fixtures,
 manifests, and prose a test or manifest pins.
 
-### Boundary B — Joined integration evidence
-
-Each plan completes its accepted scope, required checks and reviews, and
-applicable dispositions before archive. After connected plans finish, the arc
-owner records the joined evidence, unless a named critical shared boundary calls
-for it earlier. Before arc completion or release, record
-the evidence for the final combined revision and, in one line, what was not checked. Applicable prior results cover unchanged behavior and
-inputs; a correction reruns only affected interactions. A defect found after a
-source plan archives belongs to the arc owner, who repairs and records it under
-existing rules without reopening the plan. Missing evidence, failed promises
-and required checks remain plan work before archive.
-
 Timing targets are 30 seconds for iteration, 10 seconds per test file, 3
 minutes for integration, and 10 minutes for certification. They are diagnostic,
 not agent scores; a miss does not block work. Record misses and add each test
@@ -427,13 +414,11 @@ file over 10 seconds to the test-consolidation list, slowest first.
 The test runner refuses a run over its file limit. Do not split a selection to
 get under it, and never use the full-suite override outside certification.
 
-**Plan-local verification records changed promises; Boundary B is the whole
-suite at certification.** A plan's existing implementation-verification section
+**Plan-local verification records changed promises.** A plan's existing implementation-verification section
 records its changed caller-visible promises, the evidence for them,
 results and omissions. Cite reused evidence and state whether its bytes,
 platform, inputs and obligation still apply. This plan-local section is not
-the joined arc evidence. Boundary C, when required, is targeted review and does
-not run a suite. After connected plans finish, the arc owner records joined
+the joined arc evidence. A review does not run a suite. After connected plans finish, the arc owner records joined
 evidence in the existing verification record: final combined revision,
 selected producers and consumers, results and omissions.
 Joined evidence does not repeat unchanged
@@ -491,9 +476,9 @@ not a signed receipt or parser-enforced claim. It does not authenticate the
 author or prove the commands ran. Release verification is a separate ceremony:
 an implementation record never satisfies or shortens a release gate.
 
-### Boundary C — Falsification (targeted review before B)
+### Falsification — targeted review before the release check
 
-Code review reads the iteration evidence and checks directly what
+Code review reads the scoped-testing evidence and checks directly what
 could falsify the change. It does not run a suite. A review finding names the
 missing behavior; where a changed behavior has no test at all, it may name one.
 A fix after a failed certification run that changes

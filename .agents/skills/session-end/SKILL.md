@@ -122,7 +122,7 @@ behavior.
 
 Reflection-only participants acquire no test obligation. Slow tests remain due at release and
 whenever an accepted plan, safety or security requirement, or the Maintainer
-requires them. Change checks and Boundary B remain due on their existing
+requires them. Change checks and the release check remain due on their existing
 schedule.
 
 ## 3. Give the user the guarded prune command

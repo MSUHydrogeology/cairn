@@ -322,7 +322,7 @@ calls for security treatment declares the `+ Internal Security Review`
 obligation there; nothing upgrades a plan review to a mandated
 different-agent-type read.
 
-### Boundary C — Falsification (targeted review before B)
+### Falsification — targeted review before the release check
 
 Independent review does not mean repeating every command the implementer ran.
 The reviewer reads the implementation and iteration evidence, then checks
@@ -361,12 +361,7 @@ supply a missing change check (`docs/methodology/plans.md`).
 
 Plan-local verification records changed promises, the evidence for them,
 and omissions after the plan's required checks and reviews, before
-archive. Joined Boundary B evidence is recorded after connected plans finish,
-or earlier at a named critical shared boundary, and covers the final combined
-revision before arc completion or release. The arc owner records its selected
-producers and consumers, applicable prior evidence, results and omissions in
-the existing verification record. Applicable evidence covers unchanged
-behavior and inputs; corrections rerun only affected interactions. When a
+archive. When a
 ceremony explicitly requires full execution, its authorized certifying run
 supplies that tree evidence and its required record; the reviewer does not run
 it.

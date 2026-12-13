@@ -164,12 +164,10 @@ must stay exactly identical, and a test checks that they do.
 
 ## Verification
 
-**Verification boundaries** — three separate jobs, deliberately not paid for
-all at once: scoped checks while building (A), the implementer's change record
-on a clean final commit after code review (B), and the reviewer's independent
-attempt to break the claim before B (C). Boundary B is `bounded` when a reviewed map
-covers affected behavior and consumers, or `wide` when it must cover owning
-families, known integration and public paths, and standing gates. A whole-tree
+**Verification** — three separate jobs, deliberately not paid for
+all at once: scoped testing of the change, the release check (a green test
+graph on each required host, plus the independent security checks), and a
+review that names a failure no check would catch. A whole-tree
 certifying run is separate. Re-running someone else's test command is not the
 third job.
 

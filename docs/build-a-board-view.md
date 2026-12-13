@@ -100,7 +100,7 @@ the applicable folded stage can advance to implementation or archive. This
 checks written coverage and ordering only: it does not authenticate the author
 or establish that findings or accepted checks are satisfied. The owner must
 read the findings and response and check the accepted requirements before acting.
-A Boundary B heading alone does not establish archive readiness.
+A verification heading alone does not establish archive readiness.
 
 Before display, active filenames must fully match
 `YYYY-MM-DD-<lowercase-hyphen-words>.md`; an invalid name is not echoed. When
@@ -128,7 +128,7 @@ is never imported to make this decision.
 
 For `revising-plan` and `revising-code`, an outstanding required Security
 Review precedes author/implementer work. A claim, a status alone, or a
-`Boundary B` heading does not establish authority or completion.
+verification heading does not establish authority or completion.
 
 ## What the data can and cannot show
 

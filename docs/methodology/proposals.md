@@ -172,15 +172,15 @@ with a reproduction, a self-contained helper, a docstring polish
 — is just made, with no proposal or plan.
 
 Once accepted, a light-tier proposal has no plan or code review, regardless of
-implementation size. The author appends Boundary B evidence to that proposal
+implementation size. The author appends the verification record to that proposal
 after its final implementation commit and archives it with that record.
 
 For standard/heavy proposals, the implementation is **trivial** (a single commit, a
-single area, no follow-ups, and a Boundary B that would run `bounded`,
+single area, and no follow-ups,
 except that a defect repair meeting the lifecycle's three conditions stays
 trivial on a named surface — implemented and the proposal archived together, with no code review) or
 **non-trivial** (multiple commits or areas, multi-stage sequencing,
-deferred follow-ups, or Boundary B in `wide` mode — it opens a plan; see
+or deferred follow-ups — it opens a plan; see
 `docs/methodology/plans.md`).
 
 **The plan-review decision is part of accepting a non-trivial
@@ -200,7 +200,7 @@ required` describes a plan that skips its own review. A light proposal writes
 `not required(no plan: light tier)` without plan triage. A standard/heavy
 change that needs no plan writes `not required(no plan: <how each skip
 condition holds>)`, showing each plan triage condition in turn (single
-commit, single area, no follow-up, Boundary B would run `bounded`); a
+commit, single area, no follow-up); a
 standard/heavy "no plan" claim without each condition shown is a review finding. A `required`
 plan opens in `awaiting-plan-review` and does not start implementation
 until its plan-review section lands (the *review-before-implement*
@@ -329,22 +329,20 @@ for `rejected` / `superseded`.
 **Accepted proposals** stay in `dev/proposals/` after the Decision
 commit:
 
-* A **light** proposal never opens a plan, even for multi-area or wide work.
-  After its final implementation commit, append the Boundary B record to the
+* A **light** proposal never opens a plan, even for multi-area work.
+  After its final implementation commit, append the verification record to the
   proposal and archive it in that verification commit.
 * For **standard/heavy**, if the implementation will be **trivial** (single commit, single
-  area, no multi-stage execution, no deferred follow-ups, and a
-  Boundary B that would run `bounded`, except that a defect repair meeting
+  area, no multi-stage execution, and no deferred follow-ups, except that a defect repair meeting
   the lifecycle's three conditions stays trivial on a named surface), the implementing commit ships the
   work AND moves the proposal to `dev/proposals/archive/` in the same
   commit. It has no code review. The implementing commit re-reads each
   plan-skip condition against what it actually touched. If it touched more
-  than one area, or its Boundary B would run `wide`, a plan opens then, and
+  than one area, a plan opens then, and
   the plan-open commit archives the proposal.
 * For **standard/heavy**, if the implementation is **non-trivial** (lands across multiple
   commits, OR touches multiple files / areas, OR has multi-stage
-  sequencing, OR carries deferred follow-ups, OR needs Boundary B in
-  `wide` mode — see the plan triage
+  sequencing, OR carries deferred follow-ups — see the plan triage
   rule in `docs/methodology/plans.md` for the canonical formulation), the
   implementing agent first opens a plan in `dev/plans/`. The plan-open
   commit moves the proposal to `dev/proposals/archive/` in the same

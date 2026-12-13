@@ -434,7 +434,7 @@ def test_the_check_runs_before_the_option_hook_it_used_to_live_in(
     The check ran from ``pytest_addoption`` until a Security Review measured
     that ``pytest_addhooks`` is call #1 for a conftest plugin. An append
     shadowing both hooks was silent for every invocation that omits the shuffle
-    flag -- which is all Boundary A iteration.
+    flag -- which is all scoped-testing iteration.
     """
     both = ("def pytest_addoption(parser):\n"
             "    pass\n"

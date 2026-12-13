@@ -13,7 +13,7 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:cccfadf99ad3fafbda5d82d97fe8424e66975d8d534333a5bfaf42d9cce1e104",
+      "hash": "sha256:7964e8ff6b800b7483ca1952a9ebf44c5cf69ced9ffb91e04024f9ff032f36a6",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
