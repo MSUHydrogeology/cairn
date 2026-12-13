@@ -112,7 +112,8 @@ def graph_root(tmp_path, monkeypatch):
                  "NOTICE.md", "OPERATOR.md", "README.md", "SECURITY.md"):
         (tmp_path / name).touch()
     (tmp_path / "pyproject.toml").write_text(config, encoding="utf-8")
-    (tmp_path / "dev/component.py").write_text("def result():\n    return 1\n", encoding="utf-8")
+    # Bytes, not text: text mode writes CRLF on Windows, and the line-ending cases need an LF commit.
+    (tmp_path / "dev/component.py").write_bytes(b"def result():\n    return 1\n")
     for path, marker, value in ((CANARY, "canary-ran", 1), (TARGET, "target-ran", 1),
                                 (NEIGHBOR, "neighbor-ran", 1), (FAILURE, "failure-ran", 2)):
         (tmp_path / path).write_text(_test_body(marker, value), encoding="utf-8")
