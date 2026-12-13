@@ -17,14 +17,28 @@ Guards:
 - install._scaffold.lockfile._KEPT_EXISTING_DSTS
 - install._scaffold.lockfile._LIVING_STATE_DSTS
 - install._scaffold.upgrade._KIND_DISPLAY_LABEL
-- install._scaffold.upgrade._embedded_axes
-- install._scaffold.upgrade._recovered_base_cache_path
 - install._scaffold.upgrade.cmd_upgrade
 - install.verify_integrity.verify
 - install/UPGRADE.md
+- install._scaffold.upgrade._ADVANCING_KINDS
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._cmd_init_lock
+- install._scaffold.upgrade._cmd_record_move
+- install._scaffold.upgrade._cmd_upgrade
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._dirty_tracked_paths
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.upgrade._run_git_sterile
+- install._scaffold.upgrade._self_heal_profile_config
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade._writeset_dirty_collisions
+- install/profiles/scientific-starter.yml
+- templates.skills._lib.git_read.run_git
 
 Whole-file guard reasons:
 install/UPGRADE.md — document
+install/profiles/scientific-starter.yml — document
 
 """
 

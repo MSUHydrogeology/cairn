@@ -6,6 +6,7 @@ Guards:
 - install._scaffold.install._render_module_inventory
 - install._scaffold.upgrade._RETIRED_INVENTORY_IDS
 - tests._release_tags.release_module_tables
+- tests._release_tags._module_table_from_source
 """
 
 from hashlib import sha256

@@ -3,14 +3,9 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.fan_out_skills
-- install._scaffold.install.load_vendor_targets
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
-- install._scaffold.config._can_staff_module
-- install._scaffold.config.succeed_retired_modules
-- install._scaffold.config._as_str_list
 - install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config._yaml_load
 - install._scaffold.config._MODULE_SUCCESSORS
 - install._scaffold.install.format_manifest
 - install._scaffold.config.format_profile_summary
@@ -18,27 +13,20 @@ Guards:
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._writeset_dirty_collisions
 - install._scaffold.upgrade._cmd_retire_wrapper
 - install._scaffold.upgrade._wrapper_retired
-- install._scaffold.upgrade._resolve_vendor_wrapper
 - install._scaffold.upgrade._wrapper_record_fits
 - install._scaffold.upgrade._compute_upgrade
-- install/profiles/collaborative-team.yml
-- install/profiles/high-rigor-legacy.yml
-- install/profiles/scientific-project.yml
-- install/profiles/scientific-team.yml
-- install/profiles/solo-greenfield.yml
 - docs/solo-legacy-recipe.md
 - install._scaffold.cli._fresh_selection
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._TEAM_STAFFING_GATES
+- install.verify_integrity.main
+- templates/skills/_data/vendor_targets.yml
 
 Whole-file guard reasons:
-install/profiles/collaborative-team.yml — document
-install/profiles/high-rigor-legacy.yml — document
-install/profiles/scientific-project.yml — document
-install/profiles/scientific-team.yml — document
-install/profiles/solo-greenfield.yml — document
 docs/solo-legacy-recipe.md — document
+templates/skills/_data/vendor_targets.yml — document
 """
 from __future__ import annotations
 

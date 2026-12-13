@@ -16,7 +16,6 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
-- install._scaffold.lockfile.UpstreamSource
 - install._scaffold.install.trusted_upstream
 - install.verify_integrity.verify
 - install._scaffold.lockfile._facade_engine_dir
@@ -26,7 +25,7 @@ Guards:
 - templates/modules/team-gated/intent.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/intent.py — copy
+templates/modules/team-gated/intent.py — document
 
 Layout
 ------

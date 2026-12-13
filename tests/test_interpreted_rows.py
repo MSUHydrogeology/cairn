@@ -10,7 +10,6 @@ Guards:
 - dev.tools._test_graph.languages.interpreted.validate_report
 - dev/tools/_test_graph/languages/javascript/runner.py::_child
 - dev/tools/_test_graph/languages/julia/runner.py::_child
-- dev.tools._test_graph.languages.native.refuse_host
 - dev.tools._test_graph.languages.native.validate_report
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
 - dev/tools/_test_graph/languages/python/runner.py::start_pytest
@@ -32,6 +31,19 @@ Guards:
 - dev.tools._test_graph.languages.native.head_tracked
 - dev.tools._test_graph.languages.native.recorded_program
 - dev.tools._test_graph.languages.python.runner.observe_project_python
+- dev.tools._test_graph.core.cli.main
+- dev.tools._test_graph.core.launcher.check_identity
+- dev.tools._test_graph.core.launcher.run
+- dev.tools._test_graph.core.select._validate_table
+- dev.tools._test_graph.languages.interpreted.rows
+- dev.tools._test_graph.languages.native.check_scope
+- dev.tools._test_graph.languages.native.parse_lines
+- dev.tools._test_graph.languages.native.run_child
+- dev.tools._test_graph.languages.native.source_hashes
+- dev.tools.remote.identity
+- dev.tools.remote.main
+- dev/tools/_test_graph/languages/matlab/runner.py::_execute
+- dev/tools/_test_graph/languages/r/runner.py::split_report
 
 """
 from __future__ import annotations

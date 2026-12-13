@@ -33,9 +33,16 @@ Guards:
 - templates/modules/default-on/claim_check.py::parse_allow_directives
 - templates/modules/default-on/claim_check.py
 - install._scaffold.config._MODULE_MAPPINGS
+- install/scaffold.py
+- templates/modules/default-on/claim_check.py::_lifecycle_archive_resolve
+- templates/modules/default-on/claim_check.py::check_path_token
+- templates/modules/default-on/claim_check.py::liveness_scope
+- templates/modules/default-on/claim_check.py::parse_typed_declarations
+- templates/modules/default-on/claim_check.py::scannable_lines
 
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — computed-load
+install/scaffold.py — program
 
 templates/modules/ (folder) -- the last test checks every installed module document with the claims check, so an edit to any Markdown file here reruns it; a Python edit here does not select it, and the documents it reads are Markdown only.
 """

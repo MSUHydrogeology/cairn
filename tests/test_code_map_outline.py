@@ -1,12 +1,14 @@
 """Public CLI checks for the architecture outline and reuse leads.
 
 Guards:
-- dev.tools.code_map.main
 - dev.tools._code_map.analysis.outline_entries
 - dev.tools._code_map.analysis.planned_lines
 - dev.tools._code_map.analysis.recommendations
 - dev.tools._code_map.analysis.word_lead
 - dev/tools/code_map.py
+- dev.tools._code_map.analysis.parse_source_worker
+- dev.tools._code_map.cli.main
+- dev.tools._code_map.scan._escape_field
 
 Whole-file guard reasons:
 dev/tools/code_map.py — program

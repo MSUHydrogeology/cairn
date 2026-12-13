@@ -14,13 +14,17 @@ Guards:
 - dev/tools/link_check.py
 - dev/tools/sync_doc_snippets.py
 - dev/tools/git_read.py
+- install._scaffold.config._MODULE_MAPPINGS
+- templates/modules/team-gated/link_check.py::file_anchors
+- templates/modules/team-gated/link_check.py::filter_sources
+- templates/modules/team-gated/link_check.py::release_boundary
 
 Whole-file guard reasons:
 templates/modules/team-gated/link_check.py — program
 templates/modules/team-gated/sync_doc_snippets.py — program
 dev/tools/link_check.py — program
 dev/tools/sync_doc_snippets.py — program
-dev/tools/git_read.py — document
+dev/tools/git_read.py — copy
 
 Covered:
 

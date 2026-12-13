@@ -14,10 +14,14 @@ Guards:
 - dev.tools.git_read.run_git
 - tests/check_cairn.py
 - templates/modules/team-gated/link_check.py
+- templates/modules/default-on/claim_check.py
+- templates/modules/team-gated/content_scan.py
 
 Whole-file guard reasons:
 tests/check_cairn.py — program
-templates/modules/team-gated/link_check.py — document
+templates/modules/team-gated/link_check.py — computed-load
+templates/modules/default-on/claim_check.py — document
+templates/modules/team-gated/content_scan.py — document
 """
 
 from __future__ import annotations

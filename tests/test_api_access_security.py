@@ -13,9 +13,11 @@ recorded.
 
 Guards:
 - templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/api_access_policy_stub.json
 
 Whole-file guard reasons:
 templates/modules/team-gated/api_access_security.py — program
+templates/modules/team-gated/api_access_policy_stub.json — document
 """
 from __future__ import annotations
 

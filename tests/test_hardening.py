@@ -13,8 +13,7 @@ Run from the cairn repo root:
 Guards:
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.install_core
-- install._scaffold.install._is_link_or_reparse
-- install._scaffold.install._assert_ordinary_skill_path
+- install._scaffold.security._assert_safe_write
 
 """
 

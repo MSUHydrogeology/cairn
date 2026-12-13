@@ -18,9 +18,13 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.print_report
 - install/scaffold.py
+- install/profiles/collaborative-team.yml
+- install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
 install/scaffold.py — program
+install/profiles/collaborative-team.yml — document
+install/profiles/solo-greenfield.yml — document
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_install_report_slots.py

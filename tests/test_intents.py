@@ -27,6 +27,17 @@ Guards:
 - dev.tools._intent.identity.resolve_agent_identity
 - dev.tools._intent.hooks.cmd_install_hook
 - dev/tools/intent.py
+- dev.tools._intent.cli._cmd_auto_release
+- dev.tools._intent.cli._cmd_claim
+- dev.tools._intent.cli._cmd_prune
+- dev.tools._intent.cli._cmd_stage
+- dev.tools._intent.conflict.classify_precommit_warnings
+- dev.tools._intent.conflict.split_file_tokens
+- dev.tools._intent.hooks._cmd_install_precommit
+- dev.tools._intent.identity.stage_identity
+- dev.tools._intent.record_io.claim_has_expired
+- dev.tools._intent.record_io.prune_released_pairs
+- dev.tools._intent.shared.claim_covers
 
 Whole-file guard reasons:
 dev/tools/intent.py — program

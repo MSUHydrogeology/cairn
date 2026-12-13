@@ -9,15 +9,16 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.config._CORE_MAPPINGS
 - templates/core/dev/upstream/README.md
-- templates/core/dev/rules/README.md
 - templates/core/dev/strategy/README.md
 - dev/rules/README.md
 - install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.merge.parse_slots
+- install._scaffold.slotmerge.find_unfilled_tokens
+- install.verify_integrity.verify
 
 Whole-file guard reasons:
-templates/core/dev/upstream/README.md — copy
-templates/core/dev/rules/README.md — copy
-templates/core/dev/strategy/README.md — copy
+templates/core/dev/upstream/README.md — document
+templates/core/dev/strategy/README.md — document
 dev/rules/README.md — document
 
 Run from the Cairn repo root:

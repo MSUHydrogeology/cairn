@@ -13,6 +13,7 @@ unconditionally (the facade is an always-present source artifact).
 Guards:
 - templates/modules/team-gated/intent.py::_load_engine
 - templates/modules/team-gated/_intent/__init__.py
+- templates.skills._lib.tool_startup.load_package
 
 Whole-file guard reasons:
 templates/modules/team-gated/_intent/__init__.py — computed-load

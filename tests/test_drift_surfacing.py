@@ -10,8 +10,6 @@ Guards:
 - install._scaffold.lockfile._behind_by_n
 - install._scaffold.lockfile._resolve_commit_oid
 - install._scaffold.lockfile._cairn_commit
-- install._scaffold.lockfile._git_read_version
-- install._scaffold.lockfile._git_read_helper
 
 Run from the cairn repo root:
     python -m pytest tests/

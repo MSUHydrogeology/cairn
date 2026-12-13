@@ -3,9 +3,19 @@
 
 Guards:
 - templates/modules/default-on/documentation-plan.md
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.install.install_manifest
+- templates/core/AGENTS.md
+- templates/core/dev/rules/README.md
+- templates/modules/default-on/documentation_plan_template.md
+- templates/skills/_lib/_session/git_state.py
 
 Whole-file guard reasons:
 templates/modules/default-on/documentation-plan.md — document
+templates/core/AGENTS.md — document
+templates/core/dev/rules/README.md — document
+templates/modules/default-on/documentation_plan_template.md — document
+templates/skills/_lib/_session/git_state.py — document
 
 Not guarded, unavoidably: the scan reads every other source in the install manifest too, so a bad citation added to a file not listed here would not select this test.
 

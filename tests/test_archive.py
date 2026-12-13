@@ -8,9 +8,13 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
+- dev/tools/content_scan.py
+- tests/fixtures/redteam/malicious.txt
 
 Whole-file guard reasons:
 dev/tools/archive.py — program
+dev/tools/content_scan.py — computed-load
+tests/fixtures/redteam/malicious.txt — document
 """
 
 import json

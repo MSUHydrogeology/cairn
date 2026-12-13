@@ -3,6 +3,10 @@
 Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.config.format_profile_summary
+- install._scaffold.cli._fresh_selection
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._PRESETS
+- install._scaffold.config._TOKEN_GATED_MODULES
 
 """
 

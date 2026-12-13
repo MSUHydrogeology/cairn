@@ -1,17 +1,20 @@
 """The compiled runners (C, C++, Fortran, Java) with no toolchain installed: reports, compile inputs, refusals and identity.
 
 Guards:
-- dev.tools._test_graph.languages.build.BUILD_PATH
-- dev.tools._test_graph.languages.build.Build
 - dev.tools._test_graph.languages.build.Build.check
 - dev.tools._test_graph.languages.build.Build.verify
-- dev.tools._test_graph.languages.build.HARNESS
 - dev.tools._test_graph.languages.build.ROWS
 - dev.tools._test_graph.languages.build.check_inputs
 - dev.tools._test_graph.languages.build.dependencies
 - dev.tools._test_graph.languages.build.read_report
 - dev.tools._test_graph.languages.build.tracked_sources
 - dev.tools._test_graph.languages.native.source_hashes
+- dev.tools._test_graph.core.select.code_reader
+- dev.tools._test_graph.languages.build.Build.compile_java
+- dev.tools._test_graph.languages.build.identity
+- dev.tools._test_graph.languages.native.child_env
+- dev.tools._test_graph.languages.native.refuse_files
+- dev.tools._test_graph.languages.native.validate_report
 
 """
 from __future__ import annotations

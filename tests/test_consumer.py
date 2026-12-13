@@ -3,7 +3,6 @@
 Guards:
 - dev.tools.link_check.file_anchors
 - dev.tools.link_check._LINK_RE
-- dev.tools.link_check._REFDEF_RE
 - dev/tools/consumer.py
 
 Whole-file guard reasons:

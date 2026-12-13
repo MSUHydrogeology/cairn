@@ -23,9 +23,13 @@ is silent, which is what makes it worth a paragraph.
 
 Guards:
 - tests/conftest.py
+- tests/conftest.py::_approved_partial_files
+- tests/conftest.py::_refuse_broad_run_if_warranted
+- tests/conftest.py::_refuse_if_a_hook_was_shadowed
+- tests/conftest.py::_release_mode_outcome_rule
 
 Whole-file guard reasons:
-tests/conftest.py — program
+tests/conftest.py — computed-load
 """
 from __future__ import annotations
 

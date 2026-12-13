@@ -23,9 +23,14 @@ Guards:
 - templates/modules/team-gated/content_scan_residuals.txt
 - templates/modules/team-gated/content_scan_allowlist.txt
 - tests/fixtures/redteam/malicious.txt
+- templates/modules/team-gated/content_scan.py::_load_verified_git_read
+- templates/modules/team-gated/content_scan.py::check_commit_text
+- templates/modules/team-gated/content_scan.py::load_url_allowlist
+- templates/modules/team-gated/content_scan.py::scan_text
+- templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/content_scan.py — document
+templates/modules/team-gated/content_scan.py — computed-load
 templates/modules/team-gated/prose_diff.py — copy
 templates/modules/team-gated/exact_replace.py — copy
 templates/modules/team-gated/prose_roots.txt — copy
@@ -33,6 +38,7 @@ templates/modules/team-gated/content_scan_roots.txt — copy
 templates/modules/team-gated/content_scan_residuals.txt — copy
 templates/modules/team-gated/content_scan_allowlist.txt — copy
 tests/fixtures/redteam/malicious.txt — document
+templates/skills/_lib/git_read.py — document
 """
 
 from __future__ import annotations

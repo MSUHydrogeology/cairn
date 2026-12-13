@@ -6,8 +6,6 @@ Guards:
 - install._scaffold.install._index_crlf_count
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.lockfile._KEPT_EXISTING_DSTS
-- install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.merge._capped_names
 - install._scaffold.upgrade._cmd_upgrade
@@ -17,10 +15,7 @@ Guards:
 - install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
-- install._scaffold.upgrade._old_path_names
 - install._scaffold.upgrade._old_path_lines
-- install._scaffold.upgrade._LAYOUT_MOVES
-- install._scaffold.layout_migration.SourceRevision
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes
 - install/scaffold.py

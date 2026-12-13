@@ -9,6 +9,8 @@ Guards:
 - install._scaffold.install.fan_out_skills
 - install._scaffold.security._write_by_replacing
 - install/scaffold.py
+- install._scaffold.lockfile.forked_facade_findings
+- install._scaffold.lockfile.format_forked_facade_warning
 
 Whole-file guard reasons:
 install/scaffold.py — program
