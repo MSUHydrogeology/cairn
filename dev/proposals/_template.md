@@ -4,9 +4,10 @@
 # Proposal template
 
 <!-- Promise owner: `templates/core/dev/proposals/_template.md` owns the installed template's summary and record contract. -->
-Someone, an agent or a scientist, proposes something. The author considers its
-feasibility and implementation from several angles; a reviewer gives feedback
-and the author revises. Sometimes the Maintainer adds things, which sometimes
+Someone, an agent or a scientist, proposes something. The author says what
+should change and why, and checks only enough to show it can work; how to
+build it belongs in the plan. A reviewer gives feedback and the author revises.
+Sometimes the Maintainer adds things, which sometimes
 need review; then the Maintainer decides. A proposal is about 1,000 words.
 `_example.md` beside this template is a real one, with its plan in
 `dev/plans/_example.md`.

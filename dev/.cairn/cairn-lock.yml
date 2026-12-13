@@ -299,7 +299,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:c0b4dfd662024bd4b3d0a156c88489067c46deda371559f743e3d1702a2537a4",
+      "hash": "sha256:4a57c16915fcd0fc917f5fe8eb3df603a6548d03791bb7cb422a247019e1fcaa",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false

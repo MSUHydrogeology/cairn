@@ -6,9 +6,10 @@
 <!-- promises: Gives authors one Decision summary and the fields needed to record the proposed change, choices and material costs. -->
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
-Someone, an agent or a scientist, proposes something. The author considers its
-feasibility and implementation from several angles; a reviewer gives feedback
-and the author revises. Sometimes the Maintainer adds things, which sometimes
+Someone, an agent or a scientist, proposes something. The author says what
+should change and why, and checks only enough to show it can work; how to
+build it belongs in the plan. A reviewer gives feedback and the author revises.
+Sometimes the Maintainer adds things, which sometimes
 need review; then the Maintainer decides. A proposal is about 1,000 words.
 `_example.md` beside this template is a real one, with its plan in
 `dev/plans/_example.md`.
