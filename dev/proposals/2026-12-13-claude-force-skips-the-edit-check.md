@@ -1,0 +1,53 @@
+# `--force` skips the edit check, checked on every host
+
+**Author**: Claude
+**Status**: proposed
+**Tier**: light
+**Opened**: 2026-12-13
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Decision summary
+
+Proposed at light tier. The promise in `tests/test_upgrade_edit_check_runs_no_project_programs.py` becomes "`--force` skips the edit check", and `test_force_runs_no_git` counts only the edit check's own Git calls. A Windows version of that test is added, so the promise is checked on all three hosts.
+
+Proposed paths: `tests/test_upgrade_edit_check_runs_no_project_programs.py`, and a Windows Git stand-in under `tests/fixtures/` if the existing one cannot log calls.
+
+## Context
+
+The Mac and Linux release checks at `53776bc8c` each have one gap: `test_force_runs_no_git` fails (logs `mac_release3.log`, `linux_release3.log`, 2026-12-13). The test file promises: "When git cannot say whether a file has edits, apply and finalize refuse and stage advises; --force overrides and runs no git." The test counts every `ls-files`, `diff-index`, `status`, `config` and `rev-parse` call during a forced `--apply` and `--finalize` (`EDIT_CHECK_COMMANDS`, line 329).
+
+`7d8fc959b` (2026-12-11) added `_old_path_lines` to `install/_scaffold/upgrade.py`, which lists references to moved and retired Cairn paths after an upgrade. It runs one `git ls-files -z --cached --stage` (line 5584), forced or not, so the test now sees an `ls-files` call under `--force`. I read the code; I did not rerun the test.
+
+That call goes through `_git_in_project` and `_run_git_sterile`, the same launcher as the edit check: the project's monitor, hook and replace settings overridden, every `GIT_*` variable removed, a hard timeout and an output cap (`install/_scaffold/SECURITY_MUTATIONS.md`, rows for `_committed_copy_matches` and `_old_path_lines`). The listing only advises: on any Git failure it prints "Could not list old paths. Search for them by hand." and leaves the exit code unchanged. `SECURITY_MUTATIONS.md` already scopes the skip to the edit check: "`--force` and a scoped `--finalize` skip it".
+
+On Windows the test never runs. It and 31 of the file's 33 tests are marked POSIX-only (line 77), because the Git stand-in is a shell script. The Windows release check lists it as an approved skip. No Windows test checks which Git calls `--force` makes; the Windows tests that use `--force` (`tests/test_installer_state_checks.py`, `tests/release/test_portable_security_sweeps.py`) check exit codes and files.
+
+The Maintainer chose this option in chat, 2026-12-13: "A, and add a Windows version of the test".
+
+## Proposal
+
+1. **Narrow the promise.** Reword the file's line to: "--force skips the edit check: it asks git nothing about unsaved edits." `test_force_runs_no_git` keeps its control (the unforced run asks Git) and then asserts that the forced `--apply` and `--finalize` make none of the edit check's calls. The plan for counting decides how an edit-check call is told apart from the old-path listing, for example by the edit check's exact arguments (`ls-files -z -s`, `diff-index --cached --raw`, `config -z --get-regexp`). The test does not assert that the listing runs.
+2. **Check it on Windows.** Add a Windows case of the same test, with a Git stand-in Windows will start. `git_read.py` selects `git.exe` from `PATH` on Windows (`templates/skills/_lib/git_read.py:487`), so the stand-in is a `git.exe` that logs its arguments and runs the real Git. `tests/security/test_git_read.py` already compiles a `git.exe` fixture with the system C# compiler on Windows (`native_git_exe`, line 1396); `portable_security_sweeps.py` builds a relay `git.exe` the same way. The implementer reuses that route, extending the existing fixture if it fits, rather than adding a second one. The Windows case carries a `native("nt")` mark, as 24 Windows tests already do, so the release check requires it on Windows.
+
+## Rationale
+
+The test file's main promise, that project Git settings cannot make upgrade run a program, holds for the listing call, because it uses the same sterile launcher. `--force` exists as the way past a Git that cannot answer, and the listing cannot block it: a failed listing changes nothing. Keeping the old-path advice under `--force` costs one sterile, bounded Git read. Adding the Windows case closes a check no host had run there.
+
+## Alternatives considered
+
+Keep the literal promise and make `--force` run no Git at all (the Maintainer's option B, not chosen): forced upgrades would lose the old-path advice, and `upgrade.py` would change. Skip the Windows case: the promise would stay unchecked on Windows.
+
+## Documentation / doctrine surface
+
+The promise line in the test file. `SECURITY_MUTATIONS.md` already states the narrower scope; no rule text changes.
+
+## Evidence / verification plan
+
+- Before the change, run `test_force_runs_no_git` on the Mac and see it fail on the `ls-files` call; after, see it pass. Check that the narrowed assertion still fails if the edit check runs under `--force`, by forcing one edit-check call in a scratch copy.
+- Run the changed file with `test_graph.py run --files` on the Mac and Linux, and on Windows through `cairn-remote-windows`, where the new case runs and the POSIX-only cases still skip.
+- Rerun the release check on each host; the Mac and Linux gap should close.
+- A Security Review of the change, because it narrows what a protected test checks (`dev/rules/protected-surfaces.md`, "Cut only through a Security Review").
+
+## Signals the change is wrong
+
+The narrowed test passes when an edit-check call is made under `--force`. The Windows stand-in fails to record a call the real Git received, or the Windows case passes without running a forced upgrade. The old-path listing turns out to run a project program, or to change an upgrade's result.
