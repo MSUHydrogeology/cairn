@@ -44,6 +44,7 @@ Guards:
 - dev/tools/_test_graph/languages/rust/reader.py
 - dev/tools/_test_graph/languages/scan.py::table_parser
 - dev/tools/_test_graph/languages/scan.py::section_lines
+- dev/tools/_test_graph/languages/scan.py::sections
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/c/reader.py — computed-load
