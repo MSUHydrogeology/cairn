@@ -5,6 +5,7 @@ projects: the safety layer's marker and lock, interpreter fallbacks, contained
 writes and meter refresh, and terminal output that must never carry raw project text.
 
 Guards:
+- dev.tools._intent.cli.main
 - dev.tools._intent.record_io.write_claim
 - dev/tools/session.py
 - dev/tools/intent.py

@@ -17,7 +17,7 @@ Run from the cairn repo root:
 Guards:
 - install._scaffold.slotmerge.substitute_tokens
 - templates/modules/team-gated/content_scan.py::scan_file
-- templates.modules.team-gated.content_scan.scan_text
+- templates/modules/team-gated/content_scan.py::scan_text
 - templates/modules/team-gated/content_scan.py::_scan_imperative_override
 
 """

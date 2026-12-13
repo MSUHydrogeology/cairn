@@ -14,16 +14,16 @@ Guards:
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
 
-* resolution (one test through ``--summary``): each shipped preset lists
+(a) resolution (one test through ``--summary``): each shipped preset lists
   only shipped modules and keeps the default-on set; preset + modules_add /
   modules_remove both directions, **remove wins** on a same-module conflict;
   an explicit add of an unstaffable module installs with a warning; an
   adopter whose real agent-team can't staff the coordination modules gets
   none in the baseline (team profile wins); the overrides resolve the same
   with and without PyYAML.
-* backward-compat: modules: alone = exact list; modules: [] = none;
+(b) backward-compat: modules: alone = exact list; modules: [] = none;
   modules: + preset: = hard error; neither = default-on.
-* profile summary: ``--summary`` shows preset + axes + roster + overrides +
+(c) profile summary: ``--summary`` shows preset + axes + roster + overrides +
   staffability warnings, and installs nothing.
 
 Run from the cairn repo root:

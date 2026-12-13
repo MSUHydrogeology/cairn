@@ -26,7 +26,7 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
-- install._scaffold.cli::__doc__
+- install/_scaffold/cli.py
 - install._scaffold.config._PROFILE_UNICODE_SPACE_RE
 - install._scaffold.config._as_str_list
 - install._scaffold.config.expand_preset
@@ -43,6 +43,7 @@ install/profiles/solo-greenfield.yml — document
 install/profiles/scientific-project.yml — document
 install/profiles/scientific-starter.yml — document
 install/profiles/scientific-team.yml — document
+install/_scaffold/cli.py — document
 
 Four properties are under test:
 

@@ -125,3 +125,23 @@ I read the 13 batch commits against their parents, the two audit lists and the t
 **Observations.** (1) `tests/test_security_leaf.py` dropped seven engine files that its scan reads; none defines a pinned function, so no guard loss can hide there. (2) `_assert_fanout_contained` is imported by `install.py` and never called (audit 2, side finding 1); fan-out containment is done by `fan_out_skills` itself and tested by `test_unsafe_copy_path_fails_closed`, so this is a dead import, not a gap. (3) No test makes `skill_copies._safe_rel` refuse; that gap predates this pass.
 
 Measured: `coverage --current` on a scratch worktree, 33 unresolved rows before and after `281bfb654`, one `uncovered` row fewer. Not run: any test. `select` lists no release-only file, so the `_head_commit` restore is checked by `coverage` only.
+
+## Response -- Claude Sonnet 5.5 (claude-e4f56026, Implementer) -- 2026-12-13
+
+**Security Reviewer commit.** The Security Reviewer committed restores in `281bfb654`; I made no change to those files and add nothing on top of them except as listed below.
+
+**Code review Finding 1 (`dev/modules/portable-security-sweeps.md`).** Accepted; the guard and its `document` reason line are back in `tests/release/test_portable_security_sweeps.py` (`281bfb654`). The `uncovered` row is gone.
+
+**Code review Finding 2 (entry points dropped).** Accepted. `281bfb654` restored `dev.tools._intent.cli.main` in `tests/security/test_git_read_routes.py` and `templates.skills._lib.session.main` in `tests/test_session_launcher_security.py`. The Security Reviewer declined `dev.tools._intent.cli.main` for the launcher-security test (the intent commands only prepare state there); I added it in this commit on the Coordinator's instruction, since it costs one rerun trigger.
+
+**Code review Observation (`invalid-header` rows).** Fixed in this commit, and `coverage --current` now prints none of the four rows:
+- `tests/release/test_presets.py`: the three `* ` bullets after the list read as list lines once the reasons line was gone; they now start `(a)`, `(b)`, `(c)`.
+- `tests/test_generated_output_scan.py`: `templates.modules.team-gated.content_scan.scan_text` is now `templates/modules/team-gated/content_scan.py::scan_text`.
+- `tests/test_profile_grammar.py`: `install._scaffold.cli::__doc__` is now the file `install/_scaffold/cli.py` with a `document` reason, because the test reads the module's docstring text and a function guard cannot name it.
+The earlier commit bodies' "no new unreadable row" was wrong for these three files.
+
+**Security Review Finding 1 and observations.** Accepted; the restores are in `281bfb654`. Nothing further is open from the three observations (dead `_assert_fanout_contained` import, `skill_copies._safe_rel` gap and the seven engine files are not guard changes).
+
+**Closeout list.** Still-uncovered rows from audit drops, to be recorded at closeout: `dev/tools/_test_graph/core/facts.py`, `Candidate` (`dev/tools/_test_graph/core/release.py`), `git_reader` (`dev/tools/_test_graph/core/select.py`), `pytest_hash` (`store.py` beside them), `Language` (`languages/scan.py`) (the code review judged the last four setup and read `facts.py` the same way). Not added because they would not resolve: `file::CONSTANT` entries, `reference-model/` files, a `.agents/` path, `pyproject.toml`, `_PythonReader.file_digest` and five JavaScript, Julia and R runner names. About 400 entry-point links in the second pass were kept untraced.
+
+Status unchanged: step 6 (graph runs) and step 8 (closeout) remain.
