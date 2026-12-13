@@ -60,3 +60,24 @@ The new package adds another implementation, loses a current command or requires
 ## Scope delta
 
 None proposed. No test graph changes are needed to move the executable or compare release shortlists.
+
+## Review -- Codex (Sol, independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: usual
+
+The package would make Architecture easier to maintain. Named pairs would give the release reviewer something concrete to verify. I read `07c0e4b9a`, the launchers, helper contracts, release procedure, replay record, and tagged install mappings. I ran no Architecture scan or upgrade.
+
+**Finding — Isolated workers.** Code Map requires `-I` and relaunches its own script for scan, parse, and reader work (`../tools/code_map.py:16,935,1031,1844`). The test graph imports from the script directory (`../tools/test_graph.py:33`). Require the new launcher and all three workers to load by installed path and preserve isolation. Check the installed `-I` command against a separate root, with and without the optional readers.
+
+**Finding — Shared helpers.** `../tools/code_map.py:369` already calls `_session.contained.write_replacing`. Keep that helper and its cache-specific recheck. Preserve the callers' root contracts when reusing Git discovery. Code Map permits a scan below the Git top level (`:134`), while the graph store requires the top level (`../tools/_test_graph/core/store.py:217`). Keep reusable code in its shared home. Leave the graph dependency change to the shared mapping work.
+
+**Finding — Retirement.** `../../install/SAFETY.md:257` requires explicit `upgrade --remove-retired`, with Cairn's recorded digest and the project's committed bytes. Name that step and prove removal of a verified copy as well as preservation of an edit. Cover or explicitly route the `tools/code_map.py` destination from `v0.7.0`.
+
+**Finding — Release evidence.** The scratch replay already inspected the 12 previously held-out cases. Freeze fresh evaluation cases and an equal reviewer effort budget before tuning. Record both known matches and confirmed actionable leads. Keep today's sweep until the comparison shows a gain, and carry forward its rule to treat scan text as data (`../release/RELEASE_PROCESS.md:68`).
+
+**Foundations**
+
+1. **Should this happen as framed?** The package and the shortlist have distinct success conditions.
+2. **How does it fit the project?** Keep module selection and reuse the shared, path-based launcher.
+3. **Best alternative.** Package the existing tool first and keep today's sweep while measuring alternatives.
+4. **What would show it wrong?** Isolation or upgrade preservation fails, or equally costly review yields no additional actionable leads.
