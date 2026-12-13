@@ -1,7 +1,7 @@
 # Plan: Guards name only what a test uses directly
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-direct-use-guards.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -25,17 +25,21 @@ Read at `420d30c31`.
 
 Declare each step (`intent.py stage --plan dev/plans/2026-12-12-direct-use-guards.md --step <n>`) and claim its files first.
 
-1. **Count and list, before any edit.** Parse every `tests/` docstring (`ast.get_docstring`) at the base commit. Record, in scratch: whole-file and folder guards by test file and by guarded path, split by Python, Markdown, data and folder; the number of function guards; the protected batch (test files that match the protected set, with their guard counts); and the 521-edit comparison inputs. The script stays in scratch.
-2. **Rule words.** Replace the free-text instruction with the five labels in: `dev/rules/testing.md` > "Link the check to what it guards", `templates/core/dev/rules/testing.md` > "Link the test to what it guards", `tests/README.md` > "Explain whole-file guards" (retitle to the labels), and `dev/release/RELEASE_PROCESS.md` Sweep C item 2. State the direct-use definition (imports, loads by path, runs as a program, reads as data or a document), function guards first, the four file cases and the `folder` label, and remove "a file guarded whole also carries its own promise block". Exact replacement, not regeneration. Refresh the rows in `dev/.cairn/cairn-lock.yml` and the base copy; `python install/verify_integrity.py --target .` must say OK. Doctrine surface: the testing rule; no `AGENTS.md` change.
+1. **Check the order, then count and list, before any edit.** Confirm with `git log` that the promise graph plan's step 9 is committed; stop if it is not. Parse every `tests/` docstring (`ast.get_docstring`) at the base commit. Record, in scratch: whole-file and folder guards by test file and by guarded path, split by Python, Markdown, data and folder; the number of function guards; the protected batch; and the 521-edit comparison inputs. The scripts stay in scratch.
+   - **Protected list.** A test is protected if any base-commit guard, by path, folder, dotted name or `file::name`, names a high-risk surface, or if it is a security-family file, carries a `native` mark, or is named as a guard by a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file. Commit the list, with its file and guard counts, into this plan before step 3.
+   - **Direct-call list.** For each test, an AST list of the repository functions it imports, names or calls, with a name imported through `install/scaffold.py` mapped to the function the engine package defines (for example `scaffold.main` to `install/_scaffold/cli.py` `main`). Run it after each batch against the new guard set; a listed function with no guard is fixed by one guard out and one in. Before step 3, check on a throwaway commit that `select` resolves a guard on such a defining function.
+   - **Label check.** Also check every remaining whole-file or folder line against the label form of step 2.
+2. **Rule words.** Replace the free-text instruction with the five labels, keeping the `Whole-file guard reasons:` heading and giving each line the form `<path> — <label>`, in: `dev/rules/testing.md` > "Link the check to what it guards", `templates/core/dev/rules/testing.md` > "Link the test to what it guards", `tests/README.md` > "Explain whole-file guards" (retitle to the labels), and `dev/release/RELEASE_PROCESS.md` Sweep C item 2. State the direct-use definition (imports, loads by path, runs as a program, reads as data or a document), function guards first, the four file cases and the `folder` label, and remove "a file guarded whole also carries its own promise block". Exact replacement, not regeneration. Refresh the rows in `dev/.cairn/cairn-lock.yml` and the base copy; `python install/verify_integrity.py --target .` must say OK. Doctrine surface: the testing rule; no `AGENTS.md` change.
 3. **The pass over `tests/`, one implementer.** For each file guard in each test file, in this order: (a) if the test's own code calls functions of the file directly, replace the file guard with those function guards; (b) else if one of the four cases fits, keep the guard and replace its reason line with the label (`document`, `program`, `copy`, `computed-load`) and, for folders, `folder`; (c) otherwise remove it. `program` guards only the entry file (`dev/tools/intent.py`, not `dev/tools/_intent/`). Add no guard on a file the test did not already guard, and no test case; change no assertion, fixture or test body. Where a test guards a file and a function in it, the function guard stands and the file guard goes unless a case applies.
+   - **Order of the cases.** A test that reads a file's text or parses its source (including Python read as text or with `ast`) keeps that file as `document`, or the folder as `folder` when it reads every file there, before rule (a) applies. A name imported through `install/scaffold.py` counts as a call into the engine function that defines it, so (a) guards that defining function.
    - Edit by exact replacement or patch, a file at a time. Ordinary tests first, in batches that each commit alone.
-   - **Protected batch.** The files in the protected set form one separate commit, so one Security Review reads exactly those removals. Count its files and guards in the commit message.
-4. **Lists without fixing.** Write in the plan's closeout: tests left with no guard on anything they call; tests whose direct subject has no `Promises:` block; functions guarded by more than ten test files; source files that some test guarded before the pass and none guards after. Each carries one `Remaining:` line with its home.
+   - **Protected batch.** The files in the protected set form one separate commit, so one Security Review reads exactly those removals. Count its files and guards in the commit message. A removal that would leave a high-risk file (the surfaces in `protected-surfaces.md`) with no guard stays out of the commit; the commit message names the file and its last guarders, and it goes to the Maintainer.
+4. **Lists without fixing.** A test whose list would end empty is left empty (it becomes unlinked, which the graph shows as stale), unless it is protected, when it keeps its most direct file guard. Run `status` after the pass and report the count of newly unlinked tests; each is listed with `Remaining:` and the Maintainer's call to delete it, so none is left to rerun silently. Write in the plan's closeout: tests left with no guard on anything they call; tests whose direct subject has no `Promises:` block; functions guarded by more than ten test files; source files that some test guarded before the pass and none guards after. Each carries one `Remaining:` line with its home.
 5. **Close.** `CHANGELOG.md` entry, then hand off with `test_graph.py coverage B F`.
 
 ## Scope check
 
-The same as the proposal, with one reading for review: "reads it as data or as a document" includes a test that opens a Markdown, YAML, JSON or text file by path to check its content, and excludes reading a file only to copy it into a scratch repository (that is `copy` only when the test compares copies or checks a digest code verifies). Files outside `tests/` that hold guards, if any, are listed in step 1 and covered by the same rules.
+The same as the proposal, with one reading for review: "reads it as data or as a document" includes a test that opens a Markdown, YAML, JSON or text file by path to check its content, and includes Python source read as text or parsed, and excludes reading a file only to copy it into a scratch repository (that is `copy` only when the test compares copies or checks a digest code verifies). Files outside `tests/` that hold guards, if any, are listed in step 1 and covered by the same rules.
 
 ## Shown working
 
@@ -44,7 +48,7 @@ The same as the proposal, with one reading for review: "reads it as data or as a
 - **Bodies unchanged.** `git diff` of `tests/` shows changes only inside module docstrings' `Guards:` and label sections; an AST comparison of each file with its docstring removed is identical before and after.
 - **Selection.** Run the 521-edit comparison before and after (step 13's recipe, starting no tests): record median, mean, counts at three or fewer and above ten, and the 15 largest selections with their guards. The check that the selection falls and that no edit to a function a test calls directly selects fewer tests than before.
 - **Existing checks.** `python tests/check_cairn.py`, `python dev/tools/claim_check.py` and `link_check.py` on the changed prose, the byte comparison of rule copies, and `test_graph.py select <base> HEAD` to name the tests the pass's own changes select. If it names more than ten files, ask for the count first. Run the named files with `test_graph.py run --files <list>`.
-- **Security Review.** One Internal Security Review of the protected batch commit, as the rule requires. A new negative control is not needed because no check is added or widened.
+- **Security Review.** The plan-stage Security Review reads this plan; a second one reads the protected batch commit, as the rule requires, and step 1 records that batch's size first. A new negative control is not needed because no check is added or widened.
 
 ## Plan review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-12
 
@@ -85,3 +89,20 @@ Conclusion first: as written, step 3 would strip engine guards from security-fam
 **Not a finding.** The pass edits docstrings only; selector code, `native` marks and `SECURITY_FAMILY` stay, and the AST-identity check catches a body change.
 
 **Not checked:** guard counts, protected tests beyond those guarding `security.py`, and the 521-edit comparison.
+
+## Response -- Claude Sonnet 5.5 (author) -- 2026-12-12
+
+Internal review:
+
+1. Empty lists: accepted. The pass leaves them empty and lists each with the count from `status`, for the Maintainer to delete; protected tests keep their most direct guard (step 4).
+2. Label form: accepted. Heading kept, lines `<path> — <label>` (step 2); the label check in step 1 tests it.
+3. Direct-call method: accepted. The AST list in step 1 runs after each batch.
+4. Two reviews: accepted. The Shown working line now tells them apart.
+5. Order: accepted. Step 1 starts by checking the promise graph plan's step 9.
+
+Security Review:
+
+1. Facade calls: accepted in the form the proposal already gives. A name imported through `scaffold` is a direct call into the function the engine defines, so the guard moves to that function and widens nothing; the other engine files that function reaches follow by promise, as the proposal intends. Step 1 checks that `select` resolves such a guard. Whether the other engine files stay guarded is item 3: a removal that would leave one with no guard stays out of the commit. I did not adopt `computed-load` for them, because the proposal limits that case to loads the reader cannot resolve.
+2. Source scans: accepted. Step 3 reads (b) before (a) for a test that reads or parses a file; the Scope check names Python source.
+3. Unguarded high-risk file: accepted (step 3, protected batch).
+4. Protected set: accepted. The clause is restored and the step 1 rule is as the reviewer wrote it.
