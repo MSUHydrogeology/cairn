@@ -51,3 +51,24 @@ The promise line in the test file. `SECURITY_MUTATIONS.md` already states the na
 ## Signals the change is wrong
 
 The narrowed test passes when an edit-check call is made under `--force`. The Windows stand-in fails to record a call the real Git received, or the Windows case passes without running a forced upgrade. The old-path listing turns out to run a project program, or to change an upgrade's result.
+
+## Review -- Claude (Opus 5.5, Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+I read the proposal at `4ca30dc00` and the cited code at `9d741034c`. I ran `test_force_runs_no_git` once on the Mac, Python 3.12.9 (the release uses 3.13), in a scratch worktree: it fails with one call, `--force asked git: ['ls-files -z']`, which matches the proposal. I did not run Windows. I did not find `mac_release3.log` or `linux_release3.log` in the tree; `dev/PLANNING.md` row 19 records the same failure.
+
+**Finding 1 (reuse).** `native_git_fixture.cs` never runs the real Git, and `tests/security/test_git_read_routes.py` calls it frozen (line 69). That file already compiles a Windows `git.exe` whose `forward` mode logs the arguments and runs the real Git (`_STUB_SOURCE` line 79, `_windows_stand_in` line 222, `_place_stand_in` line 240). Satisfier: in Proposal 2, replace the `native_git_exe` and relay sentences with "The Windows case reuses the `forward` stand-in of `tests/security/test_git_read_routes.py`, moved to a test helper both files import."
+
+**Finding 2 (no plan at light tier).** "The plan for counting decides" points at a plan a light proposal does not get. `_subcommand` keeps two words, so it cannot separate `ls-files -z -s` from `ls-files -z --cached --stage`. Satisfier: "A call counts as the edit check's when its full logged arguments begin with one of the edit check's forms; the unforced control uses the same match, so a change in those forms fails the control."
+
+**Finding 3 (claim).** `pyproject.toml` `approved_skips` (line 43) has no row for this test. Windows accepts its skip through the `native("posix")` mark (`release.py` lines 189-194). Satisfier: "The Windows release check accepts its skip through its `native(\"posix\")` mark."
+
+**Finding 4 (evidence).** The step "before the change, run ... and see it fail" conflicts with Verification: "make no run before the change to compare with". Satisfier: drop that step and cite this review's run.
+
+**Foundations:**
+
+1. **Should this happen?** Yes. The listing uses the edit check's sterile launcher (`upgrade.py` 5584, 3895) and only advises.
+2. **Fit.** `SECURITY_MUTATIONS.md` row 120 already scopes the skip to the edit check.
+3. **Best alternative.** Option B: no Git under `--force`, losing the old-path advice.
+4. **Wrong if** the narrowed match passes a planted edit-check call under `--force`.
