@@ -69,7 +69,7 @@ assertion imports ``yaml`` directly.  ``_yaml_load`` is **banned as an
 oracle**: since the Maintainer amendment of 2026-08-03 it is a compatibility
 alias for the in-tree recognizer, so ``_yaml_load(x) == _minimal_yaml_parse(x)``
 compares the function under test to itself.  The two former self-oracles in
-``bootstrap/tests/test_presets.py`` are gone; no ``_yaml_load`` oracle remains
+``tests/release/test_presets.py`` are gone; no ``_yaml_load`` oracle remains
 there.
 
 **PyYAML absent is a failure, not a skip** (Maintainer amendment: *"make an
@@ -185,8 +185,10 @@ def test_an_upgrade_that_cannot_use_the_committed_profile_says_why_and_carries_o
     assert {
         "rc": rc,
         "silent": err == "",
-        # The message names the file in the host's own spelling.
-        "profile named": "dev/.cairn/profile.yml" in err.replace(os.sep, "/"),
+        # The message names the file in the host's own spelling; a read
+        # failure prints it escaped, which doubles a Windows backslash.
+        "profile named": "dev/.cairn/profile.yml"
+        in err.replace("\\\\", "/").replace(os.sep, "/"),
         "causes missing": [c for c in causes if c not in err],
         "plan unchanged": plan == plan_without_a_profile,
     } == {
