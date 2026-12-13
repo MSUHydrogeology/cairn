@@ -132,3 +132,19 @@ On the same Cairn source snapshot with the repaired committed tool and populated
 ## Implementation closeout -- Codex (Implementation) -- 2026-12-12
 
 The Code Map cache, both guides, install lock, and Unreleased note are committed. All three code review findings were addressed. The final Mac graph rerun under Cairn Python 3.13.13 passed 42 cases and skipped four in the same two Code Map files, in 61.55 seconds. The coverage comparison from the implementation base through `e38842e82` exited 0 with no incomplete comparison. The cache works on macOS and Linux. The verified Windows path remains uncached. No permanent test or guard was added.
+
+## Windows scope correction -- Codex (Implementation) -- 2026-12-12
+
+**Scope delta**: degraded at the original archive. A working uncached scan on Windows did not deliver the plan's cache there. I archived without obtaining a disposition for that gap. **Disposition**: corrected in `86f6a3ac2`.
+
+The Maintainer directed this change in chat.
+
+> I mean, remove the restriction on private directory
+
+> We have dealt with this before, that is not an appropriate level of security for Cairn
+
+The correction removes the cache directory ownership and privacy requirements on all hosts. Windows now uses its existing handles for an ordinary NTFS directory while reading and atomically replacing the cache file. Code Map keeps the existing scan limits, cache validation, and protection for scanned files and explicit plan inputs.
+
+The same disposable public CLI probe used the committed tool bytes on macOS and Linux with Cairn Python 3.13.13 and native Windows ARM64 with Cairn Python 3.13.17. Each host wrote and reused `.git/code-map/facts.json`, and each warm `--changed` scan recorded zero Python parser seconds. The Mac and Linux cache directories had mode `0775`. The Python and JavaScript outlines matched without and with caching. An explicit plan named `facts.json` kept its bytes, and a directory among the scanned files remained unwritten.
+
+The two named Mac graph files went green on Cairn Python 3.13.13 with 42 cases passed and four skipped in 60.22 seconds. The committed coverage comparison exited 0 with no incomplete comparison. Installer integrity verified all 160 recorded files.
