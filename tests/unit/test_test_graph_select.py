@@ -611,6 +611,9 @@ def _key_files():
             b"    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n"
             b"    return module.result()\n"),
         "dev/other.py": b"def plain():\n    return 3\n",
+        "dev/model.py": (
+            b"class Model:\n    def solve(self, x):\n        \"\"\"Solve.\n\n        Promises:\n        - Halve the value.\n"
+            b"        \"\"\"\n        return x / 2\n\n    def execute(self, x):\n        return self.solve(x)\n"),
         "dev/whole.py": b'"""Whole.\n\nPromises:\n- It answers.\n"""\n\n\ndef whole():\n    return 4\n',
         "dev/second.py": _promised("result", "Return one."),
         "dev/third.py": _promised("result", "Return three."),
@@ -631,6 +634,7 @@ def _key_files():
         "tests/test_outer.py": _guarded("dev.outer.outer"),
         "tests/test_loader.py": _guarded("dev/loader.py"),
         "tests/test_plain.py": _guarded("dev.other.plain"),
+        "tests/test_execute.py": _guarded("dev/model.py::Model.execute"),
         "tests/test_importer.py": _guarded(imports="from dev.other import plain\n\n\n", body="def test_importer():\n    assert plain() == 3\n"),
         "tests/test_whole.py": _guarded("dev/whole.py"),
         "tests/test_facade.py": _guarded(
@@ -748,6 +752,7 @@ _KEY_CASES = {
     "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], set(), True, None),
     "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], set(), True, None),
     "private-body": ("body", [_sub("dev/component.py", "return result() + 1", "return result() + 2")], set(), False, None),
+    "member-promise": ("promise", [_sub("dev/model.py", "- Halve the value.", "- Halve the input.")], set(), True, None),
     # A new block makes its callers' guards stale without selecting them.
     "promise-added-caller": ("promise", [_sub("dev/caller.py", "def read():\n", 'def read():\n    """Read.\n\n    Promises:\n    - Return one.\n    """\n')], {"tests/test_outer.py"}, True, None),
 }
@@ -797,6 +802,8 @@ _ROUTES = {
     "promise-added": {"tests/test_plain.py", "tests/test_importer.py"},
     # An added block leaves its callers' guards out.
     "promise-added-caller": {"tests/test_caller.py"},
+    # A method's block change reaches a sibling method that calls it.
+    "member-promise": {"tests/test_execute.py"},
     # A top-of-file block selects the file's guards.
     "module-block": {"tests/test_whole.py"},
     # A document edit selects the document's guards.

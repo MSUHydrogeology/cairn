@@ -850,8 +850,11 @@ def table_parser(language):
             block = _comment_above(lines, code, first, language)
             promises = None if block is None else section_lines(block[1], 'Promises')
             if block is not None and not chain and heading & set(range(block[0], first)):
-                # The opening block is this definition's block: its Promises are the definition's.
-                outside = sections(text for number, text in header if not block[0] <= number < first)[0]
+                # The opening block is this definition's block: its Promises are the definition's. Each part is
+                # read on its own, so a file block above it with its own Promises: is no repeated declaration,
+                # and an unreadable line in either part still makes the file opaque.
+                outside, problems = sections(text for number, text in header if not block[0] <= number < first)
+                issues[:] = problems + sections(text for number, text in header if block[0] <= number < first)[1]
                 if 'promises' in outside:
                     found['promises'] = outside['promises']
                 else:

@@ -202,6 +202,9 @@ def test_a_function_file_gives_one_public_entry_and_private_locals():
     assert {"helper", "viaName"} <= facts["refs"]["lib"]
     assert "alone" not in facts["refs"]["lib"]
     assert set(facts["declarations"]) == {"lib#promises", "helper#promises", "viaName#promises", "alone#promises"}
+    # A blank line after the list's entries ends the help block, so a body comment joins no promise.
+    body = LIBRARY.replace(b"% - Add one.\n", b"% - Add one.\n\n% Check the input first.\n")
+    assert reader.summarize("src/lib.m", body, {}, declarations=True)["declarations"]["helper#promises"] == ["- Add one."]
 
 
 def test_a_test_file_reports_its_guards_and_the_lines_it_could_not_read():

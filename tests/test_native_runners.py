@@ -711,6 +711,11 @@ def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
     assert changed("x / 2", "x / 3") == {member}
     docstring = {member} if block.get("docstring") else set()
     assert changed("Halves the value.", "Halves the input.") == {member + "#promises"} | docstring
+    # A file block, a blank line, then the first definition's block: each keeps its own Promises.
+    mark = {"julia": "#", "r": "#", "fortran": "!"}.get(language, "//")
+    opened = f"{mark} Promises:\n{mark} - Opens the file.\n\n{source}"
+    facts = reader.summarize(row["plain"], opened.encode(), {}, declarations=True)
+    assert set(facts["declarations"]) == {member + "#promises", "@__promises__"}
 
 
 def test_plugin_names():

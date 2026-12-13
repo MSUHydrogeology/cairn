@@ -267,9 +267,10 @@ def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None
         direct = _explicit(edges, (path, name))
         inferred = _import_reach(index, path, name)
         callers = set()
-        if name:
-            for userPath, userName in select.users(index, path, name.split('.')[0]):
-                callers.update(_explicit(edges, (userPath, userName)))
+        if name:  # a member's callers name the member, not its container, as in ``select._declared_guards``
+            for asked in dict.fromkeys((name.split('.')[0], name)):
+                for userPath, userName in select.users(index, path, asked):
+                    callers.update(_explicit(edges, (userPath, userName)))
         if plugin_promises is None or path in plugin_promises:
             for caller in (plugin_calls or {}).get(path, ()):
                 callers.update(_explicit(edges, (caller, '')))

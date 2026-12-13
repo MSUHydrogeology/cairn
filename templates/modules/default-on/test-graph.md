@@ -190,7 +190,8 @@ a comment edit to it reruns every MATLAB test.
 
 A function's promises go in a `% Promises:` list in its help block, the
 comments directly after its `function` line; this holds for a file's main
-function too, and a `classdef`'s help block holds its class's promises. Only a
+function too, and a `classdef`'s help block holds its class's promises. A blank
+line after the list's entries ends the help block. Only a
 `% Promises:` list in comments above the first declaration stays the file's.
 A test carries a `% Guards:` list, and a caller's opening comment header a
 `% Calls:` list of repository-relative callees. A guard is an exact repository path, a folder
@@ -263,7 +264,10 @@ comment is also the file's opening comment, its `Promises:` belong to the
 function; an opening comment with a blank line or other code below it keeps
 its `Promises:` for the file. A list ends at the next heading, a line no more indented than
 `Promises:` shaped like `Word words:`, or at a line underlined with `---` or
-`===`, so a wrapped promise line may hold a colon.
+`===`, so a wrapped promise line may hold a colon. Documentation tags after
+`Promises:`, such as roxygen `@param`, Javadoc `@return` or a Rust `# Examples`
+heading, are read as promise lines, so editing a tag reruns the tests a
+promise edit reruns.
 
 Containers hold members, each with its own guard: a C++ `namespace`, `class`
 or `struct`; a Java `class`, `interface`, `enum` or `record`; a JavaScript
