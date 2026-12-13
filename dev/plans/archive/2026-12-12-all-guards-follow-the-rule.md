@@ -1,10 +1,10 @@
 # Plan: Rewrite every guard to follow the current guard rule
 
-**Source proposal**: [dev/proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md](../proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md](../../proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -28,7 +28,7 @@ Read at `eb4fee05d`. An AST read of module docstrings finds 165 files under `tes
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-12-all-guards-follow-the-rule.md --step <n>`) and claim each batch's files before editing them.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-12-all-guards-follow-the-rule.md --step <n>`) and claim each batch's files before editing them.
 
 **Who does what.** One implementer agent at medium tier does steps 1 to 4, 6 and 8, batch by batch. One Security Reviewer at high tier does step 5. One independent code reviewer at medium tier does step 7.
 
@@ -69,9 +69,19 @@ Same as the proposal, with two additions. Codex's code-map package plan also edi
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 25621 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| 8 | claude-sonnet-5-5 | medium | 5 | 114630.5 | none | unknown | none |
+| 6 | claude-opus-5-5 | high | 50 | 1619258 | none | unknown | none |
+| 2 | claude-sonnet-5-5 | medium | 81 | 4824956.8 | none | unknown | none |
+| 5 | claude-opus-5-5 | high | 89 | 5392408.6 | none | unknown | none |
+| 2 | claude-opus-5-5 | high | 37 | 2027348.2 | none | unknown | none |
+| 1 | claude-sonnet-5-5 | medium | 34 | 1132374.7 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 6 | 211077 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Opus 5.5 (claude-e4f56026, independent Reviewer) -- 2026-12-12
 
