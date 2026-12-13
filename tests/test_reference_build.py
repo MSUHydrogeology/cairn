@@ -17,7 +17,20 @@ Guards:
 - reference-model/rust/build.json
 
 Whole-file guard reasons:
-reference-model/build_engine.py — the test drives its spec checker, fetch (through a stub), stamp and hand-out; the
+reference-model/build_engine.py — computed-load
+reference-model/reference_cli.py — computed-load
+reference-model/c/build.json — document
+reference-model/cpp/build.json — document
+reference-model/fortran/build.json — document
+reference-model/java/build.json — document
+reference-model/javascript/build.json — document
+reference-model/julia/build.json — document
+reference-model/matlab/build.json — document
+reference-model/python/build.json — document
+reference-model/r/build.json — document
+reference-model/r/packages.csv — document
+reference-model/rust/build.json — document
+
   download default is checked only for its refusals, never against a server.
 reference-model/reference_cli.py — outside Cairn's code roots, where file-level guards track the spec loader,
   command and test-flag routes, and the interpreter placeholder exercised here.

@@ -17,7 +17,7 @@ Guards:
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
+dev/tools/meter.py — program
 """
 
 import json

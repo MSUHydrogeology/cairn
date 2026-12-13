@@ -5,7 +5,8 @@ Guards:
 - templates/modules/
 
 Whole-file guard reasons:
-docs/templates.md — the test parses the roster table and checks every listed module against the shipped module filenames.
+docs/templates.md — document
+templates/modules/ — folder
 
 `docs/templates.md` carries a table of modules an adopter can select.
 It is curated, not exhaustive -- there are more module files than rows -- so the

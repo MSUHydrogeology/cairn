@@ -34,10 +34,7 @@ Guards:
 - tests.quality_gate._collect_py_defs_and_refs
 - tests.quality_gate._run_r6_redundancy
 - tests.quality_gate._run_redundancy
-- tests/quality_gate_unused_def_whitelist.py
 
-Whole-file guard reasons:
-tests/quality_gate_unused_def_whitelist.py — the command loads the real whitelist and must omit the listed unused name while reporting the unrelated unused definition.
 """
 from __future__ import annotations
 

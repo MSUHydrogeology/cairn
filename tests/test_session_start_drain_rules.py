@@ -12,6 +12,8 @@ Guards:
 - templates/skills/session-start/SKILL.md
 
 Whole-file guard reasons:
+templates/skills/session-start/SKILL.md — document
+
 templates/skills/session-start/SKILL.md -- the test reads one string, `$ARGUMENTS`, anywhere in the file.
 
 Checks:

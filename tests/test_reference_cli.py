@@ -17,8 +17,20 @@ Guards:
 - reference-model/rust/build.json
 
 Whole-file guard reasons:
-reference-model/build_engine.py — the CLI loads this engine to parse specifications and run the tested build and refusal routes.
-reference-model/reference_cli.py — the test drives its command file check, placeholders, run repository update,
+reference-model/reference_cli.py — computed-load
+reference-model/build_engine.py — computed-load
+reference-model/commands.json — document
+reference-model/c/build.json — document
+reference-model/cpp/build.json — document
+reference-model/fortran/build.json — document
+reference-model/java/build.json — document
+reference-model/javascript/build.json — document
+reference-model/julia/build.json — document
+reference-model/matlab/build.json — document
+reference-model/python/build.json — document
+reference-model/r/build.json — document
+reference-model/rust/build.json — document
+
   action runner and exit codes through planted programs and planted Git repositories.
 reference-model/commands.json — every entry must resolve with only known placeholders and a tool or the build's own
   program as its first word.

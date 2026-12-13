@@ -1,22 +1,26 @@
 """The MATLAB reader gives the test graph the facts the Python reader gives, and the core selects over them.
 
 Guards:
-- dev/tools/_test_graph/languages/matlab/reader.py
+- dev.tools._test_graph.languages.matlab.reader.summarize
 - dev/tools/_test_graph/languages/scan.py::Reader.block_digests
 - dev/tools/_test_graph/languages/scan.py::Reader.definition_digests
 - dev/tools/_test_graph/languages/scan.py::Reader.file_digest
 - dev/tools/_test_graph/languages/scan.py::Reader.install
 - dev/tools/_test_graph/languages/scan.py::Reader.owner_hash
 - dev/tools/_test_graph/languages/scan.py::Reader.source_layout
-- dev/tools/_test_graph/core/select.py
-- dev/tools/_test_graph/core/coverage.py
-- dev/tools/_test_graph/languages/__init__.py
-
-Whole-file guard reasons:
-dev/tools/_test_graph/languages/matlab/reader.py — the checks read MATLAB source through this reader and compare its digests.
-dev/tools/_test_graph/core/select.py — the selection rows call ``select_tests`` and ``result_keys`` on synthetic trees.
-dev/tools/_test_graph/core/coverage.py — guard resolution of ``path::name`` and the unresolved report are in its ``_index_guards``.
-dev/tools/_test_graph/languages/__init__.py — the lookup that loads the reader for a ``.m`` path.
+- dev.tools._test_graph.core.select._is_code_path
+- dev.tools._test_graph.core.select._stable_hash
+- dev.tools._test_graph.core.select.build_index
+- dev.tools._test_graph.core.select.code_reader
+- dev.tools._test_graph.core.select.guards
+- dev.tools._test_graph.core.select.key_mismatch
+- dev.tools._test_graph.core.select.load_config
+- dev.tools._test_graph.core.select.result_keys
+- dev.tools._test_graph.core.select.select_tests
+- dev.tools._test_graph.core.coverage._index_guards
+- dev.tools._test_graph.core.coverage._owner_names
+- dev.tools._test_graph.languages.reuse_source_analysis
+- dev.tools._test_graph.languages.summarize
 
 Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
 """

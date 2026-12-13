@@ -1,29 +1,17 @@
 """The graph's coupling report: which tests reach a project file's private names, and which lack a guard list.
 
 Guards:
-- dev/tools/_test_graph/core/coupling.py
-- dev/tools/_test_graph/core/cli.py
+- dev.tools._test_graph.core.cli.main
 - dev/tools/_test_graph/core/coverage.py::report
 - dev/tools/_test_graph/core/select.py::build_index
 - dev/tools/_test_graph/core/select.py::read_revision
 - dev/tools/_test_graph/core/select.py::read_worktree
 - dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/core/select.py::result_keys
-- dev/tools/_test_graph/languages/python/reader.py
-- dev/tools/_test_graph/languages/matlab/reader.py
-- dev/tools/_test_graph/languages/c/reader.py
-- dev/tools/_test_graph/languages/cpp/reader.py
-- dev/tools/_test_graph/languages/javascript/reader.py
-- dev/tools/_test_graph/languages/r/reader.py
-- dev/tools/_test_graph/languages/rust/reader.py
-- dev/tools/_test_graph/languages/java/reader.py
-- dev/tools/_test_graph/languages/fortran/reader.py
-- dev/tools/_test_graph/languages/julia/reader.py
 - dev/tools/_test_graph/languages/scan.py::Language
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
 
-Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
 dev/tools/_test_graph/core/cli.py -- the cases call the `coupling` verb through the parser, with and without `--strict`.
 dev/tools/_test_graph/languages/python/reader.py -- the report counts names from the facts this reader gives; a change to its public rule changes the counts.

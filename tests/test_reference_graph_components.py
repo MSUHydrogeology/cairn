@@ -6,7 +6,7 @@ Guards:
 - dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m
 
 Whole-file guard reasons:
-dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m — the actual driver resolves the fixture origins, collects its case and reports the outcome.
+dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m — program
 """
 
 import json

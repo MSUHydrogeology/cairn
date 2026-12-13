@@ -5,24 +5,12 @@ A label named in the folder map attributes a record only when the record came fr
 source root the map names; from any other root it stays unattributed.
 
 Guards:
-- dev/tools/_meter/readers.py
-- dev/tools/_meter/config.py
-- dev/tools/_meter/linereader.py
-- dev/tools/_meter/stages.py
-- dev/tools/_meter/pricing.py
 - dev/tools/_meter/ledger.py::_dedupe_checkpoint_sequence
 - dev/tools/_meter/ledger.py::_empty_agent_runs
 - dev/tools/_meter/ledger.py::_fork_sequence_compare
 - dev/tools/_meter/ledger.py::_fork_sequence_identity
-- dev/tools/meter.py
+- dev.tools._meter.readers.read_records
 
-Whole-file guard reasons:
-dev/tools/_meter/readers.py — the test reads a Codex record through this file's `read_records`.
-dev/tools/_meter/config.py — `read_records` validates the supplied configuration and uses its path, identity and timestamp helpers.
-dev/tools/_meter/linereader.py — `read_records` recognizes approved streams and uses the Codex identifier reader.
-dev/tools/_meter/stages.py — `read_records` derives scoped run keys and normalizes timing and delegation data.
-dev/tools/_meter/pricing.py — event normalization uses the unknown-usage shape and its kind names.
-dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
 """
 
 import io

@@ -8,14 +8,10 @@ but refuses a linked folder or file below it, and an append to the log while it 
 read does not drop the capture.
 
 Guards:
-- dev/tools/_meter/stages.py
-- dev/tools/_meter/config.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/_meter/stages.py — every test ties a reply to a step or reads the stages through this file.
-dev/tools/_meter/config.py — `stages.py` reads through the kernel and limits this file defines, and the append test patches that kernel.
-dev/tools/meter.py — every test loads the launcher with `runpy` and calls the names it forwards.
+dev/tools/meter.py — program
 """
 
 import os

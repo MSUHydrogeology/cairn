@@ -11,16 +11,12 @@ named refusal of the two callers that had no loader before: the graph and
 ``test_session_split.py``, ``test_meter_split.py`` and ``test_intents.py``.
 
 Guards:
-- dev/tools/tool_startup.py
-- dev/tools/_test_graph/core/select.py
-- dev/tools/_test_graph/core/cli.py
+- dev.tools.tool_startup.load_package
+- dev.tools._test_graph.core.select._safe
 - dev/tools/prose_diff.py
 
 Whole-file guard reasons:
-dev/tools/tool_startup.py — the tests call its loader from a throwaway tool folder.
-dev/tools/_test_graph/core/select.py — the tests run the graph without its session folder.
-dev/tools/_test_graph/core/cli.py — the refusal line is printed by the graph's one parser.
-dev/tools/prose_diff.py — the tests run the tool without its session folder.
+dev/tools/prose_diff.py — program
 """
 
 from __future__ import annotations

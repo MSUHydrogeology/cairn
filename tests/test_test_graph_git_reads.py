@@ -1,18 +1,29 @@
 """The test graph reads Git only through the session kernel's reviewed reader.
 
 Guards:
-- dev/tools/_test_graph/core/select.py
-- dev/tools/_test_graph/core/roster.py
-- dev/tools/_test_graph/core/coverage.py
-- dev/tools/_test_graph/languages/rust/reader.py
+- dev.tools._test_graph.core.select._blob_digest
+- dev.tools._test_graph.core.select._list_revision
+- dev.tools._test_graph.core.select._read_blobs
+- dev.tools._test_graph.core.select._read_local_blob
+- dev.tools._test_graph.core.select._write_git
+- dev.tools._test_graph.core.select.build_index
+- dev.tools._test_graph.core.select.git_reader
+- dev.tools._test_graph.core.select.init_table
+- dev.tools._test_graph.core.select.key_mismatch
+- dev.tools._test_graph.core.select.list_worktree
+- dev.tools._test_graph.core.select.load_config
+- dev.tools._test_graph.core.select.read_local_blobs
+- dev.tools._test_graph.core.select.read_revision
+- dev.tools._test_graph.core.select.read_tracked
+- dev.tools._test_graph.core.select.read_worktree
+- dev.tools._test_graph.core.select.result_keys
+- dev.tools._test_graph.core.select.select_tests
+- dev.tools._test_graph.core.select.verify_revision
+- dev.tools._test_graph.core.roster.native_test_paths
+- dev.tools._test_graph.core.coverage._renames
 - dev/tools/_test_graph/core/release.py::_identity
 - dev/tools/_test_graph/core/release.py::verify_candidate_checkout
 
-Whole-file guard reasons:
-dev/tools/_test_graph/core/select.py — the test calls its Git adapter and its blob reads.
-dev/tools/_test_graph/core/roster.py — the test plants a refused Git read at its one call site.
-dev/tools/_test_graph/core/coverage.py — the test plants a refused Git read at its one call site.
-dev/tools/_test_graph/languages/rust/reader.py — the report reads its public facts, module links and manifest resolution.
 """
 
 import copy

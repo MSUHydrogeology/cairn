@@ -14,8 +14,8 @@ Guards:
 - templates/skills/session-end/SKILL.md
 
 Whole-file guard reasons:
-templates/skills/session-start/SKILL.md — the test reads this file's frontmatter fence, name, description and manual-only flag.
-templates/skills/session-end/SKILL.md — the test reads this file's frontmatter fence, name, description and manual-only flag.
+templates/skills/session-start/SKILL.md — document
+templates/skills/session-end/SKILL.md — document
 
 Checks:
 - Ships the `session-start` and `session-end` skills, each named after its directory with a non-empty description.

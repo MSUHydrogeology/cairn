@@ -5,12 +5,10 @@ A plan is named the same whether it is bare or archived, and work with no plan s
 says why it is untied.
 
 Guards:
-- dev/tools/_meter/report.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/_meter/report.py — the test builds and renders a report through this file.
-dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
+dev/tools/meter.py — program
 """
 
 import os
