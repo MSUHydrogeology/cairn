@@ -1,0 +1,134 @@
+# Guards name what a test checks, not its setup
+
+**Author**: Claude Opus 5.5
+**Status**: awaiting-review
+**Proposed tier**: standard, with one Security Review of the protected-test batch
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-12
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Decision summary
+
+A development test's `Guards:` list names the functions the test checks. It does not name the functions the test calls only to build a project or to read a result back.
+
+The proposal has three parts:
+- **Rule words.** Two short rules in the testing rule say how to tell a checked function from a setup call.
+- **One pass.** A single pass narrows the lists in the development test files. Release-only files in `tests/release/` keep their lists, because the release check reruns them only when a guarded function changes.
+- **Coverage kept.** No function loses its last test that checks it.
+
+The audit below estimates the effect of an edit to the body of `install._scaffold.cli.main`. Today it selects 41 development test files. After the pass it would select about 21.
+
+Proposed paths: none new.
+
+## Context
+
+The Maintainer, 2026-12-12: "I don't have confidence that the guards are sufficiently narrowed." On the board (row 19): "I think we need another pass to refine guards". And: "And, perhaps another rule or two about how to write them?"
+
+The [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md) defined a guard as what the test uses directly. Under that rule, a test that calls a function counts as using it, even when the call only installs a scratch project. Its closeout counted 19 functions guarded by more than ten test files, led by `install._scaffold.cli.main` at 60.
+
+**Audit.** I sorted each (function, test file) pair for those 19 functions, 422 pairs in 79 test files, at `e2301d3d9`. Each pair falls into one of four groups:
+
+| Kind | Pairs | Example |
+|---|---|---|
+| Checks it | 136 | `tests/release/test_scaffold.py:291`: a rerun without `--force` reports `[skip]` |
+| Setup only | 198 | `tests/contract/test_stewardship_rules_ship.py:52`: installs, then compares the installed `AGENTS.md` with its template |
+| Measuring only | 56 | `tests/test_notice_install.py:165`: `read_lockfile` only fetches a record to inspect |
+| Never runs it | 4 | `tests/test_review_stance_in_shipped_files.py` guards three installer functions and imports none |
+| Undecided | 28 | |
+
+**Why a guard matters twice.** A guard decides which tests `select` reruns after an edit. It also decides when a saved result goes stale: `result_keys` in `dev/tools/_test_graph/core/select.py` keys each test's result on what it guards.
+
+The release check reruns only stale files ([release process, step 5](../release/RELEASE_PROCESS.md#25-step-5-run-the-release-check-on-every-host)):
+- It runs each stale release-only file.
+- It names each stale ordinary file as a gap to fill.
+
+So when a guard is dropped, an edit to that function no longer makes the test stale. The test then reruns neither in development nor at release.
+
+## Proposal
+
+1. **Rule words.** Add two rules to the testing rule, after the direct-use sentence. They go in the shipped `templates/core/dev/rules/testing.md` > "Link the test to what it guards" and the installed `dev/rules/testing.md` > "Link the check to what it guards", each edited by exact replacement.
+   - **Guard what the test checks.** A test checks a function when an assertion depends on that function's own behavior: its options, refusals, outputs or exit codes. A call that only builds a project or state for the test is setup, and so is a call that only reads a result back. Do not guard either. For example, a test that builds a sample project and then checks a generated file's text guards that file, not the builder.
+   - **Guard a table row through the table.** When a test checks one entry of a shared table through shared code, guard the table, not the shared code. For example, a test that one module's script installs at its path guards the table that maps modules to paths, not the function that copies files.
+   - **Release-only files.** One sentence covers them. A release-only test drives the whole product through its public command, and keeps its guards on the functions it drives. Ordinary `select` never lists these files, so their guards cost no development runs. Their guards are also what makes them go stale, and so rerun, at release.
+2. **One pass.** One implementer narrows the function guards in the development test files: the 117 files in `tests/` outside `tests/release/`, which carry 1,265 function guards.
+   - For each guard, keep it if an assertion depends on that function's own behavior. Remove it if not.
+   - Start from the audit's decisions for the 295 development pairs.
+   - The pass changes only `Guards:` text. It adds no test case and changes no assertion.
+   - It adds no guard on a file the test did not already guard, except where step 3 needs one.
+3. **Coverage kept.** After the pass, every function that some development test guarded before still has a test that checks it and guards it:
+   - a development test, or
+   - a release-only test, or
+   - an entry on a list for the Maintainer.
+
+   The audit found two functions where this needs care:
+   - `_emit_lock_yaml` has no development test that checks it. It has one release test, the lockfile round trip in `tests/release/test_upgrade.py:132`.
+   - `read_lockfile` has one development test that checks it, the linked-lockfile refusal in `tests/test_upgrade_refuses_hostile_project_data.py`.
+
+   Where a function would be left with no checking test, the plan keeps the guard on the development test whose assertion reads that function's output. It names that test in the closeout.
+4. **Undecided pairs.** The implementer reads each of the 28 and decides. A pair still unclear keeps its guard and is listed in the closeout.
+5. **The protected batch.** Tests of `install/_scaffold/` and the other files named in `dev/rules/protected-surfaces.md` are cut only through a Security Review. Their removals go in one commit, which one Security Review reads, as in the direct-use plan.
+
+**Effect, from the audit.** The figures are development files selected by an edit to a function's body: before, and after with the undecided pairs counted both ways.
+
+| Function | Before | After |
+|---|---|---|
+| `cli.main` | 41 | 21–22 |
+| `install_core` | 26 | 3–4 |
+| `_install_one` | 28 | 3 |
+| `install_modules` | 19 | 2–3 |
+| `read_lockfile` | 18 | 1–2 |
+| `_MODULE_MAPPINGS` | 18 | 10 |
+| `_emit_lock_yaml` | 15 | 0 (step 3 keeps one) |
+| `cmd_upgrade` | 15 | 15 |
+| `write_install_lockfile` | 14 | 6 |
+| `load_config` | 10 | 2 |
+
+Over all 19 functions, the 295 development pairs fall to 101 to 117.
+
+A change to a function's `Promises:` block also reruns the tests that guard its direct callers. So a promise edit to `install_core` still reaches the roughly 21 tests that check `main`.
+
+**What it costs.** A development test that installs a project only to check a shipped file no longer reruns when installer code changes. The installer stays checked by the tests that check each function and by the release-only files.
+
+## Rationale
+
+The testing rule already says a broad guard "wastes test time". Today one edit to installer code reruns dozens of files whose subject is a template, another tool, or the lockfile's reader. The direct-use rule could not exclude those calls, because the test does call the function. "Does an assertion depend on its behavior?" is the narrower question, and it can be decided by reading. The audit decided 394 of 422 pairs, 93%, this way.
+
+Release-only files are different. They exist to drive the whole product, and their guards cost nothing in development. Narrowing them would only stop them rerunning at release.
+
+## Alternatives considered
+
+- **Do nothing.** An edit to `cli.main` keeps rerunning 41 development files, 20 of them only for setup.
+- **Narrow release-only files too.** This saves no development runs. It removes the rerun at release, which is what those files are for.
+- **Keep one "installs" guard on every setup test.** This keeps most of the cost and adds a convention to maintain.
+- **A tool that flags setup guards.** Whether an assertion depends on a function cannot be read reliably by a parser. The judgment stays with the author and the release sweep.
+
+## Documentation / doctrine surface
+
+- `templates/core/dev/rules/testing.md` and its installed copy `dev/rules/testing.md`, with the `dev/.cairn/cairn-lock.yml` row.
+- `tests/README.md` > "Label whole-file guards": one sentence pointing to the new rules.
+- `dev/release/RELEASE_PROCESS.md` Sweep C item 3: "could change the test's result" becomes "is what the test checks".
+- No `AGENTS.md` change.
+
+## Evidence / verification plan
+
+**Measured.** I read each test's assertions for all 79 files, using a script that lists them, and the relevant parts of about 25 files in full.
+
+**Not read in full.** I did not read every line of the six largest files, including `tests/test_installer_state_checks.py` (3,490 lines). There I sorted by test names, assertions and where the guarded names appear.
+
+**Judgment.** For a function the test reaches only through `main`, whether the test checks it is my judgment of which code produces the asserted behavior. I did not trace each call.
+
+**Not run.** I ran no tests and no `select`. The selection figures come from the guard lists, not from runs.
+
+**After the pass:**
+- recount the guards per function;
+- run `test_graph.py select` on a throwaway commit that edits each of the 19 functions, and report the counts;
+- confirm that each test file's syntax tree, less its docstring, is unchanged;
+- run `claim_check` and `link_check` on the changed prose, and `install/verify_integrity.py`.
+
+No test is run for the pass itself, because no test code changes.
+
+## Signals the change is wrong
+
+- An installer defect reaches a release that only a dropped setup guard would have caught.
+- Reviewers disagree on many pairs. The audit left 7% undecided; much more than that means the rule cannot be applied by reading.
+- After the pass, some function has no test that checks it.
