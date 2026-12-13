@@ -67,14 +67,20 @@ def _test_graph(root, *args, status=0, timeout=120):
     return result
 
 
-def _test_body(marker, outcome):
+def _test_body(marker, outcome, guard="dev/component.py"):
     return (
-        '"""A fixture test.\n\nGuards:\n- dev/component.py\n"""\n'
+        f'"""A fixture test.\n\nGuards:\n- {guard}\n"""\n'
         'from os import environ\nfrom pathlib import Path\nfrom dev.component import result\n\n'
         'def test_result():\n'
         f'    (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / {marker!r}).touch()\n'
         f'    assert result() == {outcome}\n'
     )
+
+
+def _through_caller(body):
+    """Make a fixture test use and guard ``dev.caller.other``, a direct user of dev/component.py, so a failure spreads to it."""
+    return body.replace("- dev/component.py\n", "- dev.caller.other\n").replace(
+        "from dev.component import result", "from dev.caller import other as result")
 
 
 @pytest.fixture
@@ -602,9 +608,8 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     unguarded_guide.write_text("Notes.\n", encoding="utf-8")
     undeclared = root / "templates/undeclared.py"
     undeclared.write_text("VALUE = 1\n", encoding="utf-8")
-    protected = "tests/test_security_stack.py"
-    shutil.copyfile(ROOT / protected, root / protected)
-    for file, guard in ((NEIGHBOR, "templates/skills/_lib/"), (PARALLEL, "templates/undeclared.py")):
+    whole = "tests/test_session_template.py"
+    for file, guard in ((NEIGHBOR, "templates/skills/_lib/"), (PARALLEL, "templates/undeclared.py"), (whole, template)):
         (root / file).write_text(
             f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
     (root / TARGET).write_text(
@@ -622,9 +627,9 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
          "commit", "-qm", "Seed tracked template fixtures")
 
     source.write_bytes(original.replace(b"return 1", b"return int('1')"))
-    assert set(_test_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, protected}
+    assert set(_test_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, whole}
     source.write_bytes(original.replace(b"Return the session result.", b"Return the session status."))
-    assert set(_test_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, protected}
+    assert set(_test_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, whole}
     source.write_bytes(original)
 
     data.write_text('{"enabled": false}\n', encoding="utf-8")
@@ -641,7 +646,7 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     assert set(_test_graph(root, "select").stdout.splitlines()) == {TARGET}
 
     source.unlink()
-    assert set(_test_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, protected}
+    assert set(_test_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, whole}
     source.write_bytes(original)
 
     guide.write_bytes(b"\xff")
@@ -655,7 +660,7 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     assert "test_target.py: stale" in _test_graph(root, "status", status=1).stdout  # a failure at other contents is not live
 
     unguarded_guide.write_bytes(b"\xff")
-    required = {TARGET, NEIGHBOR, PARALLEL, FAILURE, CANARY, protected}
+    required = {TARGET, NEIGHBOR, PARALLEL, FAILURE, CANARY, whole}
     assert set(_test_graph(root, "select").stdout.splitlines()) == required
 
 
@@ -806,13 +811,12 @@ def test_a_resumed_run_saves_one_file_after_another(graph_root):
     (root / "dev/caller.py").write_text(
         "from dev.component import result\n\ndef other():\n    return result()\n", encoding="utf-8")
     for path, body in ((first, _live_body()), (second, _live_body([first])), (LIVE, _live_body([first, second], "exit"))):
-        (root / path).write_text(body.replace("from dev.component import result",
-                                              "from dev.caller import other as result"), encoding="utf-8")
+        (root / path).write_text(_through_caller(body), encoding="utf-8")
     _git(root, "add", ".")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test", "commit", "-qm", "Live files")
     everything = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL, first, second, LIVE])
     _test_graph(root, "run", "--maintainer-approved", str(len(everything)), "--files", *everything, status=1)
-    (root / FAILURE).write_text(_test_body("failure-ran", 3), encoding="utf-8")
+    (root / FAILURE).write_text(_test_body("failure-ran", 3, "dev.component.result"), encoding="utf-8")
     _commit_fixture(root, FAILURE)
     stopped = _test_graph(root, "run", "--files", *everything, status=4)
     assert "and the original --files list" in stopped.stderr
@@ -925,9 +929,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
         "from dev.component import result\n\ndef other():\n    return result()\n", encoding="utf-8")
     for path in (CANARY, NEIGHBOR, FAILURE, PARALLEL):
         marker = "neighbor-ran" if path == NEIGHBOR else "fixture-ran"
-        body = _test_body(marker, 1).replace(
-            "from dev.component import result", "from dev.caller import other as result")
-        (graph_root / path).write_text(body, encoding="utf-8")
+        (graph_root / path).write_text(_through_caller(_test_body(marker, 1)), encoding="utf-8")
     (graph_root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 1\n", encoding="utf-8")
     _git(graph_root, "add", "dev/caller.py", "tests")
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
@@ -935,7 +937,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     _test_graph(graph_root, "run", "--maintainer-approved", "5", "--files", *names)
     store = runner.find_store(graph_root)
     (graph_root / "neighbor-ran").unlink()
-    (graph_root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
+    (graph_root / TARGET).write_text(_test_body("target-ran", 2, "dev.component.result"), encoding="utf-8")
     _commit_fixture(graph_root, TARGET)
     pending = _test_graph(graph_root, "run", "--files", *names, status=4)
     assert "resume with --resume --maintainer-approved 5 and the original --files list" in pending.stderr
