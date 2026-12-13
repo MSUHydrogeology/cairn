@@ -33,6 +33,9 @@ class WindowsAPI:
     """
 
     def __init__(self) -> None:
+        """Promises:
+        - Bind the required 64-bit Windows APIs or raise WindowsUnavailable.
+        """
         import ctypes as C
         from ctypes import wintypes as W
 
@@ -140,10 +143,16 @@ class WindowsAPI:
         self.EXTENDED_LIMIT = EXTENDED_LIMIT
 
     def close(self, handle: int | None) -> None:
+        """Promises:
+        - Close the supplied Windows handle when it is open.
+        """
         if handle:
             self.kernel.CloseHandle(self.HANDLE(handle))
 
     def open(self, name: str, parent: int | None = None, *, file_read: bool = False) -> int:
+        """Promises:
+        - Open a prescribed volume root or one child by handle without following redirects.
+        """
         C, W = self.C, self.W
         if parent is not None and (not name or name in {".", ".."}
                                    or any(char in name for char in "\\/:\x00")
@@ -167,6 +176,9 @@ class WindowsAPI:
         return int(handle.value)
 
     def info(self, handle: int) -> dict[str, Any]:
+        """Promises:
+        - Return metadata for a verified disk handle and refuse reparse points or devices.
+        """
         C, W = self.C, self.W
         value = self.BY_HANDLE_INFO()
         if (self.kernel.GetFileType(handle) != 1
@@ -237,6 +249,9 @@ class WindowsAPI:
 
     def open_child(self, parent: int, entry: dict[str, Any] | str,
                    *, file_read: bool = False) -> int:
+        """Promises:
+        - Return a checked child handle and refuse a changed identity or type.
+        """
         name = entry if isinstance(entry, str) else entry["name"]
         before = self.info(parent)
         if not before["directory"]:
@@ -263,6 +278,9 @@ class WindowsAPI:
             raise
 
     def enumerate(self, parent: int, remaining: int) -> list[dict[str, Any]]:
+        """Promises:
+        - Return sorted directory records and stop at the caller's entry or call limit.
+        """
         if not self.info(parent)["directory"]:
             raise WindowsUnavailable("not-directory")
         C = self.C
@@ -299,6 +317,9 @@ class WindowsAPI:
         return sorted(rows, key=lambda row: row["name"])
 
     def read(self, handle: int, allowance: int, counted: list[int]) -> bytes:
+        """Promises:
+        - Return unchanged regular-file bytes within the budgets and count bytes actually read.
+        """
         before = self.info(handle)
         if before["directory"]:
             raise WindowsUnavailable("source-not-file")
@@ -334,6 +355,9 @@ class WindowsAPI:
         return data
 
     def install_worker_job(self) -> int:
+        """Promises:
+        - Enroll this worker in a kill-on-close job or refuse the worker start.
+        """
         job = self.kernel.CreateJobObjectW(None, None)
         if not job:
             raise WindowsUnavailable("job-create")
@@ -391,6 +415,9 @@ class PosixFilesystem:
     """
 
     def enumerate(self, folder_fd: int, remaining: int) -> list[str]:
+        """Promises:
+        - Return sorted entry names, with at most one name over the budget to signal overflow.
+        """
         names: list[str] = []
         scan = os.scandir(folder_fd)
         try:
@@ -403,6 +430,9 @@ class PosixFilesystem:
         return sorted(names)
 
     def describe(self, folder_fd: int, name: str) -> dict[str, Any]:
+        """Promises:
+        - Read entry metadata relative to the open folder without following links.
+        """
         before = os.stat(name, dir_fd=folder_fd, follow_symlinks=False)
         return {"name": name, "stat": before,
                 "reparse": stat.S_ISLNK(before.st_mode),
@@ -411,16 +441,25 @@ class PosixFilesystem:
                 "size": before.st_size}
 
     def open_directory(self, folder_fd: int, entry: dict[str, Any]) -> int:
+        """Promises:
+        - Open one child directory relative to its parent without following a link.
+        """
         return os.open(entry["name"], os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
                        dir_fd=folder_fd)
 
     def verify_directory(self, before: dict[str, Any], opened: int) -> bool:
+        """Promises:
+        - Confirm the opened descriptor still names the observed directory.
+        """
         after = os.fstat(opened)
         original = before["stat"]
         return (after.st_dev, after.st_ino) == (original.st_dev, original.st_ino)
 
     def read_file(self, folder_fd: int, entry: dict[str, Any], allowance: int,
                   counted: list[int]) -> bytes:
+        """Promises:
+        - Read an ordinary file under the source budgets and account for bytes spent.
+        """
         kernel = session
         limit = min(allowance, launcher.MAX_SOURCE)
         try:
@@ -437,6 +476,9 @@ class PosixFilesystem:
 
     @staticmethod
     def close(handle: int) -> None:
+        """Promises:
+        - Close the supplied directory descriptor.
+        """
         os.close(handle)
 
 
@@ -445,23 +487,41 @@ class WindowsFilesystem:
     - Read and enumerate through native Windows handles and close each acquired file handle.
     """
     def __init__(self, api: WindowsAPI) -> None:
+        """Promises:
+        - Bind this adapter to the caller's verified Windows API instance.
+        """
         self.api = api
 
     def enumerate(self, folder: int, remaining: int) -> list[dict[str, Any]]:
+        """Promises:
+        - Return bounded directory records from the supplied Windows folder handle.
+        """
         return self.api.enumerate(folder, remaining)
 
     @staticmethod
     def describe(_folder: int, entry: dict[str, Any]) -> dict[str, Any]:
+        """Promises:
+        - Return the entry record from native enumeration.
+        """
         return entry
 
     def open_directory(self, folder: int, entry: dict[str, Any]) -> int:
+        """Promises:
+        - Return the native directory handle after the child identity checks.
+        """
         return self.api.open_child(folder, entry)
 
     def verify_directory(self, _before: dict[str, Any], _opened: int) -> bool:
+        """Promises:
+        - Report success for the handle already checked by open_directory.
+        """
         return True
 
     def read_file(self, folder: int, entry: dict[str, Any], allowance: int,
                   counted: list[int]) -> bytes:
+        """Promises:
+        - Read bounded source bytes by handle and close the acquired file handle.
+        """
         handle = self.api.open_child(folder, entry, file_read=True)
         try:
             return self.api.read(handle, allowance, counted)
@@ -469,4 +529,7 @@ class WindowsFilesystem:
             self.api.close(handle)
 
     def close(self, handle: int) -> None:
+        """Promises:
+        - Close the supplied Windows directory handle.
+        """
         self.api.close(handle)
