@@ -1,7 +1,7 @@
 # Plan: Split Code Map into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
@@ -9,10 +9,6 @@
 ## Build summary
 
 Keep `code_map.py` as the entry point and move the implementation into `_code_map/` for v0.11.1.
-
-Proposed paths:
-- `dev/tools/_code_map/`
-- `templates/modules/team-gated/_code_map/`
 
 ## What exists
 
@@ -69,7 +65,7 @@ I reviewed plan commit `ca4b503bb`, its accepted proposal, the existing launcher
 A scanned repository can control its source files and layout, including when it is the current directory. Its files must never run in Code Map. The Python runtime and the maintainer's installed tool code remain trusted, as in `docs/code-map.md:112` and the earlier readers review.
 
 1. **Bind execution to the checked package files.** Step 1 checks named paths, but `dev/tools/tool_startup.py:95` checks only the folder and initializer before using Python's normal package loader. Normal imports can use cached bytecode or resolve a different file from the one checked. Require launcher and worker startup to execute only the verified source bytes of the named `_code_map` members. Reuse the contained reader and the supplied-source pattern in `dev/tools/tool_startup.py:146`. Keep the existing optional reader boundary.
-2. **Require an observable startup refusal.** The existing incomplete-result path lives inside `dev/tools/code_map.py:1836`. After the split, the launcher needs a bounded JSON refusal it can emit even when the startup helper or package is unavailable. Extend the planned disposable installed check to assert the refusal status, JSON schema and absence of execution for a redirected internal member. Exercise scan, Python parse and optional-reader startup from a working directory separate from the installation and scan root. The existing isolation test at `tests/security/test_code_map.py:166` supplies the planted module check.
+2. **Require an observable startup refusal.** At `ca4b503bb`, the existing incomplete-result path lives at line 1836 of `dev/tools/code_map.py`. After the split, the launcher needs a bounded JSON refusal it can emit even when the startup helper or package is unavailable. Extend the planned disposable installed check to assert the refusal status, JSON schema and absence of execution for a redirected internal member. Exercise scan, Python parse and optional-reader startup from a working directory separate from the installation and scan root. At that commit, the isolation test at line 166 of `tests/security/test_code_map.py` supplies the planted module check.
 3. **Check the upgrade with an occupied package destination.** `install/_scaffold/upgrade.py:4311` already blocks apply when a new module member collides. The clean path alone does not establish that the new mapping reaches this guard. In the disposable upgrade check, occupy one new member path and verify that apply refuses, preserves that file and leaves the previous launcher and lock in place.
 
 I reviewed `ca4b503bb`, the accepted decision, the loader and worker launch sites, installer collision handling and CLI fixtures. I ran no behavioral checks or Windows checks.
