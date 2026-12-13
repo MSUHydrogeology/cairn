@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-//   workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-//   supplied host details.
 #include "benchmark.h"
 
 #include <algorithm>
@@ -48,6 +43,11 @@ void check(const cj_case& model, const gw::Solution& solution, Row& row) {
 }  // namespace
 
 // Time fresh in-memory solves of a workload's cases and check each result.
+// Promises:
+// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
+//   workload, outside the timed region.
+// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
+//   supplied host details.
 std::vector<Row> run_benchmark(const std::string& path) {
     char error[CJ_ERROR];
     long warmups, repetitions;

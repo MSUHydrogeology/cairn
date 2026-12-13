@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.cpp
+// - src/groundwater.cpp::gw.execute
+// - src/groundwater.cpp::gw.write_tables
+// - src/groundwater.cpp::gw.write_svg
+// - src/groundwater.cpp::gw.text
+// - src/groundwater.cpp::gw.solve
+// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
-// - app/main.cpp
-// - case-reader/case_json.c
 // - case-reader/case_json.h
 // - cases/demo.json
-// - tests/support.h
 // Whole-file guard reasons:
-// - Both public routes use this source, demo data and shared budget check.
+// src/groundwater.h — computed-load
+// case-reader/case_json.h — computed-load
+// cases/demo.json — document
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>

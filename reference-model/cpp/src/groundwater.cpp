@@ -1,17 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
-//   inward-signed end rates and one cell extraction.
-// - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well, storage
-//   and residual rates in order.
-// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
-//   to the final cell.
-// - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
-//   BalanceError.
-// - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
-// - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and write_svg writes the
-//   positive-time profiles with labeled exact overlays.
 #include "groundwater.h"
 
 #include <algorithm>
@@ -47,6 +35,8 @@ std::vector<double> magnitudes(std::initializer_list<double> values) {
 }  // namespace
 
 // Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+// Promises:
+// - fsum sums finite numbers by exact partials, so the total does not depend on term order.
 double fsum(const std::vector<double>& values) {
     std::vector<double> partials;
     for (double x : values) {
@@ -66,6 +56,15 @@ double fsum(const std::vector<double>& values) {
 }
 
 // Use the SPEC.md fields of a case and return centers, requested heads and budget rates.
+// Promises:
+// - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
+//   inward-signed end rates and one cell extraction.
+// - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well, storage
+//   and residual rates in order.
+// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
+//   to the final cell.
+// - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
+//   BalanceError.
 Solution solve(const cj_case& m) {
     if (!m.id[0]) invalid("id must be a nonempty string");
     if (m.cells < 2) invalid("cells must be an integer of at least 2");
@@ -157,8 +156,14 @@ Solution solve(const cj_case& m) {
     return solution;
 }
 
+// Promises:
+// - load_case reads one SPEC.md case file through the shared case reader and throws IoError with the reader's reason
+//   when it refuses the file.
 cj_case load_case(const std::string& path) { return load_study_case(path, "", 0); }
 
+// Promises:
+// - load_study_case reads case `index` of the array `key` of a study or workload file through the shared case reader
+//   and throws IoError with the reader's reason when it refuses the file.
 cj_case load_study_case(const std::string& path, const std::string& key, int index) {
     cj_case model;
     char error[CJ_ERROR];
@@ -170,7 +175,8 @@ cj_case load_study_case(const std::string& path, const std::string& key, int ind
 // Output
 // ---------------------------------------------------------------------------
 
-// The shortest text that reads back as the same binary64 number (a whole number has no point).
+// Promises:
+// - text returns the shortest text that reads back as the same binary64 number (a whole number has no point).
 std::string text(double value) {
     char out[40];
     for (int digits = 1; digits <= 17; digits++) {
@@ -202,6 +208,8 @@ std::ofstream open(const std::string& path) {
 
 }  // namespace
 
+// Promises:
+// - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
 void write_tables(const cj_case& model, const Solution& solution, const std::string& directory) {
     make_directories(directory);
     std::ofstream heads = open(directory + "/heads.csv");
@@ -258,6 +266,8 @@ std::string join(const std::vector<double>& values) {
 }  // namespace
 
 // Write the positive-time model profiles of a solved case to an SVG file.
+// Promises:
+// - write_svg writes the positive-time profiles with labeled exact overlays.
 void write_svg(const cj_case& model, const Solution& solution, const std::string& path) {
     const double length = model.length_m, diffusivity = model.thickness_m * model.k_left_m_day / model.storativity;
     const bool reference = model.left_is_head && model.right_is_head && model.right_value == model.initial_head_m
@@ -334,6 +344,8 @@ void write_svg(const cj_case& model, const Solution& solution, const std::string
     file << "</svg>\n";
 }
 
+// Promises:
+// - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 void execute(const std::string& command, const std::string& case_path, const std::string& destination) {
     const cj_case model = load_case(case_path);
     const Solution solution = solve(model);

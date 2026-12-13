@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.cpp
+// - src/groundwater.cpp::gw.solve
+// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
-// - case-reader/case_json.c
 // - case-reader/case_json.h
 // - cases/verification/refinement.json
-// - tests/support.h
 // Whole-file guard reasons:
-// - The solve, the frozen study and the shared check helpers determine these errors.
+// src/groundwater.h — computed-load
+// case-reader/case_json.h — computed-load
+// cases/verification/refinement.json — document
 #include "support.h"
 
 namespace {

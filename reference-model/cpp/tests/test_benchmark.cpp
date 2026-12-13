@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - benchmarks/benchmark.cpp
+// - benchmarks/benchmark.cpp::bench.run_benchmark
 // - benchmarks/benchmark.h
-// - src/groundwater.cpp
 // - src/groundwater.h
-// - case-reader/case_json.c
 // - case-reader/case_json.h
 // - cases/benchmark.json
 // Whole-file guard reasons:
-// - The benchmark, solve and frozen workload cases define this run.
+// benchmarks/benchmark.h — computed-load
+// src/groundwater.h — computed-load
+// case-reader/case_json.h — computed-load
+// cases/benchmark.json — document
 #include "benchmark.h"
 #include "support.h"
 

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.cpp
+// - src/groundwater.cpp::gw.solve
+// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
-// - case-reader/case_json.c
 // - case-reader/case_json.h
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
-// - tests/support.h
 // Whole-file guard reasons:
-// - The solve, fitted case, fixed split and shared checks determine the held-out score.
+// src/groundwater.h — computed-load
+// case-reader/case_json.h — computed-load
+// cases/validation/two-zone.json — document
+// cases/validation/observations.csv — document
 #include <fstream>
 #include <sstream>
 #include "support.h"

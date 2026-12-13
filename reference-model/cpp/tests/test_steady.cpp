@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/groundwater.cpp
+// - src/groundwater.cpp::gw.solve
+// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
-// - case-reader/case_json.c
 // - case-reader/case_json.h
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
 // - cases/verification/mirrored-pump.json
-// - tests/support.h
 // Whole-file guard reasons:
-// - The solver, case fields and shared check helpers jointly determine steady results.
+// src/groundwater.h — computed-load
+// case-reader/case_json.h — computed-load
+// cases/verification/series.json — document
+// cases/verification/recharge.json — document
+// cases/verification/mixed-pump.json — document
+// cases/verification/mirrored-pump.json — document
 #include "support.h"
 
 namespace {
