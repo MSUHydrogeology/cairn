@@ -16,6 +16,7 @@ Guards:
 - dev.tools._test_graph.languages.scan.Reader.line_groups
 - dev.tools._test_graph.core.store.environment_fingerprint
 - dev.tools._test_graph.core.coverage.report
+- dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.languages.markdown.reader.data_value
 - dev.tools._test_graph.languages.markdown.reader.read_document
 - dev.tools._test_graph.languages.scan.Reader.definition_digests
