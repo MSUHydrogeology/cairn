@@ -29,3 +29,22 @@ The worktree proof and exact Meter lookup avoid a new project identity or consen
 ## Documentation and verification
 
 Update the measurement instructions, the shipped and self-hosted tool copies, and their existing install lock rows. Use the existing archive and intent cases, with disposable Git worktrees and synthetic Meter probes for gaps. Check registration precedence and saved versus explicit refresh. Break the worktree proof and verify the archiver warns without querying another report. Exercise a valid move followed by an unrelated commit, a later change to an archive path, and an invalid move. Confirm refusals append no marker and keep the existing wrong-run and stale-receipt checks. A new permanent test needs separate justification and Maintainer approval. No provider-log collection or CLI test was run to draft this proposal. [Measurement instructions](../measurement/README.md) · [Archive tests](../../tests/test_archive.py) · [Intent tests](../../tests/test_intents.py)
+
+## Review -- Codex (Sol, independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: usual
+
+The proposal would recover already-attributed costs from a linked worktree and let the captured stage close after unrelated commits. I read `e7e1814e9`, the archive, intent and Meter paths, and both recovered cost tables. I ran a disposable Git 2.53.0 probe under Python 3.13.13. I did not exercise archive or stage close, or collect provider logs.
+
+**Finding — Report coverage.** `../tools/_meter/readers.py:210` attributes usage by the recorded folder and `../tools/_meter/ledger.py:1478` selects the report by exact configured path. A shared intent log alone cannot supply missing usage attribution. Say explicitly that the fallback retrieves rows Meter has already attributed to the verified main checkout. Keep missing rows unknown and keep attribution and consent rules unchanged. Check a synthetic main report containing both a matching and an unrelated plan.
+
+**Finding — Merge commits.** In the probe, `git log --first-parent -1` on both paths selected the merge that brought in the archive. The existing `diff-tree` form in `../tools/_intent/cli.py:196` returned no rows. Comparing the merge with its first parent returned the delete and add. Specify whether a merge that introduces the archive qualifies, and check that case through `stage --close-archive` while preserving the hook's existing check.
+
+**Finding — Tip changes.** `../tools/_intent/cli.py:272` compares `HEAD` just before a separate append. The proposed promise about tip changes during close is broader. Specify that the command refuses a mismatch at its final tip comparison, or define how the comparison and append share a lock.
+
+**Foundations**
+
+1. **Should this happen as framed?** Both repairs address recorded workflow failures. The scope and merge behavior need to be explicit.
+2. **How does it fit the project?** Reuse the shared intent proof, Meter's report selection and the bounded Git reader.
+3. **Best alternative.** Continue archiving from the registered checkout and coordinate close before another commit. That retains the manual workaround.
+4. **What would show it wrong?** A linked archive writes rows from the wrong report, or a stale move closes a stage.
