@@ -11,18 +11,19 @@ assert(strcmp(model.left.kind, 'head') && strcmp(model.right.kind, 'head') && ..
     model.recharge_m_day == 0 && model.well.extraction_m2_day == 0, ...
     'groundwater:PlotCase', 'The exact overlay requires a uniform aquifer with a left head step.');
 heads = groundwater_solve(model);
+[~, ~, col] = groundwater_columns;
 figureHandle = figure('Visible', 'off', 'Theme', 'light', 'Color', 'w');
 try
     axesHandle = axes(figureHandle);
     hold(axesHandle, 'on');
     colors = colororder(axesHandle);
-    steps = unique(heads.step(heads.step > 0));
+    steps = unique(heads(heads(:, col.step) > 0, col.step));
     diffusivity = model.thickness_m * model.k_left_m_day / model.storativity;
     for index = 1:numel(steps)
-        sample = heads(heads.step == steps(index), :);
-        t = sample.time_day(1);
+        sample = heads(heads(:, col.step) == steps(index), :);
+        t = sample(1, col.time_day);
         color = colors(mod(index - 1, size(colors, 1)) + 1, :);
-        plot(axesHandle, sample.x_m, sample.head_m, '-', 'Color', color, ...
+        plot(axesHandle, sample(:, col.x_m), sample(:, col.head_m), '-', 'Color', color, ...
             'DisplayName', sprintf('Model, t = %.6g days', t));
         tau = diffusivity * t / model.length_m^2;
         if tau >= 0.025

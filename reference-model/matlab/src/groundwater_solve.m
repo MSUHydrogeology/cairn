@@ -5,7 +5,7 @@ function [heads, budget, phaseSeconds] = groundwater_solve(model)
 % - Accept a case struct with the geometry, sources and boundary data in SPEC.md.
 % - Use the two half-cell resistances at each face and pump from one cell.
 % - Return every requested head profile and one signed water budget per step, as
-%   tables whose variables are the heads.csv and budget.csv columns of SPEC.md.
+%   numeric arrays whose columns groundwater_columns names.
 % - Refuse a case whose final time (steps times dt_day) is not finite, and any other invalid field.
 % - Enforce per-step and integrated water-balance limits before returning.
 % - Give the wall time of setup, stepping and the balance checks in phaseSeconds.
@@ -113,14 +113,11 @@ assert(abs(storageChange - netVolume) <= 1e-9 * volumeScale, ...
 
 phaseSeconds = struct('setup', setupSeconds, 'steps', stepSeconds, 'balance', toc(checking));
 
-step = repelem(requested, n, 1);
-heads = table(step, step * model.dt_day, repmat(centers, numel(requested), 1), snapshots(:), ...
-    'VariableNames', ["step", "time_day", "x_m", "head_m"]);
-step = (1:model.steps)';
-budget = [table(step, step * model.dt_day, 'VariableNames', ["step", "time_day"]), ...
-    array2table(rates, 'VariableNames', ["left_in_m2_day", "right_in_m2_day", "recharge_m2_day", ...
-    "well_out_m2_day", "storage_m2_day", "residual_m2_day"])];
-assert(all(isfinite(snapshots), 'all') && all(isfinite(rates), 'all'), ...
+headSteps = repelem(requested, n, 1);
+heads = [headSteps, headSteps * model.dt_day, repmat(centers, numel(requested), 1), snapshots(:)];
+budgetSteps = (1:model.steps)';
+budget = [budgetSteps, budgetSteps * model.dt_day, rates];
+assert(all(isfinite(heads), 'all') && all(isfinite(budget), 'all'), ...
     'groundwater:NonfiniteOutput', 'The simulation did not produce finite outputs.');
 end
 

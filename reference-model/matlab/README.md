@@ -11,8 +11,8 @@ python -B reference-model/reference_cli.py matlab plot
 ```
 
 The solve writes `heads.csv` and `budget.csv`. `groundwater_solve` returns the heads and the
-budget as tables with named variables; `groundwater_run` writes them with `fprintf` and `%.17g`, because `writetable`
-keeps only 15 significant digits. The plot command writes a PNG
+budget as numeric arrays, whose column names `groundwater_columns` gives; `groundwater_run` writes them with
+`fprintf` and `%.17g`, because `writetable` keeps only 15 significant digits. The plot command writes a PNG
 with numerical profiles and the exact finite-interval curves. With a returned
 figure handle, MATLAB callers can also inspect the lines and their data. Use
 another case JSON file with `groundwater_run` to exercise different aquifer
