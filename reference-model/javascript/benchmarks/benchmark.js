@@ -37,33 +37,42 @@ const median = (values) => {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 
+function runCase(model, warmups, repetitions) {
+  for (let i = 0; i < warmups; i++) check(model, solve(model));
+  const seconds = [];
+  const phases = [];
+  let checked;
+  for (let i = 0; i < repetitions; i++) {
+    const started = performance.now();
+    const result = solve(model);
+    seconds.push((performance.now() - started) / 1000);
+    phases.push(result.phase_seconds);
+    checked = check(model, result);
+  }
+  const phaseMedians = Object.fromEntries(Object.keys(phases[0]).map((name) => [name, median(phases.map((p) => p[name]))]));
+  return { id: model.id, cells: model.cells, steps: model.steps, wall_seconds: seconds,
+    median_seconds: median(seconds), min_seconds: Math.min(...seconds), max_seconds: Math.max(...seconds),
+    phase_median_seconds: phaseMedians, ...checked };
+}
+
 /**
- * Time fresh in-memory solves of a workload file's cases and check each result.
+ * Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
  * Promises:
- * - runBenchmark checks the per-step budget, the midpoint-adjacent head and two
- *   measures of stored water for each workload, outside the timed region.
- * - It reports five wall times, their median and range and the median time of each
- *   solver phase (setup, steps, balance) per workload; the command line adds the
- *   runtime and the supplied host details.
+ * - benchmarkReport solves and checks every warm-up and timed run of each workload
+ *   case (the per-step budget, the head and two measures of stored water, outside
+ *   the timed region) and throws when a check fails.
+ * - It returns one JSON object with exactly the SPEC.md report fields: the hardware
+ *   label (the machine architecture when none is given), the OS, the Node runtime,
+ *   the revision, the schedule, and per case the wall time of every timed run, their
+ *   median, minimum and maximum, the median time of each solver phase (setup, steps,
+ *   balance) and the checked values of the last timed run.
  */
-export function runBenchmark(workload) {
-  return workload.cases.map((model) => {
-    for (let i = 0; i < workload.warmups; i++) check(model, solve(model));
-    const seconds = [];
-    const phases = [];
-    let checked;
-    for (let i = 0; i < workload.repetitions; i++) {
-      const started = performance.now();
-      const result = solve(model);
-      seconds.push((performance.now() - started) / 1000);
-      phases.push(result.phase_seconds);
-      checked = check(model, result);
-    }
-    const phaseMedians = Object.fromEntries(Object.keys(phases[0]).map((name) => [name, median(phases.map((p) => p[name]))]));
-    return { id: model.id, cells: model.cells, steps: model.steps, wall_seconds: seconds,
-      median_seconds: median(seconds), min_seconds: Math.min(...seconds), max_seconds: Math.max(...seconds),
-      phase_median_seconds: phaseMedians, ...checked };
-  });
+export function benchmarkReport(workload, revision, hardware) {
+  return JSON.stringify({
+    hardware: hardware || arch(), os: `${platform()} ${release()}`, runtime: `node ${process.version}`,
+    source_revision: revision, warmups: workload.warmups, repetitions: workload.repetitions,
+    cases: workload.cases.map((model) => runCase(model, workload.warmups, workload.repetitions)),
+  }, null, 2);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -80,9 +89,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   }
   const workload = JSON.parse(readFileSync(positionals[0], 'utf8'));
-  process.stdout.write(`${JSON.stringify({
-    hardware: values.hardware ?? arch(), os: `${platform()} ${release()}`, runtime: `node ${process.version}`,
-    source_revision: values.revision, warmups: workload.warmups, repetitions: workload.repetitions,
-    cases: runBenchmark(workload),
-  }, null, 2)}\n`);
+  process.stdout.write(`${benchmarkReport(workload, values.revision, values.hardware)}\n`);
 }

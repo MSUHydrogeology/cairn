@@ -28,10 +28,10 @@
    {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test*.m}"]}
   ],
   "benchmark": [
-   {"argv": ["{matlab}", "-batch", "setup_groundwater; groundwater_benchmark('cases/benchmark.json');"], "env": {"GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OS": "{os}"}}
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; fprintf('%s\\n', groundwater_benchmark(getenv('GROUNDWATER_CASE'), getenv('GROUNDWATER_SOURCE_REVISION'), getenv('GROUNDWATER_HARDWARE')));"], "env": {"GROUNDWATER_CASE": "{cases}/benchmark.json", "GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}"}}
   ],
   "profile": [
-   {"argv": ["{matlab}", "-batch", "setup_groundwater; profile on; groundwater_benchmark('cases/benchmark.json'); profile off; profsave(profile('info'), fullfile(getenv('GROUNDWATER_OUT'), 'profile-matlab'));"], "env": {"GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OS": "{os}", "GROUNDWATER_OUT": "{out}"}}
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; profile on; report = groundwater_benchmark(getenv('GROUNDWATER_CASE'), getenv('GROUNDWATER_SOURCE_REVISION'), getenv('GROUNDWATER_HARDWARE')); profile off; profsave(profile('info'), fullfile(getenv('GROUNDWATER_OUT'), 'profile-matlab')); fprintf('%s\\n', report);"], "env": {"GROUNDWATER_CASE": "{cases}/benchmark.json", "GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OUT": "{out}"}}
   ]
  },
  "javascript": {

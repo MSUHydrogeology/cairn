@@ -11,16 +11,13 @@ public final class Main {
      * - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
      *   directory.
      * - The plot command writes the SVG with positive-time head profiles.
-     * - The benchmark command prints the checked wall times and phase medians of each workload.
+     * - The benchmark command prints the SPEC.md benchmark report as JSON.
      */
     public static void main(String[] args) {
         try {
             String command = args.length > 0 ? args[0] : "";
             if (command.equals("benchmark") && args.length >= 3) {
-                for (Benchmark.Row row : Benchmark.run(Path.of(args[1])))
-                    System.out.printf("%s median %.6f min %.6f max %.6f seconds (%d runs); phases setup %.6f steps %.6f balance %.6f;"
-                            + " revision %s; %s%n", row.id, row.median, row.min, row.max, row.seconds.size(), row.setupMedian,
-                            row.stepMedian, row.balanceMedian, args[2], args.length > 3 ? args[3] : "hardware not given");
+                System.out.println(Benchmark.report(Path.of(args[1]), args[2], args.length > 3 ? args[3] : ""));
                 return;
             }
             if (args.length != 3 || (!command.equals("run") && !command.equals("plot"))) {

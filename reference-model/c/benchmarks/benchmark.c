@@ -4,13 +4,22 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/utsname.h>
 #include <time.h>
 #include "benchmark.h"
 #include "groundwater.h"
 
 #define STORAGE_REFERENCE 0.0436176191392
+#ifndef __VERSION__
+#define __VERSION__ "unknown compiler"
+#endif
 
-static int check(const cj_case *model, const gw_solution *solution, bench_row *row, char *error) {
+/* The checked values of one solve: midpoint-adjacent head, stored water, integrated input and largest residual. */
+typedef struct checked {
+    double head_m, stored_m2, entered_m2, residual;
+} checked;
+
+static int check(const cj_case *model, const gw_solution *solution, checked *out, char *error) {
     double head_reference, head_limit, volume_limit;
     if (!strcmp(model->id, "bench-small")) { head_reference = 0.266529629940; head_limit = 0.005; volume_limit = 0.0004; }
     else if (!strcmp(model->id, "bench-large")) { head_reference = 0.263696260131; head_limit = 0.0015; volume_limit = 0.00012; }
@@ -35,10 +44,7 @@ static int check(const cj_case *model, const gw_solution *solution, bench_row *r
         snprintf(error, CJ_ERROR, "%s failed its reference head or volume tolerance", model->id);
         return -1;
     }
-    row->head_m = head;
-    row->stored_m2 = stored;
-    row->entered_m2 = entered;
-    row->residual = residual;
+    *out = (checked){head, stored, entered, residual};
     return 0;
 }
 
@@ -50,56 +56,103 @@ static double now(void) {
 
 static int ascending(const void *a, const void *b) { return (*(const double *)a > *(const double *)b) - (*(const double *)a < *(const double *)b); }
 
-static double median(const double *values, long count) {
-    double sorted[BENCH_MAX_REPETITIONS];
-    memcpy(sorted, values, sizeof(double) * (size_t)count);
-    qsort(sorted, (size_t)count, sizeof(double), ascending);
-    return count % 2 ? sorted[count / 2] : (sorted[count / 2 - 1] + sorted[count / 2]) / 2.0;
+/* The median of `count` values; sorts them in place. */
+static double median(double *values, long count) {
+    qsort(values, (size_t)count, sizeof(double), ascending);
+    return count % 2 ? values[count / 2] : (values[count / 2 - 1] + values[count / 2]) / 2.0;
 }
 
-// Time fresh in-memory solves of a workload's cases and check each result.
-// Promises:
-// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-//   workload, outside the timed region.
-// - It reports five wall times, their median and range and the median time of each solver phase (setup, steps,
-//   balance) per workload; the command line adds the runtime and the supplied host details.
-int run_benchmark(const char *path, bench_row *rows, int max_rows, int *count, char *error) {
-    long warmups, repetitions;
-    int cases = cj_count(path, "cases", error);
-    if (cases < 0 || cj_integer(path, "warmups", &warmups, error) || cj_integer(path, "repetitions", &repetitions, error)) return -1;
-    if (cases > max_rows || warmups < 0 || repetitions < 1 || repetitions > BENCH_MAX_REPETITIONS) {
-        snprintf(error, CJ_ERROR, "the workload has too many cases or repetitions");
-        return -1;
+/* Write a JSON string. */
+static void put_string(FILE *out, const char *text) {
+    fputc('"', out);
+    for (const unsigned char *c = (const unsigned char *)text; *c; c++) {
+        if (*c == '"' || *c == '\\') fprintf(out, "\\%c", *c);
+        else if (*c < 0x20) fprintf(out, "\\u%04x", *c);
+        else fputc(*c, out);
     }
-    for (int index = 0; index < cases; index++) {
-        cj_case model;
+    fputc('"', out);
+}
+
+/* Solve and check every warm-up and timed run of one case and write its report object; 0 on success. */
+static int run_case(const cj_case *model, long warmups, long repetitions, FILE *out, char *error) {
+    double *seconds = malloc(sizeof(double) * 5 * (size_t)repetitions);
+    if (!seconds) { snprintf(error, CJ_ERROR, "out of memory"); return -1; }
+    double *phases = seconds + repetitions, *sorted = seconds + 4 * repetitions;  /* three phase columns, then scratch */
+    checked last = {0};
+    for (long run = 0; run < warmups + repetitions; run++) {
         gw_solution solution;
         char message[CJ_ERROR];
-        bench_row *row = &rows[index];
-        if (cj_case_at(path, "cases", index, &model, error)) return -1;
-        memset(row, 0, sizeof *row);
-        snprintf(row->id, sizeof row->id, "%s", model.id);
-        row->repetitions = (int)repetitions;
-        double phases[3][BENCH_MAX_REPETITIONS];
-        for (long run = 0; run < warmups + repetitions; run++) {
-            const double started = now();
-            if (gw_solve(&model, &solution, message)) { snprintf(error, CJ_ERROR, "%s", message); return -1; }
-            const double seconds = now() - started;
-            if (run >= warmups) {
-                row->seconds[run - warmups] = seconds;
-                for (int k = 0; k < 3; k++) phases[k][run - warmups] = solution.phase_seconds[k];
-            }
-            if (run + 1 == warmups + repetitions && check(&model, &solution, row, error)) { gw_free(&solution); return -1; }
-            gw_free(&solution);
+        const double started = now();
+        if (gw_solve(model, &solution, message)) { snprintf(error, CJ_ERROR, "%s", message); free(seconds); return -1; }
+        const double elapsed = now() - started;
+        const int failed = check(model, &solution, &last, error);
+        if (!failed && run >= warmups) {
+            seconds[run - warmups] = elapsed;
+            for (int k = 0; k < 3; k++) phases[k * repetitions + run - warmups] = solution.phase_seconds[k];
         }
-        double sorted[BENCH_MAX_REPETITIONS];
-        memcpy(sorted, row->seconds, sizeof(double) * (size_t)repetitions);
-        qsort(sorted, (size_t)repetitions, sizeof(double), ascending);
-        row->min = sorted[0];
-        row->max = sorted[repetitions - 1];
-        row->median = median(row->seconds, repetitions);
-        for (int k = 0; k < 3; k++) row->phase_median[k] = median(phases[k], repetitions);
+        gw_free(&solution);
+        if (failed) { free(seconds); return -1; }
     }
-    *count = cases;
+    fputs("    {\n      \"id\": ", out);
+    put_string(out, model->id);
+    fprintf(out, ",\n      \"cells\": %ld,\n      \"steps\": %ld,\n      \"wall_seconds\": [", model->cells, model->steps);
+    for (long i = 0; i < repetitions; i++) fprintf(out, "%s%.17g", i ? ", " : "", seconds[i]);
+    memcpy(sorted, seconds, sizeof(double) * (size_t)repetitions);
+    const double middle = median(sorted, repetitions);
+    fprintf(out, "],\n      \"median_seconds\": %.17g,\n      \"min_seconds\": %.17g,\n      \"max_seconds\": %.17g,\n",
+            middle, sorted[0], sorted[repetitions - 1]);
+    static const char *const names[3] = {"setup", "steps", "balance"};
+    fputs("      \"phase_median_seconds\": {", out);
+    for (int k = 0; k < 3; k++) fprintf(out, "%s\"%s\": %.17g", k ? ", " : "", names[k], median(phases + k * repetitions, repetitions));
+    fprintf(out, "},\n      \"midpoint_left_head_m\": %.17g,\n      \"stored_volume_m2\": %.17g,\n"
+                 "      \"integrated_input_m2\": %.17g,\n      \"max_balance_residual_m2_day\": %.17g\n    }",
+            last.head_m, last.stored_m2, last.entered_m2, last.residual);
+    free(seconds);
     return 0;
+}
+
+// Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
+// Promises:
+// - benchmark_report solves and checks every warm-up and timed run of each workload case (the per-step budget, the
+//   head and two measures of stored water, outside the timed region) and returns NULL with a message when a check
+//   fails or the workload file is invalid.
+// - It returns one JSON object with exactly the SPEC.md report fields: the hardware label (the machine architecture
+//   when none is given), the OS, the compiler as runtime, the revision, the schedule, and per case the wall time of
+//   every timed run, their median, minimum and maximum, the median time of each solver phase (setup, steps, balance)
+//   and the checked values of the last timed run.
+char *benchmark_report(const char *path, const char *revision, const char *hardware, char *error) {
+    long warmups, repetitions;
+    const int cases = cj_count(path, "cases", error);
+    if (cases < 0 || cj_integer(path, "warmups", &warmups, error) || cj_integer(path, "repetitions", &repetitions, error)) return NULL;
+    if (warmups < 0 || repetitions < 1) {
+        snprintf(error, CJ_ERROR, "the workload needs at least zero warm-ups and one repetition");
+        return NULL;
+    }
+    struct utsname host;
+    if (uname(&host)) { snprintf(error, CJ_ERROR, "the operating system name is unavailable"); return NULL; }
+    char *text = NULL;
+    size_t size = 0;
+    FILE *out = open_memstream(&text, &size);
+    if (!out) { snprintf(error, CJ_ERROR, "out of memory"); return NULL; }
+    char os[2 * sizeof host.release + 2];
+    snprintf(os, sizeof os, "%s %s", host.sysname, host.release);
+    fputs("{\n  \"hardware\": ", out);
+    put_string(out, hardware && *hardware ? hardware : host.machine);
+    fputs(",\n  \"os\": ", out);
+    put_string(out, os);
+    fputs(",\n  \"runtime\": ", out);
+    put_string(out, "C " __VERSION__);
+    fputs(",\n  \"source_revision\": ", out);
+    put_string(out, revision);
+    fprintf(out, ",\n  \"warmups\": %ld,\n  \"repetitions\": %ld,\n  \"cases\": [\n", warmups, repetitions);
+    int status = 0;
+    for (int index = 0; index < cases && !status; index++) {
+        cj_case model;
+        status = cj_case_at(path, "cases", index, &model, error) || run_case(&model, warmups, repetitions, out, error);
+        if (!status) fputs(index + 1 < cases ? ",\n" : "\n", out);
+    }
+    fputs("  ]\n}", out);
+    fclose(out);
+    if (status) { free(text); return NULL; }
+    return text;
 }

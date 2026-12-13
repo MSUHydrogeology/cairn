@@ -1,59 +1,62 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 module benchmark
+  use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
+  use, intrinsic :: iso_fortran_env, only: compiler_version
   use case_json
   use groundwater
   implicit none
   private
-  integer, parameter, public :: MAX_REPETITIONS = 16
   real(dp), parameter :: storage_reference = 0.0436176191392_dp
+  character(*), parameter :: NL = new_line('a')
 
-  type, public :: bench_row
-    character(64) :: id = ''
-    integer :: repetitions = 0
-    real(dp) :: seconds(MAX_REPETITIONS) = 0.0_dp
-    real(dp) :: min = 0.0_dp, median = 0.0_dp, max = 0.0_dp, head_m = 0.0_dp, stored_m2 = 0.0_dp, entered_m2 = 0.0_dp
-    real(dp) :: residual = 0.0_dp
-    real(dp) :: phase_median(3) = 0.0_dp   ! median wall seconds of setup, the time steps and the balance checks
-  end type
+  interface
+    integer(c_int) function c_uname(buffer) bind(C, name='uname')
+      import :: c_char, c_int
+      character(kind=c_char) :: buffer(*)
+    end function
+  end interface
 
-  public :: run_benchmark
+  public :: benchmark_report
 contains
-  ! Check one solved workload against its reference; ok is false with a message when it fails.
-  subroutine check(model, sol, row, ok, message)
+  ! Check one solved workload against its reference; ok is false with a message when it fails. checked holds the
+  ! midpoint-adjacent head, stored water, integrated input and largest residual.
+  subroutine check(model, sol, checked, ok, message)
     type(cj_case), intent(in) :: model
     type(solution_t), intent(in) :: sol
-    type(bench_row), intent(inout) :: row
+    real(dp), intent(out) :: checked(4)
     logical, intent(out) :: ok
     character(:), allocatable, intent(out) :: message
+    character(:), allocatable :: id
     real(dp) :: head_reference, head_limit, volume_limit, width
-    real(dp), allocatable :: net(:)
     integer :: column, k
     ok = .false.
-    message = trim(row%id) // ' failed its reference head or volume tolerance'
-    if (trim(row%id) == 'bench-small') then
+    checked = 0.0_dp
+    id = case_id(model)
+    message = id // ' failed its reference head or volume tolerance'
+    if (id == 'bench-small') then
       head_reference = 0.266529629940_dp; head_limit = 0.005_dp; volume_limit = 0.0004_dp
-    else if (trim(row%id) == 'bench-large') then
+    else if (id == 'bench-large') then
       head_reference = 0.263696260131_dp; head_limit = 0.0015_dp; volume_limit = 0.00012_dp
     else
-      message = trim(row%id) // ' has no reference'
+      message = id // ' has no reference'
       return
     end if
     column = head_index(sol, model%steps)
     width = model%length_m / real(model%cells, dp)
-    net = sol%budget(1, :) + sol%budget(2, :) + sol%budget(3, :) - sol%budget(4, :)
-    row%residual = maxval(abs(sol%budget(6, :)))
     do k = 1, int(model%steps)
       if (abs(sol%budget(6, k)) > 1.0e-9_dp * max(sum(abs(sol%budget(1:5, k))), 1.0_dp)) then
-        message = trim(row%id) // ' failed the per-step balance tolerance'
+        message = id // ' failed the per-step balance tolerance'
         return
       end if
     end do
-    row%head_m = sol%heads(model%cells / 2, column)
-    row%stored_m2 = model%storativity * width * sum(sol%heads(:, column) - model%initial_head_m)
-    row%entered_m2 = model%dt_day * sum(net)
-    ok = abs(row%head_m - head_reference) <= head_limit .and. abs(row%stored_m2 - storage_reference) <= volume_limit &
-      .and. abs(row%entered_m2 - storage_reference) <= volume_limit
+    checked(1) = sol%heads(model%cells / 2, column)
+    checked(2) = model%storativity * width * sum(sol%heads(:, column) - model%initial_head_m)
+    checked(3) = model%dt_day * sum(sol%budget(1, :) + sol%budget(2, :) + sol%budget(3, :) - sol%budget(4, :))
+    checked(4) = maxval(abs(sol%budget(6, :)))
+    ok = abs(checked(1) - head_reference) <= head_limit .and. abs(checked(2) - storage_reference) <= volume_limit &
+      .and. abs(checked(3) - storage_reference) <= volume_limit
+    if (ok) message = ''
   end subroutine
 
   ! The median of a few values (insertion sort).
@@ -77,58 +80,146 @@ contains
     end if
   end function
 
-  ! Time fresh in-memory solves of a workload's cases and check each result; count is -1 with a message on failure.
-  ! Promises:
-  ! - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-  !   workload, outside the timed region.
-  ! - It reports five wall times, their median and range and the median time of each solver phase (setup, steps,
-  !   balance) per workload; the command line adds the runtime and the supplied host details.
-  subroutine run_benchmark(path, rows, count, message)
-    character(*), intent(in) :: path
-    type(bench_row), intent(out) :: rows(:)
-    integer, intent(out) :: count
+  ! A JSON number that reads back to the same double.
+  function number(value) result(text)
+    real(dp), intent(in) :: value
+    character(:), allocatable :: text
+    character(32) :: buffer
+    write(buffer, '(ES26.17E3)') value
+    text = trim(adjustl(buffer))
+  end function
+
+  ! A JSON string.
+  function quoted(text) result(out)
+    character(*), intent(in) :: text
+    character(:), allocatable :: out
+    character(6) :: escape
+    integer :: i
+    out = '"'
+    do i = 1, len(text)
+      if (text(i:i) == '"' .or. text(i:i) == '\') then
+        out = out // '\' // text(i:i)
+      else if (iachar(text(i:i)) < 32) then
+        write(escape, '(A,Z4.4)') '\u', iachar(text(i:i))
+        out = out // escape
+      else
+        out = out // text(i:i)
+      end if
+    end do
+    out = out // '"'
+  end function
+
+  ! The operating system name and release and the machine architecture, from uname; empty when unavailable.
+  subroutine host(os, machine)
+    character(:), allocatable, intent(out) :: os, machine
+    character(kind=c_char) :: buffer(8192)
+    character(:), allocatable :: word
+    integer :: i, field
+    os = ''
+    machine = ''
+    buffer = c_null_char
+    if (c_uname(buffer) /= 0) return
+    field = 0
+    word = ''
+    do i = 1, size(buffer)
+      if (buffer(i) /= c_null_char) then
+        word = word // buffer(i)
+      else if (len(word) > 0) then
+        field = field + 1  ! the fields in order: system name, node name, release, version, machine
+        if (field == 1) os = word
+        if (field == 3) os = os // ' ' // word
+        if (field == 5) machine = word
+        word = ''
+      end if
+    end do
+  end subroutine
+
+  ! Solve and check every warm-up and timed run of one case and append its report object; false with a message on
+  ! failure.
+  logical function run_case(model, warmups, repetitions, text, message) result(ok)
+    type(cj_case), intent(in) :: model
+    integer, intent(in) :: warmups, repetitions
+    character(:), allocatable, intent(inout) :: text
     character(:), allocatable, intent(out) :: message
-    type(cj_case) :: model
-    type(solution_t) :: sol
-    integer :: cases, warmups, repetitions, index, run, status
+    real(dp) :: seconds(repetitions), phases(3, repetitions), checked(4)
     integer(8) :: clock_start, clock_end, rate
-    real(dp) :: phases(3, MAX_REPETITIONS)
-    logical :: ok
-    integer :: k
-    count = -1
-    cases = study_count(path, 'cases', message)
-    if (cases < 0) return
-    if (.not. whole_number(path, 'warmups', warmups, message)) return
-    if (.not. whole_number(path, 'repetitions', repetitions, message)) return
-    if (cases > size(rows) .or. warmups < 0 .or. repetitions < 1 .or. repetitions > MAX_REPETITIONS) then
-      message = 'the workload has too many cases or repetitions'
-      return
-    end if
-    do index = 1, cases
-      if (.not. load_case_file(path, 'cases', index - 1, model, message)) return
-      rows(index) = bench_row()
-      rows(index)%id = case_id(model)
-      rows(index)%repetitions = repetitions
-      do run = 1, warmups + repetitions
+    integer :: run, status, i
+    ok = .false.
+    do run = 1, warmups + repetitions
+      block
+        type(solution_t) :: sol  ! released at the end of the block, after its timer stopped
         call system_clock(clock_start, rate)
         call solve(model, sol, status, message)
         call system_clock(clock_end)
         if (status /= GW_OK) return
+        call check(model, sol, checked, ok, message)
+        if (.not. ok) return
         if (run > warmups) then
-          rows(index)%seconds(run - warmups) = real(clock_end - clock_start, dp) / real(rate, dp)
+          seconds(run - warmups) = real(clock_end - clock_start, dp) / real(rate, dp)
           phases(:, run - warmups) = sol%phase_seconds
         end if
-      end do
-      call check(model, sol, rows(index), ok, message)
-      if (.not. ok) return
-      rows(index)%min = minval(rows(index)%seconds(1:repetitions))
-      rows(index)%max = maxval(rows(index)%seconds(1:repetitions))
-      rows(index)%median = median(rows(index)%seconds(1:repetitions))
-      do k = 1, 3
-        rows(index)%phase_median(k) = median(phases(k, 1:repetitions))
-      end do
+      end block
     end do
-    count = cases
+    text = text // '    {' // NL // '      "id": ' // quoted(case_id(model)) // ',' // NL // '      "cells": ' // &
+      itoa(model%cells) // ',' // NL // '      "steps": ' // itoa(model%steps) // ',' // NL // '      "wall_seconds": ['
+    do i = 1, repetitions
+      if (i > 1) text = text // ', '
+      text = text // number(seconds(i))
+    end do
+    text = text // '],' // NL // '      "median_seconds": ' // number(median(seconds)) // ',' // NL // &
+      '      "min_seconds": ' // number(minval(seconds)) // ',' // NL // &
+      '      "max_seconds": ' // number(maxval(seconds)) // ',' // NL // &
+      '      "phase_median_seconds": {"setup": ' // number(median(phases(1, :))) // ', "steps": ' // &
+      number(median(phases(2, :))) // ', "balance": ' // number(median(phases(3, :))) // '},' // NL // &
+      '      "midpoint_left_head_m": ' // number(checked(1)) // ',' // NL // &
+      '      "stored_volume_m2": ' // number(checked(2)) // ',' // NL // &
+      '      "integrated_input_m2": ' // number(checked(3)) // ',' // NL // &
+      '      "max_balance_residual_m2_day": ' // number(checked(4)) // NL // '    }'
     message = ''
-  end subroutine
+  end function
+
+  ! Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
+  ! Promises:
+  ! - benchmark_report solves and checks every warm-up and timed run of each workload case (the per-step budget, the
+  !   head and two measures of stored water, outside the timed region) and returns false with a message when a check
+  !   fails or the workload file is invalid.
+  ! - It returns one JSON object with exactly the SPEC.md report fields: the hardware label (the machine architecture
+  !   when none is given), the OS, the compiler as runtime, the revision, the schedule, and per case the wall time of
+  !   every timed run, their median, minimum and maximum, the median time of each solver phase (setup, steps,
+  !   balance) and the checked values of the last timed run.
+  logical function benchmark_report(path, revision, hardware, report, message) result(ok)
+    character(*), intent(in) :: path, revision, hardware
+    character(:), allocatable, intent(out) :: report, message
+    character(:), allocatable :: os, machine
+    type(cj_case) :: model
+    integer :: cases, warmups, repetitions, index
+    ok = .false.
+    report = ''
+    cases = study_count(path, 'cases', message)
+    if (cases < 0) return
+    if (.not. whole_number(path, 'warmups', warmups, message)) return
+    if (.not. whole_number(path, 'repetitions', repetitions, message)) return
+    if (warmups < 0 .or. repetitions < 1) then
+      message = 'the workload needs at least zero warm-ups and one repetition'
+      return
+    end if
+    call host(os, machine)
+    if (len(os) == 0) then
+      message = 'the operating system name is unavailable'
+      return
+    end if
+    if (len_trim(hardware) > 0) machine = trim(hardware)
+    report = '{' // NL // '  "hardware": ' // quoted(machine) // ',' // NL // '  "os": ' // quoted(os) // ',' // NL // &
+      '  "runtime": ' // quoted('Fortran ' // compiler_version()) // ',' // NL // &
+      '  "source_revision": ' // quoted(revision) // ',' // NL // '  "warmups": ' // itoa(int(warmups, 8)) // ',' // NL // &
+      '  "repetitions": ' // itoa(int(repetitions, 8)) // ',' // NL // '  "cases": [' // NL
+    do index = 1, cases
+      if (.not. load_case_file(path, 'cases', index - 1, model, message)) return
+      if (.not. run_case(model, warmups, repetitions, report, message)) return
+      if (index < cases) report = report // ','
+      report = report // NL
+    end do
+    report = report // '  ]' // NL // '}'
+    ok = .true.
+  end function
 end module

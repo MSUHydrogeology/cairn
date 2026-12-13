@@ -55,6 +55,7 @@ def _benchmark(case, warmups, repetitions):
         elapsed.append(perf_counter() - start)
         phases.append(result.phase_seconds)
         checked = _check(case, result)
+        del result  # release this run's arrays before the next timer starts
     return {
         "id": case["id"],
         "cells": case["cells"],
@@ -68,37 +69,37 @@ def _benchmark(case, warmups, repetitions):
     }
 
 
-def run_benchmark(workload):
-    """Time fresh in-memory solves of each workload case and check every result; return one row per case.
+def benchmark_report(workload, revision, hardware=None):
+    """Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
 
     Promises:
-    - run_benchmark returns, per workload case, five wall times with their median, minimum and maximum and the median
-      time of each solver phase (setup, steps, balance), after checking the per-step budget, the head and two measures of
-      stored water outside the timed region.
+    - benchmark_report solves and checks every warm-up and timed run of each workload case (the per-step budget, the
+      head and two measures of stored water, outside the timed region) and raises ArithmeticError when a check fails.
+    - It returns one JSON object with exactly the SPEC.md report fields: the hardware label (the machine architecture
+      when none is given), the OS, the Python runtime, the revision, the schedule, and per case the wall time of every
+      timed run, their median, minimum and maximum, the median time of each solver phase (setup, steps, balance) and
+      the checked values of the last timed run.
     """
-    return [_benchmark(case, workload["warmups"], workload["repetitions"]) for case in workload["cases"]]
+    return json.dumps({
+        "hardware": hardware or platform.machine(),
+        "os": platform.platform(),
+        "runtime": f"{platform.python_implementation()} {platform.python_version()}",
+        "source_revision": revision,
+        "warmups": workload["warmups"],
+        "repetitions": workload["repetitions"],
+        "cases": [_benchmark(case, workload["warmups"], workload["repetitions"]) for case in workload["cases"]],
+    }, indent=2)
 
 
 def main():
-    """Print the checked benchmark report of a workload file as JSON, with the runtime and the supplied revision
-    and host details."""
+    """Print the benchmark report of a workload file."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path, help="shared benchmark.json")
     parser.add_argument("--revision", required=True, help="source Git revision")
-    parser.add_argument("--hardware", default=platform.machine(), help="CPU or hardware model")
+    parser.add_argument("--hardware", help="CPU or hardware model (default: the machine architecture)")
     args = parser.parse_args()
     workload = json.loads(args.case.read_text(encoding="utf-8"))
-    warmups, repetitions = workload["warmups"], workload["repetitions"]
-    rows = run_benchmark(workload)
-    print(json.dumps({
-        "hardware": args.hardware,
-        "os": platform.platform(),
-        "runtime": f"{platform.python_implementation()} {platform.python_version()}",
-        "source_revision": args.revision,
-        "warmups": warmups,
-        "repetitions": repetitions,
-        "cases": rows,
-    }, indent=2))
+    print(benchmark_report(workload, args.revision, args.hardware))
 
 
 if __name__ == "__main__":

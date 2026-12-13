@@ -4,7 +4,7 @@
 ! - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
 !   directory.
 ! - The plot command writes the SVG with positive-time head profiles.
-! - The benchmark command prints the checked wall times and phase medians of each workload.
+! - The benchmark command prints the SPEC.md benchmark report as JSON.
 ! Usage: groundwater run|plot case.json destination | groundwater benchmark benchmark.json REVISION [HARDWARE]
 program groundwater_main
   use case_json
@@ -13,23 +13,17 @@ program groundwater_main
   use benchmark
   implicit none
   character(1024) :: command, source, destination, revision, hardware
-  character(:), allocatable :: message
-  type(bench_row) :: rows(4)
-  integer :: status, count, i
+  character(:), allocatable :: message, report
+  integer :: status
   call get_command_argument(1, command)
   call get_command_argument(2, source)
   call get_command_argument(3, destination)
   if (trim(command) == 'benchmark' .and. command_argument_count() >= 3) then
     revision = destination
-    hardware = 'hardware not given'
+    hardware = ''
     if (command_argument_count() > 3) call get_command_argument(4, hardware)
-    call run_benchmark(trim(source), rows, count, message)
-    if (count < 0) call stop_with(message)
-    do i = 1, count
-      print '(A,A,F0.6,A,F0.6,A,F0.6,A,I0,A,3(A,F0.6),A,A,A,A)', trim(rows(i)%id), ' median ', rows(i)%median, ' min ', &
-        rows(i)%min, ' max ', rows(i)%max, ' seconds (', rows(i)%repetitions, ' runs); phases', ' setup ', rows(i)%phase_median(1), &
-        ' steps ', rows(i)%phase_median(2), ' balance ', rows(i)%phase_median(3), '; revision ', trim(revision), '; ', trim(hardware)
-    end do
+    if (.not. benchmark_report(trim(source), trim(revision), trim(hardware), report, message)) call stop_with(message)
+    write(*, '(A)') report
     stop
   end if
   if (command_argument_count() /= 3 .or. (trim(command) /= 'run' .and. trim(command) /= 'plot')) then

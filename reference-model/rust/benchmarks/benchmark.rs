@@ -52,44 +52,58 @@ fn median(values: &[f64]) -> f64 {
     if sorted.len() % 2 == 1 { sorted[middle] } else { (sorted[middle - 1] + sorted[middle]) / 2.0 }
 }
 
-/// Time fresh in-memory solves of a workload's cases and check each result.
-///
-/// Promises:
-/// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
-///   of stored water for each workload, outside the timed region.
-/// - It reports five wall times, their median and range and the median time of each solver
-///   phase (setup, steps, balance) per workload.
-pub fn run_benchmark(workload: &Workload) -> Result<Vec<Value>, String> {
-    let mut report = Vec::new();
-    for model in &workload.cases {
-        for _ in 0..workload.warmups {
-            check(model, &solve(model).map_err(|e| e.to_string())?)?;
-        }
-        let mut seconds = Vec::new();
-        let (mut setup, mut steps, mut balance) = (Vec::new(), Vec::new(), Vec::new());
-        let mut checked = Value::Null;
-        for _ in 0..workload.repetitions {
-            let started = Instant::now();
-            let solution = solve(model).map_err(|e| e.to_string())?;
-            seconds.push(started.elapsed().as_secs_f64());
-            setup.push(solution.phase_seconds.setup);
-            steps.push(solution.phase_seconds.steps);
-            balance.push(solution.phase_seconds.balance);
-            checked = check(model, &solution)?;
-        }
-        let minimum = seconds.iter().copied().fold(f64::INFINITY, f64::min);
-        let maximum = seconds.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let mut row = json!({"id": model.id, "cells": model.cells, "steps": model.steps, "wall_seconds": seconds,
-                             "median_seconds": median(&seconds), "min_seconds": minimum, "max_seconds": maximum,
-                             "phase_median_seconds": {"setup": median(&setup), "steps": median(&steps),
-                                                      "balance": median(&balance)}});
-        row.as_object_mut().unwrap().extend(checked.as_object().unwrap().clone());
-        report.push(row);
+fn run_case(model: &Case, warmups: usize, repetitions: usize) -> Result<Value, String> {
+    for _ in 0..warmups {
+        check(model, &solve(model).map_err(|e| e.to_string())?)?;
     }
-    Ok(report)
+    let mut seconds = Vec::new();
+    let (mut setup, mut steps, mut balance) = (Vec::new(), Vec::new(), Vec::new());
+    let mut checked = Value::Null;
+    for _ in 0..repetitions {
+        let started = Instant::now();
+        let solution = solve(model).map_err(|e| e.to_string())?;
+        seconds.push(started.elapsed().as_secs_f64());
+        setup.push(solution.phase_seconds.setup);
+        steps.push(solution.phase_seconds.steps);
+        balance.push(solution.phase_seconds.balance);
+        checked = check(model, &solution)?;
+    }
+    let minimum = seconds.iter().copied().fold(f64::INFINITY, f64::min);
+    let maximum = seconds.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let mut row = json!({"id": model.id, "cells": model.cells, "steps": model.steps, "wall_seconds": seconds,
+                         "median_seconds": median(&seconds), "min_seconds": minimum, "max_seconds": maximum,
+                         "phase_median_seconds": {"setup": median(&setup), "steps": median(&steps),
+                                                  "balance": median(&balance)}});
+    row.as_object_mut().unwrap().extend(checked.as_object().unwrap().clone());
+    Ok(row)
 }
 
-// The command line adds the runtime and the supplied host details to the report.
+/// Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
+///
+/// Promises:
+/// - benchmark_report solves and checks every warm-up and timed run of each workload case
+///   (the per-step budget, the head and two measures of stored water, outside the timed
+///   region) and returns an error when a check fails.
+/// - It returns one JSON object with exactly the SPEC.md report fields: the hardware label
+///   (the machine architecture when none is given), the OS, the rustc runtime, the
+///   revision, the schedule, and per case the wall time of every timed run, their median,
+///   minimum and maximum, the median time of each solver phase (setup, steps, balance) and
+///   the checked values of the last timed run.
+pub fn benchmark_report(workload: &Workload, revision: &str, hardware: &str) -> Result<String, String> {
+    let mut cases = Vec::new();
+    for model in &workload.cases {
+        cases.push(run_case(model, workload.warmups, workload.repetitions)?);
+    }
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    let version = std::process::Command::new(rustc).arg("--version").output().ok().and_then(|o| String::from_utf8(o.stdout).ok());
+    let hardware = if hardware.is_empty() { std::env::consts::ARCH } else { hardware };
+    let report = json!({"hardware": hardware, "os": std::env::consts::OS, "runtime": version.unwrap_or_default().trim(),
+                        "source_revision": revision, "warmups": workload.warmups,
+                        "repetitions": workload.repetitions, "cases": cases});
+    Ok(serde_json::to_string_pretty(&report).unwrap())
+}
+
+// Print the benchmark report of a workload file.
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.len() < 2 {
@@ -103,15 +117,8 @@ fn main() {
             eprintln!("groundwater: {}: {e}", arguments[0]);
             std::process::exit(1)
         });
-    match run_benchmark(&workload) {
-        Ok(cases) => {
-            let version = std::process::Command::new("rustc").arg("--version").output().ok().and_then(|o| String::from_utf8(o.stdout).ok());
-            let report = json!({"hardware": arguments.get(2).cloned().unwrap_or_else(|| std::env::consts::ARCH.to_string()),
-                                "os": std::env::consts::OS, "runtime": version.unwrap_or_default().trim(),
-                                "source_revision": arguments[1], "warmups": workload.warmups,
-                                "repetitions": workload.repetitions, "cases": cases});
-            println!("{}", serde_json::to_string_pretty(&report).unwrap());
-        }
+    match benchmark_report(&workload, &arguments[1], arguments.get(2).map_or("", String::as_str)) {
+        Ok(text) => println!("{text}"),
         Err(message) => {
             eprintln!("groundwater: {message}");
             std::process::exit(1);

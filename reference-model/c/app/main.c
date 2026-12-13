@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Usage: groundwater run|plot case.json destination | groundwater benchmark benchmark.json REVISION [HARDWARE]
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "benchmark.h"
 #include "groundwater.h"
@@ -10,18 +11,14 @@
 // - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
 //   directory.
 // - The plot command writes the SVG with positive-time head profiles.
-// - The benchmark command prints the checked wall times and phase medians of each workload.
+// - The benchmark command prints the SPEC.md benchmark report as JSON.
 int main(int argc, char **argv) {
     char error[CJ_ERROR] = "";
     if (argc >= 4 && !strcmp(argv[1], "benchmark")) {
-        bench_row rows[4];
-        int count = 0;
-        if (run_benchmark(argv[2], rows, 4, &count, error)) { fprintf(stderr, "groundwater: %s\n", error); return 1; }
-        for (int i = 0; i < count; i++) {
-            printf("%s median %.6f min %.6f max %.6f seconds (%d runs); phases setup %.6f steps %.6f balance %.6f; revision %s; %s\n",
-                   rows[i].id, rows[i].median, rows[i].min, rows[i].max, rows[i].repetitions, rows[i].phase_median[0],
-                   rows[i].phase_median[1], rows[i].phase_median[2], argv[3], argc > 4 ? argv[4] : "hardware not given");
-        }
+        char *report = benchmark_report(argv[2], argv[3], argc > 4 ? argv[4] : "", error);
+        if (!report) { fprintf(stderr, "groundwater: %s\n", error); return 1; }
+        puts(report);
+        free(report);
         return 0;
     }
     if (argc != 4 || (strcmp(argv[1], "run") && strcmp(argv[1], "plot"))) {

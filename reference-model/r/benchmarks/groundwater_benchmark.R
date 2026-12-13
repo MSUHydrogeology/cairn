@@ -27,29 +27,38 @@ STORAGE_REFERENCE <- 0.0436176191392
        max_balance_residual_m2_day = max(abs(b[, 6])))
 }
 
-# Time fresh in-memory solves of a workload's cases and check each result.
+.run_case <- function(model, warmups, repetitions) {
+  for (i in seq_len(warmups)) .check_workload(model, solve_groundwater(model))
+  seconds <- numeric(0)
+  phases <- NULL
+  checked <- NULL
+  for (i in seq_len(repetitions)) {
+    result <- NULL  # release the previous run's result before the timer starts
+    started <- as.numeric(Sys.time())
+    result <- solve_groundwater(model)
+    seconds <- c(seconds, as.numeric(Sys.time()) - started)
+    phases <- rbind(phases, result$phase_seconds)
+    checked <- .check_workload(model, result)
+  }
+  c(list(id = model[["id"]], cells = model[["cells"]], steps = model[["steps"]], wall_seconds = I(seconds),
+         median_seconds = median(seconds), min_seconds = min(seconds), max_seconds = max(seconds),
+         phase_median_seconds = as.list(apply(phases, 2, median))), checked)
+}
+
+# Time fresh in-memory solves of each workload case, check every run and return the SPEC.md report as JSON text.
 # Promises:
-# - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of
-#   stored water for each workload, outside the timed region.
-# - It reports five wall times, their median and range and the median time of each solver phase
-#   (setup, steps, balance) per workload; the command line adds the runtime and the supplied host details.
-run_benchmark <- function(workload) {
-  lapply(workload[["cases"]], function(model) {
-    for (i in seq_len(workload[["warmups"]])) .check_workload(model, solve_groundwater(model))
-    seconds <- numeric(0)
-    phases <- NULL
-    checked <- NULL
-    for (i in seq_len(workload[["repetitions"]])) {
-      started <- as.numeric(Sys.time())
-      result <- solve_groundwater(model)
-      seconds <- c(seconds, as.numeric(Sys.time()) - started)
-      phases <- rbind(phases, result$phase_seconds)
-      checked <- .check_workload(model, result)
-    }
-    c(list(id = model[["id"]], cells = model[["cells"]], steps = model[["steps"]], wall_seconds = seconds,
-           median_seconds = median(seconds), min_seconds = min(seconds), max_seconds = max(seconds),
-           phase_median_seconds = as.list(apply(phases, 2, median))), checked)
-  })
+# - benchmark_report solves and checks every warm-up and timed run of each workload case (the per-step budget,
+#   the head and two measures of stored water, outside the timed region) and stops when a check fails.
+# - It returns one JSON object with exactly the SPEC.md report fields: the hardware label (the machine
+#   architecture when none is given), the OS, the R runtime, the revision, the schedule, and per case the wall
+#   time of every timed run, their median, minimum and maximum, the median time of each solver phase (setup,
+#   steps, balance) and the checked values of the last timed run.
+benchmark_report <- function(workload, revision, hardware = "") {
+  cases <- lapply(workload[["cases"]], .run_case, workload[["warmups"]], workload[["repetitions"]])
+  report <- list(hardware = if (nzchar(hardware)) hardware else R.version$arch, os = R.version$os,
+                 runtime = R.version.string, source_revision = revision, warmups = workload[["warmups"]],
+                 repetitions = workload[["repetitions"]], cases = cases)
+  as.character(jsonlite::toJSON(report, auto_unbox = TRUE, pretty = TRUE, digits = NA))
 }
 
 if (sys.nframe() == 0L) {  # run as a script, not sourced
@@ -61,9 +70,10 @@ if (sys.nframe() == 0L) {  # run as a script, not sourced
   here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))
   source(file.path(here, "..", "R", "groundwater_solve.R"))
   workload <- load_case(arguments[1])
+  hardware <- if (length(arguments) >= 3L) arguments[3] else ""
   profile <- Sys.getenv("GROUNDWATER_PROFILE")
   if (nzchar(profile)) Rprof(profile, interval = 0.001)
-  cases <- run_benchmark(workload)
+  text <- benchmark_report(workload, arguments[2], hardware)
   if (nzchar(profile)) {
     Rprof(NULL)
     summary <- summaryRprof(profile)
@@ -72,8 +82,5 @@ if (sys.nframe() == 0L) {  # run as a script, not sourced
     print(summary$by.total)
     sink()
   }
-  report <- list(hardware = if (length(arguments) >= 3L) arguments[3] else R.version$arch, os = R.version$os,
-                 runtime = R.version.string, source_revision = arguments[2], warmups = workload[["warmups"]],
-                 repetitions = workload[["repetitions"]], cases = cases)
-  cat(jsonlite::toJSON(report, auto_unbox = TRUE, pretty = TRUE, digits = NA), "\n", sep = "")
+  cat(text, "\n", sep = "")
 }

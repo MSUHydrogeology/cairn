@@ -3,21 +3,13 @@
 #ifndef BENCHMARK_H
 #define BENCHMARK_H
 
-#include <array>
 #include <string>
-#include <vector>
 
 namespace bench {
 
-struct Row {
-    std::string id;
-    std::vector<double> seconds;
-    double min = 0, median = 0, max = 0, head_m = 0, stored_m2 = 0, entered_m2 = 0, residual = 0;
-    std::array<double, 3> phase_median{};  // median wall seconds of setup, the time steps and the balance checks
-};
-
-// Time and check every workload of a benchmark file; throws std::runtime_error when a check fails.
-std::vector<Row> run_benchmark(const std::string& path);
+// Time and check every workload of a benchmark file and return the SPEC.md report as JSON text; throws
+// std::runtime_error when a check fails. An empty `hardware` reports the machine architecture.
+std::string report(const std::string& path, const std::string& revision, const std::string& hardware);
 
 }  // namespace bench
 

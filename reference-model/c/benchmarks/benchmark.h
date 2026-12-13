@@ -5,17 +5,8 @@
 
 #include "case_json.h"
 
-#define BENCH_MAX_REPETITIONS 16
-
-typedef struct bench_row {
-    char id[64];
-    int repetitions;
-    double seconds[BENCH_MAX_REPETITIONS];
-    double min, median, max, head_m, stored_m2, entered_m2, residual;
-    double phase_median[3]; /* median wall seconds of setup, the time steps and the balance checks */
-} bench_row;
-
-/* Time and check every workload of a benchmark file; 0 on success, else -1 with a message in `error`. */
-int run_benchmark(const char *path, bench_row *rows, int max_rows, int *count, char *error);
+/* Time and check every workload of a benchmark file and return the SPEC.md report as JSON text the caller frees;
+   NULL with a message in `error` on failure. An empty `hardware` reports the machine architecture. */
+char *benchmark_report(const char *path, const char *revision, const char *hardware, char *error);
 
 #endif
