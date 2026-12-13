@@ -43,8 +43,6 @@ Guards:
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — computed-load
 install/scaffold.py — program
-
-templates/modules/ (folder) -- the last test checks every installed module document with the claims check, so an edit to any Markdown file here reruns it; a Python edit here does not select it, and the documents it reads are Markdown only.
 """
 from __future__ import annotations
 
