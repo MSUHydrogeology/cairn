@@ -10,6 +10,10 @@ Guards:
 - dev/tools/_test_graph/core/status.py::status_command
 - dev/tools/_test_graph/core/store.py::run_command
 - dev/tools/test_graph.py::main
+- dev.tools._test_graph.languages.build.interface
+- dev.tools._test_graph.languages.build.interface.project_inputs
+- dev.tools._test_graph.languages.build.interface.project_settings
+- dev.tools._test_graph.languages.build.interface.validate_settings
 - dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 
 Whole-file guard reasons:

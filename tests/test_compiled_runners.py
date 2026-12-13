@@ -9,6 +9,7 @@ Guards:
 - dev.tools._test_graph.languages.build.dependencies
 - dev.tools._test_graph.languages.build.read_report
 - dev.tools._test_graph.languages.build.tracked_sources
+- dev.tools._test_graph.languages.native.source_hashes
 
 """
 from __future__ import annotations

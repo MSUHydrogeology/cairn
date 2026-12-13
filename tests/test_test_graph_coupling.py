@@ -11,7 +11,28 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::Language
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
+- dev/tools/_test_graph/languages/python/reader.py
+- dev/tools/_test_graph/languages/c/reader.py
+- dev/tools/_test_graph/languages/cpp/reader.py
+- dev/tools/_test_graph/languages/fortran/reader.py
+- dev/tools/_test_graph/languages/java/reader.py
+- dev/tools/_test_graph/languages/javascript/reader.py
+- dev/tools/_test_graph/languages/julia/reader.py
+- dev/tools/_test_graph/languages/matlab/reader.py
+- dev/tools/_test_graph/languages/r/reader.py
+- dev/tools/_test_graph/languages/rust/reader.py
 
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/python/reader.py — computed-load
+dev/tools/_test_graph/languages/c/reader.py — computed-load
+dev/tools/_test_graph/languages/cpp/reader.py — computed-load
+dev/tools/_test_graph/languages/fortran/reader.py — computed-load
+dev/tools/_test_graph/languages/java/reader.py — computed-load
+dev/tools/_test_graph/languages/javascript/reader.py — computed-load
+dev/tools/_test_graph/languages/julia/reader.py — computed-load
+dev/tools/_test_graph/languages/matlab/reader.py — computed-load
+dev/tools/_test_graph/languages/r/reader.py — computed-load
+dev/tools/_test_graph/languages/rust/reader.py — computed-load
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.

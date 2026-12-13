@@ -24,6 +24,9 @@ Guards:
 - dev.tools._test_graph.core.launcher.resolve
 - dev.tools.remote.launch
 - dev.tools.remote.launch_here
+- dev.tools._test_graph.languages.native.acquisition
+- dev.tools._test_graph.languages.interpreted.identity
+- dev.tools._test_graph.languages.interpreted.run
 
 """
 from __future__ import annotations

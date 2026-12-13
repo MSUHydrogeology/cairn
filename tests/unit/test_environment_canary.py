@@ -12,6 +12,7 @@ Guards:
 - dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.select_tests
 - install.verify_integrity.verify
+- install._scaffold.cli.main
 - install/scaffold.py
 - pyproject.toml
 

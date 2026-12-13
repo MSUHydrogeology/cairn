@@ -15,6 +15,7 @@ Guards:
 - dev.tools._meter.pricing.load_project_models
 - dev.tools._meter.linereader.enumerate_jsonl
 - dev.tools._meter.stages.capture_project_stages
+- dev.tools._meter.ledger._session_block
 - dev/tools/meter.py
 
 Whole-file guard reasons:

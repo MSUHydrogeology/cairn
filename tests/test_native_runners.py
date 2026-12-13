@@ -20,7 +20,30 @@ Guards:
 - dev/tools/_test_graph/languages/interpreted.py::progress_pass
 - dev/tools/_test_graph/core/plugins.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
+- dev.tools._test_graph.languages.native.failed
+- dev.tools._test_graph.languages.native.fold
+- dev.tools._test_graph.languages.native.read
+- dev.tools._test_graph.languages.native.child_env
+- dev.tools._test_graph.languages.matlab.runner.facts
+- dev.tools._test_graph.languages.r.runner.check_loaded
+- dev/tools/_test_graph/languages/c/reader.py
+- dev/tools/_test_graph/languages/cpp/reader.py
+- dev/tools/_test_graph/languages/fortran/reader.py
+- dev/tools/_test_graph/languages/java/reader.py
+- dev/tools/_test_graph/languages/javascript/reader.py
+- dev/tools/_test_graph/languages/julia/reader.py
+- dev/tools/_test_graph/languages/r/reader.py
+- dev/tools/_test_graph/languages/rust/reader.py
 
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/c/reader.py — computed-load
+dev/tools/_test_graph/languages/cpp/reader.py — computed-load
+dev/tools/_test_graph/languages/fortran/reader.py — computed-load
+dev/tools/_test_graph/languages/java/reader.py — computed-load
+dev/tools/_test_graph/languages/javascript/reader.py — computed-load
+dev/tools/_test_graph/languages/julia/reader.py — computed-load
+dev/tools/_test_graph/languages/r/reader.py — computed-load
+dev/tools/_test_graph/languages/rust/reader.py — computed-load
 """
 from __future__ import annotations
 

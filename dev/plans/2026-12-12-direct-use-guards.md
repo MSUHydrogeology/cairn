@@ -370,7 +370,7 @@ Code review:
 2. Done, as Security 4. The Labels check now passes: 322 of 323 whole-file lines carry one label (document 123, program 85, copy 81, computed-load 23, folder 10).
 3. Counted. `coverage b3e126e27 HEAD` now prints 164 new `uncovered` rows in 58 files (174 before this commit). I sorted them by whether any test text names the symbol or file: 120 are named by some test (candidates for a subject guard; I did not verify each is that test's subject, and I added none beyond the next paragraph because a name match is noisy), 44 are named by no test (untested, listed below, the Meter first). The entry-file rule below covers part of the 120.
 
-Maintainer's entry-file rule: a test that runs an entry file also guards the package functions that implement what it checks. Nine program-only tests gained subject guards: `test_meter`, `test_meter_config`, `test_meter_report`, `test_meter_stages` (functions under `dev/tools/_meter/`), `test_intents`, `test_session_launcher`, `test_session_launcher_security` (under the `_intent/` engines), `test_git_read_routes` (`install_core`, `cmd_upgrade`) and `test_scaffold_substrate` (`cli.main`, `_guard.install`). `test_meter_ledger` and `test_meter_split` already had subject guards. Four stay `program` alone because they check the entry file's own start-up or refusal and the implementing functions sit in files the test did not guard before: `test_session_split`, `test_skills_security` (session), `test_status_vocabulary_advisory`, `unit/test_environment_canary`. The five tests naming `dev/tools/meter.py` are `test_meter`, `_config`, `_ledger`, `_report`, `_stages`; the first, second, fourth and fifth gained guards.
+Maintainer's entry-file rule: a test that runs an entry file also guards the package functions that implement what it checks. Nine program-only tests gained subject guards: `test_meter`, `test_meter_config`, `test_meter_report`, `test_meter_stages` (functions under `dev/tools/_meter/`), `test_intents`, `test_session_launcher`, `test_session_launcher_security` (under the `_intent/` engines), `test_git_read_routes` (`install_core`, `cmd_upgrade`) and `test_scaffold_substrate` (`cli.main`, `_guard.install`). `test_meter_ledger` and `test_meter_split` already had subject guards. Four were held back because the implementing functions sit in files the test did not guard before; the next Response gives them subject guards. The five tests naming `dev/tools/meter.py` are `test_meter`, `_config`, `_ledger`, `_report`, `_stages`; the first, second, fourth and fifth gained guards.
 
 Remaining: the eight `templates/skills/_lib/_meter/` files have no twin-identity test; their only guard is the `computed-load` line in `tests/test_meter_split.py`. Home: the Maintainer, whether a byte-identity check should exist.
 Remaining: untested, no test names `read_account_json` in `dev/tools/_meter/config.py`. Home: the Maintainer; high risk (the Meter).
@@ -383,11 +383,39 @@ Remaining: untested, no test names `ExactTree, NativeMarkError, execution_enviro
 Remaining: untested, no test names `build_trees, git_snapshot, list_revision_strict, resolve_member, test_import_entities` in `dev/tools/_test_graph/core/select.py`. Home: the Maintainer.
 Remaining: untested, no test names `_convert_format, _run_release, _writer_lock, read_json, release_project_python_stamp, test_paths` in `dev/tools/_test_graph/core/store.py`. Home: the Maintainer.
 Remaining: untested, no test names `FactCache, attach_fact_cache, guard_declaration, test_hash` in `dev/tools/_test_graph/languages/__init__.py`. Home: the Maintainer.
-Remaining: untested, no test names `definition_is_public, include_candidates, include_links` in `dev/tools/_test_graph/languages/c/reader.py`. Home: the Maintainer.
 Remaining: untested, no test names `project_facts, run_unit, scratch_env` in `dev/tools/_test_graph/languages/interpreted.py`. Home: the Maintainer.
-Remaining: untested, no test names `complete_owners, snapshot_inputs` in `dev/tools/_test_graph/languages/julia/reader.py`. Home: the Maintainer.
 Remaining: untested, no test names `case_outcomes, check_after, plain_file, recorded_program` in `dev/tools/_test_graph/languages/native.py`. Home: the Maintainer.
 Remaining: untested, no test names `measure_roots` in `dev/tools/_test_graph/languages/python/environment.py`. Home: the Maintainer.
 Remaining: untested, no test names `observe_project_python` in `dev/tools/_test_graph/languages/python/runner.py`. Home: the Maintainer.
 Remaining: untested, no test names `library_folder, package_checksum` in `dev/tools/_test_graph/languages/r/runner.py`. Home: the Maintainer.
-Remaining: untested, no test names `snapshot_inputs` in `dev/tools/_test_graph/languages/rust/reader.py`. Home: the Maintainer.
+
+## Response -- Claude Sonnet 5.5 (Implementer), subject guards and the uncovered promises -- 2026-12-12
+
+The Maintainer's reading: the no-new-file rule limits whole-file guards, not subject guards; a test guards the functions it checks wherever they live. Docstring text only; the AST of every file without its docstring is unchanged; no test was run.
+
+Subject guards added (12 test files):
+
+- `test_session_split`: `session.py` `_load_package`; `_session/shared.py` `_today`, `tool_folder`, `_tool_rel`; `_session/end.py` `_do_reflection`; `lockfile._facade_engine_dir`.
+- `test_skills_security`: `session.py` `main`; `_session/start.py` `cmd_session_start`; `_session/end.py` `cmd_session_end`, `_do_reflection`.
+- `test_status_vocabulary_advisory`: `_session/git_state.py` `_status_problem`, `_status_advisory`, `_in_flight_status_advisory`; `start.cmd_session_start`; `board.py` `main`, `_render`.
+- `unit/test_environment_canary`: `install._scaffold.cli.main`.
+- `test_git_read_routes` (the earlier block that left out `_intent`): `_intent/hooks.py` `cmd_install_hook`, `_intent/cli.py` `main`, `install._scaffold.cli.main`.
+- Found by reading the tests for the named rows, each calls the function directly or through the entry it checks: `test_meter` (`ledger._session_block`), `test_test_graph_project_trust` (`build.interface` and its `project_inputs`, `project_settings`, `validate_settings`), `test_native_runners` (`native.failed`, `fold`, `read`, `child_env`; `matlab/runner.facts`; `r/runner.check_loaded`), `test_compiled_runners` (`native.source_hashes`), `test_interpreted_rows` (`native.acquisition`, `interpreted.identity`, `interpreted.run`), `test_replacement_tools` (`tests/audit_report.py` `main`).
+- A gap the Maintainer's point about lost guards predicted: `test_native_runners` loads eight language readers by a computed name and `test_test_graph_coupling` runs ten language readers over fixture projects, yet neither guarded one. Each now guards the reader files as `computed-load` (8 and 10 lines). These two tests exercise the readers end to end; I did not read every reader hook (`snapshot_sources`, `complete_snapshot`) in the coupling fixtures, so those six rows are closed by the file guard and not individually verified.
+
+The 164 new `uncovered` rows, sorted after reading the tests (text matches that only mention a name were not counted as tests):
+
+- 42 tested and now guarded (36 of the 120 named rows, 6 of the 44 unnamed hooks closed by the reader file guards).
+- 42 are a file's own row where tests do guard that file's functions. The file row itself has no direct guard, by the direct-use rule, so it stays `uncovered`. These are not counted as untested (the `_intent`, `_meter`, `_test_graph` and `dev/release` files above all have guarding tests).
+- 8 are tested only through the byte-identical shipped copy: seven `dev/tools/content_scan.py` functions (the tests load `templates/modules/team-gated/content_scan.py`) and `_intent/record_io.py` `prune_released_pairs` (guarded on its `templates/modules/team-gated/_intent/` twin).
+- 72 untested: 30 named only in a comment, a mock, a setup call or a different object, 4 file rows no test guards (`_intent/shared.py`, `core/coupling.py`, `core/runner.py`, `tests/quality_gate_unused_def_whitelist.py`), and 38 named by no test. Two named rows are tested only by `unit/test_test_graph_select.py`, which I was told not to edit: `select.is_test_file` and `languages.interpreter_version` (the second is monkeypatched there, so it counts here).
+
+42 + 42 + 8 + 72 = 164.
+
+Untested and high risk:
+
+- Meter (a protected surface): `_meter/config.py` `read_account_json`; `_meter/linereader.py` `ApprovedLineStream`, `enumerate_antigravity`; `_meter/scan.py` `_main` (`test_meter_split` only monkeypatches it).
+- Work-intent engine: `_intent/conflict.py` `_staged_content_refusal`, `lock_row_warnings`; `_intent/record_io.py` `append_record`; `_intent/shared.py` `shared_intents_path` and its file row.
+- The graph's own trust code, not on the protected list: `core/release.py` `ExactTree`, `ExactTree.verify`, `Candidate`, `Candidate.origin`, `Candidate.verify`, `NativeMarkError`, `skip_gap`, `execution_environment`, `open_candidate`; `languages/native.py` `committed_file`, `head_tracked`, `check_after`, `recorded_program`, `begin`; `core/select.py` `git_snapshot`, `list_revision_strict`, `resolve_member`; `core/store.py` `_writer_lock`, `_run_release`; `python/runner.py` `observe_project_python`, `launch_pytest`; `r/runner.py` `package_checksum`, `library_folder`, `validate_settings`.
+
+Not checked: the 42 file rows were counted by whether any test guards a function in the file, not by reading each file's top promise against the tests; and the 30 named-only rows I judged from the lines that name them, not from running anything.

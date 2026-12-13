@@ -8,6 +8,12 @@ list `proposed` with no sign it was retired. They warn and never refuse, so
 every artifact stays on the listing and the exit code does not change.
 
 Guards:
+- templates.skills._lib._session.git_state._status_problem
+- templates.skills._lib._session.git_state._status_advisory
+- templates.skills._lib._session.git_state._in_flight_status_advisory
+- templates.skills._lib._session.start.cmd_session_start
+- dev.tools.board.main
+- dev.tools.board._render
 - templates/skills/_lib/session.py
 - templates/core/AGENTS.md
 - docs/methodology/lifecycle.md

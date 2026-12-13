@@ -28,6 +28,10 @@ Guards:
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.cli.main
 - install._scaffold.lockfile.read_lockfile
+- templates.skills._lib.session.main
+- templates.skills._lib._session.start.cmd_session_start
+- templates.skills._lib._session.end.cmd_session_end
+- templates.skills._lib._session.end._do_reflection
 - templates/skills/
 - templates/skills/_lib/session.py
 
