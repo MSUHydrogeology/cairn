@@ -10,6 +10,7 @@ Guards:
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
+- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.layout_migration._git
 - install._scaffold.cli.main
 - install.verify_integrity.verify

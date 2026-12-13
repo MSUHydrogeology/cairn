@@ -21,7 +21,12 @@ Guards:
 - tests.quality_gate._ANY_DIRECTIVE_RE
 - tests.quality_gate.Finding
 - tests.quality_gate.GateReport
+- install._scaffold.cli.main
 - install._scaffold.install.format_manifest
+- install._scaffold.install.install_manifest
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
 - install/scaffold.py
 
 Whole-file guard reasons:

@@ -27,14 +27,24 @@ regression gate.
   the quickstart prose will produce the same shape.
 
 Guards:
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
+- install._scaffold.config.load_config
 - install._scaffold.install.install_skills
+- install._scaffold.install._install_one
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.install.print_report
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.config.format_profile_summary
 - install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
 - install._scaffold.install.create_dev_tree
+- install._scaffold.install.install_onboarding
 - install/scaffold.py
 - docs/quickstart.md
 

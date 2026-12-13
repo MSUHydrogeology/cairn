@@ -9,6 +9,7 @@ named governance preset via the ``preset:`` key.
 Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.cli.main
+- install._scaffold.config.load_config
 - install._scaffold.config.format_profile_summary
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml

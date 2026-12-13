@@ -6,9 +6,12 @@ the public entry points (``scaffold.main``) on scratch installs.
 
 Guards:
 - install._scaffold.cli.main
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_modules
 - install._scaffold.install.install_onboarding
 - install._scaffold.install.install_optional
 - install._scaffold.install.print_report
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot

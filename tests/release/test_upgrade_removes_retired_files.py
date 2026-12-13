@@ -14,8 +14,12 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._classify_retired_records
 - install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.install.install_manifest
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._remove_unchanged_file
+- install._scaffold.security._write_by_replacing
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install.verify_integrity.verify
 - install._scaffold.upgrade._committed_copy_matches
 - install._scaffold.upgrade._embedded_axes

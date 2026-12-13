@@ -9,10 +9,14 @@ whether a record is a retired wrapper (`_wrapper_retired` in
 Guards:
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
 - install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._writeset_dirty_collisions
+- install._scaffold.install._install_one
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade._cmd_retire_wrapper
 - install._scaffold.upgrade._wrapper_retired
 - install._scaffold.upgrade._resolve_vendor_wrapper
@@ -20,6 +24,8 @@ Guards:
 - install._scaffold.upgrade._wrapper_record_fits
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install.verify_integrity.main
 
 Run from the Cairn repo root:
