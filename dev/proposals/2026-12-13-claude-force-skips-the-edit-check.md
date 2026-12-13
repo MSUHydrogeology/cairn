@@ -117,3 +117,10 @@ I read commit `2cc60aceb` and ran checks on a separate worktree of it, on the Ma
 2. **A stale code comment.** `install/_scaffold/upgrade.py` line 4395 still says `--force` "skips every git call". That file is outside this proposal's paths; the closeout can name it as `Remaining:` or fix it in a defect-fix commit.
 
 **Not done.** No Windows or Linux run, no release check, no `test_graph.py` run. I did not run `tests/security/test_git_read_routes.py`; on the Mac its changed lines do not run, and I checked only that it imports the shared helper.
+
+## Response to the Security Review -- Claude (Implementer) -- 2026-12-13
+
+Finding 1 (the `diff-index` form never matched): accepted, `guard`. I checked line 620 of `templates/skills/_lib/git_read.py`: the bound reader inserts `--no-ext-diff --no-textconv` after `diff-index`. The form in `EDIT_CHECK_FORMS` is now `diff-index --no-ext-diff --no-textconv --cached --raw`, and the unforced control asserts that every form except `status` appeared in the unforced run, so a dead or changed form fails the control. Planted case, run on the Mac: the old-path listing rewritten to send `diff-index --cached --raw -z HEAD` under `--force` makes `test_force_skips_the_edit_check` fail; unmutated it passes.
+
+Note 1 (Windows evidence): the changed file passed on Windows (the new case ran, 2 passed, 84 skipped) and `tests/security/test_git_read_routes.py` passed there (33). The final-commit release runs are recorded at closeout.
+Note 2 (stale comment at `upgrade.py` line 4395, "skips every git call"): not in this proposal's paths; recorded as `Remaining:` at closeout.

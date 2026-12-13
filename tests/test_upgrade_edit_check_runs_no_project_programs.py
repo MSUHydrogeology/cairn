@@ -334,7 +334,7 @@ def _subcommand(call: list[str]) -> str:
 #: an upgrade (`ls-files -z --cached --stage`) is not one of these.
 EDIT_CHECK_FORMS = (
     ("ls-files", "-z", "-s"),
-    ("diff-index", "--cached", "--raw"),
+    ("diff-index", "--no-ext-diff", "--no-textconv", "--cached", "--raw"),
     ("config", "-z", "--get-regexp"),
     ("rev-parse", "--verify"),
     ("rev-parse", "--is-inside-work-tree"),
@@ -412,7 +412,10 @@ def _force_skips_the_edit_check(
     # by the same match, so a changed form fails here and not quietly below.
     code, _out, _err = _upgrade(capsys, project, "--apply")
     assert code == 1
-    assert _edit_check_calls(calls()), "the unforced check must ask git"
+    seen = [_after_globals(c) for c in calls()]
+    missing = [form for form in EDIT_CHECK_FORMS if form != ("status",)
+               and not any(rest[:len(form)] == list(form) for rest in seen)]
+    assert not missing, f"the unforced check no longer sends: {missing}"
     after_control = len(calls())
     code, out, err = _upgrade(capsys, project, "--apply", "--force")
     assert code == 0, (out, err)
