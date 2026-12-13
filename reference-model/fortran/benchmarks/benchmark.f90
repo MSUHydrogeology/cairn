@@ -8,7 +8,7 @@ module benchmark
   implicit none
   private
   real(dp), parameter :: storage_reference = 0.0436176191392_dp
-  character(*), parameter :: NL = new_line('a')
+  character(*), parameter :: NL = new_line('a'), BACKSLASH = achar(92)
 
   interface
     integer(c_int) function c_uname(buffer) bind(C, name='uname')
@@ -97,10 +97,10 @@ contains
     integer :: i
     out = '"'
     do i = 1, len(text)
-      if (text(i:i) == '"' .or. text(i:i) == '\') then
-        out = out // '\' // text(i:i)
+      if (text(i:i) == '"' .or. text(i:i) == BACKSLASH) then
+        out = out // BACKSLASH // text(i:i)
       else if (iachar(text(i:i)) < 32) then
-        write(escape, '(A,Z4.4)') '\u', iachar(text(i:i))
+        write(escape, '(A,Z4.4)') BACKSLASH // 'u', iachar(text(i:i))
         out = out // escape
       else
         out = out // text(i:i)
