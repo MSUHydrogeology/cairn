@@ -12,6 +12,8 @@ Accepted at light tier, with the Response below governing. The five copies whose
 
 Proposed paths: `reference-model/{julia,r,rust,c,cpp,fortran,java}/` test files and promise blocks, and `reference-model/case-reader/`.
 
+Implemented in `ca52fad7a`; checks and dispositions are under "Implementation and verification".
+
 ## Context
 
 `dev/PLANNING.md` row 22 asks for tests for the reference-model functions no test guards, "starting with the case readers' refusals". Its list came from the archived reference-model plan and predates today's idiomatic rewrite (`dev/proposals/archive/2026-12-13-claude-idiomatic-reference-copies.md`).
@@ -97,3 +99,40 @@ Status: ready for the Maintainer's Decision.
 **ACCEPTED** at light tier, with the Response. The Maintainer wrote, in chat, answering "Do you accept the case-reader tests proposal, with my Response?":
 
 > "Yes, I accept the case-reader proposal with the Response"
+
+## Implementation and verification -- Claude Opus 5.5 (implementer) -- 2026-12-13
+
+The five copies with their own reader now check its refusals, every changed copy's tests pass, and no promised source function in them is left without a guard. All of it is in `ca52fad7a`; every check below ran once on this Mac (Apple M4 Pro, graph Python 3.13.13).
+
+**Step 1.** The `invalid_cases` test of Rust, C, C++, Fortran and Java (`invalidCases` in `PublicTest.java`) reads `cases/demo.json`, writes it once without `dt_day` and once with `steps` as the text `"128"`, and hands each file to the reader. Each must be refused with the copy's normal error: Rust `Error::Case`; C `cj_case_at` nonzero; C++ `gw::IoError`; Fortran `load_case_file` false; Java `CaseData.IoError`. C, C++, Fortran and Java also require the message to name the field. The guards added: `load_case`, `cj_case_at`, `gw.load_case`, `load_case_file`, `CaseData.read` and `CaseData.IoError`.
+
+**Steps 2 and 3.** A test that already checks a name now guards it:
+- C `gw_head` and R `head_at` (the public test compares the written table with them), R `case_error` (the public test expects that class), Julia and R `load_case` (the public test sends a written case file through the run entry), Julia `check`, `REFERENCES` and `STORAGE_REFERENCE`, and C `STORAGE_REFERENCE`, as Rust already did.
+- Study and workload readers: C `cj_count`/`cj_integer`, Fortran `study_count`/`whole_number` and Java `count`/`integer` in the benchmark tests, which check two cases and five repetitions; C++ `gw.load_study_case` and Java `readAt` in the transient tests, which check each trial's id.
+
+Promise lines became plain comments on types, an error formatter, a module and entry points no test runs: Rust `Error.fmt`, `Phases`, `Well` and benchmark `main`; Java `Boundary`, `Well` and `Output.WriteError`; Fortran module `case_json`; C `gw_free`; Julia `main`; Python benchmark `main`. Users call the last four. No test can see `gw_free` free memory, and the entry points' work is promised and tested in `execute` and `run_benchmark`; the benchmark header lines (runtime, host) are checked by no test.
+
+**Tests.** `python -B reference-model/reference_cli.py <language> test`, every result green:
+
+| Copy | Files run | Reused |
+|---|---|---|
+| Rust | 5 | 0 |
+| C | 5 | 0 |
+| C++ | 2 | 3 |
+| Fortran | 2 | 3 |
+| Java | 3 (one canary) | 2 |
+| Julia | 2 | 3 |
+| R | 1 | 4 |
+| Python | 0 | 6 |
+
+Java first stopped: its graph runner files changed at the `d60e3a911` inputs commit, after its last test run. I reran it with `--new-environment`. MATLAB and JavaScript did not change and were not run.
+
+**Planted fault.** In a scratch copy of the Rust run repository, `#[serde(default)]` on `dt_day` makes the reader accept a missing field. `cargo test --test test_public` then failed at the `missing` check (`reference-model/rust/tests/test_public.rs` line 195). The copy was deleted.
+
+**Coverage.** `coverage --current` in the eight run repositories, at `ca52fad7a`, counting rows outside `tests/`, `test/`, `cases/` and `dev/`: no `no-guard` row names a promised function. Each one left is `SPEC.md`, a document, or a declaration with no promise: Rust `Workload`; C `kind`, `node`, `dpttrf_`, `dpttrs_`; C++ namespace `gw`; Fortran modules `benchmark`, `groundwater`, `groundwater_output`; Java `isHead`; plus the names above whose promise became a comment. `coverage e09db26e8 ca52fad7a` in Cairn shows no incomplete comparison.
+
+Not run: `tests/verify_reference_graph.py`, and a separate planted fault in the C, C++, Fortran and Java readers.
+
+Findings: Review findings 1, 2 and 3: `accept` (applied through the Response). Departures: step 3's C++ and Java study readers are guarded by the transient tests, which read a study file and check its result, not by validation or benchmark tests. Remaining: the `app/` entries `main` in C, C++, Fortran and Java lie outside the graph roots and no test runs the built program; the reference CLI runs them on every `run` and `benchmark` (Response 2). Open questions: none.
+
+Status: ready to archive.
