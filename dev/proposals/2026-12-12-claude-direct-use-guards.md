@@ -1,7 +1,7 @@
 # Guards name only what a test uses directly
 
 **Author**: Claude Opus 5.5
-**Status**: draft
+**Status**: awaiting-review
 **Tier**: standard (proposed), with one Security Review of the protected-test batch if the Maintainer authorizes it
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
