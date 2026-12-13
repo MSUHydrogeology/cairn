@@ -20,6 +20,7 @@ Guards:
 - templates.skills._lib._session.lock.HandoffLock
 - templates.skills._lib._session.skill_copies._heal_skills_fanout
 - templates.skills._lib._session.start.cmd_session_start
+- templates.skills._lib.session.main
 
 Whole-file guard reasons:
 dev/tools/session.py — copy

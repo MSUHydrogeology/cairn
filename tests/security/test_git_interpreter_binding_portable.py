@@ -19,6 +19,8 @@ Guards:
 - dev/tools/_session/interpreter.py
 - dev/tools/_session/shared.py
 - dev/tools/_session/start.py
+- dev/tools/_session/git_state.py
+- dev/tools/_session/skill_copies.py
 - dev/tools/_session/environment.py::set_environment
 - dev/tools/_session/shared.py::LifecycleError
 - dev/tools/_session/shared.py::_intent_whoami
@@ -33,6 +35,8 @@ dev/tools/_session/handoff.py — computed-load
 dev/tools/_session/interpreter.py — computed-load
 dev/tools/_session/shared.py — computed-load
 dev/tools/_session/start.py — computed-load
+dev/tools/_session/git_state.py — computed-load
+dev/tools/_session/skill_copies.py — computed-load
 """
 from __future__ import annotations
 

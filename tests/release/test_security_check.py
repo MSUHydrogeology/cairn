@@ -13,6 +13,7 @@ Guards:
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - dev/release/check_release_test_members.py
 - dev/tools/portable_security_sweeps.py
+- dev.release.security_check._head_commit
 - dev.release.security_check._detached_checkout
 - dev.release.security_check._dirty_entries
 - dev.release.security_check._fsck_from_sterile_context

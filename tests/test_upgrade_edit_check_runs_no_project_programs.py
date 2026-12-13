@@ -26,6 +26,8 @@ Guards:
 - install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._git_floor_met
 - install._scaffold.upgrade._writeset_dirty_collisions
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._old_tool_hook_notes
 
 Checks:
 - Upgrade's apply and bare finalize refuse, changing nothing, when a file

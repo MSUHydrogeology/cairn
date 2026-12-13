@@ -15,6 +15,7 @@ Guards:
 - templates.skills._lib.git_read.read_version
 - install._scaffold.upgrade.cmd_upgrade
 - dev.tools._intent.hooks.cmd_install_hook
+- dev.tools._intent.cli.main
 - install._scaffold.cli.main
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/prose_diff.py
