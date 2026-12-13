@@ -28,6 +28,8 @@ Guards:
 - dev.tools._meter.scan._run_saved_day
 - dev.tools._meter.scan._verify_copied_forks
 - dev.tools._meter.stages._tie_record
+- dev.tools._meter.scan._read_delegation_context
+- dev.tools._meter.readers._attach_delegations
 
 Whole-file guard reasons:
 dev/tools/meter.py — program

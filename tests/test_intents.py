@@ -31,6 +31,7 @@ Guards:
 - dev.tools._intent.cli._cmd_claim
 - dev.tools._intent.cli._cmd_prune
 - dev.tools._intent.cli._cmd_stage
+- dev.tools._intent.cli._run_declarations
 - dev.tools._intent.conflict.classify_precommit_warnings
 - dev.tools._intent.conflict.split_file_tokens
 - dev.tools._intent.hooks._cmd_install_precommit
