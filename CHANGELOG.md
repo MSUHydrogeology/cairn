@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Changed.** Every `Guards:` list in `tests/` and the two adopter examples now names only what its tests check, with a labelled reason for each whole-file or folder guard. Guard lines stay near 1,840 (1,838 before, 1,841 after) because 515 checked functions were added as setup and read-back links were dropped. Names guarded by six or more test files fell from 55 to 32, and an edit to one of those names now selects 411 test files in total instead of 475. Each of the Mac, Linux and Windows hosts ran its out-of-date test files once. Not resolved: one release test, `test_force_runs_no_git`, fails on Mac and Linux because `upgrade --apply --force` now runs `git ls-files`; the Windows release check passed.
 - **Changed.** In all ten reference-model copies and the shared case reader, each public function carries its own `Promises:` block, and each test guards the functions it checks by name. Every whole-file guard gives a labelled reason. R helpers used in only one file now start with a dot, Python's command entry points are `main`, and Java's and Rust's number formatter is private, with its promise moved to the table writer.
 - **Changed.** The optional Architecture Review module keeps the `code_map.py` command and installs its implementation in the adjacent `_code_map/` package.
 

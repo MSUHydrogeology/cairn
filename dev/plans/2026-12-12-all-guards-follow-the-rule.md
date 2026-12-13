@@ -1,7 +1,7 @@
 # Plan: Rewrite every guard to follow the current guard rule
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md](../proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -145,3 +145,29 @@ The earlier commit bodies' "no new unreadable row" was wrong for these three fil
 **Closeout list.** Still-uncovered rows from audit drops, to be recorded at closeout: `dev/tools/_test_graph/core/facts.py`, `Candidate` (`dev/tools/_test_graph/core/release.py`), `git_reader` (`dev/tools/_test_graph/core/select.py`), `pytest_hash` (`store.py` beside them), `Language` (`languages/scan.py`) (the code review judged the last four setup and read `facts.py` the same way). Not added because they would not resolve: `file::CONSTANT` entries, `reference-model/` files, a `.agents/` path, `pyproject.toml`, `_PythonReader.file_digest` and five JavaScript, Julia and R runner names. About 400 entry-point links in the second pass were kept untraced.
 
 Status unchanged: step 6 (graph runs) and step 8 (closeout) remain.
+
+## Closeout -- Claude Sonnet 5.5 (claude-e4f56026, Implementer) -- 2026-12-13
+
+**Result.** Every `Guards:` list in the 165 test files and the two examples now follows the rule, and each host ran its out-of-date files once. The one open item is a failing release test, `tests/release/test_upgrade_edit_check_runs_no_project_programs.py::test_force_runs_no_git`, which waits on a Maintainer choice and is not a guard fault. Base is `eb4fee05d`; final is `53776bc8c`. Measured by me at both commits with the scratch scripts `g2/collect.py` and `count.py`, `coverage --current` in two detached worktrees, and a probe edit per name followed by `test_graph.py select`.
+
+**Counts, base to final.**
+- Guard lines in 165 test files: 1,838 to 1,841. The first six batches cut them to 1,574 (the third audit's count at `62dcf2bf6`); the third audit then added 515 checked functions the lists had not named. The count is flat because the lists now say what tests check, not because little changed.
+- Entries naming a file or folder: 328 to 356; reason lines under `Whole-file guard reasons:`: 341 to 371. (The 328 and 356 are my count of entries with no `::` that look like paths, so they are approximate.)
+- Names guarded by six or more files: 55 to 32 (the plan said 54; I count 55, the extra being `dev.tools._test_graph.core.select.result_keys` at exactly six). The top of the list barely moved: `cli.main` 31 to 30 files and `cmd_upgrade` 29 to 31, because tests that run those commands now name them.
+- `select` counts for the 55 names (a harmless edit to each, then `select HEAD`, files counted): total 475 to 411, median 8 to 7, largest 25 to 23. 36 names select fewer files, 11 the same, 8 more. The 8 are names whose guards were added where a test checks them: `_MODULE_MAPPINGS` 16 to 17, `_compute_upgrade` 7 to 10, `verify_integrity.verify` 7 to 11, `write_install_lockfile` 9 to 13, `_cmd_finalize_lockfile` 9 to 12, `expand_preset` 6 to 8, `_write_stage` 7 to 8, `_apply_upgrade` 7 to 11. Edit-based, so it measures the selection rule for the edit I made, not every possible edit.
+- `coverage --current`: `unresolved-guard` 33 to 33, the same 33 rows (diff empty). No `ambiguous-guard`, `unreadable-guard` or `invalid-header` row at either commit. `uncovered` rows 162 to 179: 22 gone and 39 new. 34 of the new rows are the Code Map package's own new files (`dev/tools/_code_map/`), which Codex's plan owns and which no guard change caused. The other five come from audit drops and were judged setup or read-back: `dev/tools/_test_graph/core/facts.py`, `Candidate` (`core/release.py`), `git_reader` (`core/select.py`), `pytest_hash` (`core/store.py`) and `Language` (`languages/scan.py`). Each stays listed here as `Remaining:` with this plan as its home.
+- Audit counts. First pass: 422 links to 19 names at `3b3b01ed2`. Second pass at `5ac50d261`: 353 links, keep 160, drop 193, none undecided (it also re-decided the first pass's 28 undecided links). Third pass at `62dcf2bf6`: 1,278 links, keep 1,057, drop 221 (setup 144, read-back 26, never reached 51), none undecided, 515 missing guards added in 124 files. Undecided list: empty.
+
+**Graph runs (step 6).** Each host ran every out-of-date file once with `--maintainer-approved N`; failures were fixed and only their files rerun. Interpreters: Mac Python 3.13.13, Linux Python 3.13.13, Windows Python 3.13.17.
+- Mac: N=132, 125 passed and 7 failed in 1,421 s. The 7 were fixed in `6a3295133`; their 6 files rerun passed (220 tests, 136 s).
+- Linux: N=96, 95 passed, 1 failed (`test_force_runs_no_git`), 1,354 s. Top-ups after later commits: 4 files and 1 file, all passed.
+- Windows: N=91, 83 passed, 7 skipped (need a POSIX host), 1 failed (`tests/test_profile_grammar.py`, fixed in `d10d1ca5a`, rerun passed), 1,486 s. Top-ups passed.
+- After `53776bc8c` each host reran its one stale file, `tests/unit/test_test_graph_select.py`: 90 passed on all three (67 s, 73 s, 62 s).
+- Release check at `53776bc8c`: Mac 165 required, 164 green, 1 gap, not passed (1,322 s for the one file rerun; the earlier full run took 2,596 s). Linux 114 required, 113 green, 1 gap, not passed (1,444 s). Windows 115 required, 108 green, 7 approved skips, 0 gaps, passed (1,985 s). The one gap on Mac and Linux is `test_force_runs_no_git`: `7d8fc959b` made `upgrade --apply --force` run `git ls-files`, so a test that says it runs no git fails. That is a choice between changing the code and changing the test, so I did not touch it. The release fixes this pass made: three graph port tests on Mac (`bb3d4c399`) and two CRLF cases on Windows (`53776bc8c`, a fixture written with `write_text`).
+- Not run: a second whole run on any host; the Mac release check as one fresh whole run at the final commit (its earlier full run was at `bb3d4c399`, with one file rerun after).
+
+**Remaining.**
+- `test_force_runs_no_git` fails on Mac and Linux release checks until the Maintainer chooses. Home: this plan, until chosen.
+- The five `uncovered` rows above.
+- About 400 entry-point links in the second pass were kept without tracing; not added because they would not resolve: `file::CONSTANT` entries, `reference-model/` files, a `.agents/` path, `pyproject.toml`, `_PythonReader.file_digest` and five JavaScript, Julia and R runner names.
+- The three observations from the Security Review (dead `_assert_fanout_contained` import, no test for `skill_copies._safe_rel` refusing, seven engine files `test_security_leaf.py` reads) are not guard changes and stay as recorded.
