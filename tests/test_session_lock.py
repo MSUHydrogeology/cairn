@@ -5,8 +5,6 @@ Guards:
 - templates.skills._lib._session.lock._pid_alive
 - templates.skills._lib._session.lock._windows_pid_alive
 
-templates/skills/_lib/session.py -- the tests load the module and drive `main` through session end, the handoff lock, interpreter resolution and the stale-binding path, which spans the file.
-templates/skills/_lib/git_read.py -- `session.py` reads Git state through it for the binding and interpreter checks.
 
 Checks:
 - A live holder blocks a second handoff even past the lease; a dead holder with an expired lease is reclaimed; a fresh lease is not stolen.

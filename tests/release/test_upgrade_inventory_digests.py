@@ -7,8 +7,6 @@ Guards:
 - install._scaffold.upgrade._old_path_lines
 - install._scaffold.upgrade._apply_upgrade
 
-install/_scaffold/layout_migration.py -- the tagged install must cross the documented layout bridge before an ordinary stage and apply.
-templates/core/dev/modules/README.md -- the upgrade reads the complete shipped inventory and preserves edits around its generated block.
 """
 
 from __future__ import annotations

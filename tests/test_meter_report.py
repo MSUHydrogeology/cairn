@@ -5,6 +5,10 @@ A plan is named the same whether it is bare or archived, and work with no plan s
 says why it is untied.
 
 Guards:
+- dev.tools._meter.report.report_plan_name
+- dev.tools._meter.report.build_report
+- dev.tools._meter.report.render_day
+- dev.tools._meter.report.render_report
 - dev/tools/meter.py
 
 Whole-file guard reasons:

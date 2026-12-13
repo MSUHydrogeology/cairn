@@ -9,10 +9,12 @@ Guards:
 - dev.release.security_check.scan_targets
 - install/scaffold.py
 - install/verify_integrity.py
+- install/_scaffold/
 
 Whole-file guard reasons:
 install/scaffold.py — program
 install/verify_integrity.py — computed-load
+install/_scaffold/ — folder
 
 Stdlib only.
 """

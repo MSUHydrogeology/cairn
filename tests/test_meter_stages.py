@@ -8,6 +8,7 @@ but refuses a linked folder or file below it, and an append to the log while it 
 read does not drop the capture.
 
 Guards:
+- dev.tools._meter.stages.capture_project_stages
 - dev/tools/meter.py
 
 Whole-file guard reasons:

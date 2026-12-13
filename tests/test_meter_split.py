@@ -16,10 +16,26 @@ Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - templates/skills/_lib/meter.py
 - install/_scaffold/layout_catalog.py
+- templates/skills/_lib/_meter/__init__.py
+- templates/skills/_lib/_meter/config.py
+- templates/skills/_lib/_meter/ledger.py
+- templates/skills/_lib/_meter/linereader.py
+- templates/skills/_lib/_meter/pricing.py
+- templates/skills/_lib/_meter/readers.py
+- templates/skills/_lib/_meter/report.py
+- templates/skills/_lib/_meter/stages.py
 
 Whole-file guard reasons:
 templates/skills/_lib/meter.py — program
 install/_scaffold/layout_catalog.py — document
+templates/skills/_lib/_meter/__init__.py — computed-load
+templates/skills/_lib/_meter/config.py — computed-load
+templates/skills/_lib/_meter/ledger.py — computed-load
+templates/skills/_lib/_meter/linereader.py — computed-load
+templates/skills/_lib/_meter/pricing.py — computed-load
+templates/skills/_lib/_meter/readers.py — computed-load
+templates/skills/_lib/_meter/report.py — computed-load
+templates/skills/_lib/_meter/stages.py — computed-load
 """
 from __future__ import annotations
 

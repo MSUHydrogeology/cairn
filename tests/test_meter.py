@@ -7,6 +7,14 @@ project file holds no private text. A plan with no recorded stages reports its c
 as unknown and nothing fails.
 
 Guards:
+- dev.tools._meter.scan.main
+- dev.tools._meter.scan.plan_costs
+- dev.tools._meter.readers.read_records
+- dev.tools._meter.report.build_report
+- dev.tools._meter.config.load_config
+- dev.tools._meter.pricing.load_project_models
+- dev.tools._meter.linereader.enumerate_jsonl
+- dev.tools._meter.stages.capture_project_stages
 - dev/tools/meter.py
 
 Whole-file guard reasons:

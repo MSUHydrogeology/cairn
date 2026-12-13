@@ -9,8 +9,6 @@ Whole-file guard reasons:
 dev/release/check_release_test_members.py — program
 tests/security_manifest.py — document
 
-dev/release/check_release_test_members.py -- every test copies and runs this checker, or loads it by path, and asserts its verdicts.
-tests/security_manifest.py -- copied into each scratch project as the policy the checker reads; the expected family, required files and the count of 14 come from it.
 
 
 Small isolated release-shaped fixtures do not run Cairn's release-check suite.

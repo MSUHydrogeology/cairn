@@ -23,8 +23,6 @@ Guards:
 - install._scaffold.install.run_module_merge_pass
 - tests._release_tags.release_module_tables
 
-templates/modules/default-on/security-verification.md -- the stock slot fill uses its declared merge directive.
-templates/core/AGENTS.md -- the upstream review copy preserves the entire shared template across human-team profiles.
 """
 
 from __future__ import annotations

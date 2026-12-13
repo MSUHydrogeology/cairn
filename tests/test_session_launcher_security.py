@@ -6,6 +6,9 @@ writes and meter refresh, and terminal output that must never carry raw project 
 
 Guards:
 - templates.skills._lib.session.main
+- dev.tools._intent.cli.main
+- dev.tools._intent.record_io.write_claim
+- dev.tools._intent.record_io.write_release
 - dev/tools/session.py
 - dev/tools/intent.py
 
@@ -14,7 +17,6 @@ dev/tools/session.py — copy
 dev/tools/intent.py — program
 
 dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
-dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
 
 Checks:
 - Session end is reflection-only by default; a handoff without its marker refuses without writing.

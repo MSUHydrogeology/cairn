@@ -43,9 +43,6 @@ Guards:
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — computed-load
 
-templates/modules/default-on/claim_check.py -- the unit tests load the module and call its checker and directive functions across the file; the installed-documents test runs the installed copy.
-dev/.cairn/claim-check-allow.json -- `check_file` against the real repository root reads this exemption file, and the node-citation tests rely on its result.
-templates/core/dev/modules/README.md -- the last test installs it as `dev/modules/README.md` and runs the claims check on it.
 templates/modules/ (folder) -- the last test checks every installed module document with the claims check, so an edit to any Markdown file here reruns it; a Python edit here does not select it, and the documents it reads are Markdown only.
 """
 from __future__ import annotations

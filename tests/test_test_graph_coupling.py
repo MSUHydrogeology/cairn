@@ -12,18 +12,6 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
 
-dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
-dev/tools/_test_graph/core/cli.py -- the cases call the `coupling` verb through the parser, with and without `--strict`.
-dev/tools/_test_graph/languages/python/reader.py -- the report counts names from the facts this reader gives; a change to its public rule changes the counts.
-dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
-dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
-dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
-dev/tools/_test_graph/languages/javascript/reader.py -- coupling uses this reader's import order and visibility.
-dev/tools/_test_graph/languages/r/reader.py -- coupling uses this reader's source links and visibility.
-dev/tools/_test_graph/languages/rust/reader.py -- the partial Rust row uses its library and test reference facts.
-dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
-dev/tools/_test_graph/languages/fortran/reader.py -- the report uses its visibility facts and completed module links.
-dev/tools/_test_graph/languages/julia/reader.py -- the report reads module visibility and local links from this reader.
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.

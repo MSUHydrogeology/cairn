@@ -5,6 +5,8 @@ The consent file's reader settings take their defaults when absent and refuse a
 value the reader cannot use, and a bad Windows folder map makes the whole file invalid.
 
 Guards:
+- dev.tools._meter.config.validate_config_bytes
+- dev.tools._meter.config.load_config
 - dev/tools/meter.py
 
 Whole-file guard reasons:

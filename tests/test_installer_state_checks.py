@@ -39,19 +39,6 @@ Guards:
 Whole-file guard reasons:
 install/UPGRADE.md — document
 
-templates/skills/_lib/git_read.py -- the retired-file evidence checks exercise the guarded Git read, its environment, its output and its time limits.
-install/_scaffold/upgrade.py — the focused protected cases exercise the public finalize, stage, apply, lock initialization and architecture recorder through this file.
-install/_scaffold/layout_migration.py — the layout move participates in the occupied-destination decision for the board tool.
-install/verify_integrity.py — the kept-file and attributes cases check actual integrity verdicts after on-disk edits.
-install/UPGRADE.md — the retirement check reads the guide and compares its command with the upgrade report.
-templates/core/gitattributes.txt — the lock and verifier use attributes installed from this template.
-templates/core/dev/PLANNING.md — the lock-refusal case checks that the planning file was still installed.
-templates/core/dev/agent_collaboration.md — the scientific starter case protects the installed guide when its saved base is damaged.
-templates/core/AGENTS.md — the staged dirty-tree cases merge an older base and adopter content with the actual upstream template.
-templates/modules/team-gated/architecture_review_template.md — the installed rubric and its matching saved bytes form the recorder's write-set fixture.
-templates/modules/team-gated/issue-capture.md — the legacy-profile fixture carries the actual installed module page alongside the forge tools.
-templates/onboarding/solo-greenfield.md — its task list is the source of the pointer that must be suppressed when the lock write fails.
-templates/skills/_lib/board.py — these collision cases depend on the actual shipped content of the board tool at the occupied path.
 """
 
 from __future__ import annotations

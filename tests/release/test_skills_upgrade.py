@@ -23,6 +23,8 @@ Guards:
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.security._write_by_replacing
 - install._scaffold.merge.merge_file
+- templates.skills._lib._session.skill_copies._safe_rel
+- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
 
 Whole-file guard reasons:

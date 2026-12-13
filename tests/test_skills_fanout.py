@@ -4,6 +4,16 @@ Guards:
 - install._scaffold.install.fan_out_skills
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.lockfile._git_read_helper
+- install._scaffold.security._read_regular_bytes
+- install._scaffold.security._stage_exclusive
+- install._scaffold.security._write_by_replacing
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._assert_fanout_contained
+- install._scaffold.security._remove_unchanged_file
+- install._scaffold.install._is_link_or_reparse
+- install._scaffold.install._assert_ordinary_skill_path
+- templates.skills._lib._session.skill_copies._safe_rel
+- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_data/vendor_targets.yml
 
 Whole-file guard reasons:

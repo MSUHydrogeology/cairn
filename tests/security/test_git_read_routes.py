@@ -9,6 +9,12 @@ sentinel file. A control first shows plain Git does run the config programs, so
 a quiet result means something.
 
 Guards:
+- templates.skills._lib.git_read._assert_off_target
+- templates.skills._lib.git_read.select_git
+- templates.skills._lib.git_read.run_git
+- templates.skills._lib.git_read.read_version
+- install._scaffold.install.install_core
+- install._scaffold.upgrade.cmd_upgrade
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py

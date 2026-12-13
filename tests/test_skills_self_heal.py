@@ -1,6 +1,8 @@
 """Public session-start reconciliation for alternate-harness skill copies.
 
 Guards:
+- templates.skills._lib._session.skill_copies._safe_rel
+- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
 - templates/skills/session-start/SKILL.md
 

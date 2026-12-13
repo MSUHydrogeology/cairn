@@ -26,24 +26,6 @@ Guards:
 Whole-file guard reasons:
 install/scaffold.py — program
 
-install/scaffold.py -- every test runs the installer and the upgrade verbs through its `main`, or by path as a subprocess.
-install/_scaffold/upgrade.py -- plan, stage, apply, init-lock, finalize and adopt-module are each asserted, with their refusals.
-install/_scaffold/install.py -- every install and the files it writes, the lockfile rows and the refusals before writing are asserted.
-install/_scaffold/lockfile.py -- the lockfile the tests read, compare and rewrite is made and read here, including the secret-name refusal.
-install/_scaffold/config.py -- profile, preset, token and module gating decide what installs and what an upgrade changes.
-install/_scaffold/merge.py -- slot parsing and the three-way merge are what keep local slot content or expose conflicts.
-install/_scaffold/security.py -- the stage, write and read helpers behind the refusals (linked paths, hostile filesystem changes, no overwrite of protected data).
-install/_scaffold/slotmerge.py -- token substitution and module merges run on every install and every staged file.
-install/_scaffold/layout_migration.py -- the last test upgrades a pre-layout checkout through its plan and receipt.
-install/_scaffold/layout_catalog.py -- the data that migration reads; a changed row changes the receipt and the moved files.
-install/verify_integrity.py -- the tests assert `verify` returns 0 after install, finalize and apply, and that it flags a stale hash.
-templates/skills/_lib/git_read.py -- the installer loads it by path for the version probe, the commit id and every dirty-tree read.
-templates/core/AGENTS.md -- the slot, profile-gating and merge cases read its slots and headings.
-templates/core/OPERATOR.md -- upgrades introduce its run-rules slot and keep local edits when surrounding prose changes.
-templates/core/VENDOR.md -- read by the wrapper cases that record it as the source of `CLAUDE.md`.
-templates/core/dev/modules/README.md -- the review-inventory cases read it and build malformed copies of it.
-templates/core/dev/rules/README.md -- upgrades introduce its project rule index slot.
-templates/modules/team-gated/code_map.py -- compared byte for byte with the installed copy.
 
 Not guarded: `examples/scientific-minimal/` (the last test copies it as the adopter project; its assertions read the installed `AGENTS.md` and the lockfile, not the example's files; the selector also leaves a folder entry unresolved), `CITATION.cff` (copied into a scratch cairn root; the selector does not read root files outside its list, a probe edit selected nothing) and the other `templates/` sources an install copies. The tests assert their count, hashes and slots through the files above, not their text. `install/_scaffold/_guard.py` loads with the engine but no assertion reads it.
 

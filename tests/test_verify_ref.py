@@ -40,11 +40,6 @@ install/container/recipe.md — document
 install/PROVENANCE.md — document
 dev/.cairn/allowed_signers — document
 
-install/container/verify-ref.sh -- every control test runs the script and the mutants are made from its text.
-install/container/acceptance.sh -- the pin and build blocks are extracted from it and replayed.
-install/container/recipe.md -- the marked documented-build block is extracted and run.
-install/PROVENANCE.md -- the marked bootstrap block is extracted and run, and its name-binding step is mutated.
-dev/.cairn/allowed_signers -- the roster is read and must name exactly one principal.
 
 Not guarded: install/scaffold.py and install/container/Dockerfile. The tests write their own stand-in files at those paths in scratch repositories and never read the real ones.
 

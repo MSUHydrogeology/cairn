@@ -6,6 +6,8 @@ Guards:
 - tests.test_verify_counts._assert_bound_member_mutation
 - tests.test_verify_counts._assert_bound_member_positive
 - tests.test_verify_counts._assert_public_route_triplet
+- dev.tools.git_read._assert_off_target
+- dev.tools.git_read.select_git
 - tests/gen_legacy_code_review_passes.py
 
 Whole-file guard reasons:

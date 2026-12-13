@@ -1,6 +1,8 @@
 """The real scaffold launcher installs from an unrelated working directory.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold._guard.install
 - install/scaffold.py
 
 Whole-file guard reasons:

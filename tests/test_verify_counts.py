@@ -38,13 +38,6 @@ Guards:
 Whole-file guard reasons:
 templates/modules/default-on/measurements.py — computed-load
 
-tests/verify_counts.py -- loaded by path and every function of it is asserted.
-tests/measurements.py -- loaded by path, copied beside a hostile Git route and run; its symlink, range and binding refusals are asserted.
-templates/modules/default-on/verify_counts.py -- the installed copy is run from a scaffolded project and its exit codes are asserted.
-templates/modules/default-on/measurements.py -- the installed copy runs under that command and under the history and symlink checks.
-templates/modules/default-on/token_budget.py -- the installed copy is run and its report and exit codes are asserted.
-dev/tools/git_read.py -- copied into each delivery the route tests build and extended with a marker; the tests assert whether it ran.
-templates/skills/_lib/git_read.py -- the source the scaffold installs as the installed project's Git reader.
 
 Checks:
 

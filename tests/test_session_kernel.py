@@ -10,6 +10,8 @@ these tests error, loudly, which is the whole point. The encoder tests that
 used to sit here are in ``tests/test_session_encoder.py``.
 
 Guards:
+- templates.skills._lib.git_read.run_git
+- templates.skills._lib.git_read.read_version
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - dev/tools/_session/

@@ -20,6 +20,14 @@ trusted activation `description`), so security is a first-class acceptance gate:
 Guards:
 - templates/modules/team-gated/content_scan.py::main
 - templates/modules/team-gated/content_scan.py::scan_file
+- install._scaffold.security._read_regular_bytes
+- install._scaffold.security._stage_exclusive
+- install._scaffold.security._write_by_replacing
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._assert_fanout_contained
+- install._scaffold.security._remove_unchanged_file
+- install._scaffold.cli.main
+- install._scaffold.lockfile.read_lockfile
 - templates/skills/
 - templates/skills/_lib/session.py
 

@@ -37,6 +37,22 @@ Guards:
 - install._scaffold.upgrade._theirs_bytes
 - install._scaffold.upgrade._theirs_text
 - install._scaffold.security.ScaffoldSecurityError
+- install._scaffold.security._read_regular_bytes
+- install._scaffold.security._stage_exclusive
+- install._scaffold.security._write_by_replacing
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._assert_fanout_contained
+- install._scaffold.security._remove_unchanged_file
+- install._scaffold.upgrade._git_read_binding_refusal
+- install._scaffold.upgrade._lockfile_refusal
+- install._scaffold.upgrade._refuse_if_linked
+- install._scaffold.upgrade._contained_lockfile_path
+- install._scaffold.upgrade._assert_stage_has_no_links
+- install._scaffold.upgrade._assert_mapping_ownership
+- install._scaffold.upgrade._linked_vendor_wrapper_names
+- install._scaffold.upgrade._cannot_tell_refusal
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._refuse_secret_tokens
 - install/scaffold.py
 - templates/core/NOTICE.md
 

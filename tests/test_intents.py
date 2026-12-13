@@ -10,6 +10,15 @@ A session can commit its own claimed file in block mode.
 
 Guards:
 - dev.tools._meter.stages._scoped_run_key
+- dev.tools._intent.cli.main
+- dev.tools._intent.conflict.precommit_check_impl
+- dev.tools._intent.conflict.other_session_overlaps
+- dev.tools._intent.record_io.write_claim
+- dev.tools._intent.record_io.write_release
+- dev.tools._intent.record_io.active_intents
+- dev.tools._intent.record_io.read_log
+- dev.tools._intent.identity.resolve_agent_identity
+- dev.tools._intent.hooks.cmd_install_hook
 - dev/tools/intent.py
 
 Whole-file guard reasons:
