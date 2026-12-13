@@ -1,16 +1,16 @@
 # Plan: Give every reference-model function its own promises and guards
 
-**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 2 of 2: the model)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
 In all ten reference-model copies and the shared case reader, each public function carries its own `Promises:` block and each test guards the functions it checks, with a labelled reason for every whole-file guard.
 
-Implementation starts after the [readers plan](archive/2026-12-12-function-promise-readers.md) is archived.
+Implementation starts after the [readers plan](2026-12-12-function-promise-readers.md) is archived.
 
 ## What exists
 
@@ -36,7 +36,7 @@ Read at `62dcf2bf6`. No file under `reference-model/`, `dev/tools/_test_graph/` 
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-13-reference-model-function-promises.md --step <n>`) and claim its files first. Commit each copy's source and test edits together, one commit per copy; the case reader goes with C.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-13-reference-model-function-promises.md --step <n>`) and claim its files first. Commit each copy's source and test edits together, one commit per copy; the case reader goes with C.
 
 **Sources, in every copy**, and in the support files under the tests root, except C and C++ `support.h`, which no reader reads.
 
@@ -87,9 +87,26 @@ This is the proposal, with four readings for the review:
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 25743 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| ready-to-archive | claude-sonnet-5-5 | medium | 1 | 13420.4 | none | unknown | none |
+| revising-code | claude-sonnet-5-5 | medium | 11 | 267489.5 | none | unknown | none |
+| 5 | claude-opus-5-5 | high | 139 | 9078671.2 | none | unknown | none |
+| second test run | claude-sonnet-5-5 | medium | 54 | 613825.3 | none | unknown | none |
+| code re-review | claude-opus-5-5 | high | 3 | 179515 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 166 | 8780265.4 | 1515.7 s | unknown | 132 |
+| code review | claude-opus-5-5 | high | 59 | 2539864.2 | none | unknown | none |
+| 4 | claude-opus-5-5 | high | 12 | 959125.6 | none | unknown | none |
+| 3 | claude-opus-5-5 | high | 21 | 1560360.2 | none | unknown | none |
+| 2 | claude-opus-5-5 | high | 41 | 2548118.8 | none | unknown | none |
+| plan | claude-sonnet-5-5 | medium | 50 | 1031278 | 1515.7 s | unknown | 132 |
+| 1 | claude-opus-5-5 | high | 48 | 2310923 | none | unknown | none |
+| plan-response | claude-opus-5-5 | high | 5 | 348374.2 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 4 | 233019 | none | unknown | none |
+
+Commits: 24 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
 
