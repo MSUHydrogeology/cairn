@@ -181,6 +181,48 @@ The Git reader and Meter each match their shipped twin byte for byte. The
 redundancy check passed with two informational hits. The full code similarity
 analysis remains the earlier snapshot.
 
+### v0.11.1 release assessment — 2026-12-13
+
+Compared `54b304319` (the v0.10.0 assessment) with the candidate `46d6a3ee7`:
+233 added and 166 modified `.py` files. Code Map ran in 11 batches, all
+`complete`; 5 compared every pair, 6 reached the 1,000,000-pair cap with
+0.15 to 2.4 million pairs unsampled, so they are samples. Not scanned: the
+reference model's ten other language copies and the verbatim `templates/`
+copies.
+
+1. `ProgressReader` in `dev/tools/_test_graph/languages/python/runner.py`
+   copies `interpreted.ProgressReader` (`__init__`, `read`, `take`): same
+   file name, 64 MiB cap, header and file-order checks and messages. Shared
+   home: `interpreted.ProgressReader`, keeping `workers` and the header line;
+   the Python reader subclasses it and keeps its own `evidence()`. Removes
+   about 30 lines. Preserving check: the interpreted and Python progress tests.
+2. `languages/native.py` `_unique_pairs` and `_constant` repeat
+   `core/store.py` `_refuse_duplicates` and `_refuse_constant`, which the
+   Python runner already imports. Native imports the store pair and keeps its
+   `load_json` wrapper and error text. Removes about 18 lines. Preserving
+   check: the native report tests that expect "invalid native report".
+3. `dev/tools/_meter/config.py` `_object` and `_constant` repeat
+   `_unique_object` and `_reject_constant` in the same file (carried over from
+   `meter.py` at v0.10.0). `readers.py` imports the second pair. Removes about
+   9 lines. Preserving check: the Meter reader tests.
+
+Optional, low value: the one-line JSON hash in `core/store.py` `_binding`,
+`core/release.py`, `core/select.py` (two) and `languages/python/environment.py`
+could call `_binding`; the Julia and Rust `snapshot_inputs` could become a
+`manifest=` argument if a third language needs it; three once-per-process
+warnings in `_session/interpreter.py` and `shared.py` could share one helper.
+
+Kept separate: `java/reader.py` and `rust/reader.py` `_public` (different
+language rules); the JavaScript and R runner name builders (one line);
+`_session/contained.py` and `install/_scaffold/security.py` fan-out checks
+(ruled in the Filesystem assessment); the two exception constructors in
+different packages; `layout_migration._encode` and `code_map.json_bytes`,
+`build_engine._sha256_file` and `native.file_sha256`, `_code_map/filesystem`
+and `link_check` Windows APIs (standalone tools); `verify_integrity._squeeze`
+and `slotmerge._normalize_for_compare` (different contracts); the intent
+pre- and post-commit hook blocks (different exit handling). The seven
+standalone tools that carry their own repeated-key check keep it.
+
 ### Filesystem assessment — 2026-11-06
 
 At committed `166e5bc8`, the real `--release` command, run from a trusted copy
