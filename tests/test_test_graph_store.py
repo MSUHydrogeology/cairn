@@ -725,10 +725,10 @@ def test_the_runnable_test_paths_are_listed_plain_files_under_the_root(project):
 
 
 def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts_nothing(project, monkeypatch):
-    from dev.tools._test_graph.languages import native
+    from dev.tools._test_graph.languages import native as layer
 
     started = []
-    monkeypatch.setattr(native, "run_child", lambda *args, **options: started.append(args))
+    monkeypatch.setattr(layer, "run_child", lambda *args, **options: started.append(args))
     with pytest.raises(ValueError, match="no verifiable project Python observation"):
         runner.release_project_python_stamp(project, select.load_config(project / "dev/tools"))
     assert started == []
@@ -769,10 +769,10 @@ def test_the_release_projection_passes_only_when_no_required_file_has_a_gap():
 
 
 def test_pytest_launches_only_through_the_fixed_entry_and_returns_its_exit_status(tmp_path, monkeypatch):
-    from dev.tools._test_graph.languages import native
+    from dev.tools._test_graph.languages import native as layer
 
     monkeypatch.setattr(python_runner, "_RUN_TOTALS", {})
-    env = native.child_env()
+    env = layer.child_env()
     assert python_runner.launch_pytest([sys.executable, "-m", "pytest", "--version"], cwd=tmp_path,
                                        env=env).returncode == 0
     for argv, options in (([sys.executable, "-c", "print(1)"], {}), (["sh", "-c", "pytest"], {}),
