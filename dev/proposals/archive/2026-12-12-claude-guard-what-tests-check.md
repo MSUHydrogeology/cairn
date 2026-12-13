@@ -6,7 +6,7 @@
 **Tier**: standard
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -24,7 +24,7 @@ Proposed paths: none new.
 
 The Maintainer, 2026-12-12: "I don't have confidence that the guards are sufficiently narrowed." On the board: "I think we need another pass to refine guards". Then: "And, perhaps another rule or two about how to write them?"
 
-The [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md) defined a guard as what the test uses directly. Under that definition, a call made only to install a scratch project still counts. When that plan closed, 19 functions were each guarded by more than ten test files, led by `install._scaffold.cli.main` at 60.
+The [direct-use guards plan](../../plans/archive/2026-12-12-direct-use-guards.md) defined a guard as what the test uses directly. Under that definition, a call made only to install a scratch project still counts. When that plan closed, 19 functions were each guarded by more than ten test files, led by `install._scaffold.cli.main` at 60.
 
 **Audit, at `e2301d3d9`.** I sorted every (function, test file) pair for those 19 functions: 422 pairs in 79 files.
 
@@ -40,7 +40,7 @@ The [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md) d
 
 **Why a guard matters twice.**
 - It decides which tests `select` reruns after an edit.
-- It decides when a saved result goes stale. `result_keys` in `dev/tools/_test_graph/core/select.py` keys each result on what the test guards, and the [release check](../release/RELEASE_PROCESS.md#25-step-5-run-the-release-check-on-every-host) reruns only stale files.
+- It decides when a saved result goes stale. `result_keys` in `dev/tools/_test_graph/core/select.py` keys each result on what the test guards, and the [release check](../../release/RELEASE_PROCESS.md#25-step-5-run-the-release-check-on-every-host) reruns only stale files.
 
 ## Proposal
 
