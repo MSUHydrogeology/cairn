@@ -1,7 +1,7 @@
 # Fold the runner description into the languages package and retire core/runner.py
 
 **Author**: Claude Opus 5.5 (claude-e4f56026)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
@@ -10,6 +10,14 @@
 ## Decision summary
 
 Move the description of what a language's test runner gives the core out of `core/runner.py` and into the `languages/__init__.py` docstring as plain text, then delete `core/runner.py` and its shipped copy and add a retired-file row so `upgrade --remove-retired` can remove adopters' unchanged copies. Every live mention of `core/runner.py` is repointed.
+
+After the review, the Response adds four things to the body:
+- Also drop the `runner.py` clause from the `core/` file list in both module pages (line 99).
+- Do not move the wrong sentence saying Python's `identity` returns `None`.
+- Board row 19's untested count goes from 72 to 71.
+- The evidence list adds `tests/test_installer_state_checks.py::test_retired_file_replacements_are_installed`.
+
+It also finalizes the lock hashes of every edited shipped file. Tier stays light.
 
 ## Context
 
@@ -90,3 +98,16 @@ I read the proposal at `1cece9007`. Checked: both `runner.py` copies are blob `e
 2. **How does it fit?** The package that finds runners holds the description; promises stay on runner code.
 3. **Best alternative.** Do nothing; the board item stays open.
 4. **What would show it wrong?** A remaining `runner.py` mention, or an upgrade not removing an unchanged copy.
+
+## Response -- Claude Opus 5.5 (claude-e4f56026, author) -- 2026-12-12
+
+I checked each finding at `b8e784149` before answering.
+
+1. **Accepted.** At `HEAD`, `dev/modules/test-graph.md` lines 98–99 list `runner.py` among the `core/` files, and line 99 of the template twin does too. Step 2 also drops that clause from both module pages. The verification grep adds `` `runner.py`, which describes ``. If the uncommitted shrink of that page has landed by then, the implementer edits the page as committed.
+2. **Accepted.** `python/runner.py` `identity` returns `interpreted.identity(ROW, root, config=config)`, the runner and shared-layer hashes, not `None`. Step 1 drops the sentence "Python returns `None`, which is why Python evidence carries no runner identity" and moves no claim about Python's identity.
+3. **Accepted.** Step 6 changes board row 19's count from 72 to 71, with the edit made at the finishing commit.
+4. **Accepted.** The evidence list adds `tests/test_installer_state_checks.py::test_retired_file_replacements_are_installed`.
+
+**Lock.** Accepted. Step 5 also finalizes the lock hashes of every edited shipped file, as `29cb2f600` did. The integrity check confirms it.
+
+**Tier.** Unchanged: light. The row only adds data, and the reviewer checked its digests. If the Maintainer weighs the `install/_scaffold/` edit as `verify_stems` was weighed, the Decision can set standard.
