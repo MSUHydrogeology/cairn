@@ -1,5 +1,7 @@
 # Fold the runner description into the languages package and retire core/runner.py
 
+<!-- claim-check-allow: dev/tools/_test_graph/core/runner.py, templates/modules/default-on/_test_graph/core/runner.py -->
+
 **Author**: Claude Opus 5.5 (claude-e4f56026)
 **Status**: accepted
 **Proposed tier**: light
@@ -118,3 +120,23 @@ I checked each finding at `b8e784149` before answering.
 **ACCEPTED** at light tier. The Maintainer wrote:
 
 > "Yes, accept it at light tier"
+
+## Implementation verification -- Claude Opus 5.5 (claude-e4f56026) -- 2026-12-12
+
+**Done.** All seven steps, with the Response's additions, in commits `749e1dee7` (code, install table), `d6f3bd9cd` (lock), `0a4c97f69` (module pages), `ad9f2babb` (module page lock row) and the closeout commit.
+
+- The runner description is plain prose in the `languages/__init__.py` docstring, above its `Promises:` list. The wrong sentence about Python's `identity` was not moved. `runner_for`'s docstring points to the module docstring.
+- Repointed in both twins: `build.py`, `interpreted.py`, `native.py` (two), and the python, c, cpp, fortran and java runners. Both module pages drop the `core/` file-list clause and point "the exact signatures" at the `languages/__init__.py` docstring.
+- Both copies deleted; `InstallSpec` row removed; `_RETIRED_INSTALLS` row added with the v0.11.0 digest, replaced by `languages/__init__.py`.
+- Lock: `upgrade --remove-retired` cleared the deleted file's record (its plan listed only this file as retired, already deleted); `--finalize` advanced the nine edited graph files and the module page.
+- Records: a `Removed` changelog entry; board row 19 now says 71 and drops `core/runner.py` from its Open list. A claim-check allow comment at the top of this proposal covers its mentions of the deleted paths.
+
+**Checks run.**
+- `upgrade --plan` on this checkout listed `dev/tools/_test_graph/core/runner.py` as "retired, already deleted", so the new row is read end to end.
+- `install/verify_integrity.py --target .`: OK, 159 files.
+- `diff -r` of the two `_test_graph` trees: identical; module page twins identical (`cmp`).
+- pytest: `tests/release/test_upgrade_removes_retired_files.py`, `tests/release/test_upgrade_lists_old_paths.py` and `test_installer_state_checks.py::test_retired_file_replacements_are_installed`, 14 passed; then `test_native_runners.py`, `test_test_graph_store.py`, `test_test_graph_project_trust.py`, `tests/unit/test_install_components.py`, `test_manifest.py` and `test_installer_state_checks.py`, 411 passed.
+- The proposal's grep: remaining hits are this proposal and the new retired row in `install/_scaffold/config.py`.
+- `python tests/check_cairn.py` and `claim_check` on the changed records: no flags from this change.
+
+**Not run.** These ran as plain pytest, not through the graph runner, so the graph holds no results for them. The graph's selection from `7e6a0f3c6` to `ad9f2babb` named 24 test files; the 18 others (mostly doc and install-roster checks) were not run. Not run either: the full suite, or a real upgrade of a v0.11.0 install.
