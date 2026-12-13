@@ -23,6 +23,8 @@ Guards:
 - templates/modules/team-gated/portable_security_sweeps.py
 - install/scaffold.py
 - dev/tools/intent.py
+- install._scaffold.install.git_provenance_warning
+- install._scaffold.lockfile._cairn_commit
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — program

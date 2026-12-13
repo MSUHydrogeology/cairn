@@ -42,6 +42,7 @@ Guards:
 - install/profiles/scientific-team.yml
 - install/profiles/solo-greenfield.yml
 - docs/solo-legacy-recipe.md
+- install._scaffold.cli._fresh_selection
 
 Whole-file guard reasons:
 install/scaffold.py — program

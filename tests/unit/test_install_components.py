@@ -42,6 +42,7 @@ Guards:
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
 - templates/modules/team-gated/code_map.py
+- install._scaffold.cli._fresh_selection
 
 Whole-file guard reasons:
 install/profiles/solo-greenfield.yml — document

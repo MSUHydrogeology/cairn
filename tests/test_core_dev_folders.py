@@ -13,6 +13,7 @@ Guards:
 - templates/core/dev/rules/README.md
 - templates/core/dev/strategy/README.md
 - dev/rules/README.md
+- install._scaffold.lockfile._LIVING_STATE_DSTS
 
 Whole-file guard reasons:
 templates/core/dev/upstream/README.md — copy
