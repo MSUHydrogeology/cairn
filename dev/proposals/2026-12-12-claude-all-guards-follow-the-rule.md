@@ -1,8 +1,9 @@
 # Rewrite every guard to follow the current guard rule
 
 **Author**: Claude Opus 5.5 (claude-e4f56026)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard, with one Security Review of the protected-test batch
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -84,3 +85,9 @@ All three findings accepted; the header and Decision summary now carry them.
 3. **Wording.** "module-level and per-test lists alike" is replaced: the pass edits module-level lists only, and `Guards:` text inside a test's string data is test code and stays.
 
 On the run the Decision approves: it covers every file the pass edits plus whatever else is out of date, so close to all of `tests/`. No duration is measured; the closeout records it.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier, including the one run of every out-of-date test file after the pass. The Maintainer was asked "Do you accept the all-guards proposal at standard tier, including the one overnight run of every out-of-date test file?" and wrote:
+
+> "Yes, accept it at standard tier"
