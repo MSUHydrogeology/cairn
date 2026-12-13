@@ -138,7 +138,7 @@ Conclusion first: the word is retired and the work is in `29cb2f600` and `51851a
 
 **Not run**
 
-- `dev/tools/verify_integrity.py` does not exist in this tree. The implementer reports "verify_integrity OK (160 files)" in `29cb2f600`; I could not reproduce it.
+- `verify_integrity` lives at `install/verify_integrity.py`, not `dev/tools/`. The coordinator reran `python3 install/verify_integrity.py --target .` at c95550d12: OK, 160 recorded files match the lockfile.
 - The old `certify` against new `status` exit-code comparison in a worktree of `0c84cd81b`, and the old `certify --release` against `run --release` verdict check.
 - The named-file run through `test_graph.py run --files`; the five files were run by plain pytest instead (above), and the rest of `test_test_graph_port.py` has not been run. A run over ten files needs the Maintainer's approval of the count; I asked for none.
 - Three xdist call sites (named in the commit message as not run).
