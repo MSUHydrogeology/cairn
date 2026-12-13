@@ -1,7 +1,7 @@
 # Retire the next-session note
 
 **Author**: Claude
-**Status**: draft
+**Status**: awaiting-review
 **Proposed tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
