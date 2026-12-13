@@ -214,7 +214,7 @@ Every review and decision depends on the reader understanding what an agent wrot
 16. Say whether a range shows uncertainty (the value is not known) or variability (the value really varies), and give no more precision than the evidence supports, usually one or two significant figures.
 17. In proposals, reviews, decisions and reports of results or deliberation, say in the first person what you checked and what remains uncertain when relevant: "I ran the tests and they pass"; "I did not run this on Windows." Never let fluent prose stand in for a check you did not make. Static reference pages need accurate attribution and relevant source limitations, not a first-person work diary.
 
-**Checking.** A reader who cannot follow a passage says so, and A reviewer cites a broken rule by number as a finding. These rules are checked by reading, never by a readability score: a score becomes the target, and the cheapest way to raise it is to cut the precision rules 13 to 16 protect.
+**Checking.** A reader who cannot follow a passage says so. A reviewer cites a broken rule by number as a finding. These rules are checked by reading, never by a readability score: a score becomes the target, and the cheapest way to raise it is to cut the precision rules 13 to 16 protect.
 
 **Where other rules are more specific.** A template or rule that fixes the shape of one kind of record governs that shape: a commit body's layout, a review's coverage line, a question to the Maintainer. These rules govern the writing inside it. The two agree by design: the coverage line is rule 17 applied to a review, and a question to the Maintainer in plain language is rules 1 and 2 applied to a question.
 
