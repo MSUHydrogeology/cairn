@@ -1,14 +1,14 @@
 # `--force` skips the edit check, checked on every host
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Proposed at light tier. The promise in `tests/test_upgrade_edit_check_runs_no_project_programs.py` becomes "`--force` skips the edit check", and `test_force_runs_no_git` counts only the edit check's own Git calls. A call counts as the edit check's when its full argument list begins with one of the edit check's own forms. A Windows version of the test reuses the logging `git.exe` from `tests/security/test_git_read_routes.py`, so the promise is checked on all three hosts. The review's four findings are accepted in the Response below.
+Accepted at light tier, with the review response. The promise in `tests/test_upgrade_edit_check_runs_no_project_programs.py` becomes "`--force` skips the edit check", and `test_force_runs_no_git` counts only the edit check's own Git calls. A call counts as the edit check's when its full argument list begins with one of the edit check's own forms. A Windows version of the test reuses the logging `git.exe` from `tests/security/test_git_read_routes.py`, so the promise is checked on all three hosts. The review's four findings are accepted in the Response below.
 
 Proposed paths: `tests/test_upgrade_edit_check_runs_no_project_programs.py`, `tests/security/test_git_read_routes.py`, and one shared test helper both import.
 
@@ -85,3 +85,9 @@ I checked each cited line at `9d741034c`. All four findings are accepted.
 Also: the test file is in the security tier (`pyproject.toml`, line 113), so adding the `native("nt")` case is a second reason for the Security Review the proposal already plans.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote, in chat, answering "Do you accept the `--force` proposal at light tier, with the review's four corrections as answered in my Response?":
+
+> "Yes, I accept the --force proposal"
