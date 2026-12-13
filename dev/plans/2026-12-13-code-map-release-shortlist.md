@@ -1,7 +1,7 @@
 # Plan: Evaluate a Code Map shortlist for the release sweep
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Proposal costs**: omit
@@ -26,9 +26,9 @@ On revision `35abd704e`, none of the seven known helpers appeared among the 34 f
 
 ## The work
 
-1. **Freeze a fresh evaluation set.** Choose historical reuse opportunities whose accepted project changes show both the old function and its shared home. Record the earlier source revision and exact locations. Keep these cases out of ranking development. Measure the existing folder sweep and any candidate shortlist against the same checkout and the same maximum number of inspected leads. Report known matches and have a reviewer read each inspected pair before calling it actionable. Use 34 leads for the existing Cairn replay. Report the count actually read on the fresh set.
+1. **Freeze a fresh evaluation set.** Choose historical reuse opportunities whose accepted project changes show both old definitions. Record the earlier source revision and exact locations. Keep these cases out of ranking development. Compare both reports on the same checkout with up to three minutes and 34 leads per mode. The time includes finding the potential copy for a folder lead and reading both source functions. Record actual effort and known matches. Count a lead as actionable only when the reviewer can identify both functions, a shared home, and an existing check that would preserve the relevant behavior.
 2. **Test the smallest useful report in scratch.** Keep the source function when Code Map builds a possible pair. Start candidates from code changed since the last architecture assessment and search the scanned project for existing shared helpers. Use existing bounded Git and Code Map analysis functions. Try a limited set of candidate rankings using shared words, code structure, and a preference for distinct suggestions. Show both function locations and the evidence for the pairing. Compare against the current sweep and the existing pair output before choosing a new interface.
-3. **Only ship a verified improvement.** If the fresh comparison shows more confirmed actionable leads at equal effort, wire the shortlist through the existing launcher and its package. The release sweep supplies changed paths from its existing comparison with the last assessment. Code Map checks those paths with its existing `--changed` validation and applies its scan limits. Keep existing CLI modes usable and treat source text as data. Update the guide and release instructions after the comparison. If the candidate fails, record what it missed and continue the remaining evaluation work.
+3. **Only ship a verified improvement.** If the fresh comparison shows more confirmed actionable leads at equal effort, wire the shortlist through the existing launcher and its package. Pin the prior assessment and candidate commits, and scan the candidate checkout. Read current changed names through the bounded Git reader as NUL-delimited bytes. Exclude deletions and use the new name for a rename. Pass one literal `--changed=PATH` argument per name without a shell. Match the selectors through the existing contained walk. A failed comparison, excessive selection, or incomplete scan is recorded as incomplete and prompts the existing review of changed code. A completed comparison and scan may return a valid empty shortlist. Keep display escaping and the advisory use of leads. If the candidate fails, record what it missed and continue the remaining evaluation work.
 
 ## Scope check
 
@@ -37,12 +37,16 @@ The accepted proposal is the v0.11.1 Step 22 item at `6d51b703d`. The package pl
 ## Shown working
 
 - Save the exact inputs and outputs of the disposable replay, the number of pairs each reviewer reads, and the matched helpers and actionable findings for each mode. Compare with the same ranking version and commit. Include one candidate that looks similar but is not safe to consolidate until someone reads both functions' promises.
-- If a candidate earns inclusion, exercise the installed CLI with changed files from a disposable checkout, a path outside its scan root, and a repeat run. Compare source and template copies, existing outline and Code Map security checks on the committed implementation, and the affected proof of how the release agent reads the result. Use Cairn Python and the standing prose gates. Request separate approval for any new permanent test.
+- If a candidate earns inclusion, exercise the installed CLI with a deletion, a rename, whitespace and leading-hyphen names, and a path outside its scan root. Compare a complete empty result with a failed or interrupted selection. Compare source and template copies, existing outline and Code Map security checks on the committed implementation, and how the release agent reads the result. Use Cairn Python and the standing prose gates. Request separate approval for any new permanent test.
 - Record the comparison and disposition in the plan. Neither a faster run nor an increase in uninspected suggestions establishes a quality gain.
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
+
+## Frozen comparison cases
+
+Use the parent of `274e4da23`, which extracted shared layout and module-upgrade fixtures. That extraction supplies the known positives. The focal file is the historical `tests/unit/test_upgrade_layout_and_modules.py`. The four focal functions and their counterparts are `_put` in `test_upgrade_layout_migration.py`, and `_write_lock`, `_make_pre_split`, and `_prepare_new_core_upgrade` in `test_upgrade_module_additions.py`. Score these four separately from any additional leads, and state that they are one family of installer-test code.
 
 ## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-13
 
@@ -65,3 +69,9 @@ I read `51518b729`, the accepted proposal, Sweep F, the bounded Git reader, and 
 **Important — Pass changed names as literal arguments.** Step 3 leaves the Git-to-CLI handoff unspecified. The current validation starts after argument parsing (`dev/tools/_code_map/cli.py:105`), so it cannot repair names split or interpreted by a caller. Pin the assessment and candidate commit IDs and scan that candidate checkout. Use the existing bounded Git reader with NUL-separated names, then pass each name as one literal `--changed=PATH` argument without a shell. Match names against the existing contained walk (`dev/tools/_code_map/scan.py:192`), which keeps filenames from choosing a new scan root or opening a path. In the disposable sweep check, include legal filenames with whitespace and a leading hyphen and verify they select exactly the intended files.
 
 **Important — Keep an incomplete sweep visible.** A failed Git read, an over-budget path list, or an incomplete scan can leave the reviewer without usable leads. Require Sweep F to record that state and continue the existing review of changed code. Reserve a successful empty shortlist for a completed comparison and scan. Code Map already reports missing selections and scan diagnostics (`dev/tools/_code_map/scan.py:354`), and its display encoder bounds repository-controlled strings (`docs/code-map.md:58`). Keep that encoding for all new fields and carry forward Sweep F’s advisory-only handling (`dev/release/RELEASE_PROCESS.md:68`). In the same disposable check, verify the sweep distinguishes an incomplete selection from a valid empty one.
+
+## Response -- Codex (plan author) -- 2026-12-13
+
+- **Effort and actionability.** Compare at the same time and lead limits. Count time spent locating and reading both functions in either mode. Record actual time, inspected leads, known matches, and verified reusable pairs.
+- **Changed paths and literal transport.** Pin both revisions to the scanned candidate checkout. Read a bounded NUL-delimited changed-name list and pass one literal argument per current name. Verify deletion and rename behavior in the same disposable probe as whitespace, leading hyphens, and outside paths.
+- **Incomplete results.** Preserve the incomplete status and bounded encoded output for failed Git, path selection or scans. Use the existing source review when leads are incomplete. Distinguish that case from a complete empty result.
