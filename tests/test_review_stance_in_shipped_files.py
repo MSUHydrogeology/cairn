@@ -80,14 +80,16 @@ def _section(text: str, heading: str) -> str:
     assert match, f"no '## {heading}' section"
     return match.group(1)
 
-def test_team_roster_has_its_own_section_without_adding_roles() -> None:
-    sections = re.findall(r"^## The team$(.*?)(?=^## |\Z)",
-                          _text(SHIPPED_LOOP), re.M | re.S)
-    roster_sections = [section for section in sections if "cairn:slot team-roster" in section]
-    assert len(roster_sections) == 1
-    shipped = roster_sections[0]
-    assert "<!-- cairn:slot team-roster -->" in shipped
-    assert "<!-- cairn:end team-roster -->" in shipped
+def test_team_roster_slot_is_one_marked_block_that_adds_no_roles() -> None:
+    """The roster slot sits under "Team roles" as one marked block that adopters
+    fill in; the shipped text puts no role bullets inside it."""
+    text = _text(SHIPPED_LOOP)
+    assert text.count("<!-- cairn:slot team-roster -->") == 1
+    assert text.count("<!-- cairn:end team-roster -->") == 1
+    start = text.index("<!-- cairn:slot team-roster -->")
+    end = text.index("<!-- cairn:end team-roster -->")
+    assert start < end
+    assert not re.search(r"(?m)^\* \*\*", text[start:end])
 
 # --------------------------------------------------------------------------
 # The authoring templates: the proposal and plan templates, each with Cairn's
@@ -119,8 +121,10 @@ def test_the_session_start_twins_are_byte_identical() -> None:
         CAIRN_ROOT / ".agents/skills/session-start/drain.md").read_bytes()
 
 def _roster_names(text: str) -> list[str]:
-    """Role names from the loop document's `## Team roles` bullets."""
-    section = _section(text, "Team roles")
+    """Role names from the loop document's `### Team roles` bullets."""
+    match = re.search(r"^### Team roles$(.*?)(?=^#{1,3} |\Z)", text, re.M | re.S)
+    assert match, "no '### Team roles' section"
+    section = match.group(1)
     return re.findall(r"(?m)^\* \*\*([^*]+)\*\*", section)
 
 def _fidelity_roles() -> list[str]:
