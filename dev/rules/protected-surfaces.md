@@ -22,6 +22,8 @@ do not enter the high-risk list; a change that also alters code, installer
 structure, or functional configuration remains high-risk. A project rule that names its
 own Security Review still applies.
 
+A change to which tests a change selects needs a proposal and a Maintainer Decision. So does a change to an expected selection in `test_each_selection_route_selects_exactly_its_tests` or `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`), or `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`). Test tooling stays off the high-risk list. A cheap defect fix that restores a selection an existing promise states is not such a change.
+
 The [Consumer safeguards](../modules/consumer.md#safeguards) are a high-risk
 surface. The module states their change authority.
 
