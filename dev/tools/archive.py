@@ -691,8 +691,13 @@ def archive(root, names, *, refresh_meter=False):
         if problem == "checkout is not configured for Meter":
             logs = _stage_logs(root)
             if len(logs) == 2:
-                selected = logs[1].parent.parent
-                report, note, problem = _plan_costs(selected, refresh_meter)
+                try:
+                    main = Path(os.fsdecode(_git(logs[1].parent, "rev-parse", "--show-toplevel")).strip())
+                    if main.is_absolute() and main / "dev" / "intents.jsonl" == logs[1]:
+                        selected = main
+                        report, note, problem = _plan_costs(selected, refresh_meter)
+                except (OSError, ValueError, git_read.GitReadError):
+                    pass
         if refresh_meter and report is None:
             saved, saved_note, _ = _plan_costs(selected, False)
             if saved is not None:

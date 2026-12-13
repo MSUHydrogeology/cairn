@@ -945,7 +945,7 @@
     {
       "base_hash": "sha256:2fb25ad6a20212bd46de223243a917a21109a8f7a192113d6ca0e274fc3335d8",
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:84130c67d74c9f22057371fe8ce83aaae281682fa324a16db2f4825ae2fe2f36",
+      "hash": "sha256:6cd16d320b54aac4f801937e2354d6bfdac8f18b9812c53fecffb76cdd0a2a68",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },
