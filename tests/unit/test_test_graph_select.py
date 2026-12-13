@@ -21,7 +21,7 @@ Guards:
 - dev.tools._test_graph.languages.scan.Reader.definition_digests
 
 Whole-file guard reasons:
-dev/tools/_test_graph/core/facts.py — the tests check reused facts through the command and keys across readers.
+dev/tools/_test_graph/core/facts.py — computed-load
 """
 
 import ast

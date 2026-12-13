@@ -73,14 +73,23 @@ and the development guide's verification rule keep.
 
 ## Link the test to what it guards
 
-Start the test module's `Guards:` list in its docstring. A guard names what, if
-edited, could change the test's result: a function before its file, a file
-before its folder, a folder only when the test checks every file in it, never a
-file the test only copies. Each guard reruns the test whenever that path
-changes, so a broad one wastes time. For each whole-file guard, give the reason
-right after the list, under `Whole-file guard reasons:`, naming the path. A file
-guarded whole states what its guarding tests check in the promise blocks of its
-functions, or in a top-of-file block if it has none.
+Start the test module's `Guards:` list in its docstring. A guard names what the
+test uses directly: it imports, loads by path, runs as a program, or reads as
+data or a document. If edited, it could change the test's result. Name a
+function before its file, a file before its folder, a folder only when the test
+reads every file in it, never a file the test only copies. The promise graph
+reaches what the test does not name, one call deep. Each guard reruns the test
+whenever that path changes, so a broad one wastes time. Keep a whole file only
+in one of four cases, and a folder only in the fifth. For each whole-file or
+folder guard, put one line right after the list, under
+`Whole-file guard reasons:`, in the form `<path> — <label>`, with no other text.
+`document`: the test reads the file as data or a document, including Python read
+as text or parsed. `program`: the test runs the entry file as a program; guard
+the entry file only, and the functions it checks as function guards. `copy`: the
+test compares copies or checks a digest the code verifies. `computed-load`: the
+test loads the file by a computed path, or a function guard cannot name the
+symbols. `folder`: the test reads every file in the folder. Reading a file only
+to copy it into a scratch repository is none of these.
 
 The selector reruns a test that has a `Guards:` list only through that list. A
 code edit reruns the tests whose guards name the changed function or file. A
