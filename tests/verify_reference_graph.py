@@ -67,9 +67,11 @@ _BREAKS = {
                                       ("source[i] = m.rechargeMDay * width;", "source[i] = -m.rechargeMDay * width;")]),
 }
 
-# The only packages the Julia copy's manifest may list: JSON.jl and what it needs (names only; versions are pinned there).
-_JULIA_PACKAGES = {"Dates", "Groundwater", "JSON", "Logging", "Parsers", "PrecompileTools", "Preferences", "Printf",
-                   "Random", "SHA", "StructUtils", "TOML", "UUIDs", "Unicode"}
+# The only packages the Julia copy's manifest may list: JSON.jl, the LinearAlgebra standard library and what they need
+# (names only; versions are pinned there).
+_JULIA_PACKAGES = {"Artifacts", "CompilerSupportLibraries_jll", "Dates", "Groundwater", "JSON", "Libdl", "LinearAlgebra",
+                   "Logging", "OpenBLAS_jll", "Parsers", "PrecompileTools", "Preferences", "Printf", "Random", "SHA",
+                   "StructUtils", "TOML", "UUIDs", "Unicode", "libblastrampoline_jll"}
 
 # The only packages the R copy's packages.csv may list: jsonlite, Matrix, testthat and what a green or red run of them loads.
 _R_PACKAGES = {"Matrix", "R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
@@ -78,8 +80,8 @@ _R_PACKAGES = {"Matrix", "R6", "base", "brio", "cli", "compiler", "crayon", "dat
                "ps"}
 
 
-# The only crates the Rust copy's Cargo.lock may list: serde_json and the crates it resolves to (names only; versions
-# and checksums are pinned there). serde_derive and its tree are in the lock but are not built.
+# The only crates the Rust copy's Cargo.lock may list: serde_json, serde with its derive feature and the crates they
+# resolve to (names only; versions and checksums are pinned there). serde_derive and its tree are built.
 _RUST_CRATES = {"groundwater", "itoa", "memchr", "proc-macro2", "quote", "serde", "serde_core", "serde_derive",
                 "serde_json", "syn", "unicode-ident", "zmij"}
 
@@ -112,14 +114,14 @@ def _check_julia_manifest(project):
     manifest = tomllib.loads((project / "Manifest.toml").read_text(encoding="utf-8"))
     found = {name for name in manifest.get("deps", {})}
     if not found <= _JULIA_PACKAGES or "JSON" not in found:
-        raise AssertionError(f"the Julia manifest lists packages beyond JSON.jl and its needs: {sorted(found - _JULIA_PACKAGES)}")
+        raise AssertionError(f"the Julia manifest lists packages beyond JSON.jl, LinearAlgebra and their needs: {sorted(found - _JULIA_PACKAGES)}")
 
 
 def _check_rust_crates(project):
     lock = tomllib.loads((project / "Cargo.lock").read_text(encoding="utf-8"))
     found = {entry["name"] for entry in lock["package"]}
     if not found <= _RUST_CRATES or "serde_json" not in found:
-        raise AssertionError(f"Cargo.lock lists crates beyond serde_json and what it resolves to: {sorted(found - _RUST_CRATES)}")
+        raise AssertionError(f"Cargo.lock lists crates beyond serde_json, serde and what they resolve to: {sorted(found - _RUST_CRATES)}")
     if any(entry.get("source") and not entry.get("checksum") for entry in lock["package"]):
         raise AssertionError("Cargo.lock lists a registry crate with no checksum")
 

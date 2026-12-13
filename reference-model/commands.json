@@ -11,6 +11,10 @@
   ],
   "benchmark": [
    {"argv": ["{python}", "-B", "benchmarks/benchmark.py", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"], "env": {"PYTHONPATH": "src"}}
+  ],
+  "profile": [
+   {"argv": ["{python}", "-B", "-m", "cProfile", "-o", "{out}/profile-python.pstats", "benchmarks/benchmark.py", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"], "env": {"PYTHONPATH": "src"}},
+   {"argv": ["{python}", "-B", "-c", "import pstats, sys; pstats.Stats(sys.argv[1], stream=open(sys.argv[2], 'w')).sort_stats('cumulative').print_stats(40)", "{out}/profile-python.pstats", "{out}/profile-python.txt"]}
   ]
  },
  "matlab": {
@@ -25,6 +29,9 @@
   ],
   "benchmark": [
    {"argv": ["{matlab}", "-batch", "setup_groundwater; groundwater_benchmark('cases/benchmark.json');"], "env": {"GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OS": "{os}"}}
+  ],
+  "profile": [
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; profile on; groundwater_benchmark('cases/benchmark.json'); profile off; profsave(profile('info'), fullfile(getenv('GROUNDWATER_OUT'), 'profile-matlab'));"], "env": {"GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OS": "{os}", "GROUNDWATER_OUT": "{out}"}}
   ]
  },
  "javascript": {
@@ -39,6 +46,9 @@
   ],
   "benchmark": [
    {"argv": ["{node}", "benchmarks/benchmark.js", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"]}
+  ],
+  "profile": [
+   {"argv": ["{node}", "--cpu-prof", "--cpu-prof-dir={out}/profile-javascript", "benchmarks/benchmark.js", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"]}
   ]
  },
  "julia": {
@@ -53,6 +63,9 @@
   ],
   "benchmark": [
    {"argv": ["{julia}", "--project=.", "benchmarks/benchmark.jl", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"JULIA_DEPOT_PATH": "{store}", "JULIA_PKG_OFFLINE": "true"}}
+  ],
+  "profile": [
+   {"argv": ["{julia}", "--project=.", "benchmarks/benchmark.jl", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"JULIA_DEPOT_PATH": "{store}", "JULIA_PKG_OFFLINE": "true", "GROUNDWATER_PROFILE": "{out}/profile-julia.txt"}}
   ]
  },
  "r": {
@@ -67,6 +80,9 @@
   ],
   "benchmark": [
    {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"R_LIBS_USER": "{store}"}}
+  ],
+  "profile": [
+   {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"R_LIBS_USER": "{store}", "GROUNDWATER_PROFILE": "{out}/profile-r.out"}}
   ]
  },
  "rust": {
@@ -137,6 +153,9 @@
   ],
   "benchmark": [
    {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ],
+  "profile": [
+   {"argv": ["{java}", "-XX:StartFlightRecording=filename={out}/profile-java.jfr,settings=profile", "-cp", "{out}/classes:{gson}", "Main", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
   ]
  }
 }

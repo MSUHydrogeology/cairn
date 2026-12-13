@@ -24,6 +24,9 @@ Promises:
   ``--new-environment`` only when the user typed them; refuse both with ``--all``.
 - Under ``--all``, run every language, report each and exit non-zero if any failed.
 - Label a benchmark with the short Cairn ``HEAD``, or with ``--revision`` outside the Cairn tree.
+- ``benchmark --profile`` runs the language's ``profile`` steps, which run the benchmark under its built-in profiler and
+  save the report in the output folder; a language with no ``profile`` entry runs its plain benchmark, whose phase
+  timings are its report.
 """
 
 import argparse
@@ -65,6 +68,7 @@ contained = importlib.import_module("dev.tools._session.contained")
 
 LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp", "fortran", "java")
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
+PROFILE = "profile"  # a commands.json entry, run by ``benchmark --profile``; not an action of its own
 SHARED_READER = ("c", "cpp", "fortran")  # the copies that read cases through the one shared C reader
 FOLDER_ENV = "CAIRN_REFERENCE_RUNS"
 DEFAULT_FOLDER = "~/Modeling/Cairn/reference-runs"
@@ -378,8 +382,8 @@ def check_commands(commands, compiled=()):
     if not isinstance(commands, dict) or set(commands) - set(LANGUAGES):
         raise ValueError("commands.json holds one object per known language")
     for language, actions in commands.items():
-        if not isinstance(actions, dict) or set(actions) - set(ACTIONS):
-            raise ValueError(f"{language}: the actions are {', '.join(ACTIONS)}")
+        if not isinstance(actions, dict) or set(actions) - {*ACTIONS, PROFILE}:
+            raise ValueError(f"{language}: the actions are {', '.join(ACTIONS)}, and {PROFILE} for benchmark --profile")
         if "build" in actions:
             raise ValueError(f"{language}: the build is in {language}/build.json, not in commands.json")
         for action, steps in actions.items():
@@ -599,7 +603,8 @@ def _execute(steps, values, project, log, stream, extra=(), passthrough=None):
 
 
 def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, revision=None, hardware=None,
-               out=None, case="demo.json", approved=None, new_environment=False, log=None, stream=None, fetch=None):
+               out=None, case="demo.json", approved=None, new_environment=False, profile=False, log=None, stream=None,
+               fetch=None):
     """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
@@ -608,11 +613,17 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
         raise ValueError(f"unknown language or action: {language} {action}")
     if (approved is not None or new_environment) and action != "test":
         raise ValueError("--maintainer-approved and --new-environment apply to test only")
+    if profile and action != "benchmark":
+        raise ValueError("--profile applies to benchmark only")
     if not _CASE.fullmatch(case) or ".." in Path(case).parts:
         raise ValueError(f"{case!r} is not a case file name below cases/")
     if revision is not None and not _REVISION.fullmatch(revision):
         raise ValueError(f"{revision!r} is not a revision label")
     steps = commands.get(language, {}).get(action)
+    if profile and commands.get(language, {}).get(PROFILE):
+        steps = commands[language][PROFILE]
+    elif profile:
+        print(f"{language}: no built-in profiler; the benchmark's phase timings are its report", file=log)
     if action != "build" and not steps:
         raise ValueError(f"{language} has no {action} entry in commands.json")
     folder = Path(folder)
@@ -672,6 +683,8 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
     parser.add_argument("--case", default="demo.json", help="case file below cases/ for run and plot")
     parser.add_argument("--maintainer-approved", type=int, metavar="N", help="pass the approved test-file count to the graph (test only)")
     parser.add_argument("--new-environment", action="store_true", help="tell the graph the changed environment is intended (test only)")
+    parser.add_argument("--profile", action="store_true",
+                        help="run the benchmark under the language's built-in profiler; save the report in the output folder")
     arguments = parser.parse_args(argv)
     log, stream = log or sys.stderr, stream or sys.stdout.buffer
     words = arguments.words
@@ -693,8 +706,8 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
         try:
             run_action(commands, language, action, folder=folder, source=source, revision=arguments.revision,
                        hardware=arguments.hardware, out=arguments.out, case=arguments.case,
-                       approved=arguments.maintainer_approved, new_environment=arguments.new_environment, log=log,
-                       stream=stream)
+                       approved=arguments.maintainer_approved, new_environment=arguments.new_environment,
+                       profile=arguments.profile, log=log, stream=stream)
             results[language] = "ok"
         except (ValueError, RuntimeError, OSError) as error:
             results[language] = f"FAILED: {error}"

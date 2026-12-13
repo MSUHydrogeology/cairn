@@ -25,7 +25,9 @@ python -B reference-model/reference_cli.py --all benchmark
 
 The language is `python`, `matlab`, `javascript`, `julia`, `r`, `rust`, `c`, `cpp`, `fortran` or `java`; the action is
 `build`, `run`, `plot`, `test` or `benchmark`. `--all` runs every language, goes on after a failure, reports each and
-exits non-zero if any failed.
+exits non-zero if any failed. `benchmark --profile` runs the benchmark under the language's built-in profiler (the
+`profile` entry in `commands.json`) and saves the report in the output folder; C, C++, Fortran and Rust have none, and
+their benchmark's phase times are the report.
 
 - **Where it works.** Every action works only in `<modeling folder>/<language>`, one run repository per language. The
   modeling folder is `~/Modeling/Cairn/reference-runs`, or the existing folder `CAIRN_REFERENCE_RUNS` names. The graph
