@@ -1,0 +1,62 @@
+# Give the architecture tool its own package and improve release recommendations
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-12
+**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+
+## Decision summary
+
+Rename the architecture module's executable to `architecture.py`, put its implementation in an adjacent package, and improve the reuse suggestions agents see during a release sweep. I propose this for v0.12 alongside the shared code-mapping work.
+
+Proposed paths:
+- `dev/tools/architecture.py`
+- `dev/tools/_architecture/`
+- `templates/modules/team-gated/architecture.py`
+- `templates/modules/team-gated/_architecture/`
+
+## Context
+
+Code Map is the optional architecture module's only executable. The installer ships it with a guide and an assessment rubric. The installed and Cairn copies match byte for byte and each has 1,959 lines, up from 1,578 in v0.11.0. The file handles filesystem access on Windows and POSIX, workers, Python parsing, cache storage, outlines, and recommendations. Some modes already use the test graph's language readers when installed. [Installer registry](../../install/_scaffold/config.py) · [Tool guide](../../docs/code-map.md)
+
+Cairn's release sweep reads the top reuse suggestion from each folder. The current `--recommend` ranks potential shared helpers by how often they were suggested for functions in that folder. That summary loses the name of each function that might reuse the helper. In the historical replay, four of seven expected helpers made the top five for individual functions. None appeared among the 34 top folder suggestions the sweep reads. [Release procedure](../release/RELEASE_PROCESS.md) · [Ranking replay](../plans/archive/2026-12-11-code-map-ranking-and-display.md#implementation-measurements----2026-12-12)
+
+## Proposal
+
+1. Follow the launcher-and-package pattern used by the test graph and Meter. Keep one architecture executable and put implementation in `_architecture/`. Give filesystem and worker handling, saved file facts, and code analysis and ranking clear homes. Preserve the CLI modes, cache behavior, optional language readers, and bounded read-only scans through the move. Coordinate the package with the existing v0.12 shared code-mapping item so both tools can use shared facts without maintaining parallel readers.
+2. Show release reviewers a short list of concrete pairs. Each pair identifies the function that could change, the potential shared helper, and what made the tool suggest it. Start with code changed since the last assessment and look across the project for possible shared helpers. Compare ranking approaches under the same reading budget as the current sweep. Keep the sweep advisory. The reviewer reads both functions and decides whether the lead is worth recording. Preserve the existing general-purpose `--recommend` and `--release` behavior through the rename. The plan can compare reuse of an existing invocation with adding a release-focused report.
+3. Point installs, documentation, and Cairn's own callers at the new executable. Use Cairn's existing upgrade procedure to retire an unchanged, previously shipped executable and preserve a locally edited copy. Update command examples and tell projects with script callers what to rename. Keep one implementation.
+
+## Rationale
+
+A package lets agents work on ranking without repeatedly reading the Windows traversal or cache code. Naming both sides of a suggestion lets a sweep reviewer verify it directly. Restricting attention to code that changed gives the reviewer a manageable job. It does not by itself fix ranking.
+
+Reuse the shared launcher, output encoder, bounded Git reader, and contained file reads that Code Map already calls. I also found separate common-Git-directory checks in Code Map, the test graph store, and the interpreter binding. Compare their rules for checkout roots and storage paths before sharing that lookup. Compare the Windows worker setup with the Git reader's kill-on-close job, and compare cache writes with the existing checked replacement helper. Share a function only where the callers can keep the behavior they rely on. [Launcher](../tools/tool_startup.py) · [Contained files](../tools/_session/contained.py) · [Git reader](../tools/git_read.py) · [Test graph store](../tools/_test_graph/core/store.py) · [Interpreter binding](../tools/_session/interpreter.py)
+
+I propose heavy because this changes which installed Python files the launcher loads and which old installed path an upgrade can retire. Both changes need one Security Review at plan stage. [Protected surfaces](../rules/protected-surfaces.md)
+
+## Alternatives considered
+
+- Leave the executable in one file and report more suggestions per folder. That keeps today's install paths. It also keeps unrelated responsibilities in one file and raises the human reading cost before proving the new suggestions help.
+- Move the current tool into a package first and defer ranking indefinitely. This improves the code's layout. The release reviewer still gets broad folder totals with no candidate copy.
+- Use the existing `--release` output for the sweep. It already names both functions and compares structure throughout the tree. Use it as a comparison when evaluating the shortlist. Its present scope includes unchanged code and can sample over the comparison limit.
+
+## Documentation / doctrine surface
+
+Install `templates/modules/team-gated/architecture.py` and `templates/modules/team-gated/_architecture/` as `dev/tools/architecture.py` and `dev/tools/_architecture/` in adopter checkouts. Keep the same layout in Cairn. Update the optional module guide, tool reference, planning template's command example, and Cairn's release sweep instructions and assessment record. Keep adopter instructions in the installed guide and template. Keep Cairn's release instructions where the release agent uses them. No cross-cutting rule change.
+
+## Evidence / verification plan
+
+I replayed the current code on revision `35abd704e` on macOS with Cairn Python 3.13.13. Saved facts gave identical recommendations. In a scratch probe, 264 Python files had changed since v0.10.0. Ranking up to 34 named pairs by words, shape, or their combination, with folder and file variants, found zero of seven known pairs and zero of twelve previously held-out pairs. All 19 focal files fell in the changed set. I found no measured improvement from those simple ranking changes.
+
+Show that the package and rename preserve the existing CLI through the new path and install only with the existing optional module. Exercise an upgrade from a released copy and check that a locally modified old file survives. Use existing narrow checks and disposable examples. Compare the shortlist with the current 34-lead sweep on the historical case and one set kept out of tuning. Record how many expected pairs appear and have a reviewer inspect the suggested code for actionable reuse. State which results came from Cairn and which came from another project if one is used. No graph-wide run or new standing test is proposed.
+
+## Signals the change is wrong
+
+The new package adds another implementation, loses a current command or requires a new reader per language. An upgrade removes a locally edited executable. At the same review budget, the new release shortlist gives the reviewer no more actionable reuse leads than the current sweep.
+
+## Scope delta
+
+None proposed. No test graph changes are needed to move the executable or compare release shortlists.
