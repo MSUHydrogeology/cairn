@@ -8,8 +8,6 @@ Tests for the practice-discipline modules.
 
 Guards:
 - install._scaffold.cli.main
-- install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.cli._fresh_selection
 
 Run from the cairn repo root:

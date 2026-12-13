@@ -21,10 +21,6 @@ Guards:
 - install._scaffold.install.run_module_merge_pass
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.install._lock_file_list
-- install._scaffold.install._rendered_onboarding_overlay
-- install._scaffold.install._render_module_task_overlay
-- install._scaffold.install._substitute_slot
-- install._scaffold.install._substitute_module_inventory
 - install._scaffold.cli.main
 - install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.slotmerge.check_slot_fidelity
@@ -35,8 +31,6 @@ Guards:
 - install._scaffold.slotmerge._slot_is_customized
 - install._scaffold.slotmerge._normalize_for_compare
 - install._scaffold.slotmerge._write_slot_body
-- install._scaffold.slotmerge.substitute_tokens
-- install._scaffold.lockfile._sha256_hex
 
 What is pinned here:
 

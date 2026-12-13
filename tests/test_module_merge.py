@@ -1,10 +1,6 @@
 """Tests for the module-merge helper (Proposal B / audit gap #3).
 
 Guards:
-- install._scaffold.slotmerge.parse_module_merge_directives
-- install._scaffold.slotmerge.validate_unique_slot_names
-- install._scaffold.slotmerge.check_slot_fidelity
-- install._scaffold.install.run_module_merge_pass
 - install._scaffold.cli.main
 - install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.install.module_merge_directives

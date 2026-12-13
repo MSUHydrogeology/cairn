@@ -14,7 +14,6 @@ Run from the cairn repo root::
     python -m pytest bootstrap/tests/test_issue_capture_bootstrap.py
 
 Guards:
-- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 

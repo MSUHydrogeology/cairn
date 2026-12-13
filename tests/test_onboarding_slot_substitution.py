@@ -20,10 +20,6 @@ Guards:
 - install._scaffold.install._render_module_task_overlay
 - install._scaffold.config._MODULE_DISCOVERY
 - install._scaffold.layout_catalog.ONBOARDING_GUIDES
-- install._scaffold.install._render_onboarding_slot
-- install._scaffold.install._substitute_slot
-- install._scaffold.install._extract_seed_tasks
-- install._scaffold.install._ONBOARDING_PRESETS
 - install._scaffold.config._PRESETS
 - install._scaffold.config.resolve_axes
 

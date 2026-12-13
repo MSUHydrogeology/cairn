@@ -13,7 +13,6 @@ Guards:
 - templates/modules/team-gated/security_audit.py::load_lockfile
 - templates/modules/team-gated/security_audit.py::required_apparatus_dsts
 - templates/modules/team-gated/security_audit.py::AuditDegraded
-- install._scaffold.upgrade._commit_lock_and_caches
 
 Covers:
 

@@ -6,7 +6,6 @@ of its checks.
 Guards:
 - install._scaffold.config.load_config
 - install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config.ProfileGrammarError
 - install._scaffold.config.unrecognized_profile_keys
 - install._scaffold.config.RECOGNIZED_PROFILE_KEYS
 - install._scaffold.config._STRUCTURAL_PROFILE_KEYS
@@ -16,7 +15,6 @@ Guards:
 - install._scaffold.config._PROFILE_RESERVED_SCALARS
 - install._scaffold.config._PROFILE_RESOLVER_TOKENS
 - install._scaffold.config._PROFILE_CONTROL_RE
-- install._scaffold.config._PROFILE_UNICODE_SPACE_RE
 - install._scaffold.config._ENGINE_PROFILE_SCHEMA
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._resolve_current_profile
