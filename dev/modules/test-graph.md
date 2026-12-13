@@ -89,8 +89,7 @@ them as the plan's Test files run.
 
 `dev/tools/_test_graph/core/` holds every selection rule (`select.py`), the
 store (`store.py`), the one parser (`cli.py`), the reports and the release
-check, with `facts.py` naming what a reader returns and `runner.py` what a
-runner gives the core. Each language has a reader and a runner,
+check, with `facts.py` naming what a reader returns. Each language has a reader and a runner,
 `languages/<name>/reader.py` and `runner.py`, which `languages/__init__.py`
 names through `reader_for(path)` (it takes no configuration) and
 `runner_for(backend)`. The core reads a `.m` file as source only when
@@ -112,7 +111,7 @@ results to record, with each skipped case's outcome, phase, reason and source wh
 the runner reports them), and `live_progress` (whether files are reported as they
 finish). The core starts, folds and checks a run through these names and tests no
 framework name.
-`core/runner.py` has the exact signatures.
+The `languages/__init__.py` docstring has the exact signatures.
 
 A reader turns one file into facts: the units the parity rule below lists, each
 with its promise digest, a file-level unit for the code outside every
