@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - src/Groundwater.jl
+# - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.fsum
+# - test/support.jl::balance
 # - cases/verification/refinement.json
-# - test/support.jl
 # Whole-file guard reasons:
-# - The solve, the frozen study and the shared check helpers determine these errors.
+# cases/verification/refinement.json — document
 using Test
 using Groundwater
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))

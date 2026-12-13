@@ -1,14 +1,20 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - src/Groundwater.jl
+# - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.fsum
+# - test/support.jl::balance
+# - test/support.jl::closeto
+# - test/support.jl::steady_limit
 # - cases/verification/series.json
 # - cases/verification/recharge.json
 # - cases/verification/mixed-pump.json
 # - cases/verification/mirrored-pump.json
-# - test/support.jl
 # Whole-file guard reasons:
-# - The solver, case fields and shared check helpers jointly determine steady results.
+# cases/verification/series.json — document
+# cases/verification/recharge.json — document
+# cases/verification/mixed-pump.json — document
+# cases/verification/mirrored-pump.json — document
 using Test
 using Groundwater
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))

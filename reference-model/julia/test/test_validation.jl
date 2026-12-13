@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - src/Groundwater.jl
+# - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.fsum
+# - test/support.jl::balance
 # - cases/validation/two-zone.json
 # - cases/validation/observations.csv
-# - test/support.jl
 # Whole-file guard reasons:
-# - The solve, fitted case, fixed split and shared checks determine the held-out score.
+# cases/validation/two-zone.json — document
+# cases/validation/observations.csv — document
 using Test
 using Groundwater
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))

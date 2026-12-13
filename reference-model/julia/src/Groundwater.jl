@@ -1,23 +1,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - solve conserves water with backward Euler, half-cell fixed-head faces, series
-#   resistance at interfaces, inward-signed end rates and one cell extraction.
-# - Output heads include exactly the requested steps in order. Each budget row has
-#   left, right, recharge, well, storage and residual rates in order.
-# - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point
-#   tie rule. The right end belongs to the final cell.
-# - execute runs the public run or plot command on a case file, writing nothing when the case is invalid.
-# - Invalid case fields, including overflow at the final time, throw an ArgumentError
-#   and a failed balance throws a BalanceError.
-# - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and
-#   write_svg writes the positive-time profiles with labeled exact overlays.
 module Groundwater
 
 import JSON
 
 export solve, write_tables, write_svg, load_case, execute, fsum, BalanceError
 
+"""
+Promises:
+- BalanceError reports a failed water balance; it shows as "BalanceError: " and its message.
+"""
 struct BalanceError <: Exception
     message::String
 end
@@ -30,7 +22,12 @@ struct Result
     budget::Vector{NTuple{6,Float64}}     # left, right, recharge, well, storage, residual
 end
 
-"""Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order."""
+"""
+Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+
+Promises:
+- fsum sums finite numbers by exact partials, so the total does not depend on term order.
+"""
 function fsum(values)
     partials = Float64[]
     for value in values
@@ -83,7 +80,19 @@ end
 
 within_balance(error, scale) = isfinite(error) && isfinite(scale) && abs(error) <= 1e-9 * max(1, scale)
 
-"""Use the SPEC.md fields of a case (a dictionary) and return centers, requested heads and budget rates."""
+"""
+Use the SPEC.md fields of a case (a dictionary) and return centers, requested heads and budget rates.
+
+Promises:
+- solve conserves water with backward Euler, half-cell fixed-head faces, series
+  resistance at interfaces, inward-signed end rates and one cell extraction.
+- Output heads include exactly the requested steps in order. Each budget row has
+  left, right, recharge, well, storage and residual rates in order.
+- A well on a cell face goes to the right-hand cell by the SPEC.md floating-point
+  tie rule. The right end belongs to the final cell.
+- Invalid case fields, including overflow at the final time, throw an ArgumentError
+  and a failed balance throws a BalanceError.
+"""
 function solve(model)
     (model isa AbstractDict && get(model, "id", nothing) isa AbstractString && !isempty(model["id"])) ||
         throw(ArgumentError("id must be a nonempty string"))
@@ -181,7 +190,12 @@ function solve(model)
     return Result((Float64.(1:count) .- 0.5) .* width, collect(Int, requested), heads, budget)
 end
 
-"""The case dictionary of a JSON file (read with the package the Project.toml pins)."""
+"""
+The case dictionary of a JSON file (read with the package the Project.toml pins).
+
+Promises:
+- load_case returns the case dictionary of a JSON file and throws when the file cannot be read or parsed.
+"""
 function load_case(path)
     return JSON.parsefile(path; dicttype=Dict{String,Any})
 end
@@ -193,7 +207,12 @@ end
 const HEAD_HEADER = "step,time_day,x_m,head_m"
 const BUDGET_HEADER = "step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_day,well_out_m2_day,storage_m2_day,residual_m2_day"
 
-"""Write heads.csv and budget.csv for a solved case into `destination` (created when absent)."""
+"""
+Write heads.csv and budget.csv for a solved case into `destination` (created when absent).
+
+Promises:
+- write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
+"""
 function write_tables(model, result::Result, destination)
     dt = Float64(model["dt_day"])
     mkpath(destination)
@@ -243,7 +262,12 @@ end
 escape(text) = replace(string(text), "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;")
 shown(value, digits) = string(parse(Float64, string(round(value; sigdigits=digits))))
 
-"""Write the positive-time model profiles of a solved case to an SVG file."""
+"""
+Write the positive-time model profiles of a solved case to an SVG file.
+
+Promises:
+- write_svg writes the positive-time profiles with labeled exact overlays.
+"""
 function write_svg(model, result::Result, destination)
     curves = profiles(model, result)
     isempty(curves) && throw(ArgumentError("the plot needs at least one positive output step"))
@@ -300,7 +324,13 @@ function write_svg(model, result::Result, destination)
     return nothing
 end
 
-"""Run the `run` or `plot` command on a case file and write its output to `destination`; an invalid case throws before anything is written."""
+"""
+Run the `run` or `plot` command on a case file and write its output to `destination`; an invalid case throws
+before anything is written.
+
+Promises:
+- execute runs the public run or plot command on a case file, writing nothing when the case is invalid.
+"""
 function execute(command, case_file, destination)
     model = load_case(case_file)
     result = solve(model)

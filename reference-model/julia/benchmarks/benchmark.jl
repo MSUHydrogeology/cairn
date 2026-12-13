@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
-#   of stored water for each workload, outside the timed region.
-# - It reports five wall times, their median and range per workload; the command line adds
-#   the runtime and the supplied host details.
 # Usage: julia --project=. benchmarks/benchmark.jl cases/benchmark.json REVISION [HARDWARE]
 using Groundwater
 using JSON
 using Statistics: median
 
+"""
+Promises:
+- REFERENCES gives each workload's reference head and its head and volume tolerances.
+"""
 const REFERENCES = Dict("bench-small" => (0.266529629940, 0.005, 0.0004), "bench-large" => (0.263696260131, 0.0015, 0.00012))
+"""
+Promises:
+- STORAGE_REFERENCE is the stored water (m2) both workloads must reach.
+"""
 const STORAGE_REFERENCE = 0.0436176191392
 
+"""
+Promises:
+- check throws when a solved workload misses the per-step balance tolerance or its reference head or volume
+  tolerance, and returns the checked head, volumes and largest residual.
+"""
 function check(model, result)
     head_reference, head_limit, volume_limit = REFERENCES[model["id"]]
     heads = result.heads[model["steps"]]
@@ -29,7 +37,15 @@ function check(model, result)
             max_balance_residual_m2_day=maximum(abs(row[6]) for row in result.budget))
 end
 
-"""Time fresh in-memory solves of a workload's cases and check each result."""
+"""
+Time fresh in-memory solves of a workload's cases and check each result.
+
+Promises:
+- run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
+  of stored water for each workload, outside the timed region.
+- It reports five wall times, their median and range per workload; the command line adds
+  the runtime and the supplied host details.
+"""
 function run_benchmark(workload)
     return map(workload["cases"]) do model
         for _ in 1:workload["warmups"]

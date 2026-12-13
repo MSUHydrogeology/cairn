@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - src/Groundwater.jl
+# - src/Groundwater.jl::Groundwater.execute
+# - src/Groundwater.jl::Groundwater.write_tables
+# - src/Groundwater.jl::Groundwater.write_svg
+# - src/Groundwater.jl::Groundwater.solve
+# - src/Groundwater.jl::Groundwater.fsum
+# - test/support.jl::balance
+# - test/support.jl::closeto
 # - cases/demo.json
-# - test/support.jl
 # Whole-file guard reasons:
-# - Both public routes use this source, demo data and shared budget check.
+# cases/demo.json — document
 using Test
 using Groundwater
 using JSON

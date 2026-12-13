@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
-# - benchmarks/benchmark.jl
-# - src/Groundwater.jl
+# - benchmarks/benchmark.jl::run_benchmark
 # - cases/benchmark.json
 # Whole-file guard reasons:
-# - The benchmark, solve and frozen workload cases define this run.
+# cases/benchmark.json — document
 using Test
 using Groundwater
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))

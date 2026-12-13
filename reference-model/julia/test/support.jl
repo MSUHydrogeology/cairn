@@ -1,17 +1,30 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-# Promises:
-# - closeto, steady_limit and balance give the tolerance checks the test files share.
 using Test
 using Groundwater
 
-"""True when every pair of values differs by at most `tolerance`."""
+"""
+True when every pair of values differs by at most `tolerance`.
+
+Promises:
+- closeto gives a tolerance check the test files share.
+"""
 closeto(actual, expected, tolerance) = length(actual) == length(expected) && all(abs.(actual .- expected) .<= tolerance)
 
-"""The steady limit of SPEC.md: 512 eps N times the larger of one and the largest reference magnitude."""
+"""
+The steady limit of SPEC.md: 512 eps N times the larger of one and the largest reference magnitude.
+
+Promises:
+- steady_limit gives a tolerance the test files share.
+"""
 steady_limit(model, expected) = 512 * eps(Float64) * model["cells"] * max(1.0, maximum(abs.(expected)))
 
-"""Check each step's residual and the end-to-end storage balance of a solved case."""
+"""
+Check each step's residual and the end-to-end storage balance of a solved case.
+
+Promises:
+- balance gives a tolerance check the test files share.
+"""
 function balance(model, result)
     for (step, (left, right, recharge, well, storage, residual)) in enumerate(result.budget)
         net = left + right + recharge - well
