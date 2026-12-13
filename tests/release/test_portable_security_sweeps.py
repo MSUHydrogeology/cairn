@@ -10,21 +10,22 @@ strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
 - install._scaffold.upgrade._is_project_sweep_policy
-- dev/modules/portable-security-sweeps.md
 - dev/release/gitleaks-version-support.md
-- templates/modules/team-gated/portable-security-sweeps.md
 - templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - dev/tools/portable_security_sweeps.py
 - dev/.cairn/portable_security_policy.json
 - dev/.cairn/cairn-lock.yml
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._MODULE_REQUIRED_TOKENS
+- install._scaffold.install.install_manifest
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade.cmd_upgrade
 
 Whole-file guard reasons:
-dev/modules/portable-security-sweeps.md — copy
 dev/release/gitleaks-version-support.md — document
-templates/modules/team-gated/portable-security-sweeps.md — copy
-templates/modules/team-gated/portable_security_sweeps.py — copy
-templates/modules/team-gated/portable_security_policy.json — document
+templates/modules/team-gated/portable_security_sweeps.py — program
+templates/modules/team-gated/portable_security_policy.json — copy
 dev/tools/portable_security_sweeps.py — copy
 dev/.cairn/portable_security_policy.json — copy
 dev/.cairn/cairn-lock.yml — document

@@ -5,6 +5,8 @@ Guards:
 - install._scaffold.upgrade._inventory_stage_bytes
 - install._scaffold.upgrade._old_path_lines
 - install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._apply_board_offers
+- install._scaffold.upgrade._reconcile_upgrade_inventory
 
 """
 

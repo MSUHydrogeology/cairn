@@ -9,6 +9,7 @@ Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.layout_migration.SourceRevision
 - install/scaffold.py
+- install._scaffold.upgrade._old_path_source_rows
 
 Whole-file guard reasons:
 install/scaffold.py — program

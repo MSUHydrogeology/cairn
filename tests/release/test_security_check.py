@@ -1,10 +1,7 @@
 """Release Bandit, exact checkout, native markers and portable sweep tests.
 
 Guards:
-- dev.release.security_check.CAIRN_ROOT
 - dev.release.security_check._RepoStateError
-- dev.release.security_check._committed_blobs
-- dev.release.security_check._head_commit
 - dev.release.security_check._load_portable_sweeps_runner
 - dev.release.security_check._verify_committed_checkout
 - dev.release.security_check._verify_committed_index
@@ -16,10 +13,20 @@ Guards:
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - dev/release/check_release_test_members.py
 - dev/tools/portable_security_sweeps.py
+- dev.release.security_check._detached_checkout
+- dev.release.security_check._dirty_entries
+- dev.release.security_check._fsck_from_sterile_context
+- dev.release.security_check._require_checkout_root
+- dev.release.security_check._run_release_bandit
+- dev.release.security_check._verified_release_sweep_inputs
+- dev.release.security_check.is_blocking
+- dev.release.security_check.validate_report
+- tests/conftest.py
 
 Whole-file guard reasons:
-dev/release/check_release_test_members.py — program
-dev/tools/portable_security_sweeps.py — program
+dev/release/check_release_test_members.py — computed-load
+dev/tools/portable_security_sweeps.py — computed-load
+tests/conftest.py — document
 """
 from __future__ import annotations
 

@@ -5,9 +5,12 @@ Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.upgrade.cmd_upgrade
 - install/profiles/scientific-starter.yml
+- dev/tools/portable_security_sweeps.py
+- install.verify_integrity.verify
 
 Whole-file guard reasons:
 install/profiles/scientific-starter.yml — document
+dev/tools/portable_security_sweeps.py — program
 """
 import json
 import os

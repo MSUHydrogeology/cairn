@@ -7,10 +7,12 @@ Guards:
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_adopt_module
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
+- install._scaffold.config.spec_applies
+- install._scaffold.install.install_manifest
+- install._scaffold.install.resolve_forge
 
 Whole-file guard reasons:
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy

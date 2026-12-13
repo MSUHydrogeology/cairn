@@ -18,7 +18,9 @@ Guards:
 - install._scaffold.security._remove_unchanged_file
 - install.verify_integrity.verify
 - install._scaffold.upgrade._committed_copy_matches
-- install._scaffold.upgrade._embedded_axes
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._cmd_remove_retired
+- install._scaffold.upgrade._git_floor_met
 
 """
 

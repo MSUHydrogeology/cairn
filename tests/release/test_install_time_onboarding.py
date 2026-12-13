@@ -7,10 +7,10 @@ the public entry points (``scaffold.main``) on scratch installs.
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_onboarding
-- install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install._substitute_slot
 - install._scaffold.install._render_module_task_overlay
 - install._scaffold.install._module_task_blocks
+- install._scaffold.install.BOARD_POINTER
 
 """
 

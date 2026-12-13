@@ -2,6 +2,8 @@
 
 Guards:
 - tests.quality_gate.main
+- tests.quality_gate._print_report
+- tests.quality_gate._run_order_independence
 
 """
 from __future__ import annotations

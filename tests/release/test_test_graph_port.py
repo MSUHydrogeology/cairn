@@ -1,22 +1,12 @@
 """Public command-line contract for Cairn's package-free test graph.
 
 Guards:
-- dev.tools._test_graph.core.select.read_worktree
 - dev.tools._test_graph.core.select.settings_hash
-- dev.tools._test_graph.core.store.FORMAT
-- dev.tools._test_graph.core.store._host_roster
-- dev.tools._test_graph.core.store._launch_generation
-- dev.tools._test_graph.core.store._prepare_run
-- dev.tools._test_graph.core.store._release_only_files
 - dev.tools._test_graph.core.store._run_ordinary
 - dev.tools._test_graph.core.store._save_run
 - dev.tools._test_graph.core.store.find_store
-- dev.tools._test_graph.core.store.merge_run
-- dev.tools._test_graph.core.store.pytest_hash
-- dev.tools._test_graph.core.store.read_board
 - dev.tools._test_graph.core.store.run_command
 - dev.tools._test_graph.core.store.write_board
-- dev.tools._test_graph.languages.python.runner.start_pytest
 - dev.tools._test_graph.core.store._writer_lock
 - dev.tools._test_graph.core.store._run_release
 - dev.tools._test_graph.core.release.open_candidate
@@ -25,6 +15,9 @@ Guards:
 - dev.tools._test_graph.languages.python.plugin.pytest_collection_finish
 - dev.tools._test_graph.languages.python.plugin.pytest_collection_modifyitems
 - dev/tools/test_graph.py
+- dev.tools._test_graph.core.store._release_verdict
+- dev.tools._test_graph.core.store._run_release_spot_check
+- dev.tools.remote.main
 
 Whole-file guard reasons:
 dev/tools/test_graph.py — program

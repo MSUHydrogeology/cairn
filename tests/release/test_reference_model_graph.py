@@ -6,11 +6,6 @@ Guards:
 
 Whole-file guard reasons:
 tests/verify_reference_graph.py — program
-
-  projects and drives the installed graph commands for both languages.
-  and records the selected native file results.
-  tests selected, through this reader.
-  the selected MATLAB test files through MATLAB's test API.
 """
 
 import os

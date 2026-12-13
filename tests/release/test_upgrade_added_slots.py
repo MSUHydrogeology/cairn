@@ -40,6 +40,7 @@ Guards:
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
 - install/scaffold.py
+- install._scaffold.upgrade._print_upgrade_report
 
 Whole-file guard reasons:
 install/scaffold.py — program

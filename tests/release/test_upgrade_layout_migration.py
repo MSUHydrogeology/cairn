@@ -3,11 +3,10 @@
 Guards:
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._remove_unchanged_file
-- templates/onboarding/dev-tour.md
 - install._scaffold.upgrade.cmd_upgrade
-
-Whole-file guard reasons:
-templates/onboarding/dev-tour.md — copy
+- install._scaffold.layout_migration.load_receipt
+- install._scaffold.upgrade._layout_reconcile_hint
+- install._scaffold.upgrade._layout_resume_lines
 """
 from __future__ import annotations
 

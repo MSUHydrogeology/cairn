@@ -3,12 +3,14 @@ Unit tests for install/scaffold.py.
 
 Guards:
 - install._scaffold.install._install_one
-- install._scaffold.install._display_name
 - install._scaffold.config.expand_preset
-- install._scaffold.config._yaml_load
 - install._scaffold.cli.main
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.format_profile_summary
+- install._scaffold.install.install_manifest
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.slotmerge.substitute_tokens
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_scaffold.py

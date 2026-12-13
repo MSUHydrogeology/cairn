@@ -2,6 +2,8 @@
 
 Guards:
 - tests/quality_gate.py
+- tests.quality_gate._UNUSED_DEF_WHITELIST
+- tests.quality_gate._run_r6_redundancy
 
 Whole-file guard reasons:
 tests/quality_gate.py — program

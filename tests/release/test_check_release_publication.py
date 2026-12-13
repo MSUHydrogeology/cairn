@@ -3,16 +3,16 @@
 Guards:
 - dev.release.build_release_zip.main
 - dev.release.build_release_zip.verified_digest
-- dev.release.check_release_publication.CheckError
 - dev.release.check_release_publication._GIT_TIMEOUT_SECONDS
-- dev.release.check_release_publication._MAX_RELEASE_BYTES
 - dev.release.check_release_publication._api_child_env
 - dev.release.check_release_publication._fetch_release
 - dev.release.check_release_publication._git_child_env
 - dev.release.check_release_publication._git_config_args
-- dev.release.check_release_publication._release_api_url
 - dev.release.check_release_publication._run_git
 - dev.release.check_release_publication.main
+- dev.release.check_release_publication._fetch_release_in_process
+- dev.release.check_release_publication._parse_remote_refs
+- dev.release.check_release_publication._query_remote_tag
 
 """
 from __future__ import annotations

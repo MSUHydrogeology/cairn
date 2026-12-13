@@ -7,9 +7,14 @@ Guards:
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.cli.main
 - install.verify_integrity.verify
-- tests._release_tags.release_module_tables
 - install/scaffold.py
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.strip_conditional_regions
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._reconcile_upgrade_inventory
+- install._scaffold.upgrade._write_stage
 
 Whole-file guard reasons:
 install/scaffold.py — program

@@ -9,19 +9,20 @@ upgrade machinery exactly like a ``core/`` file --
   (``test_adopter_edit_survives_an_upstream_change``).
 
 Guards:
-- install._scaffold.config._SKILLS_GITIGNORE
 - install._scaffold.install.seed_gitignore
 - install._scaffold.install.fan_out_skills
-- install._scaffold.install._assert_ordinary_skill_path
-- install._scaffold.install.load_vendor_targets
 - install._scaffold.lockfile.classify_verbatim
-- templates.skills._lib._session.skill_copies._safe_rel
-- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._apply_upgrade
+- templates.skills._lib._session.skill_copies.reconcile_skill_copies
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/_lib/meter.py
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — copy
+templates/skills/_data/vendor_targets.yml — document
+templates/skills/_lib/meter.py — copy
 
 Checks:
 - ``upgrade --plan`` lists the skill files an upgrade will add as new files. (bootstrap/UPGRADE.md:513-530)

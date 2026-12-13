@@ -11,15 +11,20 @@ occupied-destination collision + duplicate-destination ownership, `--to`
 registry contract, and the UTF-8-text-only constraint).
 
 Guards:
-- install._scaffold.config.InstallSpec
-- install._scaffold.upgrade._STAGING_REL
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.lockfile.classify_verbatim
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install.reconcile_generated_blocks
 - install.verify_integrity.verify
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.install.install_manifest
+- install._scaffold.upgrade._cmd_adopt_collisions
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._cmd_init_lock
+- templates/modules/team-gated/link_check.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/link_check.py — program
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

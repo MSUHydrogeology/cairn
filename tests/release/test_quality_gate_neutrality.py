@@ -6,20 +6,12 @@ Guards:
 - tests.quality_gate._run_neutrality
 - tests.quality_gate._walk_neutrality_files
 - tests.quality_gate._scan_neutrality_file
-- tests.quality_gate._is_directive_only_line
 - tests.quality_gate._NEUTRALITY_FILE_SUFFIXES
 - tests.quality_gate._VENDOR_DENYLIST
-- tests.quality_gate._PROJECT_DENYLIST
 - tests.quality_gate._ALL_NEUTRALITY_TOKENS
-- tests.quality_gate._VENDOR_OK_BEGIN_RE
-- tests.quality_gate._VENDOR_OK_END_RE
-- tests.quality_gate._VENDOR_OK_LINE_RE
-- tests.quality_gate._CASE_STUDY_RE
-- tests.quality_gate._ANY_DIRECTIVE_RE
-- tests.quality_gate.Finding
 - tests.quality_gate.GateReport
-- install._scaffold.install.format_manifest
 - install/scaffold.py
+- tests.quality_gate._print_report
 
 Whole-file guard reasons:
 install/scaffold.py — program

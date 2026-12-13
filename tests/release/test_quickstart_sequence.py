@@ -27,21 +27,20 @@ regression gate.
   the quickstart prose will produce the same shape.
 
 Guards:
-- install._scaffold.config.resolve_axes
 - install._scaffold.install.print_report
 - install._scaffold.slotmerge.find_block_slots
-- install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.cli.main
-- install._scaffold.install.create_dev_tree
 - install/scaffold.py
 - docs/quickstart.md
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._SKILLS_MAPPINGS
+- install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
 install/scaffold.py — program
 docs/quickstart.md — document
+install/profiles/solo-greenfield.yml — document
 
 templates/core/ and templates/modules/default-on/ (folders) — the test compares the page's count of unfilled block slots and of listed modules with what the install of every file in them produces, so any template edit can change the counts.
 

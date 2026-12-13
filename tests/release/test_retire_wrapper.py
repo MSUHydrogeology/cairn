@@ -10,12 +10,12 @@ Guards:
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._writeset_dirty_collisions
 - install._scaffold.upgrade._cmd_retire_wrapper
 - install._scaffold.upgrade._wrapper_retired
 - install._scaffold.upgrade._resolve_vendor_wrapper
 - install._scaffold.upgrade._wrapper_record_fits
 - install._scaffold.upgrade._compute_upgrade
+- install.verify_integrity.main
 
 Run from the Cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_retire_wrapper.py

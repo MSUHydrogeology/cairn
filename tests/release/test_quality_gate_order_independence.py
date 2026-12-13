@@ -2,6 +2,7 @@
 
 Guards:
 - tests/quality_gate.py
+- tests.quality_gate._run_order_independence
 
 Whole-file guard reasons:
 tests/quality_gate.py — program

@@ -11,8 +11,8 @@ Run from the Cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_record_move_architecture.py
 
 Guards:
-- install._scaffold.upgrade._recovered_base_cache_path
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_record_move
 
 """
 

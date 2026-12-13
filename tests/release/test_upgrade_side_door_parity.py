@@ -25,6 +25,10 @@ Guards:
 - templates/skills/_lib/board.py
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.lockfile.classify_verbatim
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_adopt_collisions
+- install._scaffold.upgrade._record_fork_entry
 
 Whole-file guard reasons:
 templates/skills/_lib/board.py — copy

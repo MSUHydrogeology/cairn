@@ -5,32 +5,12 @@ Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
 - install._scaffold.config._can_staff_module
-- install._scaffold.config.succeed_retired_modules
-- install._scaffold.config._as_str_list
-- install._scaffold.config._minimal_yaml_parse
-- install._scaffold.config._yaml_load
-- install._scaffold.config._MODULE_SUCCESSORS
-- install._scaffold.install.format_manifest
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._render_module_inventory
 - install._scaffold.config._PRESETS
 - install._scaffold.config._DEFAULT_ON_MODULES
-- install/profiles/collaborative-team.yml
-- install/profiles/high-rigor-legacy.yml
-- install/profiles/scientific-project.yml
-- install/profiles/scientific-team.yml
-- install/profiles/solo-greenfield.yml
-- docs/solo-legacy-recipe.md
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._MODULE_MAPPINGS
-
-Whole-file guard reasons:
-install/profiles/collaborative-team.yml — document
-install/profiles/high-rigor-legacy.yml — document
-install/profiles/scientific-project.yml — document
-install/profiles/scientific-team.yml — document
-install/profiles/solo-greenfield.yml — document
-docs/solo-legacy-recipe.md — document
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
 
