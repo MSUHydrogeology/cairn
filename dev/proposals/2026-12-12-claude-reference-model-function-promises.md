@@ -13,10 +13,10 @@
 Make the reference model follow the promise graph's design in all ten languages: each public function states its own promises, and each test guards the functions it calls rather than whole files. Outside Python and MATLAB the graph cannot read either today, so the work is two plans: the readers first, then the model.
 
 What changes:
-- **Readers.** The eight table languages (C, C++, Fortran, Java, JavaScript, Julia, R, Rust) read a function's `Promises:` block from the comment directly above it. A function inside a C++ namespace or class, Java class, Julia module, Fortran module, Rust `impl` block or JavaScript class becomes its own definition, with its own lines. Each member's visibility follows its language's rule. MATLAB reads a main function's help block as that function's promises, not the file's.
+- **Readers.** The eight table languages (C, C++, Fortran, Java, JavaScript, Julia, R, Rust) read a function's `Promises:` block from the comment directly above it. A function inside a C++ namespace or class, Java class, Julia module, Fortran module, Rust `impl` block or JavaScript class becomes its own definition, with its own lines. Each member's visibility follows its language's rule. MATLAB reads a main function's help block as that function's promises, not the file's. Every language, Python included, parses the `Promises:` list with the one shared parser (`scan.sections`); each reader only finds the comment or docstring attached to a function. MATLAB's `_help_promises` copy and Python's `_doc_section` go.
 - **Model.** In all ten copies and the shared `reference-model/case-reader/`, each public function and each program's entry function carries its own block. A top-of-file block stays only in a file with no functions. R helpers take a leading dot so the reader sees them as private. Each test guards the functions it calls, its case files, support files and programs, and the headers it includes. Each whole-file guard carries a `<path> — <label>` reason, as the testing rule now requires.
 
-Proposed paths: `dev/tools/_test_graph/languages/scan.py`, the nine code readers under `dev/tools/_test_graph/languages/` (all but Python) and `languages/__init__.py`, with their twins under `templates/modules/default-on/_test_graph/`; `dev/modules/test-graph.md` and its twin; `tests/test_native_runners.py`; `tests/test_test_graph_matlab_reader.py`; `dev/.cairn/cairn-lock.yml`; the source and test files of `reference-model/`.
+Proposed paths: `dev/tools/_test_graph/languages/scan.py`, the ten code readers under `dev/tools/_test_graph/languages/` and `languages/__init__.py`, with their twins under `templates/modules/default-on/_test_graph/`; `dev/modules/test-graph.md` and its twin; `tests/test_native_runners.py`; `tests/test_test_graph_matlab_reader.py`; `dev/.cairn/cairn-lock.yml`; the source and test files of `reference-model/`.
 
 ## Context
 
@@ -112,3 +112,11 @@ The proposal makes the model adopters copy show function-level promises and guar
 **ACCEPTED** at standard tier, with the review Response and with Rust `impl` blocks and JavaScript classes among the containers the readers plan splits. The Maintainer wrote:
 
 > "Yes, accept it, with Rust and JavaScript included"
+
+## Maintainer addition -- 2026-12-12
+
+The readers plan uses one shared `Promises:` parser in every language. The Maintainer wrote:
+
+> "Yes, add the shared parser to the readers plan. And do we really need it for python? It still is enclosed in backticks, right?" ... "It being a separate version"
+
+A Python docstring is plain text inside triple quotes. Once the reader takes it from the syntax tree, the shared parser can read its `Promises:` list as it reads a comment block. So Python keeps only its docstring finder, and its own section parser (`_doc_section`) goes. Two differences the plan settles: where a section ends (Python's parser also stops at an underlined heading) and how promise text is normalized. A change in normalization changes promise digests, which the saved-facts format bump already covers.
