@@ -1,7 +1,7 @@
 # Plan: Split Code Map into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
@@ -74,3 +74,11 @@ I reviewed `ca4b503bb`, the accepted decision, the loader and worker launch site
 
 - **Tool directory and checked execution.** Bind the launcher and its directory once and pass both to the package. I verified in a disposable Python 3.13.13 probe that `tool_startup.load_source` registers an initializer as a package, supports relative imports of already checked members, and executes the supplied bytes. Use that existing loader with the contained reader for the fixed list of package files, including worker starts. The installed tool folder stays the source of session helpers and optional readers.
 - **Startup and upgrade.** The launcher emits the existing bounded JSON envelope even if package loading fails. Verify the installed worker paths from a separate working directory, a redirected internal member's refusal, and the upgrade collision behavior. Keep the installer engine's existing handling.
+
+## Implementation and verification -- Codex (Implementation) -- 2026-12-13
+
+- `62dcf2bf6` splits the 1,959-line command into a 208-line launcher and six package files. The launcher reads the named package source with the existing contained reader, uses `tool_startup.load_source` to execute those bytes, and clears the package's automatic import search path. It explicitly loads the few modules each worker needs. The trusted launcher path and tool directory drive worker re-entry and optional reader loading. The package uses the existing Git, file, replacement and display helpers.
+- I exercised the installed command from a separate working directory on 20 Python files and one JavaScript file with Cairn Python 3.13.13. The new CLI reused the old cache and returned the same recommendations and scan fields as the previous CLI apart from elapsed time. The cold package run gave the same result. With the optional readers absent, the command reported Python results and the reader diagnostic. A redirected package file returned bounded incomplete JSON and did not execute.
+- A disposable clean upgrade added all six package files and updated the existing launcher. An occupied member caused the upgrade to refuse and preserved the occupied file, prior launcher, and lock. Cairn's install integrity verified 165 recorded files. The lock edit adds only the six package records and updates the launcher hash. It landed with a warning about another plan's held lockfile claim. The edits to the install record were separate from that plan's rows.
+- On macOS, `test_graph.py run -n 2 --files tests/security/test_code_map.py tests/test_code_map_outline.py tests/unit/test_install_components.py tests/test_reference_scripts.py` saved all four files green from `62dcf2bf6`. Cairn Python 3.13.13 passed 153 cases and skipped four native Windows cases. On Windows, the configured Python 3.13.17 reported a saved environment fingerprint difference. The only dependency-file change since the VM checkout was a comment. I started the named Code Map file with the five canary files required by the graph. That run is pending.
+- The coverage comparison `a4edc0af1..62dcf2bf6` completed with exit 1 and listed 16 new package declarations without permanent guards. The named checks and disposable evidence cover the changed CLI, cache, reader routes, and installation. No permanent test cases were added. Claim, link, snippet, layout and whitespace checks passed. Neutrality reported eight existing findings in untouched templates.
