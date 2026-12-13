@@ -58,27 +58,9 @@ In all scan modes, the display encoder cuts each string in a processed scan resu
 
 ## Reuse analysis across runs
 
-Pass `--cache-dir DIR` to save per-file analysis in `facts.json` in an existing directory outside the scanned files. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
+In a Git checkout, Code Map automatically saves per-file analysis in `code-map/facts.json` under the common Git directory. Linked worktrees share this cache. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
 
-In a trusted Git checkout, put the cache in `code-map` under the common Git directory, beside the test graph's directory. The following example runs from the checkout root in a POSIX shell. Git returns the same common directory from a linked worktree.
-
-```bash
-git_common_dir=$(git rev-parse --path-format=absolute --git-common-dir) &&
-  mkdir -p "$git_common_dir/code-map" &&
-  python -I dev/tools/code_map.py --root . --outline --cache-dir "$git_common_dir/code-map"
-```
-
-On Windows, use PowerShell from the checkout root.
-
-```powershell
-$gitCommonDir = git rev-parse --path-format=absolute --git-common-dir
-if ($LASTEXITCODE -ne 0) { throw "Git could not find the common directory" }
-$cacheDir = Join-Path $gitCommonDir "code-map"
-New-Item -ItemType Directory -Force -Path $cacheDir -ErrorAction Stop | Out-Null
-python -I dev/tools/code_map.py --root . --outline --cache-dir $cacheDir
-```
-
-Pass the same cache directory to repeat scans on macOS, Linux, or supported Windows volumes. The directory can be shared. Code Map falls back to an uncached scan when the cache is unavailable. The scanned sources stay read-only. You can delete the cache to reclaim space.
+Use `--cache-dir DIR` to override the Git default or to cache a scan of a standalone folder. Choose an existing directory outside the scanned files. Code Map falls back to an uncached scan when it has no usable cache location. The scanned sources stay read-only. You can delete the cache to reclaim space.
 
 ## Fixed Limits
 
@@ -94,7 +76,7 @@ The collector stops or reports affected analysis incomplete at these limits:
 | Neighbor comparisons | 1,000,000 |
 | One parser worker | 5 seconds |
 | All parser workers | 30 seconds, or 60 with a usable cache directory |
-| Complete command | 60 seconds, or 90 when `--cache-dir` is supplied |
+| Complete command | 60 seconds, or 90 with a cache location |
 
 The parser runs in a separate process that can be terminated on timeout. An
 `incomplete` result is not evidence that unreported files or functions are
@@ -122,10 +104,10 @@ kill-on-worker-exit job so a terminated scan does not leave parser descendants
 running. These limits address the collector's work and traversal boundaries;
 they are not containment of a compromised host.
 
-Filesystem mode leaves Git lookup to the caller. It reports `revision` as
-`null` and explains that in `revision_note`. The command reports JSON on
-standard output and writes saved facts only when the caller supplies a usable
-cache directory. Use the map as evidence for investigation.
+Filesystem mode uses Git only to find the default cache. It scans the current
+files and reports `revision` as `null`. The command reports JSON on standard
+output and writes saved facts when the cache directory is usable. Use the map
+as evidence for investigation.
 
 Run the single-file command with the trusted Python runtime in isolated mode
 (`-I`). The script checks this before importing ordinary standard-library

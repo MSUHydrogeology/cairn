@@ -131,6 +131,28 @@ def _kernel():
     return runpy.run_path(helper)["load_package"](folder, "_session", "_cairn_code_map_session")
 
 
+def _default_cache_directory(root: Path) -> Path | None:
+    """Locate the shared Code Map cache for a Git checkout."""
+    try:
+        if not any((folder / ".git").exists() for folder in (root, *root.parents)):
+            return None
+        kernel = _kernel()
+        tools = kernel.tool_folder()
+        path = tools / "git_read.py"
+        loader = runpy.run_path(str(tools / "tool_startup.py"))["load_source"]
+        git = loader("_cairn_code_map_git_read", str(path), kernel.read_regular_bytes(path, MAX_SOURCE))
+        result = git.run_git(root, ("rev-parse", "--path-format=absolute", "--git-common-dir"),
+                             timeout=3.0, output_limit=16_384)
+        lines = result.stdout.decode("utf-8").splitlines() if result.ok else []
+        if len(lines) == 1:
+            common = Path(lines[0])
+            if common.is_absolute() and (common / "HEAD").is_file() and (common / "objects").is_dir():
+                return common / "code-map"
+    except (OSError, RuntimeError, ValueError, AttributeError, ImportError, KeyError):
+        pass
+    return None
+
+
 def _cache_directory(value: str | Path, source: os.stat_result
                      ) -> tuple[Path, os.stat_result] | None:
     """Locate an ordinary cache directory outside the source walk."""
@@ -1335,6 +1357,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     if requested_cache := args.get("cache_dir"):
         with contextlib.suppress(OSError):
             cache_source = os.stat(root_name) if isinstance(filesystem, _WindowsFilesystem) else os.fstat(root_fd)
+            if args.get("create_cache_dir") and _cache_directory(Path(requested_cache).parent, cache_source):
+                Path(requested_cache).mkdir(exist_ok=True)
             cache_dir = _cache_directory(requested_cache, cache_source)
     if cache_dir is not None and _cache_aliases_plan(cache_dir[0], args.get("planned")):
         cache_dir = None
@@ -1813,6 +1837,8 @@ def _supervise_scan(args: dict[str, Any]) -> int:
     started = time.monotonic()
     failure = _empty_result(os.path.abspath(args["root"]), "filesystem",
                             cache_requested=bool(args.get("cache_dir")))
+    if args.get("create_cache_dir"):
+        failure["revision_note"] = "not read: Git was used only to locate the cache"
     command_seconds = failure["budgets"]["command_seconds_limit"]
     args = {**args, "command_started": started}
     command = [sys.executable, "-I", os.path.abspath(__file__),
@@ -1851,6 +1877,7 @@ def _supervise_scan(args: dict[str, Any]) -> int:
                 "Retry with the canonical Python interpreter and a readable root."))
             return _write_result(failure, 2)
         result["budgets"]["command_seconds"] = round(elapsed, 3)
+        result["revision_note"] = failure["revision_note"]
         return _write_result(result, process.returncode or 0)
     failure["diagnostics"].append(_diagnostic(
         "collector-worker-failed", failure["root"],
@@ -1878,12 +1905,12 @@ def main(argv: list[str] | None = None) -> int:
     - Under isolated Python, emit bounded JSON with source analysis and any
       requested reuse leads, without importing or executing scanned files.
     - Load language readers only from the tool's own installation.
-    - With an optional ``--cache-dir``, save and reuse matching valid per-file
-      facts in the caller's directory outside the source walk on POSIX and
-      supported Windows roots. Scan normally if the cache is unusable.
+    - Save and reuse matching valid per-file facts in the Git common directory
+      by default or in the caller's directory with ``--cache-dir``. Keep the
+      cache outside the source walk and scan normally if it is unusable.
     - Allow 60 seconds of parsing when the cache directory is admitted, and
-      up to 90 seconds for the command when ``--cache-dir`` is supplied.
-      Without that option, allow 30 seconds of parsing and 60 for the command.
+      up to 90 seconds for a command with a cache location. Without a cache
+      location, allow 30 seconds of parsing and 60 for the command.
     - Preserve the plan input named by ``--planned``, including when it points
       to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.
@@ -1898,7 +1925,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="code_map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")
     parser.add_argument("--cache-dir", metavar="DIR",
-                        help="existing directory for per-file analysis, outside scanned sources")
+                        help="override the shared Git cache with an existing directory outside scanned sources")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--changed", action="append", default=[], metavar="PATH",
                       help="root-relative changed Python file; repeat as needed")
@@ -1910,9 +1937,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     changed, rejected = _changed_paths(args.changed)
     root = os.path.abspath(args.root)
-    packed = {"root": root, "changed": changed, "release": bool(args.release),
-              "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None,
-              "recommend": bool(args.recommend), "cache_dir": args.cache_dir}
     if rejected:
         result = _empty_result(root, "changed")
         result["diagnostics"].extend(
@@ -1922,6 +1946,12 @@ def main(argv: list[str] | None = None) -> int:
             for path in rejected
         )
         return _write_result(result, 2)
+    default_cache = _default_cache_directory(Path(root)) if args.cache_dir is None else None
+    packed = {"root": root, "changed": changed, "release": bool(args.release),
+              "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None,
+              "recommend": bool(args.recommend),
+              "cache_dir": str(default_cache) if default_cache is not None else args.cache_dir,
+              "create_cache_dir": default_cache is not None}
     return _supervise_scan(packed)
 
 
