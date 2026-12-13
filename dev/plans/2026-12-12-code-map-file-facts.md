@@ -1,7 +1,7 @@
 # Plan: Save Code Map's per-file analysis
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-code-map-file-facts.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Author**: Codex (Implementation)
@@ -22,8 +22,8 @@ Give Code Map one optional cache of valid per-file results so repeat scans can s
 | `code_map._cache_directory` | Private. Verify that the caller's directory is private and lies outside the scan's admitted source paths. Use the existing containment checks. |
 | `code_map._file_fact_key` | Private. Key each analysis request by source contents, format, producer version, interpreter and mode or settings, with a relative path for reader summaries. Reuse the existing byte digest where available. |
 | `code_map._valid_file_fact` | Private. Check that a saved success has the same fields and bounds as a valid worker result. Share the existing reader result checks. |
-| `code_map._read_file_facts` | Private. Read bounded, versioned JSON through the existing regular-file helper and treat bad or unavailable data as a cache miss. |
-| `code_map._write_file_facts` | Private. Keep valid successes within the cap and publish a complete JSON file with the existing atomic replacement helper. |
+| `code_map._read_file_facts` | Private. Read bounded, versioned JSON through the existing regular-file helper and verify its entries checksum. Treat bad or unavailable data as a cache miss. |
+| `code_map._write_file_facts` | Private. Keep valid successes within the cap, compute their checksum using the existing JSON encoder, and publish the cache atomically. |
 
 Update the public `main` and `scan_worker` Promises for the new option, read-only source walk, and uncached fallback. Every new public symbol, if one becomes necessary, gets a symbol-level Promises block.
 
@@ -31,8 +31,8 @@ I ran `code_map.py --planned` on an archive of `3dce5ed10` using Cairn Python 3.
 
 ## The work
 
-1. **Add the opt-in cache.** In `dev/tools/code_map.py`, accept `--cache-dir DIR` and use one fixed filename, `facts.json`. In Git projects the caller supplies the private `code-map` directory in the verified common Git directory. An ordinary checkout uses `.git/code-map/facts.json`; linked worktrees share it. The walk already excludes `.git`. Admit the cache only if it is outside the files of this scan and private to the caller. A linked, unsafe, unverified or unwritable location leaves the scan usable. Reuse the standalone session helpers. Preserve the no-Git, no-cache call and keep the test graph optional. Cap the byte and entry counts. Publish by replacing the single file after rechecking its directory, so an interrupted or concurrent save leaves a complete cache or a miss. A lost cache entry only costs another parse.
-2. **Reuse the existing results.** Look up the Python result in `_walk` after reading and hashing the source. Reuse the existing parser on a miss. Keep reader hits in their original positions in the isolated batch. Pass either valid saved facts or source bytes to the existing worker; use the same per-file and total limits for both. Use an explicit Code Map facts version and the installed reader's facts version for the corresponding producer identity. Do not use a worktree name or absolute source path as a key. Charge cached facts to the existing file, byte, node and symbol counts in scan order. Time limits follow elapsed time. A row that cannot fit the remaining limits takes the existing refusal path. Save validated successes from partial scans. Keep error rows, ranking, output escaping and scan completeness rules as they are.
+1. **Add the opt-in cache.** In `dev/tools/code_map.py`, accept `--cache-dir DIR` and use one fixed filename, `facts.json`. In Git projects the caller supplies the private `code-map` directory in the verified common Git directory. An ordinary checkout uses `.git/code-map/facts.json` and linked worktrees share it. The walk already excludes `.git`. Admit the cache only if it is outside the files of this scan and private to the caller. A linked, unsafe, unverified or unwritable location leaves the scan usable. Reuse the standalone session helpers. Preserve the no-Git, no-cache call and keep the test graph optional. Cap the byte and entry counts. Check a SHA-256 checksum of the entries encoded with `_json_bytes` before reusing them. Publish by replacing the single file after rechecking its directory, so an interrupted or concurrent save leaves a complete cache or a miss. A lost cache entry only costs another parse.
+2. **Reuse the existing results.** Look up the Python result in `_walk` after reading and hashing the source. Reuse the existing parser on a miss. Keep reader hits in their original positions in the isolated batch. Pass either valid saved facts or source bytes to the existing worker. Use the same per-file and total limits for both. Key Python facts by the Code Map facts version. Keep the installed reader's facts version lookup inside the optional reader path. Do not use a worktree name or absolute source path as a key. Charge cached facts to the existing file, byte, node and symbol counts in scan order. Time limits follow elapsed time. A row that cannot fit the remaining limits takes the existing refusal path. Save validated successes from partial scans. Keep error rows, ranking, output escaping and scan completeness rules as they are.
 3. **Ship the same tool and document the option.** Match `templates/modules/team-gated/code_map.py` to the local copy. Update [the shipped architecture guide](../../templates/modules/team-gated/architecture-review.md) and [the Code Map guide](../../docs/code-map.md) with the opt-in path, a linked-worktree example, and uncached behavior. Refresh the existing install lock rows by the installer finalize route and check integrity. Add one Unreleased changelog line. No governing doctrine changes.
 
 ## Scope check
@@ -42,7 +42,8 @@ The standard-tier [Decision](../proposals/archive/2026-12-12-codex-code-map-file
 ## Shown working
 
 - On one committed Cairn snapshot, run `--outline` cold with an empty private cache and warm with the same cache. Record wall time, scan status, how many Python files and reader inputs actually went to a parser, and the Mac load. A budget-limited cold run can leave good entries for the next run.
-- On one small disposable tree, use the public CLI for complete uncached and warm scans. Compare the outline and suggestions, ignoring timing. Change one source file and see it analyzed again. Rename a reader input and change a producer version in a disposable copy, and see each miss. Plant one linked cache and show the source scan still works and the link target is untouched. Check a linked worktree can reuse the same cache and use a narrow native Windows check for the cache-path behavior.
+- On one small disposable tree, use the public CLI for complete uncached and warm scans. Compare the outline and suggestions, ignoring timing. Change one source file and see it analyzed again. Rename a reader input and change a producer version in a disposable copy, and see each miss. Then lower the existing node and symbol limits in that tool copy and compare warm and uncached refusals and counts, including a reader hit followed by a miss.
+- In the same probe, plant a linked cache and check that the scan works and leaves the target's bytes alone. Keep a valid cache, change a saved symbol name without updating the checksum, and check that the CLI produces the uncached result. Remove the optional graph package from the disposable install and compare Python CLI behavior with and without the cache. Check that a linked worktree can share the cache. Use a narrow native Windows check for the cache-path behavior.
 - Run the existing `tests/test_code_map_outline.py` and `tests/security/test_code_map.py` through the Mac graph after the implementation commit, compare the tool copies, and use `install/verify_integrity.py` for the installed rows. Run the prose gates on changed docs. The new checks above are disposable. No whole-graph run.
 
 ## Plan costs
@@ -68,3 +69,7 @@ I reviewed plan commit `0d7906bcd`, the accepted proposal, the worker and walk p
 1. **What already exists?** The walk already hashes source and reuses identical Python bytes in one outline scan; the isolated reader batch and containment helpers supply reusable machinery.
 2. **Is the arc complete?** The plan covers the accepted common Git location, invalidation inputs, source-read boundary, installed twin and partial-scan reuse. The three checks above address gaps in preserving those outcomes.
 3. **Is there a simpler set of changes, including fewer tests?** Keep the existing focused tests and combine the missing cases into disposable public-entry probes. Keep the cache independent of the graph package.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+All three findings are addressed in the work and verification steps. The same disposable fixture now checks limits on warm hits, valid-shaped corruption against the entries checksum, and Python operation without the optional graph. The plan keeps the two existing focused test files and calls for no new permanent tests.
