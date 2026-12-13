@@ -1,7 +1,7 @@
 # Plan: Recover plan costs from linked worktrees
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-linked-worktree-archive-costs.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Custom session routines](../rules/custom_session_routines.md)
@@ -76,3 +76,12 @@ I reviewed `69e47feff` against the accepted proposal, the shared-log proof, Mete
 
 - **Registered checkout precedence.** Accept. The disposable probe now registers both checkouts and gives only the main report a matching row. It must show that the archiver keeps the local report, asks Meter for no main report, and leaves costs unknown.
 - **Windows pointer refusal.** Accept. A writer who can alter a Git pointer can supply a network target. A filesystem check could contact that host before the current reciprocal proof rejects it. The existing decoder now owns the planned lexical refusal for all three pointer texts, including in the shipped twin. The broader validators have different path contracts. Add the offline filesystem-spy case to the existing probe and keep existing protections and test files.
+
+## Implementation closeout -- Codex (Implementation coordination) -- 2026-12-12
+
+- `a1a88233f` adds the fallback using the existing verified shared-log proof. `09b5c22b7` reuses the archiver's bounded Git root lookup and checks that the result names the verified log. The selected report stays fixed through any saved retry. `26e09c2a4` ships the measurement guidance and updates its install record. The lockfile correction used a coordinated write window and the commit hook reported a missing renewed claim for that row. Installer integrity confirmed the scoped result.
+- `3a93f9555` adds the first-parent archive proof for stage close. `54c70a9bd` confines the single-parent check to stage close and preserves the hook's existing `HEAD` proof. `792b9671e` moves CLI Promises to the public entry points named by the existing tests. The changed tools match their shipped twins.
+- The disposable archive probe passed with Cairn Python 3.13.13 on macOS. A registered linked checkout with no matching row kept its own report. An unregistered one got only the requested plan row from the verified main report without collecting provider data. One failed explicit refresh retried saved data for the selected main checkout even after the local checkout registered. A broken reciprocal pointer and a Windows network-path spelling both left the warning and made no main request. The network-path probe used an offline filesystem spy.
+- The disposable stage-close probe passed with Cairn Python 3.13.13. A valid archive followed by an unrelated commit wrote exactly one end marker. A later edit to either path, a merge that brought in the archive, and a planted mismatch on the final `HEAD` comparison each refused without editing the stage log.
+- Final `test_graph.py coverage 130f7cc31 09b5c22b7` exited 0 with no new findings or incomplete comparison. Claim, link, snippet, layout, and diff checks passed. Installer integrity verified 160 records. The neutrality gate repeated eight findings in untouched templates. The Windows pointer checks ran offline on macOS.
+- `test_graph.py run --files tests/test_archive.py tests/test_intents.py` saved both files green at `6b68eac7f` (run 1567, Cairn Python 3.13.13 on macOS). Archive passed 21 cases and intent passed 64. The graph recorded 191.67 seconds across the two files. An earlier run also passed 85 cases and withheld those results after the guarded inputs changed during the run. The final run covered the two files named in this plan.
