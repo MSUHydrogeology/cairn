@@ -8,7 +8,7 @@
 
 ## Decision summary
 
-Proposed at light tier. The ten reference copies keep their own benchmark programs but follow one design, which `SPEC.md` states and each copy's benchmark test checks. Every program reads the cases and schedule from `cases/benchmark.json`, checks every run including the warm-up, times only the solve, and prints the same JSON report. `SPEC.md` lists the report's fields, so a copy that drifts fails its own test.
+Proposed at light tier, with the Response below governing. The ten reference copies keep their own benchmark programs but follow one design, which `SPEC.md` states and each copy's benchmark test checks. Every program reads the cases and schedule from `cases/benchmark.json`, checks every run including the warm-up, times only the solve, and prints the same JSON report. `SPEC.md` lists the report's fields, so a copy that drifts fails its own test.
 
 Proposed paths: `reference-model/SPEC.md`, `reference-model/commands.json`, each copy's `benchmarks/` and benchmark test, the `app/` benchmark entry in C, C++, Fortran and Java, and the profile hooks in Julia and R.
 
@@ -79,3 +79,16 @@ The proposal puts one benchmark design and one report field list in `SPEC.md` an
 2. **How does it fit the project?** It edits existing harnesses and tests. Apart from Finding 1's report function, it adds no file.
 3. **Best alternative.** One Python check in `reference_cli.py benchmark` that rejects a report whose fields differ from `SPEC.md`. It runs on every benchmark run, but no graph test guards it.
 4. **What would show it wrong?** A copy's test passes after the scratch edit removes `os`, or a copy's report adds or loses a field that no test notices.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+All four findings are accepted. Where this Response and the body differ, this Response governs.
+
+1. **Testable report.** Each copy gets one benchmark function that builds the whole report, top-level fields included, from the workload, revision and hardware; the entry point (in `app/` for C, C++, Fortran and Java) only prints what it returns. Each copy's benchmark test calls that function. The test checks the field names by scanning the report text for every `"name":` key, top level and per case, and comparing that set with the `SPEC.md` list, so C, C++ and Fortran need no JSON reader that lists keys; it also checks that `wall_seconds` holds `repetitions` numbers and that `runtime`, `os` and `hardware` are not empty.
+2. **Timer in every copy.** The release rule applies to every copy, Python and MATLAB included: drop or release the previous run's result before the timer starts. In garbage-collected languages, a collection that happens during the solve is accepted.
+3. **Profiling.** Item 3's Julia and R profiling bullet is dropped; both keep their in-harness profiler, which does not touch the report. Context should read: "Julia and R start their profiler inside the harness; Python, JavaScript, MATLAB and Java profile through `commands.json`; C, C++, Fortran and Rust have no profile entry."
+4. **Signal.** The third signal reads: "any copy's large-case median moves by more than its run-to-run spread for reasons other than releasing the previous result outside the timer."
+
+The review's alternative, one field check in `reference_cli.py`, is not taken: it would sit outside the test graph, so a copy could drift without any of its tests failing.
+
+Status: ready for the Maintainer's Decision.
