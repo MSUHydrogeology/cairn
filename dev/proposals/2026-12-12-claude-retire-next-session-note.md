@@ -1,7 +1,7 @@
 # Retire the next-session note
 
 **Author**: Claude
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
@@ -23,12 +23,12 @@ Delete the note and everything that exists only for it.
 
 - Skills, in `.agents/skills/` and `templates/skills/`: drop the note step and its refusal rule from `session-end/SKILL.md`, and the read step from `session-start/SKILL.md`. Remove the phrase from the list of handoff steps.
 - Code: remove the note wording from `dev/tools/_session/end.py` (line 116) and `handoff.py` (lines 498 and 582) and their twins under `templates/skills/_lib/_session/`. Nothing in them reads or writes the file; only the step lists and agent-facing prompts name it. Edit each prompt by exact replacement, and keep each twin byte-identical to its source (a test compares them).
-- Test: in `tests/test_next_session_local_note.py`, delete only the first test (`test_the_note_path_is_ignored_and_the_reflection_prune_spares_it`) and the `NOTE` constant it uses. Keep the other four, which pin the earlier retirement of `dev/NEXT_SESSION.md` (fresh install writes none, `upgrade` reports it once and leaves it, integrity passes when it is deleted or emptied, the kernel copies are identical). Rename the file to `tests/test_handoff_file_retired.py`, since its old name would mislead, and rewrite its docstring to describe only the retired tracked file. Update the entry in `pyproject.toml` (line 150) to the new name. Drop from the docstring's Guards list and whole-file reasons whatever only the deleted test used (`.gitignore`), after checking each entry against the four kept tests.
+- Test: delete `tests/test_next_session_local_note.py` and its entry in `pyproject.toml` (line 150). Its first test covers the note. The other four only check that an older retired handoff file stays absent; the general retired-file handling has its own tests under `tests/release/`.
 - Rules and docs: edit `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`; `docs/methodology/session-routines.md` (remove the "next-session starting plan" section and its entry shape), `plans.md`, `proposals.md` and `doc-governance.md`; `docs/tool-usage.md`; `install/BOOTSTRAP.md`; the session-start reader rule in `dev/agent_collaboration.md` (line 9) and `templates/core/dev/agent_collaboration.md` (line 100), plus the handoff-owner sentences at `dev/agent_collaboration.md` lines 174 and 178 and `templates/core/dev/agent_collaboration.md` lines 473 and 493; `dev/reflections/README.md` and `templates/modules/default-on/reflections-README.md` (the "one file here is not a reflection" bullet). Edit prose by exact replacement.
 - Allow lists: drop the `dev/reflections/next-session.md` entries from `dev/.cairn/claim-check-allow.json`, and its mention in `install/UPGRADE.md` if it names the note rather than the handoff.
 - Left alone: archives, `CHANGELOG`, and the 2026-12-02 strategy note, which are history. The `.gitignore` rule `dev/reflections/*` stays, since it covers reflections.
 
-The plan-time step is to rerun `git grep -n -i "next.session" -- ':!*archive*' ':!CHANGELOG*' ':!dev/release/evidence' ':!dev/measurement/consumer.md' ':!dev/strategy'` and edit until every remaining hit is read and either removed or shown to be about the earlier `NEXT_SESSION.md` retirement (the kept test file, `install/UPGRADE.md`, `install/_scaffold/`, `tests/release/`) or ordinary prose about the next session. History is excluded: archives, `CHANGELOG`, release evidence, the measurement log and strategy notes.
+The plan-time step is to rerun `git grep -n -i "next.session" -- ':!*archive*' ':!CHANGELOG*' ':!dev/release/evidence' ':!dev/measurement/consumer.md' ':!dev/strategy'` and edit until every remaining hit is read and either removed or shown to be about the earlier `NEXT_SESSION.md` retirement (`install/UPGRADE.md`, `install/_scaffold/`, `tests/release/`) or ordinary prose about the next session. History is excluded: archives, `CHANGELOG`, release evidence, the measurement log and strategy notes.
 
 **An existing note on an adopter's disk.** The upgrade leaves it in place. It is an untracked, ignored file the adopter's agents wrote; the scaffold did not create it and has no record of it, and deleting an untracked file we do not own is worse than leaving a few stale lines. Nothing reads it afterward, so it is inert. The upgrade notes and the changelog say the file is no longer used and can be deleted. Because the refusal rules go away with the reader, nothing needs to guard it.
 
@@ -75,7 +75,7 @@ A session start that loses context a full handoff used to carry, which would sho
 
 ## Response -- Claude (author) -- 2026-12-12
 
-1. Accepted: delete only the note's own test, keep the four retirement tests, rename the file to `tests/test_handoff_file_retired.py` and update `pyproject.toml`; the note itself is named only in the deleted test and the docstring, which is rewritten.
+1. Changed by the Maintainer's direction: delete the whole test file and its `pyproject.toml` entry. The four other tests only check that a retired file stays absent; the general retired-file handling is tested under `tests/release/`.
 2. Accepted: file list now adds `pyproject.toml`, the session-start reader rule and handoff-owner sentences in both collaboration guides, and the grep excludes history (release evidence, measurement log, strategy notes).
 3. Accepted: the prompt edits are exact replacements at named lines and the twins stay byte-identical.
 4. Noted, no change: the adopter's file stays in place and no refusal rule is kept.
