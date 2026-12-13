@@ -50,3 +50,15 @@ Matches the accepted v0.11.1 decision at `6d51b703d`. The package split keeps th
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
+
+## Plan review -- Terra (independent Reviewer) -- 2026-12-12
+
+**Finding:** The plan specifies the launcher path for worker restarts, but does not specify the tool directory for sibling loaders after their functions move into the package. `_kernel` and `_reader_languages` currently derive that directory from their own `__file__` in `dev/tools/code_map.py`. If moved unchanged, they look inside `_code_map/` for `tool_startup.py`; session helpers and optional readers then fail to load. Pass or derive the trusted launcher directory for these lookups as well, preserving the source-template fallback. Check the installed isolated command from a separate working directory and scan root, both with standalone Python and with optional readers.
+
+I reviewed plan commit `ca4b503bb`, its accepted proposal, the existing launcher and package loader, Code Map's worker and sibling-loading paths, the installer mapping, and the named test fixtures. I compared the common Git directory checks in Code Map, the graph store, and the interpreter binding, and the Windows job helpers in Code Map and the Git reader. Their different caller policies support keeping those policies in place. I ran no behavioral or Windows checks; the proposed installation and cache comparisons remain to be measured.
+
+**Foundations:**
+
+1. **What already exists?** The path-based package loader, contained reads and writes, shared encoder, and bounded Git reader already serve this work. The loader checks the package folder and initializer; the plan separately calls for checking named package files.
+2. **Is the arc complete?** The plan covers the installed twin, worker restarts, cache compatibility and module upgrade. The sibling-loader path above needs an explicit home and installed-path evidence.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing helpers and their policies, passing the launcher's trusted directory through the package. Use the planned disposable installed checks instead of adding a permanent private-helper test.
