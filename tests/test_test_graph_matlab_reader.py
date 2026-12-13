@@ -201,7 +201,7 @@ def test_a_function_file_gives_one_public_entry_and_private_locals():
     assert facts["topDefs"] == {"lib", "helper", "viaName", "alone"}
     assert {"helper", "viaName"} <= facts["refs"]["lib"]
     assert "alone" not in facts["refs"]["lib"]
-    assert set(facts["declarations"]) == {"@__promises__", "helper#promises", "viaName#promises", "alone#promises"}
+    assert set(facts["declarations"]) == {"lib#promises", "helper#promises", "viaName#promises", "alone#promises"}
 
 
 def test_a_test_file_reports_its_guards_and_the_lines_it_could_not_read():

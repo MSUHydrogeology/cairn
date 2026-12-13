@@ -42,6 +42,8 @@ Guards:
 - dev/tools/_test_graph/languages/julia/reader.py
 - dev/tools/_test_graph/languages/r/reader.py
 - dev/tools/_test_graph/languages/rust/reader.py
+- dev/tools/_test_graph/languages/scan.py::table_parser
+- dev/tools/_test_graph/languages/scan.py::section_lines
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/c/reader.py — computed-load
@@ -372,6 +374,17 @@ READERS = {
             """,
         "names": {"pattern", "first", "Second", "third"}, "comment": "// a new comment line\n",
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "function f() {\n",
+        "block": {"members": ("Model.solve", "Model.#execute"), "public": {"Model.solve": True, "Model.#execute": False},
+                  "source": """\
+            export class Model {
+              // Promises:
+              // - Halves the value.
+              solve(x) {
+                return x / 2;
+              }
+              #execute(x) { return this.solve(x); }
+            }
+            """},
     },
     "julia": {
         "module": "dev.tools._test_graph.languages.julia.reader", "suffix": ".jl",
@@ -407,6 +420,20 @@ READERS = {
         "names": {"first", "second", "Inner", "Fourth"}, "qualified": {"Inner.third"},
         "comment": "# a new comment line\n",
         "edit": ("x + 1", "x + 2"), "owner": "second", "broken": "function f()\n  x = 1\n",
+        "block": {"members": ("Gw.solve", "Gw.execute"), "public": {"Gw.solve": True, "Gw.execute": False},
+                  "docstring": True, "source": """\
+            module Gw
+            export solve
+            \"\"\"
+            Promises:
+            - Halves the value.
+            \"\"\"
+            function solve(x)
+                return x / 2
+            end
+            execute(x) = solve(x)
+            end
+            """},
     },
     "rust": {
         "module": "dev.tools._test_graph.languages.rust.reader", "suffix": ".rs",
@@ -435,8 +462,21 @@ READERS = {
             macro_rules! third { () => { 1 }; }
             mod fourth { pub fn inner() {} }
             """,
-        "names": {"first", "Second", "WIDTH", "third", "fourth"}, "comment": "// a new comment line\n",
+        "names": {"first", "Second", "WIDTH", "third", "fourth"}, "qualified": {"Second.fmt"},
+        "comment": "// a new comment line\n",
         "edit": ("&raw[1..]", "&raw[2..]"), "owner": "first", "broken": "fn f() {\n",
+        "block": {"members": ("Model.solve", "Model.execute"), "public": {"Model.solve": True, "Model.execute": False},
+                  "source": """\
+            pub struct Model;
+            impl Model {
+                /// Promises:
+                /// - Halves the value.
+                pub fn solve(&self, x: f64) -> f64 {
+                    x / 2.0
+                }
+                fn execute(&self, x: f64) -> f64 { self.solve(x) }
+            }
+            """},
     },
     "r": {
         "module": "dev.tools._test_graph.languages.r.reader", "suffix": ".R",
@@ -462,6 +502,15 @@ READERS = {
             """,
         "names": {"first", "second", "`third`"}, "comment": "# a new comment line\n",
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "f <- function() {\n",
+        "block": {"members": ("solve", ".execute"), "public": {"solve": True, ".execute": False},
+                  "source": """\
+            #' Promises:
+            #' - Halves the value.
+            solve <- function(x) {
+              x / 2
+            }
+            .execute <- function(x) solve(x)
+            """},
     },
     "c": {
         "module": "dev.tools._test_graph.languages.c.reader", "suffix": ".c",
@@ -482,6 +531,15 @@ READERS = {
             """,
         "names": {"first", "second", "third"}, "comment": "// a new comment line\n",
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f(void) {\n",
+        "block": {"members": ("solve", "execute"), "public": {"solve": True, "execute": False},
+                  "source": """\
+            // Promises:
+            // - Halves the value.
+            double solve(double x) {
+              return x / 2;
+            }
+            static double execute(double x) { return solve(x); }
+            """},
     },
     "cpp": {
         "module": "dev.tools._test_graph.languages.cpp.reader", "suffix": ".cpp",
@@ -500,6 +558,18 @@ READERS = {
             """,
         "names": {"first", "Second", "third"}, "comment": "// a new comment line\n",
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f() {\n",
+        "block": {"members": ("gw.solve", "gw.execute"), "public": {"gw.solve": True, "gw.execute": False},
+                  "source": """\
+            #include "support.h"
+            namespace gw {
+            /// Promises:
+            /// - Halves the value.
+            double solve(double x) {
+              return x / 2;
+            }
+            static double execute(double x) { return solve(x); }
+            }
+            """},
     },
     "fortran": {
         "module": "dev.tools._test_graph.languages.fortran.reader", "suffix": ".f90",
@@ -523,7 +593,26 @@ READERS = {
             end program Second
             """,
         "names": {"first", "second"}, "comment": "! a new comment line\n",
-        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "module broken\n  implicit none\n",
+        "edit": ("x / 2", "x / 3"), "owner": "half", "broken": "module broken\n  implicit none\n",
+        "block": {"members": ("solve", "execute"), "public": {"solve": True, "execute": False},
+                  "source": """\
+            module gw
+              implicit none
+              private
+              public :: solve
+            contains
+              !> Promises:
+              !> - Halves the value.
+              real function solve(x)
+                real, intent(in) :: x
+                solve = x / 2
+              end function solve
+              real function execute(x)
+                real, intent(in) :: x
+                execute = solve(x)
+              end function execute
+            end module gw
+            """},
     },
     "java": {
         "module": "dev.tools._test_graph.languages.java.reader", "suffix": ".java",
@@ -541,8 +630,21 @@ READERS = {
             }
             public final class Second { String third() { return "}"; } }
             """,
-        "names": {"First", "Second"}, "comment": "// a new comment line\n",
-        "edit": ("x / 2", "x / 3"), "owner": "First", "broken": "class Broken {\n",
+        "names": {"First", "Second"}, "qualified": {"First.half"}, "comment": "// a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "First.half", "broken": "class Broken {\n",
+        "block": {"members": ("Model.solve", "Model.execute"), "public": {"Model.solve": True, "Model.execute": False},
+                  "source": """\
+            public class Model {
+              /**
+               * Promises:
+               * - Halves the value.
+               */
+              public double solve(double x) {
+                return x / 2;
+              }
+              double execute(double x) { return solve(x); }
+            }
+            """},
     },
 }
 
@@ -588,6 +690,26 @@ def test_reader_refuses_unreadable_files(language):
     bad_header = f"{mark} Guards:\n{mark} - not a path\n".encode()
     assert reader.summarize(row["test"], bad_header, {}, isTest=True)["guardIssues"]
     assert reader.summarize(row["plain"], bad_header, {}) is None
+
+
+@pytest.mark.parametrize("language", READERS)
+def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
+    row, reader = READERS[language], _reader(language)
+    block = row["block"]
+    member, sibling = block["members"]
+    source = textwrap.dedent(block["source"])
+    facts = reader.summarize(row["plain"], source.encode(), {}, declarations=True)
+    assert set(facts["declarations"]) == {member + "#promises"}
+    assert {name: name in facts["public"] for name in (member, sibling)} == block["public"]
+    _, base = reader.definition_digests(source.encode(), promises=True)
+
+    def changed(old, new):
+        _, edited = reader.definition_digests(source.replace(old, new).encode(), promises=True)
+        return {key for key in set(base) | set(edited) if base.get(key) != edited.get(key)}
+
+    assert changed("x / 2", "x / 3") == {member}
+    docstring = {member} if block.get("docstring") else set()
+    assert changed("Halves the value.", "Halves the input.") == {member + "#promises"} | docstring
 
 
 def test_plugin_names():
