@@ -59,3 +59,29 @@ I read the plan at `14c5227ef`, its accepted proposal and review, the testing ru
 5. **Ordering with the other plan is a convention only.** The plan says to start after promise-graph step 9, but no step checks it. If step 3 ran first, a removed whole-file guard would still lose its import reach. Satisfier: add to step 1 "confirm promise-graph step 9 is committed (`git log`)", and stop if it is not.
 
 **Not findings.** The scope check's reading of "reads as data" is consistent with the proposal. Rule copies are covered by step 2's lock refresh and integrity check.
+
+## Security Review -- Claude Opus 5.5 (Security Reviewer, plan stage) -- 2026-12-12
+
+```
+Reviewed at: 14c5227ef (plan body unchanged at b7b9c159a)
+```
+
+**Tier**: standard, with one Security Review (proposal Decision). This is the plan-stage review the header names; Internal finding 4 covers whether a second one reads the batch commit.
+**Findings**: raised
+
+Conclusion first: as written, step 3 would strip engine guards from security-family tests, and nothing stops a high-risk file from losing every guard. All four findings close in the plan text.
+
+**Threat.** No outside attacker. After the promise-graph plan, a code edit reruns only tests whose guards name the changed function or file (its step 7), and the release check "gives the verdict from the graph's saved results; a saved result from an earlier run counts" (`dev/modules/test-graph.md` line 450). A guard removed from a protected test lets its old pass survive an edit to that file through release; only the 10% spot check could catch it.
+
+**What I did.** Read the plan, the proposal with review and Response, `protected-surfaces.md`, the promise-graph plan, `install/scaffold.py`, `tests/security_manifest.py`, and the guards and imports of the tests that guard `install/_scaffold/security.py`. Scratch greps only; nothing run or kept.
+
+**Findings**
+
+1. **Calls through the scaffold facade lose their engine guards.** `install/scaffold.py` replaces itself with the engine package (line 151), so `main` and `read_lockfile` are defined in `install/_scaffold/cli.py` and `lockfile.py`. `tests/test_skills_security.py` (`SECURITY_FAMILY`) imports them that way (line 67) but guards `install/_scaffold/install.py` and `security.py`. Step 3 forbids the new files, and (c) removes the old ones, so edits to the installer's writes and containment no longer rerun it. 66 test files import through the facade. Satisfier, in step 3: "A name imported through `install/scaffold.py` counts as a call into the engine file that defines it. On a protected test, keep each existing `install/_scaffold/` file guard as `computed-load`: the facade loads the engine by a computed path (`_load_engine`, line 120)." If the Maintainer prefers guards on the defining functions, that widens the proposal's fence and is their call.
+2. **Step 3's order narrows a source scan.** `tests/test_security_leaf.py` (`SECURITY_FAMILY`) parses every `install/_scaffold/*.py` with `ast` (lines 204–206) to prove each write routes through containment (`SECURITY_MUTATIONS.md` line 32), and also calls functions in `security.py` and `install.py`. (a) runs first, so those become function guards, and the Scope check's `document` reading names only Markdown, YAML, JSON and text. A new unguarded writer in `install.py` would rerun nothing. Satisfier: check (b) before (a) for whole-file reads — "A test that reads a file's text or parses its source keeps the file guard as `document`, or the folder as `folder` when it reads every file there" — and add "Python source read as text or parsed with `ast`" to the Scope check.
+3. **A high-risk file left unguarded is only listed.** Step 4 records "source files ... none guards after" as `Remaining:`. On a protected surface that is fail-open. Satisfier, in the protected batch: "A removal that would leave a file on the protected-surfaces list with no guard stays out of the commit; the commit message names the file and its last guarders." Step 1 computes that list first.
+4. **The protected set is narrower than the rule.** Line 20 drops "a shipped file names as a guard" (`protected-surfaces.md` line 38), and step 1 does not say how "tests of high-risk surfaces" is decided; the 2026-12-11 audit's Security Review found 29 files missed through dotted and `file::name` guards. Satisfier: restore the clause, and in step 1: "A test is protected if any base-commit guard, by path, folder, dotted name or `file::name`, names a high-risk surface, or a document the rule names lists it. Commit the list in the plan before step 3."
+
+**Not a finding.** The pass edits docstrings only; selector code, `native` marks and `SECURITY_FAMILY` stay, and the AST-identity check catches a body change.
+
+**Not checked:** guard counts, protected tests beyond those guarding `security.py`, and the 521-edit comparison.
