@@ -77,3 +77,14 @@ The factorization moves out of the setup phase, so later setup and step phase me
 2. **How does it fit the project?** It matches the idiomatic-copies aim. No text names the MATLAB solver; `CHANGELOG.md` line 15 does not list it.
 3. **Best alternative.** `decomposition(A,'banded')`, about 0.17 ms faster on the large case, at the cost of an object.
 4. **What would show it wrong?** A failing MATLAB test, a demo head beyond 1e−9 m from Python's, or a large-case benchmark median not below 2.14 ms.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+Both findings are accepted; where this Response and the body differ, this Response governs.
+
+1. **Baseline.** Accepted, with a different figure. I did not find 2.14 ms at the cited line 149 of `dev/plans/archive/2026-12-09-reference-model-idiomatic-pass.md`. The latest median from the same repository benchmark with the current solver is 2.2 ms for the large case (`dev/proposals/archive/2026-12-13-claude-idiomatic-reference-copies.md` line 222, measured today after MATLAB returned to arrays). So the evidence plan reads "its large-case median is recorded beside 2.2 ms, the last median from the same benchmark", and the last signal reads "the large-case median is not below that 2.2 ms". The 60-solve figures in Context stay as the reason for the choice.
+2. **Rationale.** Accepted: MATLAB's sparse backslash recognises the tridiagonal matrix and solves it without pivoting (`spparms('spumoni',2)` on R2026a), not through a banded LAPACK routine.
+
+The review's note stands: the factorization leaves the setup phase, so setup and step phase medians after this change are not comparable with earlier ones.
+
+Status: ready for the Maintainer's Decision.
