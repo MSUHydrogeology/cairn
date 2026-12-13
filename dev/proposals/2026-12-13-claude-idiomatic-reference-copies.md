@@ -1,0 +1,76 @@
+# Write each reference copy the way its language is normally written
+
+**Author**: Claude
+**Status**: proposed
+**Tier**: light
+**Opened**: 2026-12-13
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Decision summary
+
+Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, library solvers where the language has one, ordinary typed parsing and directory creation, and the usual data structures. Python and JavaScript also take two ordinary speed-ups. The hand-written SVG plots stay. Then the benchmarks run again on this Mac.
+
+Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), and `tests/verify_reference_graph.py` if its checks read a changed structure.
+
+## Context
+
+The Maintainer asked on 2026-12-13 whether numba would speed up the Python copy and what could speed up R and JavaScript. Measured on this Mac (M4 Pro) for the 512-cell, 128-step benchmark case: C 0.69 ms, Python 2.95 ms, JavaScript 6.2 ms, R 32 to 41 ms.
+
+- **Summation.** Nine copies hand-write Shewchuk's exact summation (C `gw_fsum`, `c/src/groundwater.c:23`; Python uses `math.fsum`); MATLAB uses `sum()` (`matlab/src/groundwater_solve.m:87`) and meets the same checks. In R, `fsum` of 512 numbers takes 165 µs against about 1 µs for `sum()`; in JavaScript 27 µs against 0.26 µs. In scratch copies of R (nothing committed), plain `sum()` and a compensated sum both passed all 1,258 R test checks; heads were bit-identical to the exact sum in all 856 values, rates differed by at most 3.6e−15 m²/day, and the benchmark case fell from 38–105 ms to 3.4–3.8 ms (timings shared the Mac with another agent's test run).
+- **Tolerances.** `SPEC.md` line 28 compares copies within absolute limits (heads 1e−9 m, rates 1e−8 m²/day); line 34 sets the per-step balance limit at 1e−9 × the rate scale. `reference-model/README.md` lines 66 to 70 compare copies "using the agreement limits in the specification". Nothing requires identical text or a correctly rounded sum.
+- **Python solver.** Per step, `cho_solve_banded` takes 7.8 µs and LAPACK's tridiagonal `dpttrs` 1.2 µs.
+- **Other unusual code.** A read-only survey on 2026-12-13 listed the items below with file and line; I checked five of its citations against the code.
+
+The Maintainer's choices in chat on 2026-12-13: "Use each language's normal built-in sum"; "I like the other two Python changes"; "Keeping the plotting without graphics libraries--we don't need to mess with that now. 2-8 look good."; "Tables and writetable sound good too"; "Yes, include all four."; and "Okay, you have my approval of this proposal. Go ahead and implement it. Then, run the benchmarks again".
+
+## Proposal
+
+**Speed**
+1. **Built-in sums.** Every copy sums with its language's normal sum (`sum` in MATLAB, R and Julia, `np.sum` or `sum` in Python, a plain loop or `reduce` in the others). The exact-summation functions and their order-independence promises are removed.
+2. **Python's tridiagonal solve.** Factor once with `scipy.linalg.lapack.dpttrf` and solve each step with `dpttrs`.
+3. **JavaScript arrays.** Work in `Float64Array` buffers allocated once and reused each step.
+
+**Idiomatic code (survey items 2 to 8)**
+
+4. **Number text.** Write numbers with the language's standard round-trip formatting (`%.17g`, `std::to_chars`, `Double.toString`, `ES25.17E3` or its equivalent) instead of hand-written shortest-text loops and Python's exponent layout; plot labels use a plain short format such as `%.3g`. C, C++, Fortran, Java, R and Rust, and the label helpers in six copies.
+5. **Rounding.** Use the language's ordinary `round`/`nint` in place of round-half-to-even (Rust, C, C++, Fortran, Java). The 64ε and 8ε windows in `SPEC.md` lines 16 and 20 exclude exact halves.
+6. **Constants.** Machine epsilon and π from the language (`eps()`, `.Machine$double.eps`, `DBL_EPSILON`, `Number.EPSILON`, `f64::EPSILON`, `epsilon(1.0_dp)`, `M_PI` or its equivalent) instead of typed literals.
+7. **Library solvers.** Julia uses `SymTridiagonal` with `ldlt`; Fortran uses LAPACK `dpttrf`/`dpttrs` if the build already links LAPACK, otherwise it keeps its solver. JavaScript, Rust, C, C++ and Java keep their hand-written solvers, the normal choice there.
+8. **Case reading.** Rust derives `Deserialize` into a struct, Java reads with `Gson.fromJson` into a class, C++ uses the C reader it shares today unless a JSON library is already a dependency. Readers stop rejecting unknown keys and drop size caps the spec does not set; every required field is still required (`SPEC.md`: "Each field is required").
+9. **Type checks.** Python, Julia, JavaScript and R stop rejecting booleans and similar values beyond what the spec's range and integer checks already catch.
+10. **Directories.** C++ uses `std::filesystem::create_directories`; Fortran keeps its shell call, the only standard route, but quotes the path safely.
+
+**Single-copy items**
+
+11. **MATLAB** writes its tables with `table` and `writetable` in place of the column-number struct.
+12. **R** returns heads as a matrix, one row per requested step, beside the step vector, instead of a list keyed by formatted step numbers.
+13. **Python** returns heads as a 2-D NumPy array, one row per requested step, instead of tuples of floats.
+14. **Rust's** plot code raises an error on a missing value instead of substituting zero.
+15. **JavaScript** reads command-line arguments with `util.parseArgs`.
+
+**Out of scope.** The hand-written SVG plots in nine copies stay as they are. The spec-required tolerance rules and balance checks stay.
+
+**Benchmarks.** After the change, run every copy's benchmark once on this Mac and record each median beside the earlier figures.
+
+## Rationale
+
+The reference model shows scientists how one model reads in ten languages. Code that a practitioner of each language would recognize teaches that better than code bent to make ten outputs byte-identical, which the spec does not require. The speed changes come mostly from removing the interpreted exact-sum loops.
+
+## Alternatives considered
+
+Numba for Python: it cannot call `math.fsum` or SciPy's banded solver inside compiled code, adds a large pinned dependency and a compile pause per process. Pairwise summation everywhere: slightly more accurate on very large models, but a hand-written function in most languages. Keeping exact summation: about ten times slower in R and JavaScript for no measured difference at these sizes.
+
+## Documentation / doctrine surface
+
+Each copy's README where it describes summation, number output or data structures; `SPEC.md` only if it names a copy's internal structure. No Cairn rule changes.
+
+## Evidence / verification plan
+
+- Each copy's native tests pass once, through the reference CLI in a scratch runs folder (51 test files; accepting this proposal approves that count, as the earlier 51-file run on 2026-12-13 was approved).
+- `tests/verify_reference_graph.py` passes for all ten copies.
+- Copies agree within the `SPEC.md` line 28 limits on the demo and verification cases, checked once by a scratch script that reads every copy's tables.
+- The benchmarks run once per copy on this Mac.
+
+## Signals the change is wrong
+
+A copy's tests or the spec's agreement limits fail; a balance check that passed before fails; a copy becomes slower; or a test that checked a promised behaviour is deleted rather than changed to the new structure.
