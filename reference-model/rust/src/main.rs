@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time
-//   before creating its output directory.
-// - The plot command writes the SVG with positive-time head profiles.
 // Usage: cargo run --release -- run|plot case.json destination
 use groundwater::{load_case, solve, write_svg, write_tables};
 use std::process::ExitCode;
 
+// Promises:
+// - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time
+//   before creating its output directory.
+// - The plot command writes the SVG with positive-time head profiles.
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.len() != 3 || !matches!(arguments[0].as_str(), "run" | "plot") {

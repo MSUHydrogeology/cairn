@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
-//   of stored water for each workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command line adds
-//   the runtime and the supplied host details.
 // Usage: cargo run --release --example benchmark -- cases/benchmark.json REVISION [HARDWARE]
 #![allow(dead_code)]
 use groundwater::{fsum, load_case, solve, Solution};
@@ -45,6 +40,11 @@ fn check(model: &Value, solution: &Solution) -> Result<Value, String> {
 }
 
 /// Time fresh in-memory solves of a workload's cases and check each result.
+///
+/// Promises:
+/// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures
+///   of stored water for each workload, outside the timed region.
+/// - It reports five wall times, their median and range per workload.
 pub fn run_benchmark(workload: &Value) -> Result<Vec<Value>, String> {
     let (warmups, repetitions) = (workload["warmups"].as_u64().unwrap(), workload["repetitions"].as_u64().unwrap());
     let mut report = Vec::new();
@@ -72,6 +72,8 @@ pub fn run_benchmark(workload: &Value) -> Result<Vec<Value>, String> {
     Ok(report)
 }
 
+// Promises:
+// - The command line adds the runtime and the supplied host details to the report.
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.len() < 2 {

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/lib.rs
+// - src/lib.rs::solve
+// - src/lib.rs::fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
-// - tests/support/mod.rs
 // Whole-file guard reasons:
-// - The solve, fitted case, fixed split and shared checks determine the held-out score.
+// cases/validation/two-zone.json — document
+// cases/validation/observations.csv — document
 #[path = "../setup_groundwater.rs"]
 mod setup;
 mod support;

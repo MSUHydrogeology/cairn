@@ -1,24 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - solve conserves water with backward Euler, half-cell fixed-head faces, series
-//   resistance at interfaces, inward-signed end rates and one cell extraction.
-// - The solution holds exactly the requested output steps. Each budget row has left, right,
-//   recharge, well, storage and residual rates in order.
-// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule.
-//   The right end belongs to the final cell.
-// - An invalid case field, including overflow at the final time, returns Error::Case and a
-//   failed balance returns Error::Balance.
-// - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and write_svg
-//   writes the positive-time profiles with labeled exact overlays.
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::path::Path;
 
-pub const EPSILON: f64 = 2.220446049250313e-16; // 2^-52
+const EPSILON: f64 = 2.220446049250313e-16; // 2^-52
 
+/// Promises:
+/// - Error says whether a case field (Case), a water balance (Balance) or a file (Io) failed, with the reason.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Error {
     /// A case field is missing or invalid.
@@ -30,6 +21,8 @@ pub enum Error {
 }
 
 impl fmt::Display for Error {
+    /// Promises:
+    /// - fmt shows the reason, after "BalanceError: " for a failed balance.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Case(message) => write!(f, "{message}"),
@@ -45,7 +38,8 @@ fn invalid<T>(message: impl Into<String>) -> Result<T, Error> {
     Err(Error::Case(message.into()))
 }
 
-/// The head vectors by step, the cell centers and the per-step budget of a solved case.
+/// Promises:
+/// - Solution holds the head vectors by step, the cell centers and the per-step budget of a solved case.
 #[derive(Debug, Clone)]
 pub struct Solution {
     pub x_m: Vec<f64>,
@@ -57,6 +51,9 @@ pub struct Solution {
 }
 
 /// Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+///
+/// Promises:
+/// - fsum sums finite numbers by exact partials, so the total does not depend on term order.
 pub fn fsum<I: IntoIterator<Item = f64>>(values: I) -> f64 {
     let mut partials: Vec<f64> = Vec::new();
     for value in values {
@@ -116,6 +113,16 @@ fn within_balance(error: f64, scale: f64) -> bool {
 }
 
 /// Use the SPEC.md fields of a case (a JSON value) and return centers, requested heads and budget rates.
+///
+/// Promises:
+/// - solve conserves water with backward Euler, half-cell fixed-head faces, series
+///   resistance at interfaces, inward-signed end rates and one cell extraction.
+/// - The solution holds exactly the requested output steps. Each budget row has left, right,
+///   recharge, well, storage and residual rates in order.
+/// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule.
+///   The right end belongs to the final cell.
+/// - An invalid case field, including overflow at the final time, returns Error::Case and a
+///   failed balance returns Error::Balance.
 pub fn solve(model: &Value) -> Result<Solution, Error> {
     match model.get("id").and_then(Value::as_str) {
         Some(id) if !id.is_empty() => {}
@@ -249,6 +256,9 @@ pub fn solve(model: &Value) -> Result<Solution, Error> {
 }
 
 /// The case (a JSON value) of a file.
+///
+/// Promises:
+/// - load_case returns Error::Io with the path when the file cannot be read or is not JSON.
 pub fn load_case(path: impl AsRef<Path>) -> Result<Value, Error> {
     let path = path.as_ref();
     let text = fs::read_to_string(path).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
@@ -264,12 +274,16 @@ const BUDGET_HEADER: &str =
     "step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_day,well_out_m2_day,storage_m2_day,residual_m2_day";
 
 /// The shortest text that reads back as the same binary64 number (a whole number has no point).
-pub fn text(value: f64) -> String {
+fn text(value: f64) -> String {
     let shown = format!("{value:?}");
     shown.strip_suffix(".0").map(String::from).unwrap_or(shown)
 }
 
 /// Write heads.csv and budget.csv for a solved case into `destination` (created when absent).
+///
+/// Promises:
+/// - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, each number as the shortest text
+///   that reads back as the same binary64 number (a whole number has no point).
 pub fn write_tables(model: &Value, solution: &Solution, destination: impl AsRef<Path>) -> Result<(), Error> {
     let dt = model["dt_day"].as_f64().ok_or_else(|| Error::Case("dt_day must be a finite number".to_string()))?;
     let destination = destination.as_ref();
@@ -354,6 +368,9 @@ fn shown(value: f64, digits: usize) -> String {
 }
 
 /// Write the positive-time model profiles of a solved case to an SVG file.
+///
+/// Promises:
+/// - write_svg writes the positive-time profiles with labeled exact overlays.
 pub fn write_svg(model: &Value, solution: &Solution, destination: impl AsRef<Path>) -> Result<(), Error> {
     let curves = profiles(model, solution);
     if curves.is_empty() {

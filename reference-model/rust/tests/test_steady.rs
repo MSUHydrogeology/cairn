@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/lib.rs
+// - src/lib.rs::solve
+// - src/lib.rs::fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
 // - cases/verification/mirrored-pump.json
-// - tests/support/mod.rs
 // Whole-file guard reasons:
-// - The solver, case fields and shared check helpers jointly determine steady results.
+// cases/verification/series.json — document
+// cases/verification/recharge.json — document
+// cases/verification/mixed-pump.json — document
+// cases/verification/mirrored-pump.json — document
 #[path = "../setup_groundwater.rs"]
 mod setup;
 mod support;

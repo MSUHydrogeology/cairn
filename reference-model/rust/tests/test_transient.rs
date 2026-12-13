@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/lib.rs
+// - src/lib.rs::solve
+// - src/lib.rs::fsum
 // - cases/verification/refinement.json
-// - tests/support/mod.rs
 // Whole-file guard reasons:
-// - The solve, the frozen study and the shared check helpers determine these errors.
+// cases/verification/refinement.json — document
 #[path = "../setup_groundwater.rs"]
 mod setup;
 mod support;

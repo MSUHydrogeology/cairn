@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - benchmarks/benchmark.rs
-// - src/lib.rs
+// - benchmarks/benchmark.rs::run_benchmark
 // - cases/benchmark.json
 // Whole-file guard reasons:
-// - The benchmark, solve and frozen workload cases define this run.
+// cases/benchmark.json — document
 #[path = "../setup_groundwater.rs"]
 mod setup;
 #[path = "../benchmarks/benchmark.rs"]

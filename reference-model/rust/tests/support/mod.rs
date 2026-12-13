@@ -1,23 +1,30 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - closeto, steady_limit and balance give the tolerance checks the test files share.
 #![allow(dead_code)]
 use groundwater::{fsum, Solution};
 use serde_json::Value;
 
 /// True when every pair of values differs by at most `tolerance`.
+///
+/// Promises:
+/// - closeto gives a tolerance check the test files share.
 pub fn closeto(actual: &[f64], expected: &[f64], tolerance: f64) -> bool {
     actual.len() == expected.len() && actual.iter().zip(expected).all(|(a, e)| (a - e).abs() <= tolerance)
 }
 
 /// The steady limit of SPEC.md: 512 eps N times the larger of one and the largest reference magnitude.
+///
+/// Promises:
+/// - steady_limit gives a tolerance the test files share.
 pub fn steady_limit(model: &Value, expected: &[f64]) -> f64 {
     let cells = model["cells"].as_f64().unwrap();
     512.0 * f64::EPSILON * cells * expected.iter().fold(1.0_f64, |m, v| m.max(v.abs()))
 }
 
 /// Check each step's residual and the end-to-end storage balance of a solved case.
+///
+/// Promises:
+/// - balance gives a tolerance check the test files share.
 pub fn balance(model: &Value, solution: &Solution) {
     for row in &solution.budget {
         let [left, right, recharge, well, storage, residual] = *row;

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/lib.rs
+// - src/lib.rs::write_tables
+// - src/lib.rs::write_svg
+// - src/lib.rs::solve
+// - src/lib.rs::fsum
 // - src/main.rs
 // - cases/demo.json
-// - tests/support/mod.rs
 // Whole-file guard reasons:
-// - Both public routes use this source, demo data and shared budget check.
+// src/main.rs — program
+// cases/demo.json — document
 #[path = "../setup_groundwater.rs"]
 mod setup;
 mod support;
