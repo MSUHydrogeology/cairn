@@ -6,12 +6,15 @@ from clones built to be hostile, with a stand-in interpreter that only records
 that it ran.
 
 Guards:
-- templates.skills._lib._session.interpreter._BINDING_GIT_TIMEOUT_SECONDS
-- templates.skills._lib._session.interpreter._INTERPRETER_TRACKED
 - templates.skills._lib._session.interpreter._binding_untrusted
-- templates.skills._lib._session.interpreter._git_binding_path
 - templates.skills._lib._session.interpreter.resolve_interpreter
 - templates/skills/_lib/session.py
+- templates.skills._lib._session.encoder._decode_child_output
+- templates.skills._lib._session.interpreter.check_interpreter_path
+- templates.skills._lib._session.interpreter.load_local_env
+- templates.skills._lib._session.interpreter.validate_local_env_keys
+- templates.skills._lib._session.shared._intent_whoami
+- templates.skills._lib._session.start.cmd_session_start
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program

@@ -5,8 +5,6 @@ kernel is gone these tests error loudly instead of skipping, which is how a
 deletion sweep would otherwise remove a live surface unnoticed.
 
 Guards:
-- templates.skills._lib._session.encoder._display_unsafe_code_point
-- templates.skills._lib._session.encoder.encode_display
 - dev.tools._session.encoder._display_unsafe_code_point
 - dev.tools._session.encoder.encode_display
 - dev.tools.content_scan._ZERO_WIDTH
@@ -18,10 +16,14 @@ Guards:
 - dev.tools.content_scan._ASCII_GUARD
 - dev/tools/session.py
 - templates/skills/_lib/session.py
+- dev/tools/_session/
+- templates/skills/_lib/_session/
 
 Whole-file guard reasons:
 dev/tools/session.py — copy
-templates/skills/_lib/session.py — copy
+templates/skills/_lib/session.py — document
+dev/tools/_session/ — folder
+templates/skills/_lib/_session/ — folder
 
 Checks:
 - The kernel carries its own encoder and needs no loader.

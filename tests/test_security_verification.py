@@ -17,13 +17,11 @@ what the decoy-key nodes below forbid and test.
 Guards:
 - templates/modules/default-on/security_verification.py::RegistryEntry
 - templates/modules/default-on/security_verification.py::_Degraded
-- templates/modules/default-on/security_verification.py::_api_engine_paths
 - templates/modules/default-on/security_verification.py::_build_child_env
 - templates/modules/default-on/security_verification.py::_evaluate_capability
 - templates/modules/default-on/security_verification.py::_load_api_local_credential_names
 - templates/modules/default-on/security_verification.py::_not_applicable_report
 - templates/modules/default-on/security_verification.py::_selected_capability_ids
-- install._scaffold.install.module_merge_directives
 - install._scaffold.config.expand_preset
 - install._scaffold.config.format_profile_summary
 - install._scaffold.slotmerge.check_slot_fidelity
@@ -32,6 +30,13 @@ Guards:
 - dev/modules/security-verification.md
 - templates/modules/default-on/security_verification.py
 - templates/modules/default-on/security-verification.md
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.slotmerge.apply_module_merges
+- install._scaffold.upgrade._cmd_adopt_module
+- install.verify_integrity.verify
+- templates/modules/default-on/security_verification.py::main
+- templates/modules/team-gated/content_scan.py
 
 Whole-file guard reasons:
 templates/modules/team-gated/api_access_security.py — program
@@ -39,6 +44,7 @@ templates/modules/team-gated/web_hosting_security.py — program
 dev/modules/security-verification.md — copy
 templates/modules/default-on/security_verification.py — computed-load
 templates/modules/default-on/security-verification.md — copy
+templates/modules/team-gated/content_scan.py — document
 
 Checks:
 - The dispatcher runs only the capabilities the adopter installed, each from

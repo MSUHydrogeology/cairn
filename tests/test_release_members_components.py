@@ -10,6 +10,11 @@ Guards:
 - dev/tools/_test_graph/core/release.py::native_host
 - dev/tools/_test_graph/core/release.py::unmatched
 - dev/tools/_test_graph/core/release.py::NativeMarkError
+- dev.release.check_release_test_members._refuse_unless_listed
+- dev.release.check_release_test_members._report
+- dev.release.check_release_test_members._report_file
+- dev.release.check_release_test_members.compare
+- dev.release.check_release_test_members.required_files
 
 """
 from __future__ import annotations

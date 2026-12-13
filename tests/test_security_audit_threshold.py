@@ -6,9 +6,10 @@ real-Bandit case runs only where Bandit is installed.
 
 Guards:
 - templates/modules/team-gated/security_audit.py::AuditDegraded
-- templates/modules/team-gated/security_audit.py::ToolRun
 - templates/modules/team-gated/security_audit.py::run_bandit_pass
 - templates/modules/team-gated/security_audit.py
+- templates/modules/team-gated/security_audit.py::_run_bandit_default
+- templates/modules/team-gated/security_audit.py::load_bandit_policy
 
 Whole-file guard reasons:
 templates/modules/team-gated/security_audit.py — computed-load

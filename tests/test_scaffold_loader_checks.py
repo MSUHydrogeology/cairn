@@ -10,11 +10,16 @@ Guards:
 - install/scaffold.py
 - install/verify_integrity.py
 - install/_scaffold/
+- dev/release/security_check.py
+- install._scaffold._guard.EngineFinder
+- install/_scaffold/__init__.py
 
 Whole-file guard reasons:
 install/scaffold.py — program
 install/verify_integrity.py — computed-load
 install/_scaffold/ — folder
+dev/release/security_check.py — document
+install/_scaffold/__init__.py — document
 
 Stdlib only.
 """

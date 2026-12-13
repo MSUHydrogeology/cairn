@@ -9,6 +9,9 @@ Guards:
 - templates.skills._lib._session.handoff._surface_intents
 - templates.skills._lib._session.handoff.meter_refresh_before_prune
 - templates.skills._lib._session.handoff.prune_intents
+- templates.skills._lib._session.encoder._decode_child_output
+- templates.skills._lib._session.encoder._encode_child_output
+- templates.skills._lib._session.handoff._reflection_prune_candidates
 
 Checks:
 - The reflection prune removes only grammar matches older than the cutoff, previews the same set in a dry run, and refuses a linked folder.

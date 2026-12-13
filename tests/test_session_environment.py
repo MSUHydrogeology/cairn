@@ -10,6 +10,10 @@ Guards:
 - dev/tools/_session/environment.py::init_environment
 - dev/tools/session.py::build_parser
 - templates/skills/_lib/session.py
+- templates.skills._lib._session.environment.check_environment
+- templates.skills._lib._session.environment.set_host
+- templates.skills._lib._session.interpreter.is_tracked_program
+- templates.skills._lib.session.build_parser
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program

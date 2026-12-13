@@ -6,6 +6,8 @@ Guards:
 - dev.tools.git_read.select_git
 - tests.audit_report.main
 - tests/gen_legacy_code_review_passes.py
+- dev.tools.board.main
+- dev.tools.git_read.run_git
 
 Whole-file guard reasons:
 tests/gen_legacy_code_review_passes.py — program

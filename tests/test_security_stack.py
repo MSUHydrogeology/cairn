@@ -20,7 +20,6 @@ Contracts pinned here:
 
 Guards:
 - dev/tools/content_scan.py::main
-- install._scaffold.lockfile._LOCKFILE_REL
 - templates/modules/team-gated/content_scan.py::AuditError
 - templates/modules/team-gated/content_scan.py::audit
 - templates/modules/team-gated/content_scan.py::audited_text_files
@@ -31,9 +30,6 @@ Guards:
 - templates/modules/team-gated/content_scan.py::run_content_scan
 - templates/modules/team-gated/content_scan.py::scan_text
 - templates/modules/team-gated/security_audit.py::AuditDegraded
-- templates/modules/team-gated/security_audit.py::CondaScope
-- templates/modules/team-gated/security_audit.py::LocalBuilds
-- templates/modules/team-gated/security_audit.py::ToolRun
 - templates/modules/team-gated/security_audit.py::_kill_tree
 - templates/modules/team-gated/security_audit.py::_run_tool
 - templates/modules/team-gated/security_audit.py::aggregate_tier
@@ -41,7 +37,6 @@ Guards:
 - templates/modules/team-gated/security_audit.py::classify_pip_audit_output
 - templates/modules/team-gated/security_audit.py::conda_non_coverage
 - templates/modules/team-gated/security_audit.py::describe_child_env
-- templates/modules/team-gated/security_audit.py::installed_distribution_names
 - templates/modules/team-gated/security_audit.py::integrity_preflight
 - templates/modules/team-gated/security_audit.py::load_lockfile
 - templates/modules/team-gated/security_audit.py::local_build_disposition
@@ -55,9 +50,18 @@ Guards:
 - templates/modules/team-gated/security_audit.py::survey_local_builds
 - templates/modules/team-gated/security_audit.py::validate_python_package
 - templates/modules/team-gated/security_audit.py
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._MODULE_REQUIRED_TOKENS
+- install._scaffold.config.missing_required_tokens
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- templates/modules/default-on/security_verification.py
+- templates/modules/team-gated/security_audit.py::annotate_reachability
+- templates/modules/team-gated/security_audit.py::escape_controls
 
 Whole-file guard reasons:
 templates/modules/team-gated/security_audit.py — computed-load
+templates/modules/default-on/security_verification.py — program
 
 Checks:
 - A selected module whose required token is unfilled makes fresh install,

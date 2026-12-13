@@ -12,13 +12,16 @@ Guards:
 - dev/tools/tool_startup.py
 - templates/skills/_lib/tool_startup.py
 - templates/modules/default-on/claim_check.py
-- dev/.cairn/root-count-allow.json
+- dev.tools.tool_startup.load_source
+- dev.tools.tool_startup.repo_root
+- dev.tools.tool_startup.tool_dir
+- tests.check_cairn.main
+- tests.check_cairn.root_count_shapes
 
 Whole-file guard reasons:
-dev/tools/tool_startup.py — program
-templates/skills/_lib/tool_startup.py — program
-templates/modules/default-on/claim_check.py — program
-dev/.cairn/root-count-allow.json — document
+dev/tools/tool_startup.py — computed-load
+templates/skills/_lib/tool_startup.py — copy
+templates/modules/default-on/claim_check.py — computed-load
 """
 
 from __future__ import annotations

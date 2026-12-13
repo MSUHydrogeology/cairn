@@ -11,21 +11,13 @@ Run from the repository root:
     python -m pytest tests/test_session_first_session.py
 
 Guards:
-- templates.skills._lib.session.main
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.git_state._in_flight
 - templates.skills._lib._session.git_state._in_flight_items
-- templates.skills._lib._session.git_state._in_flight_status_advisory
-- templates.skills._lib._session.git_state._status_advisory
-- templates.skills._lib._session.git_state._status_of
-- templates.skills._lib._session.git_state._split_lines
-- templates.skills._lib._session.shared._safe_field
 - templates.skills._lib._session.encoder.encode_display
 - templates.skills._lib._session.encoder.encode_display_path
 - templates.skills._lib._session.encoder._escape_code_point
-- templates.skills._lib._session.encoder._display_unsafe_code_point
 - templates.skills._lib._session.encoder._DISPLAY_SYNTAX_CHARS
-- templates.skills._lib._session.interpreter.resolve_interpreter
 
 Not guarded: the rest of `session.py` (handoff lock, reflections, pruning and
 meter refresh). The test runs `session-start` past them but asserts nothing

@@ -8,6 +8,9 @@ Guards:
 - dev.release.check_release_publication._parse_remote_refs
 - dev.release.build_release_zip.main
 - dev.release.build_release_zip._release_inputs
+- dev.release.check_release_publication._fetch_release_in_process
+- dev.release.check_release_publication._query_remote_tag
+- dev.release.check_release_publication._validate_components
 """
 
 from __future__ import annotations

@@ -77,14 +77,24 @@ Guards:
 - templates/modules/team-gated/api_access_security.py
 - templates/modules/team-gated/web_hosting_security.py
 - templates/modules/default-on/security_verification.py
+- templates/modules/team-gated/_security_net/policy.py::credential_env_name
+- templates/modules/team-gated/_security_net/report.py::Fingerprinter
+- templates/modules/team-gated/_security_net/report.py::SecurityRefusal
+- templates/modules/team-gated/_security_net/report.py::build_finding
+- templates/modules/team-gated/_security_net/report.py::create_report_dir
+- templates/modules/team-gated/_security_net/report.py::scrub_terminal
+- templates/modules/team-gated/api_access_policy_stub.json
+- templates/modules/team-gated/web_hosting_policy_stub.json
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/net.py — document
-templates/modules/team-gated/_security_net/policy.py — document
-templates/modules/team-gated/_security_net/report.py — document
+templates/modules/team-gated/_security_net/net.py — program
+templates/modules/team-gated/_security_net/policy.py — computed-load
+templates/modules/team-gated/_security_net/report.py — computed-load
 templates/modules/team-gated/api_access_security.py — program
 templates/modules/team-gated/web_hosting_security.py — program
 templates/modules/default-on/security_verification.py — program
+templates/modules/team-gated/api_access_policy_stub.json — document
+templates/modules/team-gated/web_hosting_policy_stub.json — document
 
 Checks:
 - No planted marker reaches any output sink of an installed runner: stdout, stderr, the report or the scratch folder.

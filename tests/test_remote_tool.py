@@ -7,6 +7,15 @@ Guards:
 - dev.tools.remote.clean
 - dev.tools.remote.check
 - dev.tools.remote.sync
+- dev.tools.remote._check_here
+- dev.tools.remote._last_graph_run
+- dev.tools.remote._run_here
+- dev.tools.remote.identity
+- dev.tools.remote.launch
+- dev/tools/remote.py
+
+Whole-file guard reasons:
+dev/tools/remote.py — computed-load
 """
 
 from __future__ import annotations

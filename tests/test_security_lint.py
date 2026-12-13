@@ -22,12 +22,12 @@ Run from the cairn repo root:
 
 Guards:
 - dev.release.security_check.ALLOWLIST
-- dev.release.security_check._rel
 - dev.release.security_check.finding_key
 - dev.release.security_check.is_blocking
 - dev.release.security_check.scan_targets
 - tests/check_cairn.py
 - templates/
+- install._scaffold.install.install_manifest
 
 Whole-file guard reasons:
 tests/check_cairn.py — document

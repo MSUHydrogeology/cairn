@@ -4,22 +4,15 @@ Tests for the reference-script install + generalization.
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_modules
-- install._scaffold.install.install_optional
 - install._scaffold.install._install_one
-- install._scaffold.install._lock_file_list
-- install._scaffold.slotmerge.find_unfilled_tokens
-- install._scaffold.slotmerge.find_block_slots
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._REFERENCE_SCRIPT_TOKEN
 - install._scaffold.config.reference_script_token_defaults
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._cmd_upgrade
-- install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
 - dev/release/security_check.py::scan_targets
-- install._scaffold.layout_catalog.LAYOUT_INSTALLS
 - templates/modules/default-on/claim_check.py
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
@@ -44,6 +37,7 @@ Guards:
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/code_map.py
 - templates/modules/default-on/scanner-check-allow.json
+- templates/modules/default-on/claim_check.py::check_file
 
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — copy

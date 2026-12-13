@@ -23,6 +23,16 @@ Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._PRESETS
 - templates/modules/team-gated/api_access_security.py
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config.format_profile_summary
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_modules
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._print_upgrade_report
+- install.verify_integrity.verify
+- templates/modules/team-gated/_security_net/__init__.py::verify_engine_complete
 
 Whole-file guard reasons:
 templates/modules/team-gated/api_access_security.py — program

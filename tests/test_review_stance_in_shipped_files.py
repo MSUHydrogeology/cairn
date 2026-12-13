@@ -21,12 +21,14 @@ Guards:
 - docs/assets/dual-review-independence.svg
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
+- dev/modules/onboarding/agent-team-onboarding.md
+- dev/modules/onboarding/dev-tour.md
 
 Whole-file guard reasons:
 templates/core/ — folder
-dev/agent_collaboration.md — copy
-dev/proposals/_template.md — copy
-dev/plans/_template.md — copy
+dev/agent_collaboration.md — document
+dev/proposals/_template.md — document
+dev/plans/_template.md — document
 templates/modules/team-gated/model-selection.md — copy
 dev/modules/model-selection.md — copy
 templates/skills/session-start/SKILL.md — copy
@@ -36,6 +38,8 @@ install/fidelity-check.md — document
 docs/assets/dual-review-independence.svg — document
 templates/onboarding/agent-team-onboarding.md — copy
 templates/onboarding/dev-tour.md — copy
+dev/modules/onboarding/agent-team-onboarding.md — copy
+dev/modules/onboarding/dev-tour.md — copy
 """
 from __future__ import annotations
 
