@@ -1139,7 +1139,7 @@ def test_a_native_runner_interface_keeps_its_own_functions_and_adds_the_shared_f
     identity, run = (lambda root, *, config: None), (lambda root, paths, *, config, **options: (0, {}))
     names = layer.interface(identity, run)
     assert names["native"] is True and names["identity"] is identity and names["run"] is run
-    raw = {"files": {"tests/a.test": {"collected": True, "outcomes": {
+    raw = {"files": {"tests/a.test": {"collected": ["one"], "outcomes": {
         "one": {"passed": True, "failed": False, "incomplete": False, "duration": 0.5}}}}}
     assert names["fold"](Path("."), ["tests/a.test"], 0, raw, config={}) == layer.fold(raw)
     assert layer.interface(identity, run, live_progress=True)["live_progress"] is True
