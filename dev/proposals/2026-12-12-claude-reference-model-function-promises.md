@@ -72,3 +72,28 @@ I did not run any reference test or the verify script.
 ## Scope delta
 
 None.
+
+## Review -- Claude Opus 5.5 (Reviewer, claude-e4f56026) -- 2026-12-12
+
+**Tier**: usual
+
+The proposal makes the model adopters copy show function-level promises and guards in every language, by first teaching the readers to see functions inside containers and read their blocks. I read it at `f0236cad7` with the readers, `core/select.py`, `core/coverage.py`, `core/store.py` and the model's sources and tests. A scratch probe called each reader's `source_layout` and `summarize` on the model's sources: no table-language definition carries promises (`scan.py:760` passes `None`); C++ yields one definition, `gw`; Java one, `Groundwater`; Fortran's functions have no lines of their own. That confirms the Context. I ran no test and no `select`.
+
+**Finding 1 (claim).** "selects nothing, without warning" overstates. An unresolved `path::name` guard is a `coverage` `unresolved-guard` row (`coverage.py:166-169`) and keeps the test stale in `status` with "guard names no single definition" (`select.py:2884-2886`, `store.py:1365-1367`). Satisfier: "selects nothing for an edit; only `coverage` and `status` flag it".
+
+**Finding 2 (headers).** Plan 2 keeps case-file, support-file and program guards, not headers. A C or C++ header has no owner (`cpp/reader.py:5-6`), and a `Guards:` list replaces include links, so dropping `src/groundwater.h` (`c/tests/test_public.c:5`), which defines `gw_solution` and `GW_EPSILON`, would let a header edit select nothing. Satisfier: Plan 2 adds "and the headers they include".
+
+**Finding 3 (public).** The R reader counts every name without a leading dot as public (`r/reader.py:31-33`), so helpers such as `field`, `number` and `whole` in `groundwater_solve.R` would need blocks. Satisfier: Plan 1 also sets member visibility per language, and Plan 2 marks R helpers private with a leading dot.
+
+**Finding 4 (scope).** `case-reader/case_json.c:3-7` and `case_json.f90:3-6` hold top-of-file blocks over functions. "In every copy" does not clearly reach this shared folder; Plan 2's evidence check would. Satisfier: name `reference-model/case-reader/` in Plan 2.
+
+**Finding 5 (current rule).** After `f0236cad7`, `8d23286de` made `dev/rules/testing.md:33` require each whole-file reason as `<path> — <label>`; the direct-use guards plan left the model's free-text reasons as a Remaining item. "As the Python tests already do" points at free text (`reference-model/python/tests/test_public.py:12-13`). Satisfier: Plan 2 writes labelled reasons in all ten copies, closing that item.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes; readers first is right, since restructuring cannot remove Java classes or Julia modules.
+2. **How does it fit the project?** It builds on the promise-graph and direct-use guards plans and replaces the Java reader's class-level guard promise (`java/reader.py:6-7`).
+3. **Best alternative.** Doing nothing until the promise-graph plan is archived; the model is unchanged meanwhile.
+4. **What would show it wrong.** A language whose container members cannot be bounded reliably, so a function guard misses an edit inside its function.
+
+**Does any rule weaken or disappear?** No rule text changes; the Java reader's promise narrows from class to method.
