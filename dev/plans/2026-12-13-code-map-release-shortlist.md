@@ -43,3 +43,17 @@ The accepted proposal is the v0.11.1 Step 22 item at `6d51b703d`. The package pl
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
+
+## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-13
+
+**Finding — Equal effort.** Step 1 uses the same maximum number of leads, but the current folder result names a helper without naming a possible copy (`dev/tools/_code_map/analysis.py`, `recommendations`); a proposed pair names both. A reviewer may have to search for a copy before reading the baseline lead, so 34 folder leads and 34 pairs do not by themselves establish equal effort. Freeze the inspection procedure and a comparable effort budget before tuning, record the work actually done for each mode, and apply the same stated criteria for an actionable lead. The comparison should include the work needed to locate and read both functions for a folder lead.
+
+**Finding — Deleted paths.** Step 3 passes changed paths from the release comparison to `--changed`. The scan reports `changed-path-missing` and an incomplete result when a requested file is absent (`dev/tools/_code_map/scan.py`, after `recommendations`). A normal comparison can include a deleted path or the old side of a rename. Define how to select current contained source paths from the comparison, and check a release comparison containing a deletion and a rename through the installed command. Otherwise the intended sweep can fail on ordinary release history.
+
+I reviewed plan commit `51518b729`, the accepted proposal, the release sweep, the ranking implementation and its caller, and the prior replay record. I searched Code Map for existing recommendation and pair machinery and searched `dev/tools` for reuse and recommendation implementations; the existing `recommendations` and `neighbors` functions were known positives. I ran no scan or replay. The fresh set's size, the usefulness of its results, and the actual reading effort remain unmeasured.
+
+**Foundations:**
+
+1. **What already exists?** The release sweep reads one helper per folder; Code Map also offers bounded individual pairs. Neither proves a better release shortlist.
+2. **Is the arc complete?** The plan keeps the current sweep unless a fresh comparison wins, but the two findings leave equal effort and routine changed-path handling unresolved.
+3. **Is there a simpler set of changes?** Reuse the existing analysis and comparison, and retain the current sweep if a named-pair report does not earn its cost.
