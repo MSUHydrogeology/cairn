@@ -280,7 +280,7 @@ _LANGUAGES = {
                 "module subroutine shown()\nend subroutine shown\nmodule subroutine other_call()\nend subroutine other_call\nend interface\nend module lib\n",
                 "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_lib\nuse other, only: other_entry => other_call\ncontains\n"
                 "module procedure hidden\nend procedure hidden\nmodule procedure shown\nend procedure shown\n"
-                "subroutine exercise()\ncall hidden()\ncall shown()\ncall other_entry()\nend subroutine exercise\nend submodule test_lib\n", True),
+                "subroutine exercise()\nprint *, '\\', 'it''s'\ncall hidden()\ncall shown()\ncall other_entry()\nend subroutine exercise\nend submodule test_lib\n", True),
     "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { static void call() {} }\nclass Hidden { static void call() {} }\n",
              "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; Hidden b; int other; }\n", True),
     "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl",

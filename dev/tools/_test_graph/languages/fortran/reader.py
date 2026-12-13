@@ -10,7 +10,8 @@ member with its own lines, under its bare name, because ``use`` binds it bare. A
 its module's own lines; a guard on a module covers all of it. A procedure's visibility is its module's accessibility
 for it. A ``submodule`` and a program's internal procedures stay one definition each. A unit runs from its opening
 statement to its ``end`` statement, and units nest (internal procedures, interface bodies). Comments are ``!``; a
-line that ends in ``&`` continues. The header is the first ``!`` comment block, after any ``use``, ``implicit
+line that ends in ``&`` continues. Strings are ``'`` and ``"``; a doubled quote stays inside one and a backslash is an
+ordinary character. The header is the first ``!`` comment block, after any ``use``, ``implicit
 none``, ``program`` or ``module`` line. A definition's ``Promises:`` block is the ``!``, ``!>`` or ``!!`` comment
 directly above it.
 
@@ -33,7 +34,7 @@ _PREFIX = (r'(?:(?:pure|impure|elemental|recursive|non_recursive|module|integer|
 _DATA_TYPE = r'(?:integer\b|real\b|logical\b|complex\b|character\b|double\s+precision|type\s*\([^)]*\)|class\s*\([^)]*\))'
 _DECLARATION = re.compile(_DATA_TYPE + r'(.*?)::(.*)')
 TABLE = scan.Language(
-    plugin=PLUGIN, suffix='.f90', comment='!', fold=True,
+    plugin=PLUGIN, suffix='.f90', comment='!', escape='', fold=True,
     starts=(
         (r'program\s+(?P<name>\w+)', 'class'),
         (r'(?:sub)?module\s*(?:\([^)]*\)\s*)?(?!procedure\b|subroutine\b|function\b)(?P<name>\w+)\s*$', 'class'),

@@ -618,6 +618,7 @@ class Language:
     block: tuple = None
     nested: bool = False
     quotes: str = '\'"'
+    escape: str = '\\'  # skips the next character inside a quoted string; '' when the language has no escape
     triple: str = ''
     multiline: str = ''
     literal: object = None
@@ -708,11 +709,11 @@ def source_lines(text, language):
                     continue
                 j = i
                 while j < n and raw[j] != quote:
-                    j += 2 if raw[j] == '\\' else 1
+                    j += 2 if raw[j] == language.escape else 1
                 if j >= n:
                     out.append(raw[i:])
                     i = n
-                    if quote not in language.multiline and not raw.endswith('\\'):
+                    if quote not in language.multiline and not (language.escape and raw.endswith(language.escape)):
                         raise Refused('an unterminated string')
                 else:
                     out.append(raw[i:j + 1])
