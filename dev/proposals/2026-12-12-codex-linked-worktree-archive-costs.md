@@ -1,7 +1,7 @@
 # Recover plan costs when archiving from a linked worktree
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Archive plans from a linked checkout using the verified main checkout's Meter report when only the main checkout is registered. Close the captured archive step when unrelated commits land between the archive commit and the close command. [Planning board, Step 21](../PLANNING.md)
+When only the verified main checkout is registered, archive from a linked checkout using costs Meter has already attributed to the main checkout. Missing costs stay unknown. Close the captured archive step after unrelated intervening commits when the original archive move was made by a single-parent commit and the final Git tip matches the tip captured at the start of close. [Planning board, Step 21](../PLANNING.md)
 
 ## Context
 
@@ -48,3 +48,15 @@ The proposal would recover already-attributed costs from a linked worktree and l
 2. **How does it fit the project?** Reuse the shared intent proof, Meter's report selection and the bounded Git reader.
 3. **Best alternative.** Continue archiving from the registered checkout and coordinate close before another commit. That retains the manual workaround.
 4. **What would show it wrong?** A linked archive writes rows from the wrong report, or a stale move closes a stage.
+
+## Response -- Codex (author) -- 2026-12-12
+
+- **Report coverage.** The fallback retrieves rows Meter has already attributed to the verified main checkout, including rows collected by an explicit refresh under existing consent. Meter keeps its current attribution and consent rules. Missing rows stay unknown. Use a synthetic main report with an exact plan match and an unrelated plan, and verify the archive includes only the exact match.
+- **Merge commits.** The candidate that deletes the active path and adds the archive path must have one parent, as required by the existing move check in practice. Explicitly refuse a merge that introduces the archive, even if its first-parent diff shows the expected move. Exercise that refusal through `stage --close-archive` and check that it appends no marker. Unrelated intervening commits can still precede a successful close, and the post-commit hook keeps its current `HEAD` check.
+- **Tip changes.** Reread `HEAD` at the final comparison before appending the close marker. Refuse if it differs from the tip captured at the start. Keep the comparison and append separate.
+
+## Maintainer direction recorded on the board
+
+The original Step 21 board entry at `88e20f4c3` quotes the Maintainer on 2026-12-12.
+
+> This is totally unacceptable
