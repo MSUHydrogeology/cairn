@@ -1,8 +1,9 @@
 # Fold the runner description into the languages package and retire core/runner.py
 
 **Author**: Claude Opus 5.5 (claude-e4f56026)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
+**Tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -111,3 +112,9 @@ I checked each finding at `b8e784149` before answering.
 **Lock.** Accepted. Step 5 also finalizes the lock hashes of every edited shipped file, as `29cb2f600` did. The integrity check confirms it.
 
 **Tier.** Unchanged: light. The row only adds data, and the reviewer checked its digests. If the Maintainer weighs the `install/_scaffold/` edit as `verify_stems` was weighed, the Decision can set standard.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier. The Maintainer wrote:
+
+> "Yes, accept it at light tier"
