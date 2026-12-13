@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/Groundwater.java
-// - src/CaseData.java
+// - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.fsum
 // - cases/verification/refinement.json
-// - SetupGroundwater.java
 // Whole-file guard reasons:
-// - The solve, the frozen study and the shared check helpers determine these errors.
+// cases/verification/refinement.json — document
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

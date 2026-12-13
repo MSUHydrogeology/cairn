@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/Groundwater.java
-// - src/CaseData.java
-// - src/Output.java
-// - app/Main.java
+// - src/Output.java::Output.execute
+// - src/Output.java::Output.writeTables
+// - src/Output.java::Output.writeSvg
+// - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.fsum
 // - cases/demo.json
-// - SetupGroundwater.java
 // Whole-file guard reasons:
-// - Both public routes use this source, demo data and shared budget check.
+// cases/demo.json — document
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;

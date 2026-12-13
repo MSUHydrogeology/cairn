@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - benchmarks/Benchmark.java
-// - src/Groundwater.java
-// - src/CaseData.java
+// - benchmarks/Benchmark.java::Benchmark.run
 // - cases/benchmark.json
-// - SetupGroundwater.java
 // Whole-file guard reasons:
-// - The benchmark, solve and frozen workload cases define this run.
+// cases/benchmark.json — document
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

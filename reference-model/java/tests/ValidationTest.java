@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/Groundwater.java
-// - src/CaseData.java
+// - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
-// - SetupGroundwater.java
 // Whole-file guard reasons:
-// - The solve, fitted case, fixed split and shared checks determine the held-out score.
+// cases/validation/two-zone.json — document
+// cases/validation/observations.csv — document
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

@@ -1,14 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
-//   inward-signed end rates and one cell extraction.
-// - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well, storage
-//   and residual rates in order.
-// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
-//   to the final cell.
-// - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
-//   BalanceError.
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,15 +8,30 @@ import java.util.TreeMap;
 public final class Groundwater {
     public static final double EPSILON = Math.ulp(1.0);  // 2^-52
 
+    /**
+     * Promises:
+     * - CaseError carries the reason a case field was refused.
+     */
     public static final class CaseError extends RuntimeException {
+        /**
+         * Promises:
+         * - CaseError keeps the given reason as its message.
+         */
         public CaseError(String message) { super(message); }
     }
 
+    /**
+     * Promises:
+     * - BalanceError carries the step or run whose water balance failed.
+     */
     public static final class BalanceError extends RuntimeException {
-        public BalanceError(String message) { super(message); }
+        private BalanceError(String message) { super(message); }
     }
 
-    /** The cell centers, the heads at each requested step and the per-step budget of a solved case. */
+    /**
+     * Promises:
+     * - Solution holds the cell centers, the heads at each requested step and the per-step budget of a solved case.
+     */
     public static final class Solution {
         public double[] xM;
         public long[] steps;
@@ -47,7 +53,11 @@ public final class Groundwater {
         return found;
     }
 
-    /** Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order. */
+    /**
+     * Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+     * Promises:
+     * - fsum sums finite numbers by exact partials, so the total does not depend on term order.
+     */
     public static double fsum(double... values) {
         double[] partials = new double[values.length + 1];
         int used = 0;
@@ -70,7 +80,18 @@ public final class Groundwater {
 
     private static void invalid(String message) { throw new CaseError(message); }
 
-    /** Use the SPEC.md fields of a case and return centers, requested heads and budget rates. */
+    /**
+     * Use the SPEC.md fields of a case and return centers, requested heads and budget rates.
+     * Promises:
+     * - solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
+     *   inward-signed end rates and one cell extraction.
+     * - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well,
+     *   storage and residual rates in order.
+     * - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end
+     *   belongs to the final cell.
+     * - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
+     *   BalanceError.
+     */
     public static Solution solve(CaseData m) {
         if (m.id == null || m.id.isEmpty()) invalid("id must be a nonempty string");
         if (m.cells < 2) invalid("cells must be an integer of at least 2");

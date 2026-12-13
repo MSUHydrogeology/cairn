@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - writeTables writes the SPEC.md CSV tables at binary64 round-trip precision, and writeSvg writes the
-//   positive-time profiles with labeled exact overlays.
-// - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
-// - text gives the shortest decimal text that reads back as the same binary64 number.
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -20,12 +15,20 @@ import java.util.Map;
 public final class Output {
     private Output() {}
 
-    /** A failure to create or write an output file. */
+    /**
+     * A failure to create or write an output file.
+     * Promises:
+     * - WriteError carries the path that could not be created or written.
+     */
     public static final class WriteError extends RuntimeException {
-        public WriteError(String message) { super(message); }
+        private WriteError(String message) { super(message); }
     }
 
-    /** The public run (tables) or plot (SVG) command on a case file; a refused case throws before anything is written. */
+    /**
+     * The public run (tables) or plot (SVG) command on a case file; a refused case throws before anything is written.
+     * Promises:
+     * - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
+     */
     public static void execute(String command, Path caseFile, Path destination) {
         CaseData model = CaseData.read(caseFile);
         Groundwater.Solution solution = Groundwater.solve(model);
@@ -34,7 +37,7 @@ public final class Output {
     }
 
     /** The shortest text that reads back as the same binary64 number (plain decimal for exponents -5 to 15). */
-    public static String text(double value) {
+    private static String text(double value) {
         if (value == 0.0) return "0";
         BigDecimal exact = new BigDecimal(Math.abs(value)), found = exact;
         for (int digits = 1; digits <= 17; digits++) {
@@ -69,6 +72,11 @@ public final class Output {
         }
     }
 
+    /**
+     * Promises:
+     * - writeTables writes the SPEC.md CSV tables at binary64 round-trip precision, each number as the shortest decimal
+     *   text that reads back as the same binary64 number.
+     */
     public static void writeTables(CaseData model, Groundwater.Solution solution, Path directory) {
         StringBuilder heads = new StringBuilder("step,time_day,x_m,head_m\n");
         for (long step : solution.steps)
@@ -118,7 +126,11 @@ public final class Output {
         return out.toString();
     }
 
-    /** Write the positive-time model profiles of a solved case to an SVG file. */
+    /**
+     * Write the positive-time model profiles of a solved case to an SVG file.
+     * Promises:
+     * - writeSvg writes the positive-time profiles with labeled exact overlays.
+     */
     public static void writeSvg(CaseData model, Groundwater.Solution solution, Path path) {
         final double length = model.lengthM, diffusivity = model.thicknessM * model.kLeftMDay / model.storativity;
         final boolean reference = model.leftIsHead && model.rightIsHead && model.rightValue == model.initialHeadM

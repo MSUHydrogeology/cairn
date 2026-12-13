@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - read and readAt parse a case file with Gson's JsonReader in strict mode and refuse anything outside the closed
-//   schema of SPEC.md: an unknown, missing or repeated field, a wrong type, a nonfinite or non-whole number.
-// - count and integer read the study and workload files (the arrays space, time and cases, and the whole numbers
-//   warmups and repetitions).
 import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -20,10 +15,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Promises:
+ * - CaseData holds the fields of one SPEC.md case.
+ */
 public final class CaseData {
-    /** A case file that is unreadable or outside the closed schema. */
+    /**
+     * A case file that is unreadable or outside the closed schema.
+     * Promises:
+     * - IoError carries the reason a case file is unreadable or outside the closed schema.
+     */
     public static final class IoError extends RuntimeException {
-        public IoError(String message) { super(message); }
+        private IoError(String message) { super(message); }
     }
 
     public String id;
@@ -33,6 +36,10 @@ public final class CaseData {
     public double leftValue, rightValue, rechargeMDay, wellXM, wellExtractionM2Day, dtDay;
     public long[] outputSteps;
 
+    /**
+     * Promises:
+     * - copy returns an independent copy of the case, output steps included.
+     */
     public CaseData copy() {
         CaseData other = new CaseData();
         other.id = id;
@@ -171,20 +178,38 @@ public final class CaseData {
         return (List<Object>) map.get(key);
     }
 
-    /** Read the file as one case. */
+    /**
+     * Read the file as one case.
+     * Promises:
+     * - read parses a case file with Gson's JsonReader in strict mode and refuses anything outside the closed schema
+     *   of SPEC.md: an unknown, missing or repeated field, a wrong type, a nonfinite or non-whole number.
+     */
     public static CaseData read(Path path) { return convert(parse(path)); }
 
-    /** Read case {@code index} (zero-based) of the array {@code key} of a study or workload file. */
+    /**
+     * Read case {@code index} (zero-based) of the array {@code key} of a study or workload file.
+     * Promises:
+     * - readAt parses a case file with Gson's JsonReader in strict mode and refuses anything outside the closed
+     *   schema of SPEC.md: an unknown, missing or repeated field, a wrong type, a nonfinite or non-whole number.
+     */
     public static CaseData readAt(Path path, String key, int index) {
         List<Object> found = list(path, key);
         if (index < 0 || index >= found.size()) throw new IoError(key + " has no case " + index);
         return convert(found.get(index));
     }
 
-    /** The number of cases in the array {@code key} of the file. */
+    /**
+     * The number of cases in the array {@code key} of the file.
+     * Promises:
+     * - count reads the study and workload files (the arrays space, time and cases).
+     */
     public static int count(Path path, String key) { return list(path, key).size(); }
 
-    /** A whole-number field (warmups, repetitions) of a workload file. */
+    /**
+     * A whole-number field (warmups, repetitions) of a workload file.
+     * Promises:
+     * - integer reads the workload files (the whole numbers warmups and repetitions).
+     */
     @SuppressWarnings("unchecked")
     public static long integer(Path path, String key) {
         list(path, "cases");

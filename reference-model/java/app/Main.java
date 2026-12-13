@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
-//   directory.
-// - The plot command writes the SVG with positive-time head profiles.
-// - The benchmark command prints the checked wall times of each workload.
 // Usage: java Main run|plot case.json destination | java Main benchmark benchmark.json REVISION [HARDWARE]
 import java.nio.file.Path;
 
 public final class Main {
     private Main() {}
 
+    /**
+     * Promises:
+     * - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
+     *   directory.
+     * - The plot command writes the SVG with positive-time head profiles.
+     * - The benchmark command prints the checked wall times of each workload.
+     */
     public static void main(String[] args) {
         try {
             String command = args.length > 0 ? args[0] : "";

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
-// - src/Groundwater.java
-// - src/CaseData.java
+// - src/Groundwater.java::Groundwater.solve
+// - src/Groundwater.java::Groundwater.fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
 // - cases/verification/mirrored-pump.json
-// - SetupGroundwater.java
 // Whole-file guard reasons:
-// - The solver, case fields and shared check helpers jointly determine steady results.
+// cases/verification/series.json — document
+// cases/verification/recharge.json — document
+// cases/verification/mixed-pump.json — document
+// cases/verification/mirrored-pump.json — document
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

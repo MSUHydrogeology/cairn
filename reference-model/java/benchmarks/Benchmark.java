@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - run checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-//   workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-//   supplied host details.
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,7 +10,10 @@ public final class Benchmark {
 
     private Benchmark() {}
 
-    /** One workload's checked results and wall times in seconds. */
+    /**
+     * Promises:
+     * - Row holds one workload's checked results and wall times in seconds.
+     */
     public static final class Row {
         public String id;
         public final List<Double> seconds = new ArrayList<>();
@@ -48,7 +46,14 @@ public final class Benchmark {
             throw new IllegalStateException(model.id + " failed its reference head or volume tolerance");
     }
 
-    /** Time fresh in-memory solves of a workload's cases and check each result. */
+    /**
+     * Time fresh in-memory solves of a workload's cases and check each result.
+     * Promises:
+     * - run checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
+     *   workload, outside the timed region.
+     * - It reports five wall times, their median and range per workload; the command line adds the runtime and the
+     *   supplied host details.
+     */
     public static List<Row> run(Path path) {
         int cases = CaseData.count(path, "cases");
         long warmups = CaseData.integer(path, "warmups"), repetitions = CaseData.integer(path, "repetitions");
