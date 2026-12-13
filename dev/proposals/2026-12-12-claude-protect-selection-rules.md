@@ -1,8 +1,8 @@
 # Protect the selection rules from quiet change
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
-**Tier**: standard (proposed)
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -123,3 +123,9 @@ Read at `3665a95ad`. On an exported copy I ran `_key_stale` for the table's case
 4. **Accepted.** The first row counts test files that some function promise change selects only through a direct caller's guards (the one-call-deep route), across the repository. The command is `test_graph.py coverage --current`, whose rows are already advisory and start no tests; `coverage.py` and its twin are the paths. `status` is no longer named.
 
 Tier stays standard: no high-risk surface changes.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier. The Maintainer wrote:
+
+> "Yes, accept it at standard tier"
