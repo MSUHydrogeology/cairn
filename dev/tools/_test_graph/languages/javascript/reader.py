@@ -55,11 +55,7 @@ def _exported(line, name, code):
 
 
 def _method_public(line, name, chain, before):
-    """JavaScript's rule for a method.
-
-    Promises:
-    - Return true when the method's class is exported and the method's name does not start with ``#``.
-    """
+    """JavaScript's rule for a method: public when its class is exported and its name does not start with ``#``."""
     return chain[-1][2] and not name.startswith('#')
 
 

@@ -31,20 +31,18 @@ def _public(line, name, code):
 
 
 def _member_public(line, name, chain, before):
-    """Java's rule for a member of a type.
-
-    Promises:
-    - Return true when the member and every enclosing type are ``public``, or when the member belongs to a public
-      interface; false otherwise.
-    """
+    """Java's rule for a member of a type: public when it and every enclosing type are ``public``, or when it belongs
+    to a public interface."""
     if not all(public for _name, _line, public in chain):
         return False
     return _public(line, name, '') or bool(re.search(r'\binterface\s+\w', chain[-1][1]))
 
 
-_TYPE = (r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)'
-         r'\s+(?P<name>\w+)')
-_MODIFIERS = r'(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*'
+_TYPE = (r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*'
+         r'(?:class|interface|enum|record|@interface)\s+(?P<name>\w+)')
+_ANNOTATIONS = r'(?:@[\w.]+(?:\([^)]*\))?\s+)*'
+_MODIFIERS = (_ANNOTATIONS
+              + r'(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*')
 _GENERIC = r'(?:<[^()=]*>\s*)?'
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.java', comment='//', block=('/*', '*/'),
@@ -55,7 +53,7 @@ TABLE = scan.Language(
     members=(
         (_TYPE, 'class'),
         (_MODIFIERS + _GENERIC + r'[\w$.]+(?:\s*<[^()=]*>)?(?:\s*\[\s*\])*\s+(?P<name>[\w$]+)\s*\(', 'function'),
-        (r'(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:public|protected|private)\s+' + _GENERIC + r'(?P<name>[\w$]+)\s*\(', 'function'),
+        (_ANNOTATIONS + r'(?:public|protected|private)\s+' + _GENERIC + r'(?P<name>[\w$]+)\s*\(', 'function'),
         (r'(?P<name>[A-Z][\w$]*)\s*\([^()]*\)\s*(?:throws\s+[\w$.,\s]+)?\{', 'function'),
     ),
     member_public=_member_public,

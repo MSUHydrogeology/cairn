@@ -105,11 +105,7 @@ def _impl_name(code, number):
 
 
 def _method_public(line, name, chain, before):
-    """Rust's rule for a method of an ``impl`` block.
-
-    Promises:
-    - Return true for an unrestricted ``pub`` method and for any method of an ``impl Trait for Type`` block.
-    """
+    """Rust's rule for a method of an ``impl`` block: public when unrestricted ``pub`` or in ``impl Trait for Type``."""
     return _public(line, name, '') or bool(re.search(r'\bfor\b(?!\s*<)', chain[-1][1].split('{')[0]))
 
 

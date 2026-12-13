@@ -36,12 +36,8 @@ def _resolve(reference, path, config):
 
 
 def _member_public(line, name, chain, before):
-    """C++'s rule for a container member.
-
-    Promises:
-    - Return false inside an anonymous namespace, for a ``static`` namespace member, and under ``private:`` or
-      ``protected:``, which a ``class`` body starts with; true otherwise.
-    """
+    """C++'s rule for a container member: private inside an anonymous namespace, when ``static`` at namespace level,
+    and under ``private:`` or ``protected:``, which a ``class`` body starts with; public otherwise."""
     if any(not part for part, _line, _public in chain):
         return False
     kind = re.match(r'(?:typedef\s+)?(class|struct)\b', chain[-1][1])
