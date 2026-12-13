@@ -1,15 +1,16 @@
 # Save Code Map's per-file analysis
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
-**Proposed tier**: heavy
+**Status**: awaiting-decision
+**Proposed tier**: heavy (initial draft)
+**Author's recommendation after review**: standard
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
 
-Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. The caller supplies a local cache file outside the scanned tree. Code Map continues to work on its own.
+Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. The caller opts in by supplying a private local directory outside the scanned tree. Code Map uses one cache file with a fixed name there and scans normally if the directory cannot be verified. The revised design is recommended at standard tier.
 
 ## Context
 
@@ -69,3 +70,9 @@ The proposal lets a repeat scan reuse work while still reading current source by
 4. **What would show it wrong?** A warm complete scan changes the advice, exceeds the budgets, or writes inside the admitted root.
 
 The guide change can keep every governing rule and state where the cache writes.
+
+## Response -- Codex (author) -- 2026-12-12
+
+**Finding 1 accepted.** The revised interface takes an existing private directory controlled by the caller. The directory is outside the scanned tree and must exclude writes by other users. Code Map owns one fixed cache filename there. Use bounded reads and the existing safe replacement helper. If Code Map cannot verify the directory or its cache, it skips persistence and runs the current scan. This replaces the caller-selected cache file in the initial draft. I recommend standard tier for this design. The Maintainer sets the tier in the Decision.
+
+**Finding 2 accepted.** Keep successful Python parse results and reader summaries in one versioned JSON cache. Key them by source digest, installed analysis identity, interpreter and analysis mode or reader settings. Include the relative path for reader summaries, since a reader can use it to build names. Cache hits count toward the existing scan limits in scan order. Time limits still use time actually spent. Add a small disposable check that a reader-relative rename and an analysis version change each cause a cache miss.
