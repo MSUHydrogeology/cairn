@@ -1,7 +1,7 @@
 # Plan: Evaluate a Code Map shortlist for the release sweep
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Proposal costs**: omit
@@ -83,3 +83,11 @@ On the frozen installer-test revision `a18703062`, I ran the installed-style lau
 The first scratch ranking compared exact Python syntax trees for function bodies. It omitted docstrings, same-file pairs, file copies with identical bytes and bodies below 25 syntax nodes. It sorted the pairs by body size. None of the four known pairs reached the first 34. That limit filled with copies of long test cases. I tried another ranking after seeing that result. It skips test entry points, groups exact pairs by the two source files, ranks the groups by number of matching functions then amount of code, and takes one pair per group before taking a second. It surfaced `_make_pre_split` at position five. The later extraction at `274e4da23` confirms that both copies could use `tests/_upgrade_fixture.py`, with the existing upgrade tests checking both callers. The new ranking was tried after reading the first results, so that case does not establish a fresh gain.
 
 I froze a production-code sample before rerunning either ranking. Use `8bacfe03f`, the parent of `066e47deb`, as the candidate and the v0.10.0 tag as the changed-path baseline. Each of three earlier implementations switched to `dev/tools/_session/contained.py::path_has_link` in that commit. The three are `dev/tools/_intent/shared.py::_has_link_or_reparse`, `dev/tools/_session/interpreter.py::_path_has_link_or_reparse`, and `dev/tools/_session/contained.py::_has_symlink_component`. Keep both scratch rankings fixed for this comparison. The same-file case helps show what the cross-file ranking cannot find. Count actionable pairs only after reading their source and locating their preserving checks.
+
+## Production replay -- Codex (Implementation) -- 2026-12-13
+
+I ran `--recommend` and `--release` with Cairn Python 3.13.13 on an unpacked archive of `8bacfe03f`. The commands completed in 26 and 34 seconds respectively. Neither command returned a known production pair among its first 34 leads. Both scratch rankings also missed all three. Their top results repeated several pairings across the local and shipped source copies.
+
+I spent 12 seconds on an initial same-name lookup for the first 34 folder leads. It yielded no confirmed pair, and it could miss candidate functions with different names. The scratch rankings supplied `_tracked_index_paths` in Link Check and Snippet Sync at positions ten and seven. I read both functions and confirmed that `git_read.py` could own the existing bounded Git index read and parse. The existing `tests/test_doc_drift_tools.py` check on both commands would preserve their common refusal. The existing `--release` report's first pair points to the same cleanup through the two `tracked_markdown` callers. I counted this as one opportunity across all three reports that supplied either pair. As a negative example, I compared the Windows reader pair from `--release`. Code Map and Link Check apply separate size limits, so the score cannot establish that the two readers can share their caller policy.
+
+These runs establish retrieval on two fixed source revisions and one verified production opportunity outside the frozen cases. I did not complete a three-minute source review for each mode. There is no measured improvement over the existing pair report, and the old and proposed rankings all missed the frozen production cases. Keep Sweep F in place while comparing approaches on a broader set of real production reuse opportunities and timing the source inspection. No tool or release rule changed in this replay.
