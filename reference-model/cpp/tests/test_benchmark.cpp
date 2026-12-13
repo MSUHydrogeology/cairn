@@ -4,10 +4,8 @@
 // - benchmarks/benchmark.cpp::bench.run_benchmark
 // - benchmarks/benchmark.cpp::bench.check
 // - src/groundwater.cpp::gw.solve
-// - src/groundwater.cpp::gw.magnitudes
 // - src/groundwater.cpp::gw.positive
 // - src/groundwater.cpp::gw.within_balance
-// - src/groundwater.cpp::gw.fsum
 // - benchmarks/benchmark.h
 // - src/groundwater.h
 // - case-reader/case_json.h
@@ -31,6 +29,7 @@ CAIRN_CASE(small_and_large_workloads) {
         CAIRN_CHECK(row.min == *std::min_element(row.seconds.begin(), row.seconds.end()));
         CAIRN_CHECK(row.max == *std::max_element(row.seconds.begin(), row.seconds.end()));
         CAIRN_CHECK(row.min <= row.median && row.median <= row.max);
+        for (double phase : row.phase_median) CAIRN_CHECK(std::isfinite(phase) && phase >= 0.0);
     }
 }
 

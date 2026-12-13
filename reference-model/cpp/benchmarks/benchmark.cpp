@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <numeric>
 #include <stdexcept>
 #include "groundwater.h"
 
@@ -22,22 +23,27 @@ void check(const cj_case& model, const gw::Solution& solution, Row& row) {
     else throw std::runtime_error(id + " has no reference");
     const auto& heads = solution.heads.at(model.steps);
     const double width = model.length_m / static_cast<double>(model.cells);
-    std::vector<double> gain, input;
-    for (double h : heads) gain.push_back(h - model.initial_head_m);
+    double gain = 0.0, input = 0.0;
+    for (double h : heads) gain += h - model.initial_head_m;
     row.residual = 0.0;
     for (const auto& r : solution.budget) {
-        input.push_back(r[0] + r[1] + r[2] - r[3]);
+        input += r[0] + r[1] + r[2] - r[3];
         row.residual = std::max(row.residual, std::fabs(r[5]));
-        std::vector<double> magnitudes;
-        for (int k = 0; k < 5; k++) magnitudes.push_back(std::fabs(r[k]));
-        if (std::fabs(r[5]) > 1e-9 * std::max(gw::fsum(magnitudes), 1.0)) throw std::runtime_error(id + " failed the per-step balance tolerance");
+        const double magnitude = std::fabs(r[0]) + std::fabs(r[1]) + std::fabs(r[2]) + std::fabs(r[3]) + std::fabs(r[4]);
+        if (std::fabs(r[5]) > 1e-9 * std::max(magnitude, 1.0)) throw std::runtime_error(id + " failed the per-step balance tolerance");
     }
     row.head_m = heads[model.cells / 2 - 1];
-    row.stored_m2 = model.storativity * width * gw::fsum(gain);
-    row.entered_m2 = model.dt_day * gw::fsum(input);
+    row.stored_m2 = model.storativity * width * gain;
+    row.entered_m2 = model.dt_day * input;
     if (!(std::fabs(row.head_m - head_reference) <= head_limit && std::fabs(row.stored_m2 - STORAGE_REFERENCE) <= volume_limit
           && std::fabs(row.entered_m2 - STORAGE_REFERENCE) <= volume_limit))
         throw std::runtime_error(id + " failed its reference head or volume tolerance");
+}
+
+double median(std::vector<double> values) {
+    std::sort(values.begin(), values.end());
+    const size_t mid = values.size() / 2;
+    return values.size() % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2.0;
 }
 
 }  // namespace
@@ -46,8 +52,8 @@ void check(const cj_case& model, const gw::Solution& solution, Row& row) {
 // Promises:
 // - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
 //   workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-//   supplied host details.
+// - It reports five wall times, their median and range and the median time of each solver phase (setup, steps,
+//   balance) per workload; the command line adds the runtime and the supplied host details.
 std::vector<Row> run_benchmark(const std::string& path) {
     char error[CJ_ERROR];
     long warmups, repetitions;
@@ -60,19 +66,20 @@ std::vector<Row> run_benchmark(const std::string& path) {
         Row row;
         row.id = model.id;
         gw::Solution solution;
+        std::array<std::vector<double>, 3> phases;
         for (long run = 0; run < warmups + repetitions; run++) {
             const auto started = std::chrono::steady_clock::now();
             solution = gw::solve(model);
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-            if (run >= warmups) row.seconds.push_back(seconds);
+            if (run < warmups) continue;
+            row.seconds.push_back(seconds);
+            for (size_t k = 0; k < 3; k++) phases[k].push_back(solution.phase_seconds[k]);
         }
         check(model, solution, row);
-        std::vector<double> sorted = row.seconds;
-        std::sort(sorted.begin(), sorted.end());
-        row.min = sorted.front();
-        row.max = sorted.back();
-        const size_t mid = sorted.size() / 2;
-        row.median = sorted.size() % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
+        row.min = *std::min_element(row.seconds.begin(), row.seconds.end());
+        row.max = *std::max_element(row.seconds.begin(), row.seconds.end());
+        row.median = median(row.seconds);
+        for (size_t k = 0; k < 3; k++) row.phase_median[k] = median(phases[k]);
         report.push_back(row);
     }
     return report;

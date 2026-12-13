@@ -2,10 +2,8 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/groundwater.cpp::gw.solve
-// - src/groundwater.cpp::gw.magnitudes
 // - src/groundwater.cpp::gw.positive
 // - src/groundwater.cpp::gw.within_balance
-// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/verification/refinement.json
@@ -18,10 +16,10 @@
 namespace {
 
 double exact(double x) {
-    const double pi = 3.14159265358979323846;
-    std::vector<double> terms;
-    for (int k = 1; k <= 16; k++) terms.push_back(2.0 * std::sin(k * pi * x) * std::exp(-std::pow(k * pi, 2) * 0.1) / (k * pi));
-    return 1.0 - x - gw::fsum(terms);
+    const double pi = M_PI;
+    double series = 0.0;
+    for (int k = 1; k <= 16; k++) series += 2.0 * std::sin(k * pi * x) * std::exp(-std::pow(k * pi, 2) * 0.1) / (k * pi);
+    return 1.0 - x - series;
 }
 
 std::vector<double> study(const std::string& name, const std::vector<double>& expected, double low, double high) {

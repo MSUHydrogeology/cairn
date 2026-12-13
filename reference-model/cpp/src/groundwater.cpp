@@ -3,20 +3,24 @@
 #include "groundwater.h"
 
 #include <algorithm>
-#include <cerrno>
+#include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <fstream>
+#include <limits>
+#include <numeric>
 #include <sstream>
-#include <sys/stat.h>
+#include <system_error>
 
 namespace gw {
 
 namespace {
 
-const double PI = 3.14159265358979323846;
+constexpr double PI = M_PI;
+constexpr double EPSILON = std::numeric_limits<double>::epsilon();
 
 [[noreturn]] void invalid(const std::string& message) { throw CaseError(message); }
 
@@ -26,34 +30,11 @@ bool within_balance(double error, double scale) {
     return std::isfinite(error) && std::isfinite(scale) && std::fabs(error) <= 1e-9 * std::max(scale, 1.0);
 }
 
-std::vector<double> magnitudes(std::initializer_list<double> values) {
-    std::vector<double> found;
-    for (double v : values) found.push_back(std::fabs(v));
-    return found;
+double seconds_since(std::chrono::steady_clock::time_point start) {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 }
 
 }  // namespace
-
-// Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
-// Promises:
-// - fsum sums finite numbers by exact partials, so the total does not depend on term order.
-double fsum(const std::vector<double>& values) {
-    std::vector<double> partials;
-    for (double x : values) {
-        size_t kept = 0;
-        for (double y : partials) {
-            if (std::fabs(x) < std::fabs(y)) std::swap(x, y);
-            const double high = x + y, low = y - (high - x);
-            if (low != 0.0) partials[kept++] = low;
-            x = high;
-        }
-        partials.resize(kept);
-        partials.push_back(x);
-    }
-    double total = 0.0;
-    for (double part : partials) total += part;
-    return total;
-}
 
 // Use the SPEC.md fields of a case and return centers, requested heads and budget rates.
 // Promises:
@@ -65,7 +46,9 @@ double fsum(const std::vector<double>& values) {
 //   to the final cell.
 // - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
 //   BalanceError.
+// - phase_seconds gives the wall time of setup, stepping and the balance checks.
 Solution solve(const cj_case& m) {
+    const auto started = std::chrono::steady_clock::now();
     if (!m.id[0]) invalid("id must be a nonempty string");
     if (m.cells < 2) invalid("cells must be an integer of at least 2");
     if (m.steps < 1) invalid("steps must be an integer of at least 1");
@@ -81,14 +64,14 @@ Solution solve(const cj_case& m) {
     const long n = m.cells;
     const double width = m.length_m / static_cast<double>(n), dt = m.dt_day;
     const double storage_per_m = m.storativity * width, storage = storage_per_m / dt;
-    const double position = m.interface_m / width, rounded = std::nearbyint(position);
+    const double position = m.interface_m / width, rounded = std::round(position);
     if (!(0.0 < rounded && rounded < static_cast<double>(n) && std::fabs(position - rounded) <= 64.0 * EPSILON * static_cast<double>(n)))
         invalid("interface_m must be on an interior cell face");
     const long split = static_cast<long>(rounded);
     if (!(m.well_x_m >= 0.0 && m.well_x_m <= m.length_m && m.well_extraction_m2_day >= 0.0 && std::isfinite(m.well_extraction_m2_day)))
         invalid("well requires x_m within the domain and nonnegative extraction");
     double coordinate = (m.well_x_m / m.length_m) * static_cast<double>(n);
-    const double nearest = std::nearbyint(coordinate);
+    const double nearest = std::round(coordinate);
     if (0.0 < nearest && nearest < static_cast<double>(n) && std::fabs(coordinate - nearest) <= 8.0 * EPSILON * std::max(std::fabs(coordinate), 1.0))
         coordinate = nearest;
     const long pumped = std::min(static_cast<long>(std::floor(coordinate)), n - 1);
@@ -119,12 +102,15 @@ Solution solve(const cj_case& m) {
         diagonal[i + 1] -= factor[i] * face[i];
     }
 
+    const auto stepping = std::chrono::steady_clock::now();
     Solution solution;
+    solution.phase_seconds[0] = std::chrono::duration<double>(stepping - started).count();
     solution.x_m.resize(n);
     for (long i = 0; i < n; i++) solution.x_m[i] = (static_cast<double>(i) + 0.5) * width;
     solution.steps.assign(m.output_steps, m.output_steps + m.n_output);
     auto wanted = [&](long step) { return std::binary_search(solution.steps.begin(), solution.steps.end(), step); };
-    std::vector<double> head(n, m.initial_head_m), next(n), change(n);
+    std::vector<double> head(n, m.initial_head_m), next(n);
+    const double recharge = m.recharge_m_day * m.length_m, pumping = m.well_extraction_m2_day;
     if (wanted(0)) solution.heads[0] = head;
     for (long step = 1; step <= m.steps; step++) {
         for (long i = 0; i < n; i++) next[i] = source[i] + storage * head[i];
@@ -134,25 +120,26 @@ Solution solve(const cj_case& m) {
         double end[2];
         for (int side = 0; side < 2; side++)
             end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - next[end_cell[side]]);
-        std::transform(next.begin(), next.end(), head.begin(), change.begin(), std::minus<>{});
-        const double storage_rate = storage * fsum(change), recharge = m.recharge_m_day * m.length_m, pumping = m.well_extraction_m2_day;
-        const double residual = fsum({end[0], end[1], recharge, -pumping, -storage_rate});
-        if (!within_balance(residual, fsum(magnitudes({end[0], end[1], recharge, pumping, storage_rate}))))
-            throw BalanceError("water balance failed at step " + std::to_string(step));
-        solution.budget.push_back({end[0], end[1], recharge, pumping, storage_rate, residual});
-        head = next;
+        const double change = std::inner_product(next.begin(), next.end(), head.begin(), 0.0, std::plus<>{}, std::minus<>{});
+        solution.budget.push_back({end[0], end[1], recharge, pumping, storage * change, 0.0});
+        std::swap(head, next);
         if (wanted(step)) solution.heads[step] = head;
     }
-    std::vector<double> gain(n), input, scale;
-    input.reserve(solution.budget.size());
-    scale.reserve(solution.budget.size());
-    std::transform(head.begin(), head.end(), gain.begin(), [&](double h) { return h - m.initial_head_m; });
-    for (const auto& row : solution.budget) {
-        input.push_back(row[0] + row[1] + row[2] - row[3]);
-        scale.push_back(std::fabs(row[0]) + std::fabs(row[1]) + std::fabs(row[2]) + std::fabs(row[3]));
+    const auto checking = std::chrono::steady_clock::now();
+    solution.phase_seconds[1] = std::chrono::duration<double>(checking - stepping).count();
+    double input = 0.0, scale = 0.0;
+    for (size_t index = 0; index < solution.budget.size(); index++) {
+        auto& row = solution.budget[index];
+        row[5] = row[0] + row[1] + row[2] - row[3] - row[4];
+        if (!within_balance(row[5], std::fabs(row[0]) + std::fabs(row[1]) + std::fabs(row[2]) + std::fabs(row[3]) + std::fabs(row[4])))
+            throw BalanceError("water balance failed at step " + std::to_string(index + 1));
+        input += row[0] + row[1] + row[2] - row[3];
+        scale += std::fabs(row[0]) + std::fabs(row[1]) + std::fabs(row[2]) + std::fabs(row[3]);
     }
-    if (!within_balance(storage_per_m * fsum(gain) - dt * fsum(input), dt * fsum(scale)))
+    const double gain = std::accumulate(head.begin(), head.end(), 0.0, [&](double total, double h) { return total + (h - m.initial_head_m); });
+    if (!within_balance(storage_per_m * gain - dt * input, dt * scale))
         throw BalanceError("water balance failed over the full run");
+    solution.phase_seconds[2] = seconds_since(checking);
     return solution;
 }
 
@@ -176,28 +163,26 @@ cj_case load_study_case(const std::string& path, const std::string& key, int ind
 // ---------------------------------------------------------------------------
 
 // Promises:
-// - text returns the shortest text that reads back as the same binary64 number (a whole number has no point).
+// - text returns std::to_chars's shortest text that reads back as the same binary64 number.
 std::string text(double value) {
     char out[40];
-    for (int digits = 1; digits <= 17; digits++) {
-        std::snprintf(out, sizeof out, "%.*g", digits, value);
-        if (std::strtod(out, nullptr) == value) break;
-    }
-    return out;
+    const auto written = std::to_chars(out, out + sizeof out, value);
+    return std::string(out, written.ptr);
 }
 
 namespace {
 
-// `value` to `digits` significant digits, without trailing zeros.
+// `value` to `digits` significant digits (%g), for labels and coordinates.
 std::string shown(double value, int digits) {
-    char rounded[64];
-    std::snprintf(rounded, sizeof rounded, "%.*e", digits - 1, value);
-    return text(std::strtod(rounded, nullptr));
+    char out[40];
+    std::snprintf(out, sizeof out, "%.*g", digits, value);
+    return out;
 }
 
 void make_directories(const std::string& path) {
-    for (size_t at = path.find('/', 1); at != std::string::npos; at = path.find('/', at + 1)) mkdir(path.substr(0, at).c_str(), 0777);
-    if (mkdir(path.c_str(), 0777) && errno != EEXIST) throw IoError(path + ": cannot create the directory");
+    std::error_code error;
+    std::filesystem::create_directories(path, error);
+    if (error) throw IoError(path + ": cannot create the directory");
 }
 
 std::ofstream open(const std::string& path) {
@@ -240,9 +225,9 @@ struct Curve {
 // The exact finite-interval head at x (m) and time (day); see SPEC.md "Transient and refinement".
 double exact_head(double x, double length, double time, double diffusivity, double left, double right) {
     const double u = x / length, tau = diffusivity * time / (length * length);
-    std::vector<double> terms;
-    for (int k = 1; k <= 16; k++) terms.push_back(2.0 * std::sin(k * PI * u) * std::exp(-std::pow(k * PI, 2) * tau) / (k * PI));
-    return right + (left - right) * (1.0 - u - fsum(terms));
+    double series = 0.0;
+    for (int k = 1; k <= 16; k++) series += 2.0 * std::sin(k * PI * u) * std::exp(-std::pow(k * PI, 2) * tau) / (k * PI);
+    return right + (left - right) * (1.0 - u - series);
 }
 
 std::string escape(const std::string& content) {

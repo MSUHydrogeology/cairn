@@ -2,10 +2,8 @@
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Guards:
 // - src/groundwater.cpp::gw.solve
-// - src/groundwater.cpp::gw.magnitudes
 // - src/groundwater.cpp::gw.positive
 // - src/groundwater.cpp::gw.within_balance
-// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/validation/two-zone.json

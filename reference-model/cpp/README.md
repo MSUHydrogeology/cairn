@@ -15,7 +15,8 @@ python -B reference-model/reference_cli.py cpp benchmark
 
 The first command writes `heads.csv` and `budget.csv`; the second writes an SVG with the numerical profiles and the
 exact finite-interval curves. The benchmark checks head, storage and water balance and prints the five solve times, their
-median, minimum and maximum in seconds, with the Cairn revision (the short `HEAD`) and the Mac's CPU name; `--revision` and `--hardware` replace them.
+median, minimum and maximum in seconds and the median time of each solver phase (setup, the time steps and the balance checks), with the Cairn revision (the short `HEAD`) and the Mac's CPU name; `--revision` and `--hardware` replace them.
+`benchmark --profile` runs the same benchmark: these copies have no built-in profiler, so the phase times are the report.
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`.
 

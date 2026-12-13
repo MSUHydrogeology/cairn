@@ -13,9 +13,7 @@
 // - src/groundwater.cpp::gw.shown
 // - src/groundwater.cpp::gw.text
 // - src/groundwater.cpp::gw.solve
-// - src/groundwater.cpp::gw.magnitudes
 // - src/groundwater.cpp::gw.within_balance
-// - src/groundwater.cpp::gw.fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/demo.json
@@ -129,7 +127,7 @@ CAIRN_CASE(demo_plot) {
         }
         return std::string();
     };
-    const double pi = 3.14159265358979323846;
+    const double pi = M_PI;
     const std::vector<std::pair<long, double>> checks{{32, 0.025}, {64, 0.05}, {128, 0.1}};
     for (const auto& [step, time] : checks) {
         const std::string modeled = find("model", step), exact = find("exact", step);
@@ -149,9 +147,9 @@ CAIRN_CASE(demo_plot) {
         CAIRN_CHECK(numbers(a) == solution.heads.at(step));
         std::vector<double> expected;
         for (double x : xs) {
-            std::vector<double> terms;
-            for (int n = 1; n <= 16; n++) terms.push_back(std::sin(n * pi * x) * std::exp(-time * std::pow(n * pi, 2)) / n);
-            expected.push_back(1.0 - x - 2.0 / pi * gw::fsum(terms));
+            double series = 0.0;
+            for (int n = 1; n <= 16; n++) series += std::sin(n * pi * x) * std::exp(-time * std::pow(n * pi, 2)) / n;
+            expected.push_back(1.0 - x - 2.0 / pi * series);
         }
         attribute(exact, "data-head-m", a);
         CAIRN_CHECK(closeto(numbers(a), expected, 1e-9));

@@ -45,14 +45,14 @@ inline void balance(const cj_case& model, const gw::Solution& solution) {
     }
     const auto first = solution.heads.find(0), last = solution.heads.find(model.steps);
     if (first == solution.heads.end() || last == solution.heads.end()) return;
-    std::vector<double> gain, net, scale;
-    for (size_t i = 0; i < last->second.size(); i++) gain.push_back(last->second[i] - first->second[i]);
+    double gain = 0.0, net = 0.0, scale = 0.0;
+    for (size_t i = 0; i < last->second.size(); i++) gain += last->second[i] - first->second[i];
     for (const auto& r : solution.budget) {
-        net.push_back(r[0] + r[1] + r[2] - r[3]);
-        scale.push_back(std::fabs(r[0]) + std::fabs(r[1]) + std::fabs(r[2]) + std::fabs(r[3]));
+        net += r[0] + r[1] + r[2] - r[3];
+        scale += std::fabs(r[0]) + std::fabs(r[1]) + std::fabs(r[2]) + std::fabs(r[3]);
     }
-    const double stored = model.storativity * cell_width(model) * gw::fsum(gain);
-    CAIRN_CHECK(std::fabs(stored - model.dt_day * gw::fsum(net)) <= 1e-9 * std::max(model.dt_day * gw::fsum(scale), 1.0));
+    const double stored = model.storativity * cell_width(model) * gain;
+    CAIRN_CHECK(std::fabs(stored - model.dt_day * net) <= 1e-9 * std::max(model.dt_day * scale, 1.0));
 }
 
 #endif
