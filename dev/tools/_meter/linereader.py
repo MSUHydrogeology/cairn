@@ -408,9 +408,15 @@ class ApprovedLineStream:
                 reason = request_error
                 return
             full = os.path.join(self.root, *Path(self.relative).parts)
-            file_fd = os.open(full, os.O_RDONLY | _O_BINARY | _O_NOFOLLOW)
+            # Each folder below the root, and the file, must be plain and not linked.
+            checked = _kernel().ordinary_path_components(full, self.root, leaf="regular")
+            # On Mac and Linux each folder opens from its parent's handle, so a folder
+            # swapped for a link after the check is refused, not followed.
+            with _kernel().open_directory(os.path.dirname(full), root=self.root) as folder:
+                file_fd = os.open(full if folder is None else os.path.basename(full),
+                                  os.O_RDONLY | _O_BINARY | _O_NOFOLLOW, dir_fd=folder)
             opened = os.fstat(file_fd)
-            if not stat.S_ISREG(opened.st_mode):
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(checked, opened):
                 return
             # The identity is read by name, as the folder walk reads it: on Windows a
             # handle and a name can report different change times for one file.
@@ -541,7 +547,7 @@ class ApprovedLineStream:
                 reason = "partial_tail"
                 return
             reason = None
-        except (OSError, ValueError, TypeError, Unavailable):
+        except (OSError, ValueError, TypeError, Unavailable, _kernel().LifecycleError):
             reason = "source_read_unavailable"
         finally:
             if file_fd >= 0:

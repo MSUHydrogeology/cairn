@@ -81,19 +81,22 @@ def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_
             walk(refused)
 
 
-@pytest.mark.parametrize("case", ["whole", "torn-tail", "over-budget", "linked", "piece"])
+@pytest.mark.parametrize("case", ["whole", "torn-tail", "over-budget", "linked", "linked-folder", "piece"])
 def test_the_line_stream_yields_whole_lines_and_ends_with_a_reason_instead_of_raising(tmp_path, case):
     namespace = runpy.run_path(str(METER), run_name="meter_stream_test")
     root = tmp_path / "logs"
-    root.mkdir()
+    (root / "day").mkdir(parents=True)
     data = b'{"a": 1}\n{"b": 2}\n'
-    (root / "log.jsonl").write_bytes(data + (b'{"torn"' if case == "torn-tail" else b""))
-    relative, options, budget = "log.jsonl", {}, 1024
+    (root / "day" / "log.jsonl").write_bytes(data + (b'{"torn"' if case == "torn-tail" else b""))
+    relative, options, budget = "day/log.jsonl", {}, 1024
     if case == "over-budget":
         budget = 4
     elif case == "linked":
-        (root / "linked.jsonl").symlink_to(root / "log.jsonl")
-        relative = "linked.jsonl"
+        (root / "day" / "linked.jsonl").symlink_to(root / "day" / "log.jsonl")
+        relative = "day/linked.jsonl"
+    elif case == "linked-folder":
+        (root / "linked-day").symlink_to(root / "day", target_is_directory=True)
+        relative = "linked-day/log.jsonl"
     elif case == "piece":
         options = {"piece": True, "max_lines": 1}
     stream = namespace["ApprovedLineStream"](str(root), relative, budget, **options)
@@ -102,6 +105,7 @@ def test_the_line_stream_yields_whole_lines_and_ends_with_a_reason_instead_of_ra
                 "torn-tail": (data.splitlines(keepends=True), "partial_tail"),
                 "over-budget": ([], "source_budget_exceeded"),
                 "linked": ([], "source_read_unavailable"),
+                "linked-folder": ([], "source_read_unavailable"),
                 "piece": (data.splitlines(keepends=True)[:1], None)}[case]
     assert (lines, stream.terminal_reason) == expected
     if case == "piece":
