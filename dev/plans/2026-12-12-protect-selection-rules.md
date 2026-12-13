@@ -80,3 +80,21 @@ Same as the proposal, plus `CHANGELOG.md` and the coverage check in item 4, whic
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude Opus 5.5 (independent Plan Reviewer) -- 2026-12-12
+
+Read at `7e6a0f3c6`. On an exported copy I applied step 1 as written, the step 4 fixture change and a probe `_drift_rows`, then ran the selector file's route, parity and coverage cases (Python 3.12.9, pytest 9.0.3). All six routes pass; `promise-edit` selects `test_loader`; the 36 parity cases and `private-body` pass, so no stale set changes. Mutations 1 and 2 fail `promise-edit`. Step 4 measures `promise-caller-reach\t1`. On this repository the probe printed `promise-caller-reach\t94`, topped by `main` in `install/_scaffold/cli.py` at 31. I ran no `claim_check`, `check_cairn` or graph run.
+
+**Finding 1 (claims, Shown working):** Mutation 3 does not fail: with `status == 'added'` falling through to callers, all six routes still pass. `plain` has no caller outside tests, and `users` skips test files (`select.py:1735`), so no route checks that an added block leaves callers out. Satisfier: add a case `promise-added-caller` that adds a promise block to `read` in `dev/caller.py`, with parity extra `{"tests/test_outer.py"}` and route expectation `{"tests/test_caller.py"}`. Measured: it passes now, and under mutation 3 it also selects `test_outer`.
+
+**Finding 2 (consistency, step 2):** The proposal's Response says cheap-repair rules do not change, but the sentence makes any change to what is selected need a proposal, including a defect fix that restores a promised route. Inserted mid-paragraph, it also separates "A one-line engine change also needs Security Review" from the engine sentence it qualifies. Satisfier: put it in its own paragraph after that one, and either end it with "A cheap defect fix that restores a selection an existing promise states is not such a change." or say in the plan that such fixes now need a proposal.
+
+**Finding 3 (scope, step 3):** `_declared_guards` reads only Python modules. A MATLAB or other plugin-language promise gets path guards only, and its `% Calls:` route (`_plugin_calls`) is not counted. In a project whose promises are all plugin-language, the row always reads 0, the proposal's own warning sign. Satisfier: name the scope in the row's `report` line ("Python function promises"), or count the plugin `calls` route too.
+
+**Finding 4 (drift, step 3):** `coverage.py` has a lock row whose `hash` matches the committed file (`dev/.cairn/cairn-lock.yml:574`). Satisfier: add that file to step 3 and refresh the row with `install/scaffold.py upgrade --target . --finalize dev/tools/_test_graph/core/coverage.py`, as `7e6a0f3c6` did for its file.
+
+**Foundations:**
+
+1. **What already exists?** The parity fixture, `_key_stale` and `select._declared_guards`. The drift row calls the selector itself, so by reading it falls to 0 if `_spread_guards` is cut, and step 4's assertion fails with it.
+2. **Is the arc complete?** Yes, once findings 1, 3 and 4 close.
+3. **Is there a simpler set of changes, including fewer tests?** No. Finding 1 adds one case, not a test function.
