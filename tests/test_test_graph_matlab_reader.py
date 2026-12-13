@@ -17,6 +17,7 @@ Guards:
 - dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.result_keys
 - dev.tools._test_graph.core.select.select_tests
+- dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.core.coverage._index_guards
 - dev.tools._test_graph.core.coverage._owner_names
 - dev.tools._test_graph.languages.reuse_source_analysis
@@ -283,6 +284,18 @@ def test_a_calls_edit_changes_its_promise_key(config):
     assert _keys(before, config)["tests/testG.m"]["plugin:promise:src/lib.m"] != _keys(after, config)[
         "tests/testG.m"]["plugin:promise:src/lib.m"]
     assert _selected(before, after, config) == ["tests/testG.m"]
+
+
+def test_the_drift_row_counts_a_test_that_reaches_a_promise_only_through_a_calls_list(config):
+    caller = b"function g\n% Calls:\n% - src/lib.m\n% Promises:\n% - Call lib.\nend\n"
+    tree = {"src/lib.m": LIBRARY, "src/g.m": caller, "tests/testG.m": _test("src/g.m"), "setup.m": SETUP}
+    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
+    edges, _bound, _tokens, _issues = coverage._index_guards(index, set(tree), coverage._owner_names(index))
+    calls = {}
+    for source, callees in select._plugin_calls(tree, config)[0].items():
+        for callee in callees:
+            calls.setdefault(callee, set()).add(source)
+    assert coverage._drift_rows(index, {}, edges, calls)[0] == "promise-caller-reach\t1"
 
 
 def _entry(name):

@@ -242,7 +242,9 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(proje
         '"""Explicit guard fixture.\n\nGuards:\n- dev.component.result\n"""\n'
         'from dev.component import result\n\ndef test_result():\n    assert result() == 1\n',
         encoding="utf-8")
-    _write(project, "dev/tools/_test_graph/core/select.py", b"def load_config():\n    pass\n")
+    # Its folder guard reaches ``result`` only through this caller.
+    _write(project, "dev/tools/_test_graph/core/select.py",
+           b"from dev.component import result\n\n\ndef load_config():\n    return result()\n")
     _commit_fixture(project, "dev", "docs", "tests")
     report, issues = _command(project, "coverage", "--current", status=2)
     assert "shared-contract-review\tdev/inventory.py:first" in report
@@ -263,6 +265,9 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(proje
     assert "guard-coverage\tdev/imported.py:api\timport-only" in report
     assert "incomplete\tdocs/maintained.md" in issues
     assert "guard-coverage\tdev/tools/_test_graph/core/select.py:load_config\tbroader-folder-guard" in report
+    assert "promise-caller-reach\t1\n" in report
+    # A function key counts only the guards that name it, not its file's.
+    assert "most-guarded\tdev/component.py\t1\n" in report and "most-guarded\tdev/component.py:result\t1\n" in report
     assert not (project / ".git/test-graph").exists()
 
 
