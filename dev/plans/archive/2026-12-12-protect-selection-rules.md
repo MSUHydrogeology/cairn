@@ -1,10 +1,10 @@
 # Plan: Protect the selection rules from quiet change
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-protect-selection-rules.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -34,7 +34,7 @@ Read at `7d0481b90`; plugin and lock facts at `0a4c97f69`. `dev/tools/_test_grap
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-12-protect-selection-rules.md --step <n>`) and claim its files first.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-12-protect-selection-rules.md --step <n>`) and claim its files first.
 
 1. **Route test** (`tests/unit/test_test_graph_select.py`).
    - Add to `_key_files()`: `dev/loader.py`, whose `load()` calls `importlib.util.spec_from_file_location("component", "component.py")`, runs the module and returns `module.result()`; and `tests/test_loader.py`, `_guarded("dev/loader.py")`.
@@ -103,9 +103,23 @@ After the fix, `select HEAD~1 HEAD` named only `tests/unit/test_test_graph_selec
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 24273 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| code-review-fix | claude-opus-5-5 | high | 7 | 359319.4 | none | unknown | none |
+| code-review | claude-opus-5-5 | high | 25 | 945319.8 | none | unknown | none |
+| 5 | claude-opus-5-5 | high | 26 | 1001963.8 | none | unknown | none |
+| 4 | claude-opus-5-5 | high | 10 | 435946.4 | none | unknown | none |
+| 3 | claude-opus-5-5 | high | 12 | 496985.6 | none | unknown | none |
+| 2 | claude-opus-5-5 | high | 4 | 110661 | none | unknown | none |
+| 1 | claude-opus-5-5 | high | 8 | 271276.6 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 4 | 187869.4 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 8 | 448387.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-protect-selection-rules.md&#58; revise | claude-opus-5-5 | high | 39 | 2477424.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-protect-selection-rules.md&#58; proposal-review | claude-opus-5-5 | high | 32 | 1247854.8 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Opus 5.5 (independent Plan Reviewer) -- 2026-12-12
 
