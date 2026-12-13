@@ -1,14 +1,14 @@
 # One benchmark design for every reference copy
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Proposed at light tier, with the Response below governing. The ten reference copies keep their own benchmark programs but follow one design, which `SPEC.md` states and each copy's benchmark test checks. Every program reads the cases and schedule from `cases/benchmark.json`, checks every run including the warm-up, times only the solve, and prints the same JSON report. `SPEC.md` lists the report's fields, so a copy that drifts fails its own test.
+Accepted at light tier, with the Response below governing. The ten reference copies keep their own benchmark programs but follow one design, which `SPEC.md` states and each copy's benchmark test checks. Every program reads the cases and schedule from `cases/benchmark.json`, checks every run including the warm-up, times only the solve, and prints the same JSON report. `SPEC.md` lists the report's fields, so a copy that drifts fails its own test.
 
 Proposed paths: `reference-model/SPEC.md`, `reference-model/commands.json`, each copy's `benchmarks/` and benchmark test, the `app/` benchmark entry in C, C++, Fortran and Java, and the profile hooks in Julia and R.
 
@@ -92,3 +92,9 @@ All four findings are accepted. Where this Response and the body differ, this Re
 The review's alternative, one field check in `reference_cli.py`, is not taken: it would sit outside the test graph, so a copy could drift without any of its tests failing.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the Response. The Maintainer wrote, in chat, answering "Do you accept the one-benchmark-design proposal, with my Response?":
+
+> "Yes, I accept the benchmark proposal with the Response"
