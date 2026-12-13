@@ -58,3 +58,22 @@ None. No README or `SPEC.md` text names the MATLAB solver.
 ## Signals the change is wrong
 
 A MATLAB test or the agreement check fails, or the large-case median is not below the current 1.17 ms.
+
+## Review -- Claude (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+The proposal replaces the stored Cholesky `decomposition` in the MATLAB copy with `A \ b` each step, for plainness and speed. I read commit `ed12e6530`: `groundwater_solve.m`, `groundwater_benchmark.m`, `reference-model/SPEC.md` lines 28 and 90, the MATLAB README, and the archived idiomatic-pass plan. I ran one MATLAB R2026a probe: a 512-cell matrix built as on lines 56 to 61, solved with `spparms('spumoni',2)`. I did not repeat the timings, the tests or the head comparison.
+
+**Finding 1:** The evidence plan and the last signal compare the repository benchmark's median with 1.17 ms. That benchmark uses 1 warm-up and 5 timed solves (`groundwater_benchmark.m` line 11); 1.17 ms came from a 10-warm-up, 60-solve scratch harness. With the current solver, the repository benchmark gave a 2.14 ms large-case median (`dev/plans/archive/2026-12-09-reference-model-idiomatic-pass.md` line 149). So the signal could fire from the harness, not the solver. Replace "and its median is recorded beside 1.17 ms" with "and its large-case median is recorded beside 2.14 ms, the last median from the same benchmark (archived idiomatic-pass plan, line 149)". In the signals, replace "the current 1.17 ms" with "that 2.14 ms".
+
+**Finding 2:** The Rationale says backslash solves "with a banded LAPACK routine". The probe printed "is it ok to solve real tridiagonal A without pivoting? yes", MATLAB's tridiagonal path. Replace the sentence's second clause with "MATLAB's sparse backslash recognises the tridiagonal matrix and solves it without pivoting (`spparms('spumoni',2)` on R2026a)".
+
+The factorization moves out of the setup phase, so later setup and step phase medians are not comparable with earlier ones; the README's phase description stays true.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. The Maintainer chose `A \ b`, heads stay well inside the 1e−9 m limit, and one file changes.
+2. **How does it fit the project?** It matches the idiomatic-copies aim. No text names the MATLAB solver; `CHANGELOG.md` line 15 does not list it.
+3. **Best alternative.** `decomposition(A,'banded')`, about 0.17 ms faster on the large case, at the cost of an object.
+4. **What would show it wrong?** A failing MATLAB test, a demo head beyond 1e−9 m from Python's, or a large-case benchmark median not below 2.14 ms.
