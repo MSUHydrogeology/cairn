@@ -1,17 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - gw_solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
-//   inward-signed end rates and one cell extraction.
-// - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well, storage
-//   and residual rates in order.
-// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
-//   to the final cell.
-// - An invalid case field, including overflow at the final time, returns GW_CASE and a failed balance returns
-//   GW_BALANCE.
-// - gw_write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and gw_write_svg writes the
-//   positive-time profiles with labeled exact overlays.
-// - gw_execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 #include <errno.h>
 #include <math.h>
 #include <stdarg.h>
@@ -30,6 +18,8 @@ static int refuse(char *error, int status, const char *format, ...) {
 }
 
 // Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
+// Promises:
+// - gw_fsum sums `count` finite numbers by exact partials, so the total does not depend on term order.
 double gw_fsum(const double *values, long count) {
     double partials[64];
     int used = 0;
@@ -57,6 +47,8 @@ static int within_balance(double error, double scale) {
 
 static int positive(double v) { return isfinite(v) && v > 0.0; }
 
+// Promises:
+// - gw_free releases the arrays of a solution and leaves it zeroed, so a second call is harmless.
 void gw_free(gw_solution *solution) {
     free(solution->x_m);
     free(solution->heads);
@@ -64,6 +56,8 @@ void gw_free(gw_solution *solution) {
     memset(solution, 0, sizeof *solution);
 }
 
+// Promises:
+// - gw_head returns the heads at output step `step`, or NULL when it was not requested.
 const double *gw_head(const gw_solution *solution, long step) {
     for (int i = 0; i < solution->n_output; i++)
         if (solution->output_steps[i] == step) return solution->heads + (long)i * solution->cells;
@@ -71,6 +65,15 @@ const double *gw_head(const gw_solution *solution, long step) {
 }
 
 // Use the SPEC.md fields of a case and return centers, requested heads and budget rates.
+// Promises:
+// - gw_solve conserves water with backward Euler, half-cell fixed-head faces, series resistance at interfaces,
+//   inward-signed end rates and one cell extraction.
+// - The solution holds exactly the requested output steps. Each budget row has left, right, recharge, well, storage
+//   and residual rates in order.
+// - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point tie rule. The right end belongs
+//   to the final cell.
+// - An invalid case field, including overflow at the final time, returns GW_CASE and a failed balance returns
+//   GW_BALANCE.
 int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
     memset(solution, 0, sizeof *solution);
     if (!model->id[0]) return refuse(error, GW_CASE, "id must be a nonempty string");
@@ -204,6 +207,8 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
 // Output
 // ---------------------------------------------------------------------------
 
+// Promises:
+// - gw_text writes the shortest text that reads back as the same binary64 number (a whole number has no point).
 void gw_text(double value, char *out, size_t size) {
     for (int digits = 1; digits <= 17; digits++) {
         snprintf(out, size, "%.*g", digits, value);
@@ -226,6 +231,8 @@ static int make_directories(const char *path) {
     return mkdir(copy, 0777) && errno != EEXIST ? -1 : 0;
 }
 
+// Promises:
+// - gw_write_tables writes the SPEC.md CSV tables at binary64 round-trip precision.
 int gw_write_tables(const cj_case *model, const gw_solution *solution, const char *directory, char *error) {
     if (make_directories(directory)) return refuse(error, GW_IO, "%s: cannot create the directory", directory);
     char path[1100], a[40], b[40], c[40];
@@ -301,6 +308,8 @@ static void put_label(FILE *out, double x, double y, const char *content, const 
 }
 
 // Write the positive-time model profiles of a solved case to an SVG file.
+// Promises:
+// - gw_write_svg writes the positive-time profiles with labeled exact overlays.
 int gw_write_svg(const cj_case *model, const gw_solution *solution, const char *path, char *error) {
     const double length = model->length_m, diffusivity = model->thickness_m * model->k_left_m_day / model->storativity;
     const int reference = model->left_is_head && model->right_is_head && model->right_value == model->initial_head_m
@@ -389,6 +398,8 @@ int gw_write_svg(const cj_case *model, const gw_solution *solution, const char *
     return GW_OK;
 }
 
+// Promises:
+// - gw_execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 int gw_execute(const char *command, const char *case_path, const char *destination, char *error) {
     cj_case model;
     gw_solution solution;

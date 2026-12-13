@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
-//   directory.
-// - The plot command writes the SVG with positive-time head profiles.
-// - The benchmark command prints the checked wall times of each workload.
 // Usage: groundwater run|plot case.json destination | groundwater benchmark benchmark.json REVISION [HARDWARE]
 #include <stdio.h>
 #include <string.h>
 #include "benchmark.h"
 #include "groundwater.h"
 
+// Promises:
+// - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
+//   directory.
+// - The plot command writes the SVG with positive-time head profiles.
+// - The benchmark command prints the checked wall times of each workload.
 int main(int argc, char **argv) {
     char error[CJ_ERROR] = "";
     if (argc >= 4 && !strcmp(argv[1], "benchmark")) {

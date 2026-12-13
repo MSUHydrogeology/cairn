@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - cj_case_at reads one case of the closed schema in SPEC.md from a JSON file and refuses a missing field, an
-//   unknown field, a wrong type, a repeated key, a nonfinite or non-integral number, and more than CJ_MAX_STEPS
-//   output steps.
-// - cj_count and cj_integer read the study and workload files (the arrays space, time and cases, and the whole
-//   numbers warmups and repetitions) and refuse any other top-level field.
 #include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
@@ -240,6 +234,9 @@ static const node *array_of(const node *root, const char *key, char *error) {
     return found && found->kind == ARRAY ? found : NULL;
 }
 
+// Promises:
+// - cj_count reads the study and workload files (the arrays space, time and cases) and refuses any other top-level
+//   field.
 int cj_count(const char *path, const char *key, char *error) {
     node *root = parse_file(path, error);
     if (!root) return -1;
@@ -250,6 +247,10 @@ int cj_count(const char *path, const char *key, char *error) {
     return count;
 }
 
+// Promises:
+// - cj_case_at reads one case of the closed schema in SPEC.md from a JSON file and refuses a missing field, an
+//   unknown field, a wrong type, a repeated key, a nonfinite or non-integral number, and more than CJ_MAX_STEPS
+//   output steps.
 int cj_case_at(const char *path, const char *key, int index, cj_case *out, char *error) {
     node *root = parse_file(path, error);
     int status = -1;
@@ -265,6 +266,9 @@ int cj_case_at(const char *path, const char *key, int index, cj_case *out, char 
     return status;
 }
 
+// Promises:
+// - cj_integer reads the workload files (the whole numbers warmups and repetitions) and refuses any other top-level
+//   field.
 int cj_integer(const char *path, const char *key, long *out, char *error) {
     node *root = parse_file(path, error);
     int status = -1;

@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-// Promises:
-// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
-//   workload, outside the timed region.
-// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
-//   supplied host details.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,6 +55,11 @@ static double now(void) {
 static int ascending(const void *a, const void *b) { return (*(const double *)a > *(const double *)b) - (*(const double *)a < *(const double *)b); }
 
 // Time fresh in-memory solves of a workload's cases and check each result.
+// Promises:
+// - run_benchmark checks the per-step budget, the midpoint-adjacent head and two measures of stored water for each
+//   workload, outside the timed region.
+// - It reports five wall times, their median and range per workload; the command line adds the runtime and the
+//   supplied host details.
 int run_benchmark(const char *path, bench_row *rows, int max_rows, int *count, char *error) {
     long warmups, repetitions;
     int cases = cj_count(path, "cases", error);
