@@ -1,16 +1,15 @@
 # Save Code Map's per-file analysis
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy (initial draft)
-**Author's recommendation after review**: standard
-**Plan review**: required(Internal + Internal Security Review)
+**Status**: accepted
+**Tier**: standard
+**Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
 
-Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. In a Git repository, the cache belongs in a `code-map` directory beside `test-graph` in the shared Git directory. The caller opts in by supplying the private cache directory, and Code Map scans normally if it cannot verify that directory. The revised design is recommended at standard tier.
+Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. In a Git repository, the cache belongs in a `code-map` directory beside `test-graph` in the shared Git directory. The caller opts in by supplying the private cache directory, and Code Map scans normally if it cannot verify that directory.
 
 ## Context
 
@@ -80,3 +79,11 @@ The guide change can keep every governing rule and state where the cache writes.
 ### Cache location
 
 Use `code-map/facts.json` under the verified Git common directory for Git repositories. The test graph uses `test-graph/facts.json` under the same parent, which linked worktrees share. In a regular checkout the two directories sit side by side under `.git`. The caller opts in with the private Code Map directory. Each tool owns its own file, and Code Map can use its cache without a test graph store. The cache directory is outside the files admitted by the scan.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer wrote:
+
+> Okay, I accept the Code Map cache proposal at standard tier. Go ahead with the plan and review.
