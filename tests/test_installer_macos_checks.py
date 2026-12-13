@@ -3,9 +3,7 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.fan_out_skills
-- install._scaffold.install.install_skills
 - install._scaffold.install.load_vendor_targets
-- install._scaffold.install.print_report
 - install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
 - install._scaffold.config._can_staff_module
@@ -15,27 +13,17 @@ Guards:
 - install._scaffold.config._yaml_load
 - install._scaffold.config._MODULE_SUCCESSORS
 - install._scaffold.install.format_manifest
-- install._scaffold.install._substitute_module_inventory
-- install._scaffold.install._render_module_inventory
 - install._scaffold.config.format_profile_summary
 - install._scaffold.config._PRESETS
 - install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.cli.build_arg_parser
 - install._scaffold.config._KNOWN_VENDOR_WRAPPERS
-- install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._cmd_upgrade
-- install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._writeset_dirty_collisions
 - install._scaffold.upgrade._cmd_retire_wrapper
 - install._scaffold.upgrade._wrapper_retired
 - install._scaffold.upgrade._resolve_vendor_wrapper
-- install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.upgrade._wrapper_record_fits
 - install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._print_upgrade_report
-- install.verify_integrity.main
-- install/scaffold.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/scientific-project.yml
@@ -45,7 +33,6 @@ Guards:
 - install._scaffold.cli._fresh_selection
 
 Whole-file guard reasons:
-install/scaffold.py — program
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 install/profiles/scientific-project.yml — document

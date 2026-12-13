@@ -3,17 +3,13 @@ progress and parallel files on a stub row, and a launcher run (each refusal, wha
 saved here) with the remote half's checks on a local repository.
 
 Guards:
-- dev.tools._test_graph.languages.interpreted.PROGRESS_NAME
 - dev.tools._test_graph.languages.interpreted.ProgressReader
-- dev.tools._test_graph.languages.interpreted.Row
-- dev.tools._test_graph.languages.interpreted.Unit
 - dev.tools._test_graph.languages.interpreted._child
 - dev.tools._test_graph.languages.interpreted.progress_pass
 - dev.tools._test_graph.languages.interpreted.python_program
 - dev.tools._test_graph.languages.interpreted.validate_report
 - dev/tools/_test_graph/languages/javascript/runner.py::_child
 - dev/tools/_test_graph/languages/julia/runner.py::_child
-- dev.tools._test_graph.languages.native.HOST_ENV
 - dev.tools._test_graph.languages.native.refuse_host
 - dev.tools._test_graph.languages.native.validate_report
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs

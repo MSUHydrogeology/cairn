@@ -31,7 +31,6 @@ Guards:
 - templates/modules/default-on/claim_check.py::check_text
 - templates/modules/default-on/claim_check.py::main
 - templates/modules/default-on/claim_check.py::parse_allow_directives
-- install._scaffold.config._DEFAULT_ON_MODULES
 - templates/modules/default-on/claim_check.py
 - install._scaffold.config._MODULE_MAPPINGS
 

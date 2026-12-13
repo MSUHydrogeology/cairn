@@ -11,7 +11,6 @@ Run from the cairn repo root:
     python -m pytest tests/
 
 Guards:
-- templates.skills._lib.git_read.run_git
 - dev.tools.git_read.run_git
 - tests/check_cairn.py
 - templates/modules/team-gated/link_check.py

@@ -17,7 +17,6 @@ of every core template against the report's supplier table.
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.print_report
-- install._scaffold.install.install_manifest
 - install/scaffold.py
 
 Whole-file guard reasons:

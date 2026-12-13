@@ -11,7 +11,6 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- install._scaffold.security._assert_safe_write
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.install_core
 - install._scaffold.install._is_link_or_reparse

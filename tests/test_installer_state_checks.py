@@ -12,18 +12,14 @@ Guards:
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install._install_one
 - install._scaffold.install.install_manifest
-- install._scaffold.install.install_skills
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.install.preflight_scientific_starter
-- install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._KEPT_EXISTING_DSTS
 - install._scaffold.lockfile._LIVING_STATE_DSTS
 - install._scaffold.upgrade._KIND_DISPLAY_LABEL
 - install._scaffold.upgrade._embedded_axes
 - install._scaffold.upgrade._recovered_base_cache_path
 - install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.layout_migration._git
-- install.verify_integrity.main
 - install.verify_integrity.verify
 - install/UPGRADE.md
 

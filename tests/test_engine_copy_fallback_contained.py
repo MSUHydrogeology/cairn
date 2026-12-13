@@ -7,12 +7,7 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.fan_out_skills
-- install._scaffold.security._read_regular_bytes
-- install._scaffold.security._stage_exclusive
 - install._scaffold.security._write_by_replacing
-- install._scaffold.security._assert_safe_write
-- install._scaffold.security._assert_fanout_contained
-- install._scaffold.security._remove_unchanged_file
 - install/scaffold.py
 
 Whole-file guard reasons:

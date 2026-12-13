@@ -2,8 +2,6 @@
 (Proposal D: fold-back-documentation-plan).
 
 Guards:
-- install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
 
 Whole-file guard reasons:

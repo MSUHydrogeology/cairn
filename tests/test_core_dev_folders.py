@@ -8,7 +8,6 @@ Three folders ship default-on in every fresh scaffold:
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.config._CORE_MAPPINGS
-- install._scaffold.merge.parse_slots
 - templates/core/dev/upstream/README.md
 - templates/core/dev/rules/README.md
 - templates/core/dev/strategy/README.md
