@@ -1,10 +1,10 @@
 # Plan: Retire the word "certify"
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-retire-certify-wording.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -145,3 +145,28 @@ Conclusion first: the word is retired and the work is in `29cb2f600` and `51851a
 - Exit codes 2 and 3 under the new command on one planted case each beyond the implementer's exit-2 case; exit 3 rests on the store test.
 
 **Foundations**: nothing new added; no tests added; the arc is complete except the unrun checks above, which the Maintainer may ask for.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 22398 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-sonnet-5-5 | medium | 1 | 12981.7 | none | unknown | none |
+| implementation | claude-sonnet-5-5 | medium | 165 | 6927105 | none | unknown | none |
+| code review | claude-sonnet-5-5 | medium | 21 | 373580.2 | none | unknown | none |
+| 1 | claude-sonnet-5-5 | medium | 9 | 161209.2 | none | unknown | none |
+| implementation | claude-opus-5-5 | high | 19 | 1291874 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 12 | 670713.8 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 21 | 502459.6 | none | unknown | none |
+| plan | claude-sonnet-5-5 | medium | 3 | 55408.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; plan | claude-opus-5-5 | high | 8 | 419632.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; plan | claude-sonnet-5-5 | medium | 7 | 228506.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; decision | claude-opus-5-5 | high | 2 | 99950.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; proposal-review | claude-opus-5-5 | high | 54 | 4276811 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; proposal-review | claude-sonnet-5-5 | medium | 29 | 891728.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; proposal-review | claude-haiku-5-5 | low | 11 | 18421.255 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; proposal-drafting | claude-opus-5-5 | high | 33 | 2881677.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-retire-certify-wording.md&#58; proposal-drafting | claude-sonnet-5-5 | medium | 24 | 639743 | none | unknown | none |
+
+Commits: 6 before the archive commit (changed the plan or name it).
