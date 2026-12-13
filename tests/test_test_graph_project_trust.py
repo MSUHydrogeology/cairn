@@ -439,6 +439,7 @@ esac
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('int fixture(void) { return 1; }\n')
+    (root / test).write_text('// Guards:\n// - src/setup.c\nint fixture(void) { return 1; }\n')
     (root / 'prebuilt/header.PCH').write_bytes(b'\0' * (2 * 1024 * 1024 + 1))
     program = root / 'scripts/build'
     program.write_text(f'#!{sys.executable} -I\n' + '''import os

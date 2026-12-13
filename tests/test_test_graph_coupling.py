@@ -30,8 +30,8 @@ dev/tools/_test_graph/languages/python/reader.py -- the report counts names from
 dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
 dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
-dev/tools/_test_graph/languages/javascript/reader.py -- selection and coupling use this reader's import order and visibility.
-dev/tools/_test_graph/languages/r/reader.py -- selection and coupling use this reader's source links and visibility.
+dev/tools/_test_graph/languages/javascript/reader.py -- coupling uses this reader's import order and visibility.
+dev/tools/_test_graph/languages/r/reader.py -- coupling uses this reader's source links and visibility.
 dev/tools/_test_graph/languages/rust/reader.py -- the partial Rust row uses its library and test reference facts.
 dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
 dev/tools/_test_graph/languages/fortran/reader.py -- the report uses its visibility facts and completed module links.
@@ -44,7 +44,7 @@ Promises:
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
 - For each language whose reader states what is public (python, c, cpp, java, javascript, julia, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
 - A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
-- Known links of a partial test still select it and its saved key remains comparable. An unreadable test or required input prevents reuse for that test.
+- A partial test's saved key remains comparable, and a Python literal dynamic import still selects it. An unreadable test or required input prevents reuse for that test.
 - The report starts no test and changes no file.
 """
 import io
@@ -202,30 +202,21 @@ def test_an_unreadable_import_is_incomplete_and_strict_fails(tmp_path):
     assert '"unreadable:lib/mod.py"' in text and _run(root)[0] == 0
 
 
-def test_python_keeps_conditional_reexports_and_literal_dynamic_imports(tmp_path):
+def test_python_keeps_literal_dynamic_imports(tmp_path):
     partial = "tests/test_dynamic.py"
-    facade = "tests/test_facade.py"
     settled = "tests/test_external.py"
-    first, second = "lib/first.py", "lib/second.py"
-    owner = '"""Promises:\n- Version one.\n"""\n\ndef shown():\n    return 1\n'
+    first = "lib/first.py"
     files = {
-        first: owner, second: owner,
-        "lib/facade.py": ("if condition:\n    from .first import shown as entry\n"
-                          "else:\n    from .second import shown as entry\n"),
+        first: '"""Promises:\n- Version one.\n"""\n\ndef shown():\n    return 1\n',
         "lib/required.py": "VALUE = 1\n",
         partial: (GUARDED.replace("lib/mod.py", "lib/required.py") + "from importlib import import_module\n"
                   "module = import_module('lib.first')\nmodule.shown()\nimport_module(computed_name)\n"),
-        facade: GUARDED + "from lib.facade import entry\nentry()\n",
         settled: GUARDED + "import sys\n",
     }
     root = _project(tmp_path, files)
     _, rows, report, _ = _run(root)
     assert rows[settled]["private_reach"] == 0
     _assert_partial(root, rows, report, partial, (first,), settled=(settled,))
-    config = select.load_config(root)
-    tree, _ = select.read_worktree(root, config)
-    for owner in (first, second):
-        assert facade in _select_promise_edit(tree, config, owner)
     _assert_refusals(root, partial, "lib/required.py")
 
 
@@ -409,10 +400,6 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
                                                  "class QualifiedTest { Object value = new pkg.Visible(); }\n")
         files["tests/java/StaticTest.java"] = (guard + "package elsewhere;\nimport static pkg.Visible.make;\n"
                                               "class StaticTest { void call() { make(); } }\n")
-        files["tests/java/ReceiverTest.java"] = (guard + "package elsewhere;\n"
-                                                "class ReceiverTest { static class Holder { Member Visible; }\n"
-                                                "static class Member { void make() {} }\n"
-                                                "void call(Holder pkg) { pkg.Visible.make(); } }\n")
         outer = "lib/pkg/Outer.java"
         files[outer] = ("// Promises:\n// - Keep the nested type.\npackage pkg;\n"
                         "public class Outer { public static class Inner {} }\n")
@@ -488,12 +475,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         assert row["private_reach"] == (0 if language == 'matlab' else 1)
         if language == "javascript":
             assert rows[external]["private_reach"] == 0
-            _assert_partial(root, rows, text, partial, (side, chosen), settled=(external,))
-            config = select.load_config(root)
-            tree, _ = select.read_worktree(root, config)
-            assert partial not in _select_promise_edit(tree, config, decoy)
+            _assert_partial(root, rows, text, partial)
         if language == "r":
-            _assert_partial(root, rows, text, partial, (checkout,))
+            _assert_partial(root, rows, text, partial)
             config = select.load_config(root)
             tree, _ = select.read_worktree(root, config)
             index = select.build_index(tree, config, infer=False, snapshot=tree)
@@ -519,16 +503,7 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             keys = select.result_keys(tree, ids, config)
             for path in (nested, package, dynamic, choices, bridged):
                 assert not select.key_mismatch(keys[path], keys[path])
-            for source in ("lib/a.jl", "lib/b.jl"):
-                edited = {**tree, source: tree[source].replace(b"has a value", b"has one value")}
-                assert choices in select.select_tests(tree, edited, config)["selected"]
-
             owner = root / imported_owner
-            owner.write_text(files[imported_owner].replace("Return one.", "Return a single value."), encoding="utf-8")
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            assert bridged in select.select_tests(tree, changed_tree, config)["selected"]
-            updated_keys = select.result_keys(changed_tree, changed_ids, config)
-            assert select.key_mismatch(keys[bridged], updated_keys[bridged])
             owner.write_bytes(b"\xff")
             for missing in (False, True):
                 if missing:
@@ -627,8 +602,8 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         if language == "java":
             assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
             assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
-            imported, wildcard, qualified, static, receiver, shadow = (
-                f"tests/java/{name}Test.java" for name in ("Import", "Wildcard", "Qualified", "Static", "Receiver", "Shadow"))
+            imported, wildcard, qualified, static, shadow = (
+                f"tests/java/{name}Test.java" for name in ("Import", "Wildcard", "Qualified", "Static", "Shadow"))
             assert rows[imported]["private_reach"] == rows[qualified]["private_reach"] == 0
             for path in (wildcard, static, shadow, *sorted(nested)):
                 assert rows[path]["private_reach"] is None, rows[path]
@@ -638,20 +613,6 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             keys = select.result_keys(tree, ids, config)
             for path in (wildcard, static, shadow, *sorted(nested)):
                 assert not select.key_mismatch(keys[path], keys[path])
-            watched = {imported, wildcard, qualified, static, receiver}
-            for package, expected in (("pkg", {imported, wildcard, qualified, static}),
-                                      ("alternate", {wildcard}), ("samepkg", set())):
-                source = f"lib/{package}/Visible.java"
-                after = {**tree, source: tree[source].replace(b"Version one", b"Version two")}
-                assert set(select.select_tests(tree, after, config)["selected"]) & watched == expected
-
-            (root / outer).write_text(files[outer].replace("Keep the nested type.", "Extend the nested type."),
-                                      encoding="utf-8")
-            updated, updated_ids = select.read_worktree(root, config)
-            assert set(select.select_tests(tree, updated, config)["selected"]) & (watched | nested) == nested
-            after_keys = select.result_keys(updated, updated_ids, config)
-            assert all(select.key_mismatch(keys[path], after_keys[path]) for path in nested)
-            (root / outer).write_bytes(tree[outer])
 
             source = root / "lib/alternate/Visible.java"
             source.write_bytes(b"\xff")
@@ -667,10 +628,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         if language in ("c", "cpp"):
             assert rows[header_test]["private_reach"] == 0
             assert rows[local]["private_reach"] == rows[shadow]["private_reach"] == 0
-            _assert_partial(root, rows, text, partial, (helper,), settled=(local,))
+            _assert_partial(root, rows, text, partial)
             config = select.load_config(root)
             tree, ids = select.read_worktree(root, config)
-            assert header_test in _select_promise_edit(tree, config, code)
             keys = select.result_keys(tree, ids, config)
             (root / header).write_text("int shown(void);\n#define HEADER_VERSION 2\n", encoding="utf-8")
             changed, changed_ids = select.read_worktree(root, config)

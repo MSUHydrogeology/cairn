@@ -106,11 +106,6 @@ def test_rust_report_counts_only_lawful_private_module_reach(repo):
     assert cli.main(['coverage', 'HEAD', 'HEAD'], coverage_out, coverage_err, repo) == 0, coverage_err.getvalue()
     strict_out, strict_err = io.StringIO(), io.StringIO()
     assert cli.main(['coupling', '--strict'], strict_out, strict_err, repo) == 1
-    (repo / 'src/lib.rs').write_text(crate.replace('defines Thing.', 'constructs Thing.'))
-    updated, updated_ids = select.read_worktree(repo, config)
-    assert partial in select.select_tests(tree, updated, config)['selected']
-    assert select.key_mismatch(key, select.result_keys(updated, updated_ids, config)[partial])
-    (repo / 'src/lib.rs').write_text(crate)
     (repo / 'rootlib.rs').write_text('pub(crate) fn root_hidden() -> i32 { 5 }\n')
     select_out, select_err = io.StringIO(), io.StringIO()
     assert cli.main(['select', 'HEAD'], select_out, select_err, repo) == 0, select_err.getvalue()

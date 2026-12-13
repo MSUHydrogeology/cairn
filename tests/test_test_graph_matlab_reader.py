@@ -285,6 +285,15 @@ def _entry(name):
     return f"function value = {name}(varargin)\n% Promises:\n% - Return one.\nvalue = 1;\nend\n".encode()
 
 
+def _with_guards(source, guards):
+    """Put a ``% Guards:`` list where the reader looks: after a classdef line, else at the top."""
+    header = b"% Guards:\n" + b"".join(f"% - {guard}\n".encode() for guard in guards)
+    if source.startswith(b"classdef"):
+        first, rest = source.split(b"\n", 1)
+        return first + b"\n" + header + rest
+    return header + source
+
+
 def _base(name, parent=""):
     return (f"classdef {name}{parent}\nmethods (TestMethodSetup)\nfunction prepare(obj)\n"
             "% Promises:\n% - Return one.\nvalue = 1;\nend\nend\nend\n").encode()
@@ -306,8 +315,11 @@ def _base(name, parent=""):
     ("testCycle", b"classdef testCycle < A\nend\n", ("src/A.m", "src/B.m"), ()),
     ("testOpaqueGuard", _test("src/broken.m"), (), ()),
 ])
-def test_matlab_links_callable_owners_and_keeps_comparable_partial_results(config, name, source, targets, ignored):
+def test_a_guarded_matlab_test_selects_on_its_owners_and_keeps_partial_results_comparable(
+        config, name, source, targets, ignored):
     test = f"tests/{name}.m"
+    if b"% Guards:" not in source:
+        source = _with_guards(source, targets or ("setup.m",))
     before = {
         "setup.m": SETUP,
         test: source,
@@ -349,20 +361,20 @@ def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
 
 def test_guards_memo_isolates_sets_and_resets_when_added_changes(config):
     tree = {
-        "src/lib.py": b"def helper():\n    return 1\n",
-        "tests/test_lib.py": b"from src.lib import helper\n\ndef test_helper():\n    assert helper() == 1\n",
+        "tests/helpers.py": b"def helper():\n    return 1\n",
+        "tests/test_lib.py": b"from tests.helpers import helper\n\ndef test_helper():\n    assert helper() == 1\n",
     }
     index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
-    no_promises = select.guards(index, "src/lib.py", "helper", promises=False)
+    no_promises = select.guards(index, "tests/helpers.py", "helper", promises=False)
     assert no_promises == {"tests/test_lib.py"}
     no_promises.add("sentinel-mutated")
-    assert select.guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
-    assert select.guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
-    assert ("src/lib.py", "helper", False) in index["guardMemo"]
-    assert ("src/lib.py", "helper", True) in index["guardMemo"]
+    assert select.guards(index, "tests/helpers.py", "helper", promises=False) == {"tests/test_lib.py"}
+    assert select.guards(index, "tests/helpers.py", "helper", promises=True) == {"tests/test_lib.py"}
+    assert ("tests/helpers.py", "helper", False) in index["guardMemo"]
+    assert ("tests/helpers.py", "helper", True) in index["guardMemo"]
     added_tree = {
         **tree,
-        "tests/test_added.py": b"from src.lib import helper\n\ndef test_added():\n    assert helper() == 1\n",
+        "tests/test_added.py": b"from tests.helpers import helper\n\ndef test_added():\n    assert helper() == 1\n",
     }
     assert _selected(tree, added_tree, config) == ["tests/test_added.py"]
     assert "tests/test_added.py" in _keys(added_tree, config)
