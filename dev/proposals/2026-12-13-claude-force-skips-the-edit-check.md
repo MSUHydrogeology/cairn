@@ -124,3 +124,18 @@ Finding 1 (the `diff-index` form never matched): accepted, `guard`. I checked li
 
 Note 1 (Windows evidence): the changed file passed on Windows (the new case ran, 2 passed, 84 skipped) and `tests/security/test_git_read_routes.py` passed there (33). The final-commit release runs are recorded at closeout.
 Note 2 (stale comment at `upgrade.py` line 4395, "skips every git call"): not in this proposal's paths; recorded as `Remaining:` at closeout.
+
+## Implementation and verification -- Claude (Implementer) -- 2026-12-13
+
+Landed in `2cc60aceb`, with the Security Review fix in `f4f2ca25f`, on `0.11.1-dev`. The promise line now reads "--force skips the edit check: it asks git nothing about unsaved edits." `test_force_skips_the_edit_check` replaces `test_force_runs_no_git`. A call counts as the edit check's when its arguments, after the global options, begin with one of `ls-files -z -s`, `diff-index --no-ext-diff --no-textconv --cached --raw`, `config -z --get-regexp`, `rev-parse --verify`, `rev-parse --is-inside-work-tree` or `status`. The unforced control asserts that every form except `status` appeared. The new case `test_force_skips_the_edit_check_on_windows` carries `native("nt")` and uses the logging `git.exe` stand-in, now in `tests/_git_stand_in.py` and imported by `tests/security/test_git_read_routes.py` too. `upgrade.py` is unchanged.
+
+Measured:
+- Mac: the changed file passed; two planted calls under `--force` (a lone `ls-files -z -s`, a lone `diff-index --cached --raw`) each made the test fail.
+- Windows: the new case ran and passed; the routes file passed (33).
+- Release check at `f4f2ca25f`, each in a clean detached worktree on Python 3.13, after the Maintainer-approved stale-file runs: Linux 96 stale files passed, then release verdict pass; Windows 95 stale files ran (88 passed, 7 skip-only, 0 failed), then release verdict pass; Mac 131 stale files passed, then release verdict pass. The Maintainer approved 132 files on the Mac; the list was 131 when it ran (all within the earlier stale list), and I ran those 131.
+
+Not checked: the Security Review's Windows and Linux runs (it ran on the Mac only; the host runs above cover them).
+
+Remaining: `install/_scaffold/upgrade.py` line 4395 still says `--force` "skips every git call"; the old-path listing runs one Git read under `--force`. A comment fix in a defect-fix commit.
+
+Review findings: proposal review 1 (stand-in reuse) `guard`, 2 (counting rule) `guard`, 3 (why Windows skips) `accept`, 4 (no before-run) `accept`; Security Review 1 (`diff-index` form) `guard`.
