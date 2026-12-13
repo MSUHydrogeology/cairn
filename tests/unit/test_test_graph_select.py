@@ -301,6 +301,21 @@ def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fin
     assert measured() == with_table == plain
 
 
+def test_an_environment_yml_comment_or_blank_line_edit_leaves_the_deps_hash_unchanged(project):
+    env = project / 'environment.yml'
+    env.write_text('# note\ndependencies:\n  - numpy\n', encoding='utf-8')
+    config = select.load_config(project / 'dev/tools')
+
+    def deps():
+        return store.environment_fingerprint(project, config=config)['deps']
+
+    base = deps()
+    env.write_text('# reworded note\n\ndependencies:\n  # another\n  - numpy\n', encoding='utf-8')
+    assert deps() == base
+    env.write_text('# note\ndependencies:\n  - numpy\n  - scipy\n', encoding='utf-8')
+    assert deps() != base
+
+
 def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes(config):
     data = "docs/source.md"
     product = "dev/component.py"

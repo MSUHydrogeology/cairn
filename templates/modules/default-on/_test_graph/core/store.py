@@ -140,6 +140,7 @@ _SHOWN_CHANGED = 5
 # so the first run after the change makes one canary (accepted and expected), then stores the new kind.
 # ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table without its clerical keys
 # (``select.settings_hash``): an edit of any other key runs the canary.
+# The ``deps`` part ignores blank and comment-only lines of environment.yml, so a comment edit runs no canary.
 _OLD_ENVIRONMENT_KEYS = ('deps', 'python', 'programs')
 _PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
 _ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
@@ -1489,7 +1490,10 @@ def _tooling_line(line, config):
 
 
 def _deps_part(root, config):
-    """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value."""
+    """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value.
+
+    environment.yml is hashed line by line without blank lines, comment-only lines and tooling packages, so a
+    reworded comment does not change it."""
     kernel = select.session_kernel()
     try:
         raw = kernel.read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
@@ -1508,7 +1512,8 @@ def _deps_part(root, config):
         pyproject = 'unparseable'
     try:
         raw = kernel.read_regular_bytes(Path(root) / 'environment.yml', _PARSE_LIMIT, root=Path(root), follow_links=True)
-        conda = [line for line in raw.decode('utf-8').splitlines() if not _tooling_line(line, config)]
+        conda = [line for line in raw.decode('utf-8').splitlines()
+                 if line.strip() and not line.strip().startswith('#') and not _tooling_line(line, config)]
     except FileNotFoundError:
         conda = 'absent'
     except (OSError, kernel.LifecycleError, UnicodeError):
@@ -1521,8 +1526,8 @@ def environment_fingerprint(root, *, config):
     """Return the environment fingerprint of the worktree at ``root``: ``deps``, ``python``, ``programs``.
 
     ``deps`` hashes the ``[project]`` dependencies and every extra but those of ``deps_skip_extras`` from
-    pyproject.toml (``tomllib``, 1 MiB cap), and the environment.yml lines that do not name a package of
-    ``deps_skip_packages``; a file that cannot be parsed gives a fixed value.
+    pyproject.toml (``tomllib``, 1 MiB cap), and the environment.yml lines that are not blank, not comment-only (first non-space character ``#``) and do not
+    name a package of ``deps_skip_packages``; a file that cannot be parsed gives a fixed value.
     ``python`` is major.minor. ``programs`` (JSON text) holds one digest per table program over
     every existing candidate in the root (Windows only), each absolute PATH entry and each of the table's
     ``program_folders`` under the home folder, each with its PATHEXT extensions on Windows, plus one per
