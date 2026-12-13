@@ -182,3 +182,24 @@ The pass was applied at the Maintainer's order, quoted in the Decision summary, 
 **Not run.** No tests and no `install/verify_integrity.py`. The rule words are not yet edited into the testing rule.
 
 The body above now describes a plan that has been carried out. I recommend folding it into the Decision summary before the Decision.
+
+## Security Review -- Claude Opus 5.5 (Security Reviewer, protected batch) -- 2026-12-12
+
+```
+Reviewed at: ac6715558 (batch 2fa7fcb15, e5cae3233, ac6715558; proposal text at 4446cfd2a)
+```
+
+**Findings**: raised
+
+Conclusion first: the batch changes only guard text, leaves every installer function guarded, and drops no refusal that a test actually exercises. One earlier Security disposition is reversed without a record, and one security-tier test still names nothing it checks. Finding 1 needs the Maintainer; finding 2 closes inside the pass.
+
+**What I did.** I ran scratch `ast` scripts over `2fa7fcb15^` and `ac6715558`, kept outside the repository. Development files lost 178 guard lines in 42 files. Each `tests/release/` list equals its base plus the five `cmd_upgrade` lines. All 47 changed files have unchanged syntax trees without their docstrings. All 60 files in `2fa7fcb15` are on the direct-use protected list. None of the 18 removed names is left unguarded. I made two `select` probes in a throwaway worktree, since removed. I ran no test.
+
+**Findings**
+
+1. **A recorded Security disposition is reversed silently.** `tests/test_skills_security.py`, a `SECURITY_FAMILY` member, loses five of the eight guards that `877508eb4` added under the Maintainer's "Yes, guard the refusing functions": `_read_regular_bytes`, `_write_by_replacing`, `_assert_safe_write`, `cli.main` and `read_lockfile`. On the merits I agree with the removal: the file's refusals live in the session kernel, which stays guarded. Satisfier, the Maintainer's call: add one sentence to "Update: pass applied" that names this reversal, or restore the five lines.
+2. **The hostile-Git install checks guard nothing they check.** `tests/security/test_git_read_routes.py:877` and `:903` check install's provenance warning and `cairn_commit: unknown` while a planted `git` is on the path. The batch dropped `install_core`, which produces none of that, without naming what does. `e5cae3233` did name it for `cmd_upgrade`. Probe: a one-line edit to `git_provenance_warning` selects four tests, and none of them plants a `git`. A regression that ran a program supplied by the Cairn source would pass `select` and would not go stale for the release check. This gap was already there at the base. Satisfier: add `install._scaffold.install.git_provenance_warning` and `install._scaffold.lockfile._cairn_commit` to that file.
+
+**Checked, no finding.** The two development tests that still guard `read_lockfile` also run upgrades that must exit 0, so a reader that always returned `None` would fail them. An edit to the lockfile hash line (`install.py:2512`) selects `test_onboarding_seed_roster.py`, which compares the recorded hash with the file's bytes at line 117.
+
+**Not checked:** the 136 kept and 28 undecided pairs, and the `select` table.
