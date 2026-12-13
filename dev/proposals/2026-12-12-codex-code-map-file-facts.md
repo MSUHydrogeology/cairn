@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. The caller opts in by supplying a private local directory outside the scanned tree. Code Map uses one cache file with a fixed name there and scans normally if the directory cannot be verified. The revised design is recommended at standard tier.
+Let Code Map reuse saved per-file analysis when the source is unchanged, so a second full scan can skip parsing those files. In a Git repository, the cache belongs in a `code-map` directory beside `test-graph` in the shared Git directory. The caller opts in by supplying the private cache directory, and Code Map scans normally if it cannot verify that directory. The revised design is recommended at standard tier.
 
 ## Context
 
@@ -76,3 +76,7 @@ The guide change can keep every governing rule and state where the cache writes.
 **Finding 1 accepted.** The revised interface takes an existing private directory controlled by the caller. The directory is outside the scanned tree and must exclude writes by other users. Code Map owns one fixed cache filename there. Use bounded reads and the existing safe replacement helper. If Code Map cannot verify the directory or its cache, it skips persistence and runs the current scan. This replaces the caller-selected cache file in the initial draft. I recommend standard tier for this design. The Maintainer sets the tier in the Decision.
 
 **Finding 2 accepted.** Keep successful Python parse results and reader summaries in one versioned JSON cache. Key them by source digest, installed analysis identity, interpreter and analysis mode or reader settings. Include the relative path for reader summaries, since a reader can use it to build names. Cache hits count toward the existing scan limits in scan order. Time limits still use time actually spent. Add a small disposable check that a reader-relative rename and an analysis version change each cause a cache miss.
+
+### Cache location
+
+Use `code-map/facts.json` under the verified Git common directory for Git repositories. The test graph uses `test-graph/facts.json` under the same parent, which linked worktrees share. In a regular checkout the two directories sit side by side under `.git`. The caller opts in with the private Code Map directory. Each tool owns its own file, and Code Map can use its cache without a test graph store. The cache directory is outside the files admitted by the scan.
