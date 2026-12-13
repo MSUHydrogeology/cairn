@@ -51,6 +51,14 @@ never committed, and covers only Python without the test graph.
 
 On macOS and Linux, pass `--cache-dir DIR` with an existing private directory outside the files being inspected. For a Git checkout, use the `code-map` directory in the common Git directory, which linked worktrees share. Code Map saves per-file facts there. It uses its normal uncached scan on Windows or when the cache is unavailable.
 
+From a trusted checkout or a linked worktree, run this example in a POSIX shell. Replace `PLAN.md` with the plan to inspect.
+
+```bash
+git_common_dir=$(git rev-parse --path-format=absolute --git-common-dir) &&
+  mkdir -p -m 700 "$git_common_dir/code-map" &&
+  python -I dev/tools/code_map.py --root . --planned PLAN.md --cache-dir "$git_common_dir/code-map"
+```
+
 Record the current homes of safety-sensitive helpers in the existing rubric:
 regular-file reading, write containment, terminal encoding and Git execution.
 Look there before adding another implementation. Keep justified standalone
