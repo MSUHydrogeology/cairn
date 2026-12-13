@@ -1,14 +1,14 @@
 # Solve the MATLAB reference copy with plain backslash
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Proposed at light tier. The MATLAB reference copy builds its sparse tridiagonal matrix once and solves each time step with `A \ b`, in place of a stored `decomposition(..., 'chol', 'CheckCondition', false)` object. Measured on this Mac, a whole large-case solve takes 0.79 ms instead of 1.17 ms, and heads change by at most 1.2e−12 m.
+Accepted at light tier, with the Response. The MATLAB reference copy builds its sparse tridiagonal matrix once and solves each time step with `A \ b`, in place of a stored `decomposition(..., 'chol', 'CheckCondition', false)` object. Measured on this Mac, a whole large-case solve takes 0.79 ms instead of 1.17 ms, and heads change by at most 1.2e−12 m.
 
 Proposed paths: `reference-model/matlab/src/groundwater_solve.m`.
 
@@ -88,3 +88,11 @@ Both findings are accepted; where this Response and the body differ, this Respon
 The review's note stands: the factorization leaves the setup phase, so setup and step phase medians after this change are not comparable with earlier ones.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the Response. The Maintainer wrote, in chat, while the review was under way:
+
+> "I accept the backslash proposal when it's ready. Then go ahead and implement--and then run the benchmark of all 10 languages."
+
+The review asked for two wording corrections and changed nothing the proposal does.
