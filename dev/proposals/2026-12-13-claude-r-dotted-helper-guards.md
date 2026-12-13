@@ -1,14 +1,14 @@
 # Guards may name an R helper whose name starts with a dot
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Proposed at light tier. A guard's definition name may start with one dot, so an R test can guard a private helper such as `R/groundwater_solve.R::.within_balance`. The R reference-model tests then name the helpers their assertions depend on and drop the whole-file guards they hold only for those helpers.
+Accepted at light tier, with the review response. A guard's definition name may start with one dot, so an R test can guard a private helper such as `R/groundwater_solve.R::.within_balance`. The R reference-model tests then name the helpers their assertions depend on and drop the whole-file guards they hold only for those helpers.
 
 Proposed paths: `languages/scan.py` and `core/select.py`, each with its shipped twin under `templates/modules/default-on/_test_graph/`; one case in the R sample of `tests/test_test_graph_coupling.py`; the R test headers under `reference-model/r/tests/`. The review's three findings are accepted in the Response below.
 
@@ -82,3 +82,9 @@ I read the cited lines at `a233be6cb`. All three findings are accepted.
 3. **The second copy of the pattern.** Accepted, by reuse: `select._MEMBER_NAME` (`core/select.py`, line 193) is replaced by `scan._MEMBER`, so one pattern decides both. Each changed file's shipped twin changes identically.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote, in chat, answering "Do you accept the R proposal at light tier, allowing a leading dot in guard names, or do you prefer the dotless spelling, which needs no grammar change?":
+
+> "Accept it, allow the leading dot"
