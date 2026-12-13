@@ -122,3 +122,19 @@ Read at `7e6a0f3c6`. On an exported copy I applied step 1 as written, the step 4
 4. Accepted. Item 3 names the lock row and the `--finalize` command, run from the lock file's latest committed state.
 
 Status: ready-to-implement.
+
+## Code review -- Claude Opus 5.5 (independent Reviewer) -- 2026-12-12
+
+**Finding 1 (claims, step 4):** The Python route of `_drift_rows` is checked only by `test_coverage_inspection_separates_guards_from_imports_without_a_store`, and an edit to `_drift_rows` does not select that test. `tests/unit/test_test_graph_select.py` guards `coverage.report`, not `coverage._drift_rows`. On an exported copy of `aa2341a5f` I disabled the Python loop (`if name and False:`) in both twins and committed it. `test_graph.py select HEAD~1 HEAD` named four files; the select test file was not among them. The coverage test fails under that edit, and the one selected drift check (the MATLAB one, which passes empty `declarations`) still passes. The testing rule says a test names what it checks when it reaches it through an entry point. Satisfier: add `- dev.tools._test_graph.core.coverage._drift_rows` to that file's `Guards:` list. Measured: with that line, the same edit selects `tests/unit/test_test_graph_select.py`.
+
+**Finding 2 (drift, Implementation evidence):** The evidence cites `6adb35faa`…`4b13f81ec`, which are on `protect-selection-rules-claude-e4f56026`, not on `0.11.1-dev`. Their patch IDs match `f55765481`…`ce4d7a29b`; the changelog commit differs only in context. Code bytes match `aa2341a5f`: the branches differ only in five document files. Satisfier: the closeout names the `0.11.1-dev` commits.
+
+I read `f55765481^..aa2341a5f` against the plan, plus `_declared_guards`, `_spread_guards`, `_plugin_calls`, `_add_plugin_keys` and `report`'s wiring. `report` passes the callee-to-callers map (`coverage.py:489-491, 512-517`). The twins are byte-identical, and the lock hash equals the file's SHA-256. On the export (Python 3.12.9): the route, parity, coverage and top-of-file tests gave 47 passed; the two MATLAB-reader cases passed; `coverage --current` exited 0, with `promise-caller-reach 94` and `main` at 31. No changed assertion was loosened. `CHANGELOG.md`'s two `claim_check` hard flags are on lines 23 and 410, not the new line.
+
+Uncertain: the plugin route counts every callee, including callees with no promise block. My reading is that this matches selection, because adding a block changes `block_digests`. I did not run that case. I ran no full graph and no MATLAB host.
+
+**Foundations:**
+
+1. **What already exists?** Reused: `_KEY_CASES`, `_key_stale`, `_declared_guards`, `edges` and the callee-to-callers map.
+2. **Is the arc complete?** Yes, once finding 1 closes.
+3. **Is there a simpler set of changes, including fewer tests?** No. Finding 1 adds one guard line, not a test.
