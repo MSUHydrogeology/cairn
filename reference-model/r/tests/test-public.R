@@ -6,6 +6,9 @@
 # - R/groundwater_plot.R::write_svg
 # - R/groundwater_run.R::number_text
 # - R/groundwater_solve.R::solve_groundwater
+# - R/groundwater_solve.R::load_case
+# - R/groundwater_solve.R::case_error
+# - R/groundwater_solve.R::head_at
 # - cases/demo.json
 # - R/groundwater_plot.R::.profiles
 # - R/groundwater_plot.R::.exact_head

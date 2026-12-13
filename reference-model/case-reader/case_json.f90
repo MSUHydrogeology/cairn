@@ -1,7 +1,6 @@
 ! SPDX-License-Identifier: MIT
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-! Promises:
-! - cj_case mirrors the C struct of case_json.h field for field.
+! cj_case mirrors the C struct of case_json.h field for field.
 module case_json
   use, intrinsic :: iso_c_binding
   implicit none

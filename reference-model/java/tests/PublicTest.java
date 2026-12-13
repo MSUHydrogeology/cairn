@@ -16,6 +16,8 @@
 // - src/Groundwater.java::Groundwater.invalid
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
+// - src/CaseData.java::CaseData.read
+// - src/CaseData.java::CaseData.IoError
 // - cases/demo.json
 // Whole-file guard reasons:
 // cases/demo.json — document
@@ -24,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -158,6 +162,17 @@ class PublicTest {
             Groundwater.CaseError refusal = assertThrows(Groundwater.CaseError.class, () -> Output.execute("run", path, destination));
             assertTrue(refusal.getMessage().contains("final time"));
             assertFalse(Files.exists(destination));
+            // The case reader refuses the demo case with a required field missing or a number given as text.
+            JsonObject missing = JsonParser.parseString(Files.readString(SetupGroundwater.casePath("demo.json"))).getAsJsonObject();
+            JsonObject text = missing.deepCopy();
+            missing.remove("dt_day");
+            text.addProperty("steps", "128");
+            for (String key : new String[] {"dt_day", "steps"}) {
+                Path broken = out.resolve("broken.json");
+                Files.writeString(broken, (key.equals("dt_day") ? missing : text).toString(), StandardCharsets.UTF_8);
+                CaseData.IoError error = assertThrows(CaseData.IoError.class, () -> CaseData.read(broken));
+                assertTrue(error.getMessage().contains(key), key);
+            }
         } catch (IOException error) {
             throw new AssertionError(error);
         }

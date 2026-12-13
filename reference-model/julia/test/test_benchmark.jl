@@ -2,6 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - benchmarks/benchmark.jl::run_benchmark
+# - benchmarks/benchmark.jl::check
+# - benchmarks/benchmark.jl::REFERENCES
+# - benchmarks/benchmark.jl::STORAGE_REFERENCE
 # - src/Groundwater.jl::Groundwater.solve
 # - src/Groundwater.jl::Groundwater.boundary
 # - src/Groundwater.jl::Groundwater.field

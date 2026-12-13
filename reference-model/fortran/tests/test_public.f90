@@ -14,6 +14,7 @@
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance
+! - case-reader/case_json.f90::load_case_file
 ! - cases/demo.json
 ! Whole-file guard reasons:
 ! cases/demo.json — document
@@ -294,6 +295,33 @@ contains
     call remove(folder)
   end subroutine
 
+  ! The case reader refuses the demo case with a required field missing or a number given as text.
+  subroutine reader_refusals()
+    character(*), parameter :: keys(2) = ['dt_day', 'steps ']
+    character(:), allocatable :: folder, demo, broken, message
+    type(cj_case) :: model
+    integer :: k, at, start, stop, unit
+    folder = scratch()
+    demo = slurp(case_path('demo.json'))
+    do k = 1, 2
+      at = index(demo, '"' // trim(keys(k)) // '":')
+      start = at + len_trim(keys(k)) + 4
+      stop = start + index(demo(start:), ',') - 1
+      if (k == 1) then
+        broken = demo(:index(demo(:at), new_line('a'), back=.true.)) // demo(at + index(demo(at:), new_line('a')):)
+      else
+        broken = demo(:start - 1) // '"' // demo(start:stop - 1) // '"' // demo(stop:)
+      end if
+      open(newunit=unit, file=folder // '/broken.json', access='stream', form='unformatted', status='replace', &
+        action='write')
+      write(unit) broken
+      close(unit)
+      call cairn_check(.not. load_case_file(folder // '/broken.json', '', 0, model, message) .and. &
+        index(message, trim(keys(k))) > 0, 'the case reader refuses a broken demo case')
+    end do
+    call remove(folder)
+  end subroutine
+
   subroutine invalid_cases()
     type(cj_case) :: demo, model
     real(dp) :: nan
@@ -320,6 +348,7 @@ contains
       model%left_value = 0.0_dp
       call refused(model, 'an overflowing final time')
       call overflow_run()
+      call reader_refusals()
     else
       call cairn_check(.false., 'the demo loads')
     end if

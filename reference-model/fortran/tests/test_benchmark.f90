@@ -3,6 +3,8 @@
 ! Guards:
 ! - benchmarks/benchmark.f90::run_benchmark
 ! - benchmarks/benchmark.f90::check
+! - case-reader/case_json.f90::study_count
+! - case-reader/case_json.f90::whole_number
 ! - src/groundwater.f90::solve
 ! - src/groundwater.f90::positive
 ! - src/groundwater.f90::within_balance

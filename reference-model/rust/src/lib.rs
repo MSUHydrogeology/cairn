@@ -20,8 +20,7 @@ pub enum Error {
 }
 
 impl fmt::Display for Error {
-    /// Promises:
-    /// - fmt shows the reason, after "BalanceError: " for a failed balance.
+    /// The reason, after "BalanceError: " for a failed balance.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Case(message) => write!(f, "{message}"),
@@ -54,8 +53,7 @@ pub struct Boundary {
     pub value: f64,
 }
 
-/// Promises:
-/// - Well holds the pumping position (m) and extraction rate (m2/day).
+/// The pumping position (m) and extraction rate (m2/day).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Well {
     pub x_m: f64,
@@ -86,8 +84,7 @@ pub struct Case {
     pub output_steps: Vec<usize>,
 }
 
-/// Promises:
-/// - Phases holds the wall time in seconds of setup, stepping and the balance checks of one solve.
+/// The wall time in seconds of setup, stepping and the balance checks of one solve.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Phases {
     pub setup: f64,

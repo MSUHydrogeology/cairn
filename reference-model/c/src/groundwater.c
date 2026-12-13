@@ -38,8 +38,7 @@ static int within_balance(double error, double scale) {
 
 static int positive(double v) { return isfinite(v) && v > 0.0; }
 
-// Promises:
-// - gw_free releases the arrays of a solution and leaves it zeroed, so a second call is harmless.
+// Release the arrays of a solution and leave it zeroed, so a second call is harmless.
 void gw_free(gw_solution *solution) {
     free(solution->x_m);
     free(solution->heads);

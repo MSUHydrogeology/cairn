@@ -16,6 +16,7 @@
 # - src/Groundwater.jl::Groundwater.integer
 # - src/Groundwater.jl::Groundwater.number
 # - src/Groundwater.jl::Groundwater.within_balance
+# - src/Groundwater.jl::Groundwater.load_case
 # - test/support.jl::balance
 # - test/support.jl::closeto
 # - cases/demo.json

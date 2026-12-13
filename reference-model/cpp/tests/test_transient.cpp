@@ -4,6 +4,7 @@
 // - src/groundwater.cpp::gw.solve
 // - src/groundwater.cpp::gw.positive
 // - src/groundwater.cpp::gw.within_balance
+// - src/groundwater.cpp::gw.load_study_case
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/verification/refinement.json

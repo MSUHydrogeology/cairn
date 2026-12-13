@@ -5,6 +5,7 @@
 // - src/Groundwater.java::Groundwater.invalid
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
+// - src/CaseData.java::CaseData.readAt
 // - cases/verification/refinement.json
 // Whole-file guard reasons:
 // cases/verification/refinement.json — document

@@ -80,11 +80,8 @@ def run_benchmark(workload):
 
 
 def main():
-    """Print the benchmark report of a workload file.
-
-    Promises:
-    - main prints the checked report as JSON with the runtime and the supplied revision and host details.
-    """
+    """Print the checked benchmark report of a workload file as JSON, with the runtime and the supplied revision
+    and host details."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path, help="shared benchmark.json")
     parser.add_argument("--revision", required=True, help="source Git revision")

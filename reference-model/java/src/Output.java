@@ -14,11 +14,7 @@ import java.util.Map;
 public final class Output {
     private Output() {}
 
-    /**
-     * A failure to create or write an output file.
-     * Promises:
-     * - WriteError carries the path that could not be created or written.
-     */
+    /** A failure to create or write an output file; the message carries the path. */
     public static final class WriteError extends RuntimeException {
         private WriteError(String message) { super(message); }
     }

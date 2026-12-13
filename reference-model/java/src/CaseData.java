@@ -27,10 +27,7 @@ public final class CaseData {
         private IoError(String message) { super(message); }
     }
 
-    /**
-     * Promises:
-     * - Boundary holds one end's condition kind ("head" or "inflow") and its value.
-     */
+    /** One end's condition kind ("head" or "inflow") and its value. */
     public static final class Boundary {
         public String kind;
         public double value;
@@ -38,10 +35,7 @@ public final class CaseData {
         public boolean isHead() { return "head".equals(kind); }
     }
 
-    /**
-     * Promises:
-     * - Well holds the pumping position (m) and extraction rate (m2/day).
-     */
+    /** The pumping position (m) and extraction rate (m2/day). */
     public static final class Well {
         public double xM, extractionM2Day;
     }

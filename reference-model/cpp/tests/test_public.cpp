@@ -14,6 +14,7 @@
 // - src/groundwater.cpp::gw.text
 // - src/groundwater.cpp::gw.solve
 // - src/groundwater.cpp::gw.within_balance
+// - src/groundwater.cpp::gw.load_case
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/demo.json
@@ -206,6 +207,22 @@ CAIRN_CASE(invalid_cases) {
     }
     CAIRN_CHECK(thrown);
     CAIRN_CHECK(!fs::exists(folder / "outputs"));
+    // The case reader refuses the demo case with a required field missing or a number given as text.
+    const std::string text = slurp(case_path("demo.json"));
+    for (const std::string key : {"dt_day", "steps"}) {
+        std::string broken = text;
+        const size_t at = broken.find("\"" + key + "\":"), value = at + key.size() + 4;
+        if (key == "dt_day") broken.erase(broken.rfind('\n', at) + 1, broken.find('\n', at) - broken.rfind('\n', at));
+        else broken.insert(broken.find(',', value), "\"").insert(value, "\"");
+        std::ofstream(folder / "broken.json") << broken;
+        thrown = false;
+        try {
+            gw::load_case((folder / "broken.json").string());
+        } catch (const gw::IoError& error) {
+            thrown = std::string(error.what()).find(key) != std::string::npos;
+        }
+        CAIRN_CHECK(thrown);
+    }
     fs::remove_all(folder);
 }
 

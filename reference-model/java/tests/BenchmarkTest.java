@@ -3,6 +3,8 @@
 // Guards:
 // - benchmarks/Benchmark.java::Benchmark.run
 // - benchmarks/Benchmark.java::Benchmark.check
+// - src/CaseData.java::CaseData.count
+// - src/CaseData.java::CaseData.integer
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
 // - src/Groundwater.java::Groundwater.positive

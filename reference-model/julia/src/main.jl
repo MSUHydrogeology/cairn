@@ -4,10 +4,7 @@
 using Groundwater
 
 """
-Promises:
-- The run command writes the SPEC.md CSV tables and refuses a nonfinite final time
-  before creating its output directory.
-- The plot command writes the SVG with positive-time head profiles.
+Run the run or plot command through `execute`, which holds its promises; return the exit status.
 """
 function main(arguments)
     if length(arguments) != 3 || !(arguments[1] in ("run", "plot"))

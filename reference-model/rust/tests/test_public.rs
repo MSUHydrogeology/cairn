@@ -14,6 +14,7 @@
 // - src/lib.rs::profiles
 // - src/lib.rs::solve
 // - src/lib.rs::within_balance
+// - src/lib.rs::load_case
 // - src/main.rs
 // - cases/demo.json
 // Whole-file guard reasons:
@@ -23,8 +24,8 @@
 mod setup;
 mod support;
 
-use groundwater::{solve, write_svg, write_tables, Error};
-use setup::case;
+use groundwater::{load_case, solve, write_svg, write_tables, Error};
+use setup::{case, read};
 use std::fs;
 use support::{balance, closeto};
 
@@ -182,5 +183,16 @@ fn invalid_cases() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("final time"));
     assert!(!destination.exists());
+    // The case reader refuses the demo case with a required field missing or a number given as text.
+    let demo: serde_json::Value = read("demo.json");
+    let mut missing = demo.clone();
+    missing.as_object_mut().unwrap().remove("dt_day");
+    let mut text = demo;
+    text["steps"] = "128".into();
+    for (name, broken) in [("missing", missing), ("text", text)] {
+        let path = folder.join(format!("{name}.json"));
+        fs::write(&path, broken.to_string()).unwrap();
+        assert!(matches!(load_case(&path), Err(Error::Case(_))), "{name}");
+    }
     fs::remove_dir_all(folder).unwrap();
 }

@@ -16,6 +16,8 @@
 // - src/groundwater.c::gw_text
 // - src/groundwater.c::gw_solve
 // - src/groundwater.c::within_balance
+// - src/groundwater.c::gw_head
+// - case-reader/case_json.c::cj_case_at
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/demo.json
@@ -197,6 +199,24 @@ CAIRN_CASE(demo_plot) {
     gw_free(&solution);
 }
 
+// Write the demo case to `path` with the member `key` dropped (`quote` 0) or its value given as text (`quote` 1).
+static int broken_demo(const char *path, const char *key, int quote) {
+    char source[1200], name[64];
+    case_path("demo.json", source, sizeof source);
+    char *text = slurp(source);
+    snprintf(name, sizeof name, "\"%s\":", key);
+    char *at = text ? strstr(text, name) : NULL;
+    FILE *file = at ? fopen(path, "w") : NULL;
+    if (!file) { free(text); return 0; }
+    char *start = at, *value = at + strlen(name) + 1;
+    while (start > text && start[-1] != '\n') start--;
+    if (quote) fprintf(file, "%.*s\"%.*s\"%s", (int)(value - text), text, (int)(strchr(value, ',') - value), value, strchr(value, ','));
+    else fprintf(file, "%.*s%s", (int)(start - text), text, strchr(at, '\n') + 1);
+    fclose(file);
+    free(text);
+    return 1;
+}
+
 CAIRN_CASE(invalid_cases) {
     cj_case model;
     gw_solution solution;
@@ -237,6 +257,14 @@ CAIRN_CASE(invalid_cases) {
     CAIRN_CHECK(strstr(error, "final time") != NULL);
     CAIRN_CHECK(access(destination, F_OK) != 0);
     unlink(path);
+    // The case reader refuses the demo case with a required field missing or a number given as text.
+    const char *const keys[2] = {"dt_day", "steps"};
+    for (int quote = 0; quote < 2; quote++) {
+        snprintf(path, sizeof path, "%s/broken.json", folder);
+        REQUIRE(broken_demo(path, keys[quote], quote));
+        CAIRN_CHECK(cj_case_at(path, NULL, 0, &model, error) != 0 && strstr(error, keys[quote]) != NULL);
+        unlink(path);
+    }
     rmdir(folder);
 }
 

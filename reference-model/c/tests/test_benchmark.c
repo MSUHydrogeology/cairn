@@ -5,6 +5,9 @@
 // - benchmarks/benchmark.c::ascending
 // - benchmarks/benchmark.c::check
 // - benchmarks/benchmark.c::now
+// - benchmarks/benchmark.c::STORAGE_REFERENCE
+// - case-reader/case_json.c::cj_count
+// - case-reader/case_json.c::cj_integer
 // - src/groundwater.c::gw_solve
 // - src/groundwater.c::positive
 // - src/groundwater.c::refuse

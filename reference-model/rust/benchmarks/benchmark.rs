@@ -89,8 +89,7 @@ pub fn run_benchmark(workload: &Workload) -> Result<Vec<Value>, String> {
     Ok(report)
 }
 
-// Promises:
-// - The command line adds the runtime and the supplied host details to the report.
+// The command line adds the runtime and the supplied host details to the report.
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.len() < 2 {
