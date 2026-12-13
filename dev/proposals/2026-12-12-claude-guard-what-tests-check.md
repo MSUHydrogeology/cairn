@@ -1,8 +1,9 @@
 # Guards name what a test checks, not its setup
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard, with one Security Review of the protected-test batch
+**Tier**: standard
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -114,3 +115,9 @@ Proposal Review (d413cdde9), by Claude Opus 5.5 (independent Proposal Reviewer):
    **Closed by wording:** "What it costs" states it.
 
 **Consolidation.** The Maintainer allowed this rewrite before the Decision: "Yes, consolidate it". The earlier text, the two reviews and the two Responses are in git history at `4084b49d0`.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier. The Maintainer wrote:
+
+> "Yes, accept it at standard tier"
