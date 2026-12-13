@@ -14,14 +14,14 @@ Guards:
 - dev.tools._test_graph.core.select.code_reader
 - dev.tools._test_graph.core.select.guards
 - dev.tools._test_graph.core.select.key_mismatch
-- dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.result_keys
 - dev.tools._test_graph.core.select.select_tests
 - dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.core.coverage._index_guards
-- dev.tools._test_graph.core.coverage._owner_names
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.summarize
+- dev.tools._test_graph.languages.matlab.reader._parsed
+- dev.tools._test_graph.languages.matlab.reader.complete_snapshot
 
 Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
 """

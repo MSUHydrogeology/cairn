@@ -1,12 +1,10 @@
 """The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
 
 Guards:
-- dev.tools._test_graph.languages.native.HOST_ENV
 - dev.tools._test_graph.languages.native.check_origins
 - dev.tools._test_graph.languages.native.check_pins
 - dev.tools._test_graph.languages.native.file_sha256
 - dev.tools._test_graph.languages.native.host_folder
-- dev.tools._test_graph.languages.native.load_json
 - dev.tools._test_graph.languages.native.parse_lines
 - dev.tools._test_graph.languages.native.read_locked
 - dev.tools._test_graph.languages.native.read_places
@@ -45,6 +43,25 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::table_parser
 - dev/tools/_test_graph/languages/scan.py::section_lines
 - dev/tools/_test_graph/languages/scan.py::sections
+- dev.tools._test_graph.core.plugins.PLUGINS
+- dev.tools._test_graph.core.store.classify_file
+- dev.tools._test_graph.languages.julia.runner._REFUSED_NAMES
+- dev.tools._test_graph.languages.julia.runner.check_manifest
+- dev.tools._test_graph.languages.python.runner.identity
+- dev.tools._test_graph.languages.r.runner._child
+- dev.tools._test_graph.languages.r.runner._facts
+- dev.tools._test_graph.languages.r.runner.check_places
+- dev.tools._test_graph.languages.r.runner.split_report
+- dev.tools._test_graph.languages.rust.runner._FORBIDDEN
+- dev.tools._test_graph.languages.rust.runner._cargo_home
+- dev.tools._test_graph.languages.rust.runner.check_manifest
+- dev.tools._test_graph.languages.rust.runner.check_metadata
+- dev.tools._test_graph.languages.rust.runner.check_sources
+- dev.tools._test_graph.languages.rust.runner.dependency_sources
+- dev.tools._test_graph.languages.rust.runner.parse_list
+- dev.tools._test_graph.languages.rust.runner.parse_run
+- dev.tools._test_graph.languages.rust.runner.refuse_cargo_config
+- dev/tools/_test_graph/languages/javascript/test_graph_javascript_runner.js
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/c/reader.py — computed-load
@@ -55,6 +72,7 @@ dev/tools/_test_graph/languages/javascript/reader.py — computed-load
 dev/tools/_test_graph/languages/julia/reader.py — computed-load
 dev/tools/_test_graph/languages/r/reader.py — computed-load
 dev/tools/_test_graph/languages/rust/reader.py — computed-load
+dev/tools/_test_graph/languages/javascript/test_graph_javascript_runner.js — document
 """
 from __future__ import annotations
 
