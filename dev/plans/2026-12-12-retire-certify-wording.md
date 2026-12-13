@@ -1,7 +1,7 @@
 # Plan: Retire the word "certify"
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-retire-certify-wording.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -117,3 +117,31 @@ Conclusion first: the change delivers the accepted outcomes, and I found no defe
 1. **What already exists?** `green`, `project` and the merge step moved without change; I found no new near-copy.
 2. **Is the arc complete?** Code, scaffold, rule file, words and tests are done. The recorded evidence (finding 1) is not.
 3. **Is there a simpler set of changes, including fewer tests?** Yes in tests: none were added, and the changed `status` expectations are the right edits.
+
+## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-12
+
+Conclusion first: the word is retired and the work is in `29cb2f600` and `51851a7f8`. The code review found no defect. Three planned checks were not run, listed below. I ran no graph command that writes results and no test file at closeout; the test runs below are the implementer's and the reviewer's, taken from their records.
+
+**Answer to the code review (a04441fbf)**
+
+1. **No result recorded in the plan.** Fixed here. The status line now says `ready-to-archive`; the "Shown working" line "I did not run these yet" is superseded by this section.
+2. **`51851a7f8` deleted another writer's file** (the promise-graph-selection proposal). Restored under `archive/` by `420d30c31`; the reviewer's `link_check` at HEAD was clean. Nothing more to do.
+3. **Exit 3 means two things** (empty graph, or the store was refused). Accepted: both are documented in `cli.py` and the messages differ.
+4. **Uncertain item, `dev/.cairn/base/dev/modules/test-graph.md:56` still says "certify --release".** `dev/.cairn/base/` holds the saved merge bases for upgrades, and `29cb2f600` kept them on purpose. I did not regenerate them; a merge base is the old shipped text by design. Not changed.
+
+**What was run (and by whom)**
+
+- Implementer, in `29cb2f600`: 8 test files run directly, all passed (the commit message does not list them). A planted malformed accepted file gave exit 2; the stale tree gave exit 1.
+- Reviewer, Python 3.12, plain pytest: `tests/release/test_upgrade_removes_retired_files.py` (12 passed), `retired` cases of `tests/test_installer_state_checks.py` (20 passed), `tests/test_test_graph_store.py` and `tests/unit/test_test_graph_select.py` (106 passed). Part of `tests/release/test_test_graph_port.py` (about 25 cases, `-k "release or status or skip"`) ran with no failure, then hit a 590 s limit.
+- Reviewer: twins byte-identical (`cmp`); retirement digests match the v0.11.0 bytes; `run --release` refused `--retry` and `--new-environment` with exit 2; `certify` is an invalid verb.
+- Me, at HEAD, macOS: `python dev/tools/link_check.py` clean (232 files). `python dev/tools/test_graph.py status` exits 1 on this tree (stale files, not all green), as the new rule says. `python tests/check_cairn.py` reports 5 issues, all in this plan: it cites paths the work deleted (`core/certify.py`, `certifying-runs.md`, `test_test_graph_certify.py`, a dated strategy name). They are history in a plan that is archived next. It also shows one unused allow-list entry for `documentation-plan.md` that this plan did not touch. `git grep -il certif` over live files (excluding the three archives and `CHANGELOG.md`) lists 31 files; I did not re-walk them, and the TLS and kept-match lists in the Response stand.
+
+**Not run**
+
+- `dev/tools/verify_integrity.py` does not exist in this tree. The implementer reports "verify_integrity OK (160 files)" in `29cb2f600`; I could not reproduce it.
+- The old `certify` against new `status` exit-code comparison in a worktree of `0c84cd81b`, and the old `certify --release` against `run --release` verdict check.
+- The named-file run through `test_graph.py run --files`; the five files were run by plain pytest instead (above), and the rest of `test_test_graph_port.py` has not been run. A run over ten files needs the Maintainer's approval of the count; I asked for none.
+- Three xdist call sites (named in the commit message as not run).
+- Exit codes 2 and 3 under the new command on one planted case each beyond the implementer's exit-2 case; exit 3 rests on the store test.
+
+**Foundations**: nothing new added; no tests added; the arc is complete except the unrun checks above, which the Maintainer may ask for.
