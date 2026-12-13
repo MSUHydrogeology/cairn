@@ -1,7 +1,7 @@
 # Recover plan costs when archiving from a linked worktree
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
@@ -60,3 +60,11 @@ The proposal would recover already-attributed costs from a linked worktree and l
 The original Step 21 board entry at `88e20f4c3` quotes the Maintainer on 2026-12-12.
 
 > This is totally unacceptable
+
+## Decision -- Maintainer -- 2026-12-12
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote:
+
+> I accept the Step 21 proposal at heavy tier. Go ahead with the plan and reviews, then delegate the implementation and take it through archival.
