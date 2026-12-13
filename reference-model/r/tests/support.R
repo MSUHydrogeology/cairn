@@ -24,12 +24,11 @@ balance <- function(model, result) {
   scale <- pmax(1, abs(b[, 1]) + abs(b[, 2]) + abs(b[, 3]) + abs(b[, 4]) + abs(b[, 5]))
   expect_true(all(abs(b[, 6] - (net - b[, 5])) <= 1e-12))
   expect_true(all(abs(b[, 6]) / scale <= 1e-9))
-  final <- sprintf("%.0f", model[["steps"]])
-  if (all(c("0", final) %in% names(result$heads))) {
+  if (all(c(0, model[["steps"]]) %in% result$steps)) {
     change <- model[["storativity"]] * (model[["length_m"]] / model[["cells"]]) *
-      fsum(result$heads[[final]] - result$heads[["0"]])
-    input <- model[["dt_day"]] * fsum(net)
-    spread <- model[["dt_day"]] * fsum(abs(b[, 1:4]))
+      sum(head_at(result, model[["steps"]]) - head_at(result, 0))
+    input <- model[["dt_day"]] * sum(net)
+    spread <- model[["dt_day"]] * sum(abs(b[, 1:4]))
     expect_true(abs(change - input) <= 1e-9 * max(1, spread))
   }
 }

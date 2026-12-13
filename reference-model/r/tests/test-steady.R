@@ -2,7 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - R/groundwater_solve.R::solve_groundwater
-# - R/groundwater_solve.R::fsum
 # - cases/verification/series.json
 # - cases/verification/recharge.json
 # - cases/verification/mixed-pump.json

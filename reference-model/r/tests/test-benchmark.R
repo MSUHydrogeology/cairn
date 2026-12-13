@@ -3,7 +3,6 @@
 # Guards:
 # - benchmarks/groundwater_benchmark.R::run_benchmark
 # - R/groundwater_solve.R::solve_groundwater
-# - R/groundwater_solve.R::fsum
 # - cases/benchmark.json
 # - benchmarks/groundwater_benchmark.R
 # - R/groundwater_solve.R::.balance_error
@@ -26,5 +25,7 @@ test_that("small and large workloads", {
     expect_equal(row$min_seconds, min(row$wall_seconds))
     expect_equal(row$max_seconds, max(row$wall_seconds))
     expect_true(row$min_seconds <= row$median_seconds && row$median_seconds <= row$max_seconds)
+    expect_equal(names(row$phase_median_seconds), c("setup", "steps", "balance"))
+    expect_true(all(unlist(row$phase_median_seconds) >= 0))
   }
 })

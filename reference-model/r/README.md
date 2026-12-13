@@ -26,7 +26,8 @@ python -B reference-model/reference_cli.py r benchmark
 ```
 
 The benchmark checks head, storage and water balance and prints the five solve times, their median, minimum and
-maximum in seconds, with the R version, the Cairn revision (the short `HEAD`) and the Mac's CPU name; `--revision` and `--hardware` replace the last two.
+maximum in seconds and the median time of each solver phase (setup, the time steps and the balance checks), with the R version, the Cairn revision (the short `HEAD`) and the Mac's CPU name; `--revision` and `--hardware` replace the last two.
+`benchmark --profile` runs it under `Rprof` and saves `profile-r.out` and its summary, `profile-r.out.txt`, in the output folder.
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. Set `CAIRN_R` to the installed `Rscript` if it is not `/usr/local/bin/Rscript`.
 

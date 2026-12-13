@@ -2,7 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 # Guards:
 # - R/groundwater_solve.R::solve_groundwater
-# - R/groundwater_solve.R::fsum
 # - cases/verification/refinement.json
 # - R/groundwater_solve.R::.balance_error
 # - R/groundwater_solve.R::.boundary
@@ -17,7 +16,7 @@ source("support.R", local = TRUE)
 exact <- function(x) {
   k <- 1:16
   vapply(x, function(position) {
-    1 - position - fsum(2 * sin(k * pi * position) * exp(-(k * pi)^2 * 0.1) / (k * pi))
+    1 - position - sum(2 * sin(k * pi * position) * exp(-(k * pi)^2 * 0.1) / (k * pi))
   }, numeric(1))
 }
 

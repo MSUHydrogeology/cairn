@@ -6,18 +6,10 @@ HEAD_HEADER <- "step,time_day,x_m,head_m"
 BUDGET_HEADER <- paste0("step,time_day,left_in_m2_day,right_in_m2_day,recharge_m2_day,",
                         "well_out_m2_day,storage_m2_day,residual_m2_day")
 
-# Decimal text that reads back as the same binary64 number: 15 significant digits when R's own reader (exact
-# for 15 digits and moderate sizes) returns the number, else 17 digits, which always do.
+# Decimal text with 17 significant digits, which always reads back as the same binary64 number.
 # Promises:
 # - number_text gives decimal text that reads back as the same binary64 number.
-number_text <- function(value) {
-  if (value == 0) return("0")
-  if (abs(value) >= 1e-5 && abs(value) < 1e15) {
-    text <- sprintf("%.15g", value)
-    if (as.numeric(text) == value) return(text)
-  }
-  sprintf("%.17g", value)
-}
+number_text <- function(value) sprintf("%.17g", value)
 
 # Write heads.csv and budget.csv for a solved case into `destination` (created when absent).
 # Promises:
@@ -25,16 +17,14 @@ number_text <- function(value) {
 write_tables <- function(model, result, destination) {
   dt <- as.numeric(model[["dt_day"]])
   dir.create(destination, recursive = TRUE, showWarnings = FALSE)
-  rows <- character(0)
-  for (step in result$steps) {
-    head <- head_at(result, step)
-    rows <- c(rows, paste(sprintf("%.0f", step), number_text(step * dt), vapply(result$x_m, number_text, ""),
-                          vapply(head, number_text, ""), sep = ","))
-  }
+  cells <- length(result$x_m)
+  step <- rep(result$steps, each = cells)
+  rows <- paste(sprintf("%.0f", step), number_text(step * dt), number_text(result$x_m), number_text(t(result$heads)),
+                sep = ",")
   writeLines(c(HEAD_HEADER, rows), file.path(destination, "heads.csv"), useBytes = TRUE)
-  budget <- vapply(seq_len(nrow(result$budget)), function(step) {
-    paste(c(step, number_text(step * dt), vapply(result$budget[step, ], number_text, "")), collapse = ",")
-  }, "")
+  step <- seq_len(nrow(result$budget))
+  columns <- apply(result$budget, 2, number_text)
+  budget <- do.call(paste, c(list(step, number_text(step * dt)), split(columns, col(columns)), sep = ","))
   writeLines(c(BUDGET_HEADER, budget), file.path(destination, "budget.csv"), useBytes = TRUE)
   invisible(NULL)
 }

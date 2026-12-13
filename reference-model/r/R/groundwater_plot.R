@@ -7,7 +7,7 @@
   tau <- diffusivity * time / length_m^2
   k <- 1:16
   vapply(u, function(position) {
-    departure <- fsum(2 * sin(k * pi * position) * exp(-(k * pi)^2 * tau) / (k * pi))
+    departure <- sum(2 * sin(k * pi * position) * exp(-(k * pi)^2 * tau) / (k * pi))
     right + (left - right) * (1 - position - departure)
   }, numeric(1))
 }
@@ -108,8 +108,8 @@ write_svg <- function(model, result, destination) {
     add(paste0("<polyline points=\"", points, "\" fill=\"none\" stroke=\"", color, "\" stroke-width=\"2\"", dash,
                " data-kind=\"", tolower(curve$kind), "\" data-step=\"", sprintf("%.0f", curve$step),
                "\" data-time-day=\"", number_text(curve$time), "\"",
-               " data-x-m=\"", paste(vapply(curve$xs, number_text, ""), collapse = " "), "\"",
-               " data-head-m=\"", paste(vapply(curve$heads, number_text, ""), collapse = " "), "\">",
+               " data-x-m=\"", paste(number_text(curve$xs), collapse = " "), "\"",
+               " data-head-m=\"", paste(number_text(curve$heads), collapse = " "), "\">",
                "<title>", .escape(name), "</title></polyline>"))
     line(left, row - 4, left + 26, row - 4, color, dash)
     label(left + 36, row, name)

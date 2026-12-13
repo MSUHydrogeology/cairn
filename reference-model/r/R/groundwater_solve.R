@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-EPSILON <- 2^-52
-
-# The head vector of a solved case at an output step (the heads are keyed by the step's whole-number text).
+# The head vector of a solved case at an output step (a row of the heads matrix).
 # Promises:
 # - head_at returns the head vector of a solved case at an output step.
-head_at <- function(result, step) result$heads[[sprintf("%.0f", step)]]
+head_at <- function(result, step) result$heads[match(step, result$steps), ]
 
 # Promises:
 # - case_error makes an error condition of class case_error with the given message.
@@ -16,35 +14,6 @@ case_error <- function(message) {
 
 .balance_error <- function(message) {
   structure(class = c("balance_error", "error", "condition"), list(message = message, call = NULL))
-}
-
-# Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
-# Promises:
-# - fsum sums finite numbers by exact partials, so the total does not depend on term order.
-fsum <- function(values) {
-  partials <- numeric(0)
-  for (value in as.numeric(values)) {
-    x <- value
-    kept <- 0L
-    for (y in partials) {
-      if (abs(x) < abs(y)) {
-        swap <- x
-        x <- y
-        y <- swap
-      }
-      high <- x + y
-      low <- y - (high - x)
-      if (low != 0) {
-        kept <- kept + 1L
-        partials[kept] <- low
-      }
-      x <- high
-    }
-    partials <- c(partials[seq_len(kept)], x)
-  }
-  total <- 0
-  for (part in partials) total <- total + part
-  total
 }
 
 .field <- function(model, name) {
@@ -92,7 +61,10 @@ fsum <- function(values) {
 #   The right end belongs to the final cell.
 # - An invalid case field, including overflow at the final time, signals an error of class
 #   case_error and a failed balance signals one of class balance_error.
+# - heads is a matrix with one row per requested step (in the order of steps) and one column per cell;
+#   phase_seconds gives the wall time of setup, stepping and the balance checks.
 solve_groundwater <- function(model) {
+  started <- as.numeric(Sys.time())
   id <- if (is.list(model)) model[["id"]] else NULL
   if (!(is.character(id) && length(id) == 1L && nzchar(id))) stop(case_error("id must be a nonempty string"))
   count <- .whole(model, "cells", 2)
@@ -117,7 +89,7 @@ solve_groundwater <- function(model) {
   right_t <- thickness * .number(model, "k_right_m_day", positive = TRUE)
   face_position <- .number(model, "interface_m") / width
   split <- round(face_position)
-  if (!(0 < split && split < count && abs(face_position - split) <= 64 * EPSILON * count)) {
+  if (!(0 < split && split < count && abs(face_position - split) <= 64 * .Machine$double.eps * count)) {
     stop(case_error("interface_m must be on an interior cell face"))
   }
 
@@ -130,7 +102,7 @@ solve_groundwater <- function(model) {
   }
   coordinate <- (location / length_m) * count
   nearest <- round(coordinate)
-  if (0 < nearest && nearest < count && abs(coordinate - nearest) <= 8 * EPSILON * max(1, abs(coordinate))) {
+  if (0 < nearest && nearest < count && abs(coordinate - nearest) <= 8 * .Machine$double.eps * max(1, abs(coordinate))) {
     coordinate <- nearest
   }
   pumped_cell <- min(count, floor(coordinate) + 1)  # one-based
@@ -152,31 +124,36 @@ solve_groundwater <- function(model) {
   matrix_a <- Matrix::bandSparse(count, k = c(0, 1), diagonals = list(diagonal, -faces), symmetric = TRUE)
   factor <- Matrix::Cholesky(matrix_a, perm = FALSE, LDL = FALSE)
 
-  heads <- list()
-  budget <- matrix(0, nrow = steps, ncol = 6)
+  stepping <- as.numeric(Sys.time())
+
+  heads <- matrix(0, nrow = length(requested), ncol = count)
+  budget <- matrix(0, nrow = steps, ncol = 6,
+                   dimnames = list(NULL, c("left", "right", "recharge", "well", "storage", "residual")))
   head <- rep(initial, count)
-  if (0 %in% requested) heads[[sprintf("%.0f", 0)]] <- head
+  if (requested[1] == 0) heads[1, ] <- head
   for (step in seq_len(steps)) {
     new <- as.numeric(Matrix::solve(factor, source + storage * head))
     inflow <- ifelse(conductance != 0, conductance * (values - new[cells]), values)
-    left <- inflow[1]
-    right <- inflow[2]
-    storage_rate <- storage * fsum(new - head)
-    rates <- c(left, right, recharge * length_m, pumping, storage_rate)
-    residual <- fsum(c(left, right, rates[3], -pumping, -storage_rate))
-    if (!.within_balance(residual, fsum(abs(rates)))) stop(.balance_error(paste("water balance failed at step", step)))
-    budget[step, ] <- c(rates, residual)
+    budget[step, 1:5] <- c(inflow, recharge * length_m, pumping, storage * sum(new - head))
     head <- new
-    if (step %in% requested) heads[[sprintf("%.0f", step)]] <- head
+    row <- match(step, requested)
+    if (!is.na(row)) heads[row, ] <- head
   }
+  checking <- as.numeric(Sys.time())
 
-  volume <- storage_per_m * fsum(head - initial)
-  input_volume <- dt * fsum(budget[, 1] + budget[, 2] + budget[, 3] - budget[, 4])
-  volume_scale <- dt * fsum(abs(budget[, 1:4]))
+  rates <- budget[, 1:5, drop = FALSE]
+  budget[, 6] <- rates[, 1] + rates[, 2] + rates[, 3] - rates[, 4] - rates[, 5]
+  failed <- which(!(abs(budget[, 6]) <= 1e-9 * pmax(1, rowSums(abs(rates)))))
+  if (length(failed) > 0L) stop(.balance_error(paste("water balance failed at step", failed[1])))
+  volume <- storage_per_m * sum(head - initial)
+  input_volume <- dt * sum(rates[, 1] + rates[, 2] + rates[, 3] - rates[, 4])
+  volume_scale <- dt * sum(abs(rates[, 1:4]))
   if (!.within_balance(volume - input_volume, volume_scale)) {
     stop(.balance_error("water balance failed over the full run"))
   }
-  list(x_m = (seq_len(count) - 0.5) * width, steps = as.numeric(requested), heads = heads, budget = budget)
+  finished <- as.numeric(Sys.time())
+  list(x_m = (seq_len(count) - 0.5) * width, steps = as.numeric(requested), heads = heads, budget = budget,
+       phase_seconds = c(setup = stepping - started, steps = checking - stepping, balance = finished - checking))
 }
 
 # The case list of a JSON file (read with jsonlite).

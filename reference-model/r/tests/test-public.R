@@ -6,7 +6,6 @@
 # - R/groundwater_plot.R::write_svg
 # - R/groundwater_run.R::number_text
 # - R/groundwater_solve.R::solve_groundwater
-# - R/groundwater_solve.R::fsum
 # - cases/demo.json
 # - R/groundwater_plot.R::.profiles
 # - R/groundwater_plot.R::.exact_head
@@ -93,7 +92,7 @@ test_that("demo plot", {
     expect_true(closeto(numbers(attribute(modeled, "data-head-m")), head_at(result, step), 1e-14))
     expected <- vapply(xs, function(x) {
       n <- 1:16
-      1 - x - 2 / pi * fsum(sin(n * pi * x) * exp(-time * (n * pi)^2) / n)
+      1 - x - 2 / pi * sum(sin(n * pi * x) * exp(-time * (n * pi)^2) / n)
     }, numeric(1))
     expect_true(closeto(numbers(attribute(exact, "data-head-m")), expected, 1e-9))
     points <- lapply(strsplit(attribute(exact, "points"), " ", fixed = TRUE)[[1]], function(p) as.numeric(strsplit(p, ",")[[1]]))
