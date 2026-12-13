@@ -45,7 +45,7 @@ contains
       i = start
       do while (i <= len(text))
         if (text(i:i) == '"') exit
-        if (text(i:i) == achar(92)) i = i + 1
+        if (text(i:i) == '\') i = i + 1
         i = i + 1
       end do
       if (i > len(text)) return
