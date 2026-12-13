@@ -1,10 +1,10 @@
 # Plan: Guards name only what a test uses directly
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-direct-use-guards.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -16,14 +16,14 @@ Read at `420d30c31`.
 
 - **Guards.** `tests/` has 188 tracked Python files. 157 carry a `Whole-file guard reasons:` section in the module docstring, a free-text line per guarded file. The proposal counted 850 whole-file guard lines at `ed7858d1d`; the first step recounts at the plan's base commit.
 - **No code reads the reasons.** A search of `dev/`, `templates/`, `install/` and `docs/` finds `Whole-file guard reasons` only in prose: `tests/README.md` ("Explain whole-file guards"), `dev/release/RELEASE_PROCESS.md` (Sweep C item 2), `dev/rules/testing.md` and its source `templates/core/dev/rules/testing.md`, the lock base copy `dev/.cairn/base/dev/rules/testing.md`, and the tests' own docstrings. The selector reads only the `Guards:` list, so the label change is prose and removals change which tests rerun.
-- **Order.** This plan follows the [promise graph plan](archive/2026-12-12-promise-graph-selection.md). Start only after that plan's step 9 is committed, so tests that reach code indirectly already reach it by promise. Start each step from the latest committed state; that plan also edits `tests/unit/test_test_graph_select.py`, both rule files and the lock.
+- **Order.** This plan follows the [promise graph plan](2026-12-12-promise-graph-selection.md). Start only after that plan's step 9 is committed, so tests that reach code indirectly already reach it by promise. Start each step from the latest committed state; that plan also edits `tests/unit/test_test_graph_select.py`, both rule files and the lock.
 - **Protected set.** `dev/rules/protected-surfaces.md` exempts from the promise-only cut: tests of high-risk surfaces, security-family files and `native` marks, and tests that a release document, `install/SAFETY.md` or `install/_scaffold/SECURITY_MUTATIONS.md` names as a guard.
 
 **Planned symbols.** None. No code is added; this is guard text, rule prose and the lock.
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-12-direct-use-guards.md --step <n>`) and claim its files first.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-12-direct-use-guards.md --step <n>`) and claim its files first.
 
 1. **Check the order, then count and list, before any edit.** Confirm with `git log` that the promise graph plan's step 9 is committed; stop if it is not. Parse every `tests/` docstring (`ast.get_docstring`) at the base commit. Record, in scratch: whole-file and folder guards by test file and by guarded path, split by Python, Markdown, data and folder; the number of function guards; the protected batch; and the 521-edit comparison inputs. The scripts stay in scratch.
    - **Protected list.** A test is protected if any base-commit guard, by path, folder, dotted name or `file::name`, names a high-risk surface, or if it is a security-family file, carries a `native` mark, or is named as a guard by a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file. Commit the list, with its file and guard counts, into this plan before step 3.
@@ -452,3 +452,24 @@ Remaining: guards outside `tests/` (listed above) and the stale base copy `dev/.
 Remaining: `coverage <base> <head>` handoff is for the coordinator at landing. Home: the coordinator.
 
 **Not run:** any test; `tests/check_cairn.py`; `test_graph.py status`. Run: `claim_check` on the five changed prose files (no flag from the new text) and `install/verify_integrity.py --target .` (OK, 160 files), at `8d23286de`'s predecessor.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 22806 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-opus-5-5 | high | 4 | 237710.2 | none | unknown | none |
+| archive | claude-sonnet-5-5 | medium | 9 | 269719.9 | none | unknown | none |
+| closeout | claude-sonnet-5-5 | medium | 1 | 27602.3 | none | unknown | none |
+| 2 | claude-sonnet-5-5 | medium | 12 | 898278 | none | unknown | none |
+| 3 | claude-sonnet-5-5 | medium | 156 | 6278326.4 | none | unknown | none |
+| code-review | claude-sonnet-5-5 | medium | 2 | 49373.1 | none | unknown | none |
+| security-review-protected-batch | claude-opus-5-5 | high | 41 | 1883039.4 | none | unknown | none |
+| 1 | claude-sonnet-5-5 | medium | 61 | 2217401.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-direct-use-guards.md&#58; proposal-review | claude-opus-5-5 | high | 35 | 2211578.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-direct-use-guards.md&#58; response | claude-sonnet-5-5 | medium | 5 | 75092.1 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-direct-use-guards.md&#58; proposal-review | claude-sonnet-5-5 | medium | 16 | 303229.5 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-direct-use-guards.md&#58; review | claude-opus-5-5 | high | 33 | 1334420.2 | none | unknown | none |
+
+Commits: 17 before the archive commit (changed the plan or name it).

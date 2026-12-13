@@ -22,7 +22,7 @@ Proposed paths: `dev/tools/_test_graph/languages/scan.py`, the ten code readers 
 
 On 2026-12-12 the Maintainer said: "Yes, add it as a board row. All languages, properly done". The row is v0.11.1 step 19. Adopters copy this model, so it sets the pattern for the later top-of-file cleanup.
 
-The selection model this must match is in the [promise graph plan](../plans/archive/2026-12-12-promise-graph-selection.md) and the [direct-use guards plan](../plans/2026-12-12-direct-use-guards.md):
+The selection model this must match is in the [promise graph plan](../plans/archive/2026-12-12-promise-graph-selection.md) and the [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md):
 - a test with a `Guards:` list is selected only through that list;
 - a test with no list falls back on its language's default links;
 - a top-of-file `Promises:` block belongs only in a file with no functions or classes. A function's block change also selects its direct callers' guards, one call deep.
