@@ -8,7 +8,7 @@
 
 ## Decision summary
 
-Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, library solvers where the language has one, ordinary typed parsing and directory creation, and the usual data structures. Python and JavaScript also take two ordinary speed-ups. The hand-written SVG plots stay. Then the benchmarks run again on this Mac.
+Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, library solvers where the language has one, ordinary typed parsing and directory creation, and the usual data structures. Python and JavaScript also take two ordinary speed-ups. The hand-written SVG plots stay. Then the benchmarks run again on this Mac. The review's findings are accepted in the Response below; they keep every refusal of a malformed case and add no dependency, so item 9 is dropped and Rust keeps its current case reading.
 
 Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), and `tests/verify_reference_graph.py` if its checks read a changed structure.
 
@@ -100,3 +100,20 @@ About 30 test files name `fsum` in their Guards lists (for example `c/tests/test
 2. **How does it fit the project?** It changes only `reference-model/` and one graph check, neither on the high-risk list.
 3. **Best alternative.** Make only the speed changes (items 1 to 3) and leave the reader and type-check changes (items 8 and 9) out, keeping what each copy already refuses.
 4. **What would show it wrong?** A copy accepts a case that `SPEC.md` excludes, or a balance or agreement check fails in a copy other than R, where plain sums have not yet been tested.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+I checked the cited lines at `efc3931fa`. All eight findings are accepted. Where the proposal body and this Response differ, this Response governs.
+
+1. **Item 9 is dropped.** In Python and Julia a JSON `true` is an integer equal to 1, so removing the boolean check would accept `"steps": true` as one step; R and JavaScript already refuse it with their ordinary checks. No copy's type checks change.
+2. **Java (item 8).** Java reads the case with `Gson.fromJson` into a class, then checks explicitly that every required field was present and numeric, so a missing field or a quoted number is still refused.
+3. **Rust (item 8).** Rust keeps reading through `serde_json::Value`. Deriving `Deserialize` would build `serde_derive` and its tree, which `tests/verify_reference_graph.py` lines 81 to 82 record as not built; this proposal adds no dependency.
+4. **The shared C reader (item 8).** The reader C, C++ and Fortran share keeps its size limits, because `CJ_MAX_STEPS` bounds a fixed-size array (`case-reader/case_json.h:22`). It may stop rejecting unknown keys.
+5. **Fortran (item 7).** `fortran/build.json` links only `-lm`, so Fortran keeps its own solver. Only Julia changes solver.
+6. **Python (item 13).** The 2-D heads array comes with a step vector beside it, as in R's item 12.
+7. **Context.** Eight copies hand-write exact summation; Python uses `math.fsum` and MATLAB uses `sum()`.
+8. **Signals.** "A copy becomes slower" applies to C, Python, JavaScript and R, the copies with earlier timings. "A test that checked a promised behaviour is deleted" excludes tests of the exact-summation and order-independence promises this proposal removes.
+
+The review's note stands: about 30 test files list `fsum` in their `Guards:` lists, and the implementation edits those lines with the function they guard.
+
+Status: ready for the Maintainer's Decision.
