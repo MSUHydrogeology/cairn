@@ -1,7 +1,7 @@
 # Plan: Focus the release sweep on shared code opportunities
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Proposal costs**: omit
@@ -109,3 +109,8 @@ I reviewed commit `f97b430ff`, the accepted proposal, Sweep F, the Code Map CLI,
 1. **What already exists?** `--changed` names both sides and accounts for comparison sampling; the bounded Git reader already supplies a controlled read.
 2. **Is the arc complete?** The procedure preserves source review and advisory findings, but the comparison and handoff gaps above remain.
 3. **Is there a simpler change?** Keep the existing focused command and reader; record the missing comparison and specify their handoff without adding another ranking tool.
+
+## Response and closeout -- Codex (Implementation) -- 2026-12-13
+
+- **Reading effort.** I inspected the same intent and session changes at `8bacfe03f`, using the three-minute and 34-lead limits for both reports. The folder report had two first-ranked leads for those areas. I searched the folders for callers and possible copies and read the suggested functions. In 10 seconds I found that the hook already calls `_precommit_hook_block` and that the `read_log` lead deals with reading intent records. I recorded zero consolidations from those leads. For the focused report I skimmed the neighbor rows for the four link-checking functions, then read the two named pairs that suggested `path_has_link`. In 11 seconds I found one consolidation, as the two callers could share the walk while preserving their error handling. I checked the interpreter and intent tests named by the later change at `066e47deb`. These timings cover source inspection of this known area. I already knew the case locations and did not measure the time to choose those files in a full release review.
+- **Paths and incomplete comparisons.** Sweep F now names the bounded Git reader and NUL delimiters for scripted collection, the literal argument handoff, and how to report a failed or incomplete comparison. It explicitly includes unchanged files in the search for a counterpart. The installed probe demonstrated that a newly added file found a match in unchanged `existing.py`, as well as the argument and refusal cases above.

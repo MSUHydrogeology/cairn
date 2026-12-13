@@ -65,7 +65,9 @@ Sweep C also checks the promises and guards that changed since the last release.
 
 Read the changes between the commit in the latest [architecture assessment](../measurement/architecture_review.md#release-assessment) and the pinned release candidate. Look for newly written code that does work another part of the project already does. Follow promising names, calls and responsibilities across the project.
 
-For promising Python changes, use the candidate checkout and run `python -I dev/tools/code_map.py --changed=path/to/file.py`. Repeat `--changed=PATH` for a few related files to see their functions paired with possible matches across the tree. Select files present in the candidate, using the new name for a rename. Pass each path as one literal argument. Read both functions and their callers, and skip verbatim shipped copies. Use the report only as source evidence. Record an incomplete scan or a comparison limit that left pairs unsampled, and continue the source review.
+For promising Python changes, use the candidate checkout and run `python -I dev/tools/code_map.py --changed=path/to/file.py`. Repeat `--changed=PATH` for a few related files. Code Map starts with their functions and looks for matches across the scanned tree, including unchanged files. Select files present in the candidate and use the new name for a rename. If a script collects those names, use the bounded Git reader with NUL delimiters and pass each `--changed=PATH` as one literal argument without a shell.
+
+Read both functions and their callers. Skip verbatim shipped copies and use the report only as source evidence. If the Git comparison or Code Map scan fails or hits a limit before completing, record the gap and continue with the source you can review. Record any pairs left unsampled.
 
 Record the useful findings in the assessment, strongest first. For each proposed consolidation, name the code to replace, the existing or proposed shared home, the code it would remove and the check that would preserve behavior. Give a close match one line if the two functions should stay separate. A recommendation becomes work through the usual proposal or plan.
 
