@@ -8,7 +8,7 @@
 
 ## Decision summary
 
-Accepted at light tier, with the Response and the Second response. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs.
+Accepted at light tier, with the Response and the Second response. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs. Implemented on 2026-12-13 except LAPACK in C, C++ and Fortran, which waits on a Maintainer decision (see Implementation).
 
 Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), `tests/verify_reference_graph.py` where its checks name a changed structure or crate, and `reference-model/reference_cli.py` for the profile option.
 
@@ -142,3 +142,51 @@ Status: ready for the Maintainer's Decision.
 **ACCEPTED** at light tier, with the Response and the Second response. The Maintainer wrote, in chat, answering "Do you accept the idiomatic-copies proposal, including the second response?":
 
 > "Yes, I accept the proposal with the second response"
+
+## Implementation -- Claude Opus 5.5 (Implementer) -- 2026-12-13
+
+All ten copies are changed and their 51 test files pass through the reference CLI. One accepted outcome is not delivered: C, C++ and Fortran keep their hand-written solvers instead of LAPACK, because the graph's test link cannot add Accelerate (below). Commits `3a0efccd3` to `b7b5e0114`, one per copy, then the CLI.
+
+**What changed.** Every copy sums with its language's normal sum and drops its exact-sum function (item 1). Python solves with `dpttrf`/`dpttrs` (item 2) and returns a 2-D `heads` array with a `steps` vector (item 13). JavaScript works in reused `Float64Array` buffers (item 3) and reads arguments with `util.parseArgs` (item 15). Number text is `%.17g` (C), `std::to_chars` (C++), `Double.toString` (Java), Display (Rust), `sprintf("%.17g")` (R) and `ES24.16E3` (Fortran); labels use a short plain format (item 4). Rounding uses `round`, `Math.round` or `anint` (item 5); epsilon and π come from the language (item 6). Julia solves with `ldlt(SymTridiagonal(...))` (item 7). Rust derives `Deserialize` into `Case`; Java checks every required field's presence and JSON type, then calls `Gson.fromJson` (item 8). C++ uses `std::filesystem::create_directories`; Fortran quotes its `mkdir` path (item 10). MATLAB returns tables and keeps `fprintf` with `%.17g` (item 11). R returns a heads matrix beside a step vector (item 12). Rust's plot reads typed fields, so a missing value cannot become zero (item 14).
+
+**Phase timings.** Each solve records three wall times: setup (validation, assembly and factorization), steps (the time loop) and balance (the per-step residuals and the whole-run balance check, now done after the loop; the refusal message still names the failing step). Each benchmark reports the median of each phase beside its overall median.
+
+**Profiling.** `reference_cli.py benchmark <language> --profile` runs the `profile` entry in `commands.json`: `cProfile` with a text summary (Python), `Rprof` with `summaryRprof` (R), MATLAB `profile` with `profsave`, Julia `Profile` (flat report), `node --cpu-prof` (JavaScript) and Java Flight Recorder. R and Julia read the report path from `GROUNDWATER_PROFILE`. C, C++, Fortran and Rust have no entry; the CLI says so and runs the plain benchmark.
+
+**Departures.**
+1. **Blocked: LAPACK for C, C++ and Fortran.** The graph links compiled tests with a fixed `-lm` (`dev/tools/_test_graph/languages/build.py` line 451), so code calling `dpttrf` cannot link in the test run. Adding `-framework Accelerate` there changes the graph, which this proposal does not name. Maintainer decision needed: allow that graph change (a follow-up), or keep the hand-written solvers.
+2. **R's clock.** The phases use `Sys.time()`, not `proc.time()`, which resolves only 1 ms (the Second response asked for "the clock the benchmark already uses"); the R benchmark now uses `Sys.time()` throughout.
+3. **Profile scope.** `--profile` profiles the whole benchmark run (both cases, warm-up included), not one case.
+4. **Java repeated keys.** Gson keeps the last of a repeated key, so Java no longer refuses one. Python and JavaScript never did; `SPEC.md` sets no rule.
+5. **The shared C reader is unchanged.** It still refuses unknown keys (the Response allowed, not required, the change).
+6. **Fortran.** `anint` (the real-valued form of `nint`) avoids integer overflow on huge inputs; `ES24.16E3` gives 17 significant digits, as `%.17g` does, where `ES25.17E3` would give 18.
+
+**Verification** (Apple M4 Pro, this Mac, at `b7b5e0114`).
+- **Tests.** Each copy's test files ran once through `reference_cli.py <language> test` in `~/Modeling/Cairn/reference-runs`: 51 files, all green (Python 6, the other nine 5 each). Nine languages needed `--new-environment` because the graph's runner files changed since their last accepted run; Python did not.
+- **Graph check.** `tests/verify_reference_graph.py` for all ten copies, with `CAIRN_JULIA_DEPOT`, `CAIRN_CARGO_HOME` and `--r-library` set: exit 0. This covers case selection and reuse, the fault sites, the Julia, R and Rust package lists, and the C, C++, Fortran and Java tables against Python's.
+- **Agreement.** A scratch script compared the other nine copies' tables with Python's on the demo and four verification cases (series, recharge, mixed-pump, mirrored-pump), 90 table pairs. All are within the `SPEC.md` line 28 limits. The largest difference was 1.8e−14 (MATLAB, series budget).
+- **CLI test.** `tests/test_reference_cli.py` ran once through the graph: 33 passed.
+- **Scratch checks before commit.** Python: pytest 14 passed; `dpttrf`/`dpttrs` matched `np.linalg.solve`. JavaScript: `node --test` 13 passed. R: testthat, all five files passed. Julia: all test files passed. MATLAB: 13 passed. Rust: `cargo test` 13 passed. Java: JUnit 13 passed; a quoted `length_m` and a missing `steps` were refused. C, C++ and Fortran: 13 cases each, built with the graph's flags and harness. Fortran: a run into a folder whose name contains a quote succeeded.
+
+**Benchmarks.** One `reference_cli.py --all benchmark` run, all ten copies ok. These are medians of five timed solves of the large case (512 cells, 128 steps). The earlier figures are from the Context section; only these four copies had one.
+
+| Copy | Before | After | Setup / steps / balance (ms) |
+|---|---|---|---|
+| C | 0.69 ms | 0.40 ms | 0.003 / 0.39 / 0.001 |
+| C++ | — | 0.41 ms | 0.003 / 0.41 / 0.000 |
+| Fortran | — | 0.67 ms | 0.005 / 0.67 / 0.001 |
+| Rust | — | 0.59 ms | 0.003 / 0.59 / 0.001 |
+| Julia | — | 0.35 ms | 0.014 / 0.33 / 0.001 |
+| Java | — | 0.80 ms | 0.028 / 0.75 / 0.015 |
+| Python | 2.95 ms | 0.64 ms | 0.021 / 0.57 / 0.021 |
+| JavaScript | 6.2 ms | 0.71 ms | 0.042 / 0.65 / 0.013 |
+| R | 32 to 41 ms | 3.4 ms | 0.45 / 2.9 / 0.045 |
+| MATLAB | — | 13.5 ms | 1.2 / 1.3 / 0.08 |
+
+No copy with an earlier figure got slower. The MATLAB phases add up to about 2.6 ms of its 13.5 ms; the other 10.9 ms falls after the balance phase, where the solve builds its two result tables. So tables are slow in the solve itself, as the Maintainer suspected, not only in `writetable`. No earlier MATLAB figure exists to compare. I did not change this; it is the next place to look.
+
+**Profiles.** `benchmark --profile` ran once each for Python, R and JavaScript. Each saved its report in the run repository's `out/profile/`. Python: imports take 0.43 s of the 0.47 s run (NumPy and SciPy loading); the solves are small beside them. R: lazy loading of the `Matrix` package takes 39% of the run. JavaScript: one `.cpuprofile` file. I did not run the MATLAB, Julia and Java profile entries.
+
+**Not run.** No second host. The graph's release check was not run. No test was added for `--profile`; the profile runs above exercised it.
+
+Status: implemented except the C, C++ and Fortran LAPACK change, which waits on the Maintainer (departure 1).
