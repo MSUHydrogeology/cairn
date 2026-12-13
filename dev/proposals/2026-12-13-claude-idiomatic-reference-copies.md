@@ -74,3 +74,29 @@ Each copy's README where it describes summation, number output or data structure
 ## Signals the change is wrong
 
 A copy's tests or the spec's agreement limits fail; a balance check that passed before fails; a copy becomes slower; or a test that checked a promised behaviour is deleted rather than changed to the new structure.
+
+## Review -- Claude (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+I read commit `a007d5ce4`: `SPEC.md`, each copy's reader and summation code, `case-reader/`, the `build.json` files, `Cargo.toml` and `tests/verify_reference_graph.py`. I ran `python3` and `julia` one-liners on how they type JSON `true`. I ran no copy's tests and no Gson code; the Gson points below are its documented behaviour.
+
+**Findings:**
+
+1. Item 9 would let Python and Julia accept `"steps": true` as one step: `isinstance(True, int)` and `true isa Integer` are both true, and `true >= 1`, so the range checks do not catch it. R (`is.numeric`, `r/R/groundwater_solve.R:57`) and JavaScript (`typeof`, `Number.isInteger`, `javascript/src/groundwater.js:29,35`) reject booleans with ordinary checks already. Replace item 9 with: "Python and Julia keep their boolean exclusion; R and JavaScript need no change."
+2. Item 8, Java: `Gson.fromJson` into a class leaves a missing primitive field at 0 or false and reads a quoted number into a number field. Add: "Java checks after `fromJson` that every field is present and of JSON number type."
+3. Item 8, Rust: deriving `Deserialize` needs `serde` with `derive` as a new direct dependency (`Cargo.toml` lists only `serde_json`). Name it, and update the comment at `tests/verify_reference_graph.py:81-82` that says `serde_derive` is not built.
+4. Item 8, caps: the shared C reader's `CJ_MAX_STEPS` bounds the fixed array `output_steps[CJ_MAX_STEPS]` (`case-reader/case_json.h:22`). Add: "The shared C reader keeps its size limits, which bound fixed buffers."
+5. Item 7: `fortran/build.json` links only `-lm`. State that Fortran keeps its solver.
+6. Item 13 lacks R's step vector. Add "beside the step vector" so the 2-D array can still be read by step.
+7. Context: eight copies hand-write the exact sum (C, C++, Fortran, Java, JavaScript, Julia, R, Rust); Python uses `math.fsum`. Change "Nine" to "Eight".
+8. Signals: only C, Python, JavaScript and R have earlier timings, so name those four in "a copy becomes slower". Change "a test that checked a promised behaviour is deleted" so it excludes the refusals this proposal withdraws: unknown keys, size caps and order-independent sums.
+
+About 30 test files name `fsum` in their Guards lists (for example `c/tests/test_steady.c:8`); the implementation must edit them.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. `SPEC.md` asks for agreement within tolerances, not identical text; the R scratch run supports plain sums.
+2. **How does it fit the project?** It changes only `reference-model/` and one graph check, neither on the high-risk list.
+3. **Best alternative.** Make only the speed changes (items 1 to 3) and leave the reader and type-check changes (items 8 and 9) out, keeping what each copy already refuses.
+4. **What would show it wrong?** A copy accepts a case that `SPEC.md` excludes, or a balance or agreement check fails in a copy other than R, where plain sums have not yet been tested.
