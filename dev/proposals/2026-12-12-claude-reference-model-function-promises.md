@@ -1,8 +1,9 @@
 # Give every reference-model function its own promises and guards, in all ten languages
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -12,7 +13,7 @@
 Make the reference model follow the promise graph's design in all ten languages: each public function states its own promises, and each test guards the functions it calls rather than whole files. Outside Python and MATLAB the graph cannot read either today, so the work is two plans: the readers first, then the model.
 
 What changes:
-- **Readers.** The eight table languages (C, C++, Fortran, Java, JavaScript, Julia, R, Rust) read a function's `Promises:` block from the comment directly above it. A function inside a C++ namespace, Java class, Julia module or Fortran module becomes its own definition, with its own lines. Each member's visibility follows its language's rule. MATLAB reads a main function's help block as that function's promises, not the file's.
+- **Readers.** The eight table languages (C, C++, Fortran, Java, JavaScript, Julia, R, Rust) read a function's `Promises:` block from the comment directly above it. A function inside a C++ namespace or class, Java class, Julia module, Fortran module, Rust `impl` block or JavaScript class becomes its own definition, with its own lines. Each member's visibility follows its language's rule. MATLAB reads a main function's help block as that function's promises, not the file's.
 - **Model.** In all ten copies and the shared `reference-model/case-reader/`, each public function and each program's entry function carries its own block. A top-of-file block stays only in a file with no functions. R helpers take a leading dot so the reader sees them as private. Each test guards the functions it calls, its case files, support files and programs, and the headers it includes. Each whole-file guard carries a `<path> — <label>` reason, as the testing rule now requires.
 
 Proposed paths: `dev/tools/_test_graph/languages/scan.py`, the nine code readers under `dev/tools/_test_graph/languages/` (all but Python) and `languages/__init__.py`, with their twins under `templates/modules/default-on/_test_graph/`; `dev/modules/test-graph.md` and its twin; `tests/test_native_runners.py`; `tests/test_test_graph_matlab_reader.py`; `dev/.cairn/cairn-lock.yml`; the source and test files of `reference-model/`.
@@ -105,3 +106,9 @@ The proposal makes the model adopters copy show function-level promises and guar
 3. Accepted. Plan 1 sets each container member's visibility by its language's rule. Plan 2 gives R helpers a leading dot, so only R's public functions need blocks.
 4. Accepted. Plan 2 covers `reference-model/case-reader/` (`case_json.c`, `case_json.f90`) as well as the ten copies.
 5. Accepted. Plan 2 writes every whole-file reason in the `<path> — <label>` form in all ten copies, Python included, Accepting this proposal settles the model part of the direct-use guards plan's Remaining item, whose home is the Maintainer.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier, with the review Response and with Rust `impl` blocks and JavaScript classes among the containers the readers plan splits. The Maintainer wrote:
+
+> "Yes, accept it, with Rust and JavaScript included"
