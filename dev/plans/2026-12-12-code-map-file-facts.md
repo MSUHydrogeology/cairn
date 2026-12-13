@@ -86,3 +86,19 @@ The disposable Mac probes used the committed implementation and instrumented onl
 Native Windows ARM64 using Cairn Python 3.13.17 preserved the uncached Python output and left a cache sentinel unchanged. The standalone Windows adapter cannot verify that the proposed directory is private, so it skips cache access on that host.
 
 The Mac graph recorded both named Code Map test files green under Cairn Python 3.13.13, with 42 cases passed and four skipped in 59.91 seconds. `test_graph.py coverage 28d81f29f^ 28d81f29f` exited 0 with no incomplete comparison. No permanent test or guard changed. I ran no whole-graph check.
+
+## Code review -- Codex (independent Internal Code Reviewer, GPT-6.2 Sol) -- 2026-12-12
+
+**Finding 1. Keep the reader fallback when version discovery fails.** In `dev/tools/code_map.py:1029`, cache opt-in loads the optional reader package in the scan worker to get its facts version. An import-time `SyntaxError` escapes this lookup and loses the Python results. Without the cache, the isolated batch reports a reader error and keeps those results. Let failed version discovery fall through to that batch, and check that a disposable reader installation that fails to import returns the same analysis and diagnostic with either cache setting.
+
+**Finding 2. Preserve the explicit plan input.** Cache admission at `dev/tools/code_map.py:1333` considers the scan root. The cache write at line 1588 precedes the explicit `--planned` read at line 1598. If these paths name the same file, a cached scan can replace the supplied plan before reading it. Refuse caching when the destination overlaps that input and verify the plan bytes and leads survive.
+
+**Finding 3. Give adopters the linked-worktree example.** The public guide gives the command, while `templates/modules/team-gated/architecture-review.md` describes the shared directory without showing how to find it. Add the example to the shipped guide as step 3 requires.
+
+I reviewed `28d81f29f`, `96e4db35`, and `bfa745aa7`. I checked `main` and `scan_worker` as the public promise owners, private helper scope, matching copies and lock hash, and the unchanged tests and guards. I read the recorded Mac probes and the coordinator's native Linux Python 3.13.13 check. I ran no behavioral checks. Windows evidence covers the uncached fallback.
+
+**Foundations**
+
+1. **What already exists?** The bounded traversal, worker limits, containment helpers and graph facts format provide the needed machinery.
+2. **Is the arc complete?** Hits spend the node and symbol budgets in scan order. The fallback and input-preservation cases above remain open.
+3. **Is there a simpler set of changes?** Keep the private store and exercise the two failures with disposable CLI probes.
