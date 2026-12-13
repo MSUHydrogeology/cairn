@@ -1,10 +1,10 @@
 # Plan: Read function promise blocks and container members in every language
 
-**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 1 of 2: the readers)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 1 of 2: the readers)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -38,7 +38,7 @@ Removed: Python `_doc_section`, MATLAB `_help_promises`. Changed public promises
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-12-function-promise-readers.md --step <n>`) and claim its files first.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-12-function-promise-readers.md --step <n>`) and claim its files first.
 
 1. **One section rule** (`scan.py`, `python/reader.py`, `matlab/reader.py`). A list starts at its `Promises:`, `Guards:` or `Calls:` line. It ends at a heading: a line no more indented than that declaration and shaped `Word words:` (letters, digits, spaces, `-` and `/`; text after the colon allowed, as comment headers use today), or a line underlined with three or more `-` or `=`. Finders keep each line's indent relative to its block, so a wrapped promise line with a colon no longer ends the list. `sections` and `section_lines` share this rule. Normalization stays `scan.normalized` (stripped lines joined by single spaces), which Python already matches. Python keeps `ast.get_docstring` as its finder. `_promise_texts` calls `section_lines(lines, 'Promises')`. `_test_guards` calls `section_lines(lines, 'Guards')` and keeps its own entry rules (dotted names, backticks). MATLAB local functions call `section_lines`. A function block reads only its `Promises:` list and ignores other lists and unreadable lines, as Python and MATLAB do today. A file header keeps its present rule: an unreadable line makes a non-test file opaque.
 2. **The block above a definition** (`scan.py` and the eight table readers). A definition's block is the comment directly above its first line, with no blank line between. Attached leading lines (annotations, attributes, `template` lines) count as part of the definition. If that comment is also the file's opening block, its `Promises:` belong to the definition, not the file. It is still the file's opening block for every other purpose: its `Guards:` and `Calls:` lists stay the file's, and an unreadable line in it still makes a non-test file opaque (step 1). The comment forms:
@@ -84,9 +84,20 @@ Not containers in this plan: Rust `trait` and inline `mod`, C++ `union`, Fortran
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 25171 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| code review fixes | claude-opus-5-5 | high | 95 | 3948060.4 | none | unknown | none |
+| code review | claude-opus-5-5 | high | 42 | 2593149 | none | unknown | none |
+| 6 | claude-opus-5-5 | high | 32 | 1570529 | none | unknown | none |
+| 7 | claude-opus-5-5 | high | 76 | 5354842 | none | unknown | none |
+| 1 | claude-opus-5-5 | high | 71 | 6053210.4 | none | unknown | none |
+| revise | claude-opus-5-5 | high | 8 | 485959.4 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 8 | 355062.8 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 16 | 1130913 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-12
 

@@ -10,7 +10,7 @@
 
 In all ten reference-model copies and the shared case reader, each public function carries its own `Promises:` block and each test guards the functions it checks, with a labelled reason for every whole-file guard.
 
-Implementation starts after the [readers plan](2026-12-12-function-promise-readers.md) is archived.
+Implementation starts after the [readers plan](archive/2026-12-12-function-promise-readers.md) is archived.
 
 ## What exists
 
