@@ -3,6 +3,7 @@ function tests = testPublic
 % Guards:
 % - src/groundwater_run.m::groundwater_run
 % - src/groundwater_run.m::write_output
+% - src/groundwater_columns.m::groundwater_columns
 % - src/groundwater_plot.m::groundwater_plot
 % - src/groundwater_plot.m::exact_head
 % - src/groundwater_solve.m::groundwater_solve
