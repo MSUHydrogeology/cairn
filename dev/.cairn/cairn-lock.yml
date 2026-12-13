@@ -13,14 +13,14 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:7964e8ff6b800b7483ca1952a9ebf44c5cf69ced9ffb91e04024f9ff032f36a6",
+      "hash": "sha256:48a997ee7cc3daec321ebee00b46be7ef705857966366038ec83cecd720b5fd0",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:30fba45eba5b73002f7ece600dbfde40fa9876165c471d36ade3964d008bc490",
+      "hash": "sha256:3cffe7b9211a7bee337e0f09aba78c4665dcb5866772972e10524de2c3ce7e99",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:80316b9d04280c423b7d5fdf07142fbdeac0f308922be18a67ca6b4b289fae4f",
+      "hash": "sha256:c9f5b66f95ad670f2bf73a456c547d55840b53945aba1dc78a3b93848701b865",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -305,8 +305,9 @@
       "verbatim": false
     },
     {
+      "base_hash": "sha256:8eaba8152ac406354d0fc471af885fb9e49aa4df6d9ae4d85a525edbaa1dce33",
       "dst": "dev/reflections/README.md",
-      "hash": "sha256:8eaba8152ac406354d0fc471af885fb9e49aa4df6d9ae4d85a525edbaa1dce33",
+      "hash": "sha256:582b0792d287ecc88d7c3ad651db9f12704ab474190d20ab116f214ee9aa245a",
       "src": "modules/default-on/reflections-README.md",
       "verbatim": true
     },
@@ -475,8 +476,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:b29aaf1e1d2ece0a42d90e114644138f64fe559e1a1cd47c19c461c4964d1b3c",
       "dst": "dev/tools/_session/end.py",
-      "hash": "sha256:b29aaf1e1d2ece0a42d90e114644138f64fe559e1a1cd47c19c461c4964d1b3c",
+      "hash": "sha256:15c447f2d66160e5db1090f2d24467bf81d1c383c60c97065771691813bd8873",
       "src": "skills/_lib/_session/end.py",
       "verbatim": true
     },
@@ -497,7 +499,7 @@
     {
       "base_hash": "sha256:a33e3bf9b021b9ce16cdd47653089e1a1c1aa0b6a044845283d02c675520c2f8",
       "dst": "dev/tools/_session/handoff.py",
-      "hash": "sha256:0afdc9a2985ca4ab05eb85c5a9f9ccee71ead4ee478dd495ac4530b69ecb4efa",
+      "hash": "sha256:a32d232a849e66b4fd8dad80607984ddff58ca1b40eaf269cf4d1179b03e319d",
       "src": "skills/_lib/_session/handoff.py",
       "verbatim": true
     },
