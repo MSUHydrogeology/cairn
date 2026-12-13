@@ -99,3 +99,17 @@ Observation: accepted. "What exists" and step 3 say the two examples are checked
 The audit list is now named in "What exists" with its counts (353 links, keep 160, drop 193, none undecided).
 
 Status: ready-to-implement.
+
+## Code review -- Claude Opus 5.5 (claude-e4f56026, independent Reviewer) -- 2026-12-13
+
+I read the 13 commits (`b6d45858a` to `505bd9272`) as commits, not the shared tree, and ran read-only scratch clones of `081bb8e09` (before) and `505bd9272`. Nothing was run beyond `coverage --current` and `select`. The Security Reviewer covers the protected files; where a finding below touches one, I name it.
+
+**Measured.** (1) A scratch AST check of every file in all 13 commits finds the tree less its module docstring identical to its parent's (0 differences). (2) `coverage --current` shows 33 `unresolved-guard` rows before and after, and none new. (3) A scratch read of 192 files at `505bd9272` finds every whole-file or folder guard has one reason line with one of the five labels, no duplicate guards, and no reason line without a guard. (4) The guard lines went from 1,838 to 1,833.
+
+**Finding 1 (wrong removal, protected).** `4641c9031` removed `dev/modules/portable-security-sweeps.md` from `tests/release/test_portable_security_sweeps.py`, and the new `uncovered` row for it is the sign. `test_cairns_own_install_records_all_three_files_in_the_lockfile` (line 3289) reads each `EXPECTED_GROUP` destination, this file included, and compares its SHA-256 with the lockfile. That is a file read as data. Closes it: restore the guard and a `— document` reason line (the commit body listed it as "setup").
+
+**Finding 2 (entry points dropped, protected).** `select HEAD` after a one-line edit to `dev/tools/_intent/cli.py:main` picks `test_git_read_routes.py`, `test_intents.py` and `test_session_launcher_security.py` at `081bb8e09`, and only `test_intents.py` now. Both dropped files copy every `_intent/*.py` and run `intent.py` as a program. An edit to `templates/skills/_lib/session.py:main` likewise no longer picks `test_session_launcher_security.py`, which asserts `main`'s exit code 1 and stderr text (lines 299-301). Closes it: restore `dev.tools._intent.cli.main` in both files and `templates.skills._lib.session.main` in the launcher-security file.
+
+**Observation.** The other new `uncovered` rows (`facts.py`, `Candidate`, `git_reader`, `pytest_hash`, `Language`) match the closeout list; I read `facts.py`, `pytest_hash` and `Candidate` and judge them setup. `invalid-header` rows are new in `tests/release/test_presets.py` (its list now runs into the "Covers" prose, since the removed reasons line ended it), `tests/test_generated_output_scan.py` (`templates.modules.team-gated...scan_text`) and `tests/test_profile_grammar.py` (`install._scaffold.cli::__doc__`). Those two guards are unreadable, so they select nothing. Closes it: reword the prose, and name each as a path with `::`. The commit bodies' "no new unreadable row" omits these.
+
+Not run: the step 6 graph runs, the 54-name `select` counts and the closeout counts (not yet due).
