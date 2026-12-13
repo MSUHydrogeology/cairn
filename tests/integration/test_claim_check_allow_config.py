@@ -13,12 +13,12 @@ trust that the exemptions are really declared there. The second says no
 document has quietly grown its own directive again.
 
 Guards:
-- dev/tools/claim_check.py
+- dev.tools.claim_check.check_file
+- dev.tools.claim_check.load_allow_config
 - dev/.cairn/claim-check-allow.json
 
 Whole-file guard reasons:
-dev/tools/claim_check.py — the test loads and runs this whole checker, with and without the config.
-dev/.cairn/claim-check-allow.json — the test moves this real config away and back and reads which documents it covers.
+dev/.cairn/claim-check-allow.json — document
 """
 from __future__ import annotations
 

@@ -9,29 +9,11 @@ The explicit override allows a blocked commit and still reports the overlap.
 A session can commit its own claimed file in block mode.
 
 Guards:
-- dev/tools/intent.py
-- dev/tools/_intent/__init__.py
-- dev/tools/_intent/cli.py
-- dev/tools/_intent/conflict.py
-- dev/tools/_intent/hooks.py
-- dev/tools/_intent/identity.py
-- dev/tools/_intent/record_io.py
-- dev/tools/_intent/shared.py
-- dev/tools/git_read.py
-- dev/tools/content_scan.py
 - dev.tools._meter.stages._scoped_run_key
+- dev/tools/intent.py
 
 Whole-file guard reasons:
-dev/tools/intent.py — the test copies this whole tool into a throwaway repository and runs it.
-dev/tools/git_read.py — the test copies this helper beside the tool, which loads it.
-dev/tools/content_scan.py — the test copies this scanner beside the tool, which loads it for the commit-time content check.
-dev/tools/_intent/__init__.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/cli.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/conflict.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/hooks.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/identity.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/record_io.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/_intent/shared.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
+dev/tools/intent.py — program
 """
 
 import datetime

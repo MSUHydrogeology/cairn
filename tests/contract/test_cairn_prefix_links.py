@@ -3,6 +3,9 @@
 Guards:
 - templates/
 
+Whole-file guard reasons:
+templates/ — folder
+
 Module/template docs cite Cairn's own tree as backticked ``cairn/<rel-path>``
 prose tokens -- the #25 / B.1 form.  The *adopter's* ``claim_check``
 deliberately skips them: there is no ``cairn/`` top-level dir in an adopter

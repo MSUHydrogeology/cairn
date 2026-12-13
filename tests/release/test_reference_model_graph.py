@@ -3,16 +3,10 @@
 
 Guards:
 - tests/verify_reference_graph.py
-- dev/tools/_test_graph/languages/matlab/runner.py
-- dev/tools/_test_graph/languages/matlab/reader.py
-- dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m
-- dev/tools/_test_graph/languages/javascript/runner.py
-- dev/tools/_test_graph/languages/julia/runner.py
-- dev/tools/_test_graph/languages/r/runner.py
-- dev/tools/_test_graph/languages/rust/runner.py
 
 Whole-file guard reasons:
-tests/verify_reference_graph.py — the public verifier builds independent
+tests/verify_reference_graph.py — program
+
   projects and drives the installed graph commands for both languages.
 dev/tools/_test_graph/languages/matlab/runner.py — the MATLAB graph run checks runtime binding
   and records the selected native file results.

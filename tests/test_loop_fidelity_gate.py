@@ -8,10 +8,8 @@ closed on such a reference unless it is transplanted or marked a deliberate
 citation.
 
 Guards:
-- tests/check_cairn.py
-
-Whole-file guard reasons:
-tests/check_cairn.py — the loop-fidelity gate, the marker and config rules and the fail-closed exit code run in this whole script.
+- tests.check_cairn.check_tree
+- tests.check_cairn.main
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

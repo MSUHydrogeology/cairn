@@ -2,11 +2,9 @@
 
 Guards:
 - tests/quality_gate.py
-- tests/quality_gate_unused_def_whitelist.py
 
 Whole-file guard reasons:
-tests/quality_gate.py — the fixture runs the command with `--sub redundancy --report` and checks the report.
-tests/quality_gate_unused_def_whitelist.py — the report must omit the listed callback while reporting an unrelated unused definition.
+tests/quality_gate.py — program
 """
 from __future__ import annotations
 

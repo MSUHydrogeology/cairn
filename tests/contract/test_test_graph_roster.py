@@ -11,15 +11,21 @@ table of ``pyproject.toml`` assign tiers, and these checks keep every test
 placed exactly once.
 
 Guards:
-- dev/tools/_test_graph/core/roster.py
-- dev/tools/_test_graph/core/select.py
+- dev.tools._test_graph.core.roster.TEST_DIR
+- dev.tools._test_graph.core.roster._repo_path
+- dev.tools._test_graph.core.roster.classify
+- dev.tools._test_graph.core.roster.find_test_files
+- dev.tools._test_graph.core.roster.load_release_only
+- dev.tools._test_graph.core.roster.load_tiers
+- dev.tools._test_graph.core.roster.main
+- dev.tools._test_graph.core.roster.release_files
+- dev.tools._test_graph.core.roster.release_only_files
+- dev.tools._test_graph.core.select.repo_root_api
 - dev/tools/_test_graph/core/release.py::lock_report
 - pyproject.toml
 
 Whole-file guard reasons:
-dev/tools/_test_graph/core/roster.py — the test's subject: every roster rule and refusal in this whole file.
-dev/tools/_test_graph/core/select.py — the test checks the roster tool and the release reader refuse a foreign selector.
-pyproject.toml — the test reads the real roster table and checks every test file is placed.
+pyproject.toml — document
 """
 from __future__ import annotations
 

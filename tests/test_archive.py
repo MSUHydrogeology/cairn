@@ -8,11 +8,9 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
-- dev/tools/content_scan.py
 
 Whole-file guard reasons:
-dev/tools/archive.py — every test runs the tool's public `archive` entry on a real repository.
-dev/tools/content_scan.py — the content-check tests copy this scanner beside the tool, which loads it before moving anything.
+dev/tools/archive.py — program
 """
 
 import json

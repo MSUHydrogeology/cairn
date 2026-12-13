@@ -1,9 +1,8 @@
 """A failing child pytest through the quality-gate machine report.
 
 Guards:
-- tests/quality_gate.py
+- tests.quality_gate.main
 
-Whole-file guard reasons:
 tests/quality_gate.py -- the public command runs the order-independence check and prints the child failure in the machine report.
 """
 from __future__ import annotations

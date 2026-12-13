@@ -4,7 +4,7 @@ Guards:
 - tests/quality_gate.py
 
 Whole-file guard reasons:
-tests/quality_gate.py — the test runs this whole script per seed and asserts its report, its exit code and that a failing seed is named.
+tests/quality_gate.py — program
 
 Pins (per plan-review finding #2):
 

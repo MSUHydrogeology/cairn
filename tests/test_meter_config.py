@@ -5,12 +5,10 @@ The consent file's reader settings take their defaults when absent and refuse a
 value the reader cannot use, and a bad Windows folder map makes the whole file invalid.
 
 Guards:
-- dev/tools/_meter/config.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/_meter/config.py — every test validates a config through this file.
-dev/tools/meter.py — every test loads the launcher with `runpy` and calls the names it forwards.
+dev/tools/meter.py — program
 """
 
 import json

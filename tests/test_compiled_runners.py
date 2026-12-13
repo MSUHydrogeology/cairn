@@ -1,10 +1,15 @@
 """The compiled runners (C, C++, Fortran, Java) with no toolchain installed: reports, compile inputs, refusals and identity.
 
 Guards:
-- dev/tools/_test_graph/languages/build.py
+- dev.tools._test_graph.languages.build.BUILD_PATH
+- dev.tools._test_graph.languages.build.Build
+- dev.tools._test_graph.languages.build.HARNESS
+- dev.tools._test_graph.languages.build.ROWS
+- dev.tools._test_graph.languages.build.check_inputs
+- dev.tools._test_graph.languages.build.dependencies
+- dev.tools._test_graph.languages.build.read_report
+- dev.tools._test_graph.languages.build.tracked_sources
 
-Whole-file guard reasons:
-dev/tools/_test_graph/languages/build.py — the test exercises report validation, compiler input and the language-build rows from this file.
 """
 from __future__ import annotations
 
