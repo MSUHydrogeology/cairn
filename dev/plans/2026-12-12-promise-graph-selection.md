@@ -1,7 +1,7 @@
 # Plan: Make the promise graph select as designed
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-promise-graph-selection.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -236,3 +236,12 @@ The behavior check's item 3 cites those two paths in its scratch repositories, n
 After landing (`967aba10c`), the whole-file guard check in `tests/unit/test_test_graph_select.py` (`_whole_guards_without_blocks`) now follows `coverage`. A file guarded whole with functions or classes needs a block on each public function, class and public method. A top-of-file block still covers them until the cleanup pass, as `coverage` reports `shared-contract-review` for it. A file with neither needs a top-of-file block. `dev/tools/code_map.py` passes. Six list entries no longer had a whole-file guard and were removed: `status.py`, the Python `environment.py`, `foldback.md`, `token_budget.py`, `dual-review.md` and `test_verify_counts.py`. The file then passed: 77 passed.
 
 Checks (Cairn Python 3.13.13, each file directly with pytest): `tests/test_test_graph_matlab_reader.py` 37 passed; `tests/test_test_graph_git_reads.py` 28; `tests/test_test_graph_coupling.py` 18; `tests/test_test_graph_project_trust.py` 22; `tests/test_test_graph_store.py` 30. In `tests/unit/test_test_graph_select.py`, 76 passed and 1 failed: `test_a_whole_file_guard_names_a_file_with_a_promise_block` names `dev/tools/code_map.py` and its twin. Those are guarded whole by `tests/test_code_map_outline.py` and `tests/security/test_code_map.py` and have no promise block. The test reads guard lists and promise blocks only, and none of the files it reads changed in this commit. Probes ran in scratch repositories, not kept.
+
+## Implementation closeout -- Claude Opus 5.5 (Implementer, claude-e4f56026) -- 2026-12-12
+
+Landed on `0.11.1-dev` in six commits: `6b07bc715` (the plan, with the review answer), `497141b4b`, `41306cc93` (tests with no list fall back on their reader's links, after the Maintainer reversed item 5), `ab51579fe` (whole-file reader links follow the same rule), `967aba10c` (the behavior check's fixes) and `1fff2e537` (the whole-file guard check follows `coverage`).
+- **The model:** a test with a `Guards:` list is selected for product code only through that list. A function promise change also reaches its direct callers' guards, one call deep, counting literal-path loaders and MATLAB `% Calls:` lists. A test with no list keeps its language reader's default selection.
+- **Reviews:** every finding of the plan review, the code review and the behavior check has a disposition above. Behavior item 9 is deferred to the accepted `dev/proposals/2026-12-12-claude-reference-model-function-promises.md`.
+- **Evidence:** the measurement round is recorded above. The final graph run after `1fff2e537` ran the 8 stale files that use the change on the Mac with Python 3.13.13: 209 passed in 191.97 s, and 2 green files were reused.
+- **Not run:** the release check and the 124 other stale files outside that run. The release check covers them.
+- **Remaining:** none in this plan.
