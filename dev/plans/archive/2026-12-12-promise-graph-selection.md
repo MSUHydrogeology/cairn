@@ -1,10 +1,10 @@
 # Plan: Make the promise graph select as designed
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-promise-graph-selection.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -35,7 +35,7 @@ Removed: `_trusts_list`, the `trusted` result key, `select --long`. Changed publ
 
 ## The work
 
-Declare each step (`intent.py stage --plan dev/plans/2026-12-12-promise-graph-selection.md --step <n>`) and claim its files first. The retire-certify plan also edits `store.py`, `cli.py`, `test_graph.py`, both rule files and the module page: start from their latest committed state.
+Declare each step (`intent.py stage --plan dev/plans/archive/2026-12-12-promise-graph-selection.md --step <n>`) and claim its files first. The retire-certify plan also edits `store.py`, `cli.py`, `test_graph.py`, both rule files and the module page: start from their latest committed state.
 
 1. **Guards only, outside the tests root** (`core/select.py`). `guards()` returns the explicit terms (member guards and promised names). It adds `_import_reach` only for a path under the tests root. `_module_guards` keeps its importer loop only for tests-root paths. `_opaque_guards` becomes `_module_guards` plus tests whose list names the module, and keeps `rawModules` only for tests-root paths. Remove the `skipped` parameter. In `_export_guards`, drop the `uses_export(summary)` test term and keep the Guards-name term and callers. The import-based fallback for unguarded tests goes with these terms. Other callers: `failure_spread` (line 2873) narrows with `guards()` and is listed as a changed promise. The package `__getattr__` branch of `_definition_guards` (line 1554) keeps import reach only under the tests root; elsewhere `__getattr__` is an ordinary definition. In `coverage.py`, `_guard_class` and `_candidates` (line 242) call `_import_reach` for the `import` label, and `_candidates`' whole-file branch keeps reading imports for that label. The `caller` route uses only the explicit guards of `users()`, as selection does. Coverage still shows import reach, but it never selects.
 2. **Promise changes, one call deep** (`core/select.py`). Keep the function-block rule: the block's guards plus `_spread_guards` of its direct users, with a private user standing for the public definitions of its own file that reach it, as today. `_spread_guards` also counts the whole-file and folder guards of each user's file; the Maintainer approved this after the measurement round: "Yes, approve counting the caller file guards". A block with status `added` selects only the function's guards. A top-of-file block change selects only tests whose list names the file, an enclosing folder or the module's dotted name; narrow `_names_module` to exactly that and reuse it. Remove `_trusts_list`. `result_keys` already calls `_declared_guards`, so keys follow selection.
@@ -245,3 +245,13 @@ Landed on `0.11.1-dev` in six commits: `6b07bc715` (the plan, with the review an
 - **Evidence:** the measurement round is recorded above. The final graph run after `1fff2e537` ran the 8 stale files that use the change on the Mac with Python 3.13.13: 209 passed in 191.97 s, and 2 green files were reused.
 - **Not run:** the release check and the 124 other stale files outside that run. The release check covers them.
 - **Remaining:** none in this plan.
+
+## Plan costs
+
+No current matching Meter costs: checkout is not configured for Meter.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).
