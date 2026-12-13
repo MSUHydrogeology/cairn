@@ -10,7 +10,7 @@ install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 
 Promises:
 - Dispatch claim, release, stage, listing and hook commands to their owning operations.
-- Close only the captured current stage of the same run after its document's archive commit.
+- Close only the captured current stage of the same run after its document's verified archive, including after unrelated commits.
 - Release every claim held on a document at the commit that archives it, whichever session holds it.
 - Report command outcomes and conflicting claims through the CLI.
 - Report retired hook launchers and offer per-hook opt-in refresh.
@@ -182,19 +182,19 @@ def _archive_source(source: str) -> str:
     return safe
 
 
-def _archive_commit(root: Path, source: str) -> tuple[str, int]:
-    """Prove that HEAD moved the committed lifecycle document into its archive."""
+def _archive_move(root: Path, source: str, commit: str) -> tuple[int, bytes]:
+    """Prove the exact commit moved the lifecycle document into its archive."""
     safe = _archive_source(source)
     path = PurePosixPath(safe)
-    if _git_toplevel() != root:
-        raise ValueError("run archive close from the tool's checkout")
-    head = _head_commit_via_git(root)
-    if head is None:
-        raise ValueError("could not read the archive commit")
     target = (path.parent / "archive" / path.name).as_posix()
     git = _git_read()
+    parents = git.run_git(root, ("rev-list", "--parents", "-n", "1", commit), output_limit=256)
+    if (parents.state != "completed" or parents.returncode != 0
+            or len(parents.stdout.split()) != 2
+            or parents.stdout.split()[0] != commit.encode("ascii")):
+        raise ValueError("the archive commit must have exactly one parent")
     move = git.run_git(root, ("diff-tree", "--no-commit-id", "--no-renames", "-r", "-z",
-                              head, "--", safe, target), output_limit=8192)
+                              commit, "--", safe, target), output_limit=8192)
     if move.state != "completed" or move.returncode != 0:
         raise ValueError("could not read the archive commit")
     fields = move.stdout.split(b"\0")
@@ -223,10 +223,47 @@ def _archive_commit(root: Path, source: str) -> tuple[str, int]:
             valid_transition = False
     if old_title != new_title or not valid_transition:
         raise ValueError("the committed archive does not preserve the title and expected lifecycle status")
-    stamp = git.run_git(root, ("show", "-s", "--format=%ct", head), output_limit=256)
+    stamp = git.run_git(root, ("show", "-s", "--format=%ct", commit), output_limit=256)
     if stamp.state != "completed" or stamp.returncode != 0 or not stamp.stdout.strip().isdigit():
         raise ValueError("could not read the archive commit time")
-    return head, int(stamp.stdout.strip())
+    return int(stamp.stdout.strip()), new_blob
+
+
+def _archive_commit(root: Path, source: str) -> tuple[str, int]:
+    """Prove the move at HEAD for the post-commit hook."""
+    _archive_source(source)
+    if _git_toplevel() != root:
+        raise ValueError("run archive close from the tool's checkout")
+    head = _head_commit_via_git(root)
+    if head is None:
+        raise ValueError("could not read the archive commit")
+    stamp, _blob = _archive_move(root, source, head)
+    return head, stamp
+
+
+def _latest_archive_touch(root: Path, source: str, tip: str) -> int:
+    """Prove the latest path touch and its archive blob at the captured tip."""
+    safe = _archive_source(source)
+    path = PurePosixPath(safe)
+    target = (path.parent / "archive" / path.name).as_posix()
+    git = _git_read()
+    result = git.run_git(root, ("log", "--first-parent", "--full-history", "-1",
+                                "--format=%H", "--no-renames", tip, "--",
+                                ":(literal)" + safe, ":(literal)" + target),
+                         output_limit=256)
+    candidate = result.stdout.strip()
+    if (result.state != "completed" or result.returncode != 0
+            or not re.fullmatch(rb"[a-f0-9]{40}(?:[a-f0-9]{24})?", candidate)):
+        raise ValueError("could not identify the latest archive path change")
+    stamp, blob = _archive_move(root, safe, candidate.decode("ascii"))
+    tree = git.run_git(root, ("ls-tree", "-z", "--full-tree", tip, "--",
+                              ":(literal)" + safe, ":(literal)" + target),
+                       output_limit=8192)
+    expected = (b"100644 blob " + blob + b"\t" + target.encode() + b"\0",
+                b"100755 blob " + blob + b"\t" + target.encode() + b"\0")
+    if tree.state != "completed" or tree.returncode != 0 or tree.stdout not in expected:
+        raise ValueError("the archive document changed after the archive commit")
+    return stamp
 
 
 def _run_declarations(run: str, log_path: Path):
@@ -258,7 +295,12 @@ def _close_archived_stage(run, plan, log_path):
             or captured["event"] != "stage" or captured["run"] != run
             or captured["plan"] != plan or captured["step"] == ARCHIVE_STAGE_END):
         raise ValueError("the captured stage is not this run's declaration for the document")
-    head, committed_at = _archive_commit(_REPO_ROOT, plan)
+    if _git_toplevel() != _REPO_ROOT:
+        raise ValueError("run archive close from the tool's checkout")
+    head = _head_commit_via_git(_REPO_ROOT)
+    if head is None:
+        raise ValueError("could not read the current commit")
+    committed_at = _latest_archive_touch(_REPO_ROOT, plan, head)
     # Fix the marker time before reading the stage log. A declaration made
     # while this operation finishes will sort after the marker.
     closed_at = datetime.now(timezone.utc)
