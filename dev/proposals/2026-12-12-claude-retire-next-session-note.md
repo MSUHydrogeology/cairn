@@ -1,8 +1,8 @@
 # Retire the next-session note
 
 **Author**: Claude
-**Status**: awaiting-decision
-**Proposed tier**: light
+**Status**: accepted
+**Tier**: light
 **Plan review**: not required (light work has no plan)
 **Opened**: 2026-12-12
 **Rules that apply**: bright lines only
@@ -80,3 +80,9 @@ A session start that loses context a full handoff used to carry, which would sho
 3. Accepted: the prompt edits are exact replacements at named lines and the twins stay byte-identical.
 4. Noted, no change: the adopter's file stays in place and no refusal rule is kept.
 5. Accepted: the skill text is checked by reading both `SKILL.md` files, stated in the verification plan.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote:
+
+> "I accept the next-session proposal at light tier."
