@@ -6,7 +6,7 @@
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -24,7 +24,7 @@ Proposed paths: none new.
 
 The Maintainer, 2026-12-12: "What I want is for all guards to be written following our current rules. I need to go to bed, but I want that done overnight."
 
-The first pass, [the guard proposal](archive/2026-12-12-claude-guard-what-tests-check.md), audited only the 19 functions guarded by more than ten test files: 422 links, of which 258 were setup only. It settled the rule and cut those 19 functions' selection from 350 test files to 179. It closed with "Remaining: none", but the other guards were never audited. Measured at `ae76a1401` from module-level lists: 1,837 guard lines in 165 test files name 1,007 names; 6 names are still guarded by more than ten files and 48 by six to ten. Nearly all were written under the old "uses directly" rule. A read-only audit of the names guarded by six or more files, plus the first pass's 28 undecided links, started late on 2026-12-12; the plan uses its list.
+The first pass, [the guard proposal](2026-12-12-claude-guard-what-tests-check.md), audited only the 19 functions guarded by more than ten test files: 422 links, of which 258 were setup only. It settled the rule and cut those 19 functions' selection from 350 test files to 179. It closed with "Remaining: none", but the other guards were never audited. Measured at `ae76a1401` from module-level lists: 1,837 guard lines in 165 test files name 1,007 names; 6 names are still guarded by more than ten files and 48 by six to ten. Nearly all were written under the old "uses directly" rule. A read-only audit of the names guarded by six or more files, plus the first pass's 28 undecided links, started late on 2026-12-12; the plan uses its list.
 
 ## Proposal
 

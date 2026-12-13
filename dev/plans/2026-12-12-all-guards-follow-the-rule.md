@@ -1,0 +1,72 @@
+# Plan: Rewrite every guard to follow the current guard rule
+
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md](../proposals/archive/2026-12-12-claude-all-guards-follow-the-rule.md)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-12
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Build summary
+
+Every module-level `Guards:` list in the 165 Python test files under `tests/` and the two adopter examples names only what its tests check, with a reason line for each whole-file or folder guard.
+
+## What exists
+
+Read at `eb4fee05d`. An AST read of module docstrings finds 165 files under `tests/` with a `Guards:` list and 1,838 entry lines (the proposal's 1,837 at `ae76a1401` used a slightly different line count). By folder: 112 at the top of `tests/`, 31 in `tests/release/` (all release-only on this host, `test_graph.py roster release-only`), 7 in `tests/contract/`, 6 in `tests/unit/`, 5 in `tests/security/`, 4 in `tests/integration/`. The two examples, `examples/minimal/test_greet.py` and `examples/scientific-minimal/test_water_budget.py`, have whole-file guards and no reason lines.
+
+- **The rule.** `dev/rules/testing.md` > "Link the check to what it guards": a guard names a function whose own behavior an assertion depends on, a table whose row the test checks, or a file read as data, run as a program or loaded by path. Setup-only and read-back-only calls are not guarded. Each whole-file or folder guard gets a line under `Whole-file guard reasons:` as `<path> — <label>`, the label one of `document`, `program`, `copy`, `computed-load`, `folder`. `tests/test_board.py` shows the form.
+- **The audit.** A read-only audit of the names guarded by six or more files, and of the first pass's 28 undecided links, is running now. The lead session gives its scratch file to the implementer at spawn. Its list is not committed.
+- **Protected tests.** `dev/rules/protected-surfaces.md` cuts these only through a Security Review: the 13 `SECURITY_FAMILY` files in `tests/security_manifest.py`; files with `native` marks (37 under `tests/` by `grep`); tests of the high-risk surfaces that rule lists; and tests that a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file names as a guard.
+- **The guard check.** `test_graph.py coverage --current` prints `unresolved-guard`, `ambiguous-guard` and `unreadable-guard` rows; there were 33 at `e74585fb0`.
+- **Other work on the same files.**
+  - Function-promise readers (implementing; claimed): `tests/test_native_runners.py`, `tests/test_test_graph_matlab_reader.py`.
+  - Protect the selection rules (in code review): `tests/unit/test_test_graph_select.py`, `tests/test_test_graph_matlab_reader.py`.
+  - Codex's code-map package plan (awaiting plan review; not named in the proposal): `tests/security/test_code_map.py`, `tests/test_code_map_outline.py`, `tests/test_reference_scripts.py`, `tests/unit/test_install_components.py`.
+
+**Planned symbols.** None. The pass edits docstrings only; its checks are scratch scripts that are not kept.
+
+## The work
+
+Declare each step (`intent.py stage --plan dev/plans/2026-12-12-all-guards-follow-the-rule.md --step <n>`) and claim each batch's files before editing them.
+
+**Who does what.** One implementer agent at medium tier does steps 1 to 4, 6 and 8, batch by batch. One Security Reviewer at high tier does step 5. One independent code reviewer at medium tier does step 7.
+
+1. **Baseline.** At the pass's base commit, record the set of unresolved, ambiguous and unreadable guard rows from `coverage --current`, and the `select` count for each of the 54 names guarded by six or more files (edit the function's body or the table's value in a throwaway worktree, run `test_graph.py select <base>`, count test files; the first pass's method). List the protected files in the pass by the four tests above.
+2. **The pass, in six batches.**
+   1. `tests/unit/`, `tests/contract/`, `tests/integration/`, `tests/security/` and the two examples (24 files).
+   2. `tests/release/` (31).
+   3. Top-level `tests/test_api_access_security.py` through `tests/test_inventory_digest_contract.py` (28).
+   4. `tests/test_issue_capture_bootstrap.py` through `tests/test_reference_cli.py` (28).
+   5. `tests/test_reference_graph_components.py` through `tests/test_session_interpreter.py` (28).
+   6. `tests/test_session_kernel.py` through `tests/test_web_hosting_security.py` (28).
+
+   For each file: read the tests' assertions; keep a guard only if it names what a test checks; remove setup-only and read-back-only guards; add a checked function the list does not name; narrow a whole file to its functions where function guards can name them; give each remaining whole-file or folder guard its reason line. Use the audit's decision for each link it covers. A link the reading cannot decide keeps its guard and goes on the undecided list. Edit only module-level `Guards:` lists and `Whole-file guard reasons:` lines; `Guards:` text inside a test's string data is test code and stays.
+3. **Landing each batch.** Make the edits in a detached worktree at the shared tip, outside the checkout. In it, check that each changed file's syntax tree, less its module docstring, equals the base's, and that `coverage --current` shows no guard row outside the baseline set. Then, in the shared checkout: claim the batch's files; confirm none changed since the worktree's base (`git diff <base> HEAD -- <files>` is empty; redo any that did from the current tip); apply the worktree's patch; commit by explicit paths, one commit per batch, the protected files of the batch named in its body. Remove the worktree after checking it holds nothing unrecorded. Never amend, reset, rebase or stash.
+4. **Files another session holds.** Skip a file while another session's active claim covers it (`intent.py list`). Do the skipped files as a seventh batch once those claims are released, from the then-current tip. Codex's four code-map files follow the same rule: if Codex has not claimed them by batch 7, the pass edits them. A file still claimed when step 6 is due is recorded as `Remaining:` with that plan as its home.
+5. **Security Review.** One review of the protected files' guard changes across the batch commits. A guard whose removal would let a security check stop rerunning for a change to the code it checks is restored in a new commit.
+6. **One graph run.** Wait until the function-promise readers' code and the protect-selection-rules revisions have landed, so one run covers them. Then, with the bound project interpreter (`local-env.json`), run `python -B dev/tools/test_graph.py run --preview` for the count N, and `run --maintainer-approved N`; the Decision approves whatever N is. Then `run --release` for this host's stale release-only files, from a clean checkout of the final commit if the shared tree is not clean. A failure is fixed (cheap defect rule) and only its file rerun with `run --files`, or it is reported in the closeout. No second whole run.
+7. **Code review.** Reads the batch commits against the rule and the audit list, samples links outside the audit, and checks the closing counts.
+8. **Closeout.** Measure at the final pass commit: guard lines before and after; the names in six or more files before and after; `select` counts for the 54 names; `coverage --current` against the baseline set; the undecided list; the run result with interpreter, file count and duration. Add one `CHANGELOG.md` line.
+
+Doctrine surface: none. No rule, selector or reference-model test changes.
+
+## Scope check
+
+Same as the proposal. One addition the proposal did not name: Codex's code-map package plan also edits four in-scope test files. Step 4 handles it under the same claim rule as the two named implementations.
+
+## Shown working
+
+- **Docstring-only.** Per batch, the syntax tree of each changed file less its module docstring equals its base's (scratch, not kept).
+- **Guards resolve.** `coverage --current` shows no unresolved, ambiguous or unreadable guard row beyond the baseline set (the 33 at `e74585fb0`, re-recorded at step 1). A misspelled guard still passes its test, so this check, not the graph run, finds it.
+- **Reason lines.** Per batch, a scratch read confirms each whole-file or folder guard has one reason line with one of the five labels.
+- **Selection narrowed.** `select` counts for the 54 most-guarded names, before and after.
+- **The one graph run**, step 6.
+- Not run: a second host and a second whole run.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
