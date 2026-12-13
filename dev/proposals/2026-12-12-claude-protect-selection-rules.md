@@ -93,3 +93,24 @@ A rule that no test states, no review list names and no report counts can change
 - The promise-link count reads zero on a repository that has promises.
 - The most-guarded list is empty or longer than 15.
 - The protected list names a function or test that no longer exists.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: standard, as proposed, if item 2 stays off the high-risk list (finding 1).
+
+Read at `3665a95ad`. On an exported copy I ran `_key_stale` for the table's cases. All five measured rows match; `private-body` selects nothing. With the two loader files added, `promise-edit` also selects `test_loader`, and all 36 parity cases still pass. I ran no pytest, mutation, `status` or `coverage`.
+
+**Finding 1 (consistency, item 2):** `dev/agent_collaboration.md:45` says "Test tooling, such as the test graph and its store, is not a high-risk surface" (Maintainer, 2026-11-30, `024af249b`). A high-risk listing would also make later selector changes heavy tier, let the three tests be cut only through Security Review, and bar cheap defect fixes there. The five functions also miss selection code elsewhere, such as path-load callers in `languages/python/reader.py`. Satisfier, one of: (a) say item 2 reverses that line, edit it and list those effects; or (b) drop the high-risk entry and add to `dev/rules/testing.md` and its shipped twin: "Changing which tests a change selects, including an expected selection in [the three tests], needs a proposal and a Maintainer Decision."
+
+**Finding 2 (claims, Context):** `07cb91271`'s commit body and the archived promise-graph proposal's Context say it cut only importers of a top-of-file promise change; function promise changes kept their callers. That Context puts the 26-file `git_read.py` selection on 26 whole-file guards. At `07cb91271`, 128 of 129 Python test files had a list, not 167. Satisfier: state the incident that way.
+
+**Finding 3 (design completeness, item 1):** The Maintainer-approved rule that a caller's whole-file and folder guards count (archived plan, "approve counting the caller file guards") has no exact-selection case. Satisfier: `tests/test_loader.py` guards `dev/loader.py`, not the function; measured, `promise-edit` still selects it.
+
+**Finding 4 (item 3):** "linked through promises" is undefined, and the report is left to the plan. Satisfier: define it, for example "test files a function promise change selects through a direct caller's guards", and name the command.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Item 1, yes. Item 2 conflicts with a Maintainer line. Item 3 helps once defined.
+2. **How does it fit?** It reuses the parity fixture and adds one test function and two fixture files.
+3. **Best alternative.** The route test plus one testing-rule sentence, without a high-risk listing.
+4. **What would show it wrong?** The listed signals, and a route case that passes after `_spread_guards` stops counting caller file guards.
