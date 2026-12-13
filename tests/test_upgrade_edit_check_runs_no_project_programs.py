@@ -35,7 +35,8 @@ Checks:
 - Upgrade stage proceeds with an advisory where apply or finalize would
   stop.
 - When git cannot say whether a file has edits, apply and finalize refuse
-  and stage advises; --force overrides and runs no git.
+  and stage advises; --force skips the edit check: it asks git nothing
+  about unsaved edits.
 - The edit check reports modified, staged, deleted and type-changed files as
   git status does, and ignores untracked and ignored files.
 - Project git settings cannot make stage, apply or finalize run a program.
@@ -59,11 +60,13 @@ import sys
 import threading
 import time
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from install._scaffold import upgrade as U  # noqa: E402
+from tests._git_stand_in import compile_stand_in, place_stand_in
 
 _LS = shutil.which("ls")
 _WC = shutil.which("wc")
@@ -326,13 +329,34 @@ def _subcommand(call: list[str]) -> str:
     return ""
 
 
-EDIT_CHECK_COMMANDS = ("ls-files", "diff-index", "status", "config", "rev-parse --verify",
-                       "rev-parse --is-inside-work-tree")
+#: The edit check's own forms, as the tokens that follow the global options.
+#: `status` is listed so that any use of it counts. The old-path listing after
+#: an upgrade (`ls-files -z --cached --stage`) is not one of these.
+EDIT_CHECK_FORMS = (
+    ("ls-files", "-z", "-s"),
+    ("diff-index", "--cached", "--raw"),
+    ("config", "-z", "--get-regexp"),
+    ("rev-parse", "--verify"),
+    ("rev-parse", "--is-inside-work-tree"),
+    ("status",),
+)
 
 
-def _edit_check_calls(log: Path) -> list[str]:
-    return [_subcommand(c) for c in _logged_calls(log)
-            if any(_subcommand(c).startswith(k) for k in EDIT_CHECK_COMMANDS)]
+def _after_globals(call: list[str]) -> list[str]:
+    rest = list(call)
+    while rest and rest[0].startswith("-"):
+        rest = rest[2:] if rest[0] in ("-C", "-c") else rest[1:]
+    return rest
+
+
+def _is_edit_check_call(call: list[str]) -> bool:
+    """True when the call's full arguments begin with one of the edit check's forms."""
+    rest = _after_globals(call)
+    return any(rest[:len(form)] == list(form) for form in EDIT_CHECK_FORMS)
+
+
+def _edit_check_calls(calls: list[list[str]]) -> list[str]:
+    return [" ".join(_after_globals(c)[:3]) for c in calls if _is_edit_check_call(c)]
 
 
 # ---------------------------------------------------------------------------
@@ -376,29 +400,62 @@ def test_each_caller_stops_or_advises_when_the_check_cannot_tell(
     assert (project / U._STAGING_REL / "files" / "AGENTS.md").exists()
 
 
-@needs_git
-@posix_only
-@pytest.mark.native("posix")
-def test_force_runs_no_git(
-    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
+def _force_skips_the_edit_check(
+    project: Path, capsys: pytest.CaptureFixture[str],
+    calls: Callable[[], list[list[str]]],
 ) -> None:
+    """Run the control, then the forced runs; *calls* reads the stand-in's log."""
     _commit_all(project)
     _diverge_agents(project)
     _stage(capsys, project)
-    log = _stand_in_git(tmp_path, monkeypatch)
-    # The control: without --force the same stop-before-writing run does ask.
+    # The control: without --force the same stop-before-writing run does ask,
+    # by the same match, so a changed form fails here and not quietly below.
     code, _out, _err = _upgrade(capsys, project, "--apply")
     assert code == 1
-    assert _edit_check_calls(log), "the unforced check must ask git"
-    after_control = len(_logged_calls(log))
+    assert _edit_check_calls(calls()), "the unforced check must ask git"
+    after_control = len(calls())
     code, out, err = _upgrade(capsys, project, "--apply", "--force")
     assert code == 0, (out, err)
     code, out, err = _upgrade(capsys, project, "--finalize", "--force")
     assert code == 0, (out, err)
-    asked = [_subcommand(c) for c in _logged_calls(log)[after_control:]
-             if any(_subcommand(c).startswith(k) for k in EDIT_CHECK_COMMANDS)]
-    assert asked == [], f"--force asked git: {asked}"
+    asked = _edit_check_calls(calls()[after_control:])
+    assert asked == [], f"--force ran the edit check: {asked}"
+
+
+@needs_git
+@posix_only
+@pytest.mark.native("posix")
+def test_force_skips_the_edit_check(
+    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    log = _stand_in_git(tmp_path, monkeypatch)
+    _force_skips_the_edit_check(project, capsys, lambda: _logged_calls(log))
+
+
+@needs_git
+@pytest.mark.native("nt")
+@pytest.mark.skipif(os.name != "nt", reason="the Windows git.exe stand-in")
+def test_force_skips_the_edit_check_on_windows(
+    project: Path, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    compile_stand_in(tmp_path_factory)
+    real_git = str(Path(REAL_GIT).resolve())
+    bindir = tmp_path / "standin-bin"
+    bindir.mkdir()
+    log = tmp_path / "standin-calls"
+    place_stand_in(bindir / "git.exe", "forward", real_git, str(log))
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(U, "_GIT_FLOOR_MET", None)
+
+    def calls() -> list[list[str]]:
+        if not log.exists():
+            return []
+        # One logged line per call, its arguments joined by spaces.
+        return [line.split(" ") for line in log.read_text(encoding="utf-8").splitlines()]
+
+    _force_skips_the_edit_check(project, capsys, calls)
 
 
 # ---------------------------------------------------------------------------
