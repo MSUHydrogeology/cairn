@@ -18,21 +18,17 @@ Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
 - install._scaffold.security._assert_safe_write
-- install._scaffold.install._is_link_or_reparse
 - install._scaffold.install._assert_ordinary_skill_path
-- templates.skills._lib._session.skill_copies._safe_rel
-- templates.skills._lib._session.skill_copies._read_lock_binding
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-start/drain.md
-- templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/meter.py
+- install._scaffold.config._SKILLS_GITIGNORE
+- install._scaffold.install.fan_out_skills
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.install.write_local_env
+- templates.skills._lib._session.environment.write_binding
 
 Whole-file guard reasons:
-templates/skills/session-start/SKILL.md — copy
-templates/skills/session-start/drain.md — copy
-templates/skills/session-end/SKILL.md — copy
 templates/skills/_lib/session.py — copy
 templates/skills/_lib/git_read.py — copy
 templates/skills/_lib/meter.py — copy

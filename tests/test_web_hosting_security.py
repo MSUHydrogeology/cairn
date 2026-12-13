@@ -12,6 +12,10 @@ Certificates are generated into ``tmp_path`` and never committed.
 
 Guards:
 - templates/modules/team-gated/web_hosting_security.py
+- templates/modules/team-gated/_security_net/net.py::classify_redirect
+- templates/modules/team-gated/_security_net/net.py::perform_request
+- templates/modules/team-gated/_security_net/net.py::require_loopback
+- templates/modules/team-gated/_security_net/policy.py::parse_policy
 
 Whole-file guard reasons:
 templates/modules/team-gated/web_hosting_security.py — program

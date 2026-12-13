@@ -34,8 +34,14 @@ Guards:
 - install._scaffold.upgrade._contained_lockfile_path
 - install._scaffold.upgrade._linked_vendor_wrapper_names
 - install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._refuse_secret_tokens
 - install/scaffold.py
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._check_lockfile_paths
+- install._scaffold.upgrade._cmd_adopt_collisions
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._cmd_init_lock
+- install._scaffold.upgrade._release_span_note
+- install._scaffold.upgrade._self_heal_profile_config
 
 Whole-file guard reasons:
 install/scaffold.py — program

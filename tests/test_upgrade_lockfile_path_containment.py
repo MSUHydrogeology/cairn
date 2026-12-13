@@ -42,9 +42,10 @@ Guards:
 - install._scaffold.upgrade._lockfile_refusal
 - install._scaffold.upgrade._contained_lockfile_path
 - install._scaffold.upgrade._assert_stage_has_no_links
-- install._scaffold.lockfile._refuse_secret_tokens
 - install/scaffold.py
 - templates/core/NOTICE.md
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._check_lockfile_paths
 
 Whole-file guard reasons:
 install/scaffold.py — program

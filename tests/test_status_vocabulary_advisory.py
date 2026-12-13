@@ -19,6 +19,11 @@ Guards:
 - docs/methodology/lifecycle.md
 - docs/methodology/plans.md
 - dev/tools/board.py
+- AGENTS.md
+- dev.tools.board._encode
+- templates.skills._lib._session.git_state._STATUS_VOCABULARY
+- templates.skills._lib._session.git_state._in_flight
+- templates.skills._lib._session.shared._safe_field
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program
@@ -26,6 +31,7 @@ templates/core/AGENTS.md — document
 docs/methodology/lifecycle.md — document
 docs/methodology/plans.md — document
 dev/tools/board.py — program
+AGENTS.md — document
 
 Checks:
 - `board` and `session-start` name each status outside the vocabulary in one advisory line, marked unknown or retired.

@@ -18,18 +18,28 @@ trusted activation `description`), so security is a first-class acceptance gate:
   no local path, IP, token, or maintainer alias.
 
 Guards:
-- templates/modules/team-gated/content_scan.py::main
 - templates/modules/team-gated/content_scan.py::scan_file
-- templates.skills._lib.session.main
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.end.cmd_session_end
 - templates.skills._lib._session.end._do_reflection
 - templates/skills/
 - templates/skills/_lib/session.py
+- install._scaffold.config._SKILLS_GITIGNORE
+- install._scaffold.install.write_install_lockfile
+- templates.skills._lib._session.encoder.encode_display
+- templates.skills._lib._session.git_state._in_flight
+- templates.skills._lib._session.shared._safe_field
+- templates.skills._lib._session.skill_copies._heal_skills_fanout
+- templates/skills/session-end/SKILL.md
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-start/drain.md
 
 Whole-file guard reasons:
 templates/skills/ — folder
 templates/skills/_lib/session.py — program
+templates/skills/session-end/SKILL.md — document
+templates/skills/session-start/SKILL.md — document
+templates/skills/session-start/drain.md — document
 
 Checks:
 - Session start opens no network socket, and no artifact name, status or

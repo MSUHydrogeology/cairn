@@ -8,13 +8,19 @@ Guards:
 - dev/tools/_test_graph/languages/build.py::read_log
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/core/status.py::status_command
-- dev/tools/_test_graph/core/store.py::run_command
 - dev/tools/test_graph.py::main
 - dev.tools._test_graph.languages.build.interface
 - dev.tools._test_graph.languages.build.interface.project_inputs
 - dev.tools._test_graph.languages.build.interface.project_settings
 - dev.tools._test_graph.languages.build.interface.validate_settings
 - dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
+- dev/tools/_test_graph/core/select.py::_plugin_test_guards
+- dev/tools/_test_graph/core/select.py::settings_hash
+- dev/tools/_test_graph/languages/build.py::_compiler
+- dev/tools/_test_graph/languages/build.py::_project_build
+- dev/tools/_test_graph/languages/build.py::dependencies
+- dev/tools/_test_graph/languages/build.py::read_report
+- dev/tools/_test_graph/languages/native.py::validate_report
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — program

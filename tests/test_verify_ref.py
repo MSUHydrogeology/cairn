@@ -35,7 +35,7 @@ Guards:
 
 Whole-file guard reasons:
 install/container/verify-ref.sh — program
-install/container/acceptance.sh — program
+install/container/acceptance.sh — document
 install/container/recipe.md — document
 install/PROVENANCE.md — document
 dev/.cairn/allowed_signers — document

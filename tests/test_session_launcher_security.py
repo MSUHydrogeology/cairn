@@ -5,12 +5,21 @@ projects: the safety layer's marker and lock, interpreter fallbacks, contained
 writes and meter refresh, and terminal output that must never carry raw project text.
 
 Guards:
-- templates.skills._lib.session.main
-- dev.tools._intent.cli.main
 - dev.tools._intent.record_io.write_claim
-- dev.tools._intent.record_io.write_release
 - dev/tools/session.py
 - dev/tools/intent.py
+- templates.skills._lib._session.contained._assert_within
+- templates.skills._lib._session.end.cmd_session_end
+- templates.skills._lib._session.handoff._designation_marker_present
+- templates.skills._lib._session.handoff._do_full_handoff
+- templates.skills._lib._session.handoff._do_handoff_preparation
+- templates.skills._lib._session.handoff._prune_reflections
+- templates.skills._lib._session.handoff.meter_refresh_before_prune
+- templates.skills._lib._session.handoff.meter_report_after_refresh
+- templates.skills._lib._session.interpreter.resolve_interpreter
+- templates.skills._lib._session.lock.HandoffLock
+- templates.skills._lib._session.skill_copies._heal_skills_fanout
+- templates.skills._lib._session.start.cmd_session_start
 
 Whole-file guard reasons:
 dev/tools/session.py — copy

@@ -3,13 +3,10 @@
 Guards:
 - install._scaffold.install.fan_out_skills
 - install._scaffold.security.ScaffoldSecurityError
-- install._scaffold.lockfile._git_read_helper
 - install._scaffold.security._assert_safe_write
-- install._scaffold.install._is_link_or_reparse
-- install._scaffold.install._assert_ordinary_skill_path
-- templates.skills._lib._session.skill_copies._safe_rel
-- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_data/vendor_targets.yml
+- install._scaffold.install.load_vendor_targets
+- templates.skills._lib._session.skill_copies.reconcile_skill_copies
 
 Whole-file guard reasons:
 templates/skills/_data/vendor_targets.yml — document

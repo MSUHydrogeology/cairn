@@ -28,9 +28,12 @@ Guards:
 - templates/modules/default-on/measurements.py::measure
 - tests.token_budget.main
 - templates/modules/default-on/measurements.py
+- dev.tools.git_read.run_git
+- templates/modules/default-on/measurements.py::load_registry
+- templates/modules/default-on/token_budget.py::main
 
 Whole-file guard reasons:
-templates/modules/default-on/measurements.py — computed-load
+templates/modules/default-on/measurements.py — copy
 
 
 Checks:

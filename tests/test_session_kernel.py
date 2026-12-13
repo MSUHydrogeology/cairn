@@ -15,6 +15,11 @@ Guards:
 - templates/skills/_lib/session.py
 - dev/tools/_session/
 - templates/skills/_lib/_session/
+- templates.skills._lib._session.interpreter._binding_index_hit
+- templates.skills._lib._session.interpreter._git_binding_path
+- templates.skills._lib._session.shared._git
+- templates.skills._lib._session.shared._repo_root
+- templates.skills._lib.git_read.run_git
 
 Whole-file guard reasons:
 dev/tools/session.py — copy

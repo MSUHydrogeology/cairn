@@ -10,7 +10,6 @@ Guards:
 - dev/tools/_test_graph/core/select.py::read_worktree
 - dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/core/select.py::result_keys
-- dev/tools/_test_graph/languages/scan.py::Language
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
 - dev/tools/_test_graph/languages/python/reader.py
@@ -23,6 +22,10 @@ Guards:
 - dev/tools/_test_graph/languages/matlab/reader.py
 - dev/tools/_test_graph/languages/r/reader.py
 - dev/tools/_test_graph/languages/rust/reader.py
+- dev/tools/_test_graph/core/coupling.py::_checks_reach
+- dev/tools/_test_graph/core/coupling.py::_in_separate_tree
+- dev/tools/_test_graph/core/coupling.py::_reach
+- dev/tools/_test_graph/core/select.py::key_mismatch
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/python/reader.py — computed-load

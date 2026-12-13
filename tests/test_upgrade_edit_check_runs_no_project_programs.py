@@ -14,7 +14,6 @@ ran, and which did not.
 
 Guards:
 - install._scaffold.upgrade._EditCheckCannotTell
-- install._scaffold.upgrade._GIT_NOT_STARTED
 - install._scaffold.upgrade._committed_copy_matches
 - install._scaffold.upgrade._dirty_tracked_paths
 - install._scaffold.upgrade._edit_check_prelude
@@ -22,7 +21,11 @@ Guards:
 - install._scaffold.upgrade._run_git_sterile
 - install._scaffold.upgrade._working_file_differs
 - install._scaffold.upgrade._cannot_tell_refusal
-- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._cmd_upgrade
+- install._scaffold.upgrade._git_floor_met
+- install._scaffold.upgrade._writeset_dirty_collisions
 
 Checks:
 - Upgrade's apply and bare finalize refuse, changing nothing, when a file

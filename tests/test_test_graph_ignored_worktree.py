@@ -2,6 +2,7 @@
 
 Guards:
 - dev.tools._test_graph.core.select.read_worktree
+- dev.tools._test_graph.core.select.list_worktree
 """
 
 import subprocess

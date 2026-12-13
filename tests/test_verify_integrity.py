@@ -7,9 +7,11 @@ shipped file without trusting the file to vouch for itself.
 
 Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- install._scaffold.install._lock_file_list
 - install.verify_integrity.main
 - install.verify_integrity.verify
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.lockfile.forked_facade_findings
+- install._scaffold.lockfile.format_forked_facade_warning
 
 Checks:
 - Public verification fails on changed, missing or unrecorded install state.

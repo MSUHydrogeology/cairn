@@ -3,14 +3,11 @@
 A release candidate's exact checkout refuses any change to its committed leaves, ignored ones included.
 
 Guards:
-- dev.tools._test_graph.core.select._blob_digest
 - dev.tools._test_graph.core.select._list_revision
 - dev.tools._test_graph.core.select._read_blobs
 - dev.tools._test_graph.core.select._read_local_blob
 - dev.tools._test_graph.core.select._write_git
 - dev.tools._test_graph.core.select.build_index
-- dev.tools._test_graph.core.select.git_reader
-- dev.tools._test_graph.core.select.init_table
 - dev.tools._test_graph.core.select.key_mismatch
 - dev.tools._test_graph.core.select.list_worktree
 - dev.tools._test_graph.core.select.read_local_blobs
@@ -29,9 +26,17 @@ Guards:
 - dev.tools._test_graph.core.select.list_revision_strict
 - dev.tools._test_graph.core.release.ExactTree
 - dev.tools._test_graph.core.release.ExactTree.verify
-- dev.tools._test_graph.core.release.Candidate
 - dev.tools._test_graph.core.release.Candidate.verify
 - dev.tools._test_graph.core.release.Candidate.origin
+- dev.tools._test_graph.core.cli.main
+- dev.tools._test_graph.core.coupling.report
+- dev.tools._test_graph.core.store._tracked_tests
+- dev.tools._test_graph.core.store.find_store
+- dev/tools/_test_graph/languages/rust/reader.py
+- dev/tools/git_read.py::run_git
+
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/rust/reader.py — computed-load
 
 """
 

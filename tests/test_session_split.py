@@ -14,10 +14,11 @@ Guards:
 - templates.skills._lib.session._load_package
 - templates.skills._lib._session.shared.tool_folder
 - templates.skills._lib._session.shared._tool_rel
-- templates.skills._lib._session.end._do_reflection
 - install._scaffold.lockfile._facade_engine_dir
 - templates/skills/_lib/session.py
 - install/_scaffold/layout_catalog.py
+- install._scaffold.install._session_package
+- templates/skills/_lib/tool_startup.py::load_package
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program

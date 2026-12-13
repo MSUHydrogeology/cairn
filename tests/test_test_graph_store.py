@@ -11,7 +11,6 @@ Guards:
 - dev.tools._test_graph.core.store.save_run_results
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
 - dev.tools._test_graph.core.release.native_roster_problems
-- dev.tools._test_graph.languages.python.environment.observe
 - dev.tools._test_graph.languages.python.environment.check_observation
 - dev.tools._test_graph.languages.python.plugin.session_kernel
 - dev.tools._test_graph.languages.python.runner.start_pytest
@@ -28,6 +27,11 @@ Guards:
 - dev.tools._test_graph.languages.python.runner.launch_pytest
 - dev.tools._test_graph.languages.python.environment.measure
 - dev.tools._test_graph.languages.python.environment.measure_roots
+- dev.tools._test_graph.core.status.status_command
+- dev.tools._test_graph.core.store._board_file_reason
+- dev.tools._test_graph.core.store._excluded_on_platform
+- dev.tools._test_graph.core.store._platform_companions
+- dev.tools._test_graph.core.store._prepare_run
 
 """
 

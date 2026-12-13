@@ -5,10 +5,16 @@ behavior is checked in the `test_session_<component>.py` files.
 
 Guards:
 - templates.skills._lib.session.build_parser
-- templates.skills._lib.session.main
-- templates/modules/team-gated/_intent/cli.py::main
 - templates/modules/team-gated/_intent/record_io.py::prune_released_pairs
 - templates/modules/team-gated/intent.py
+- templates.skills._lib._session.end._do_reflection
+- templates.skills._lib._session.end.cmd_session_end
+- templates.skills._lib._session.git_state._in_flight_items
+- templates.skills._lib._session.handoff._do_full_handoff
+- templates.skills._lib._session.handoff.prune_intents
+- templates.skills._lib._session.shared._repo_root
+- templates.skills._lib._session.start.cmd_session_start
+- templates/modules/team-gated/_intent/cli.py::_cmd_prune
 
 Whole-file guard reasons:
 templates/modules/team-gated/intent.py — program

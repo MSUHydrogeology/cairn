@@ -1,14 +1,14 @@
 """Public session-start reconciliation for alternate-harness skill copies.
 
 Guards:
-- templates.skills._lib._session.skill_copies._safe_rel
-- templates.skills._lib._session.skill_copies._read_lock_binding
 - templates/skills/_lib/session.py
-- templates/skills/session-start/SKILL.md
+- templates.skills._lib._session.skill_copies._heal_skills_fanout
+- templates.skills._lib._session.skill_copies._locked
+- templates.skills._lib._session.skill_copies.reconcile_skill_copies
+- templates.skills._lib._session.start.cmd_session_start
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — program
-templates/skills/session-start/SKILL.md — copy
 
 Checks:
 - `session-start` creates regular copies only under an existing `.claude`

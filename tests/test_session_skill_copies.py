@@ -1,7 +1,6 @@
 """The skills-copy refresh the session tool runs at start.
 
 Guards:
-- templates.skills._lib._session.skill_copies._VENDOR_TARGETS_REL
 - templates.skills._lib._session.skill_copies._heal_skills_fanout
 
 Checks:
