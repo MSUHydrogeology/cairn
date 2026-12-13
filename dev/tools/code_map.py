@@ -220,6 +220,27 @@ def _cache_file(directory: Path, dir_fd: int) -> None:
         raise OSError("cache file is not private")
 
 
+def _cache_aliases_plan(directory: Path, planned: str | None) -> bool:
+    """Keep the fixed cache file separate from the caller's plan input."""
+    if planned is None:
+        return False
+    plan = Path(planned)
+    try:
+        return plan.samefile(directory / _CACHE_NAME)
+    except FileNotFoundError:
+        # The cache might not exist yet, including on a case-insensitive volume.
+        try:
+            return plan.name.casefold() == _CACHE_NAME and plan.parent.samefile(directory)
+        except (FileNotFoundError, NotADirectoryError):
+            return False
+        except (OSError, ValueError):
+            return True
+    except NotADirectoryError:
+        return False
+    except (OSError, ValueError):
+        return True
+
+
 def _recheck_cache_directory(path: Path, dir_fd: int, root_fd: int) -> None:
     """Refuse to use an open cache directory if its path or admission changed."""
     checked = _cache_directory(path, root_fd)
@@ -320,7 +341,7 @@ def _read_file_facts(directory: tuple[Path, os.stat_result], root_fd: int
 
 
 def _write_file_facts(directory: tuple[Path, os.stat_result], root_fd: int,
-                      facts: dict[str, dict[str, Any]]) -> None:
+                      facts: dict[str, dict[str, Any]], planned: str | None) -> None:
     """Trim successful facts to the cache cap and publish with one replacement."""
     entries = []
     envelope: dict[str, Any] = {"format": _CACHE_FORMAT, "entries": entries, "checksum": "0" * 64}
@@ -348,6 +369,8 @@ def _write_file_facts(directory: tuple[Path, os.stat_result], root_fd: int,
             def recheck():
                 _recheck_cache_directory(path, fd, root_fd)
                 _cache_file(path, fd)
+                if _cache_aliases_plan(path, planned):
+                    raise OSError("cache file aliases plan input")
 
             recheck()
             kernel.write_replacing(_CACHE_NAME, payload, mode=0o600, dir_fd=fd,
@@ -951,8 +974,13 @@ def _reader_worker() -> int:
         languages = _reader_languages()
     except (OSError, RuntimeError, ImportError) as exc:
         return _write_result({"error": str(exc), "files": []})
+    version = getattr(languages, "FACTS_FORMAT", None)
+    if type(version) is not int:
+        version = None
+    if request.get("version_only"):
+        return _write_result({"facts_version": version, "files": []})
     expected = request.get("facts_version")
-    if expected is not None and expected != getattr(languages, "FACTS_FORMAT", None):
+    if expected is not None and expected != version:
         return _write_result({"retry_without_facts": True, "files": []})
     deadline = time.monotonic() + request["seconds"]
     rows = []
@@ -997,14 +1025,14 @@ def _reader_worker() -> int:
         finally:
             if os.name == "posix":
                 signal.setitimer(signal.ITIMER_REAL, 0)
-    return _write_result({"files": rows})
+    return _write_result({"facts_version": version, "files": rows})
 
 
 def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit: int,
-                      version: int | None) -> dict[str, Any]:
+                      version: int | None, *, version_only: bool = False) -> dict[str, Any]:
     """Run the isolated reader worker and check its ordered JSON results."""
     request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit,
-               "files": files, "facts_version": version}
+               "files": files, "facts_version": version, "version_only": version_only}
     try:
         process = subprocess.run(
             [sys.executable, "-I", os.path.abspath(__file__), _WORKER_READERS],
@@ -1031,38 +1059,39 @@ def _reader_lines(files: list[tuple[str, bytes, str]], seconds: float, symbol_li
     """Put reader cache hits in source order and save successful batch results."""
     started = time.monotonic()
     version = None
-    if file_facts is not None and files:
-        try:
-            installed = getattr(_reader_languages(), "FACTS_FORMAT", None)
-            if type(installed) is int:
-                version = installed
-        except (OSError, RuntimeError, ImportError):
-            pass  # Let the normal worker report reader availability.
+    if files and file_facts and any(key.startswith("reader:") for key in file_facts):
+        discovery = _run_reader_batch([], seconds, 0, None, version_only=True)
+        if discovery.get("error"):
+            return discovery
+        installed = discovery.get("facts_version")
+        if type(installed) is int:
+            version = installed
 
     def source_item(path: str, data: bytes) -> dict[str, str]:
         return {"path": path, "data": base64.b64encode(data).decode("ascii")}
 
-    keys: dict[str, str] = {}
     items: list[dict[str, Any]] = []
     for path, data, digest in files:
         if version is not None:
             key = _file_fact_key("reader", digest, [_READER_FACTS_VERSION, version],
                                  _READER_SETTINGS, path)
-            keys[path] = key
             saved = file_facts.get(key)
             if saved is not None and saved["path"] == path:
                 items.append({"path": path, "fact": saved})
                 continue
         items.append(source_item(path, data))
-    remaining = seconds - (time.monotonic() - started) if version is not None else seconds
+    remaining = seconds - (time.monotonic() - started) if file_facts is not None else seconds
     result = _run_reader_batch(items, remaining, symbol_limit, version)
     if result.get("retry_without_facts"):
         items = [source_item(path, data) for path, data, _ in files]
-        return _run_reader_batch(items, seconds - (time.monotonic() - started), symbol_limit, None)
-    if version is not None:
-        for row in result["files"]:
+        result = _run_reader_batch(items, seconds - (time.monotonic() - started), symbol_limit, None)
+    version = result.get("facts_version")
+    if file_facts is not None and type(version) is int:
+        for row, (path, _, digest) in zip(result["files"], files):
             if "error" not in row:
-                file_facts.setdefault(keys[row["path"]], row)
+                key = _file_fact_key("reader", digest, [_READER_FACTS_VERSION, version],
+                                     _READER_SETTINGS, path)
+                file_facts.setdefault(key, row)
     return result
 
 
@@ -1331,6 +1360,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     entries = 0
     parsing_open = True
     cache_dir = _cache_directory(args.get("cache_dir"), root_fd)
+    if cache_dir is not None and _cache_aliases_plan(cache_dir[0], args.get("planned")):
+        cache_dir = None
     file_facts = _read_file_facts(cache_dir, root_fd) if cache_dir is not None else None
     saved_count = len(file_facts) if file_facts is not None else 0
     deadline = time.monotonic() + PARSER_SECONDS
@@ -1585,7 +1616,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
     if cache_dir is not None and len(file_facts) > saved_count:
-        _write_file_facts(cache_dir, root_fd, file_facts)
+        _write_file_facts(cache_dir, root_fd, file_facts, args.get("planned"))
     if outline_mode:
         result.update(_outline_entries(sources, readers, diagnostics))
         if args.get("recommend"):
@@ -1871,6 +1902,8 @@ def main(argv: list[str] | None = None) -> int:
     - Load language readers only from the tool's own installation.
     - With an optional ``--cache-dir``, reuse only matching valid per-file facts
       under the scan's limits and scan normally if the cache is unusable.
+    - Preserve the plan input named by ``--planned``, including when it points
+      to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.
     """
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_PARSE:
