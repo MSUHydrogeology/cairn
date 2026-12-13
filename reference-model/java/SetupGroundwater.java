@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 public final class SetupGroundwater {
     private SetupGroundwater() {}
@@ -59,16 +57,15 @@ public final class SetupGroundwater {
         }
         double[] first = solution.heads.get(0L), last = solution.heads.get(model.steps);
         if (first == null || last == null) return;
-        double[] gain = new double[last.length];
-        List<Double> net = new ArrayList<>(), scale = new ArrayList<>();
-        for (int i = 0; i < last.length; i++) gain[i] = last[i] - first[i];
+        double gain = 0.0, net = 0.0, scale = 0.0;
+        for (int i = 0; i < last.length; i++) gain += last[i] - first[i];
         for (double[] r : solution.budget) {
-            net.add(r[0] + r[1] + r[2] - r[3]);
-            scale.add(Math.abs(r[0]) + Math.abs(r[1]) + Math.abs(r[2]) + Math.abs(r[3]));
+            net += r[0] + r[1] + r[2] - r[3];
+            scale += Math.abs(r[0]) + Math.abs(r[1]) + Math.abs(r[2]) + Math.abs(r[3]);
         }
-        double stored = model.storativity * cellWidth(model) * Groundwater.fsum(gain);
-        double entered = model.dtDay * Groundwater.fsum(net.stream().mapToDouble(Double::doubleValue).toArray());
-        double size = model.dtDay * Groundwater.fsum(scale.stream().mapToDouble(Double::doubleValue).toArray());
+        double stored = model.storativity * cellWidth(model) * gain;
+        double entered = model.dtDay * net;
+        double size = model.dtDay * scale;
         assertTrue(Math.abs(stored - entered) <= 1e-9 * Math.max(size, 1.0), "the run balances");
     }
 

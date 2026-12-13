@@ -14,10 +14,8 @@
 // - src/Output.java::Output.shown
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
-// - src/Groundwater.java::Groundwater.magnitudes
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
-// - src/Groundwater.java::Groundwater.fsum
 // - cases/demo.json
 // Whole-file guard reasons:
 // cases/demo.json — document
@@ -113,9 +111,9 @@ class PublicTest {
             assertTrue(Arrays.equals(numbers(attribute(modeled, "data-head-m")), solution.heads.get(steps[k])), "the model curve holds the solved heads");
             double[] expected = new double[xs.length];
             for (int i = 0; i < xs.length; i++) {
-                double[] terms = new double[16];
-                for (int n = 1; n <= 16; n++) terms[n - 1] = Math.sin(n * Math.PI * xs[i]) * Math.exp(-times[k] * Math.pow(n * Math.PI, 2)) / n;
-                expected[i] = 1.0 - xs[i] - 2.0 / Math.PI * Groundwater.fsum(terms);
+                double series = 0.0;
+                for (int n = 1; n <= 16; n++) series += Math.sin(n * Math.PI * xs[i]) * Math.exp(-times[k] * Math.pow(n * Math.PI, 2)) / n;
+                expected[i] = 1.0 - xs[i] - 2.0 / Math.PI * series;
             }
             SetupGroundwater.assertClose(numbers(attribute(exact, "data-head-m")), expected, 1e-9, "the exact heads match the finite-interval series");
             double[] points = numbers(attribute(exact, "points"));
@@ -145,7 +143,7 @@ class PublicTest {
         overflow.dtDay = 1e308;
         overflow.steps = 2;
         overflow.outputSteps = new long[] {0, 2};
-        overflow.leftValue = 0.0;
+        overflow.left.value = 0.0;
         assertThrows(Groundwater.CaseError.class, () -> Groundwater.solve(overflow));
         assertFalse(demo.id.isEmpty());
         // The public run command refuses the same case before it creates its output directory.

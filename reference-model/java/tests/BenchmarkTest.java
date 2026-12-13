@@ -5,10 +5,8 @@
 // - benchmarks/Benchmark.java::Benchmark.check
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
-// - src/Groundwater.java::Groundwater.magnitudes
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
-// - src/Groundwater.java::Groundwater.fsum
 // - cases/benchmark.json
 // Whole-file guard reasons:
 // cases/benchmark.json — document
@@ -31,6 +29,7 @@ class BenchmarkTest {
             assertEquals(row.min, row.seconds.stream().mapToDouble(Double::doubleValue).min().getAsDouble());
             assertEquals(row.max, row.seconds.stream().mapToDouble(Double::doubleValue).max().getAsDouble());
             assertTrue(row.min <= row.median && row.median <= row.max, "the median lies in the range");
+            assertTrue(row.setupMedian >= 0.0 && row.stepMedian >= 0.0 && row.balanceMedian >= 0.0, "the phase medians are times");
         }
     }
 }

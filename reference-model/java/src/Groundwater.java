@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public final class Groundwater {
-    public static final double EPSILON = Math.ulp(1.0);  // 2^-52
+    private static final double EPSILON = Math.ulp(1.0);  // machine epsilon, 2^-52
 
     /**
      * Promises:
@@ -30,13 +30,16 @@ public final class Groundwater {
 
     /**
      * Promises:
-     * - Solution holds the cell centers, the heads at each requested step and the per-step budget of a solved case.
+     * - Solution holds the cell centers, the heads at each requested step, the per-step budget and the phase times
+     *   of a solved case.
      */
     public static final class Solution {
         public double[] xM;
         public long[] steps;
         public final Map<Long, double[]> heads = new TreeMap<>();
         public final List<double[]> budget = new ArrayList<>();
+        /** Wall seconds of setup, the time steps and the balance checks. */
+        public double setupSeconds, stepSeconds, balanceSeconds;
     }
 
     private Groundwater() {}
@@ -45,37 +48,6 @@ public final class Groundwater {
 
     private static boolean withinBalance(double error, double scale) {
         return Double.isFinite(error) && Double.isFinite(scale) && Math.abs(error) <= 1e-9 * Math.max(scale, 1.0);
-    }
-
-    private static double[] magnitudes(double... values) {
-        double[] found = new double[values.length];
-        for (int i = 0; i < values.length; i++) found[i] = Math.abs(values[i]);
-        return found;
-    }
-
-    /**
-     * Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
-     * Promises:
-     * - fsum sums finite numbers by exact partials, so the total does not depend on term order.
-     */
-    public static double fsum(double... values) {
-        double[] partials = new double[values.length + 1];
-        int used = 0;
-        for (double x : values) {
-            int kept = 0;
-            for (int i = 0; i < used; i++) {
-                double y = partials[i];
-                if (Math.abs(x) < Math.abs(y)) { double swap = x; x = y; y = swap; }
-                double high = x + y, low = y - (high - x);
-                if (low != 0.0) partials[kept++] = low;
-                x = high;
-            }
-            partials[kept] = x;
-            used = kept + 1;
-        }
-        double total = 0.0;
-        for (int i = 0; i < used; i++) total += partials[i];
-        return total;
     }
 
     private static void invalid(String message) { throw new CaseError(message); }
@@ -91,8 +63,10 @@ public final class Groundwater {
      *   belongs to the final cell.
      * - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
      *   BalanceError.
+     * - The solution records the wall time of setup, stepping and the balance checks.
      */
     public static Solution solve(CaseData m) {
+        final long started = System.nanoTime();
         if (m.id == null || m.id.isEmpty()) invalid("id must be a nonempty string");
         if (m.cells < 2) invalid("cells must be an integer of at least 2");
         if (m.steps < 1) invalid("steps must be an integer of at least 1");
@@ -103,20 +77,22 @@ public final class Groundwater {
         for (double v : new double[] {m.lengthM, m.dtDay, m.storativity, m.thicknessM, m.kLeftMDay, m.kRightMDay})
             if (!positive(v)) invalid("a length, step, storage or conductivity field must be a positive finite number");
         if (!Double.isFinite((double) m.steps * m.dtDay)) invalid("final time (steps times dt_day) must be finite");
-        for (double v : new double[] {m.initialHeadM, m.interfaceM, m.rechargeMDay, m.leftValue, m.rightValue})
+        if (!(m.left.isHead() || "inflow".equals(m.left.kind)) || !(m.right.isHead() || "inflow".equals(m.right.kind)))
+            invalid("a boundary kind must be head or inflow");
+        for (double v : new double[] {m.initialHeadM, m.interfaceM, m.rechargeMDay, m.left.value, m.right.value})
             if (!Double.isFinite(v)) invalid("a head, rate or position field must be a finite number");
 
         final int n = (int) m.cells;
         final double width = m.lengthM / n, dt = m.dtDay;
         final double storagePerM = m.storativity * width, storage = storagePerM / dt;
-        final double position = m.interfaceM / width, rounded = Math.rint(position);
+        final double position = m.interfaceM / width, rounded = Math.round(position);
         if (!(0.0 < rounded && rounded < n && Math.abs(position - rounded) <= 64.0 * EPSILON * n))
             invalid("interface_m must be on an interior cell face");
         final int split = (int) rounded;
-        if (!(m.wellXM >= 0.0 && m.wellXM <= m.lengthM && m.wellExtractionM2Day >= 0.0 && Double.isFinite(m.wellExtractionM2Day)))
+        if (!(m.well.xM >= 0.0 && m.well.xM <= m.lengthM && m.well.extractionM2Day >= 0.0 && Double.isFinite(m.well.extractionM2Day)))
             invalid("well requires x_m within the domain and nonnegative extraction");
-        double coordinate = (m.wellXM / m.lengthM) * n;
-        final double nearest = Math.rint(coordinate);
+        double coordinate = (m.well.xM / m.lengthM) * n;
+        final double nearest = Math.round(coordinate);
         if (0.0 < nearest && nearest < n && Math.abs(coordinate - nearest) <= 8.0 * EPSILON * Math.max(Math.abs(coordinate), 1.0))
             coordinate = nearest;
         final int pumped = Math.min((int) Math.floor(coordinate), n - 1);
@@ -133,10 +109,10 @@ public final class Groundwater {
             diagonal[i] += face[i];
             diagonal[i + 1] += face[i];
         }
-        source[pumped] -= m.wellExtractionM2Day;
+        source[pumped] -= m.well.extractionM2Day;
         final int[] endCell = {0, n - 1};
-        final boolean[] fixed = {m.leftIsHead, m.rightIsHead};
-        final double[] value = {m.leftValue, m.rightValue};
+        final boolean[] fixed = {m.left.isHead(), m.right.isHead()};
+        final double[] value = {m.left.value, m.right.value};
         double[] conductance = new double[2];
         for (int side = 0; side < 2; side++) {
             conductance[side] = fixed[side] ? 2.0 * trans[endCell[side]] / width : 0.0;
@@ -150,16 +126,17 @@ public final class Groundwater {
             diagonal[i + 1] -= factor[i] * face[i];
         }
 
+        final long stepping = System.nanoTime();
         Solution solution = new Solution();
         solution.xM = new double[n];
         for (int i = 0; i < n; i++) solution.xM[i] = (i + 0.5) * width;
         solution.steps = m.outputSteps.clone();
         java.util.Set<Long> wanted = new java.util.HashSet<>();
         for (long step : m.outputSteps) wanted.add(step);
-        double[] head = new double[n], next = new double[n], change = new double[n];
+        double[] head = new double[n], next = new double[n];
         java.util.Arrays.fill(head, m.initialHeadM);
         if (wanted.contains(0L)) solution.heads.put(0L, head.clone());
-        final double recharge = m.rechargeMDay * m.lengthM, pumping = m.wellExtractionM2Day;
+        final double recharge = m.rechargeMDay * m.lengthM, pumping = m.well.extractionM2Day;
         for (long step = 1; step <= m.steps; step++) {
             for (int i = 0; i < n; i++) next[i] = source[i] + storage * head[i];
             for (int i = 0; i + 1 < n; i++) next[i + 1] += factor[i] * next[i];
@@ -168,24 +145,30 @@ public final class Groundwater {
             double[] end = new double[2];
             for (int side = 0; side < 2; side++)
                 end[side] = conductance[side] != 0.0 ? conductance[side] * (value[side] - next[endCell[side]]) : value[side];
-            for (int i = 0; i < n; i++) change[i] = next[i] - head[i];
-            final double storageRate = storage * fsum(change);
-            final double residual = fsum(end[0], end[1], recharge, -pumping, -storageRate);
-            if (!withinBalance(residual, fsum(magnitudes(end[0], end[1], recharge, pumping, storageRate))))
-                throw new BalanceError("water balance failed at step " + step);
-            solution.budget.add(new double[] {end[0], end[1], recharge, pumping, storageRate, residual});
-            System.arraycopy(next, 0, head, 0, n);
+            double change = 0.0;
+            for (int i = 0; i < n; i++) change += next[i] - head[i];
+            solution.budget.add(new double[] {end[0], end[1], recharge, pumping, storage * change, 0.0});
+            double[] swap = head;
+            head = next;
+            next = swap;
             if (wanted.contains(step)) solution.heads.put(step, head.clone());
         }
-        double[] gain = new double[n], input = new double[solution.budget.size()], scale = new double[solution.budget.size()];
-        for (int i = 0; i < n; i++) gain[i] = head[i] - m.initialHeadM;
-        for (int k = 0; k < input.length; k++) {
+        final long checking = System.nanoTime();
+        double gain = 0.0, input = 0.0, scale = 0.0;
+        for (int i = 0; i < n; i++) gain += head[i] - m.initialHeadM;
+        for (int k = 0; k < solution.budget.size(); k++) {
             double[] row = solution.budget.get(k);
-            input[k] = row[0] + row[1] + row[2] - row[3];
-            scale[k] = Math.abs(row[0]) + Math.abs(row[1]) + Math.abs(row[2]) + Math.abs(row[3]);
+            row[5] = row[0] + row[1] + row[2] - row[3] - row[4];
+            if (!withinBalance(row[5], Math.abs(row[0]) + Math.abs(row[1]) + Math.abs(row[2]) + Math.abs(row[3]) + Math.abs(row[4])))
+                throw new BalanceError("water balance failed at step " + (k + 1));
+            input += row[0] + row[1] + row[2] - row[3];
+            scale += Math.abs(row[0]) + Math.abs(row[1]) + Math.abs(row[2]) + Math.abs(row[3]);
         }
-        if (!withinBalance(storagePerM * fsum(gain) - dt * fsum(input), dt * fsum(scale)))
+        if (!withinBalance(storagePerM * gain - dt * input, dt * scale))
             throw new BalanceError("water balance failed over the full run");
+        solution.setupSeconds = (stepping - started) / 1e9;
+        solution.stepSeconds = (checking - stepping) / 1e9;
+        solution.balanceSeconds = (System.nanoTime() - checking) / 1e9;
         return solution;
     }
 }

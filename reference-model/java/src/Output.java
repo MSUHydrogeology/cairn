@@ -3,7 +3,6 @@
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.MathContext;
-import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,31 +35,12 @@ public final class Output {
         else writeSvg(model, solution, destination);
     }
 
-    /** The shortest text that reads back as the same binary64 number (plain decimal for exponents -5 to 15). */
-    private static String text(double value) {
-        if (value == 0.0) return "0";
-        BigDecimal exact = new BigDecimal(Math.abs(value)), found = exact;
-        for (int digits = 1; digits <= 17; digits++) {
-            found = exact.round(new MathContext(digits, RoundingMode.HALF_EVEN));
-            if (found.doubleValue() == Math.abs(value)) break;
-        }
-        found = found.stripTrailingZeros();
-        String digits = found.unscaledValue().toString();
-        int exponent = digits.length() - 1 - found.scale();
-        String out;
-        if (exponent >= -5 && exponent < 16) {
-            if (exponent < 0) out = "0." + "0".repeat(-exponent - 1) + digits;
-            else if (digits.length() <= exponent + 1) out = digits + "0".repeat(exponent + 1 - digits.length());
-            else out = digits.substring(0, exponent + 1) + "." + digits.substring(exponent + 1);
-        } else {
-            out = digits.substring(0, 1) + (digits.length() > 1 ? "." + digits.substring(1) : "") + "e" + (exponent < 0 ? "-" : "+") + Math.abs(exponent);
-        }
-        return value < 0.0 ? "-" + out : out;
-    }
+    /** Java's standard text for a double, which reads back as the same binary64 number. */
+    private static String text(double value) { return Double.toString(value); }
 
-    /** {@code value} to {@code digits} significant digits, without trailing zeros. */
+    /** {@code value} to {@code digits} significant digits as a plain decimal, for labels and coordinates. */
     static String shown(double value, int digits) {
-        return text(new BigDecimal(value).round(new MathContext(digits, RoundingMode.HALF_EVEN)).doubleValue());
+        return BigDecimal.valueOf(value).round(new MathContext(digits)).stripTrailingZeros().toPlainString();
     }
 
     private static void write(Path path, String content) {
@@ -74,8 +54,8 @@ public final class Output {
 
     /**
      * Promises:
-     * - writeTables writes the SPEC.md CSV tables at binary64 round-trip precision, each number as the shortest decimal
-     *   text that reads back as the same binary64 number.
+     * - writeTables writes the SPEC.md CSV tables at binary64 round-trip precision, each number as Java's standard
+     *   text for a double, which reads back as the same binary64 number.
      */
     public static void writeTables(CaseData model, Groundwater.Solution solution, Path directory) {
         StringBuilder heads = new StringBuilder("step,time_day,x_m,head_m\n");
@@ -111,9 +91,9 @@ public final class Output {
     /** The exact finite-interval head at x (m) and time (day); see SPEC.md "Transient and refinement". */
     static double exactHead(double x, double length, double time, double diffusivity, double left, double right) {
         double u = x / length, tau = diffusivity * time / (length * length);
-        double[] terms = new double[16];
-        for (int k = 1; k <= 16; k++) terms[k - 1] = 2.0 * Math.sin(k * PI * u) * Math.exp(-Math.pow(k * PI, 2) * tau) / (k * PI);
-        return right + (left - right) * (1.0 - u - Groundwater.fsum(terms));
+        double series = 0.0;
+        for (int k = 1; k <= 16; k++) series += 2.0 * Math.sin(k * PI * u) * Math.exp(-Math.pow(k * PI, 2) * tau) / (k * PI);
+        return right + (left - right) * (1.0 - u - series);
     }
 
     private static String escape(String content) {
@@ -133,8 +113,8 @@ public final class Output {
      */
     public static void writeSvg(CaseData model, Groundwater.Solution solution, Path path) {
         final double length = model.lengthM, diffusivity = model.thicknessM * model.kLeftMDay / model.storativity;
-        final boolean reference = model.leftIsHead && model.rightIsHead && model.rightValue == model.initialHeadM
-                && model.kLeftMDay == model.kRightMDay && model.rechargeMDay == 0.0 && model.wellExtractionM2Day == 0.0;
+        final boolean reference = model.left.isHead() && model.right.isHead() && model.right.value == model.initialHeadM
+                && model.kLeftMDay == model.kRightMDay && model.rechargeMDay == 0.0 && model.well.extractionM2Day == 0.0;
         List<Curve> curves = new ArrayList<>();
         for (long step : solution.steps) {
             if (step == 0) continue;
@@ -144,7 +124,7 @@ public final class Output {
                 double[] xs = new double[solution.xM.length + 2], hs = new double[xs.length];
                 System.arraycopy(solution.xM, 0, xs, 1, solution.xM.length);
                 xs[xs.length - 1] = length;
-                for (int i = 0; i < xs.length; i++) hs[i] = exactHead(xs[i], length, time, diffusivity, model.leftValue, model.rightValue);
+                for (int i = 0; i < xs.length; i++) hs[i] = exactHead(xs[i], length, time, diffusivity, model.left.value, model.right.value);
                 curves.add(new Curve(step, time, true, xs, hs));
             }
         }

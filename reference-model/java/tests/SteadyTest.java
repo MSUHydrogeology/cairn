@@ -3,10 +3,8 @@
 // Guards:
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
-// - src/Groundwater.java::Groundwater.magnitudes
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
-// - src/Groundwater.java::Groundwater.fsum
 // - cases/verification/series.json
 // - cases/verification/recharge.json
 // - cases/verification/mixed-pump.json
@@ -126,7 +124,7 @@ class SteadyTest {
         CaseData model = SetupGroundwater.loadCase("verification/mixed-pump.json");
         Groundwater.Solution solution = Groundwater.solve(model);
         CaseData moved = model.copy();
-        moved.wellXM = 1.0;
+        moved.well.xM = 1.0;
         Groundwater.Solution face = Groundwater.solve(moved);
         assertTrue(Arrays.equals(face.steps, solution.steps));
         SetupGroundwater.assertClose(face.xM, solution.xM, 1e-12, "the centers agree");
@@ -138,12 +136,12 @@ class SteadyTest {
             variant.cells = 10;
             variant.lengthM = v[0];
             variant.interfaceM = v[0] / 2.0;
-            variant.wellXM = v[1];
+            variant.well.xM = v[1];
             Groundwater.Solution onFace = Groundwater.solve(variant);
             SetupGroundwater.balance(variant, onFace);
-            variant.wellXM = v[2];
+            variant.well.xM = v[2];
             sameOutputs(Groundwater.solve(variant), onFace, 1e-9, 1e-8);
-            variant.wellXM = v[3];
+            variant.well.xM = v[3];
             Groundwater.Solution left = Groundwater.solve(variant);
             double largest = 0.0;
             for (int i = 0; i < 10; i++) largest = Math.max(largest, Math.abs(onFace.heads.get(variant.steps)[i] - left.heads.get(variant.steps)[i]));
@@ -154,8 +152,8 @@ class SteadyTest {
     @Test
     void closedRecharge() {
         CaseData model = SetupGroundwater.loadCase("verification/recharge.json");
-        model.leftIsHead = model.rightIsHead = false;
-        model.leftValue = model.rightValue = 0.0;
+        model.left.kind = model.right.kind = "inflow";
+        model.left.value = model.right.value = 0.0;
         model.outputSteps = new long[(int) model.steps + 1];
         for (int i = 0; i < model.outputSteps.length; i++) model.outputSteps[i] = i;
         Groundwater.Solution solution = Groundwater.solve(model);

@@ -3,10 +3,8 @@
 // Guards:
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
-// - src/Groundwater.java::Groundwater.magnitudes
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
-// - src/Groundwater.java::Groundwater.fsum
 // - cases/verification/refinement.json
 // Whole-file guard reasons:
 // cases/verification/refinement.json — document
@@ -17,9 +15,9 @@ import org.junit.jupiter.api.Test;
 
 class TransientTest {
     private static double exact(double x) {
-        double[] terms = new double[16];
-        for (int k = 1; k <= 16; k++) terms[k - 1] = 2.0 * Math.sin(k * Math.PI * x) * Math.exp(-Math.pow(k * Math.PI, 2) * 0.1) / (k * Math.PI);
-        return 1.0 - x - Groundwater.fsum(terms);
+        double series = 0.0;
+        for (int k = 1; k <= 16; k++) series += 2.0 * Math.sin(k * Math.PI * x) * Math.exp(-Math.pow(k * Math.PI, 2) * 0.1) / (k * Math.PI);
+        return 1.0 - x - series;
     }
 
     private static double[] study(String name, double[] expected, double low, double high) {

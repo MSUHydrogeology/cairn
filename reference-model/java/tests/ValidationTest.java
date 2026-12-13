@@ -3,10 +3,8 @@
 // Guards:
 // - src/Groundwater.java::Groundwater.solve
 // - src/Groundwater.java::Groundwater.invalid
-// - src/Groundwater.java::Groundwater.magnitudes
 // - src/Groundwater.java::Groundwater.positive
 // - src/Groundwater.java::Groundwater.withinBalance
-// - src/Groundwater.java::Groundwater.fsum
 // - cases/validation/two-zone.json
 // - cases/validation/observations.csv
 // Whole-file guard reasons:
