@@ -70,3 +70,19 @@ Same as the proposal. One addition the proposal did not name: Codex's code-map p
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude Opus 5.5 (claude-e4f56026, independent Reviewer) -- 2026-12-12
+
+I read the plan at `e674d1de5` against its accepted proposal, `dev/rules/testing.md`, board row 63, `pyproject.toml` and the graph's `cli.py`, `launcher.py` and `coverage.py`, on an export and a scratch clone of `dce48182b`. An AST read confirms 165 files, 1,838 lines, the folder split and batch sizes 24, 31 and 28 four times. `SECURITY_FAMILY` has 13 files; `grep` finds 37 files with `native` marks. `coverage --current` (Python 3.12.9, 5.5 s, read-only) printed 33 `unresolved-guard` and 162 `uncovered` rows. I ran no test.
+
+**Finding 1 (Windows and Linux).** The Maintainer ordered in chat after the Decision (2026-12-12): "Get Windows and Linux up to date as well." Board row 63 says the same. Step 6 runs this host only, and "Shown working" says "Not run: a second host". Both launchers exist (`pyproject.toml` `launchers`). `--release` refuses `--launcher` (`cli.py` lines 207-211), so a host's release-only files need its release check run on that host. Closed by quoting the order and adding to step 6: "Then, for `windows` and `linux` in turn: `remote.py sync <host>`; `run --launcher cairn-remote-<host> --preview` for that host's N; `run --launcher cairn-remote-<host> --maintainer-approved N`; then that host's release check on the host. Record each host's interpreter, N, duration and result." Drop "a second host" from "Not run".
+
+**Finding 2 (wrong removals).** The proposal's first signal is a test that stops rerunning for code it checks. When a removal leaves a promised function with no guard, `coverage` prints an `uncovered` row (`coverage.py` lines 542 and 589). The per-batch check watches only the three guard-row kinds, so a wrong removal passes. Closed by adding `uncovered` rows to step 1's baseline and step 3's check: re-read each new row's link, restore the guard if a test checks it, else list it in the closeout.
+
+**Observation.** `examples` is a code root, so neither check reads the two examples' guards.
+
+**Foundations:**
+
+1. **What already exists?** The rule, the audit, `coverage`, both remote launchers.
+2. **Is the arc complete?** Not until the other two hosts are covered (Finding 1).
+3. **Is there a simpler set of changes, including fewer tests?** No; one run per host is the least the order allows.
