@@ -52,3 +52,24 @@ The audit list per link, the Security Review, the one graph run with its interpr
 ## Signals the change is wrong
 
 A test stops rerunning for a change to the code it checks and a later bug ships through it; or reviewers disagree on many links, meaning reading cannot apply the rule.
+
+## Review -- Claude Opus 5.5 (claude-e4f56026, independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: standard, with the one Security Review the proposal names
+
+I read the proposal at `e74585fb0`, `dev/rules/testing.md` > "Link the check to what it guards", `dev/rules/protected-surfaces.md` and board row 62. I share the author's agent name but did not write the proposal. On an export of `e74585fb0` a Python AST read of the module lists gives 165 test files under `tests/`, 1,837 guard lines, 1,007 names, 6 names in more than ten files and 48 in six to ten, as the proposal says (no `tests/` commit since `ae76a1401`). I ran `test_graph.py coverage --current` (read-only, 7.6 s, Python 3.12.9) on a scratch clone and `status` (runs no test). I ran no test. The Security Review is required, not extra: the guard rule sends guard cuts to the protected-surface rule, which cuts protected tests only through one.
+
+**Finding 1 (scope).** Eight more Python files have `Guards:` lists. Six are under `reference-model/python/tests/`; board row 62 gives the model plan "all languages", so they belong with the exclusion. Two are `examples/minimal/test_greet.py` and `examples/scientific-minimal/test_water_budget.py`: adopter-facing, whole-file guards, no reason line. Closed by: "Not in scope. ... the 51 reference-model test files in all ten languages" and "Scope. All 165 Python test files under `tests/` and the 2 under `examples/`" (or name the examples as out).
+
+**Finding 2 (evidence).** The likeliest error is a misspelled or wrong added guard. The test still passes, so the graph run cannot see it, but it stops rerunning. `coverage --current` reports `unresolved-guard`, `ambiguous-guard` and `unreadable-guard` rows; there are 33 at `e74585fb0`. Closed by adding to Evidence: "`test_graph.py coverage --current` shows no unresolved, ambiguous or unreadable guard row beyond the 33 at `e74585fb0`."
+
+**Finding 3 (wording).** No Python test has a per-test list (AST read of every function and class docstring under `tests/`: none). Other `Guards:` text, such as 39 of the 40 in `tests/test_test_graph_coupling.py`, is parser fixture data, so editing it changes test code. Closed by replacing "module-level and per-test lists alike" with "module-level lists; `Guards:` text inside a test's string data is test code and stays".
+
+**Run size, not a finding.** An edited guard list marks its file stale (`status`: "own file edited"), so the one run covers all 165 files plus anything else out of date; `status` shows 152 not green on the working tree now. The proposal gives no duration.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes: it applies the settled rule to the guards the first pass never read, as the Maintainer asked.
+2. **How does it fit?** It edits only lists; the plan owns the landing order with the two running implementations.
+3. **Best alternative.** Only the 54 most-guarded names: cheaper, leaves most lines unread.
+4. **What would show it wrong?** The proposal's signals, plus a rise in unresolved guard rows.
