@@ -88,3 +88,16 @@ Status: ready for the Maintainer's Decision.
 **ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote, in chat, answering "Do you accept the R proposal at light tier, allowing a leading dot in guard names, or do you prefer the dotless spelling, which needs no grammar change?":
 
 > "Accept it, allow the leading dot"
+
+## Implementation and verification -- Claude (Implementer) -- 2026-12-13
+
+Landed in `e0ea53ee3` (lock rows in `c6e395bcd`) on `0.11.1-dev`. `scan._MEMBER` accepts one optional leading dot, in the self-hosted file and its shipped twin; `select._MEMBER_NAME` is deleted and `select.py` uses `scan._MEMBER` (review finding 3). The new case `test_an_r_guard_may_name_a_dotted_helper` is in `tests/test_test_graph_coupling.py` (finding 2): an edit inside `.hidden` makes the test that guards `lib/lib.R::.hidden` stale, leaves another test in that file alone, and `..hidden` stays invalid. The five R reference tests name the six dotted solver helpers in place of the whole-file `R/groundwater_solve.R` guard, and `test-public.R` names the four dotted plot helpers in place of `R/groundwater_plot.R`; `test-benchmark.R` keeps `benchmarks/groundwater_benchmark.R` whole because it sources that file. No documentation text needed a change.
+
+Measured:
+- The coupling tests for the language rows and the new case passed (11 passed). I did not run the rest of that file or the wider suite.
+- In a scratch copy exported by `reference_cli.prepare`, raising the balance tolerance in `.within_balance` from `1e-9` to `1e-3` and running `select HEAD~1 HEAD` named all five R tests. An edit in `.shown` named only `tests/test-public.R`. `coverage --current` showed no `invalid-header` or `unresolved-guard` row.
+- In the scratch runs copy at the same Cairn commit, with the R library built that morning, `test_graph.py run --files` on the five R test files gave 5 passed, 0 failed.
+
+Not checked: the other nine languages' reference copies and the full test suite.
+
+Review findings: 1 (dotless alternative) `accept`, 2 (test home) `accept`, 3 (second copy of the pattern) `accept`.
