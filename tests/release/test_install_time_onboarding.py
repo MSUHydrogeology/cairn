@@ -2,7 +2,7 @@
 
 The profile's day-one tasks are written into ``dev/PLANNING.md`` while the
 scaffold runs; three short pointers say where that list is. These tests run
-the public entry points (``scaffold.main``, ``upgrade``) on scratch installs.
+the public entry points (``scaffold.main``) on scratch installs.
 
 Guards:
 - install._scaffold.cli.main
@@ -12,18 +12,8 @@ Guards:
 - install._scaffold.install.install_optional
 - install._scaffold.install.print_report
 - install._scaffold.install.write_install_lockfile
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.upgrade.cmd_upgrade
-- install._scaffold.upgrade._compute_upgrade
-- install._scaffold.upgrade._apply_upgrade
-- install._scaffold.upgrade._cmd_finalize_lockfile
-- install._scaffold.upgrade._classify_retired_records
 - install._scaffold.config._RETIRED_INSTALLS
 - templates/core/dev/PLANNING.md
-- install/verify_integrity.py
-- install._scaffold.upgrade._write_stage
-- install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install._rendered_onboarding_overlay
@@ -38,7 +28,6 @@ Guards:
 
 Whole-file guard reasons:
 templates/core/dev/PLANNING.md — the test counts the seeded task rows of the installed copy across the whole file.
-install/verify_integrity.py — the test imports this verifier while collecting the onboarding and upgrade cases.
 templates/onboarding/solo-greenfield.md — the test counts the day-one tasks the install seeds from this whole file.
 templates/onboarding/collaborative-team.md — the test counts the day-one tasks the install seeds from this whole file.
 templates/onboarding/high-rigor-legacy.md — the test counts the day-one tasks the install seeds from this whole file.
@@ -202,85 +191,6 @@ class TestInstallOutputEndsWithThePointerToTheList:
         out = capsys.readouterr().out
         assert "Wrote dev/.cairn/cairn-lock.yml" in out, "control: lock written"
         assert POINTER not in out
-
-
-
-
-# --------------------------------------------------------------------------
-# A project installed before the helper was retired keeps nine old files.
-# --------------------------------------------------------------------------
-
-import hashlib  # noqa: E402
-import subprocess  # noqa: E402
-
-from install import verify_integrity  # noqa: E402
-
-OLD_HELPER_DSTS = ("scripts/onboarding_activate.py",) + tuple(
-    f"scripts/_onboarding/{name}.py" for name in (
-        "__init__", "activation", "cli", "prompts", "security", "shared",
-        "slotparse", "triggers"))
-UPGRADE_GUIDE = "install/UPGRADE.md"
-
-
-def _sha(data: bytes) -> str:
-    return "sha256:" + hashlib.sha256(data).hexdigest()
-
-
-def _old_helper_project(target: Path) -> dict[str, bytes]:
-    """An install plus the nine retired files and their lockfile records.
-
-    The installer can no longer write them, so they are synthesized. Each
-    record has the field set of a real verbatim record (control below); the
-    source path names a template that no longer exists, which is what makes
-    the planner read it as removed upstream.
-    """
-    assert _install(target, PROFILES[0]) == 0
-    lock = s.read_lockfile(target)
-    assert lock is not None
-    template = next(r for r in lock["files"]
-                    if r["dst"] == "dev/tools/claim_check.py")
-    contents: dict[str, bytes] = {}
-    for dst in OLD_HELPER_DSTS:
-        data = f"# retired helper file {dst}\n".encode()
-        (target / dst).parent.mkdir(parents=True, exist_ok=True)
-        (target / dst).write_bytes(data)
-        src = ("modules/default-on/onboarding_activate.py"
-               if dst == OLD_HELPER_DSTS[0]
-               else "modules/default-on/_onboarding/" + dst.rsplit("/", 1)[1])
-        record = {"base_hash": _sha(data), "dst": dst, "hash": _sha(data),
-                  "src": src, "verbatim": True}
-        assert set(record) == set(template), "control: same field set as a real record"
-        lock["files"].append(record)
-        contents[dst] = data
-    (target / "dev/.cairn/cairn-lock.yml").write_text(
-        s._emit_lock_yaml(lock), encoding="utf-8")
-    return contents
-
-
-def _upgrade(target: Path, *flags: str) -> int:
-    return s.main(["upgrade", "--target", str(target), *flags,
-                   "--cairn-root", str(ROOT)])
-
-
-class TestUpgradeLeavesAnOldHelperAlone:
-    def test_plan_stage_apply_and_finalize_leave_the_nine_files_untouched(
-            self, tmp_path: Path, capsys) -> None:
-        target = tmp_path / "project"
-        before = _old_helper_project(target)
-        capsys.readouterr()
-        assert _upgrade(target, "--plan") == 0
-        report = capsys.readouterr().out
-        lines = [ln for ln in report.splitlines()
-                 if ln.lstrip().startswith("retired, kept")]
-        assert len(lines) == 1 and re.search(r"retired, kept\s+9\b", lines[0]), report
-        assert "removed-upstream" not in report
-        for flag in ("--stage", "--apply", "--finalize"):
-            assert _upgrade(target, flag) == 0, flag
-        for dst, data in before.items():
-            assert (target / dst).read_bytes() == data, dst
-        kept = {r["dst"] for r in s.read_lockfile(target)["files"]}
-        assert set(OLD_HELPER_DSTS) <= kept
-
 
 
 

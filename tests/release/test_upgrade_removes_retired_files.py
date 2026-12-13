@@ -6,7 +6,7 @@ are a version Cairn shipped (a SHA-256 digest on that row). The project supplies
 the file and the lockfile, so neither can add a name or vouch for the bytes.
 
 The tests drive the real `scaffold.py` entry point over a real install, as
-`test_agreement_retired.py` does. A project from an older Cairn is modelled by
+`test_roster_finalization.py` does. A project from an older Cairn is modelled by
 adding the former records and files to a fresh scratch install; the bytes come
 from Cairn's own git history, by the blob ids the list carries.
 

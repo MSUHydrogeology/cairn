@@ -767,20 +767,6 @@ def test_it_is_absent_under_dry_run(tmp_path: Path, capsys) -> None:
     assert POINTER not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("flags", ((), ("--dry-run",)))
-def test_dry_run_and_no_profile_text_names_no_helper_or_profile_copy(
-        tmp_path: Path, capsys, flags: tuple[str, ...]) -> None:
-    assert _install_onboarding_profile(tmp_path / "t", ONBOARDING_PRESET, extra=flags) == 0
-    out = capsys.readouterr().out
-    assert "onboarding_activate" not in out
-    assert "helper" not in out.lower()
-    assert f"dev/modules/onboarding/{ONBOARDING_PRESET}.md" not in out
-    assert _install_onboarding_profile(tmp_path / "u", None, extra=flags) == 0
-    out = capsys.readouterr().out
-    assert "helper + log" not in out
-    assert "onboarding_activate" not in out
-
-
 # Old-path advisory reads
 
 

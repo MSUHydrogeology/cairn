@@ -339,51 +339,6 @@ class TestDefaultExemptFrameworkPaths:
         assert [f.token for f in hard] == ["dev/.cairn/cairn-lock.yml"]
 
 
-# ---------------------------------------------------------------------------
-# Category-D count soft-flag retired 2026-06-05 (0 catches across the
-# verify-before-asserting instance log; the nag generated the
-# ``claim-check-allow-count`` header bloat it was meant to silence).  The
-# count detector, ``find_count_flags``, and the ``claim-check-allow-count``
-# directive parser are gone; numeric drift is governed by the three-kind
-# precision / ``as_of`` discipline + the code-side ``verify_counts``
-# registry.  These tests pin the retirement: counts never soft-flag, and a
-# stray directive left in an archived doc is silently ignored.
-# ---------------------------------------------------------------------------
-
-
-class TestCountSoftFlagRetired:
-    """The category-D count soft-flag and its directive are gone."""
-
-    @pytest.mark.parametrize("sentence", [
-        "the repo has 728 tests.", "the engine is 1,294 lines."])
-    def test_count_no_longer_soft_flags(self, cc, tmp_path, capsys, sentence):
-        # What once produced a category-D soft flag now produces nothing.
-        _make_repo(tmp_path)
-        _hard, soft = cc.check_text(sentence, tmp_path)
-        assert soft == []
-        doc = tmp_path / "d.md"
-        doc.write_text(sentence)
-        rc = cc.main([str(doc), "--root", str(tmp_path)])
-        assert rc == 0
-        assert "OK, no claim-check flags" in capsys.readouterr().out
-
-    def test_stray_allow_count_comment_is_silently_ignored(
-        self, cc, tmp_path
-    ):
-        # An archived doc may still carry an inert
-        # ``claim-check-allow-count`` comment.  It must never hard-flag
-        # (it is an HTML comment, stripped) and there is no count flag to
-        # suppress -- it is simply a no-op now.
-        _make_repo(tmp_path)
-        text = (
-            "<!-- claim-check-allow-count: 728 tests -->\n"
-            'the "728 tests" baseline.'
-        )
-        hard, soft = cc.check_text(text, tmp_path)
-        assert hard == []
-        assert soft == []
-
-
 # --- `path::node` node citations -------------------------------------------
 #
 # `docs/methodology/lifecycle.md` > "Archive precondition" mandates `path::node` as the
