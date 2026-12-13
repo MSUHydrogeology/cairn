@@ -148,3 +148,23 @@ The correction removes the cache directory ownership and privacy requirements on
 The same disposable public CLI probe used the committed tool bytes on macOS and Linux with Cairn Python 3.13.13 and native Windows ARM64 with Cairn Python 3.13.17. Each host wrote and reused `.git/code-map/facts.json`, and each warm `--changed` scan recorded zero Python parser seconds. The Mac and Linux cache directories had mode `0775`. The Python and JavaScript outlines matched without and with caching. An explicit plan named `facts.json` kept its bytes, and a directory among the scanned files remained unwritten.
 
 The two named Mac graph files went green on Cairn Python 3.13.13 with 42 cases passed and four skipped in 60.22 seconds. The committed coverage comparison exited 0 with no incomplete comparison. Installer integrity verified all 160 recorded files.
+
+## Cache-build time allowance -- Codex (Implementation) -- 2026-12-12
+
+The Maintainer asked for more time to build the cache. Commit `d124291e5` gives parsing 60 seconds when the cache directory is admitted. Passing `--cache-dir` gives the command 90 seconds so it has time to finish the scan and write the cache. The ordinary scan still uses 30 seconds for parsing and 60 seconds for the command. The small CLI check also confirmed the 30-second parser limit when the supplied cache directory is missing.
+
+On a fresh archive of that commit, Cairn Python 3.13.13 on macOS completed the first `--outline` scan in 45.39 seconds and reported 41.21 seconds of parsing. It parsed all 443 Python files and wrote a 6.9 MB cache. The warm scan completed in 3.82 seconds. The source records and outline matched, and both runs had zero diagnostics. The warm scan reported 14 additional omitted bytecode directories created by the tool's Python imports during the cold run. One-minute Mac load at the start was 8.19 for cold and 6.58 for warm.
+
+The existing Code Map timeout test file went green in the Mac graph with Cairn Python 3.13.13. It passed 36 cases and skipped four. The committed coverage comparison exited 0.
+
+## Automatic Git cache -- Codex (Implementation) -- 2026-12-12
+
+The Maintainer directed this change in chat.
+
+> Yes, make caching automatic in Git checkouts
+
+Commit `b64845aa1` uses the existing Git reader to find the shared Git directory. Code Map creates its own cache directory there when needed. Plain `--planned` and the other scan modes use it without an extra flag. An explicit `--cache-dir` overrides it. A standalone folder keeps its uncached path unless the caller supplies a cache directory.
+
+Disposable public CLI checks on Mac and Linux with Python 3.13.13 and Windows ARM64 with Python 3.13.17 used the committed tool bytes. In each case the bare CLI created and reused the default cache, and a linked worktree used the same file. The override wrote to its specified directory, and the standalone scan created no cache. Installer integrity verified all 160 files.
+
+The final Mac graph run on Cairn Python 3.13.13 passed 42 cases and skipped four across the two named Code Map files. The committed coverage comparison exited 0 with no incomplete comparison.
