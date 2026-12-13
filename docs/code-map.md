@@ -7,7 +7,8 @@ review. The default map lists top-level components and files and reports public
 Python functions and classes with their locations and short docstring summaries.
 The `--outline`, `--planned` and `--recommend` modes can also use installed
 language readers. The tool parses inspected files as data and never imports
-or executes them.
+or executes them. The Architecture Review module installs the launcher at
+`dev/tools/code_map.py` and its implementation in the adjacent `_code_map/` package.
 
 The command writes one JSON object to standard output:
 

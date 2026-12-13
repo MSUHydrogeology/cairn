@@ -2,6 +2,10 @@
 
 Guards:
 - dev.tools.code_map.main
+- dev.tools._code_map.analysis.outline_entries
+- dev.tools._code_map.analysis.planned_lines
+- dev.tools._code_map.analysis.recommendations
+- dev.tools._code_map.analysis.word_lead
 - dev/tools/code_map.py
 
 Whole-file guard reasons:

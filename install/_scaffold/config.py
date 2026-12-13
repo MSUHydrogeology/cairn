@@ -2101,6 +2101,18 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/measurement/architecture_review.md"),
         InstallSpec("team-gated/code_map.py",
                     "dev/tools/code_map.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/__init__.py",
+                    "dev/tools/_code_map/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/analysis.py",
+                    "dev/tools/_code_map/analysis.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/cli.py",
+                    "dev/tools/_code_map/cli.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/facts.py",
+                    "dev/tools/_code_map/facts.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/filesystem.py",
+                    "dev/tools/_code_map/filesystem.py", verbatim=True),
+        InstallSpec("team-gated/_code_map/scan.py",
+                    "dev/tools/_code_map/scan.py", verbatim=True),
     ],
     # The default-on dispatcher installs the module guide and verbatim
     # executable. The registry controls which capabilities it can run.

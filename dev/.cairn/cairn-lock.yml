@@ -354,6 +354,48 @@
       "verbatim": false
     },
     {
+      "base_hash": "sha256:213eb0bdfc692e778d56a90146b67eb74cafe0ecca1c279573033d056cc30b11",
+      "dst": "dev/tools/_code_map/__init__.py",
+      "hash": "sha256:213eb0bdfc692e778d56a90146b67eb74cafe0ecca1c279573033d056cc30b11",
+      "src": "modules/team-gated/_code_map/__init__.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:fba50d61e793d00a6f1f710fac8c5f511072713a03d348bd221ea8f8aa7da62a",
+      "dst": "dev/tools/_code_map/analysis.py",
+      "hash": "sha256:fba50d61e793d00a6f1f710fac8c5f511072713a03d348bd221ea8f8aa7da62a",
+      "src": "modules/team-gated/_code_map/analysis.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:46571604e9085e9cadb517e64297b667b0ad6bbfecd97694859e5f7388259eb6",
+      "dst": "dev/tools/_code_map/cli.py",
+      "hash": "sha256:46571604e9085e9cadb517e64297b667b0ad6bbfecd97694859e5f7388259eb6",
+      "src": "modules/team-gated/_code_map/cli.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:1cfbaf7bab0299c5739beb664956189a0e7ae658fc0f1685ef23367dfeff91ad",
+      "dst": "dev/tools/_code_map/facts.py",
+      "hash": "sha256:1cfbaf7bab0299c5739beb664956189a0e7ae658fc0f1685ef23367dfeff91ad",
+      "src": "modules/team-gated/_code_map/facts.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:3d2f6a5ee3acb0724194437f0c567916d6d429c69bd1dfcf437d4542bbbb4ca2",
+      "dst": "dev/tools/_code_map/filesystem.py",
+      "hash": "sha256:3d2f6a5ee3acb0724194437f0c567916d6d429c69bd1dfcf437d4542bbbb4ca2",
+      "src": "modules/team-gated/_code_map/filesystem.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:cebb13ab80a514bb2249f0a953b0a2b26d1f8c7aaa8135719eca014d85acd842",
+      "dst": "dev/tools/_code_map/scan.py",
+      "hash": "sha256:cebb13ab80a514bb2249f0a953b0a2b26d1f8c7aaa8135719eca014d85acd842",
+      "src": "modules/team-gated/_code_map/scan.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_intent/__init__.py",
       "hash": "sha256:be5933f87a91af2d4094ae3906c3af9b9b02fbd67ed88261994443cc291b7699",
       "src": "modules/team-gated/_intent/__init__.py",
@@ -975,7 +1017,7 @@
     {
       "base_hash": "sha256:619bac6e4724ae8cc45e6fee5d12704beae32edc8ae80113899a99471e8835e8",
       "dst": "dev/tools/code_map.py",
-      "hash": "sha256:28b77ecc64fde5b8240a96719af6372fc9357573b28fecae3f8498eec2b7db89",
+      "hash": "sha256:abe7446279d38615d28d7982a51bdaeeda78f9af00f939b4d8fc121c381be0cd",
       "src": "modules/team-gated/code_map.py",
       "verbatim": true
     },

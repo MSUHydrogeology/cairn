@@ -42,6 +42,12 @@ Guards:
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
 - templates/modules/team-gated/code_map.py
+- templates/modules/team-gated/_code_map/__init__.py
+- templates/modules/team-gated/_code_map/analysis.py
+- templates/modules/team-gated/_code_map/cli.py
+- templates/modules/team-gated/_code_map/facts.py
+- templates/modules/team-gated/_code_map/filesystem.py
+- templates/modules/team-gated/_code_map/scan.py
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
@@ -52,6 +58,12 @@ install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 templates/core/OPERATOR.md — copy
 templates/modules/team-gated/code_map.py — copy
+templates/modules/team-gated/_code_map/__init__.py — copy
+templates/modules/team-gated/_code_map/analysis.py — copy
+templates/modules/team-gated/_code_map/cli.py — copy
+templates/modules/team-gated/_code_map/facts.py — copy
+templates/modules/team-gated/_code_map/filesystem.py — copy
+templates/modules/team-gated/_code_map/scan.py — copy
 """
 
 from __future__ import annotations
@@ -394,7 +406,7 @@ class TestNewTeamGatedModules:
 
 
 class TestArchitectureReviewModule:
-    """Architecture review ships its guide, rubric, and Code Map script."""
+    """Architecture review ships its guide, rubric, and Code Map package."""
 
     def test_installs_both_files_when_selected(self, tmp_path: Path) -> None:
         templates_root = TEMPLATES
@@ -412,6 +424,11 @@ class TestArchitectureReviewModule:
             assert expected.exists()
         assert (tmp_path / "dev/tools/code_map.py").read_bytes() == (
             templates_root / "modules/team-gated/code_map.py").read_bytes()
+        for name in ("__init__.py", "analysis.py", "cli.py", "facts.py", "filesystem.py", "scan.py"):
+            member = tmp_path / "dev" / "tools" / "_code_map" / name
+            template = templates_root / "modules" / "team-gated" / "_code_map" / name
+            assert member in installed_files
+            assert member.read_bytes() == template.read_bytes()
 
 
 class TestEntryPages:

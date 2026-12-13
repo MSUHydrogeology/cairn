@@ -2,6 +2,16 @@
 
 Guards:
 - dev.tools.code_map.main
+- dev.tools._code_map.analysis.neighbors
+- dev.tools._code_map.analysis.parse_file
+- dev.tools._code_map.analysis.parse_source_worker
+- dev.tools._code_map.cli._supervise_scan
+- dev.tools._code_map.filesystem.WindowsAPI.admit_root
+- dev.tools._code_map.filesystem.WindowsAPI.install_worker_job
+- dev.tools._code_map.filesystem.WindowsAPI.open_child
+- dev.tools._code_map.filesystem._decode_windows_entries
+- dev.tools._code_map.scan._walk
+- dev.tools._code_map.scan.scan_worker
 - install._scaffold.install.create_dev_tree
 - dev/tools/code_map.py
 - templates/modules/team-gated/code_map.py
@@ -72,6 +82,7 @@ def _collector_with_test_limits(
         entrypoint = 'if __name__ == "__main__":'
         assert source.count(entrypoint) == 1
         delay_wrapper = (
+            "import subprocess\nimport time\n"
             "_test_subprocess_run = subprocess.run\n"
             "def _subprocess_run_with_test_delay(*args, **kwargs):\n"
             "    result = _test_subprocess_run(*args, **kwargs)\n"
@@ -80,12 +91,11 @@ def _collector_with_test_limits(
             "subprocess.run = _subprocess_run_with_test_delay\n\n"
         )
         source = source.replace(entrypoint, delay_wrapper + entrypoint)
-    # The copy sits in a throwaway folder: point its kernel loader at the real tool folder.
-    here = "here = os.path.dirname(os.path.abspath(__file__))"
-    kernel_line = here + '\n    helper = os.path.join(here, "tool_startup.py")'
-    assert source.count(kernel_line) == 1
-    source = source.replace(kernel_line, kernel_line.replace(here, f"here = {str(SCRIPT.parent)!r}"))
-    copied = directory / "code_map.py"
+    _install_kernel(directory)
+    tools = directory / "dev" / "tools"
+    shutil.copytree(SCRIPT.parent / "_code_map", tools / "_code_map",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    copied = tools / "code_map.py"
     copied.write_text(source, encoding="utf-8")
     return copied
 
@@ -93,18 +103,30 @@ def _collector_with_test_limits(
 def _internal(script: Path, body: str, *args: str,
               timeout: float = 65.0) -> subprocess.CompletedProcess[bytes]:
     runner = (
-        "import importlib.util,sys\n"
-        "spec=importlib.util.spec_from_file_location('code_map_test',sys.argv[1])\n"
-        "ns=importlib.util.module_from_spec(spec)\n"
-        "sys.modules[spec.name]=ns; spec.loader.exec_module(ns); ns=ns.__dict__\n"
-        "def walk_root(root,args):\n"
-        "    if ns['os'].name=='nt':\n"
-        "        api=ns['_WindowsAPI'](); ns['_WINDOWS_WORKER_JOB']=api.install_worker_job()\n"
-        "        handles,_fs=api.admit_root(root)\n"
-        "        try: return ns['_walk'](handles[-1],root,args,ns['_WindowsFilesystem'](api))\n"
+        "import importlib.util, os, sys, time\n"
+        "spec = importlib.util.spec_from_file_location('code_map_test', sys.argv[1])\n"
+        "launcher = importlib.util.module_from_spec(spec)\n"
+        "sys.modules[spec.name] = launcher\n"
+        "spec.loader.exec_module(launcher)\n"
+        "package = launcher._load()\n"
+        "kernel = package.session\n"
+        "filesystem = package.filesystem\n"
+        "scan = package.scan\n"
+        "analysis = package.analysis\n"
+        "cli = package.cli\n"
+        "limits = vars(launcher)\n"
+        "def walk_root(root, args):\n"
+        "    if os.name == 'nt':\n"
+        "        api = filesystem.WindowsAPI()\n"
+        "        scan._WINDOWS_WORKER_JOB = api.install_worker_job()\n"
+        "        handles, _ = api.admit_root(root)\n"
+        "        try:\n"
+        "            return scan._walk(handles[-1], root, args, filesystem.WindowsFilesystem(api))\n"
         "        finally:\n"
-        "            for handle in reversed(handles): api.close(handle)\n"
-        "    with ns['_kernel']().open_directory(root) as fd: return ns['_walk'](fd,root,args)\n"
+        "            for handle in reversed(handles):\n"
+        "                api.close(handle)\n"
+        "    with kernel.open_directory(root) as fd:\n"
+        "        return scan._walk(fd, root, args)\n"
         + body
     )
     return subprocess.run(
@@ -515,7 +537,6 @@ def test_race_substituting_a_file_for_a_link_is_refused(tmp_path: Path) -> None:
 import os,sys
 from pathlib import Path
 root=Path(sys.argv[2]); (root/'source.py').write_text('def safe(): pass\\n')
-kernel=ns['_kernel']()
 with kernel.open_directory(root) as fd:
     (root/'source.py').unlink(); (root/'source.py').symlink_to(root/'elsewhere.py')
     try:
@@ -538,13 +559,13 @@ def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
         (tmp_path / name).write_bytes(b"x" * 100)
     body = """
 import json,os,sys
-root=sys.argv[2]; kernel=ns['_kernel'](); original=kernel.read_regular_bytes; calls=0; actual=0
+root=sys.argv[2]; original=kernel.read_regular_bytes; calls=0; actual=0
 def interrupted(*args, **kwargs):
     global calls, actual
     calls+=1
     if calls % 2 == 1: raise OSError('interrupted read')
     data=original(*args, **kwargs); actual+=len(data); return data
-kernel.read_regular_bytes=interrupted; ns['MAX_TOTAL_READ']=150
+kernel.read_regular_bytes=interrupted; limits['MAX_TOTAL_READ']=150
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps({'actual':actual,'result':result}))
 """
@@ -561,7 +582,7 @@ def test_symbol_limit_reports_already_counted_ast_nodes(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("def first(): pass\ndef second(): pass\n")
     body = """
 import json,os,sys
-root=sys.argv[2]; ns['MAX_SYMBOLS']=1
+root=sys.argv[2]; limits['MAX_SYMBOLS']=1
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps(result))
 """
@@ -578,12 +599,10 @@ def test_unsupported_platform_branch_is_explicit_not_a_fallback(
 ) -> None:
     body = """
 import json,sys
-kernel=ns['_kernel']()
 kernel.DIR_FD_WALK=False
-ns['_kernel']=lambda: kernel
-ns['os'].name='posix'
+os.name='posix'
 sys.argv=['code_map','--_scan-worker',json.dumps({'root':sys.argv[2],'changed':[],'release':False})]
-raise SystemExit(ns['scan_worker']())
+raise SystemExit(scan.scan_worker())
 """
     completed = _internal(SCRIPT, body, str(tmp_path))
     assert completed.returncode == 1
@@ -605,7 +624,7 @@ def row(name, *, next_offset=0, length=None, attributes=0):
                        attributes,len(encoded) if length is None else length,
                        0,0,b'\0'*24,7)
     return header+encoded
-decode=ns['_decode_windows_entries']
+decode=filesystem._decode_windows_entries
 valid=row('part.py')
 assert decode(valid)[0]['name']=='part.py'
 bad=[b'',valid[:100],row('part.py',length=3),row('part.py',length=512),
@@ -615,7 +634,7 @@ bad=[b'',valid[:100],row('part.py',length=3),row('part.py',length=512),
 refused=0
 for raw in bad:
     try: decode(raw)
-    except ns['_WindowsUnavailable']: refused+=1
+    except filesystem.WindowsUnavailable: refused+=1
     else: raise AssertionError('malformed-buffer-accepted')
 print(json.dumps({'valid':'part.py','malformed_refused':refused}))
 """
@@ -676,8 +695,10 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
         "import importlib.util,subprocess,sys,time\n"
         "from pathlib import Path\n"
         "spec=importlib.util.spec_from_file_location('code_map_job_test',sys.argv[1])\n"
-        "ns=importlib.util.module_from_spec(spec);sys.modules[spec.name]=ns;spec.loader.exec_module(ns);ns=ns.__dict__\n"
-        "api=ns['_WindowsAPI']();ns['_WINDOWS_WORKER_JOB']=api.install_worker_job()\n"
+        "launcher=importlib.util.module_from_spec(spec)\n"
+        "sys.modules[spec.name]=launcher;spec.loader.exec_module(launcher)\n"
+        "package=launcher._load(); filesystem=package.filesystem; scan=package.scan\n"
+        "api=filesystem.WindowsAPI();scan._WINDOWS_WORKER_JOB=api.install_worker_job()\n"
         "child=subprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(60)'],"
         "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
         "Path(sys.argv[2]).write_text(str(child.pid)+'\\n',encoding='ascii');time.sleep(60)\n"
@@ -830,12 +851,12 @@ def set_link(path,target):
         buf=C.create_string_buffer(raw); out=W.DWORD()
         assert kernel.DeviceIoControl(h,code,buf,len(raw),None,0,C.byref(out),None),C.get_last_error()
     finally: kernel.CloseHandle(h)
-api=ns['_WindowsAPI'](); handles,_=api.admit_root(sys.argv[2])
+api=filesystem.WindowsAPI(); handles,_=api.admit_root(sys.argv[2])
 rows=api.enumerate(handles[-1],10)
 entry=next(row for row in rows if row['name']=='identity.py')
 wrong=dict(entry,file_id=entry['file_id']^1)
 try: api.open_child(handles[-1],wrong)
-except ns['_WindowsUnavailable'] as exc:
+except filesystem.WindowsUnavailable as exc:
     assert 'enumerated-identity-or-type-changed' in str(exc)
 else: raise AssertionError('enumerated-identity-mismatch-accepted')
 for handle in reversed(handles): api.close(handle)
@@ -845,7 +866,7 @@ handles,_=api.admit_root(sys.argv[2])
 set_link(sys.argv[2],sys.argv[3])
 try:
     try: api.enumerate(handles[-1],10)
-    except ns['_WindowsUnavailable'] as exc:
+    except filesystem.WindowsUnavailable as exc:
         assert 'reparse-or-device' in str(exc)
         print(json.dumps({'identity_mismatch_refused':True,'held_parent_refused':True}))
     else: raise AssertionError('converted-parent-followed')
@@ -904,7 +925,7 @@ def test_fixed_budget_paths_with_small_test_controls(
     body = """
 import json,os,sys
 cfg=json.loads(sys.argv[3])
-for name,value in cfg['limits'].items(): ns[name]=value
+for name,value in cfg['limits'].items(): limits[name]=value
 root=sys.argv[2]; result=walk_root(root,cfg['args'])
 print(json.dumps(result))
 """
@@ -932,12 +953,12 @@ def test_parser_deadline_marks_only_remaining_files_incomplete(
         (tmp_path / f"{index}.py").write_text("def example(): pass\n")
     body = """
 import json,os,sys
-root=sys.argv[2]; parse=ns['_parse_file']; clock=ns['time'].monotonic
+root=sys.argv[2]; parse=analysis.parse_file; clock=time.monotonic
 def expire_after_parse(*args):
     result=parse(*args)
-    ns['time'].monotonic=lambda: clock()+100
+    time.monotonic=lambda: clock()+100
     return result
-ns['_parse_file']=expire_after_parse
+analysis.parse_file=expire_after_parse
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps(result))
 """
@@ -962,12 +983,12 @@ def test_parser_and_command_deadlines_are_interruptible(
 ) -> None:
     body = """
 import json,subprocess,sys
-ns['COMMAND_SECONDS']=0.001
+limits['COMMAND_SECONDS']=0.001
 data=b'x = '+b'('*20000+b'1'+b')'*20000
-try: ns['_parse_file'](data,2000000,20000,0.001)
+try: analysis.parse_file(data,2000000,20000,0.001)
 except subprocess.TimeoutExpired: print('parser-terminated')
 sys.stdout.flush()
-ns['_supervise_scan']({'root':sys.argv[2],'changed':[],'release':False})
+cli._supervise_scan({'root':sys.argv[2],'changed':[],'release':False})
 """
     completed = _internal(SCRIPT, body, str(tmp_path), timeout=10)
     assert completed.returncode == 0
