@@ -8,7 +8,7 @@
 
 ## Decision summary
 
-Proposed at light tier. Each reference copy that reads case files with its own code gets refusal checks in its existing public test: a case file missing a required field, and one with a text value where a number belongs, are both refused, and the demo case still loads. The test then names that reader in its `Guards:` list. The other public functions no test guards are either named by a test that already checks them or have their promise line removed. No new test file is added.
+Proposed at light tier, with the Response below governing. The five copies whose own reader refuses a broken case file (Rust, C, C++, Fortran and Java) get refusal checks in their existing public test: a case file missing a required field, and one with a text value where a number belongs, are both refused. The test then names that reader in its `Guards:` list. The other public functions no test guards are either named by a test that already checks them or have their promise line removed. No new test file is added.
 
 Proposed paths: `reference-model/{julia,r,rust,c,cpp,fortran,java}/` test files and promise blocks, and `reference-model/case-reader/`.
 
@@ -79,3 +79,15 @@ Step 1's unchanged demo file adds no check: each public test already loads `demo
 2. **How does it fit the project?** A few lines in existing tests and no new file, as the testing rule asks for a promised refusal class.
 3. **Best alternative.** Pass the broken files to each copy's run command, as Julia and R already do; this also shows no output folder is made.
 4. **What would show it wrong?** A step 1 check that still passes after its reader accepts a missing field, or a promise line removed from a function the run command calls.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+All three findings and the note are accepted. Where this Response and the body differ, this Response governs.
+
+1. **Julia and R.** Confirmed: `julia/src/Groundwater.jl` line 162 and `r/R/groundwater_solve.R` line 162 only parse JSON, and `solve` does the refusing, which the existing public tests already check. Step 1 covers Rust, C, C++, Fortran and Java only. Julia and R join Python, MATLAB and JavaScript; their remaining names (`load_case`, `main`, `case_error`, `head_at`) go through step 2.
+2. **Benchmark names and `app/` entries.** Step 2 also covers the unguarded benchmark names: Python `benchmark.py:main`; Julia `check`, `REFERENCES`, `STORAGE_REFERENCE`; Rust `main`, `Workload`; C `STORAGE_REFERENCE`; the Fortran `benchmark` module. The evidence plan counts `no-guard` rows outside `tests/` and `cases/` only. The `app/` entry points (`main` in C, C++, Fortran and Java) lie outside the graph's roots, so no `Guards:` line can name them, and no test runs the built program today (checked by search in each copy's public test); the reference CLI runs them on every `run` and `benchmark`. They stay out of scope and go to `Remaining:` at closeout.
+3. **Study readers.** Step 3 ends: "Otherwise step 2 applies."
+
+**Note.** The unchanged-demo file is dropped from step 1; each public test already loads `demo.json` through its reader (for example `c/tests/test_public.c` line 204). Step 1 writes two files per copy.
+
+Status: ready for the Maintainer's Decision.
