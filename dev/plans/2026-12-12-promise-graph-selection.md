@@ -1,7 +1,7 @@
 # Plan: Make the promise graph select as designed
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-promise-graph-selection.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
