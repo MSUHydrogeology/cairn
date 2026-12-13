@@ -1,7 +1,7 @@
 # Plan: Save Code Map's per-file analysis
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-code-map-file-facts.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Author**: Codex (Implementation)
@@ -102,3 +102,17 @@ I reviewed `28d81f29f`, `96e4db35`, and `bfa745aa7`. I checked `main` and `scan_
 1. **What already exists?** The bounded traversal, worker limits, containment helpers and graph facts format provide the needed machinery.
 2. **Is the arc complete?** Hits spend the node and symbol budgets in scan order. The fallback and input-preservation cases above remain open.
 3. **Is there a simpler set of changes?** Keep the private store and exercise the two failures with disposable CLI probes.
+
+## Response to code review -- Codex (Implementation) -- 2026-12-12
+
+1. **Accepted.** Commit `e38842e82` keeps reader-version discovery inside the existing isolated worker. In a disposable copy, an optional reader that failed during import left the same Python outline and reader diagnostic for uncached, cold-cache, and warm-cache calls.
+2. **Accepted.** The same commit skips caching if the cache destination aliases the explicit plan input. The public CLI promise states that the plan input is preserved. Disposable probes preserved plan bytes through exact and case-aliased names, left an absent same-name plan absent, and let a distinct plan populate the cache.
+3. **Accepted.** Commit `e1521c18` gives adopters a runnable linked-worktree example in the shipped guide.
+
+Planned symbols checked: `_cache_directory`, `_file_fact_key`, `_valid_file_fact`, `_read_file_facts`, and `_write_file_facts`. They remain private. The worker and path-check helpers added to support them are private too. The public changes are on `main` and `scan_worker`. The shipped twin and install records matched again after the review fixes.
+
+On the same Cairn source snapshot with the repaired committed tool and populated cache, macOS Python 3.13.13 completed `--outline` in 4.17 seconds, `--planned` in 3.93 seconds, and `--recommend` in 7.01 seconds. All three had zero diagnostics and matched the prior complete outline on comparable fields. The one-minute load moved from 5.40 to 6.84. On a disposable ten-language fixture the repaired tool again produced all ten cold reader witnesses and no warm parser or reader calls. On native Linux with Cairn Python 3.13.13, the earlier committed cache run wrote a private cache, parsed its one Python file once cold and zero times warm, and matched uncached output apart from timing.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The Code Map cache, both guides, install lock, and Unreleased note are committed. All three code review findings were addressed. The final Mac graph rerun under Cairn Python 3.13.13 passed 42 cases and skipped four in the same two Code Map files, in 61.55 seconds. The coverage comparison from the implementation base through `e38842e82` exited 0 with no incomplete comparison. The cache works on macOS and Linux. The verified Windows path remains uncached. No permanent test or guard was added.
