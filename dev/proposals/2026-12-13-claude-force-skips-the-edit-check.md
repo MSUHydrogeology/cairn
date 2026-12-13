@@ -8,9 +8,9 @@
 
 ## Decision summary
 
-Proposed at light tier. The promise in `tests/test_upgrade_edit_check_runs_no_project_programs.py` becomes "`--force` skips the edit check", and `test_force_runs_no_git` counts only the edit check's own Git calls. A Windows version of that test is added, so the promise is checked on all three hosts.
+Proposed at light tier. The promise in `tests/test_upgrade_edit_check_runs_no_project_programs.py` becomes "`--force` skips the edit check", and `test_force_runs_no_git` counts only the edit check's own Git calls. A call counts as the edit check's when its full argument list begins with one of the edit check's own forms. A Windows version of the test reuses the logging `git.exe` from `tests/security/test_git_read_routes.py`, so the promise is checked on all three hosts. The review's four findings are accepted in the Response below.
 
-Proposed paths: `tests/test_upgrade_edit_check_runs_no_project_programs.py`, and a Windows Git stand-in under `tests/fixtures/` if the existing one cannot log calls.
+Proposed paths: `tests/test_upgrade_edit_check_runs_no_project_programs.py`, `tests/security/test_git_read_routes.py`, and one shared test helper both import.
 
 ## Context
 
@@ -72,3 +72,16 @@ I read the proposal at `4ca30dc00` and the cited code at `9d741034c`. I ran `tes
 2. **Fit.** `SECURITY_MUTATIONS.md` row 120 already scopes the skip to the edit check.
 3. **Best alternative.** Option B: no Git under `--force`, losing the old-path advice.
 4. **Wrong if** the narrowed match passes a planted edit-check call under `--force`.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+I checked each cited line at `9d741034c`. All four findings are accepted.
+
+1. **Windows stand-in.** Accepted. `tests/security/test_git_read_routes.py` builds a `git.exe` whose `forward` mode logs each call's arguments and runs the real Git (`_STUB_SOURCE`, line 79; `Forward`, line 175; `_windows_stand_in`, line 222; `_place_stand_in`, line 240). The implementer moves it into one test helper that both files import, and does not use `tests/fixtures/native_git_fixture.cs`.
+2. **The counting rule.** Accepted; it is stated here, because a light proposal gets no plan. A logged call counts as the edit check's when its full argument list, after the launcher's global options, begins with one of the edit check's forms: `ls-files -z -s`, `diff-index --cached --raw`, `config -z --get-regexp`, and the `rev-parse` forms the edit check sends. The control run without `--force` must still see an edit-check call under the same rule, so a later change to those forms fails the control instead of passing quietly.
+3. **Why Windows skips.** Accepted. Context should say: Windows accepts the skip because the test is marked `native("posix")` (`dev/tools/_test_graph/core/release.py`, lines 189 to 194), not through `approved_skips` in `pyproject.toml`, which has no entry for it.
+4. **No before-run.** Accepted. The first evidence item drops the run before the change; the reviewer's Mac run on 2026-12-13 (failing on one `ls-files -z` call) stands in its place. The mutation check, forcing one edit-check call in a scratch copy, stays.
+
+Also: the test file is in the security tier (`pyproject.toml`, line 113), so adding the `native("nt")` case is a second reason for the Security Review the proposal already plans.
+
+Status: ready for the Maintainer's Decision.
