@@ -1,0 +1,84 @@
+# Plan: Read function promise blocks and container members in every language
+
+**Source proposal**: [dev/proposals/archive/2026-12-12-claude-reference-model-function-promises.md](../proposals/archive/2026-12-12-claude-reference-model-function-promises.md) (Plan 1 of 2: the readers)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-12
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Build summary
+
+Every language reader reads a function's own `Promises:` block and gives each function inside a class, namespace, module or `impl` block its own lines, through one shared `Promises:` parser.
+
+Plan 2 (the reference model) opens after this plan is archived.
+
+## What exists
+
+Read at `2fc81e472`. Every file under `dev/tools/_test_graph/` has a byte-identical twin under `templates/modules/default-on/_test_graph/`. Edit the dev copy, copy it over, compare.
+
+- **Table scanner** (`dev/tools/_test_graph/languages/scan.py`). `table_parser` finds top-level definitions only; each runs to the line before the next. It passes `promises=None` for every definition (line 762), so the eight table languages (C, C++, Fortran, Java, JavaScript, Julia, R, Rust) read no function block. `source_lines` gives a top-level flag per line, not a depth. `Definition` already separates `own` lines (the digest) from `owner` lines (what a guard covers). `promise_units`, `definition_units` and `layout_from_parsed` already handle dotted, nested names, as MATLAB's methods show.
+- **Three promise parsers.** `scan.sections` reads comment headers; any stripped line shaped `Word:`, with or without text after it, ends a list. MATLAB's `_help_promises` is a copy for local-function help blocks. Python's `_doc_section` reads docstrings; a bare `Word:` at the block's indent, or a line underlined with `---` or `===`, ends a list. Python's `_test_guards` also finds its `Guards:` lines with `_doc_section`.
+- **Containers today.** C++ yields one definition for `namespace gw`. It keeps `Class::name` whole, which `scan.guard_entry` cannot name. Java has one definition per top-level type. Julia adds `Module.name` kinds from a reparse (`_module_facts`), with no lines. Fortran's `_parse` adds bare module procedure names, with no lines. Rust folds `impl` blocks into their type. JavaScript keeps methods inside their class.
+- **MATLAB.** A local function or method reads its help block. The main function's help block is read as the file's block (`_header_comments`, unit `@__promises__`).
+- **Callers.** `select.users()` finds same-file users of a top-level name (`refs & top`). Only in Python does it find users in other files, through import facts; the other readers record links for tests only. `_reaching_publics` matches a private definition by its last name part, so a private member already reaches its public callers.
+- **Saved facts.** `languages/__init__.py` has `FACTS_FORMAT = 4`.
+- **Reader tests.** `tests/test_native_runners.py` `READERS` holds one source per table language and three tests: definitions, digests, refusal. `tests/test_test_graph_matlab_reader.py` line 203 expects `@__promises__` from a function file.
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `scan.section_lines(comments, name)` | New, public. Promises: "Return the lines of the named list in a comment or docstring block under the shared section rule, or None when the block has none." Every function-block reader and Python's guard reader call it. `sections` keeps its interface and uses the same rule. |
+| `scan._comment_above(lines, code, first, language)` | Private. Returns the comment directly above line `first`, with the language's comment markers removed and relative indent kept. |
+| `scan._members(...)` | Private. Finds the members of a container body, recursively, with their lines and container chain. |
+| `scan.Language` fields `doc`, `containers`, `members`, `member_public` | Extends the existing table entry with options. A language without containers leaves them empty. |
+| `_member_public` in the C++, Java, JavaScript and Rust readers | Private. That language's visibility rule for a member. Julia and Fortran reuse their existing export and accessibility facts. |
+
+Removed: Python `_doc_section`, MATLAB `_help_promises`. Changed public promises: `scan.sections`, `scan.source_lines`, `select.users`, and each reader's module docstring.
+
+## The work
+
+Declare each step (`intent.py stage --plan dev/plans/2026-12-12-function-promise-readers.md --step <n>`) and claim its files first.
+
+1. **One section rule** (`scan.py`, `python/reader.py`, `matlab/reader.py`). A list starts at its `Promises:`, `Guards:` or `Calls:` line. It ends at a heading: a line no more indented than that declaration and shaped `Word words:` (letters, digits, spaces, `-` and `/`; text after the colon allowed, as comment headers use today), or a line underlined with three or more `-` or `=`. Finders keep each line's indent relative to its block, so a wrapped promise line with a colon no longer ends the list. `sections` and `section_lines` share this rule. Normalization stays `scan.normalized` (stripped lines joined by single spaces), which Python already matches. Python keeps `ast.get_docstring` as its finder. `_promise_texts` calls `section_lines(lines, 'Promises')`. `_test_guards` calls `section_lines(lines, 'Guards')` and keeps its own entry rules (dotted names, backticks). MATLAB local functions call `section_lines`. A function block reads only its `Promises:` list and ignores other lists and unreadable lines, as Python and MATLAB do today. A file header keeps its present rule: an unreadable line makes a non-test file opaque.
+2. **The block above a definition** (`scan.py` and the eight table readers). A definition's block is the comment directly above its first line, with no blank line between. Attached leading lines (annotations, attributes, `template` lines) count as part of the definition. If that comment is also the file's opening block, its `Promises:` belong to the definition, not the file. The comment forms:
+   - C, C++, Java, JavaScript and Rust: `//` and `///` lines, or one `/* */` or `/** */` block, with a leading `*` removed from inner lines. Rust's `//!` documents the enclosing item and is not read.
+   - R: `#` and roxygen `#'` lines.
+   - Julia: `#` lines, or a `"""` docstring directly above, Julia's usual form. The docstring becomes a leading line of the definition below it. It stays in that definition's code digest, so a docstring edit outside `Promises:` reruns the function's guards.
+   - Fortran: `!`, `!>` and `!!` lines.
+
+   A C or C++ header has no owner, so a block in a `.h` file is not read. Blocks go in the `.c` or `.cpp` file.
+3. **Containers and members** (`scan.py`; the C++, Java, JavaScript, Julia, Fortran and Rust readers). `source_lines` and Fortran's `_unit_top` give each line's depth. A member starts on a line at its container body's depth that matches a member pattern. It runs to the line before the next statement at that depth, so fields and other container code are the container's own lines. Members nest. The containers: C++ `namespace` (named or anonymous; `a::b` nests), `class` and `struct`; Java `class`, `interface`, `enum` and `record`, to any depth; JavaScript `class`; Julia `module`; Fortran `module` (its procedures after `contains`); Rust `impl`.
+   - **Names.** A member is `Container.member`, with one more part per nesting level. C++ `::` becomes `.`, so an out-of-class `Class::name` definition is `Class.name` and a guard can name it. An anonymous C++ namespace adds no part. Fortran procedures keep their bare names, because `use` binds them bare and the reader's link facts already use those names. Rust methods take the `impl` type's name. Overloads, and same-named methods in two `impl` blocks, share one name; a guard on it covers all of them. A guard name part may end in `!` (`scan.guard_entry` and the selector's name check), so a Julia `solve!` can be guarded.
+   - **Lines.** A member's own lines give its digest. Its guard covers its own lines plus the own lines of every enclosing container, as a Python method's guard covers its class's own lines. A container's guard still covers the whole container, so existing class and module guards select what they select today.
+   - **Visibility.** C++: private inside an anonymous namespace, when `static` at namespace level, or under `private:` or `protected:` (the default in a `class`); public otherwise. Java: public when it and every enclosing type are `public`, or when it belongs to a public interface. JavaScript: public when its class is exported and its name does not start with `#`. Rust: unrestricted `pub`, or any method of `impl Trait for Type`. Julia: exported or declared `public`, as today. Fortran: the module's accessibility, as today.
+   - **Readers that read kinds.** Java's `complete_snapshot` keeps reading top-level types only (`topDefs`), not methods. Julia's `_module_facts` keeps supplying export visibility and include completion; member lines come from the shared scan. Fortran's `_parse` stops adding members with no lines.
+4. **MATLAB help blocks** (`matlab/reader.py`). The help block after a `function` line is that function's block, the main function's included. A `classdef`'s help block is its class's block. Only `Promises:` in comments above the first declaration stay file-level. The header still supplies `Guards:` and `Calls:` for tests.
+5. **Same-file callers of a member** (`dev/tools/_test_graph/core/select.py`). In `users()`, a definition uses a member `C.m` of its own file when its own text names `m`, the rule `_reaching_publics` already uses. A member's block change then selects its own guards and its same-file callers' guards. The rule applies in every language; in Python it adds the same-file callers of a method.
+6. **Facts, twins and words.** Raise `FACTS_FORMAT` to 5. Copy every edited graph file to its twin and compare. Rewrite each reader's module docstring, for example Java's "a method belongs to its class". Rewrite the MATLAB (line 212), JavaScript/Julia/R/Rust (lines 276–279) and C/C++/Fortran/Java (line 377) paragraphs of `dev/modules/test-graph.md` and its twin `templates/modules/default-on/test-graph.md` with the forms, containers and names above. Refresh the edited files' rows in `dev/.cairn/cairn-lock.yml`; `python install/verify_integrity.py --target .` must say OK. Add a `CHANGELOG.md` entry at the finishing commit. Doctrine surface: the module page (descriptive); no rule or `AGENTS.md` change.
+7. **Reader tests** (`tests/test_native_runners.py`, `tests/test_test_graph_matlab_reader.py`). Add no test file. In each `READERS` row, add a container with two members where the language has containers, or two top-level functions where it has none, one carrying a `Promises:` block in the language's doc form. Add one parametrized case over the rows. The block gives the member's promise unit. An edit inside one member changes its digest and not its sibling's. A block-only edit changes only the promise digest. Each member's visibility follows step 3. Update the existing rows' `qualified` and `owner` values. In the MATLAB test, the function file's main-function block gives `<name>#promises`, not `@__promises__`.
+
+## Scope check
+
+The same as the proposal, with three readings for the review:
+
+- **`select.py` is added** (step 5). The proposal's evidence needs a block change to reach direct callers in every language. Without step 5 a member's block reaches no caller, because `users()` matches top-level names only.
+- **Callers in other files stay Python-only.** `users()` finds them through Python import facts; the table readers and MATLAB record links for tests only. The proposal does not name this, and links for product files are a reader capability of their own. Plan 2 is not blocked: the model's program files are guarded whole by the tests that run them. It becomes a `Remaining:` line at closeout, for the Maintainer to place.
+- **MATLAB `classdef`** follows the main-function rule (step 4). Otherwise a class file would keep a top-of-file block though it has functions.
+
+Not containers in this plan: Rust `trait` and inline `mod`, C++ `union`, Fortran `submodule` and a program's internal procedures. Each stays one definition, as today.
+
+## Shown working
+
+- **Reader tests.** Commit first, then run `python -B dev/tools/test_graph.py run --files <list>`. The list is what `select B HEAD` names, where B is the commit before the first implementation commit. If it holds more than ten files, ask for the count first.
+- **Selection probe, not kept.** In a scratch clone, for each of the ten languages, on throwaway commits of the reference model's sources: add a temporary test guarding one function or member. An edit inside that function selects the test; an edit inside a sibling does not. Adding a `Promises:` line to its block selects the test and a test guarding a same-file caller. Record the commands and results in the closeout.
+- **Digest changes, counted.** Over Cairn's tracked Python files, count the promise units whose text differs between `_doc_section` and the new rule, and list them. Do the same for the other languages' tracked files. These are the saved passes the change can make stale.
+- Twins byte-identical, `python tests/check_cairn.py` passes, `verify_integrity` says OK, and `python -B dev/tools/test_graph.py coverage B F` runs at handoff.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
