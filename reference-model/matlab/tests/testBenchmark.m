@@ -1,13 +1,10 @@
 % SPDX-License-Identifier: MIT
 function tests = testBenchmark
 % Guards:
-% - benchmarks/groundwater_benchmark.m
-% - src/groundwater_solve.m
-% - src/groundwater_columns.m
+% - benchmarks/groundwater_benchmark.m::groundwater_benchmark
 % - cases/benchmark.json
-% - tests/private/groundwater_test_case_path.m
 % Whole-file guard reasons:
-% - The benchmark, solve, frozen workload cases and case lookup define this run.
+% cases/benchmark.json — document
 tests = functiontests(localfunctions);
 end
 

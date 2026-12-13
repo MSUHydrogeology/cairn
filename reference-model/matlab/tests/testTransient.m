@@ -1,13 +1,10 @@
 % SPDX-License-Identifier: MIT
 function tests = testTransient
 % Guards:
-% - src/groundwater_solve.m
-% - src/groundwater_columns.m
+% - src/groundwater_solve.m::groundwater_solve
 % - cases/verification/refinement.json
-% - tests/private/groundwater_test_case_path.m
-% - tests/private/verify_groundwater_balance.m
 % Whole-file guard reasons:
-% - The solve, the frozen study and the shared check helpers determine these errors.
+% cases/verification/refinement.json — document
 tests = functiontests(localfunctions);
 end
 

@@ -1,16 +1,16 @@
 % SPDX-License-Identifier: MIT
 function tests = testSteady
 % Guards:
-% - src/groundwater_solve.m
-% - src/groundwater_columns.m
+% - src/groundwater_solve.m::groundwater_solve
 % - cases/verification/series.json
 % - cases/verification/recharge.json
 % - cases/verification/mixed-pump.json
 % - cases/verification/mirrored-pump.json
-% - tests/private/groundwater_test_case_path.m
-% - tests/private/verify_groundwater_balance.m
 % Whole-file guard reasons:
-% - The solver, case fields and shared check helpers jointly determine steady results.
+% cases/verification/series.json — document
+% cases/verification/recharge.json — document
+% cases/verification/mixed-pump.json — document
+% cases/verification/mirrored-pump.json — document
 tests = functiontests(localfunctions);
 end
 

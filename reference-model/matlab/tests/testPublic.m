@@ -1,15 +1,12 @@
 % SPDX-License-Identifier: MIT
 function tests = testPublic
 % Guards:
-% - src/groundwater_solve.m
-% - src/groundwater_columns.m
-% - src/groundwater_run.m
-% - src/groundwater_plot.m
+% - src/groundwater_run.m::groundwater_run
+% - src/groundwater_plot.m::groundwater_plot
+% - src/groundwater_solve.m::groundwater_solve
 % - cases/demo.json
-% - tests/private/groundwater_test_case_path.m
-% - tests/private/verify_groundwater_balance.m
 % Whole-file guard reasons:
-% - Both public routes use this source, demo data and shared budget check.
+% cases/demo.json — document
 tests = functiontests(localfunctions);
 end
 
