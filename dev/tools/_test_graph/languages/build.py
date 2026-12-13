@@ -23,6 +23,7 @@ Promises:
   tracked inputs in the result keys and check them against the acquired commit before use.
 - Give every child the one environment ``native.child_env`` builds.
 - Compile the requested tests with their setup and library sources into a fresh folder, or run the project's build.
+  Link the plugin table's ``link`` libraries (``-l<name>`` or ``-framework <name>``) after the objects.
 - Accept tracked compiler modules and precompiled headers. Record compiler-reported inputs outside the allowed set.
   With ``strict_inputs``, refuse those inputs and configured builds without a wrapper dependency record.
 - Give no pass for a case the report does not list as passed; a planned case with no row, a crash and a file with no
@@ -53,6 +54,7 @@ _LIMITS = {'compile': {'seconds': 600, 'output': 16 << 20}, 'test': {'seconds': 
 _FLAGS = {'cc': ['-std=c11', '-O2', '-ffp-contract=off'], 'cxx': ['--driver-mode=g++', '-std=c++17', '-O2', '-ffp-contract=off'],
           'fc': ['-cpp', '-ffree-line-length-none', '-O2', '-ffp-contract=off']}
 _STATIC = ['-static-libgfortran', '-static-libgcc', '-static-libquadmath']  # only system libraries remain linked
+_LIBRARY = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.+-]{0,99}')  # a system library or framework name, never a path
 
 
 @dataclass(frozen=True)
@@ -346,6 +348,7 @@ class Build:
         self.language, self.row = language, ROWS[language]
         self.root, self.config, self.runtime, self.tracked, self.verified = root, config, runtime, tracked, verified
         self.strict = config['plugins'][language].get('strict_inputs', False)
+        self.libraries = config['plugins'][language].get('link', [])
         self.additional_inputs = set()
         self.verified_prebuilt = set()
         self.scratch = Path(scratch).resolve()
@@ -448,7 +451,7 @@ class Build:
         program = self.runtime['tools'][role]['path']
         extra = _STATIC if role == 'fc' else ['--driver-mode=g++'] * (role == 'cxx') + [
             '-isysroot', self.runtime['sdk']['path']]
-        code, output = self.child([program, *extra, '-o', executable, *objects, '-lm'], self.build)
+        code, output = self.child([program, *extra, '-o', executable, *objects, *self.libraries, '-lm'], self.build)
         if code:
             raise ValueError(f'the linker refused the test: {output.strip()[-400:]}')
 
@@ -684,6 +687,21 @@ def run(language, root, paths, *, config, **options):
 # ---------------------------------------------------------------------------
 
 
+def _libraries(words):
+    """Return whether ``words`` is a short list of ``-l<name>`` words and ``-framework <name>`` pairs."""
+    if not isinstance(words, list) or len(words) > 20 or not all(isinstance(word, str) for word in words):
+        return False
+    index = 0
+    while index < len(words):
+        if words[index] == '-framework' and index + 1 < len(words) and _LIBRARY.fullmatch(words[index + 1]):
+            index += 2
+        elif words[index].startswith('-l') and _LIBRARY.fullmatch(words[index][2:]):
+            index += 1
+        else:
+            return False
+    return True
+
+
 def interface(language):
     """Return the runner interface described in ``languages/__init__.py`` for one compiled language.
 
@@ -692,7 +710,7 @@ def interface(language):
     """
 
     program_keys = frozenset(ROWS[language].tools + (('javac', 'junit', 'gson') if language == 'java' else ()))
-    keys = program_keys | frozenset(_TOOL_HOSTS) | {'build', 'build_files', 'strict_inputs'}
+    keys = program_keys | frozenset(_TOOL_HOSTS) | {'build', 'build_files', 'strict_inputs', 'link'}
 
     def validate_settings(entry):
         """Validate this runner's optional build and program settings.
@@ -701,6 +719,7 @@ def interface(language):
         - Refuse malformed program names, build arguments and tracked build paths.
         - Accept the existing program settings when no project build is configured.
         - Accept ``strict_inputs`` only as a boolean.
+        - Accept ``link`` only as ``-l<name>`` and ``-framework <name>`` words for the graph's own link.
         """
         extra = set(entry) - {'tests', 'setup', 'canaries'}
         if extra - keys or ('build_files' in entry and 'build' not in entry):
@@ -709,9 +728,11 @@ def interface(language):
             raise ValueError('additional compiler settings require a project build')
         if 'strict_inputs' in entry and not isinstance(entry['strict_inputs'], bool):
             raise ValueError('strict_inputs: use a boolean')
+        if 'link' in entry and (language == 'java' or 'build' in entry or not _libraries(entry['link'])):
+            raise ValueError('link: use -l<name> and -framework <name> words, for a graph-linked C, C++ or Fortran test')
         def text(value):
             return isinstance(value, str) and bool(value) and len(value) <= 4096 and value.isprintable()
-        for key in extra - {'build', 'build_files', 'strict_inputs'}:
+        for key in extra - {'build', 'build_files', 'strict_inputs', 'link'}:
             value = entry[key]
             if not text(value) or len(value) > 100:
                 raise ValueError(f'{key}: use a printable program name or path')
@@ -760,9 +781,11 @@ def interface(language):
 
         Promises:
         - Bind the project's build command, file list and program selections
-          when a project build is configured.
+          when a project build is configured, and the ``link`` libraries when set.
         """
-        return {key: entry[key] for key in sorted(keys & set(entry))} if 'build' in entry else {}
+        if 'build' in entry:
+            return {key: entry[key] for key in sorted(keys & set(entry))}
+        return {'link': entry['link']} if 'link' in entry else {}
 
     def run_of(root, paths, *, config, **options):
         return run(language, root, paths, config=config)

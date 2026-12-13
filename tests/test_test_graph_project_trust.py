@@ -422,6 +422,13 @@ def test_compiled_runner_validates_and_binds_build_settings():
         runner['validate_settings']({**entry, 'build': ['make'], 'build_files': []})
     with pytest.raises(ValueError, match='checkout-relative'):
         runner['validate_settings']({**entry, 'build_files': ['../secret']})
+    linked = {'tests': 'tests', 'setup': 'setup.c', 'canaries': ['tests/test_a.c'],
+              'link': ['-framework', 'Accelerate', '-llapack']}
+    runner['validate_settings'](linked)
+    assert runner['project_settings'](linked) == {'link': linked['link']}
+    for bad in ({**linked, 'link': ['-L/tmp', '-lx']}, {**linked, 'link': ['-framework']}, {**entry, 'link': ['-lm']}):
+        with pytest.raises(ValueError, match='link:'):
+            runner['validate_settings'](bad)
 
 
 def _compiled_project(tmp_path, strict, bypass):

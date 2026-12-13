@@ -359,7 +359,10 @@ also name compilers, Java programs or jars (`cc`, `cxx`, `fc`, `java`, `javac`,
 `junit`, `gson`): use a plain checkout-relative path for a tracked program,
 which is then a tracked input, and an absolute path for an installation outside
 the checkout or an untracked one inside it. The Java runner expects class-path
-projects and refuses `module-info.java` in its test inputs.
+projects and refuses `module-info.java` in its test inputs. When the graph
+links C, C++ or Fortran tests itself (no project build), `link` in the plugin
+table adds system libraries after the objects, as `-l<name>` words and
+`-framework <name>` pairs, for example `link = ["-framework", "Accelerate"]`.
 
 To use a project build, set `build` in the plugin table to a list of a program
 and its arguments, and list its tracked inputs, such as `CMakeLists.txt` or a
