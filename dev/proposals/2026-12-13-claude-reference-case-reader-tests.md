@@ -58,3 +58,24 @@ None. The copies' READMEs do not describe the readers' tests.
 ## Signals the change is wrong
 
 A refusal check passes when the reader accepts a broken file, a valid demo case fails to load, or a promise line is removed from a function that users call.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: light
+
+The proposal adds reader-refusal checks to seven copies' public tests and settles the other unguarded public names. I read commit `0a0d61f33`: the seven readers, the public tests of Julia, R, C, C++ and Fortran, `dev/rules/testing.md`, board row 22 and the `Remaining:` line it points to (archived function-promises plan, line 157). I reran `coverage --current` in all ten run repositories; outside `tests/`, `test/`, `cases/`, `benchmarks/`, `dev/` and Markdown, its `no-guard` rows match the Context table. I ran no model test.
+
+**Finding 1:** Julia's and R's `load_case` only parse JSON (`julia/src/Groundwater.jl` line 162, `r/R/groundwater_solve.R` line 162). `solve` refuses a missing field or text (`field` and `number`: Julia line 27, R line 19), and both public tests already guard those. A file missing a field loads through these readers, so step 1's check would fail there. Satisfier: in step 1 replace "Julia, R, Rust, C, C++, Fortran and Java" with "Rust, C, C++, Fortran and Java, whose readers promise these refusals"; give Julia and R the first table row's reason, with their remaining names under step 2.
+
+**Finding 2:** The count leaves out `benchmarks/`, but the `Remaining:` line names benchmark entries, and today's rows include Python `benchmark.py:main`; Julia `check`, `REFERENCES` and `STORAGE_REFERENCE`; Rust `main` and `Workload`; C `STORAGE_REFERENCE`; Fortran module `benchmark`. The same line names the `app/` entry `main` in C, C++, Fortran and Java, which `coverage` cannot see because they lie outside the graph roots. Satisfier: add the benchmark rows to the table and step 2, count rows outside `tests/` and `cases/` only in the evidence plan, and give the `app/` entries a stated disposition.
+
+**Finding 3:** Step 3 guards a study reader only if a test "checks their result". The testing rule treats reading a case to solve it as setup, so the validation and benchmark tests will not qualify. Satisfier: end step 3 with "Otherwise step 2 applies."
+
+Step 1's unchanged demo file adds no check: each public test already loads `demo.json` through its reader (`c/tests/test_public.c` line 204, `cpp/tests/test_public.cpp` line 83, `fortran/tests/test_public.f90` line 73).
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes, for the five copies whose readers own the refusals; outside input is checked where it enters.
+2. **How does it fit the project?** A few lines in existing tests and no new file, as the testing rule asks for a promised refusal class.
+3. **Best alternative.** Pass the broken files to each copy's run command, as Julia and R already do; this also shows no output folder is made.
+4. **What would show it wrong?** A step 1 check that still passes after its reader accepts a missing field, or a promise line removed from a function the run command calls.
