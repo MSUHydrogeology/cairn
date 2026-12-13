@@ -8,12 +8,6 @@ The argparse command surface: claim / release / list / whoami / install-hook /
 install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 ``main``. The top layer — imports downward from every other subsystem.
 
-Promises:
-- Dispatch claim, release, stage, listing and hook commands to their owning operations.
-- Close only the captured current stage of the same run after its document's verified archive, including after unrelated commits.
-- Release every claim held on a document at the commit that archives it, whichever session holds it.
-- Report command outcomes and conflicting claims through the CLI.
-- Report retired hook launchers and offer per-hook opt-in refresh.
 """
 from __future__ import annotations
 
@@ -1102,6 +1096,15 @@ def _build_parser():
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Dispatch work-intent commands.
+
+    Promises:
+    - Dispatch claim, release, stage, listing and hook commands to their owning operations.
+    - Close only the captured current stage of the same run after its document's verified archive, including after unrelated commits.
+    - Release every claim held on a document at the commit that archives it, whichever session holds it.
+    - Report command outcomes and conflicting claims through the CLI.
+    - Report retired hook launchers and offer per-hook opt-in refresh.
+    """
     parser = _build_parser()
     args = parser.parse_args(argv)
     return args.func(args)

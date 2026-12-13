@@ -4,30 +4,6 @@
 
 Run it from the checkout root: ``python dev/tools/archive.py dev/plans/<plan>.md``.
 
-Promises:
-- Archive only a plan at ``ready-to-archive``, a proposal that is ``accepted``,
-  ``rejected`` or ``superseded``, or a settled or promoted strategy note; refuse
-  anything else, a file that is untracked or differs from HEAD, or an existing
-  archive destination, and change nothing.
-- Set a plan's Status to ``archived`` and write its cost table: each step's
-  replies and tokens for the plan and its designated source proposal from the
-  report the Meter builds for this checkout or its verified main checkout when
-  the local checkout is unconfigured, local graph test time and observed
-  agent turnaround. Keep previously measured rows when current evidence is
-  incomplete.
-- On an explicit Meter refresh, check the entire archive batch first. Warn for
-  each plan without current matching costs and continue using any saved rows.
-- Record one completed dispatch against its exact saved stage. The pilot
-  appends only to an ignored local file in a verified directory and rejects
-  unsupported append hosts. A repeated dispatch never adds another duration.
-- Move each file with ``git mv`` into its folder's ``archive/`` and repoint
-  the old repository path, and relative Markdown links to it, in tracked text
-  files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
-  Tracked files already under a ``dev/`` archive folder stay byte-for-byte, except
-  the documents this run moved, whose own references are still repointed.
-- Refuse the whole batch, before anything moves, when a file's final bytes hold
-  the committer's home path or trip the content scanner's checks; print one
-  fixed line and go on when the scanner is absent or cannot run.
 """
 from __future__ import annotations
 
@@ -749,6 +725,33 @@ def archive(root, names, *, refresh_meter=False):
 
 
 def main(argv=None):
+    """Run the archive command.
+
+    Promises:
+    - Archive only a plan at ``ready-to-archive``, a proposal that is ``accepted``,
+      ``rejected`` or ``superseded``, or a settled or promoted strategy note; refuse
+      anything else, a file that is untracked or differs from HEAD, or an existing
+      archive destination, and change nothing.
+    - Set a plan's Status to ``archived`` and write its cost table: each step's
+      replies and tokens for the plan and its designated source proposal from the
+      report the Meter builds for this checkout or its verified main checkout when
+      the local checkout is unconfigured, local graph test time and observed
+      agent turnaround. Keep previously measured rows when current evidence is
+      incomplete.
+    - On an explicit Meter refresh, check the entire archive batch first. Warn for
+      each plan without current matching costs and continue using any saved rows.
+    - Record one completed dispatch against its exact saved stage. The pilot
+      appends only to an ignored local file in a verified directory and rejects
+      unsupported append hosts. A repeated dispatch never adds another duration.
+    - Move each file with ``git mv`` into its folder's ``archive/`` and repoint
+      the old repository path, and relative Markdown links to it, in tracked text
+      files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
+      Tracked files already under a ``dev/`` archive folder stay byte-for-byte, except
+      the documents this run moved, whose own references are still repointed.
+    - Refuse the whole batch, before anything moves, when a file's final bytes hold
+      the committer's home path or trip the content scanner's checks; print one
+      fixed line and go on when the scanner is absent or cannot run.
+    """
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("files", nargs="*", help="exact repository-relative documents and companion files")
     parser.add_argument("--record-turnaround", action="store_true", help="record a completed dispatch from one JSON line on stdin")
