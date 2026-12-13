@@ -91,3 +91,29 @@ Status: ready for the Maintainer's Decision.
 **ACCEPTED** at light tier, with the proposal review response. The Maintainer wrote, in chat, answering "Do you accept the `--force` proposal at light tier, with the review's four corrections as answered in my Response?":
 
 > "Yes, I accept the --force proposal"
+
+## Security Review -- Claude (Opus 5.5, Security Reviewer) -- 2026-12-13
+
+**Verdict: REVISE, one small fix.** The change weakens no protection. The old promise ("--force runs no git") had been false in the code since `7d8fc959b`; the narrowed promise matches `install/_scaffold/SECURITY_MUTATIONS.md` row 120, and `upgrade.py` is unchanged. But one of the six edit-check forms the test counts can never match, so the test does not yet meet the counting rule in the Response.
+
+I read commit `2cc60aceb` and ran checks on a separate worktree of it, on the Mac with Python 3.12.9 (the release uses 3.13). I did not run Windows or Linux.
+
+**What I ran**
+
+- `test_force_skips_the_edit_check`: passes. The Windows case skips on the Mac, as marked.
+- I logged every Git call the test sees. The forced `--apply` and `--finalize` made only `rev-parse --git-path hooks` (the bound reader's own hook-path read, three times) and one `ls-files -z --cached --stage` (the old-path listing). No edit-check call.
+- Planted cases, each added under `--force` just before the `--apply` edit check (`upgrade.py`, the `if not force:` before `_writeset_dirty_collisions`), then reverted:
+  - The whole edit check (`_dirty_tracked_paths`): the test fails. Good.
+  - A lone `ls-files -z -s -- :(literal)AGENTS.md`: the test fails. Good.
+  - A lone `diff-index --cached --raw -z HEAD -- AGENTS.md`: **the test passes.** See Finding 1.
+- Hostile Git settings under `--force`: I reused the setup of `test_git_config_programs_never_run_during_stage_apply_or_finalize` (a monitor, clean filter, textconv, external diff, pager and hook folder, each writing a marker file) and ran `--apply --force` then `--finalize --force`. Both exit 0, the old-path check ran (its output appears), and no marker was written. So the Git that now runs under `--force` ran no project program here. This was a one-off probe, not a test to keep.
+- The C# stand-in source in `tests/_git_stand_in.py` is byte-identical to the block removed from `tests/security/test_git_read_routes.py`; both test files import the one helper.
+
+**Finding 1 (the diff-index form never matches).** The bound reader inserts `--no-ext-diff --no-textconv` right after `diff-index` (`templates/skills/_lib/git_read.py` line 620). The logged call is therefore `diff-index --no-ext-diff --no-textconv --cached --raw ...`, and `("diff-index", "--cached", "--raw")` (test line 337) never matches. In the logged `--stage` and control `--apply`, both `diff-index` calls went uncounted. The risk today is small: the edit check always asks `rev-parse` and `config` first, so a real edit-check run under `--force` is still caught (the second planted case). But the Response promised that "a later change to those forms fails the control", and the control (line 415) only asks that *some* form matched, so a dead form passes quietly. Satisfier: write the form as the launcher sends it, `("diff-index", "--no-ext-diff", "--no-textconv", "--cached", "--raw")`, and have the control check that each form except `status` appeared in the unforced run. Then rerun the lone-`diff-index` planted case and see it fail.
+
+**Notes (no change needed for this review)**
+
+1. **Windows evidence is still open.** The commit body records no run. The proposal's plan runs the file on Windows through `cairn-remote-windows`. If the Windows temporary path holds a space, the log split at line 456 misreads `-C <path>` and the control fails loudly; it cannot pass quietly.
+2. **A stale code comment.** `install/_scaffold/upgrade.py` line 4395 still says `--force` "skips every git call". That file is outside this proposal's paths; the closeout can name it as `Remaining:` or fix it in a defect-fix commit.
+
+**Not done.** No Windows or Linux run, no release check, no `test_graph.py` run. I did not run `tests/security/test_git_read_routes.py`; on the Mac its changed lines do not run, and I checked only that it imports the shared helper.
