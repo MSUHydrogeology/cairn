@@ -1,7 +1,7 @@
 # Make the promise graph select as designed
 
 **Author**: Claude Opus 5.5
-**Status**: draft
+**Status**: awaiting-review
 **Tier**: standard (proposed)
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
