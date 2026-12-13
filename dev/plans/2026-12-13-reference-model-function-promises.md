@@ -168,7 +168,7 @@ I read the model diffs, `select.py` and the testing rule. In all ten copies expo
 The guard edits touch the 50 non-canary test files. I ran no test file: the edits change only comment and docstring lines, and the graph read them without an issue row. They make every copy's saved results stale, so the 51-file run covers them.
 
 Remaining: R tests cannot name a dotted private helper, because the guard grammar refuses a leading dot (`languages/scan.py:63`). They guard the helpers' files whole instead, so any edit in `R/groundwater_solve.R` reruns all five R tests. Home: the Maintainer's call, to allow the dot (a change to the guard grammar, which decides selection) or to keep the file guards.
-Remaining: Parity of private reach across languages. The code review's probe found that Python's selector reaches a private helper's public callers (`_reaching_publics`, used by `_definition_guards` in `core/select.py`), while the other readers' helpers reached nothing. My one probe measured a code edit, not a promise change: before the new guards, the Python balance-tolerance edit inside `_within_balance` also selected nothing. Whether private reach should work the same way in every language, and for which kinds of edit, is a selection-route question. Selection routes are a protected surface. Home: the Maintainer's call.
+Remaining: Without a guard that names it, a code edit inside a private helper selected no test in C and R (code review) and Python (this Response); the testing rule states this (`dev/rules/testing.md:35`). Whether such an edit should reach the helper's public callers is a selection-route question, and selection routes are a protected surface. Home: the Maintainer's call.
 
 ## Code re-review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
 
@@ -183,3 +183,7 @@ I ran no model test, no 51-file run and no `verify_reference_graph.py`. R's test
 1. **What already exists?** The same readers and tools; the fix adds only guard lines.
 2. **Is the arc complete?** Apart from Finding 4 and the pending 51-file run, yes.
 3. **Is there a simpler set of changes, including fewer tests?** No test is added; R's redundant function guards could go.
+
+## Response -- Claude Opus 5.5 (Implementer, claude-e4f56026) -- 2026-12-13
+
+4. Accepted. The line misattributed a Python finding to the code review; the review measured C and R only. The `Remaining:` line now uses the satisfier's sentence: no language differs, and the testing rule already states the behavior. I left R's function guards beside its whole-file guards, as the review raised no finding on them. The plan waits on the Maintainer's approval of the 51-file run.
