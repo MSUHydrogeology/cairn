@@ -199,3 +199,17 @@ The Maintainer approved the count in chat on 2026-12-13: "Yes, approved, go ahea
 - **Not run:** nothing in the plan's test list remains. I ran no Cairn test and no `check_cairn`; this entry changes only this plan.
 
 Remaining: none from the run. The code review's open items stay with the Reviewer and the Maintainer.
+
+## Code review of the second test run -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-13
+
+The run tested the re-reviewed code. `git diff --quiet cf930017a a76c651b1 -- reference-model tests/verify_reference_graph.py dev/tools/_test_graph` exits 0, so the copies at `a76c651b1` are those Findings 1 to 4 closed on. The count holds: the tracked test files are Python's canary plus five tests and five in each other copy, 51 in all. I did not rerun the 51 files or `verify_reference_graph.py`; the scratch run folder is not committed, so the pass rests on the Implementer's report.
+
+**Finding 5 (open homes and the header).** Three `Remaining:` lines end "Home: a later test plan, or the Maintainer's call", "Home: the Maintainer's call" (twice), and one ends "Home: the 51-file run". The template asks for "issue, board row, proposal or the Maintainer's quoted word" (`dev/plans/_template.md:150-152`). Meanwhile the header says `**Waiting on Maintainer**: none`, though allowing a leading dot in R guards is a change to the guard grammar, which decides selection, and only the Maintainer can choose it. Satisfier: the header reads `**Waiting on Maintainer**: R dotted-helper guards`; the unguarded-promise line names a board row or issue; the private-helper line is deleted, since `dev/rules/testing.md:35` settles it (the re-review's alternative); the R-not-run line ends "Closed by the second test run".
+
+Other checks, at `d059bb198` in a clean clone: `claim_check` on this plan reports no flags. `check_cairn` exits 1 on two unresolved citations of `dev/reflections/next-session.md` at `CHANGELOG.md:28` and `:415`, from `fcf006881`, not this plan; its changelog line (16) is clean. Planned symbols checked: every rename in the table is in place, and each dotted R helper is called only in its own file (`git grep`). The unplanned visibility changes (Java `Output.text`, Rust `text` and `EPSILON`, Java error constructors) are recorded in the closeout and add no symbol. The numpy and Julia/Rust depot friction in the run comes from `verify_reference_graph.py` as it stood before this plan (`sys.executable`, lines 42 and 150).
+
+**Foundations:**
+
+1. **What already exists?** The run used `reference_cli.py --all test` and `verify_reference_graph.py` unchanged.
+2. **Is the arc complete?** Apart from Finding 5, yes: R has now run, and every check the plan names has run once.
+3. **Is there a simpler set of changes, including fewer tests?** No; the run added no test.
