@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:cc1481c3165701f485c2bf585629b8eb507912b5536199ba008220fb016cf495",
+      "hash": "sha256:9dd65b744f6d7e91e3230c80146c5d664a7278aa812f535502dccf2fe4b3f4d2",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -320,7 +320,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:c3f6c8ca18d44e6d0bb7b68d7540703460bf7927e8d32a51cd974fb076d4e615",
+      "hash": "sha256:f310f320d067eca99797555c24bb991dcf66591c9907bc301ced65a7712e0c50",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -569,7 +569,7 @@
     {
       "base_hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:e9eb05d91f5b754943f92da1146d53001b88b3c0b2a0380a76208163811df229",
+      "hash": "sha256:6bf3c0df93c483943c0ee91f070641e58e17e0fef63b25feddf941b7114ce08f",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
@@ -618,14 +618,14 @@
     {
       "base_hash": "sha256:f526612b3317b5ed28ad513f346319c8e2e8032420ad8b93d2ad6a8d63bb5474",
       "dst": "dev/tools/_test_graph/core/select.py",
-      "hash": "sha256:7cb7c554b70a752f41dba2cebf16142512633e86c88476a74229c9e1c76e5c40",
+      "hash": "sha256:511db74b587b43c37c6d06735b12a5433158d9fd06ebf8ac253b65c0cd35e40e",
       "src": "modules/default-on/_test_graph/core/select.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:79bc94b4ad34c29ef0ffff7d73a76f217c824a7556dfd63489f3b9b15aec89c5",
       "dst": "dev/tools/_test_graph/core/store.py",
-      "hash": "sha256:ef50b7efd58898a3de033b794bf835fcb713203ed141c979fabd2cce06f524c1",
+      "hash": "sha256:9cf4c4969b73a0d3183083764aea658fca01f8249cb5007300eafb53000ec4bb",
       "src": "modules/default-on/_test_graph/core/store.py",
       "verbatim": true
     },

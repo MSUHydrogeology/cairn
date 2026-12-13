@@ -482,8 +482,6 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(project):
     (project / TARGET).write_text(
         '"""Fixture.\n\nGuards:\n- src/fixture/component.py\n"""\n\ndef test_it():\n    pass\n',
         encoding="utf-8")
-    (project / NEIGHBOR).write_text(
-        '"""Fixture.\n\nGuards:\n- src/fixture/__init__.py\n"""\n\ndef test_it():\n    pass\n', encoding="utf-8")
     _commit_fixture(project, "src", "tests")
     folder, pytest_hash, config = _record_passes(project, TARGET)
     tree, ids = select.read_worktree(project, config)

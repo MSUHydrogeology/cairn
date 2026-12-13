@@ -379,7 +379,7 @@ def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_
     assert other not in listing
 
 
-def test_a_top_of_file_promise_edit_selects_only_tests_whose_list_names_the_file(config):
+def test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list(config):
     module = "dev/hubmod.py"
 
     def hub(promise, result="1"):
@@ -404,7 +404,8 @@ def test_a_top_of_file_promise_edit_selects_only_tests_whose_list_names_the_file
 
     promised = {**before, module: hub("Return an integer.")}
     verdict = select.select_tests(before, promised, config)
-    assert sorted(verdict["selected"]) == ["tests/test_folder.py", "tests/test_module.py", "tests/test_names.py"]
+    assert sorted(verdict["selected"]) == [
+        "tests/test_folder.py", "tests/test_module.py", "tests/test_names.py", "tests/test_none.py"]
 
     body = {**before, module: hub("Return one.", result="2")}
     verdict = select.select_tests(before, body, config)
@@ -661,11 +662,11 @@ _KEY_CASES = {
     "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], set(), False, None),  # a comment-only edit changes no key (v0.9.1)
     "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
     "new-test": ("absent", [_put("tests/test_new.py", _guarded())], set(), True, None),
-    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], set(), False, None),
-    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_boxed.py"}, False, None),
+    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], {"tests/unit/test_box.py"}, False, None),
+    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
     "conftest-promise": ("support", [_sub("tests/unit/conftest.py", "- It makes a limit.", "- It makes a number.")], set(), True, None),
-    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_boxed.py"}, False, None),
-    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], set(), True, None),
+    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], {"tests/test_mention.py"}, True, None),
     "helper-private-method": ("support", [_sub("tests/support.py", "return 2", "return 7")], set(), True, None),
     "helper-deleted": ("support", [_sub("tests/support.py", "def build():\n    return 1\n\n\n", "")], set(), True, None),
     "helper-module-removed": ("support", [_remove("tests/support.py")], set(), True, None),
@@ -692,8 +693,7 @@ _KEY_CASES = {
 
 
 def _key_stale(graph, config, edits, configChange=None):
-    """Return ``(selected, stale, tests, unlinked)`` for one edit: what ``select`` names, what a key comparison
-    would, every test, and the unlinked tests (no ``Guards:`` list), which are always stale and never selected by a product-code edit."""
+    """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
     config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
     config = {**config, "text_guards": True} if configChange == "text" else config
     before = _key_files()
@@ -710,18 +710,17 @@ def _key_stale(graph, config, edits, configChange=None):
     newKeys = graph.result_keys(newTree, newIds, config)
     stale = {test for test in newKeys
              if test not in oldKeys or graph.key_mismatch(oldKeys[test], newKeys[test])}
-    unlinked = {test for test, key in newKeys.items() if "unlinked:" + test in key}
-    return selected, stale, set(newKeys), unlinked
+    return selected, stale, set(newKeys)
 
 
 @pytest.mark.parametrize("case", list(_KEY_CASES))
 def test_select_picks_only_files_whose_key_changes(case, config):
     _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
-    selected, stale, tests, unlinked = _key_stale(select, config, edits, configChange)
+    selected, stale, tests = _key_stale(select, config, edits, configChange)
     assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
     assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
-    expected = tests - selected - unlinked if extra == "rest" else extra
-    assert stale - selected - unlinked == expected, sorted((stale - selected - unlinked) ^ expected)
+    expected = tests - selected if extra == "rest" else extra
+    assert stale - selected == expected, sorted((stale - selected) ^ expected)
 
 
 def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):

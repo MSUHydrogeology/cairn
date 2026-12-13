@@ -37,14 +37,17 @@ Promises:
   and root files use the committed list and compare complete file content. Linked
   roots or parents are not followed, a missing tracked file reads as deleted, and
   unsafe or unreadable paths are omitted or represented without opening them.
-- ``select_tests`` selects for product code only through ``Guards:`` lists and
-  promise callers; for support code under the tests root it also follows exact
-  imports, re-exports and fixtures. A changed test body selects its own file.
+- ``select_tests`` selects a test with a ``Guards:`` list for product code only
+  through that list and promise callers; a test with no list through its
+  reader's default links (imports, calls, includes); for support code under the
+  tests root it follows exact imports, re-exports and fixtures for every test.
+  A changed test body selects its own file.
 - A parsed test guard-list edit selects that test alone; formatting that leaves
   the parsed declaration unchanged does not select it. A new test selects itself.
 - A changed or lost function promise reaches its guards and the guards of its
   direct callers, a caller that loads the file by a literal path included. A
-  top-of-file promise reaches only the tests whose list names the file. An
+  top-of-file promise reaches the tests whose list names the file, and the
+  tests with no list that reach it by their reader's links. An
   unreadable declaration withholds credit from tests whose promises cannot be compared.
 - Data changes select exact file guards and explicit listed-folder guards as well
   as the existing name and import routes. Root files match complete names and are
@@ -1450,8 +1453,9 @@ def _import_reach(index, path, qualName):
     method by the tests that reach its class and name the method (a special
     method such as ``__init__`` by every test that reaches the class); a class
     and its methods by the tests that inherit it; a command function by the
-    tests that reach its app and name the command. Selection uses this only
-    for support code under the tests root; ``coverage`` shows it as ``import``.
+    tests that reach its app and name the command. Selection uses this for
+    support code under the tests root and, elsewhere, only for tests with no
+    ``Guards:`` list (``_default_reach``); ``coverage`` shows it as ``import``.
     """
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
@@ -1469,6 +1473,23 @@ def _under_tests(index, path):
     return path.startswith(index['config']['testsPrefix'])
 
 
+def _unlinked(index, test):
+    """Return whether a test's ``Guards:`` list names nothing, so its reader's default links select it."""
+    summary = index['tests'].get(test)
+    return summary is not None and not (summary['promises'] or summary['fileGuards'])
+
+
+def _default_reach(index, path, tests):
+    """Keep the tests that a reader's default links (import, call, include) may select for ``path``.
+
+    Under the tests root that is every such test; elsewhere only the tests
+    with no ``Guards:`` list, because a test with a list is selected only by it.
+    """
+    if _under_tests(index, path):
+        return set(tests)
+    return {test for test in tests if _unlinked(index, test)}
+
+
 def guards(index, path, qualName, promises=True):
     """Return the test files that guard one definition.
 
@@ -1476,11 +1497,12 @@ def guards(index, path, qualName, promises=True):
     as ``path::name`` or as a dotted name (unless ``promises`` is False: a
     name that is only an import in its file is no definition for a promise
     to name). A bare guard with one directly imported binding uses that
-    precise owner. A definition under the tests root is also guarded by the
-    tests that reach it by import, inheritance or a named command.
+    precise owner. The tests that reach it by import, inheritance or a named
+    command also guard it when it is under the tests root, or when they have
+    no ``Guards:`` list.
 
     Promises:
-    - Return the tests whose ``Guards:`` list names the indexed definition; under the tests root, also those that reach it by import.
+    - Return the tests whose ``Guards:`` list names the indexed definition, and those that reach it by import when it is under the tests root or they have no list.
     - Use only indexed facts and respect the ``promises`` switch.
     """
     memo = index.setdefault('guardMemo', {})
@@ -1488,7 +1510,7 @@ def guards(index, path, qualName, promises=True):
     cached = memo.get(key)
     if cached is not None:
         return set(cached)
-    tests = _import_reach(index, path, qualName) if _under_tests(index, path) else set()
+    tests = _default_reach(index, path, _import_reach(index, path, qualName))
     last = qualName.rpartition('.')[2]
     if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
         tests |= _member_guards(index).get((path, qualName), set())
@@ -1503,12 +1525,11 @@ def guards(index, path, qualName, promises=True):
 
 
 def _module_guards(index, path):
-    """Return every test that guards anything in a module; under the tests root, every importer too."""
+    """Return every test that guards anything in a module, and the importers ``_default_reach`` keeps."""
     tests = set()
-    if _under_tests(index, path):
-        for (pathKey, _top), found in index['importers'].items():
-            if pathKey == path:
-                tests |= found
+    for (pathKey, _top), found in index['importers'].items():
+        if pathKey == path:
+            tests |= _default_reach(index, path, found)
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if summary is not None:
         for qualName in summary['kinds']:
@@ -1541,20 +1562,18 @@ def _reaching_publics(summary, qualName):
 
 
 def _deleted_guards(index, path, qualName):
-    """Return the HEAD tests that still guard a definition gone from HEAD; under the tests root, those naming it too."""
+    """Return the HEAD tests that still guard a definition gone from HEAD, and those ``_default_reach`` keeps that name it."""
     tests = set()
     for summary in index['modules'].values():
         if qualName in summary['kinds']:
             tests |= guards(index, summary['path'], qualName)
     tests |= guards(index, path, qualName)
-    if not _under_tests(index, path):
-        return tests
     simple = qualName.rsplit('.', 1)[-1]
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if '.' not in qualName or summary is None or qualName.split('.')[0] not in summary['topDefs']:
-        tests |= {
+        tests |= _default_reach(index, path, {
             name for name, found in index['tests'].items() if simple in found['names']
-        }
+        })
     return tests
 
 
@@ -1574,14 +1593,13 @@ def _definition_guards(index, path, qualName, status, strict=False):
     ``strict`` is for a definition reached by a spread: a private one nothing
     public reaches then contributes nothing, instead of every guard of its module.
     """
-    if (qualName in ('__getattr__', '__dir__') and _under_tests(index, path)
-            and code_reader(path, index['config']).is_package_init(path)):
-        # The lazy-name hook of a support package: every test that imports a name from it.
+    if qualName in ('__getattr__', '__dir__') and code_reader(path, index['config']).is_package_init(path):
+        # The lazy-name hook of a package: the tests ``_default_reach`` keeps that import a name from it.
         package = _dotted_name(path, index['config'])
-        return {
+        return _default_reach(index, path, {
             name for name, found in index['tests'].items()
             if any(target == package and member is not None for _b, target, member in found['allImports'])
-        }, True
+        }), True
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if status == 'deleted' or summary is None or qualName not in summary['kinds']:
         return _deleted_guards(index, path, qualName), False
@@ -1607,17 +1625,16 @@ def _opaque_guards(index, path):
     """Return every test that guards an opaque (unparseable) module.
 
     Those are the module's guards, the tests whose list names the module or a
-    member of it (which cannot be resolved), and, under the tests root, every
-    test that imports it.
+    member of it (which cannot be resolved), and the tests that import it
+    which ``_default_reach`` keeps.
     """
     dotted = _dotted_name(path, index['config'])
     tests = _module_guards(index, path)
-    under = _under_tests(index, path)
     for name, found in index['tests'].items():
-        if (_names_module(found, path, dotted) or any(entry.startswith(dotted + '.') for entry in found['promises'])
-                or under and dotted in found['rawModules']):
+        if _names_module(found, path, dotted) or any(entry.startswith(dotted + '.') for entry in found['promises']):
             tests.add(name)
-    return tests
+    return tests | _default_reach(index, path, {
+        name for name, found in index['tests'].items() if dotted in found['rawModules']})
 
 
 def _tests_below(index, pathConftest):
@@ -1933,15 +1950,23 @@ def _declared_guards(index, path, name, status='changed'):
     A function's block reaches the tests that guard the function and, one
     call deep, those that guard its direct users (``_spread_guards``); a block
     with ``status`` ``'added'`` reaches only the function's guards. A
-    top-of-file block reaches only the tests whose list names the file, an
-    enclosing folder or the module's dotted name.
+    top-of-file block reaches the tests whose list names the file, an
+    enclosing folder or the module's dotted name, and the tests with no list
+    that reach the module or its direct users by their reader's links.
     """
     tests = _declared_path_guards(index, path)
     wholeFile = bool(tests)  # a test that guards the file or its folder whole leaves no owner in it unguarded
     if name == facts.MODULE_PROMISE_UNIT:
         dotted = _dotted_name(path, index['config'])
         tests |= {test for test, found in index['tests'].items() if _names_module(found, path, dotted)}
-        return tests, False, []
+        reached, fallback = _opaque_guards(index, path), False
+        summary = index['modules'].get(dotted)
+        for top in sorted(summary['topDefs'] | summary['topNames']) if summary is not None else ():
+            callers, broad, _silent = _spread_guards(index, path, top)
+            reached |= callers
+            fallback |= broad
+        tests |= {test for test in reached if _unlinked(index, test)}
+        return tests, fallback, []
     summary = index['modules'].get(_dotted_name(path, index['config']))
     name = name.removesuffix(facts.PROMISE_SUFFIX)
     if summary is None or name not in summary['kinds']:
@@ -2027,7 +2052,7 @@ def _export_guards(oldIndex, index, path, name, declarations):
         test for test, summary in oldIndex['tests'].items()
         if any(_name_matches(home, alias, guard, config)
                for home, alias in owners for guard in summary['promises'])
-    }
+    } | _default_reach(oldIndex, path, {test for test, summary in oldIndex['tests'].items() if uses_export(summary)})
     callers = set()
     for _, ownerPath, ownerName in before:
         for callerPath, callerName in users(oldIndex, ownerPath, ownerName):
@@ -2222,13 +2247,14 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     - Shared setup edits surface for a verification decision. A readable
       setup declaration affects saved passes through its explicit guards.
     - Parsed test guard edits select their own test. Outside the tests root a
-      test is selected only through its ``Guards:`` list: a code edit selects
-      the tests whose guards name the changed function or file; a changed or
-      removed function promise also selects the guards of its direct users,
-      one call deep, a literal-path loader counting; an added function block
-      selects only the function's guards; a top-of-file block change selects
-      only the tests whose list names the file, a folder holding it or its
-      dotted name. No product-code edit selects a test whose list names nothing.
+      test with a ``Guards:`` list is selected only through it: a code edit
+      selects the tests whose guards name the changed function or file; a
+      changed or removed function promise also selects the guards of its
+      direct users, one call deep, a literal-path loader counting; an added
+      function block selects only the function's guards; a top-of-file block
+      change selects only the tests whose list names the file, a folder
+      holding it or its dotted name. A test with no list is selected through
+      its reader's default links (imports, calls, includes) by the same rules.
     - A change to a tracked prebuilt input selects tests of the compilers that can read it.
 
     Parameters
@@ -2691,7 +2717,6 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     Promises:
     - Each test file's key describes the inputs it guards and uses in the supplied tree, by the rules ``select_tests`` selects with,
       except that a new function block, which selects only the function's guards, also makes its callers' guards stale.
-    - A test whose ``Guards:`` list names nothing has an ``unlinked:<path>`` entry valued ``unresolved``, so its saved pass is never reused.
     - Comparable input hashes come from the source or Git blob IDs. They do
       not depend on Python's syntax tree dump format.
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
@@ -2737,10 +2762,6 @@ def result_keys(tree, ids, config, *, partial_tests=None):
         keys[path]['test:' + path] = 'opaque:' + blob if testDigest is None else testDigest
         keys[path]['guards:' + path] = 'opaque:' + blob if declaration is None else _sha256(json.dumps(
             [sorted(declaration[0]), sorted(declaration[1]), sorted(declaration[2])]))
-        summary = index['tests'].get(path)
-        if summary is not None and not (summary['promises'] or summary['fileGuards']):
-            # A test whose list names nothing is unlinked: no edit would select it, so no saved pass is reused.
-            keys[path]['unlinked:' + path] = 'unresolved'
 
     # Promise blocks and the public names that carry them.
     def declarations(owner, *, old):
@@ -2946,8 +2967,8 @@ def failure_spread(tree, failedFiles, config):
     """Return the test files that guard the direct users of what a failed file guards.
 
     Every definition of the package and the test helpers is asked which test
-    files guard it (``guards``: a product definition only through ``Guards:``
-    lists, a test helper by import too); those that a failed file guards are
+    files guard it (``guards``: a product definition through ``Guards:`` lists
+    and the import reach of tests with no list, a test helper by import too); those that a failed file guards are
     kept, and the union of ``_spread_guards`` over their top-level names is
     returned, one level, minus the failed files themselves.
 

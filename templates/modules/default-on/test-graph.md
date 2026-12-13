@@ -9,15 +9,15 @@ sit under `languages/<name>/`), including the advisory `coupling` report.
 The rules for using them are in `dev/rules/testing.md`.
 
 Each test names the functions and files it checks in a `Guards:` list in its
-module docstring, and the selector reruns a test only through that list. A
+module docstring, and the selector reruns such a test only through that list. A
 code edit selects the tests whose guards name the changed function or file. A
 changed or removed function `Promises:` block also selects the tests that guard
 its direct callers, one call deep; a caller that loads the file by a literal
 path counts. A top-of-file block change selects only the tests whose list names
 the file. An edit to a helper no guard names selects nothing; check it with
-temporary tests kept out of the repository. A test with no `Guards:` list is
-unlinked: no product-code edit selects it and no saved pass is reused, so it
-reruns until it has one. Changes to test code, fixtures and support code under the tests
+temporary tests kept out of the repository. A test with no `Guards:` list falls
+back on its language reader's default links: an import, call or include of the
+changed code selects it, in every language. Changes to test code, fixtures and support code under the tests
 root, tracked data and explicitly guarded folders can also select tests.
 
 `python dev/tools/test_graph.py coverage --current` prints a read-only inventory

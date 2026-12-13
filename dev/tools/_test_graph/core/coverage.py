@@ -243,7 +243,7 @@ def _correspondence(before, after, renamed, added, removed):
 def _import_reach(index, path, name):
     """Return the tests that reach an owner (a whole file when ``name`` is empty) by import.
 
-    Coverage shows this as the ``import`` route; selection never uses it outside the tests root.
+    Coverage shows this as the ``import`` route; outside the tests root selection uses it only for tests with no ``Guards:`` list.
     """
     if name:
         return select._import_reach(index, path, name)

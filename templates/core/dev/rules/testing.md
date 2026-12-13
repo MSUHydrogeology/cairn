@@ -82,14 +82,15 @@ right after the list, under `Whole-file guard reasons:`, naming the path. A file
 guarded whole states what its guarding tests check in the promise blocks of its
 functions, or in a top-of-file block if it has none.
 
-The selector reruns a test only through its guards. A code edit reruns the
-tests whose guards name the changed function or file. A change to a function's
-`Promises:` block also reruns the tests that guard its direct callers, one call
+The selector reruns a test that has a `Guards:` list only through that list. A
+code edit reruns the tests whose guards name the changed function or file. A
+change to a function's `Promises:` block also reruns the tests that guard its direct callers, one call
 deep; a caller that loads the file by a literal path counts. A change to a
 top-of-file block reruns only the tests whose list names that file. An edit to
 a helper no guard names reruns nothing: check it with temporary tests and keep
-them out of the repository. A test with no `Guards:` list is unlinked: it
-reruns every time until it has one.
+them out of the repository. A test with no `Guards:` list falls back on its
+language's default links: an import, call or include of the changed code
+reruns it.
 
 ## What to keep
 
