@@ -67,3 +67,24 @@ Step 13 showed that any written reason passes and that guards on dependencies gr
 ## Signals the change is wrong
 
 - A test whose code calls a function directly is left without a guard on it. That is a narrowing mistake, fixed by one guard out and one in.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: standard, as proposed. The protected batch still needs the Maintainer to authorize its one Security Review (finding 1).
+
+I read commit `3e43b1e87`: this proposal, `dev/rules/testing.md` and its template, `dev/rules/protected-surfaces.md`, `tests/README.md`, Sweep C in `dev/release/RELEASE_PROCESS.md`, and the guard handling in `dev/tools/_test_graph/core/select.py`. A docstring parse of `tests/` at `ed7858d1d` matched 850 file guards, 605 of them on Python files. `git_read.py` has 26 whole-file guards on the template copy and 32 on either copy. I ran no test, selector or comparison.
+
+**Findings**
+
+1. **The protected batch is defined too narrowly.** Item 6 says "tests named in `dev/rules/protected-surfaces.md`". That file names only `conftest.py` and `security_manifest.py`. Its cut rule also covers tests of every high-risk surface (Python templates, the installer), security-family files, and tests that a release document, `install/SAFETY.md` or a shipped file names as a guard. At `3e43b1e87`, 95 of the 157 test files with file guards guard such a surface. Replace with: "Guard removals on tests that the protected-surfaces rule exempts from the promise-only cut form one batch."
+2. **The Rationale misstates today's promise reach.** Today a promise edit reaches every test that guards the file whole (`select.py` lines 1872 and 2030–2034), so 32 tests for `git_read.py`. Replace the last sentence with: "Until the promise link is restored, a promise or code edit in a dependency reaches only the tests that use it directly; today it also reaches every test that guards it whole."
+3. **"Adds no guard" conflicts with narrowing.** Function guards that replace a file guard are new lines, so "the count of added guards is zero" fails when counted by kind. Write: "It adds no guard on a file the test did not already guard."
+4. **Two free-text instructions are missing from the paths.** `tests/README.md` > "Explain whole-file guards" and Sweep C item 2 in `RELEASE_PROCESS.md` both require written reasons. Add both files to the proposed paths.
+5. **The `program` case is unclear for launchers.** `dev/tools/intent.py` hands off to `_intent/`. By the current guard lists, after the pass no test reruns when `dev/tools/_intent/conflict.py` changes, though `tests/test_intents.py` exercises it. If that is intended, add to item 5's lists: "source files that some test guarded before the pass and none guards after."
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after findings 1 to 3. It follows the Maintainer's quoted rule.
+2. **How does it fit the project?** It edits shipped rule text and test docstrings only; selector code is unchanged.
+3. **Best alternative.** Land it after the promise-graph proposal, so indirect tests keep a promise route throughout.
+4. **What would show it wrong?** A guard on a file that the test reaches only through other code survives the pass, or a direct call is left unguarded.
