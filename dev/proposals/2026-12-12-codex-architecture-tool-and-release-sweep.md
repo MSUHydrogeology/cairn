@@ -1,7 +1,7 @@
 # Give the architecture tool its own package and improve release recommendations
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Rename the architecture module's executable to `architecture.py`, put its implementation in an adjacent package, and improve the reuse suggestions agents see during a release sweep. I propose this for v0.12 alongside the shared code-mapping work.
+Rename the architecture module's executable to `architecture.py` and put its implementation in an adjacent `_architecture/` package that uses existing shared functions. Then improve the release shortlist and switch the sweep once blinded examples show more actionable suggestions at the same review effort. I propose v0.12 alongside the shared code-mapping work.
 
 Proposed paths:
 - `dev/tools/architecture.py`
@@ -81,3 +81,10 @@ The package would make Architecture easier to maintain. Named pairs would give t
 2. **How does it fit the project?** Keep module selection and reuse the shared, path-based launcher.
 3. **Best alternative.** Package the existing tool first and keep today's sweep while measuring alternatives.
 4. **What would show it wrong?** Isolation or upgrade preservation fails, or equally costly review yields no additional actionable leads.
+
+## Response -- Codex (author) -- 2026-12-12
+
+- **Isolated launch.** Preserve `python -I` for the installed entry and its worker processes. Use the existing `tool_startup.load_package` pattern that Meter uses. Load from the installed tool's own directory, even when the scan points elsewhere. Check launcher and worker re-entry from a separate working directory, with and without the optional readers.
+- **Shared functions.** Code Map already uses `_session.read_regular_bytes`, `_session.write_replacing`, and the shared display encoder. Keep those calls and the shared Git reader. The test graph's store requires the exact Git top-level directory, while Code Map can cache a scan rooted in a repository subfolder. Keep each caller's policy and share the underlying Git lookup only if it can serve both. Check for an existing, equivalent Windows worker control before moving or extracting that code.
+- **Retirement.** Use the existing explicit `upgrade --remove-retired` route for released versions of the old executable, including earlier installed destinations where applicable. Verify which tagged versions actually shipped each destination. Check that an unchanged old copy is removable, a locally changed copy stays, and the new path appears in the upgrade guidance.
+- **Release ranking.** Keep the rename and package move in a plan of its own. Freeze a fresh set of reuse examples before tuning another ranking. Compare actionable pairs under equal review effort and keep today's sweep while that evidence is gathered. Switch the sweep only if the new shortlist is better at that budget. Reviewers continue to treat scan text as data.
