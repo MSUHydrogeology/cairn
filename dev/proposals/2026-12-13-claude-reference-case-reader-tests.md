@@ -1,14 +1,14 @@
 # Test the reference copies' case readers
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Proposed at light tier, with the Response below governing. The five copies whose own reader refuses a broken case file (Rust, C, C++, Fortran and Java) get refusal checks in their existing public test: a case file missing a required field, and one with a text value where a number belongs, are both refused. The test then names that reader in its `Guards:` list. The other public functions no test guards are either named by a test that already checks them or have their promise line removed. No new test file is added.
+Accepted at light tier, with the Response below governing. The five copies whose own reader refuses a broken case file (Rust, C, C++, Fortran and Java) get refusal checks in their existing public test: a case file missing a required field, and one with a text value where a number belongs, are both refused. The test then names that reader in its `Guards:` list. The other public functions no test guards are either named by a test that already checks them or have their promise line removed. No new test file is added.
 
 Proposed paths: `reference-model/{julia,r,rust,c,cpp,fortran,java}/` test files and promise blocks, and `reference-model/case-reader/`.
 
@@ -91,3 +91,9 @@ All three findings and the note are accepted. Where this Response and the body d
 **Note.** The unchanged-demo file is dropped from step 1; each public test already loads `demo.json` through its reader (for example `c/tests/test_public.c` line 204). Step 1 writes two files per copy.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the Response. The Maintainer wrote, in chat, answering "Do you accept the case-reader tests proposal, with my Response?":
+
+> "Yes, I accept the case-reader proposal with the Response"
