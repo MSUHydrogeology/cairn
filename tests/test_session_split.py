@@ -12,7 +12,6 @@ has install rows.
 Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - templates.skills._lib.session._load_package
-- templates.skills._lib._session.shared._today
 - templates.skills._lib._session.shared.tool_folder
 - templates.skills._lib._session.shared._tool_rel
 - templates.skills._lib._session.end._do_reflection

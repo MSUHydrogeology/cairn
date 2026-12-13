@@ -17,12 +17,7 @@ A real scaffold of a scratch adopter repo must:
 Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
-- install._scaffold.security._read_regular_bytes
-- install._scaffold.security._stage_exclusive
-- install._scaffold.security._write_by_replacing
 - install._scaffold.security._assert_safe_write
-- install._scaffold.security._assert_fanout_contained
-- install._scaffold.security._remove_unchanged_file
 - install._scaffold.install._is_link_or_reparse
 - install._scaffold.install._assert_ordinary_skill_path
 - templates.skills._lib._session.skill_copies._safe_rel

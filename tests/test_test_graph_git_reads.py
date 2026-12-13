@@ -13,7 +13,6 @@ Guards:
 - dev.tools._test_graph.core.select.init_table
 - dev.tools._test_graph.core.select.key_mismatch
 - dev.tools._test_graph.core.select.list_worktree
-- dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.read_local_blobs
 - dev.tools._test_graph.core.select.read_revision
 - dev.tools._test_graph.core.select.read_tracked

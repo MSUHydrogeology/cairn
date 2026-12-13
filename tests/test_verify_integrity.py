@@ -8,8 +8,6 @@ shipped file without trusting the file to vouch for itself.
 Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.install._lock_file_list
-- install._scaffold.lockfile.forked_facade_findings
-- install._scaffold.lockfile.format_forked_facade_warning
 - install.verify_integrity.main
 - install.verify_integrity.verify
 
