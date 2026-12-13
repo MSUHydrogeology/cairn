@@ -5,7 +5,7 @@
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md)
 
 ## Decision summary
 
@@ -21,9 +21,9 @@ Proposed paths: `dev/tools/architecture.py`, `dev/tools/_architecture/`, `templa
 
 ## Context
 
-Code Map is the optional architecture module's only executable. The installer ships it with a guide and an assessment rubric. The installed and Cairn copies match byte for byte and each has 1,959 lines, up from 1,578 in v0.11.0. The file handles filesystem access on Windows and POSIX, workers, Python parsing, cache storage, outlines, and recommendations. Some modes already use the test graph's language readers when installed. [Installer registry](../../install/_scaffold/config.py) · [Tool guide](../../docs/code-map.md)
+Code Map is the optional architecture module's only executable. The installer ships it with a guide and an assessment rubric. The installed and Cairn copies match byte for byte and each has 1,959 lines, up from 1,578 in v0.11.0. The file handles filesystem access on Windows and POSIX, workers, Python parsing, cache storage, outlines, and recommendations. Some modes already use the test graph's language readers when installed. [Installer registry](../../../install/_scaffold/config.py) · [Tool guide](../../../docs/code-map.md)
 
-Cairn's release sweep reads the top reuse suggestion from each folder. The current `--recommend` ranks potential shared helpers by how often they were suggested for functions in that folder. That summary loses the name of each function that might reuse the helper. In the historical replay, four of seven expected helpers made the top five for individual functions. None appeared among the 34 top folder suggestions the sweep reads. [Release procedure](../release/RELEASE_PROCESS.md) · [Ranking replay](../plans/archive/2026-12-11-code-map-ranking-and-display.md#implementation-measurements----2026-12-12)
+Cairn's release sweep reads the top reuse suggestion from each folder. The current `--recommend` ranks potential shared helpers by how often they were suggested for functions in that folder. That summary loses the name of each function that might reuse the helper. In the historical replay, four of seven expected helpers made the top five for individual functions. None appeared among the 34 top folder suggestions the sweep reads. [Release procedure](../../release/RELEASE_PROCESS.md) · [Ranking replay](../../plans/archive/2026-12-11-code-map-ranking-and-display.md#implementation-measurements----2026-12-12)
 
 ## Proposal
 
@@ -35,9 +35,9 @@ Cairn's release sweep reads the top reuse suggestion from each folder. The curre
 
 A package lets agents work on ranking without repeatedly reading the Windows traversal or cache code. Naming both sides of a suggestion lets a sweep reviewer verify it directly. Restricting attention to code that changed gives the reviewer a manageable job. It does not by itself fix ranking.
 
-Reuse the shared launcher, output encoder, bounded Git reader, and contained file reads that Code Map already calls. I also found separate common-Git-directory checks in Code Map, the test graph store, and the interpreter binding. Compare their rules for checkout roots and storage paths before sharing that lookup. Compare the Windows worker setup with the Git reader's kill-on-close job, and compare cache writes with the existing checked replacement helper. Share a function only where the callers can keep the behavior they rely on. [Launcher](../tools/tool_startup.py) · [Contained files](../tools/_session/contained.py) · [Git reader](../tools/git_read.py) · [Test graph store](../tools/_test_graph/core/store.py) · [Interpreter binding](../tools/_session/interpreter.py)
+Reuse the shared launcher, output encoder, bounded Git reader, and contained file reads that Code Map already calls. I also found separate common-Git-directory checks in Code Map, the test graph store, and the interpreter binding. Compare their rules for checkout roots and storage paths before sharing that lookup. Compare the Windows worker setup with the Git reader's kill-on-close job, and compare cache writes with the existing checked replacement helper. Share a function only where the callers can keep the behavior they rely on. [Launcher](../../tools/tool_startup.py) · [Contained files](../../tools/_session/contained.py) · [Git reader](../../tools/git_read.py) · [Test graph store](../../tools/_test_graph/core/store.py) · [Interpreter binding](../../tools/_session/interpreter.py)
 
-I propose heavy because this changes which installed Python files the launcher loads and which old installed path an upgrade can retire. Both changes need one Security Review at plan stage. [Protected surfaces](../rules/protected-surfaces.md)
+I propose heavy because this changes which installed Python files the launcher loads and which old installed path an upgrade can retire. Both changes need one Security Review at plan stage. [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Alternatives considered
 

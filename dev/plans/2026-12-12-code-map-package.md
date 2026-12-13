@@ -1,0 +1,52 @@
+# Plan: Split Code Map into a package
+
+**Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-12
+**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+
+## Build summary
+
+Keep `code_map.py` as the entry point and move the implementation into `_code_map/` for v0.11.1.
+
+Proposed paths:
+- `dev/tools/_code_map/`
+- `templates/modules/team-gated/_code_map/`
+
+## What exists
+
+The 1,959-line Code Map tool owns argument parsing, three isolated worker modes, filesystem traversal, cached file facts, and reuse suggestions. Workers restart the script's exact path under `python -I`, which keeps the scan root and the current directory out of Python's import search. The command and its shipped copy share `tool_startup.py`, the session file reader, atomic file replacement and display encoder, and the bounded Git reader. Non-Python analysis uses the test graph's language readers when installed. Windows uses its own handle-relative traversal and worker job. [Code Map](../tools/code_map.py) · [Startup](../tools/tool_startup.py) · [Contained files](../tools/_session/contained.py) · [Git reader](../tools/git_read.py)
+
+The test graph store and interpreter binding also resolve the common Git directory. The store requires the Git top level, while Code Map accepts a scan rooted in a subfolder. The Git reader also has Windows worker-job code, but its worker owns different error handling and cleanup. Keep those callers' contracts when reusing shared functions. The existing package loader supports verified sibling packages and the existing file helpers already do the Code Map reads and writes.
+
+**Planned symbols.** The existing `code_map.main` remains the supported entry. Keep its `Promises:` block there. The package modules are internal, with these interfaces between them. Record any additional cross-module interface before implementation review.
+
+| Symbol | Job |
+|---|---|
+| `code_map.main` | Preserve the existing flags, bounded JSON, exit statuses, isolated workers, and cache behavior through the launcher. |
+| `_code_map.cli.main` | Receive the trusted launcher path, parse arguments, and dispatch the command or worker under the existing limits. |
+| `_code_map.scan.scan_worker` | Open the named root through the existing platform checks and collect bounded results without writing source files. |
+| `_code_map.filesystem` | Move the platform traversal and handle cleanup together. Continue using the contained file helper where it already applies. |
+| `_code_map.facts` | Move cache location, admission, format validation, and atomic publication together. Preserve existing fact keys and limits. |
+| `_code_map.analysis` | Move isolated parse and reader requests, outlines, plan suggestions, and recommendation ranking. |
+
+## The work
+
+1. **Keep one entry point.** Turn `dev/tools/code_map.py` into the thin launcher. Load the adjacent `_code_map` package from the tool's installed folder using the existing path-based `tool_startup.load_package` pattern. Bind the path used for all three worker launches to this launcher. Verify the named package files before importing them from that folder, using the existing contained path checks. The scan root and working directory never choose a module. Keep the current bounded JSON refusal shape when a required installed component cannot load. Match current execution under `-I`, both for the shipped source and for an installed copy.
+2. **Separate the work.** Place command and worker dispatch in the package CLI, traversal in scan and filesystem modules, cache operations in facts, and parsing, outlines and ranking in analysis. Keep dependencies directed from command to scan to the supporting modules. Reuse `git_read.run_git`, `_session.read_regular_bytes`, `_session.write_replacing` and the shared encoder. Keep the common-directory and Windows job policies where they are while their calling requirements differ. Keep the same comparison rules, output fields, parser budgets, `facts.json` format, Python producer version, reader version, and read-only source boundary.
+3. **Install the package with its module.** Mirror `dev/tools/_code_map/` in `templates/modules/team-gated/_code_map/`. Use the existing Architecture Review install mapping in `install/_scaffold/config.py` for the package files. A clean install or upgrade of the selected module gets the existing launcher and the new package. Check the install lock, module layout, and release keep rules for the new paths. Update `docs/code-map.md`, the optional module guide, and the Unreleased changelog to describe the split and the callable entry path. The release shortlist is the other Step 22 row. No governing doctrine changes.
+
+## Scope check
+
+Matches the accepted v0.11.1 decision at `6d51b703d`. The package split keeps the current command and analysis behavior. The release ranking work has its own acceptance check and does not have to land in this commit. The v0.12 shared language-reader work remains the home for changing what Code Map depends on.
+
+## Shown working
+
+- Update existing fixtures in `tests/security/test_code_map.py` and `tests/test_code_map_outline.py` to copy the package and address moved implementation helpers through their owning files. Preserve the CLI assertions, Windows native marks, limits and refusal cases. Adjust guards only for the components each file actually checks. Any new permanent case needs separate Maintainer approval.
+- Run the two Code Map files with Cairn Python and use the existing install-component and reference-script checks in `tests/unit/test_install_components.py` and `tests/test_reference_scripts.py` for the installed mapping and twins. On a disposable install, check selection and upgrade, the isolated worker path with a separate scan root, and a missing or redirected package constituent. Use the existing checks for native Windows worker and traversal behavior.
+- On a disposable checkout, run the relocated launcher with an existing valid cache and compare the relevant output from the recorded tool. Exercise standalone Python analysis and optional-reader analysis. Compare ship and Cairn copies, run installer integrity, scoped graph coverage, and the standing prose checks. No scientific result changes.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
