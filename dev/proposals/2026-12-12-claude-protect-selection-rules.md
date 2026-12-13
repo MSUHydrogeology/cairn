@@ -1,7 +1,7 @@
 # Protect the selection rules from quiet change
 
 **Author**: Claude Opus 5.5
-**Status**: draft
+**Status**: awaiting-decision
 **Tier**: standard (proposed)
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
@@ -9,14 +9,14 @@
 
 ## Decision summary
 
-Make the rules for which tests a change selects hard to change by accident. A change to them must fail a named test, need a proposal and Maintainer Decision, and show up in a number.
+Make the rules for which tests a change selects hard to change by accident. A change to them must fail a named test, need a proposal and Maintainer Decision, and show up in a number. This summary follows the Response to the Proposal Review, which changes items 2 and 3 of the body.
 
-The [promise-graph plan](../plans/archive/2026-12-12-promise-graph-selection.md) has landed and is archived. It built the model and wrote it down in the same terms in the testing rule, `dev/modules/test-graph.md` and the `select_tests` promise. So the "one description" part of this proposal is done. It added no test that checks exactly which tests each route selects. Three parts remain:
-- **(a) One test of the selection routes**, in `tests/unit/test_test_graph_select.py`. A route is one way an edit reaches a test, such as a guard naming the edited function. The test reuses the file's existing parity fixture (the small set of files its select-versus-saved-key cases already edit). It checks the exact selection for six existing edits and one new one. Two files join the fixture so that a caller that loads a file by path is covered.
-- **(b) A protected surface.** The selection functions and the three tests that check exact selections join the high-risk list in `dev/rules/protected-surfaces.md`.
-- **(c) A number that shows drift.** `status` or `coverage` prints how many tests are linked through promises, and the 15 most-guarded files and functions with their test counts.
+The [promise-graph plan](../plans/archive/2026-12-12-promise-graph-selection.md) has landed and is archived. It wrote the model in the same terms in the testing rule, `dev/modules/test-graph.md` and the `select_tests` promise, so this proposal changes none of them. It added no test that checks exactly which tests each route selects. Three parts remain:
+- **(a) One test of the selection routes**, in `tests/unit/test_test_graph_select.py`. A route is one way an edit reaches a test, such as a guard naming the edited function. The test reuses the file's existing parity fixture (the small set of files its select-versus-saved-key cases already edit) and checks the exact selection for six existing edits and one new one. Two files join the fixture: `dev/loader.py` loads `dev/component.py` by path, and `tests/test_loader.py` guards `dev/loader.py` whole. So one row checks both a literal-path caller and the Maintainer-approved rule that a caller's whole-file guards count.
+- **(b) A proposal rule, not a high-risk listing.** One sentence in `dev/rules/protected-surfaces.md`, beside "Doctrine or scaffold-engine changes need a proposal": changing which tests a change selects, including an expected selection in the route test, `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` or `test_a_calls_edit_changes_its_promise_key`, needs a proposal and a Maintainer Decision. Test tooling stays off the high-risk list, as `dev/agent_collaboration.md` says, so tier, Security Review and cheap-repair rules for it do not change.
+- **(c) A number that shows drift.** `test_graph.py coverage --current` prints two advisory rows: the count of test files that some function promise change selects only through a direct caller's guards, and the 15 most-guarded files and functions with their test counts.
 
-Proposed paths: `tests/unit/test_test_graph_select.py`; `dev/rules/protected-surfaces.md`; the report code that prints the numbers (`dev/tools/_test_graph/core/status.py` or `coverage.py`) and its byte-identical copy under `templates/modules/default-on/_test_graph/core/`.
+Proposed paths: `tests/unit/test_test_graph_select.py`; `dev/rules/protected-surfaces.md`; `dev/tools/_test_graph/core/coverage.py` and its byte-identical copy `templates/modules/default-on/_test_graph/core/coverage.py`.
 
 ## Context
 
@@ -114,3 +114,12 @@ Read at `3665a95ad`. On an exported copy I ran `_key_stale` for the table's case
 2. **How does it fit?** It reuses the parity fixture and adds one test function and two fixture files.
 3. **Best alternative.** The route test plus one testing-rule sentence, without a high-risk listing.
 4. **What would show it wrong?** The listed signals, and a route case that passes after `_spread_guards` stops counting caller file guards.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+1. **Accepted, option (b), placed in `dev/rules/protected-surfaces.md`.** Item 2's high-risk listing is withdrawn; a Maintainer line says test tooling is not a high-risk surface, and this proposal does not reverse it. The proposal requirement goes in `protected-surfaces.md` rather than the testing rules. That file already says what needs a proposal, it is Cairn-only (no shipped copy, no lock row), and the three tests it names exist only in Cairn. A shipped testing-rule sentence would name tests adopters do not have. Selection code outside the five functions, such as the path-load reading in `languages/python/reader.py`, is covered by naming the behavior and the tests, not a function list.
+2. **Accepted.** The Context misstates the incident. Corrected statement: `07cb91271` (2026-12-02) let a test's `Guards:` list switch off import reach for a top-of-file promise change; an importer whose list did not name the module was skipped and printed in a `trusted` list. Function promise changes kept their callers. At that commit 128 of 129 Python test files had a list. The 26-file `git_read.py` selection came from 26 whole-file guards, not from this switch. The three gaps listed in the Context still hold for that narrower change. The Context is left as written, since only the header and summary are rewritten; this item corrects it.
+3. **Accepted.** `tests/test_loader.py` guards `dev/loader.py` whole, so the `promise-edit` row checks the caller-file-guard rule as well as the literal-path load. The Reviewer measured that `promise-edit` then also selects `test_loader`. A route case should fail if `_spread_guards` stops counting caller file guards; the plan's scratch mutation checks that, beside the listed signals.
+4. **Accepted.** The first row counts test files that some function promise change selects only through a direct caller's guards (the one-call-deep route), across the repository. The command is `test_graph.py coverage --current`, whose rows are already advisory and start no tests; `coverage.py` and its twin are the paths. `status` is no longer named.
+
+Tier stays standard: no high-risk surface changes.
