@@ -32,7 +32,7 @@ At `ed7858d1d`, 167 test files carry 850 whole-file guard lines, 605 of them on 
 2. **Function guards first.** Where the test calls a file's functions directly, it guards those functions, not the file.
 3. **A file guard is allowed in four cases.**
    - `document`: the test reads a document or data file, such as Markdown, YAML, JSON or text.
-   - `program`: the test runs the file as a program. The program's entry function is the subject; the file guard stands in for it because no call is visible. When the entry file hands control to a package folder (for example `dev/tools/intent.py` and `dev/tools/_intent/`), the test guards both the entry file and the folder, each labelled `program`.
+   - `program`: the test runs the file as a program. The program's entry function is the subject; the file guard stands in for it because no call is visible. Only the entry file is guarded, not a package it hands control to (for example `dev/tools/intent.py`, not `dev/tools/_intent/`): the package's functions are covered by tests that call them directly.
    - `copy`: the test compares two copies of the file, or checks a digest that code verifies.
    - `computed-load`: the test loads the file by a computed name the reader cannot resolve.
 
@@ -96,6 +96,6 @@ I read commit `3e43b1e87`: this proposal, `dev/rules/testing.md` and its templat
 2. Order: accepted. This pass lands after the promise-graph proposal; the Rationale now states today's behaviour correctly.
 3. Wording: accepted. "Adds no guard on a file the test did not already guard" is in the summary, item 5 and the Evidence line.
 4. Two documents: accepted. `tests/README.md` and `dev/release/RELEASE_PROCESS.md` are in the proposed paths and item 4.
-5. Program hand-off: accepted. A `program` guard names the entry file and the package folder; the report list gains files left unguarded.
+5. Program hand-off: the guard stays on the entry file only, since a folder guard would rerun every program test on any package edit; the report list gains files left unguarded.
 
 Count corrected: 26 test files guard `git_read.py` whole, 32 either copy.
