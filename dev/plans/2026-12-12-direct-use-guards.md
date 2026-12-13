@@ -319,3 +319,24 @@ Security Review:
 2. Source scans: accepted. Step 3 reads (b) before (a) for a test that reads or parses a file; the Scope check names Python source.
 3. Unguarded high-risk file: accepted (step 3, protected batch).
 4. Protected set: accepted. The clause is restored and the step 1 rule is as the reviewer wrote it.
+
+## Security Review -- Claude Opus 5.5 (Security Reviewer, protected batch) -- 2026-12-12
+
+```
+Reviewed at: 835f49eb2 (plan text at ce502f757)
+```
+
+**Findings**: raised
+
+Conclusion first: the batch follows step 3 as written and keeps every high-risk file guarded, but several refusal tests now rerun on almost no edit to the code that refuses. Finding 1 needs the Maintainer; 2 to 4 close inside the plan.
+
+**What I did.** Scratch `ast` scripts over `835f49eb2^` and `835f49eb2`, kept outside the repository; no test run. Bodies: all 125 files are identical without their docstrings. High-risk files (my pattern from `protected-surfaces.md`): 149, 147 guarded before, none left unguarded, 140 with fewer guarding tests.
+
+**Findings**
+
+1. **Refusal tests that run the installer as a program lose their engine reach.** `test_upgrade_refuses_hostile_project_data.py` and `test_upgrade_lockfile_path_containment.py` guarded `upgrade.py`, `lockfile.py` and `security.py` whole; now one engine function, an exception class and `install/scaffold.py — program`. `tests/security/test_git_read_routes.py` drops both `git_read.py` and both `tool_startup.py` (the 2026-12-11 audit's named case), `install.py` and `upgrade.py`. Tests that rerun when `_assert_safe_write` changes: 24 to 15; `_atomic_write`: 11 to 2. 30 removed lines carried "(protected: ... stays whole)". The release check counts old passes, so a containment regression can ship on them. The per-file floor does not cover a refusal class. Satisfier, the Maintainer's call because the Response declined it: keep the engine files such a test guarded before as `computed-load` (the launcher loads the engine by a computed path, `install/scaffold.py` line 120), or accept the cut in writing.
+2. **The loader test lost whole-package reach.** `test_scaffold_loader_checks.py` dropped 12 engine guards. `test_importing_trust_anchors_writes_nothing` checks that loading the whole engine writes nothing; a module-level write is a file-level change that only file guards select. Satisfier: `install/_scaffold/ — computed-load` there.
+3. **A security-family test reaches no installer code.** `test_skills_security.py` imports `main` and `read_lockfile` through the facade (line 62), but guarded `install.py` and `security.py`, not `cli.py` or `lockfile.py`. The no-new-file rule blocked the mapping, so the direct-call check passed vacuously. Satisfier: add `install._scaffold.cli.main` and `install._scaffold.lockfile.read_lockfile`.
+4. **Stale reasons describe removed guards.** 10 protected files keep 44 old `path -- reason` lines below the new labels; `tests/release/test_upgrade.py` still says it guards `security.py` for refusals. Satisfier: delete them.
+
+**Not checked:** the selection comparison, the throwaway `select` checks, and the 32 ordinary-test files.
