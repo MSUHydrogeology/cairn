@@ -4,14 +4,19 @@
 
 Guards:
 - groundwater.solve
+- tests/support.py::balance
+- tests/support.py::closeto
+- tests/support.py::steady_limit
 - cases/verification/series.json
 - cases/verification/recharge.json
 - cases/verification/mixed-pump.json
 - cases/verification/mirrored-pump.json
-- tests/support.py
 
 Whole-file guard reasons:
-The solver, case fields and shared check helpers jointly determine steady results.
+cases/verification/series.json — document
+cases/verification/recharge.json — document
+cases/verification/mixed-pump.json — document
+cases/verification/mirrored-pump.json — document
 """
 
 import copy

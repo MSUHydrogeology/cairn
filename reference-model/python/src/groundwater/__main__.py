@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Run a case or render its head profiles.
-
-Promises:
-- The run command writes the SPEC.md CSV tables with every required row and
-  binary64 round-trip precision.
-- The run command refuses a nonfinite final time before creating its output
-  directory.
-- The plot command writes an SVG with positive-time head profiles and labeled
-  exact overlays for the demo.
-"""
+"""Run a case or render its head profiles."""
 
 import argparse
 import csv
@@ -43,7 +34,17 @@ def _run(case, result, destination):
     )
 
 
-def _main():
+def main():
+    """Run the run or plot command named on the command line.
+
+    Promises:
+    - The run command writes the SPEC.md CSV tables with every required row and
+      binary64 round-trip precision.
+    - The run command refuses a nonfinite final time before creating its output
+      directory.
+    - The plot command writes an SVG with positive-time head profiles and labeled
+      exact overlays for the demo.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("run", "plot"))
     parser.add_argument("case", type=Path, help="input JSON file")
@@ -61,4 +62,4 @@ def _main():
 
 
 if __name__ == "__main__":
-    _main()
+    main()

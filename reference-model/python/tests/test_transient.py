@@ -4,11 +4,12 @@
 
 Guards:
 - groundwater.solve
+- tests/support.py::balance
+- tests/support.py::closeto
 - cases/verification/refinement.json
-- tests/support.py
 
 Whole-file guard reasons:
-The solve, the frozen study and the shared check helpers determine these errors.
+cases/verification/refinement.json — document
 """
 
 from math import exp, fsum, pi, sin

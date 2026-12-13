@@ -4,12 +4,14 @@
 
 Guards:
 - groundwater.solve
+- tests/support.py::balance
+- tests/support.py::closeto
 - cases/validation/two-zone.json
 - cases/validation/observations.csv
-- tests/support.py
 
 Whole-file guard reasons:
-The solve, fitted case, fixed split and shared checks determine the held-out score.
+cases/validation/two-zone.json — document
+cases/validation/observations.csv — document
 """
 
 import csv

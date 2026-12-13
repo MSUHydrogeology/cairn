@@ -4,15 +4,15 @@
 
 Guards:
 - groundwater.solve
-- src/groundwater/__main__.py
 - groundwater._plot.write_svg
+- tests/support.py::balance
+- tests/support.py::closeto
+- src/groundwater/__main__.py
 - cases/demo.json
-- tests/support.py
 
 Whole-file guard reasons:
-src/groundwater/__main__.py — these tests call the public run and plot commands.
-cases/demo.json — supplies both complete demo runs and the rejected input variants.
-tests/support.py — the shared budget check.
+src/groundwater/__main__.py — program
+cases/demo.json — document
 """
 
 import csv

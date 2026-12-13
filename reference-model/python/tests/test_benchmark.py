@@ -3,12 +3,11 @@
 """Run both benchmark workloads and check their reports.
 
 Guards:
-- benchmarks/benchmark.py
-- groundwater.solve
+- benchmarks/benchmark.py::run_benchmark
 - cases/benchmark.json
 
 Whole-file guard reasons:
-The benchmark, solve and frozen workload cases define this run.
+cases/benchmark.json — document
 """
 
 import math
