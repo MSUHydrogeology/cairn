@@ -2,12 +2,12 @@
 
 **Author**: Claude Opus 5.5
 **Status**: superseded
-**Superseded by**: [direct-use guards](2026-12-12-claude-direct-use-guards.md)
+**Superseded by**: [direct-use guards](../2026-12-12-claude-direct-use-guards.md)
 **Tier**: standard (proposed), with one Security Review of the protected-test batch if the Maintainer authorizes it
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Revised**: 2026-12-12, after the Maintainer's direction below. The review and Response at the end read the first version; this version needs a fresh review.
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 

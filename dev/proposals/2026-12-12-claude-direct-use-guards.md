@@ -5,7 +5,7 @@
 **Tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Supersedes**: [guard-the-subject](2026-12-12-claude-guard-the-subject.md)
+**Supersedes**: [guard-the-subject](archive/2026-12-12-claude-guard-the-subject.md)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
