@@ -1,7 +1,7 @@
-# Plan: Evaluate a Code Map shortlist for the release sweep
+# Plan: Focus the release sweep on shared code opportunities
 
 **Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Proposal costs**: omit
@@ -9,36 +9,30 @@
 
 ## Build summary
 
-Give a release reviewer a short list of changed functions and possible shared helpers when it yields more actionable leads at the same review effort.
+Give the release reviewer one procedure for finding shared code opportunities in recent changes.
 
 ## What exists
 
-The release sweep runs `code_map.py --recommend` and reads one lead per folder. A folder result tallies the possible shared helper and drops the identity of each function that might use it. Code Map already builds those pairs when it ranks individual functions. Its legacy `--release` also outputs function pairs through a bounded whole-tree comparison. Keep that command as a comparison during evaluation. [Current release sweep](../release/RELEASE_PROCESS.md) · [Code Map analysis](../tools/_code_map/analysis.py) · [Code Map guide](../../docs/code-map.md)
+The previous release sweep ran `code_map.py --recommend` and read one lead per folder. A folder result tallies the possible shared helper and drops the identity of each function that might use it. The existing `--release` command outputs function pairs from a bounded whole-tree comparison. `--changed` already names both functions and starts from the files the reviewer supplies. [Release sweep](../release/RELEASE_PROCESS.md) · [Code Map analysis](../tools/_code_map/analysis.py) · [Code Map guide](../../docs/code-map.md)
 
 On revision `35abd704e`, none of the seven known helpers appeared among the 34 folder leads. Prior scratch tests of word and structure rankings also found no known pair in 34 leads. I repeated the scratch calculation with a narrower focus based on function definitions changed since v0.10.0. That left 3,222 candidate pairs and only five eligible focal functions in each of the two old sets. None of four rankings recovered a known pair from the original set within 34 leads. One of the five eligible extra cases appeared under the strongest relative word match combined with structure. These were the previously inspected cases. They cannot establish the quality of a new ranking.
 
-**Planned symbols.** The first step is a disposable replay. If the measured change ships, extend the existing `code_map.main` and package analysis entry. Record the final scoring rule and any new helper here before implementing it.
-
-| Symbol | Job |
-|---|---|
-| `code_map.main` | Allow `--recommend` with the existing `--changed PATH` arguments to request a focused shortlist. Keep existing input checks, modes, and limits. |
-| `_code_map.analysis.recommendations` | Use the existing analysis to return bounded pairs for the named source files when focus is requested. Name both functions and give the reason for the pairing. |
+**Planned symbols.** The sweep uses the existing `code_map.main` entry and its `--changed` mode.
 
 ## The work
 
-1. **Freeze a fresh evaluation set.** Choose historical reuse opportunities whose accepted project changes show both old definitions. Record the earlier source revision and exact locations. Keep these cases out of ranking development. Compare both reports on the same checkout with up to three minutes and 34 leads per mode. The time includes finding the potential copy for a folder lead and reading both source functions. Record actual effort and known matches. Count a lead as actionable only when the reviewer can identify both functions, a shared home, and an existing check that would preserve the relevant behavior.
-2. **Test the smallest useful report in scratch.** Keep the source function when Code Map builds a possible pair. Start candidates from code changed since the last architecture assessment and search the scanned project for existing shared helpers. Use existing bounded Git and Code Map analysis functions. Try a limited set of candidate rankings using shared words, code structure, and a preference for distinct suggestions. Show both function locations and the evidence for the pairing. Compare against the current sweep and the existing pair output before choosing a new interface.
-3. **Only ship a verified improvement.** If the fresh comparison shows more confirmed actionable leads at equal effort, wire the shortlist through the existing launcher and its package. Pin the prior assessment and candidate commits, and scan the candidate checkout. Read current changed names through the bounded Git reader as NUL-delimited bytes. Exclude deletions and use the new name for a rename. Pass one literal `--changed=PATH` argument per name without a shell. Match the selectors through the existing contained walk. A failed comparison, excessive selection, or incomplete scan is recorded as incomplete and prompts the existing review of changed code. A completed comparison and scan may return a valid empty shortlist. Keep display escaping and the advisory use of leads. If the candidate fails, record what it missed and continue the remaining evaluation work.
+1. Start with the changed code between the last architecture assessment and the pinned release candidate. Pick a few related changed Python files when there is a plausible opportunity and use the existing `--changed` report to find specific pairs across the tree. Use current paths and literal arguments. Review changes in other languages directly.
+2. Read both functions and the surrounding callers. A useful finding names a shared home, preserves relevant behavior, and removes real duplication. Skip copies Cairn intentionally ships. Keep a note when similar code has a reason to stay separate. The findings go in the release assessment. Any implementation follows the ordinary proposal or plan procedure.
+3. Use the comparison below to confirm the focused report helps the reviewer. Use Code Map's existing comparison limits, diagnostics and display escaping. Record any incomplete or sampled result when it affects what was inspected, and continue the source review.
 
 ## Scope check
 
-The accepted proposal is the v0.11.1 Step 22 item at `6d51b703d`. The package plan owns the in-place refactor and its proposal costs. This plan owns shortlist quality and the conditional sweep change. The advisory result stays a prompt to read code and use the normal proposal process. The separate shared language-reader work owns any test graph integration.
+The accepted proposal is the v0.11.1 Step 22 item at `6d51b703d`. The package plan owns the in-place refactor and its proposal costs. This plan owns the release-review procedure. Its source proposal allows an existing invocation if the comparison shows it gives the reviewer actionable pairs. The advisory result stays a prompt to read code and use the normal proposal process. The separate shared language-reader work owns test graph integration.
 
 ## Shown working
 
-- Save the exact inputs and outputs of the disposable replay, the number of pairs each reviewer reads, and the matched helpers and actionable findings for each mode. Compare with the same ranking version and commit. Include one candidate that looks similar but is not safe to consolidate until someone reads both functions' promises.
-- If a candidate earns inclusion, exercise the installed CLI with a deletion, a rename, whitespace and leading-hyphen names, and a path outside its scan root. Compare a complete empty result with a failed or interrupted selection. Compare source and template copies, existing outline and Code Map security checks on the committed implementation, and how the release agent reads the result. Use Cairn Python and the standing prose gates. Request separate approval for any new permanent test.
-- Record the comparison and disposition in the plan. Neither a faster run nor an increase in uninspected suggestions establishes a quality gain.
+- Compare the existing folder and whole-tree reports with the focused report on pinned source revisions. Read promising pairs and name their shared home and preserving check. Include a high-scoring pair whose callers need different behavior.
+- Check the existing installed command with a deletion, a rename, whitespace and leading-hyphen names, and a path outside its scan root. Distinguish a complete empty result from an incomplete selection. Use Cairn Python and the standing prose gates.
 
 ## Plan costs
 
@@ -91,3 +85,13 @@ I ran `--recommend` and `--release` with Cairn Python 3.13.13 on an unpacked arc
 I spent 12 seconds on an initial same-name lookup for the first 34 folder leads. It yielded no confirmed pair, and it could miss candidate functions with different names. The scratch rankings supplied `_tracked_index_paths` in Link Check and Snippet Sync at positions ten and seven. I read both functions and confirmed that `git_read.py` could own the existing bounded Git index read and parse. The existing `tests/test_doc_drift_tools.py` check on both commands would preserve their common refusal. The existing `--release` report's first pair points to the same cleanup through the two `tracked_markdown` callers. I counted this as one opportunity across all three reports that supplied either pair. As a negative example, I compared the Windows reader pair from `--release`. Code Map and Link Check apply separate size limits, so the score cannot establish that the two readers can share their caller policy.
 
 These runs establish retrieval on two fixed source revisions and one verified production opportunity outside the frozen cases. I did not complete a three-minute source review for each mode. There is no measured improvement over the existing pair report, and the old and proposed rankings all missed the frozen production cases. Keep Sweep F in place while comparing approaches on a broader set of real production reuse opportunities and timing the source inspection. No tool or release rule changed in this replay.
+
+## One sweep using the existing command -- Codex (Implementation) -- 2026-12-13
+
+The Maintainer asked for one release sweep whose job is to identify opportunities to share code. I tried the existing `--changed` command against the two prior snapshots. The selectors were the already identified changed files for each sample. This checks the workflow after a reviewer narrows a real area of change.
+
+- At `a18703062`, `--changed=tests/unit/test_upgrade_layout_and_modules.py` returned the expected counterpart first for `_put`, `_write_lock`, and `_make_pre_split`. It missed `_prepare_new_core_upgrade`. The previous folder and whole-tree reports surfaced none of the four. The extraction in `274e4da23` confirms `tests/_upgrade_fixture.py` could own those fixtures. The existing upgrade tests preserve their callers. The command took 9 seconds with Cairn Python 3.13.13 and reported unsampled pairs.
+- At `8bacfe03f`, I supplied `dev/tools/_intent/shared.py`, `dev/tools/_session/interpreter.py` and `dev/tools/_session/contained.py`. The report showed `path_has_link` as a neighbor of `_has_link_or_reparse` and `_path_has_link_or_reparse`. It missed `_has_symlink_component`. The earlier reports found none of these pairs. The consolidation in `066e47deb` confirms the shared home and shows the interpreter and intent checks. The command took 30 seconds with Cairn Python 3.13.13 and evaluated all 324,285 comparisons in this selection. The two runs establish useful leads in two families for a reviewer who starts from a few changed files. I did not time a review of the full release diff.
+- I used the bounded Git reader on two disposable commits, then invoked a fresh installed CLI with each current name as a literal argument. The comparison left out a deletion and selected `new name.py` and `-added.py`. The installed report found the existing comparison function. A missing name and a parent-traversal name returned incomplete results. A Python file with no functions returned a complete empty result. The check used Cairn Python 3.13.13 on macOS. Earlier Code Map CLI and native checks are in the archived package plan.
+
+Sweep F now starts from changed code and uses the existing focused report as its sole Code Map command. The reviewer still verifies behavior through the source.
