@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch Java's native tests: compile them offline from the committed checkout and run them on the Mac.
 
-This binds the ``java`` row of ``languages/build.py`` to the interface ``core/runner.py`` describes; the compile
+This binds the ``java`` row of ``languages/build.py`` to the interface ``languages/__init__.py`` describes; the compile
 lines, the compile-input check and the report checks are in ``build.py`` and ``native.py``. It needs a JDK 11 (``CAIRN_JAVA`` names its ``bin/java``; ``javac`` comes from the same ``bin``) and the JUnit and Gson jars (``CAIRN_JUNIT``, ``CAIRN_GSON``), found from
 host settings only.
 

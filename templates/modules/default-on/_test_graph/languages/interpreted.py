@@ -465,7 +465,7 @@ def progress_pass(line, paths, evidence, workers):
 
 
 def interface(row):
-    """Return the runner module's names for one row (``core/runner.py`` describes them).
+    """Return the runner module's names for one row (``languages/__init__.py`` describes them).
 
     Promises:
     - Bind identity, launch and report validation to the supplied row.

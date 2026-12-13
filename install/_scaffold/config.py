@@ -1445,6 +1445,15 @@ _RETIRED_INSTALLS: tuple[
           '1c280810e88289231febc53a9a25a87cf47f0c47'),
      ),
      'dev/tools/_test_graph/core/status.py'),
+    ('modules/default-on/_test_graph/core/runner.py',
+     'dev/tools/_test_graph/core/runner.py',
+     True,
+     (
+         ('c8c4bf1e96eb0b2c0a76da356b891aecd2d53f4ba31fa667a243a27f78b9290b',
+          'ec567b59ee9cfbb21e552cb0f785f2b1200978fb',
+          'e9efeab6d8271421354bf97d1807e18d7100e9ce'),
+     ),
+     'dev/tools/_test_graph/languages/__init__.py'),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1795,8 +1804,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/core/plugins.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/roster.py",
                     "dev/tools/_test_graph/core/roster.py", verbatim=True),
-        InstallSpec("default-on/_test_graph/core/runner.py",
-                    "dev/tools/_test_graph/core/runner.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/select.py",
                     "dev/tools/_test_graph/core/select.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/store.py",

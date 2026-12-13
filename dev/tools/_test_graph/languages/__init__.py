@@ -9,8 +9,31 @@ configured per project (MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran, Jav
 configuration-free and the core skips such a reader unless ``config['plugins']`` holds that name, so a ``.m``, ``.js``,
 ``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` file in a project without the plugin stays data. The native readers are rows of the table in ``scan.py``. This module also holds the memo a command shares among its readers.
 
-A language that runs tests also has a runner, ``languages/<name>/runner.py``, which ``core/runner.py`` describes. The
-core asks ``runner_for(backend)`` when it runs a batch and never names a test framework itself.
+A language that runs tests also has a runner, ``languages/<name>/runner.py``. The core asks ``runner_for(backend)`` when
+it runs a batch, never when the core is imported, so a runner may import from ``core/`` and the core never imports a
+runner at load time. The core starts, folds and checks a run through the names below and never names a test framework
+itself.
+
+What a runner gives the core. ``identity(root, *, config)`` returns the evidence identity of the runtime (a dict the
+core binds into the environment fingerprint), or ``None`` when the runtime adds none. ``run(root, paths, *, config,
+**options)`` runs the named test files in the private checkout and returns ``(status, raw)``: an exit status (0 or 1
+for a finished run) and the runner's evidence. The core passes ``workers`` and ``mark`` and, for a release run,
+``release`` and a release spot check's ``shuffle_seed``; a runner ignores an option it has no use for. A runner with
+``native`` true also puts its measured runtime in ``raw['runtime']``; after the call the core marks the launch in its
+run totals and compares that runtime with the identity the fingerprint approved. ``fold(root, paths, status, raw, *,
+config, **options)`` returns the per-file rows ``{path: {'outcome', 'skipped', 'seconds'}}`` and ``''``, or
+``(None, why)`` to record nothing. A row may add ``skips``: each skipped case's outcome, phase, reason and observed
+source, saved with the result so a release can check its skips. Python gives them; a runner that does not leaves its
+no-skip-tier files unpassed at release.
+
+An optional ``observation_stamp(root, *, config)`` reads installed inputs without running tests or loading project code
+and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from both ``fold`` and
+``progress_pass``, as ``v1:<installed inputs SHA-256>:<observed inputs SHA-256>``. The ordinary graph records this with
+the file's source key and checks the installed inputs again before saving or reusing the result. ``live_progress`` says
+whether the run reports files as they finish; a runner where it is true also offers ``ProgressReader``,
+``admit_evidence`` and ``progress_pass``, which the core's per-file saver calls. ``native`` says the runner's files carry
+their runtime in the evidence; Python is not native. ``plugin_module(config)`` (Python only) returns the dotted name of
+the pytest plug-in and refuses a tool folder that is no module path.
 
 Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
@@ -81,7 +104,7 @@ def runner_for(backend):
     Returns
     -------
     module
-        ``languages/<name>/runner.py``, which offers the interface ``core/runner.py`` describes.
+        ``languages/<name>/runner.py``, which offers the interface this module's docstring describes.
 
     Raises
     ------

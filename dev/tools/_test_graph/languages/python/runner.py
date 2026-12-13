@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Run and read the Python tests through pytest (the ``pytest`` backend).
 
-This is the Python side of the interface ``core/runner.py`` describes. ``identity`` hashes this file and the
+This is the Python side of the interface ``languages/__init__.py`` describes. ``identity`` hashes this file and the
 shared layer. The pytest child loads ``plugin.py`` beside this module as
 ``<tool folder>._test_graph.languages.python.plugin``, and a result is admitted only when that file is this root's own.
 

@@ -27,7 +27,7 @@ Promises:
 - ``refuse_host`` gives the one host refusal.
 - ``begin`` refuses the host and a file outside the plugin's scope (the last always; a row with no
   driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
-- ``interface`` builds the names ``core/runner.py`` describes for a runner from its ``identity`` and ``run``.
+- ``interface`` builds the names ``languages/__init__.py`` describes for a runner from its ``identity`` and ``run``.
 """
 
 from contextlib import ExitStack, contextmanager
@@ -1093,7 +1093,7 @@ def fold(raw):
 
 
 def interface(identity, run, **names):
-    """Return the runner module's names (``core/runner.py`` describes them) for a native runner.
+    """Return the runner module's names (``languages/__init__.py`` describes them) for a native runner.
 
     ``identity(root, *, config)`` and ``run(root, paths, *, config, **options)`` are the
     runner's own. ``fold`` defaults to the shared one here; ``names`` replaces or adds any of them (the progress

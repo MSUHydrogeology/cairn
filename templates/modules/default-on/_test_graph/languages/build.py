@@ -685,7 +685,7 @@ def run(language, root, paths, *, config, **options):
 
 
 def interface(language):
-    """Return the runner interface described in ``core/runner.py`` for one compiled language.
+    """Return the runner interface described in ``languages/__init__.py`` for one compiled language.
 
     Promises:
     - Expose the optional boolean ``strict_inputs`` and the prebuilt inputs this language can read.
