@@ -5,7 +5,6 @@
 // - src/groundwater.c::positive
 // - src/groundwater.c::refuse
 // - src/groundwater.c::within_balance
-// - src/groundwater.c::gw_fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/validation/two-zone.json

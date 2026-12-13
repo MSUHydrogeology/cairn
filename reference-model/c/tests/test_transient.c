@@ -5,7 +5,6 @@
 // - src/groundwater.c::positive
 // - src/groundwater.c::refuse
 // - src/groundwater.c::within_balance
-// - src/groundwater.c::gw_fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/verification/refinement.json
@@ -17,10 +16,10 @@
 #include "support.h"
 
 static double exact(double x) {
-    const double pi = 3.14159265358979323846;
-    double terms[16];
-    for (int k = 1; k <= 16; k++) terms[k - 1] = 2.0 * sin(k * pi * x) * exp(-pow(k * pi, 2) * 0.1) / (k * pi);
-    return 1.0 - x - gw_fsum(terms, 16);
+    const double pi = M_PI;
+    double series = 0.0;
+    for (int k = 1; k <= 16; k++) series += 2.0 * sin(k * pi * x) * exp(-pow(k * pi, 2) * 0.1) / (k * pi);
+    return 1.0 - x - series;
 }
 
 // The largest head error of each of the three trials of a study, coarse to fine; 0 on success.

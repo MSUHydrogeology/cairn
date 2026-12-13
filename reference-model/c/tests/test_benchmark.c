@@ -9,7 +9,6 @@
 // - src/groundwater.c::positive
 // - src/groundwater.c::refuse
 // - src/groundwater.c::within_balance
-// - src/groundwater.c::gw_fsum
 // - benchmarks/benchmark.h
 // - src/groundwater.h
 // - case-reader/case_json.h
@@ -41,6 +40,7 @@ CAIRN_CASE(small_and_large_workloads) {
         }
         CAIRN_CHECK(rows[r].min == min && rows[r].max == max);
         CAIRN_CHECK(rows[r].min <= rows[r].median && rows[r].median <= rows[r].max);
+        for (int k = 0; k < 3; k++) CAIRN_CHECK(isfinite(rows[r].phase_median[k]) && rows[r].phase_median[k] >= 0.0);
     }
 }
 

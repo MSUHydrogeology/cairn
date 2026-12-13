@@ -10,7 +10,7 @@
 // - The run command writes the SPEC.md CSV tables and refuses a nonfinite final time before creating its output
 //   directory.
 // - The plot command writes the SVG with positive-time head profiles.
-// - The benchmark command prints the checked wall times of each workload.
+// - The benchmark command prints the checked wall times and phase medians of each workload.
 int main(int argc, char **argv) {
     char error[CJ_ERROR] = "";
     if (argc >= 4 && !strcmp(argv[1], "benchmark")) {
@@ -18,8 +18,9 @@ int main(int argc, char **argv) {
         int count = 0;
         if (run_benchmark(argv[2], rows, 4, &count, error)) { fprintf(stderr, "groundwater: %s\n", error); return 1; }
         for (int i = 0; i < count; i++) {
-            printf("%s median %.6f min %.6f max %.6f seconds (%d runs); revision %s; %s\n", rows[i].id, rows[i].median, rows[i].min,
-                   rows[i].max, rows[i].repetitions, argv[3], argc > 4 ? argv[4] : "hardware not given");
+            printf("%s median %.6f min %.6f max %.6f seconds (%d runs); phases setup %.6f steps %.6f balance %.6f; revision %s; %s\n",
+                   rows[i].id, rows[i].median, rows[i].min, rows[i].max, rows[i].repetitions, rows[i].phase_median[0],
+                   rows[i].phase_median[1], rows[i].phase_median[2], argv[3], argc > 4 ? argv[4] : "hardware not given");
         }
         return 0;
     }

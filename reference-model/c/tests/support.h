@@ -54,17 +54,15 @@ static inline void balance(const cj_case *model, const gw_solution *solution) {
     }
     const double *initial = gw_head(solution, 0), *final = gw_head(solution, model->steps);
     if (initial && final) {
-        double diff[1024];
-        const long cells = model->cells;
-        if (cells > 1024) return;
-        for (long i = 0; i < cells; i++) diff[i] = final[i] - initial[i];
+        double diff = 0.0;
+        for (long i = 0; i < model->cells; i++) diff += final[i] - initial[i];
         double input = 0.0, magnitude = 0.0;
         for (long step = 0; step < solution->steps; step++) {
             const double *r = solution->budget + 6 * step;
             input += r[0] + r[1] + r[2] - r[3];
             magnitude += fabs(r[0]) + fabs(r[1]) + fabs(r[2]) + fabs(r[3]);
         }
-        const double stored = model->storativity * cell_width(model) * gw_fsum(diff, cells);
+        const double stored = model->storativity * cell_width(model) * diff;
         CAIRN_CHECK(fabs(stored - model->dt_day * input) <= 1e-9 * fmax(model->dt_day * magnitude, 1.0));
     }
 }

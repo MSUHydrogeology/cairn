@@ -16,7 +16,6 @@
 // - src/groundwater.c::gw_text
 // - src/groundwater.c::gw_solve
 // - src/groundwater.c::within_balance
-// - src/groundwater.c::gw_fsum
 // - src/groundwater.h
 // - case-reader/case_json.h
 // - cases/demo.json
@@ -159,7 +158,7 @@ CAIRN_CASE(demo_plot) {
     for (const char *tag = strstr(svg, "<polyline"); tag; tag = strstr(tag + 1, "<polyline")) tags++;
     CAIRN_CHECK(tags == 6);
     const long steps[3] = {32, 64, 128};
-    const double times[3] = {0.025, 0.05, 0.1}, pi = 3.14159265358979323846;
+    const double times[3] = {0.025, 0.05, 0.1}, pi = M_PI;
     for (int k = 0; k < 3; k++) {
         char modeled[20000], exact[20000], a[64], b[64];
         REQUIRE(find_curve(svg, "model", steps[k], modeled, sizeof modeled) && find_curve(svg, "exact", steps[k], exact, sizeof exact));
@@ -178,9 +177,9 @@ CAIRN_CASE(demo_plot) {
         REQUIRE(attribute(exact, "data-head-m", big, sizeof big));
         CAIRN_CHECK(numbers(big, heads, 100) == n);
         for (long i = 0; i < n; i++) {
-            double terms[16];
-            for (int m = 1; m <= 16; m++) terms[m - 1] = sin(m * pi * xs[i]) * exp(-times[k] * pow(m * pi, 2)) / m;
-            expected[i] = 1.0 - xs[i] - 2.0 / pi * gw_fsum(terms, 16);
+            double series = 0.0;
+            for (int m = 1; m <= 16; m++) series += sin(m * pi * xs[i]) * exp(-times[k] * pow(m * pi, 2)) / m;
+            expected[i] = 1.0 - xs[i] - 2.0 / pi * series;
         }
         CAIRN_CHECK(closeto(heads, expected, n, 1e-9));
         REQUIRE(attribute(exact, "points", big, sizeof big));

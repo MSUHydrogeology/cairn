@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 #include <errno.h>
+#include <float.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include "groundwater.h"
 
 static int refuse(char *error, int status, const char *format, ...) {
@@ -17,28 +19,11 @@ static int refuse(char *error, int status, const char *format, ...) {
     return status;
 }
 
-// Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
-// Promises:
-// - gw_fsum sums `count` finite numbers by exact partials, so the total does not depend on term order.
-double gw_fsum(const double *values, long count) {
-    double partials[64];
-    int used = 0;
-    for (long k = 0; k < count; k++) {
-        double x = values[k];
-        int kept = 0;
-        for (int i = 0; i < used; i++) {
-            double y = partials[i];
-            if (fabs(x) < fabs(y)) { double swap = x; x = y; y = swap; }
-            double high = x + y, low = y - (high - x);
-            if (low != 0.0) partials[kept++] = low;
-            x = high;
-        }
-        used = kept;
-        partials[used++] = x;
-    }
-    double total = 0.0;
-    for (int i = 0; i < used; i++) total += partials[i];
-    return total;
+// Seconds on the monotonic clock.
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec;
 }
 
 static int within_balance(double error, double scale) {
@@ -74,7 +59,9 @@ const double *gw_head(const gw_solution *solution, long step) {
 //   to the final cell.
 // - An invalid case field, including overflow at the final time, returns GW_CASE and a failed balance returns
 //   GW_BALANCE.
+// - phase_seconds gives the wall time of setup, stepping and the balance checks.
 int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
+    const double started = now();
     memset(solution, 0, sizeof *solution);
     if (!model->id[0]) return refuse(error, GW_CASE, "id must be a nonempty string");
     if (model->cells < 2) return refuse(error, GW_CASE, "cells must be an integer of at least 2");
@@ -95,16 +82,16 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
     const double width = model->length_m / (double)count, dt = model->dt_day;
     const double storage_per_m = model->storativity * width, storage = storage_per_m / dt;
     const double left_t = model->thickness_m * model->k_left_m_day, right_t = model->thickness_m * model->k_right_m_day;
-    const double face_position = model->interface_m / width, split_value = rint(face_position);
-    if (!(0.0 < split_value && split_value < (double)count && fabs(face_position - split_value) <= 64.0 * GW_EPSILON * (double)count))
+    const double face_position = model->interface_m / width, split_value = round(face_position);
+    if (!(0.0 < split_value && split_value < (double)count && fabs(face_position - split_value) <= 64.0 * DBL_EPSILON * (double)count))
         return refuse(error, GW_CASE, "interface_m must be on an interior cell face");
     const long split = (long)split_value;
     if (!(model->well_x_m >= 0.0 && model->well_x_m <= model->length_m && model->well_extraction_m2_day >= 0.0
           && isfinite(model->well_extraction_m2_day)))
         return refuse(error, GW_CASE, "well requires x_m within the domain and nonnegative extraction");
     double coordinate = (model->well_x_m / model->length_m) * (double)count;
-    const double nearest = rint(coordinate);
-    if (0.0 < nearest && nearest < (double)count && fabs(coordinate - nearest) <= 8.0 * GW_EPSILON * fmax(fabs(coordinate), 1.0)) coordinate = nearest;
+    const double nearest = round(coordinate);
+    if (0.0 < nearest && nearest < (double)count && fabs(coordinate - nearest) <= 8.0 * DBL_EPSILON * fmax(fabs(coordinate), 1.0)) coordinate = nearest;
     long pumped = (long)floor(coordinate);
     if (pumped > count - 1) pumped = count - 1;
 
@@ -147,9 +134,10 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
         pivots[i + 1] -= factors[i] * faces[i];
     }
     for (long i = 0; i < count; i++) old[i] = model->initial_head_m;
+    const double stepping = now();
     int next = 0, status = GW_OK;
     if (model->output_steps[0] == 0) { memcpy(solution->heads, old, sizeof(double) * (size_t)count); next = 1; }
-    for (long step = 1; step <= steps && status == GW_OK; step++) {
+    for (long step = 1; step <= steps; step++) {
         for (long i = 0; i < count; i++) fresh[i] = source[i] + storage * old[i];
         for (long i = 0; i + 1 < count; i++) fresh[i + 1] += factors[i] * fresh[i];
         fresh[count - 1] /= pivots[count - 1];
@@ -157,45 +145,40 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
         double end[2];
         for (int side = 0; side < 2; side++)
             end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - fresh[cell[side]]);
-        for (long i = 0; i < count; i++) old[i] = fresh[i] - old[i];  // the head change, kept in `old` until it is replaced
-        const double storage_rate = storage * gw_fsum(old, count);
-        const double rates[5] = {end[0], end[1], model->recharge_m_day * model->length_m, model->well_extraction_m2_day, storage_rate};
-        const double terms[5] = {end[0], end[1], rates[2], -rates[3], -storage_rate};
-        const double residual = gw_fsum(terms, 5);
-        double magnitudes[5];
-        for (int i = 0; i < 5; i++) magnitudes[i] = fabs(rates[i]);
-        if (!within_balance(residual, gw_fsum(magnitudes, 5))) {
-            status = refuse(error, GW_BALANCE, "BalanceError: water balance failed at step %ld", step);
-            break;
-        }
+        double change = 0.0;
+        for (long i = 0; i < count; i++) change += fresh[i] - old[i];
         double *row = solution->budget + 6 * (step - 1);
-        memcpy(row, rates, sizeof rates);
-        row[5] = residual;
-        memcpy(old, fresh, sizeof(double) * (size_t)count);
+        row[0] = end[0];
+        row[1] = end[1];
+        row[2] = model->recharge_m_day * model->length_m;
+        row[3] = model->well_extraction_m2_day;
+        row[4] = storage * change;
+        double *swap = old;
+        old = fresh;
+        fresh = swap;
         if (next < model->n_output && model->output_steps[next] == step) {
             memcpy(solution->heads + (long)next * count, old, sizeof(double) * (size_t)count);
             next++;
         }
     }
-    if (status == GW_OK) {
-        double *change = work;  // the first work row is free again
-        for (long i = 0; i < count; i++) change[i] = old[i] - model->initial_head_m;
-        const double volume = storage_per_m * gw_fsum(change, count);
-        double *net = malloc(sizeof(double) * (size_t)(2 * steps)), *scale = net + steps;
-        if (!net) {
-            free(work);
-            gw_free(solution);
-            return refuse(error, GW_IO, "out of memory");
+    const double checking = now();
+    double change = 0.0, net = 0.0, scale = 0.0;
+    for (long i = 0; i < count; i++) change += old[i] - model->initial_head_m;
+    for (long k = 0; k < steps; k++) {
+        double *row = solution->budget + 6 * k;
+        row[5] = row[0] + row[1] + row[2] - row[3] - row[4];
+        if (!within_balance(row[5], fabs(row[0]) + fabs(row[1]) + fabs(row[2]) + fabs(row[3]) + fabs(row[4]))) {
+            status = refuse(error, GW_BALANCE, "BalanceError: water balance failed at step %ld", k + 1);
+            break;
         }
-        for (long k = 0; k < steps; k++) {
-            const double *row = solution->budget + 6 * k;
-            net[k] = row[0] + row[1] + row[2] - row[3];
-            scale[k] = fabs(row[0]) + fabs(row[1]) + fabs(row[2]) + fabs(row[3]);
-        }
-        if (!within_balance(volume - dt * gw_fsum(net, steps), dt * gw_fsum(scale, steps)))
-            status = refuse(error, GW_BALANCE, "BalanceError: water balance failed over the full run");
-        free(net);
+        net += row[0] + row[1] + row[2] - row[3];
+        scale += fabs(row[0]) + fabs(row[1]) + fabs(row[2]) + fabs(row[3]);
     }
+    if (status == GW_OK && !within_balance(storage_per_m * change - dt * net, dt * scale))
+        status = refuse(error, GW_BALANCE, "BalanceError: water balance failed over the full run");
+    solution->phase_seconds[0] = stepping - started;
+    solution->phase_seconds[1] = checking - stepping;
+    solution->phase_seconds[2] = now() - checking;
     if (status == GW_OK)
         for (long i = 0; i < count; i++) solution->x_m[i] = ((double)i + 0.5) * width;
     free(work);
@@ -208,20 +191,11 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
 // ---------------------------------------------------------------------------
 
 // Promises:
-// - gw_text writes the shortest text that reads back as the same binary64 number (a whole number has no point).
-void gw_text(double value, char *out, size_t size) {
-    for (int digits = 1; digits <= 17; digits++) {
-        snprintf(out, size, "%.*g", digits, value);
-        if (strtod(out, NULL) == value) break;
-    }
-}
+// - gw_text writes a number with 17 significant digits (%.17g), which reads back as the same binary64 number.
+void gw_text(double value, char *out, size_t size) { snprintf(out, size, "%.17g", value); }
 
-// `value` to `digits` significant digits, without trailing zeros.
-static void shown(double value, int digits, char *out, size_t size) {
-    char rounded[64];
-    snprintf(rounded, sizeof rounded, "%.*e", digits - 1, value);
-    gw_text(strtod(rounded, NULL), out, size);
-}
+// `value` to `digits` significant digits (%g), for labels and coordinates.
+static void shown(double value, int digits, char *out, size_t size) { snprintf(out, size, "%.*g", digits, value); }
 
 static int make_directories(const char *path) {
     char copy[1024];
@@ -270,11 +244,10 @@ typedef struct { long step; double time; int exact; int n; double *xs, *heads; }
 
 // The exact finite-interval head at x (m) and time (day); see SPEC.md "Transient and refinement".
 static double exact_head(double x, double length, double time, double diffusivity, double left, double right) {
-    const double u = x / length, tau = diffusivity * time / (length * length), pi = 3.14159265358979323846;
-    double terms[16];
-    for (int k = 1; k <= 16; k++)
-        terms[k - 1] = 2.0 * sin(k * pi * u) * exp(-pow(k * pi, 2) * tau) / (k * pi);
-    return right + (left - right) * (1.0 - u - gw_fsum(terms, 16));
+    const double u = x / length, tau = diffusivity * time / (length * length), pi = M_PI;
+    double series = 0.0;
+    for (int k = 1; k <= 16; k++) series += 2.0 * sin(k * pi * u) * exp(-pow(k * pi, 2) * tau) / (k * pi);
+    return right + (left - right) * (1.0 - u - series);
 }
 
 static void escape(FILE *out, const char *content) {
