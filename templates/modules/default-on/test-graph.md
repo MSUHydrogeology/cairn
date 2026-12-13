@@ -188,9 +188,12 @@ Commit the setup file and inputs; MATLAB starts in the graph's private
 checkout. The setup file is outside the code roots and is hashed whole, so even
 a comment edit to it reruns every MATLAB test.
 
-The file that owns a behavior carries a `% Promises:` block, a test a
-`% Guards:` list, and a caller's opening comment header a `% Calls:` list of
-repository-relative callees. A guard is an exact repository path, a folder
+A function's promises go in a `% Promises:` list in its help block, the
+comments directly after its `function` line; this holds for a file's main
+function too, and a `classdef`'s help block holds its class's promises. Only a
+`% Promises:` list in comments above the first declaration stays the file's.
+A test carries a `% Guards:` list, and a caller's opening comment header a
+`% Calls:` list of repository-relative callees. A guard is an exact repository path, a folder
 ending in `/`, or `path/File.m::name` for one function, local function or
 method (`Class.method`, or the method name alone when it is unique in the
 file). For example, a test that reads one case can guard
@@ -250,11 +253,33 @@ guards every test.
 | Fortran | `tests/test_*.f90` | `!` | `CAIRN_FC` (`/opt/homebrew/bin/gfortran`) |
 | Java | JUnit 5, `tests/*Test.java` | `//` | `CAIRN_JAVA`, `CAIRN_JAVAC` (JDK 11), `CAIRN_JUNIT`, `CAIRN_GSON` |
 
-Each language uses the MATLAB header form in its own comment: a `Promises:`
-block on the file that owns the behavior and a `Guards:` list on the test.
-Definitions count only at the top level (a class, for Java), and a guard on one
-reruns on any edit to the whole definition, so a method belongs to its class.
-That selects more tests, never fewer.
+Each language writes `Promises:` and `Guards:` lists in its own comment. A
+test's `Guards:` list is in its opening comment. A function's `Promises:` list
+is in the comment directly above it, with no blank line between: `//`, `///`
+or one `/* */` block in C, C++, Java, JavaScript and Rust, `#` or `#'` in R,
+`!`, `!>` or `!!` in Fortran, and `#` or a docstring in Julia. A Julia
+docstring is code, so editing it also reruns the function's tests. When that
+comment is also the file's opening comment, its `Promises:` belong to the
+function; an opening comment with a blank line or other code below it keeps
+its `Promises:` for the file. A list ends at the next heading, a line no more indented than
+`Promises:` shaped like `Word words:`, or at a line underlined with `---` or
+`===`, so a wrapped promise line may hold a colon.
+
+Containers hold members, each with its own guard: a C++ `namespace`, `class`
+or `struct`; a Java `class`, `interface`, `enum` or `record`; a JavaScript
+`class`; a Julia `module`; a Fortran `module`; and a Rust `impl` block. A
+member's name joins its containers' names with dots, for example
+`src/groundwater.cpp::gw.solve` or `src/CaseData.java::CaseData.read`; a C++
+anonymous namespace adds no name, and a Fortran module procedure keeps its bare
+name, as `use` binds it. A guard on a member reruns when the member or its
+containers' own lines (fields, declarations and other code between members)
+change; a guard on a container covers all of it. A member is public as its
+language exposes it, for example a `public` Java method of a public class, a
+`pub` Rust method or a trait implementation's, a JavaScript method of an
+exported class whose name does not start with `#`, or a C++ class member under
+`public:`. A changed promise on a public function or member also reruns the
+tests that guard its same-file callers; callers in other files are found only
+for Python.
 
 **Results.** In every runner except Python's, a file is green when at least one
 case passes and none fails, a requested file with no result counts as failed,
