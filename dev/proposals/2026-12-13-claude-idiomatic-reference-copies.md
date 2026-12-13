@@ -1,14 +1,14 @@
 # Write each reference copy the way its language is normally written
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs.
+Accepted at light tier, with the Response and the Second response. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs.
 
 Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), `tests/verify_reference_graph.py` where its checks name a changed structure or crate, and `reference-model/reference_cli.py` for the profile option.
 
@@ -136,3 +136,9 @@ The Maintainer gave three directions in chat on 2026-12-13, before any Decision:
 **Unchanged.** Item 9 stays dropped; the plots stay; the verification plan stands, with one addition: the benchmark run records each copy's phase timings and one profile report for Python, R and JavaScript.
 
 Status: ready for the Maintainer's Decision.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at light tier, with the Response and the Second response. The Maintainer wrote, in chat, answering "Do you accept the idiomatic-copies proposal, including the second response?":
+
+> "Yes, I accept the proposal with the second response"
