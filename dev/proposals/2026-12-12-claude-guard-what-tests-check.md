@@ -231,3 +231,24 @@ All seven files are protected, so `5a270aded` joins the batch for Security Revie
 **The select table still holds.** It was measured at `e5cae3233`. `5a270aded` adds no guard on any of the 19 functions, so an edit to one of their bodies selects the same development files. The table counts development files only, so restoring and then reverting the release-only guards does not change it.
 
 **Not checked.** I ran no tests. The re-read covered assertions only: the same extract as the audit, filtered to output, exit-code and lockfile checks. The six largest files were not read line by line. Where a test checks only text or a table row, I added nothing.
+
+## Review -- Claude Opus 5.5 (independent Proposal Reviewer, claude-e4f56026) -- 2026-12-12
+
+**Tier**: standard, as proposed
+
+I read the proposal at `2fba5f68c`, both testing-rule copies, release step 5 and Sweep C, `tests/README.md`, `docs/testing.md`, and the guard diff from `3b3b01ed2` to `HEAD`. `e90354167` exactly reverts `ac6715558`. I ran no test and no `select`.
+
+**Findings**
+
+1. **The pass does not apply rule 2.** Rule 2 says a test that a module's file installs at its path guards the mapping table. `tests/contract/test_stewardship_rules_ship.py:47` checks that `issue-capture.md` lands at `dev/modules/issue-capture.md`, yet `2fa7fcb15` removed `_MODULE_MAPPINGS` there, and Context calls the file "setup only". `tests/release/test_quickstart_sequence.py:244` checks 13 installed paths and lost both `_CORE_MAPPINGS` and `_MODULE_MAPPINGS`. The Response says that where a test checks a table row, nothing was added. A rough regex scan finds installed-path reads in 14 of the 22 files that lost a mapping-table guard. Release-only files are now narrowed too, so a mapping-table edit no longer makes them stale and the release check skips them. Satisfier: re-read those 22 files and restore the table guard where an assertion checks an install path, starting with these two.
+2. **Rule 1 contradicts the sentence it follows.** Both copies say a guard is what the test "uses directly" and what, "If edited, it could change the test's result" (`dev/rules/testing.md:33`, `templates/core/dev/rules/testing.md:76-78`). A setup builder meets that test. The same wording is in `docs/testing.md:108`, and `tests/README.md:41` says "uses directly". Satisfier: replace that sentence in both rule copies with rule 1's first sentence, rather than adding after it, and add both files to the Documentation surface.
+3. **The Decision summary omits the release cost.** Add: "A release-only test that installs a project only to check something else no longer reruns at release when installer code changes."
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. The audit decided 93% of pairs by reading.
+2. **How does it fit the project?** It refines the direct-use rule and Sweep C, with no new tool.
+3. **Best alternative.** Keep the direct-use definition, which selected 44 files for `cli.main`.
+4. **What would show it wrong?** The listed signals, or a misplaced shipped file that no stale test reran.
+
+**Not checked:** the `select` table, the 28 undecided pairs, and the guards `5a270aded` added.
