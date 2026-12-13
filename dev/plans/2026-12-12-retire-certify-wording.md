@@ -89,3 +89,31 @@ The Maintainer wrote: "All of status should be in the same place. Of course that
 
 Everything only `status` uses moved into `core/status.py`: `status_command` (including the empty-graph and misses printing) and `render_board`, with `_SHOWN_MISSES`. `board_report`, `_print_misses` and `_print_unguarded` stay in `store.py` because `run` and the release verdict also call them. `cli.py` dispatches `status` to the one entry point `status.status_command`. `status.py` reaches store helpers when called, so there is no import cycle. The twins match. Tests that called `store.status_command` follow the move; none were added.
 
+
+## Code review -- Claude Sonnet 5.5 (independent Reviewer) -- 2026-12-12
+
+Conclusion first: the change delivers the accepted outcomes, and I found no defect in the code, the twins or the retirement row. Three records are missing or loose. I read commits `29cb2f600` and `51851a7f8` in a separate worktree at `51851a7f8` and ran no graph command that writes results. The checks below used plain `pytest` on Python 3.12.
+
+**What I checked, and the result**
+
+- Every file under `dev/tools/_test_graph/` and `test_graph.py` is byte-identical to its twin (`cmp`). `dev/rules/testing.md` and its twin differ by the heading only (they differed before).
+- The retirement row for `core/certify.py` carries the SHA-256 and blob ids of the v0.11.0 bytes and of the parent-commit bytes; both match `git show | shasum` and `git hash-object`. `tests/release/test_upgrade_removes_retired_files.py` passed (12), and the `retired` cases of `tests/test_installer_state_checks.py` passed (20). The `test_graph_certify.py` row stays and its hint now says `status`.
+- `tests/test_test_graph_store.py` and `tests/unit/test_test_graph_select.py` passed (106). `tests/release/test_test_graph_port.py -k "release or status or skip"` was cut off by my 590 s limit after about 25 cases: no failure, no summary line. The rest of that file is not run.
+- `status` on this tree exits 1 with "not all green". With one planted malformed line in `tests/graph_accepted.txt` it exits 2 and names the line; I restored the file. Exit 3 (empty graph) is covered by the existing store test.
+- `run --release --retry` and `--new-environment` exit 2 with one usage line; `--seed`, `--files` and `--launcher` are refused by argparse (exit 2). `certify` is now an invalid verb.
+- `--graph-release-launch` is renamed at all five sites and both twins; no `graph_certification` remains. The lock matches every installed file except `CHANGELOG.md` and `PLANNING.md`, which change by design. `claim_check` on `testing.md` and `link_check` at HEAD are clean. `git grep -il certif` leaves only the kept matches the Response lists, plus `_OLD_RECEIPTS`.
+- The moved rule text kept every clause of `certifying-runs.md` I compared (no-skip tier, interpreter keying, writer lock, Step 3 independence); only the 2026-11-30 quotation went.
+
+**Findings**
+
+1. **The plan holds no result.** Status is still `awaiting-plan-review`, "Shown working" still says "I did not run these yet", and there is no implementation closeout. The planned comparison of old `certify` and new `status` exit codes, the `run --release` verdict check and the named-file run are not recorded anywhere I can read. Satisfier: a closeout section with each command, interpreter and result, or a plain statement of which were not run.
+2. **`51851a7f8` deleted another writer's file.** It removed `dev/proposals/2026-12-12-claude-promise-graph-selection.md`, an archive move that belongs to the promise-graph-selection plan and has no link to this plan. At that commit `link_check` reports four broken links; `420d30c31` restores the file under `archive/` and HEAD is clean. Satisfier: none beyond noting it; no new commit is needed.
+3. **Exit 3 now means two things.** `cli.py` documents 3 for "an empty graph, or the store was refused". A caller cannot tell them apart by code. Satisfier: accept, since both are documented and the message differs.
+
+**Uncertain:** `dev/.cairn/base/dev/modules/test-graph.md:56` still says "certify --release". I did not establish whether the lock generator owns `base/`; if it does, regenerate it.
+
+**Foundations**
+
+1. **What already exists?** `green`, `project` and the merge step moved without change; I found no new near-copy.
+2. **Is the arc complete?** Code, scaffold, rule file, words and tests are done. The recorded evidence (finding 1) is not.
+3. **Is there a simpler set of changes, including fewer tests?** Yes in tests: none were added, and the changed `status` expectations are the right edits.
