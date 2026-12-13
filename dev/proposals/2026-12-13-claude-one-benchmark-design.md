@@ -12,6 +12,8 @@ Accepted at light tier, with the Response below governing. The ten reference cop
 
 Proposed paths: `reference-model/SPEC.md`, `reference-model/commands.json`, each copy's `benchmarks/` and benchmark test, the `app/` benchmark entry in C, C++, Fortran and Java, and the profile hooks in Julia and R.
 
+Implemented in `9bc2c8261`, `af7b2c234` and `85b94e505`; checks and dispositions are under "Implementation and verification".
+
 ## Context
 
 The Maintainer asked on 2026-12-13 for no "language-specific drift": "separate codes are okay, but they need to do functionally the same design." A read-only comparison of the ten harnesses that day, spot-checked against the code, found:
@@ -98,3 +100,33 @@ Status: ready for the Maintainer's Decision.
 **ACCEPTED** at light tier, with the Response. The Maintainer wrote, in chat, answering "Do you accept the one-benchmark-design proposal, with my Response?":
 
 > "Yes, I accept the benchmark proposal with the Response"
+
+## Implementation and verification -- Claude Opus 5.5 (implementer) -- 2026-12-13
+
+All ten copies now print the same JSON report, checked by their own benchmark test, and every copy's tests pass. The work is in three commits: `9bc2c8261` (design, report functions, tests, `SPEC.md`, `commands.json`, READMEs), `af7b2c234` (a Fortran fix the graph needed, below) and `85b94e505` (trimmed `Guards:` lists, below). Every check below ran once on this Mac (Apple M4 Pro, graph Python 3.13.13).
+
+**What changed.**
+- `SPEC.md`, after the benchmark paragraph: the design (schedule from the file; every warm-up and timed run solved and checked outside the timer; only the solve timed; the previous result dropped before the timer starts, a collection during the solve accepted; R's `Sys.time()` named as the exception) and the field list, top level and per case.
+- One report function per copy builds the whole report and returns it as JSON text; the entry point only prints it. Python, Julia, R and Rust `benchmark_report`; JavaScript `benchmarkReport`; Java `Benchmark.report` (Gson); C `benchmark_report` and C++ `bench::report` (written by hand, `uname` for the OS, the compiler as runtime); Fortran `benchmark_report` (written by hand, `uname` through `bind(C)`, `compiler_version()`); MATLAB `groundwater_benchmark(caseFile, revision, hardware)` (`jsonencode`). Each takes a hardware label and reports the machine architecture when it is empty.
+- C, C++, Fortran, Java and MATLAB check the warm-up and every timed run. C and Fortran size their arrays from the file; the 16-run and 4-case caps are gone.
+- The previous result is dropped before the timer starts: C++ and Fortran give each run its own solution (a loop-local object, a `block` variable); Python deletes `result` after its check; R sets it to `NULL`; MATLAB times and checks each run in a local function whose arrays go when it returns. JavaScript, Julia, Java and Rust already held the result in a loop-local name.
+- MATLAB reads the case file `commands.json` passes in `GROUNDWATER_CASE`, has no schedule assertion and picks its references by case id. Julia and R keep their in-harness profiler (Response 3).
+- Each benchmark test calls the report function, compares the set of `"name":` keys in the text with the `SPEC.md` list, checks one wall time per repetition and a non-empty `hardware`, `os` and `runtime`, and keeps its earlier checks of the range, median and phase times. C, C++ and Fortran read the numbers back from the text with `strtod`, a regex or a list-directed read.
+
+**Departures.** (1) Response 1 puts the promise on the report function, so the Python and Rust benchmark `main`s stay without promise lines: each only prints what the tested function returns. (2) MATLAB keeps its extra check that stored water matches the integrated input; it reports the largest absolute residual, as the field list says, in place of its earlier scaled residual. (3) The coordinator relayed a Maintainer order in chat, 2026-12-13: "Make sure that those tests don't overguard...". In `85b94e505` each benchmark test guards its report function, the same-file helpers that build and check the report, the reference values, the workload readers C, Fortran and Java guarded before, and `cases/benchmark.json`; it no longer guards the solver and its private helpers (each copy's steady, public or transient tests guard `solve`) or the C and C++ `groundwater.h` and `case_json.h`.
+
+**Fortran fix.** At `9bc2c8261` the graph's Fortran reader refused `reference-model/fortran/benchmarks/benchmark.f90` and `reference-model/fortran/tests/test_benchmark.f90` ("pass withheld for an unverified promise" on all five Fortran test files) because of the string literal `'\'`, which it read as an escape. `af7b2c234` writes the backslash as `achar(92)`; the Fortran run then passed.
+
+**Tests.** `python -B reference-model/reference_cli.py <language> test`, once per copy after `9bc2c8261` (Fortran again after `af7b2c234`) and once per copy after `85b94e505`; every result green. Each run selected only the benchmark test and reused the copy's other files (Python 5, the others 4), so no run reached the 10-file limit and none needed `--maintainer-approved`. The Maintainer approved the count in advance, relayed by the coordinator: "You may run as many as needed to bring the board to green."
+
+**Benchmark.** `python -B reference-model/reference_cli.py --all benchmark` at `af7b2c234`, with no other test run on the Mac: all ten passed. A scratch script parsed the ten reports; each has exactly the listed fields, five wall times per case, and both cases. Large-case medians (ms): C 0.242, Fortran 0.296, C++ 0.364, Julia 0.384, Rust 0.572, Python 0.592, JavaScript 0.650, Java 0.834, MATLAB 1.486, R 3.350. No earlier run was compared, so the third signal (a median moving by more than its spread) was not checked. `benchmark --profile` ran once for MATLAB (its command changed), Julia and R; each printed a report with the seven top-level fields and wrote its profile.
+
+**Planted fault.** In a scratch copy of `c/benchmarks/benchmark.c`, deleting the two lines that write `os` made the C benchmark test fail at the field check and the non-empty check. In a scratch Fortran build, renaming `os` to `osx` failed the same two checks. Both copies were deleted.
+
+**Coverage.** `coverage 315b51816 af7b2c234` in Cairn shows no incomplete comparison.
+
+Not run: `tests/verify_reference_graph.py`; JavaScript, Python, Java and Rust `benchmark --profile`; a before-and-after timing comparison.
+
+Findings: Review findings 1, 2, 3 and 4: `accept` (applied through the Response). Departures: the three above. Remaining: `reference_cli.py` still offers the `{os}` placeholder, which only MATLAB used; the graph's Fortran reader refuses a Fortran string literal holding one backslash; R reports `R.version$os` (the build platform, `darwin20`) and Rust `std::env::consts::OS` (`macos`, no version) as `os`, which meets the field list but is less exact than the other copies; the `app/` entries in C, C++, Fortran and Java stay outside the graph roots, but now only print what the tested function returns. Open questions: none.
+
+Status: ready to archive.
