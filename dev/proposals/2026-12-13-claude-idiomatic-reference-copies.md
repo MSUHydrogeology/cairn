@@ -8,9 +8,9 @@
 
 ## Decision summary
 
-Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, library solvers where the language has one, ordinary typed parsing and directory creation, and the usual data structures. Python and JavaScript also take two ordinary speed-ups. The hand-written SVG plots stay. Then the benchmarks run again on this Mac. The review's findings are accepted in the Response below; they keep every refusal of a malformed case and add no dependency, so item 9 is dropped and Rust keeps its current case reading.
+Proposed at light tier. Each of the ten reference-model copies uses its language's normal tools where it now hand-writes a replacement or adds a step only to make the copies' text identical: the built-in sum, standard number formatting and rounding, built-in constants, the linear-algebra and parsing libraries practitioners use (LAPACK in Python, Fortran, C and C++; Julia's standard library; Rust's `serde` derive), ordinary directory creation and the usual data structures. Python and JavaScript also take two ordinary speed-ups. Every copy's benchmark reports where its time goes, and `reference_cli.py benchmark --profile` runs the language's own profiler where it has one. The hand-written SVG plots stay, every refusal of a malformed case stays, and MATLAB keeps `fprintf` for its CSV files because `writetable` loses digits. Then the benchmarks run again on this Mac. Where the body, the Response and the Second response differ, the Second response governs.
 
-Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), and `tests/verify_reference_graph.py` if its checks read a changed structure.
+Proposed paths: `reference-model/` (the ten copies' `src/`, `app/`, `benchmarks/`, setup files and tests, `SPEC.md` only where it names a copy's internals, and the READMEs), `tests/verify_reference_graph.py` where its checks name a changed structure or crate, and `reference-model/reference_cli.py` for the profile option.
 
 ## Context
 
@@ -115,5 +115,24 @@ I checked the cited lines at `efc3931fa`. All eight findings are accepted. Where
 8. **Signals.** "A copy becomes slower" applies to C, Python, JavaScript and R, the copies with earlier timings. "A test that checked a promised behaviour is deleted" excludes tests of the exact-summation and order-independence promises this proposal removes.
 
 The review's note stands: about 30 test files list `fsum` in their `Guards:` lists, and the implementation edits those lines with the function they guard.
+
+Status: ready for the Maintainer's Decision.
+
+## Second response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+The Maintainer gave three directions in chat on 2026-12-13, before any Decision: "I suspect that table/writetable is gonna be slow. Be sure to check that."; "I think we should use the LAPACK or other language specific libraries. People would use those."; and "I think we should build some basic optimization and profiling into our benchmarking tools." This section folds them in and governs over the body and the first Response where they differ.
+
+**1. MATLAB tables (item 11).** Measured with MATLAB R2026a on this Mac (scratch script, 66,048 rows by 4 columns, median of 5): `writetable` 85.8 ms, the copy's `fprintf` with `%.17g` 76.0 ms. Speed is close, but `writetable` writes 15 significant digits, so only 81,996 of 264,192 values read back exactly; `SPEC.md` line 23 requires round-trip digits, and `writetable` has no precision setting. So `groundwater_solve` returns two tables with named variables in place of the arrays and the column-number struct, and `groundwater_run` keeps writing each table with `fprintf` and `%.17g`.
+
+**2. Libraries practitioners use (items 7 and 8).** This replaces findings 3 and 5 of the first Response.
+- **Solvers.** Fortran, C and C++ factor once with LAPACK `dpttrf` and solve each step with `dpttrs`, called through the standard Fortran interface and linked with `-framework Accelerate`. Their builds pass `-isysroot {sdk}`, so they build only on macOS today, where Accelerate is part of the system. Julia uses `SymTridiagonal` with `ldlt`; Python uses SciPy's LAPACK wrappers (item 2); R (`Matrix::Cholesky`) and MATLAB (`decomposition`) already use libraries. JavaScript, Rust and Java keep their hand-written tridiagonal solvers: none has a standard linear-algebra library with one, and a practitioner would not add a dependency for it.
+- **Case reading.** Rust derives `Deserialize` with `serde`'s `derive` feature. `serde_derive` is already pinned in `rust/Cargo.lock`, so no new crate enters the lock; it is now built, and the comment and crate list at `tests/verify_reference_graph.py` lines 80 to 83 change to say so. The Rust struct keeps every required field required and the copy's range checks unchanged. Java reads with `Gson.fromJson` and checks for missing fields, as the first Response says. C and Fortran keep the shared reader, since neither has JSON in its standard library; C++ keeps it too, because adopting a C++ JSON library would need new package machinery the reference model does not have. The shared reader keeps its size limits.
+
+**3. Profiling in the benchmarks.**
+- Each copy's benchmark reports, beside its median, the median time of three phases: setup and factorization, the time steps, and the balance checks. The phases are timed with the clock the benchmark already uses; output writing is outside the benchmark, as now.
+- `python reference-model/reference_cli.py benchmark <language> --profile` runs one benchmark case under the language's built-in profiler and saves its report in the run folder: `cProfile` for Python, `Rprof` for R, `profile` for MATLAB, `Profile` for Julia, `node --cpu-prof` for JavaScript and Java Flight Recorder for Java. C, C++, Fortran and Rust have no built-in profiler, so they report the phase timings only.
+- "Optimization" is read as making the slow parts visible so they can be improved; the compiled copies already build with `-O2` (`dev/tools/_test_graph/languages/build.py` line 53). No automatic tuning is added.
+
+**Unchanged.** Item 9 stays dropped; the plots stay; the verification plan stands, with one addition: the benchmark run records each copy's phase timings and one profile report for Python, R and JavaScript.
 
 Status: ready for the Maintainer's Decision.
