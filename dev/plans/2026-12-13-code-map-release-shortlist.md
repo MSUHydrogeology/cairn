@@ -1,0 +1,45 @@
+# Plan: Evaluate a Code Map shortlist for the release sweep
+
+**Source proposal**: dev/proposals/archive/2026-12-12-codex-architecture-tool-and-release-sweep.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-13
+**Proposal costs**: omit
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Build summary
+
+Give a release reviewer a short list of changed functions and possible shared helpers when it yields more actionable leads at the same review effort.
+
+## What exists
+
+The release sweep runs `code_map.py --recommend` and reads one lead per folder. A folder result tallies the possible shared helper and drops the identity of each function that might use it. Code Map already builds those pairs when it ranks individual functions. Its legacy `--release` also outputs function pairs through a bounded whole-tree comparison. Keep that command as a comparison during evaluation. [Current release sweep](../release/RELEASE_PROCESS.md) · [Code Map analysis](../tools/_code_map/analysis.py) · [Code Map guide](../../docs/code-map.md)
+
+On revision `35abd704e`, none of the seven known helpers appeared among the 34 folder leads. Prior scratch tests of word and structure rankings also found no known pair in 34 leads. I repeated the scratch calculation with a narrower focus based on function definitions changed since v0.10.0. That left 3,222 candidate pairs and only five eligible focal functions in each of the two old sets. None of four rankings recovered a known pair from the original set within 34 leads. One of the five eligible extra cases appeared under the strongest relative word match combined with structure. These were the previously inspected cases. They cannot establish the quality of a new ranking.
+
+**Planned symbols.** The first step is a disposable replay. If the measured change ships, extend the existing `code_map.main` and package analysis entry. Record the final scoring rule and any new helper here before implementing it.
+
+| Symbol | Job |
+|---|---|
+| `code_map.main` | Allow `--recommend` with the existing `--changed PATH` arguments to request a focused shortlist. Keep existing input checks, modes, and limits. |
+| `_code_map.analysis.recommendations` | Use the existing analysis to return bounded pairs for the named source files when focus is requested. Name both functions and give the reason for the pairing. |
+
+## The work
+
+1. **Freeze a fresh evaluation set.** Choose historical reuse opportunities whose accepted project changes show both the old function and its shared home. Record the earlier source revision and exact locations. Keep these cases out of ranking development. Measure the existing folder sweep and any candidate shortlist against the same checkout and the same maximum number of inspected leads. Report known matches and have a reviewer read each inspected pair before calling it actionable. Use 34 leads for the existing Cairn replay. Report the count actually read on the fresh set.
+2. **Test the smallest useful report in scratch.** Keep the source function when Code Map builds a possible pair. Start candidates from code changed since the last architecture assessment and search the scanned project for existing shared helpers. Use existing bounded Git and Code Map analysis functions. Try a limited set of candidate rankings using shared words, code structure, and a preference for distinct suggestions. Show both function locations and the evidence for the pairing. Compare against the current sweep and the existing pair output before choosing a new interface.
+3. **Only ship a verified improvement.** If the fresh comparison shows more confirmed actionable leads at equal effort, wire the shortlist through the existing launcher and its package. The release sweep supplies changed paths from its existing comparison with the last assessment. Code Map checks those paths with its existing `--changed` validation and applies its scan limits. Keep existing CLI modes usable and treat source text as data. Update the guide and release instructions after the comparison. If the candidate fails, record what it missed and continue the remaining evaluation work.
+
+## Scope check
+
+The accepted proposal is the v0.11.1 Step 22 item at `6d51b703d`. The package plan owns the in-place refactor and its proposal costs. This plan owns shortlist quality and the conditional sweep change. The advisory result stays a prompt to read code and use the normal proposal process. The separate shared language-reader work owns any test graph integration.
+
+## Shown working
+
+- Save the exact inputs and outputs of the disposable replay, the number of pairs each reviewer reads, and the matched helpers and actionable findings for each mode. Compare with the same ranking version and commit. Include one candidate that looks similar but is not safe to consolidate until someone reads both functions' promises.
+- If a candidate earns inclusion, exercise the installed CLI with changed files from a disposable checkout, a path outside its scan root, and a repeat run. Compare source and template copies, existing outline and Code Map security checks on the committed implementation, and the affected proof of how the release agent reads the result. Use Cairn Python and the standing prose gates. Request separate approval for any new permanent test.
+- Record the comparison and disposition in the plan. Neither a faster run nor an increase in uninspected suggestions establishes a quality gain.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
