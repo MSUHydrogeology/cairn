@@ -125,7 +125,7 @@ _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePref
 # Raise FACTS_FORMAT whenever a change alters what a reader stores for an unchanged file: adding,
 # removing or renaming a fact, or changing how one is computed. Nothing checks this; a forgotten
 # bump leaves stale facts in use until each file's bytes change.
-FACTS_FORMAT = 3
+FACTS_FORMAT = 4
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'

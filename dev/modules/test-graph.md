@@ -8,15 +8,21 @@
 sit under `languages/<name>/`), including the advisory `coupling` report.
 The rules for using them are in `dev/rules/testing.md`.
 
-Each test names its promise owners in a `Guards:` list in its module
-docstring. A changed or lost source promise selects the tests that guard it
-and tests of known direct callers. An implementation edit that leaves the
-promise intact keeps saved results current unless another test input changed.
-Choose focused checks for that edit. Changes to test code, fixtures, tracked
-data and explicitly guarded folders can also select tests.
+Each test names the functions and files it checks in a `Guards:` list in its
+module docstring, and the selector reruns a test only through that list. A
+code edit selects the tests whose guards name the changed function or file. A
+changed or removed function `Promises:` block also selects the tests that guard
+its direct callers, one call deep; a caller that loads the file by a literal
+path counts. A top-of-file block change selects only the tests whose list names
+the file. An edit to a helper no guard names selects nothing; check it with
+temporary tests kept out of the repository. A test with no `Guards:` list is
+unlinked: no product-code edit selects it and no saved pass is reused, so it
+reruns until it has one. Changes to test code, fixtures and support code under the tests
+root, tracked data and explicitly guarded folders can also select tests.
 
 `python dev/tools/test_graph.py coverage --current` prints a read-only inventory
-of missing file and public symbol promises, private symbols with promises,
+of missing public symbol promises, missing file promises (in a code file only
+when it has no functions or classes), private symbols with promises,
 public declarations grouped under a module contract, and resolved guard
 coverage. Its `unclassified-input` rows name input types the report cannot
 confidently interpret. The report starts no tests and writes no graph state.

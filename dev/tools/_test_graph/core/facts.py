@@ -21,7 +21,12 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   ``'function'``; ``topDefs`` holds the names with no dot; ``public`` holds the
   qualified names, among the definitions and the bound import names, that the
   language treats as public (the rest are private); ``refs`` maps each
-  definition to the names its own text uses (absent for a test file).
+  definition to the names its own text uses (absent for a test file);
+  ``loads`` maps a definition whose own text loads a file by its path to the
+  file names written there as literals (optional, absent for a test file and in
+  a reader that has none). The core resolves each name from the file's folder
+  upward; a definition that names this one and a top-level name of the loaded
+  file is a caller of that name.
 - The file-level unit, the code outside every definition: ``topNames`` holds the
   names it binds, and its units are keyed ``@NAME``, ``@NAME[label]``,
   ``@__doc__`` or ``@code:<digest>`` in the definition digests.

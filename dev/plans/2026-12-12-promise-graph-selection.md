@@ -1,7 +1,8 @@
 # Plan: Make the promise graph select as designed
 
 **Source proposal**: dev/proposals/archive/2026-12-12-claude-promise-graph-selection.md
-**Status**: ready-to-implement
+**Status**: implementing
+**Waiting on Maintainer**: approve a 17-file test run
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -38,7 +39,7 @@ Removed: `_trusts_list`, the `trusted` result key, `select --long`. Changed publ
 Declare each step (`intent.py stage --plan dev/plans/2026-12-12-promise-graph-selection.md --step <n>`) and claim its files first. The retire-certify plan also edits `store.py`, `cli.py`, `test_graph.py`, both rule files and the module page: start from their latest committed state.
 
 1. **Guards only, outside the tests root** (`core/select.py`). `guards()` returns the explicit terms (member guards and promised names). It adds `_import_reach` only for a path under the tests root. `_module_guards` keeps its importer loop only for tests-root paths. `_opaque_guards` becomes `_module_guards` plus tests whose list names the module, and keeps `rawModules` only for tests-root paths. Remove the `skipped` parameter. In `_export_guards`, drop the `uses_export(summary)` test term and keep the Guards-name term and callers. The import-based fallback for unguarded tests goes with these terms. Other callers: `failure_spread` (line 2873) narrows with `guards()` and is listed as a changed promise. The package `__getattr__` branch of `_definition_guards` (line 1554) keeps import reach only under the tests root; elsewhere `__getattr__` is an ordinary definition. In `coverage.py`, `_guard_class` and `_candidates` (line 242) call `_import_reach` for the `import` label, and `_candidates`' whole-file branch keeps reading imports for that label. The `caller` route uses only the explicit guards of `users()`, as selection does. Coverage still shows import reach, but it never selects.
-2. **Promise changes, one call deep** (`core/select.py`). Keep the function-block rule: the block's guards plus `_spread_guards` of its direct users, with a private user standing for the public definitions of its own file that reach it, as today. A block with status `added` selects only the function's guards. A top-of-file block change selects only tests whose list names the file, an enclosing folder or the module's dotted name; narrow `_names_module` to exactly that and reuse it. Remove `_trusts_list`. `result_keys` already calls `_declared_guards`, so keys follow selection.
+2. **Promise changes, one call deep** (`core/select.py`). Keep the function-block rule: the block's guards plus `_spread_guards` of its direct users, with a private user standing for the public definitions of its own file that reach it, as today. `_spread_guards` also counts the whole-file and folder guards of each user's file; the Maintainer approved this after the measurement round: "Yes, approve counting the caller file guards". A block with status `added` selects only the function's guards. A top-of-file block change selects only tests whose list names the file, an enclosing folder or the module's dotted name; narrow `_names_module` to exactly that and reuse it. Remove `_trusts_list`. `result_keys` already calls `_declared_guards`, so keys follow selection.
 3. **Literal-path callers** (`languages/python/reader.py`, `core/facts.py`, `languages/__init__.py`, `core/select.py`). The reader records a new fact, `loads`: `{definition: load literals}` from `_load_literals`, so only a definition that calls a path loader holds load literals. A literal used for any other purpose, such as a subprocess program (the direct-use guards plan's `program` label) or `'__init__.py'` in `select.load_config`, records nothing. Document it in `facts.py` and raise `FACTS_FORMAT` to 4. In `users()`, a holder works like a module alias. A definition uses top-level name N of loaded file F when its own text names N and names a holder of F: the holder itself, a holder in its own file, or a holder it imports by name. Not linked: a literal bound at module level, a name read by string key (`run_path(...)["name"]`), and a computed path. Callers of those carry a guard. No by-file fallback is used.
 4. **Top-of-file blocks in coverage** (`core/coverage.py`). `missing-file-promise` is printed only for a code file with no functions or classes. Keep the other rows.
 5. **Unlinked tests** (`core/select.py`, `core/store.py`). `result_keys` gives a test whose list names nothing an entry `unlinked:<path>` with value `unresolved`. This is a test with no `Guards:` list, or one whose entries are all unreadable. Its saved pass then never matches, and `status` names the entry as the stale reason. `store._unverified_inputs` ignores that entry, so a native test without guards still records its run. `select` does not add unlinked tests to its selection.
@@ -83,3 +84,98 @@ I checked the cited line numbers, counts (129, 165), twins and test names at `42
 2. Accepted. Item 1 now names each caller. `failure_spread` narrows and is listed as a changed promise. The package `__getattr__` branch keeps import reach only under the tests root. Coverage's `_guard_class` and `_candidates` take the `import` label from `_import_reach` and from the existing whole-file import branch. The `caller` route uses only explicit guards.
 3. Accepted. Item 7 names "Where promises live" and the guard section in both files. It rewrites the whole-file sentence in both, and removes the import sentence only from `dev/rules/testing.md`.
 4. Accepted. Item 8 now names the fixture module without a repository path; `claim_check` exits 0.
+
+## Measurement round -- Claude Opus 5.5 (Implementer) -- 2026-12-12
+
+B is `c41bc2424`; F is `b3e126e27` (implementation `a8d347b63` plus the caller-file guard fix). I rebuilt the covered set at S (`e63dc66dd`) by step 13's rule: files a guard names, plus files `coverage --current` at S lists with an explicit, file or folder guard. That gives 330 files; step 13 recorded 333, and I did not trace the three-file gap. 328 still exist at B. Each edit was a throwaway plumbing commit on B or on F, counted by that commit's own `select`, eight at a time, with Cairn Python 3.13.13. All 1,308 commands exited 0. No test started. `git diff --stat B F -- tests/` shows one file, `tests/unit/test_test_graph_select.py` (19 lines changed), so no other guard change affects these counts.
+
+| Edit | Files | Median S / F13 / B / F | Mean S / F13 / B / F | Three or fewer S / F13 / B / F | Above ten B / F |
+|---|---:|---|---|---|---|
+| A | 328 | 4 / 4 / 4 / 4 | 4.18 / 4.42 / 4.45 / 4.45 | 130 / 136 / 132 / 132 | 19 / 19 |
+| B | 186 | 5 / 5 / 5 / 5 | 4.78 / 5.14 / 5.15 / 5.15 | 72 / 78 / 77 / 77 | 13 / 13 |
+| P | 140 | none / none / 5 / 5 | none / none / 7.09 / 7.55 | none / none / 50 / 50 | 17 / 20 |
+
+S and F13 are step 13's figures; step 13 had no edit P and did not count selections above ten. Edits A and B selected exactly the same number at B and at F for every file, as predicted. Edit P went up for 13 files, down for 5 and stayed the same for 122. The rises come from callers' whole-file guards (the `install/_scaffold/` callers) and from literal-path callers: `_load_content_scan` in `dev/tools/archive.py` and `dev/tools/_intent/conflict.py` loads `tool_startup.py` by path and calls its `load_source`, so an edit to that function's block now also selects `tests/test_archive.py`, `tests/test_board.py` and `tests/test_intents.py`. The drops are tests that only imported a changed module, such as `tests/test_test_graph_git_reads.py` for `core/cli.py` `main`.
+
+Largest selections at F. `whole`, `folder` and `owner` are guards on the edited file or function; `caller` is a guard on the file or function of a direct user; `other` is a route this tally did not name, such as a guard written as a dotted name it could not match.
+
+| Rank | Edited file | Definition | Tests | Guard routes |
+|---|---|---|---:|---|
+| A1 | `templates/skills/_lib/git_read.py` | `worktree_exclusions` | 25 | 22 whole, 3 folder |
+| A2 | `install/_scaffold/upgrade.py` | `cmd_upgrade` | 23 | 12 owner, 11 whole |
+| A3 | `templates/skills/_lib/session.py` | `build_parser` | 23 | 21 whole, 2 folder |
+| A4 | `install/_scaffold/lockfile.py` | `read_lockfile` | 21 | 15 owner, 6 whole |
+| A5 | `templates/skills/_lib/tool_startup.py` | `repo_root` | 19 | 16 whole, 3 folder |
+| A6 | `install/_scaffold/config.py` | `load_config` | 18 | 10 owner, 8 whole |
+| A7 | `install/_scaffold/install.py` | `module_merge_directives` | 17 | 15 whole, 2 owner |
+| A8 | `templates/skills/_lib/_session/skill_copies.py` | `reconcile_skill_copies` | 15 | 8 whole, 7 folder |
+| A9 | `dev/tools/git_read.py` | `worktree_exclusions` | 13 | 13 whole |
+| A10 | `templates/core/AGENTS.md` | `markdown` | 13 | 9 whole, 4 folder |
+| A11 | `install/_scaffold/security.py` | `_read_regular_bytes` | 12 | 9 whole, 3 owner |
+| A12 | `templates/skills/_lib/_session/encoder.py` | `encode_display` | 12 | 7 folder, 4 whole, 1 owner |
+| A13 | `install/scaffold.py` | `_verify_within_root` | 11 | 11 whole |
+| A14 | `install/verify_integrity.py` | `verify` | 11 | 9 whole, 1 other, 1 owner |
+| A15 | `templates/core/dev/PLANNING.md` | `markdown` | 11 | 7 whole, 4 folder |
+| B1 | `install/_scaffold/cli.py` | `main` | 41 | 35 owner, 6 whole |
+| B2 | `install/_scaffold/install.py` | `write_install_lockfile` | 29 | 15 whole, 14 owner |
+| B3 | `templates/skills/_lib/git_read.py` | `read_origin_from_config` | 25 | 22 whole, 3 folder |
+| B4 | `templates/skills/_lib/session.py` | `main` | 24 | 21 whole, 2 folder, 1 owner |
+| B5 | `templates/skills/_lib/tool_startup.py` | `load_source` | 19 | 16 whole, 3 folder |
+| B6 | `install/_scaffold/upgrade.py` | `_cmd_upgrade` | 15 | 11 whole, 4 owner |
+| B7 | `templates/skills/_lib/_session/skill_copies.py` | `_heal_skills_fanout` | 15 | 8 whole, 7 folder |
+| B8 | `dev/tools/git_read.py` | `read_origin_from_config` | 13 | 13 whole |
+| B9 | `install/_scaffold/security.py` | `_remove_unchanged_file` | 11 | 9 whole, 2 owner |
+| B10 | `install/scaffold.py` | `_load_engine` | 11 | 11 whole |
+| B11 | `templates/modules/team-gated/content_scan.py` | `main` | 11 | 7 whole, 4 folder |
+| B12 | `templates/skills/_lib/_session/encoder.py` | `_encode_child_output` | 11 | 7 folder, 4 whole |
+| B13 | `templates/skills/_lib/_session/interpreter.py` | `_read_git_pointer` | 11 | 7 folder, 4 whole |
+| B14 | `dev/tools/tool_startup.py` | `load_source` | 10 | 10 whole |
+| B15 | `install/verify_integrity.py` | `main` | 10 | 9 whole, 1 other |
+| P1 | `install/_scaffold/slotmerge.py` | `substitute_tokens` | 55 | 40 caller, 6 owner, 5 whole, 4 other |
+| P2 | `install/_scaffold/config.py` | `load_config` | 51 | 22 other, 11 caller, 10 owner, 8 whole |
+| P3 | `install/_scaffold/install.py` | `run_module_merge_pass` | 51 | 33 caller, 15 whole, 3 owner |
+| P4 | `install/_scaffold/upgrade.py` | `_cairn_root` | 46 | 34 caller, 11 whole, 1 other |
+| P5 | `install/_scaffold/security.py` | `_read_regular_bytes` | 42 | 26 caller, 9 whole, 4 other, 3 owner |
+| P6 | `install/_scaffold/cli.py` | `main` | 41 | 35 owner, 6 whole |
+| P7 | `install/_scaffold/lockfile.py` | `read_lockfile` | 39 | 17 caller, 15 owner, 6 whole, 1 other |
+| P8 | `templates/skills/_lib/git_read.py` | `capture_windows_git` | 25 | 22 whole, 3 folder |
+| P9 | `install/_scaffold/merge.py` | `merge_file` | 24 | 10 caller, 7 other, 4 whole, 3 owner |
+| P10 | `templates/skills/_lib/session.py` | `build_parser` | 24 | 21 whole, 2 folder, 1 caller |
+| P11 | `install/_scaffold/layout_migration.py` | `resolve_revision` | 23 | 12 other, 6 caller, 5 whole |
+| P12 | `templates/skills/_lib/tool_startup.py` | `load_source` | 19 | 16 whole, 3 folder |
+| P13 | `install/_scaffold/_guard.py` | `verify_within_root` | 17 | 12 caller, 3 whole, 2 other |
+| P14 | `dev/tools/git_read.py` | `capture_windows_git` | 13 | 13 whole |
+| P15 | `dev/tools/tool_startup.py` | `load_source` | 13 | 10 whole, 3 caller |
+
+**Scratch checks** (throwaway commits on F, nothing kept; `templates/skills/_lib/git_read.py` has 25 file or folder guards outside the release-only folder):
+- A code edit to `run_git` selected 25 tests; every one names the file or its folder.
+- An edit to the private helper `_under` selected the same 25 and nothing beyond the file guards.
+- Adding a `Promises:` block to `run_git` selected the same 25. Changing that block then selected 33: the 8 extra tests guard `_session/shared.py`, `interpreter.py` or `skill_copies.py`, whose functions reach `run_git` only through `_load_git_read_helper`'s literal-path load.
+- A test with no `Guards:` list has `unlinked:<path>` = `unresolved` in its key. With a saved pass at that key, `status` reports it stale, "unlinked: no Guards: list names anything, so no saved pass is reused". A linked test with a pass at its key stays green. A native test whose only always-different entry is `unlinked:` is not treated as having unverified inputs.
+- Changing `git_read.py`'s top-of-file block selected exactly the 25 tests whose list names the file, its folder or its module. `coverage --current` lists 61 `missing-file-promise` rows at F (72 at B), none for a code file with functions or classes.
+
+**Existing tests.** `tests/unit/test_test_graph_select.py` passed (76) by direct pytest. `select B F` names 17 test files, over the ten-file limit, so the graph run waits for the Maintainer's approval of that count. `verify_integrity` says OK and the twins are byte-identical. `tests/check_cairn.py` exits 1 only on stale paths that were already there (the next-session note in `CHANGELOG.md` and the retire-certify plan).
+
+**Departures from the plan.** `_spread_guards` also counts the whole-file and folder guards of each caller's file. Without it, the path-loaded session callers of `run_git` reached no test, which the proposal names as a sign the change is wrong. `_deleted_guards` keeps its name scan only under the tests root. `_opaque_guards` also keeps tests whose list names a member of the unreadable module, since the member cannot be resolved. An added function block selects only the function's guards, but a caller's guard key still gains the new `promise:` entry, so those tests go stale without being selected; that is the safer direction.
+
+## Code review -- Claude Opus 5.5 (independent Reviewer, claude-e4f56026) -- 2026-12-12
+
+**Finding 1 (drift):** For a new function block, `select` and the saved-result keys disagree. A scratch probe on the parity fixture added a block to the fixture function `read`. `select` named only the fixture test `test_caller`, but `test_outer`, which guards a caller of `read`, went stale. `run` reruns stale files, so the `CHANGELOG.md` line "A new block reruns only the function's own guards" and the `result_keys` promise "by the rules `select_tests` selects with" do not hold here. The parity case `promise-added` misses it because its fixture function `plain` has no guarded caller. Satisfier: both texts say a new block selects only the function's guards and makes its callers' saved passes stale.
+
+**Finding 2 (placement):** `_spread_guards` now also counts a caller file's whole-file and folder guards (`b3e126e27`). Item 2 said "as today", so this is a deviation from the accepted plan, made without asking the Maintainer. It serves the proposal: without it, Edit P reaches no session caller of `run_git`, which the proposal lists as a sign the change is wrong. Satisfier: item 2 names caller file and folder guards, and the closeout records the Maintainer's yes.
+
+**Finding 3 (drift):** Under the tests root, an unlinked test is still selected through an import. In the probe, the `helper-edit` case selected the unlinked fixture test `test_support`. That matches the kept tests-root import reach, but item 5 says `select` adds no unlinked test, the module page says "no source edit selects it", and the `_key_stale` docstring says "never selected". Satisfier: say "no product-code edit" in the module page and its twin, and fix the docstring.
+
+I reviewed `c41bc2424..0f7306648`. Checks I ran (Python 3.12.9): the selector test file directly (76 passed); `verify_integrity` OK; twins identical; `claim_check` exit 0; `coverage B F` exit 0 (112 uncovered and 34 unresolved-guard advisory rows); probes at F and at B (in B, the new block also selected `test_outer`). I did not repeat the measurement or run the 17 files. Unchecked by any test run: the `store.py` changes (`board_report` reason, `_unverified_inputs`); I settled them by direct read. Uncertain: a literal resolves to the first same-named file going upward, so a loader whose runtime folder differs is missed without any notice.
+
+**Foundations:**
+
+1. **What already exists?** `_names_module`, `_declared_path_guards` and `_spread_guards` are reused. `scan.join_relative` is close to `_load_target`'s join, but does not walk upward.
+2. **Is the arc complete?** Yes, apart from Findings 1–3 and the 17-file run waiting on the Maintainer.
+3. **Is there a simpler set of changes, including fewer tests?** No; no tests were added.
+
+## Response -- Claude Opus 5.5 (Implementer) -- 2026-12-12
+
+1. Accepted. `CHANGELOG.md` and the `result_keys` promise now say a new function block selects only the function's guards and makes its callers' guards stale.
+2. Accepted. Item 2 now names the caller file and folder guards. The Maintainer approved the change: "Yes, approve counting the caller file guards".
+3. Accepted. The module page, its twin and the `select_tests` promise say "no product-code edit" selects an unlinked test; the `_key_stale` docstring says the same. Under the tests root, import reach can still select one.

@@ -270,7 +270,7 @@ def test_lost_public_promise_and_changed_test_helper_select_their_readers(config
         ),
         facade: b'from dev.fixture_owner import answer as public\n__all__ = ["public"]\n',
         helper: b'def expected():\n    return 1\n',
-        TARGET: b'from dev.fixture_api import public\ndef test_public():\n    assert public() == 1\n',
+        TARGET: b'"""Guards:\n- dev.fixture_api.public\n"""\nfrom dev.fixture_api import public\ndef test_public():\n    assert public() == 1\n',
         NEIGHBOR: b'from tests.fixture_inputs import expected\ndef test_input():\n    assert expected() == 1\n',
     }
     lost = {**before, facade: b'__all__ = []\n'}
@@ -379,7 +379,7 @@ def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_
     assert other not in listing
 
 
-def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something_else(config):
+def test_a_top_of_file_promise_edit_selects_only_tests_whose_list_names_the_file(config):
     module = "dev/hubmod.py"
 
     def hub(promise, result="1"):
@@ -393,6 +393,7 @@ def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something
     tests = {
         "tests/test_none.py": None,
         "tests/test_names.py": "- dev/hubmod.py",
+        "tests/test_module.py": "- dev.hubmod",
         "tests/test_other.py": "- dev.other.thing",
         "tests/test_folder.py": "- dev/",
         "tests/test_dotted.py": "- dev.hubmod.work",
@@ -403,15 +404,11 @@ def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something
 
     promised = {**before, module: hub("Return an integer.")}
     verdict = select.select_tests(before, promised, config)
-    assert sorted(verdict["selected"]) == sorted(set(tests) - {"tests/test_other.py"})
-    assert verdict["trusted"] == {module: ["tests/test_other.py"]}
-
-    # test_unparsed is picked only because its bad line is recorded under select.
+    assert sorted(verdict["selected"]) == ["tests/test_folder.py", "tests/test_module.py", "tests/test_names.py"]
 
     body = {**before, module: hub("Return one.", result="2")}
     verdict = select.select_tests(before, body, config)
-    assert "tests/test_other.py" not in verdict["selected"]
-    assert verdict["trusted"] == {}
+    assert sorted(verdict["selected"]) == ["tests/test_dotted.py", "tests/test_folder.py", "tests/test_names.py"]
 
 
 # Files that a test guards whole and that carry no promise block yet. The Maintainer's rule is that a file
@@ -578,7 +575,8 @@ def _key_files():
         "tests/test_importer.py": _guarded(imports="from dev.other import plain\n\n\n", body="def test_importer():\n    assert plain() == 3\n"),
         "tests/test_whole.py": _guarded("dev/whole.py"),
         "tests/test_facade.py": _guarded(
-            imports="from dev.facade import result\n\n\n", body="def test_facade():\n    assert result() == 1\n"),
+            "dev.facade.result", imports="from dev.facade import result\n\n\n",
+            body="def test_facade():\n    assert result() == 1\n"),
         "tests/test_data.py": _guarded("dev/data.json"),
         "tests/test_text.py": _guarded(body="NAME = 'dev/text.json'\n\n\ndef test_text():\n    pass\n"),
         "tests/test_listed.py": _guarded(
@@ -657,17 +655,17 @@ _KEY_CASES = {
     "promise-edit": ("promise", [_sub("dev/component.py", "- Return one.", "- Return an integer.")], set(), True, None),
     "promise-added": ("promise", [_sub("dev/other.py", "def plain():\n", 'def plain():\n    """Plain.\n\n    Promises:\n    - Return three.\n    """\n')], set(), True, None),
     "promise-lost": ("promise", [_sub("dev/component.py", "\n\n    Promises:\n    - Return one.", "")], set(), True, None),
-    "module-block": ("promise", [_sub("dev/component.py", "- The module returns integers.", "- The module returns numbers.")], set(), True, None),
+    "module-block": ("promise", [_sub("dev/whole.py", "- It answers.", "- It responds.")], set(), True, None),
     "no-second-level": ("promise", [_sub("dev/component.py", "- Return one.", "- Return a one.")], set(), True, None),
     "test-edit": ("test", [_sub("tests/test_target.py", "== 1", "== 2")], set(), True, None),
     "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], set(), False, None),  # a comment-only edit changes no key (v0.9.1)
     "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
     "new-test": ("absent", [_put("tests/test_new.py", _guarded())], set(), True, None),
-    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], {"tests/unit/test_box.py"}, False, None),
-    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], set(), False, None),
+    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_boxed.py"}, False, None),
     "conftest-promise": ("support", [_sub("tests/unit/conftest.py", "- It makes a limit.", "- It makes a number.")], set(), True, None),
-    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
-    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], {"tests/test_mention.py"}, True, None),
+    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_boxed.py"}, False, None),
+    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], set(), True, None),
     "helper-private-method": ("support", [_sub("tests/support.py", "return 2", "return 7")], set(), True, None),
     "helper-deleted": ("support", [_sub("tests/support.py", "def build():\n    return 1\n\n\n", "")], set(), True, None),
     "helper-module-removed": ("support", [_remove("tests/support.py")], set(), True, None),
@@ -694,7 +692,8 @@ _KEY_CASES = {
 
 
 def _key_stale(graph, config, edits, configChange=None):
-    """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
+    """Return ``(selected, stale, tests, unlinked)`` for one edit: what ``select`` names, what a key comparison
+    would, every test, and the unlinked tests (no ``Guards:`` list), which are always stale and never selected by a product-code edit."""
     config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
     config = {**config, "text_guards": True} if configChange == "text" else config
     before = _key_files()
@@ -711,17 +710,18 @@ def _key_stale(graph, config, edits, configChange=None):
     newKeys = graph.result_keys(newTree, newIds, config)
     stale = {test for test in newKeys
              if test not in oldKeys or graph.key_mismatch(oldKeys[test], newKeys[test])}
-    return selected, stale, set(newKeys)
+    unlinked = {test for test, key in newKeys.items() if "unlinked:" + test in key}
+    return selected, stale, set(newKeys), unlinked
 
 
 @pytest.mark.parametrize("case", list(_KEY_CASES))
 def test_select_picks_only_files_whose_key_changes(case, config):
     _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
-    selected, stale, tests = _key_stale(select, config, edits, configChange)
+    selected, stale, tests, unlinked = _key_stale(select, config, edits, configChange)
     assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
     assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
-    expected = tests - selected if extra == "rest" else extra
-    assert stale - selected == expected, sorted((stale - selected) ^ expected)
+    expected = tests - selected - unlinked if extra == "rest" else extra
+    assert stale - selected - unlinked == expected, sorted((stale - selected - unlinked) ^ expected)
 
 
 def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):

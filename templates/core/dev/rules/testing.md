@@ -50,8 +50,10 @@ affect selection or the release check.
 ## Where promises live
 
 The file that ships a behaviour owns its promise. Name a callable's inputs,
-outcome and promised refusals in a `Promises:` list in its docstring; a module-level list
-can own a shared contract. For a Markdown page, use a `promises:` HTML comment.
+outcome and promised refusals in a `Promises:` list in its docstring. A
+top-of-file `Promises:` list belongs only in a file with no functions or
+classes; elsewhere promises live on the functions. For a Markdown page, use a
+`promises:` HTML comment.
 Test a promise through its public entry point, in-process where practical.
 
 **How tightly to promise.** Promise what a caller, a user or a downstream
@@ -76,8 +78,18 @@ edited, could change the test's result: a function before its file, a file
 before its folder, a folder only when the test checks every file in it, never a
 file the test only copies. Each guard reruns the test whenever that path
 changes, so a broad one wastes time. For each whole-file guard, give the reason
-right after the list, under `Whole-file guard reasons:`, naming the path; that
-file also carries its own promise block saying what the guarding tests check.
+right after the list, under `Whole-file guard reasons:`, naming the path. A file
+guarded whole states what its guarding tests check in the promise blocks of its
+functions, or in a top-of-file block if it has none.
+
+The selector reruns a test only through its guards. A code edit reruns the
+tests whose guards name the changed function or file. A change to a function's
+`Promises:` block also reruns the tests that guard its direct callers, one call
+deep; a caller that loads the file by a literal path counts. A change to a
+top-of-file block reruns only the tests whose list names that file. An edit to
+a helper no guard names reruns nothing: check it with temporary tests and keep
+them out of the repository. A test with no `Guards:` list is unlinked: it
+reruns every time until it has one.
 
 ## What to keep
 

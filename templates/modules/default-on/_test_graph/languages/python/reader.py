@@ -619,6 +619,40 @@ def _refs(node):
     return names
 
 
+_PATH_LOADERS = frozenset({'spec_from_file_location', 'run_path', 'load_source'})
+
+
+def _load_literals(node):
+    """Return the ``.py`` file names a definition's own text loads by path, as a sorted tuple.
+
+    The text is read as ``_refs`` reads it. Only a definition that calls
+    ``spec_from_file_location``, ``run_path`` or ``load_source`` holds load
+    literals: then every string literal in its text that ends in ``.py`` counts,
+    docstrings and f-string pieces aside. Any other definition holds none.
+    """
+    if isinstance(node, ast.ClassDef):
+        parts = [stmt for stmt in node.body if not isinstance(stmt, _DEFINITION_TYPES)]
+    else:
+        parts = [node]
+    skip = {id(node.body[0].value)} if node.body and isinstance(node.body[0], ast.Expr) else set()
+    loads = False
+    literals = set()
+    for part in parts:
+        for sub in ast.walk(part):
+            if isinstance(sub, _DEFINITION_TYPES) and sub.body and isinstance(sub.body[0], ast.Expr):
+                skip.add(id(sub.body[0].value))  # a docstring
+            elif isinstance(sub, ast.JoinedStr):
+                skip.update(id(value) for value in sub.values)
+            elif isinstance(sub, ast.Call):
+                func = sub.func
+                name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+                loads = loads or name in _PATH_LOADERS
+            elif (isinstance(sub, ast.Constant) and isinstance(sub.value, str) and sub.value.endswith('.py')
+                  and id(sub) not in skip):
+                literals.add(sub.value)
+    return tuple(sorted(literals)) if loads else ()
+
+
 def _attribute_chains(nodes):
     """Return the ``Name.attr.attr`` chains among a tree's nodes as a set of tuples."""
     chains = set()
@@ -766,7 +800,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             tree = _source_tree(normalize_newlines(rawBytes))
-            summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}}
+            summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}, 'loads': {}}
             definitions = _collect_definitions(tree.body, '', [])
             for qualName, node in definitions:
                 kind = 'class' if isinstance(node, ast.ClassDef) else 'function'
@@ -775,6 +809,8 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                     summary['topDefs'].add(qualName)
                 if not isTest:
                     summary['refs'].setdefault(qualName, set()).update(_refs(node))
+                    if literals := _load_literals(node):
+                        summary['loads'][qualName] = literals
             if declarations:
                 summary['declarations'] = _promise_texts(tree, definitions) if not isTest else {}
             statements = list(_walk_statements(tree.body))

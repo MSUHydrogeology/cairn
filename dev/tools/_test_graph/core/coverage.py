@@ -3,7 +3,8 @@
 """Read-only test discovery and explicit guard comparison for test_graph.
 
 Promises:
-- Current coverage inventories missing file and public-symbol promises, private-symbol promises, resolved guard claims and input classes it cannot classify.
+- Current coverage inventories missing public-symbol promises, missing file promises (in a code file only when it has no functions or classes), private-symbol promises, resolved guard claims and input classes it cannot classify.
+- Import reach appears only as the ``import`` label; the ``caller`` route counts only the explicit guards of direct users.
 - Coverage reports start no tests and write no graph state.
 """
 
@@ -239,25 +240,31 @@ def _correspondence(before, after, renamed, added, removed):
     return pairs, uncertain
 
 
+def _import_reach(index, path, name):
+    """Return the tests that reach an owner (a whole file when ``name`` is empty) by import.
+
+    Coverage shows this as the ``import`` route; selection never uses it outside the tests root.
+    """
+    if name:
+        return select._import_reach(index, path, name)
+    if not select._is_code_path(path, index['config']):
+        return set()
+    module = select._dotted_name(path, index['config'])
+    return {test for test, summary in index['tests'].items()
+            if module in summary.get('absoluteImports', ())
+            or ('module', module) in select.test_import_entities(index, summary)}
+
+
 def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None):
     """Map each candidate file to the routes by which it reaches an owner."""
     candidates = defaultdict(set)
     for path, name in owners:
         direct = _explicit(edges, (path, name))
-        if name:
-            inferred = select.guards(index, path, name, promises=False)
-        elif select._is_code_path(path, index['config']):
-            module = select._dotted_name(path, index['config'])
-            inferred = {test for test, summary in index['tests'].items()
-                        if module in summary['absoluteImports']
-                        or ('module', module) in select.test_import_entities(index, summary)}
-        else:
-            inferred = set()
+        inferred = _import_reach(index, path, name)
         callers = set()
         if name:
             for userPath, userName in select.users(index, path, name.split('.')[0]):
                 callers.update(_explicit(edges, (userPath, userName)))
-                callers.update(select.guards(index, userPath, userName, promises=False))
         if plugin_promises is None or path in plugin_promises:
             for caller in (plugin_calls or {}).get(path, ()):
                 callers.update(_explicit(edges, (caller, '')))
@@ -313,7 +320,8 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
             # Empty package markers carry no behavior to declare.
             if select.code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
-            if (path, '') not in declarations:
+            # A file with functions or classes keeps its promises on them; only one without needs a file block.
+            if (path, '') not in declarations and not summary['kinds']:
                 print(f'missing-file-promise\t{select._safe(path)}', file=out)
             for name, definitionKind in sorted(summary['kinds'].items()):
                 parents = name.split('.')[:-1]
@@ -363,7 +371,7 @@ def _guard_class(index, edges, key, tokens, tokenOwners):
     """Describe explicit coverage, including broad guards and import-only claims."""
     direct = _explicit(edges, key)
     path, name = key
-    inferred = select.guards(index, path, name, promises=False) if name else select._module_guards(index, path)
+    inferred = _import_reach(index, path, name)
     if direct:
         matching = {
             token for token, owners in tokenOwners.items()
@@ -427,7 +435,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     """Print discovery and guard comparison over current or verified source.
 
     Promises:
-    - Current coverage reports file and public-symbol gaps, private-symbol promises and guard coverage without launching tests or writing graph state.
+    - Current coverage reports public-symbol gaps, file gaps (in a code file only when it has no functions or classes), private-symbol promises and guard coverage without launching tests or writing graph state.
     - Incomplete inspection retains the existing nonzero exit result.
     """
     cache, documents = {}, {}

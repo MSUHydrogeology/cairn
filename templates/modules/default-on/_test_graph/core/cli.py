@@ -3,7 +3,7 @@
 """Name tests whose declared promises or test inputs changed, run the ones that are not green and record the results.
 
   python test_graph.py init
-  python test_graph.py select [BASE [HEAD]] [--long]
+  python test_graph.py select [BASE [HEAD]]
   python test_graph.py coverage [BASE [HEAD]] [--current]
   python test_graph.py lookup OWNER
   python test_graph.py coupling [--strict]
@@ -51,7 +51,6 @@ def _build_parser():
     selectParser = sub.add_parser('select', help='name the development test files that guard a change')
     selectParser.add_argument('base', nargs='?', default='HEAD')
     selectParser.add_argument('head', nargs='?', default=select._WORKTREE)
-    selectParser.add_argument('--long', action='store_true', help='also list the paths behind each trusted-list line')
     coverage = sub.add_parser('coverage', help='name tests and check explicit promise coverage')
     coverage.add_argument('base', nargs='?')
     coverage.add_argument('head', nargs='?')
@@ -179,7 +178,7 @@ def _selector_command(args, out, err, start):
             result = select.select_tests(oldTree, newTree, config, None in shas)
             release_only = store._release_only_files(root)
             result['selected'] = [path for path in result['selected'] if path not in release_only]
-            return select._print_selection(result, out, err, config, long=args.long)
+            return select._print_selection(result, out, err, config)
         except Exception as error:  # a crash must never look like "nothing to run"
             print(f'internal error: {type(error).__name__}', file=err)
             return 2

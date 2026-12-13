@@ -1364,6 +1364,8 @@ def board_report(board, tree, ids, *, config, cache=None):
                           if name.startswith('guard:') and current is not None and current.get(name) == 'unresolved']
             info.update(state='stale', reason='installed inputs changed or were not recorded'
                         if _OBSERVATION_KEY in differs else 'own file edited' if own else (
+                'unlinked: no Guards: list names anything, so no saved pass is reused'
+                if f'unlinked:{path}' in differs else
                 'guard names no single definition: ' + ', '.join(unresolved) + ' (see `test_graph.py lookup`)'
                 if unresolved else 'guarded definition changed'))
         else:
@@ -1896,14 +1898,18 @@ def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, 
 
 
 def _unverified_inputs(paths, keys, config):
-    """Find explicit reader refusals on any backend and other unverified native inputs."""
+    """Find explicit reader refusals on any backend and other unverified native inputs.
+
+    A test's ``unlinked:`` entry (no ``Guards:`` list) is no unverified input: the run is still recorded.
+    """
     unverified = set()
     for path in paths:
         key = keys.get(path, {})
         if 'plugin:reader:' + path in key:
             unverified.add(path)
         elif config.get('plugins') and (backend := select.test_plugin(path, config)) is not None and runner_for(backend).native:
-            if not key or select.key_mismatch(key, key):
+            linked = {name: value for name, value in key.items() if not name.startswith('unlinked:')}
+            if not key or select.key_mismatch(linked, linked):
                 unverified.add(path)
     return unverified
 

@@ -3,7 +3,7 @@
 """The test graph's one command: name the tests a change affects, run them and record the results.
 
   python test_graph.py init
-  python test_graph.py select [BASE [HEAD]] [--long]
+  python test_graph.py select [BASE [HEAD]]
   python test_graph.py coverage [BASE [HEAD]] [--current]
   python test_graph.py lookup OWNER
   python test_graph.py coupling [--strict]
