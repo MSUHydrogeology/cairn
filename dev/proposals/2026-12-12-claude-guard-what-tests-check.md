@@ -5,22 +5,24 @@
 **Proposed tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
-**Pass applied**: 2fa7fcb15, e5cae3233, ac6715558, at the Maintainer's order (see "Update: pass applied")
+**Pass applied**: 2fa7fcb15, e5cae3233, 5a270aded at the Maintainer's order (ac6715558 reverted in e90354167); see "Update: pass applied" and "Response"
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-A test's `Guards:` list names the functions the test checks, not the ones it calls only as setup. The one exception is release-only tests, which keep guards on what they drive. What is left to decide is the rule wording below. The guard pass it describes is already applied.
+A test's `Guards:` list names the functions the test checks, not the ones it calls only as setup. This holds for release-only tests too. What is left to decide is the rule wording below. The guard pass it describes is already applied.
 
 **The rule words.** They go after the direct-use sentence in the testing rule: the shipped `templates/core/dev/rules/testing.md` > "Link the test to what it guards" and the installed `dev/rules/testing.md` > "Link the check to what it guards".
-- **Guard what the test checks.** A test checks a function when an assertion depends on that function's own behavior: its options, refusals, outputs or exit codes. A call that only builds a project or state is setup. So is a call that only reads a result back. Guard neither. For example, a test that builds a sample project and then checks a generated file's text guards that file, not the builder.
+- **Guard what the test checks.** A test checks a function when an assertion depends on that function's own behavior: its options, refusals, outputs or exit codes. A call that only builds a project or state is setup. So is a call that only reads a result back. Guard neither. For example, a test that builds a sample project and then checks a generated file's text guards that file, not the builder. When the test reaches the checked function through an entry point such as `main`, it guards that function by name, not only the entry point.
 - **Guard a table row through the table.** When a test checks one entry of a shared table through shared code, guard the table, not the shared code. For example, a test that one module's script installs at its path guards the table that maps modules to paths, not the function that copies files.
-- **Release-only tests keep what they drive.** A test in `tests/release/` or the roster's `release_only` groups drives the whole product through its public command. It keeps guards on the functions it drives. Ordinary `select` never lists these files, so those guards cost no development runs. They are also what makes the test go stale, and so rerun, at the release check.
 
-**The pass, already applied.** The Maintainer, 2026-12-12: "Go ahead and fix those audited ones right now. Keep that work we've already done." The audited guards were narrowed in three commits:
+Release-only tests get no exception. The Maintainer, 2026-12-12, on keeping their setup guards: "But, still, the installer guards should cover what they guard, otherwise we have a false sense of security. And the install itself still gets run".
+
+**The pass, already applied.** The Maintainer, 2026-12-12: "Go ahead and fix those audited ones right now. Keep that work we've already done." The commits:
 - `2fa7fcb15` removed the guards the audit judged setup-only, measuring-only or never run;
 - `e5cae3233` guarded `cmd_upgrade` where a test drives upgrade through `main`;
-- `ac6715558` restored the release-only tests' guards.
+- `ac6715558` restored the release-only tests' guards, and `e90354167` reverted that at the Maintainer's word above;
+- `5a270aded` guarded the functions seven narrowed tests check but no guard named (see "Response").
 
 The table counts development test files that `test_graph.py select` names after an edit to each function's body:
 
@@ -203,3 +205,29 @@ Conclusion first: the batch changes only guard text, leaves every installer func
 **Checked, no finding.** The two development tests that still guard `read_lockfile` also run upgrades that must exit 0, so a reader that always returned `None` would fail them. An edit to the lockfile hash line (`install.py:2512`) selects `test_onboarding_seed_roster.py`, which compares the recorded hash with the file's bytes at line 117.
 
 **Not checked:** the 136 kept and 28 undecided pairs, and the `select` table.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+**Release-only exception dropped.** The Maintainer overruled it, in the words quoted in the Decision summary. `e90354167` reverted `ac6715558`, so release-only tests are narrowed as the audit had them. The "Update: pass applied" section above still describes `ac6715558` as standing; that part no longer holds.
+
+1. **Finding 1, accepted: record the reversal.** `2fa7fcb15` removed five of the eight guards that `877508eb4` added to `tests/test_skills_security.py` under the Maintainer's "Yes, guard the refusing functions": `_read_regular_bytes`, `_write_by_replacing`, `_assert_safe_write`, `cli.main` and `read_lockfile`. The reason is the reviewer's: the file's refusals live in the session kernel, which stays guarded. The five installer functions only build the project the test runs in. The removal stands.
+2. **Finding 2, accepted.** Both tests check install's provenance status under a planted `git`. `git_provenance_warning` produces the "uncommitted changes" and "Git verification is unavailable" messages. `lockfile._cairn_commit` returns the `unknown` commit. `5a270aded` adds both to `tests/security/test_git_read_routes.py`. It also moves those two tests down two lines, to `:879` and `:905`.
+
+**The same gap elsewhere.** I re-read the assertions of all 60 files that `2fa7fcb15` changed. I looked for a test that checks a function no guard names, where a removed guard had been its nearest link. `5a270aded` adds guards to six more files:
+- `install._scaffold.cli._fresh_selection`:
+  - `tests/release/test_scaffold.py`: an omitted choice installs the scientific starter.
+  - `tests/release/test_presets.py`: `modules:` alone is the exact list, and an empty list installs none.
+  - `tests/test_practice_modules.py`: an omitted choice installs no practice module.
+  - `tests/test_installer_macos_checks.py`: a preset together with `modules:` is an error.
+  - `tests/unit/test_install_components.py`: an unknown module is refused before any preview.
+
+  In each case, `main` calls `_fresh_selection`, and it is what decides the result.
+- `install._scaffold.lockfile._LIVING_STATE_DSTS`: `tests/test_core_dev_folders.py` checks that core-folder READMEs carry no `living_state` flag, and this table decides that flag.
+
+All seven files are protected, so `5a270aded` joins the batch for Security Review. The syntax tree of each file, less its module docstring, is unchanged. Each added name resolves by import.
+
+**Rule words.** Finding 2 shows that a test reaching a function through `main` can end up guarding only `main`. Rule 1 in the Decision summary now says to name the checked function itself.
+
+**The select table still holds.** It was measured at `e5cae3233`. `5a270aded` adds no guard on any of the 19 functions, so an edit to one of their bodies selects the same development files. The table counts development files only, so restoring and then reverting the release-only guards does not change it.
+
+**Not checked.** I ran no tests. The re-read covered assertions only: the same extract as the audit, filtered to output, exit-code and lockfile checks. The six largest files were not read line by line. Where a test checks only text or a table row, I added nothing.
