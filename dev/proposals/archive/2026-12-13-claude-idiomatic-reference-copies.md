@@ -4,7 +4,7 @@
 **Status**: accepted
 **Tier**: light
 **Opened**: 2026-12-13
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
