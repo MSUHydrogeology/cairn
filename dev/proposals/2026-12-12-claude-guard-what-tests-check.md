@@ -5,18 +5,47 @@
 **Proposed tier**: standard, with one Security Review of the protected-test batch
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
+**Pass applied**: 2fa7fcb15, e5cae3233, ac6715558, at the Maintainer's order (see "Update: pass applied")
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-A development test's `Guards:` list names the functions the test checks. It does not name the functions the test calls only to build a project or to read a result back.
+A test's `Guards:` list names the functions the test checks, not the ones it calls only as setup. The one exception is release-only tests, which keep guards on what they drive. What is left to decide is the rule wording below. The guard pass it describes is already applied.
 
-The proposal has three parts:
-- **Rule words.** Two short rules in the testing rule say how to tell a checked function from a setup call.
-- **One pass.** A single pass narrows the lists in the development test files. Release-only files in `tests/release/` keep their lists, because the release check reruns them only when a guarded function changes.
-- **Coverage kept.** No function loses its last test that checks it.
+**The rule words.** They go after the direct-use sentence in the testing rule: the shipped `templates/core/dev/rules/testing.md` > "Link the test to what it guards" and the installed `dev/rules/testing.md` > "Link the check to what it guards".
+- **Guard what the test checks.** A test checks a function when an assertion depends on that function's own behavior: its options, refusals, outputs or exit codes. A call that only builds a project or state is setup. So is a call that only reads a result back. Guard neither. For example, a test that builds a sample project and then checks a generated file's text guards that file, not the builder.
+- **Guard a table row through the table.** When a test checks one entry of a shared table through shared code, guard the table, not the shared code. For example, a test that one module's script installs at its path guards the table that maps modules to paths, not the function that copies files.
+- **Release-only tests keep what they drive.** A test in `tests/release/` or the roster's `release_only` groups drives the whole product through its public command. It keeps guards on the functions it drives. Ordinary `select` never lists these files, so those guards cost no development runs. They are also what makes the test go stale, and so rerun, at the release check.
 
-The audit below estimates the effect of an edit to the body of `install._scaffold.cli.main`. Today it selects 41 development test files. After the pass it would select about 21.
+**The pass, already applied.** The Maintainer, 2026-12-12: "Go ahead and fix those audited ones right now. Keep that work we've already done." The audited guards were narrowed in three commits:
+- `2fa7fcb15` removed the guards the audit judged setup-only, measuring-only or never run;
+- `e5cae3233` guarded `cmd_upgrade` where a test drives upgrade through `main`;
+- `ac6715558` restored the release-only tests' guards.
+
+The table counts development test files that `test_graph.py select` names after an edit to each function's body:
+
+| Function | Before | After |
+|---|---|---|
+| `cli.main` | 44 | 25 |
+| `_install_one` | 31 | 6 |
+| `install_core` | 29 | 7 |
+| `install_modules` | 22 | 6 |
+| `_MODULE_MAPPINGS` | 21 | 13 |
+| `read_lockfile` | 21 | 5 |
+| `_emit_lock_yaml` | 18 | 3 |
+| `cmd_upgrade` | 18 | 19 |
+| `write_install_lockfile` | 17 | 9 |
+| `install_manifest` | 15 | 10 |
+| `_assert_safe_write` | 15 | 14 |
+| `_CORE_MAPPINGS` | 14 | 5 |
+| `_write_by_replacing` | 14 | 10 |
+| `_SKILLS_MAPPINGS` | 13 | 6 |
+| `expand_preset` | 13 | 6 |
+| `load_config` | 13 | 5 |
+| `_read_regular_bytes` | 12 | 10 |
+| `install_onboarding` | 11 | 7 |
+| `verify` | 9 | 7 |
+| **All 19** | **350** | **173** |
 
 Proposed paths: none new.
 
@@ -31,8 +60,8 @@ The [direct-use guards plan](../plans/archive/2026-12-12-direct-use-guards.md) d
 | Kind | Pairs | Example |
 |---|---|---|
 | Checks it | 136 | `tests/release/test_scaffold.py:291`: a rerun without `--force` reports `[skip]` |
-| Setup only | 198 | `tests/contract/test_stewardship_rules_ship.py:52`: installs, then compares the installed `AGENTS.md` with its template |
-| Measuring only | 56 | `tests/test_notice_install.py:165`: `read_lockfile` only fetches a record to inspect |
+| Setup only | 198 | `tests/contract/test_stewardship_rules_ship.py:46`: installs, then compares the installed `AGENTS.md` with its template |
+| Measuring only | 56 | `tests/test_notice_install.py:159`: `read_lockfile` only fetches a record to inspect |
 | Never runs it | 4 | `tests/test_review_stance_in_shipped_files.py` guards three installer functions and imports none |
 | Undecided | 28 | |
 
@@ -132,3 +161,24 @@ No test is run for the pass itself, because no test code changes.
 - An installer defect reaches a release that only a dropped setup guard would have caught.
 - Reviewers disagree on many pairs. The audit left 7% undecided; much more than that means the rule cannot be applied by reading.
 - After the pass, some function has no test that checks it.
+
+## Update: pass applied (2026-12-12)
+
+The pass was applied at the Maintainer's order, quoted in the Decision summary, before the rule words were decided. This section replaces Proposal steps 2 to 5, the "Effect, from the audit" table and the "After the pass" list.
+
+**What changed.** All 79 audited files are on the protected list in the direct-use plan, so all three commits go to one Security Review.
+- `2fa7fcb15` removed 258 guard lines from 60 test files. These were the links the audit judged setup only (198), measuring only (56) or never run (4). It kept the 136 links where the test checks the function and the 28 undecided ones. Undecided links were not re-read.
+- `e5cae3233` added `install._scaffold.upgrade.cmd_upgrade` to six tests that reach upgrade through `cli.main`. One is `tests/release/test_skills_upgrade.py`, which had guarded no upgrade function.
+- `ac6715558`, by the coordinator, restored the 80 guard lines removed from 18 release-only files. This follows the release-only rule above.
+
+**Net result.** Compared with `3b3b01ed2`, development tests lost 178 guard lines in 42 files. Release-only tests gained only the five `cmd_upgrade` guards. All 19 functions keep at least three development tests that select on an edit (table above).
+
+**How I measured.** I used a temporary worktree checked out at each base: `3b3b01ed2` before, `e5cae3233` after. For each function I added one statement to its body (for a table, I extended its value). I ran `test_graph.py select <base>` against the working tree, counted the `tests/` lines it printed, and reverted the edit. Ordinary `select` listed no release-only file at either base, so `ac6715558` leaves the counts unchanged.
+
+**Other checks.** For each changed file, the syntax tree without the module docstring equals the one at its parent commit (60 of 60, then 6 of 6).
+
+**Line numbers.** Removing guard lines shortened two docstrings. So two audit citations in Context now give their current line numbers, `:46` and `:159`; at `e2301d3d9` the same assertions were at `:52` and `:165`.
+
+**Not run.** No tests and no `install/verify_integrity.py`. The rule words are not yet edited into the testing rule.
+
+The body above now describes a plan that has been carried out. I recommend folding it into the Decision summary before the Decision.
