@@ -56,6 +56,20 @@ In a replay on Cairn revision `35abd704e`, the updated word ranking put the know
 
 In all scan modes, the display encoder cuts each string in a processed scan result to 200 characters, paths included, before escaping it.
 
+## Reuse analysis across runs
+
+Pass `--cache-dir DIR` to save per-file analysis in `facts.json` in an existing private directory. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
+
+In a trusted Git checkout, put the cache in `code-map` under the common Git directory, beside the test graph's directory. The following example runs from the checkout root in a POSIX shell. Git returns the same common directory from a linked worktree.
+
+```bash
+git_common_dir=$(git rev-parse --path-format=absolute --git-common-dir) &&
+  mkdir -p -m 700 "$git_common_dir/code-map" &&
+  python -I dev/tools/code_map.py --root . --outline --cache-dir "$git_common_dir/code-map"
+```
+
+Pass the same private directory to repeat scans. Caching is supported on macOS and Linux. Code Map uses its normal uncached scan on Windows or when it cannot verify the cache directory. The scanned sources stay read-only. You can delete the cache to reclaim space.
+
 ## Fixed Limits
 
 The collector stops or reports affected analysis incomplete at these limits:
@@ -98,10 +112,10 @@ kill-on-worker-exit job so a terminated scan does not leave parser descendants
 running. These limits address the collector's work and traversal boundaries;
 they are not containment of a compromised host.
 
-Filesystem mode does not inspect Git or determine revisions; `revision` is
-`null` and `revision_note` explains that limitation. It writes JSON only; it
-does not generate HTML. The map is evidence for investigation, not a clean bill
-of health.
+Filesystem mode leaves Git lookup to the caller. It reports `revision` as
+`null` and explains that in `revision_note`. The command reports JSON on
+standard output and writes saved facts only when the caller supplies a usable
+cache directory. Use the map as evidence for investigation.
 
 Run the single-file command with the trusted Python runtime in isolated mode
 (`-I`). The script checks this before importing ordinary standard-library
