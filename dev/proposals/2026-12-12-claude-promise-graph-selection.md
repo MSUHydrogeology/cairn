@@ -1,8 +1,8 @@
 # Make the promise graph select as designed
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
-**Tier**: standard (proposed)
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -129,3 +129,9 @@ The proposal aims to make selection follow guards for code and promises one call
 2. Accepted: a fixed literal path counts as use and is recorded as a caller link; a path computed at run time carries a guard; the scratch check matches.
 3. Accepted: top-of-file `Promises:` blocks belong only to files with no symbols; a change selects only that file's guards; `coverage` stops flagging them; cleanup of the 188 files is a later pass; Edit P measures a function's block.
 4. Accepted: a test with no `Guards:` list is reported as unlinked and its saved pass is never reused; stated in item 5 and the testing rule wording. This proposal lands before the direct-use guards pass.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier, with the proposal review response. The Maintainer wrote:
+
+> "I accept the promise graph proposal at standard tier"
