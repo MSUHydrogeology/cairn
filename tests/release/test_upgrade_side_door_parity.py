@@ -18,15 +18,9 @@ overwrite it silently. This pins the refusals, using one tracked skills file
 * **the published manifest** refuses two rows for one destination.
 
 Guards:
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.cli.main
-- install._scaffold.install.install_manifest
-- install._scaffold.install.install_core
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.merge.merge_file
 - install._scaffold.merge._three_way_merge
-- install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.upgrade._ADVANCING_KINDS
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._git_read_binding_refusal

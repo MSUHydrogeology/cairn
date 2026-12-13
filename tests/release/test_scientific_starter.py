@@ -3,9 +3,7 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.config.expand_preset
-- install._scaffold.install.install_manifest
 - install._scaffold.upgrade.cmd_upgrade
-- install.verify_integrity.verify
 - install/profiles/scientific-starter.yml
 
 Whole-file guard reasons:

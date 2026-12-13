@@ -6,11 +6,7 @@ Three folders ship default-on in every fresh scaffold:
   - dev/strategy/   — Stage-0 exploration notes
 
 Guards:
-- install._scaffold.install.install_core
-- install._scaffold.install.install_manifest
 - install._scaffold.upgrade.cmd_upgrade
-- install.verify_integrity.verify
-- install._scaffold.install._install_one
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.merge.parse_slots
 - templates/core/dev/upstream/README.md

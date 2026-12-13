@@ -29,10 +29,6 @@ Guards:
 - templates/modules/default-on/measurements.py::git_commits_in_range
 - templates/modules/default-on/measurements.py::measure
 - tests.token_budget.main
-- install._scaffold.install.install_modules
-- install._scaffold.install._install_one
-- install._scaffold.config.load_config
-- install._scaffold.cli.main
 - templates/modules/default-on/measurements.py
 
 Whole-file guard reasons:

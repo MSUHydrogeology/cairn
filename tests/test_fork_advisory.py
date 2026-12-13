@@ -18,16 +18,11 @@ Guards:
 - install._scaffold.lockfile.format_forked_facade_warning
 - install._scaffold.lockfile.UpstreamSource
 - install._scaffold.install.trusted_upstream
-- install._scaffold.install.install_manifest
-- install._scaffold.cli.main
 - install.verify_integrity.verify
 - install._scaffold.lockfile._facade_engine_dir
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.upgrade._contained_lockfile_path
 - install._scaffold.upgrade._check_lockfile_paths
 - install._scaffold.upgrade._lockfile_refusal
-- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/intent.py
 
 Whole-file guard reasons:

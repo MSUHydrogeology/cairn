@@ -13,7 +13,6 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_skills
 - install._scaffold.install.install_onboarding
-- install._scaffold.config._SKILLS_MAPPINGS
 
 Checks:
 - A fresh install of any preset reports the installed lifecycle skill count.

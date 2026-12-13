@@ -5,7 +5,6 @@ Guards:
 - install._scaffold.merge.merge_file
 - install._scaffold.merge._three_way_merge
 - install._scaffold.lockfile.classify_verbatim
-- install._scaffold.lockfile.read_lockfile
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade

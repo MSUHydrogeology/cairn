@@ -6,9 +6,6 @@ fields/placeholders, copy parity, roster fidelity, and the figure's accessible
 structure and geometry.
 
 Guards:
-- install._scaffold.install._install_one
-- install._scaffold.install.install_onboarding
-- install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config.KNOWN_TOKENS
 - install._scaffold.slotmerge.find_unfilled_tokens
 - templates/core/

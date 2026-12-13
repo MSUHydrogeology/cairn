@@ -18,10 +18,6 @@ Guards:
 - install._scaffold.install.install_onboarding
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install._render_module_task_overlay
-- install._scaffold.install._install_one
-- install._scaffold.install.install_core
-- install._scaffold.install.install_modules
-- install._scaffold.config.load_config
 - install._scaffold.config._MODULE_DISCOVERY
 - install._scaffold.layout_catalog.ONBOARDING_GUIDES
 - install._scaffold.install._render_onboarding_slot
@@ -29,7 +25,6 @@ Guards:
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._ONBOARDING_PRESETS
 - install._scaffold.config._PRESETS
-- install._scaffold.config.expand_preset
 - install._scaffold.config.resolve_axes
 
 Run from the cairn repo root:

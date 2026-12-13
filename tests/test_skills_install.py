@@ -15,8 +15,6 @@ A real scaffold of a scratch adopter repo must:
 * leave an installed, runnable CLI: ``session-start`` runs read-only.
 
 Guards:
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
 - install._scaffold.security._read_regular_bytes

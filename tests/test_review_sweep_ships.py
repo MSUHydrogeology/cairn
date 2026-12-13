@@ -1,9 +1,6 @@
 """The review and revise guidance installs cleanly and stays upgradable.
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install._install_one
 - templates/core/dev/agent_collaboration.md
 - dev/agent_collaboration.md
 

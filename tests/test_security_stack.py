@@ -23,7 +23,6 @@ Guards:
 - install._scaffold.config._MODULE_REQUIRED_TOKENS
 - install._scaffold.config.missing_required_tokens
 - install._scaffold.lockfile._LOCKFILE_REL
-- install._scaffold.lockfile._emit_lock_yaml
 - templates/modules/team-gated/content_scan.py::AuditError
 - templates/modules/team-gated/content_scan.py::audit
 - templates/modules/team-gated/content_scan.py::audited_text_files

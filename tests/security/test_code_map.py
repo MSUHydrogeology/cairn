@@ -3,7 +3,6 @@
 Guards:
 - dev.tools.code_map.main
 - install._scaffold.install.create_dev_tree
-- install._scaffold.install.install_modules
 - dev/tools/code_map.py
 - templates/modules/team-gated/code_map.py
 - templates/modules/team-gated/architecture_review_template.md

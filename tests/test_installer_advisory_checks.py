@@ -2,28 +2,18 @@
 
 Guards:
 - install._scaffold.cli.main
-- install._scaffold.install.install_core
 - install._scaffold.install.print_report
 - install._scaffold.install._index_crlf_count
-- install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._write_stage
-- install._scaffold.config._CORE_MAPPINGS
-- install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.install._install_one
-- install._scaffold.config._SKILLS_MAPPINGS
-- install._scaffold.install.install_modules
 - install._scaffold.lockfile._KEPT_EXISTING_DSTS
 - install._scaffold.lockfile._LIVING_STATE_DSTS
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
 - install._scaffold.lockfile._git_read_helper
 - templates.skills._lib.git_read.ReadResult
 - templates.skills._lib.git_read.run_git
 - install._scaffold.install.install_manifest
-- install._scaffold.install.install_onboarding
 - install._scaffold.install.install_optional
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.upgrade._print_upgrade_report

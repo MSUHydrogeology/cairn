@@ -2,9 +2,6 @@
 """Keep both-profile installation of the shipped plan template intact.
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install._install_one
 - templates/core/dev/plans/_template.md
 
 Whole-file guard reasons:

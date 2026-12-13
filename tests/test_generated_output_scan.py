@@ -15,10 +15,6 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install.install_modules
-- install._scaffold.install._install_one
 - install._scaffold.slotmerge.substitute_tokens
 - templates/modules/team-gated/content_scan.py::scan_file
 

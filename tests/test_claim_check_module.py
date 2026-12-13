@@ -31,13 +31,7 @@ Guards:
 - templates/modules/default-on/claim_check.py::check_text
 - templates/modules/default-on/claim_check.py::main
 - templates/modules/default-on/claim_check.py::parse_allow_directives
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install.install_modules
-- install._scaffold.install._install_one
-- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._DEFAULT_ON_MODULES
-- install._scaffold.config.expand_preset
 - templates/modules/default-on/claim_check.py
 
 Whole-file guard reasons:

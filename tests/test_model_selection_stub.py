@@ -9,7 +9,6 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.capture_model_selection_mapping
 - install._scaffold.install.model_selection_notice_lines
-- install._scaffold.install.install_modules
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._apply_upgrade
@@ -20,7 +19,6 @@ Guards:
 - install._scaffold.security._assert_safe_write
 - templates/modules/team-gated/check_model_selection.py::check_mapping
 - templates/modules/team-gated/check_model_selection.py::main
-- install._scaffold.install._install_one
 - install._scaffold.install._mapping_is_unfilled
 - install._scaffold.install._yaml_dq
 - dev.tools.meter.main

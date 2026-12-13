@@ -13,7 +13,6 @@ Guards:
 - templates.skills._lib.git_read.select_git
 - templates.skills._lib.git_read.run_git
 - templates.skills._lib.git_read.read_version
-- install._scaffold.install.install_core
 - install._scaffold.upgrade.cmd_upgrade
 - dev.tools._intent.hooks.cmd_install_hook
 - dev.tools._intent.cli.main

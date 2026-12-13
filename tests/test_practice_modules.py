@@ -8,8 +8,6 @@ Tests for the practice-discipline modules.
 
 Guards:
 - install._scaffold.cli.main
-- install._scaffold.install.install_modules
-- install._scaffold.install._install_one
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
 

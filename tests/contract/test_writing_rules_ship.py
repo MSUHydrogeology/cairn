@@ -2,10 +2,6 @@
 """Keep the published writing standard aligned and verify shipped behavior.
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install._install_one
-- install._scaffold.config._CORE_MAPPINGS
 - dev/agent_collaboration.md
 - docs/plain-language.md
 - templates/core/dev/agent_collaboration.md

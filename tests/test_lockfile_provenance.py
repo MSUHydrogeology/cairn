@@ -3,11 +3,8 @@
 (P1-P5).
 
 Guards:
-- install._scaffold.cli.main
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.lockfile._cairn_provenance
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.lockfile.read_lockfile
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade

@@ -8,12 +8,8 @@ module already installs ``claim_check.py`` and the doc-drift gate composes
 with it.
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
 - dev/release/report_boundary.py::main
-- install._scaffold.install._install_one
-- install._scaffold.config._SKILLS_MAPPINGS
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - dev/tools/link_check.py

@@ -13,10 +13,6 @@ stand-in `git` first on `PATH` logs every call, so a test can say which commands
 ran, and which did not.
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.security._write_by_replacing
 - install._scaffold.upgrade._EditCheckCannotTell
 - install._scaffold.upgrade._GIT_NOT_STARTED
 - install._scaffold.upgrade._GIT_NO_ANSWER

@@ -26,20 +26,14 @@ Guards:
 - install._scaffold.install._extract_seed_tasks
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install.optional_modules_block
-- install._scaffold.install._install_one
-- install._scaffold.install.install_core
 - install._scaffold.install._lock_file_list
 - install._scaffold.install.reconcile_generated_blocks
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.config._PRESETS
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._MODULE_DISCOVERY
-- install._scaffold.config.expand_preset
-- install._scaffold.config.load_config
 - install._scaffold.config._can_staff_module
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.config.resolve_axes
-- install._scaffold.lockfile.read_lockfile
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_seed_roster.py

@@ -6,9 +6,6 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._commit_lock_and_caches
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install._install_one
 - install.verify_integrity.verify
 
 """

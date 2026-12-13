@@ -14,10 +14,7 @@ Run from the cairn repo root:
     python -m pytest tests/
 
 Guards:
-- install._scaffold.cli.main
-- install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.install._install_one
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py

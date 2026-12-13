@@ -8,9 +8,6 @@ surfacing message. Informational, never blocks.
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.lockfile._behind_by_n
-- install._scaffold.cli.main
-- install._scaffold.install.install_core
-- install._scaffold.install.write_install_lockfile
 - install._scaffold.lockfile._resolve_commit_oid
 - install._scaffold.lockfile._cairn_commit
 - install._scaffold.lockfile._git_read_version

@@ -9,9 +9,6 @@ Guards:
 - install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.install.module_merge_directives
 - install._scaffold.install._display_name
-- install._scaffold.install.install_core
-- install._scaffold.install._install_one
-- install._scaffold.config.load_config
 - install._scaffold.slotmerge.merge_module_into_slot
 - install._scaffold.slotmerge.resolve_slot_merge
 - install._scaffold.slotmerge._slot_body_in_text

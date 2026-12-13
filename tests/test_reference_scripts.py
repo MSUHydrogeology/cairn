@@ -3,17 +3,10 @@ Tests for the reference-script install + generalization.
 
 Guards:
 - install._scaffold.cli.main
-- install._scaffold.install.install_core
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 - install._scaffold.install._install_one
 - install._scaffold.install._lock_file_list
-- install._scaffold.install.write_install_lockfile
-- install._scaffold.config.load_config
-- install._scaffold.config.expand_preset
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
-- install._scaffold.security._write_by_replacing
 - install._scaffold.slotmerge.find_unfilled_tokens
 - install._scaffold.slotmerge.find_block_slots
 - install._scaffold.config._MODULE_MAPPINGS
@@ -26,7 +19,6 @@ Guards:
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
 - dev/release/security_check.py::scan_targets
-- install._scaffold.install.install_manifest
 - install._scaffold.layout_catalog.LAYOUT_INSTALLS
 - templates/modules/default-on/claim_check.py
 - templates/modules/team-gated/intent.py

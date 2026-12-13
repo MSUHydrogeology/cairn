@@ -20,16 +20,12 @@ Guards:
 - install._scaffold.install.module_merge_directives
 - install._scaffold.install.run_module_merge_pass
 - install._scaffold.install.write_install_lockfile
-- install._scaffold.install.install_core
-- install._scaffold.install.install_modules
-- install._scaffold.install._install_one
 - install._scaffold.install._lock_file_list
 - install._scaffold.install._rendered_onboarding_overlay
 - install._scaffold.install._render_module_task_overlay
 - install._scaffold.install._substitute_slot
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.cli.main
-- install._scaffold.config.load_config
 - install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.slotmerge.check_slot_fidelity
 - install._scaffold.slotmerge.merge_module_into_slot
@@ -40,10 +36,7 @@ Guards:
 - install._scaffold.slotmerge._normalize_for_compare
 - install._scaffold.slotmerge._write_slot_body
 - install._scaffold.slotmerge.substitute_tokens
-- install._scaffold.lockfile.read_lockfile
-- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.lockfile._sha256_hex
-- install._scaffold.security._write_by_replacing
 
 What is pinned here:
 
