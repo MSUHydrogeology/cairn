@@ -372,6 +372,31 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
             print(f'unclassified-input\t{select._safe(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
 
 
+def _drift_rows(index, declarations, edges, calls):
+    """Return the two advisory drift rows of current coverage as lines.
+
+    ``promise-caller-reach`` counts the test files a promise change reaches only
+    through a direct caller: for each Python function promise, the tests a
+    changed block selects minus those a new block selects; for each plugin
+    callee, the tests on its callers' files minus those on its own file.
+    ``most-guarded`` lists up to 15 owners by the tests whose guards name them.
+    """
+    reach = set()
+    for path, name in declarations:
+        if name:
+            reach |= (select._declared_guards(index, path, name, 'changed')[0]
+                      - select._declared_guards(index, path, name, 'added')[0])
+    byFile = defaultdict(set)
+    for (path, _name), tests in edges.items():
+        byFile[path] |= tests
+    for callee, callers in calls.items():
+        reach |= set().union(*(byFile.get(caller, set()) for caller in callers)) - byFile.get(callee, set())
+    lines = [f'promise-caller-reach\t{len(reach)}']
+    ranked = sorted((key for key in edges if edges[key]), key=lambda key: (-len(edges[key]), _describe(key)))
+    lines.extend(f'most-guarded\t{_describe(key)}\t{len(edges[key])}' for key in ranked[:15])
+    return lines
+
+
 def _guard_class(index, edges, key, tokens, tokenOwners):
     """Describe explicit coverage, including broad guards and import-only claims."""
     direct = _explicit(edges, key)
@@ -441,6 +466,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
 
     Promises:
     - Current coverage reports public-symbol gaps, file gaps (in a code file only when it has no functions or classes), private-symbol promises and guard coverage without launching tests or writing graph state.
+    - Current coverage also prints two advisory drift rows: ``promise-caller-reach``, the test files a promise change reaches only through a direct caller, and ``most-guarded``, the owners the most tests guard.
     - Incomplete inspection retains the existing nonzero exit result.
     """
     cache, documents = {}, {}
@@ -488,6 +514,8 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     edges, bound, tokens, issues = guards
     if current and owner is None:
         _inventory(index, listing, declarations, edges, out, tokens, tokenOwners)
+        for line in _drift_rows(index, declarations, edges, pluginCalls):
+            print(line, file=out)
     if owner is not None:
         module = index['modules'].get(owner)
         pathOwner = module['path'] if module is not None else owner
