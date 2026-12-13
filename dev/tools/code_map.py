@@ -8,16 +8,6 @@ relative no-follow traversal on POSIX and a handle-relative backend for local
 NTFS roots on 64-bit Windows; unsupported systems receive an explicit
 incomplete result. Git revisions and HTML rendering are intentionally outside
 this filesystem-only first stage.
-
-Promises:
-- In isolated mode, emit bounded JSON describing symbols and similarity
-  neighbors without importing or executing scanned files; load language
-  readers only from the tool's own installation.
-- Refuse unsupported or unsafe filesystem traversal with an explicit
-  incomplete result, and report budget exhaustion instead of implying a
-  complete scan.
-- The parser, walkers, and platform adapters support the scan result; main
-  supervises parsing and output.
 """
 from __future__ import annotations
 
@@ -32,6 +22,7 @@ import ast
 import base64
 import collections
 import contextlib
+import errno
 import functools
 import hashlib
 import io
@@ -46,7 +37,7 @@ import struct
 import subprocess
 import time
 import tokenize
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -59,6 +50,19 @@ MAX_COMPARISONS = 1_000_000
 PER_FILE_SECONDS = 5.0
 PARSER_SECONDS = 30.0
 COMMAND_SECONDS = 60.0
+_EXCLUDED_DIRECTORIES = (".git", "__pycache__", ".pytest_cache")
+_CACHE_NAME = "facts.json"
+_CACHE_FORMAT = 1
+_CACHE_MAX_BYTES = 32 * 1024 * 1024
+_CACHE_MAX_ENTRIES = 20_000
+# Raise these when the respective producer can change its facts for identical inputs.
+_PYTHON_FACTS_VERSION = 1
+_READER_FACTS_VERSION = 1
+_READER_CONFIG = {"plugins": {name: {} for name in (
+    "matlab", "javascript", "julia", "rust", "r", "c", "cpp", "fortran", "java")},
+    "testsPrefix": "tests/", "rootFiles": [], "packagePrefix": "",
+    "packageName": "", "kinds": {}, "pythonpath": []}
+_READER_SETTINGS = {"config": _READER_CONFIG, "declarations": True}
 _WORKER_SCAN = "--_scan-worker"
 _WORKER_PARSE = "--_parse-worker"
 _WORKER_READERS = "--_readers-worker"
@@ -106,7 +110,7 @@ def _empty_result(root: str, mode: str) -> dict[str, Any]:
         },
         "components": [],
         "files": [],
-        "scope": {"excluded_directory_names": [".git", "__pycache__", ".pytest_cache"],
+        "scope": {"excluded_directory_names": list(_EXCLUDED_DIRECTORIES),
                   "separate_trees": "skipped"},
         "omissions": [],
         "neighbors": [],
@@ -124,6 +128,232 @@ def _kernel():
                               "skills", "_lib", "tool_startup.py")
     folder = here if os.path.exists(os.path.join(here, "_session")) else os.path.dirname(helper)
     return runpy.run_path(helper)["load_package"](folder, "_session", "_cairn_code_map_session")
+
+
+@functools.lru_cache(maxsize=1)
+def _darwin_acl_calls():
+    """Bind the native access-control list checks for macOS privacy."""
+    import ctypes as c
+
+    lib = c.CDLL(None, use_errno=True)
+    lib.acl_get_link_np.argtypes = [c.c_char_p, c.c_int]
+    lib.acl_get_link_np.restype = c.c_void_p
+    lib.acl_get_entry.argtypes = [c.c_void_p, c.c_int, c.POINTER(c.c_void_p)]
+    lib.acl_get_entry.restype = c.c_int
+    lib.acl_get_tag_type.argtypes = [c.c_void_p, c.POINTER(c.c_int)]
+    lib.acl_get_tag_type.restype = c.c_int
+    lib.acl_free.argtypes = [c.c_void_p]
+    lib.acl_free.restype = c.c_int
+    return c, lib
+
+
+def _cache_acl_safe(path: Path) -> bool:
+    """Check for additional grants that the mode bits do not reflect on macOS."""
+    if sys.platform != "darwin":
+        return True  # On Linux, the group mode bits bound the POSIX ACL mask.
+    c, lib = _darwin_acl_calls()
+    acl = lib.acl_get_link_np(os.fsencode(path), 0x100)  # ACL_TYPE_EXTENDED
+    if not acl:
+        return c.get_errno() == errno.ENOENT
+    try:
+        entry, tag = c.c_void_p(), c.c_int()
+        index = 0  # ACL_FIRST_ENTRY
+        while lib.acl_get_entry(acl, index, c.byref(entry)) == 0:
+            if lib.acl_get_tag_type(entry, c.byref(tag)) != 0 or tag.value != 2:  # ACL_EXTENDED_DENY
+                return False
+            index = -1  # ACL_NEXT_ENTRY
+        return c.get_errno() == errno.EINVAL  # No more entries.
+    finally:
+        lib.acl_free(acl)
+
+
+def _cache_directory(value: str | Path | None, root_fd: int
+                     ) -> tuple[Path, os.stat_result] | None:
+    """Verify a caller-private directory outside the source walk."""
+    if not value or sys.platform not in ("darwin", "linux"):
+        return None  # No standalone verifier for Windows directory ACLs.
+    try:
+        kernel = _kernel()
+        path = Path(value).absolute()
+        if kernel.path_has_link(path):
+            return None
+        path = Path(os.path.abspath(path))
+        uid = os.geteuid()
+        source = os.fstat(root_fd)
+        inside_source = False
+        chain = (*reversed(path.parents), path)
+        for index, current in enumerate(chain):
+            info = current.lstat()
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, uid)
+                    or (info.st_mode & 0o022 and not info.st_mode & stat.S_ISVTX)
+                    or not _cache_acl_safe(current)):
+                return None
+            if os.path.samestat(info, source):
+                inside_source = True
+                name = chain[index + 1].name if index + 1 < len(chain) else ""
+                if name in _EXCLUDED_DIRECTORIES:
+                    # On a case-insensitive volume, use the name the walk sees.
+                    fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY, dir_fd=root_fd)
+                    try:
+                        inside_source = name not in _PosixFilesystem().enumerate(fd, MAX_ENTRIES)
+                    finally:
+                        os.close(fd)
+        if (not inside_source and info.st_uid == uid and info.st_mode & 0o777 == 0o700
+                and os.access(path, os.R_OK | os.W_OK | os.X_OK)):
+            return path, info
+    except (OSError, RuntimeError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def _cache_file(directory: Path, dir_fd: int) -> None:
+    """Refuse existing cache files with redirects, aliases or foreign access."""
+    path = directory / _CACHE_NAME
+    _kernel().assert_not_linked(path, Path(path.anchor))
+    try:
+        info = os.stat(_CACHE_NAME, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or info.st_uid != os.geteuid() or info.st_mode & 0o077
+            or not _cache_acl_safe(path)):
+        raise OSError("cache file is not private")
+
+
+def _recheck_cache_directory(path: Path, dir_fd: int, root_fd: int) -> None:
+    """Refuse to use an open cache directory if its path or admission changed."""
+    checked = _cache_directory(path, root_fd)
+    if checked is None or not os.path.samestat(checked[1], os.fstat(dir_fd)):
+        raise OSError("cache directory changed")
+
+
+def _file_fact_key(kind: str, digest: str, producer: Any, settings: Any = None,
+                   path: str | None = None) -> str:
+    """Key a fact by source contents, its producer and the analysis inputs."""
+    identity = [_CACHE_FORMAT, kind, digest, producer, sys.implementation.name,
+                sys.version, settings, path]
+    return f"{kind}:{hashlib.sha256(_json_bytes(identity)).hexdigest()}"
+
+
+def _valid_reader_row(row: Any) -> bool:
+    """Check a successful reader response before it can supply outline facts."""
+    return (isinstance(row, dict) and row.keys() == {"path", "kinds", "public", "declarations"}
+            and isinstance(row["path"], str)
+            and isinstance(row["kinds"], dict) and len(row["kinds"]) <= MAX_SYMBOLS
+            and all(isinstance(k, str) and isinstance(v, str) for k, v in row["kinds"].items())
+            and isinstance(row["public"], list) and len(row["public"]) <= len(row["kinds"])
+            and all(isinstance(name, str) and name in row["kinds"] for name in row["public"])
+            and isinstance(row["declarations"], dict)
+            and all(isinstance(k, str) and isinstance(v, list)
+                    and all(isinstance(line, str) for line in v)
+                    for k, v in row["declarations"].items()))
+
+
+def _valid_python_symbol(symbol: Any, nodes: int, outline: bool) -> bool:
+    """Check the fields the parser returns for one definition."""
+    fields = {"name", "qualified_name", "kind", "public", "line", "summary", "shape", "names"}
+    if outline:
+        fields.update(("first_line", "promise"))
+    if not isinstance(symbol, dict) or symbol.keys() != fields:
+        return False
+    strings = ("name", "qualified_name", "summary", "first_line", "promise") if outline else (
+        "name", "qualified_name", "summary")
+    return (all(isinstance(symbol[field], str) for field in strings)
+            and symbol["kind"] in ("class", "function") and type(symbol["public"]) is bool
+            and type(symbol["line"]) is int and symbol["line"] > 0
+            and len(symbol["summary"]) <= 240
+            and isinstance(symbol["shape"], dict) and bool(symbol["shape"])
+            and all(isinstance(k, str) and type(v) is int and 0 < v <= nodes
+                    for k, v in symbol["shape"].items())
+            and sum(symbol["shape"].values()) <= nodes
+            and isinstance(symbol["names"], list) and all(isinstance(name, str) for name in symbol["names"]))
+
+
+def _valid_file_fact(kind: str, row: Any) -> bool:
+    """Check that a saved success has the shape and bounds of a worker result."""
+    if kind == "reader":
+        return _valid_reader_row(row)
+    if (kind not in ("python", "python-outline") or not isinstance(row, dict)
+            or row.keys() != {"ok", "nodes", "links", "definitions", "symbols"} or row["ok"] is not True):
+        return False
+    nodes = row["nodes"]
+    outline = kind == "python-outline"
+    return (type(nodes) is int and 0 < nodes <= MAX_AST_NODES
+            and type(row["definitions"]) is int and 0 <= row["definitions"] <= min(MAX_SYMBOLS, nodes)
+            and isinstance(row["symbols"], list) and len(row["symbols"]) == row["definitions"]
+            and all(_valid_python_symbol(symbol, nodes, outline) for symbol in row["symbols"])
+            and isinstance(row["links"], list) and (outline or not row["links"])
+            and all(isinstance(link, list) and len(link) == 2
+                    and all(isinstance(field, str) for field in link) for link in row["links"]))
+
+
+def _read_file_facts(directory: tuple[Path, os.stat_result], root_fd: int
+                     ) -> dict[str, dict[str, Any]]:
+    """Read bounded, checksummed file facts, skipping unusable cache data."""
+    path, admitted = directory
+    kernel = _kernel()
+    try:
+        with kernel.open_directory(path) as fd:
+            if not os.path.samestat(admitted, os.fstat(fd)):
+                return {}
+            _cache_file(path, fd)
+            raw = kernel.read_regular_bytes(_CACHE_NAME, _CACHE_MAX_BYTES, dir_fd=fd, one_link=True)
+            _recheck_cache_directory(path, fd, root_fd)
+            _cache_file(path, fd)
+        data = json.loads(raw)
+        if (not isinstance(data, dict) or data.keys() != {"format", "entries", "checksum"}
+                or type(data["format"]) is not int or data["format"] != _CACHE_FORMAT
+                or not isinstance(data["entries"], list) or len(data["entries"]) > _CACHE_MAX_ENTRIES
+                or data["checksum"] != hashlib.sha256(_json_bytes(data["entries"])).hexdigest()):
+            return {}
+        facts: dict[str, dict[str, Any]] = {}
+        for entry in data["entries"]:
+            if not isinstance(entry, list) or len(entry) != 2 or not isinstance(entry[0], str):
+                continue
+            key, row = entry
+            kind, _, digest = key.partition(":")
+            if re.fullmatch(r"[0-9a-f]{64}", digest) and _valid_file_fact(kind, row):
+                facts[key] = row
+        return facts
+    except (OSError, RuntimeError, ValueError, AttributeError):
+        return {}
+
+
+def _write_file_facts(directory: tuple[Path, os.stat_result], root_fd: int,
+                      facts: dict[str, dict[str, Any]]) -> None:
+    """Trim successful facts to the cache cap and publish with one replacement."""
+    entries = []
+    envelope: dict[str, Any] = {"format": _CACHE_FORMAT, "entries": entries, "checksum": "0" * 64}
+    remaining = _CACHE_MAX_BYTES - len(_json_bytes(envelope))
+    for key in reversed(facts):
+        entry = [key, facts[key]]
+        size = len(_json_bytes(entry))  # Includes a byte for the separator.
+        if size <= remaining:
+            entries.append(entry)
+            remaining -= size
+            if len(entries) == _CACHE_MAX_ENTRIES:
+                break
+    if not entries:
+        return
+    entries.reverse()
+    envelope["checksum"] = hashlib.sha256(_json_bytes(entries)).hexdigest()
+    payload = _json_bytes(envelope)
+    path, admitted = directory
+    kernel = _kernel()
+    try:
+        with kernel.open_directory(path) as fd:
+            if not os.path.samestat(admitted, os.fstat(fd)):
+                return
+
+            def recheck():
+                _recheck_cache_directory(path, fd, root_fd)
+                _cache_file(path, fd)
+
+            recheck()
+            kernel.write_replacing(_CACHE_NAME, payload, mode=0o600, dir_fd=fd,
+                                   before_replace=recheck)
+    except (OSError, RuntimeError, ValueError, AttributeError):
+        pass
 
 
 class _WindowsUnavailable(Exception):
@@ -704,21 +934,26 @@ def _parse_file(data: bytes, node_limit: int, symbol_limit: int,
     return result, elapsed
 
 
-def _reader_worker() -> int:
-    """Read supplied source bytes with the readers installed beside this tool."""
-    request = json.load(sys.stdin)
+def _reader_languages():
+    """Load the optional language readers from the tool's own installation."""
+    import importlib
+
     here = os.path.dirname(os.path.abspath(__file__))
+    loader = runpy.run_path(os.path.join(here, "tool_startup.py"))["load_package"]
+    package = loader(here, "_test_graph", "_cairn_code_map_graph")
+    return importlib.import_module(package.__name__ + ".languages")
+
+
+def _reader_worker() -> int:
+    """Read sources or reuse their supplied facts within the same batch limits."""
+    request = json.load(sys.stdin)
     try:
-        loader = runpy.run_path(os.path.join(here, "tool_startup.py"))["load_package"]
-        package = loader(here, "_test_graph", "_cairn_code_map_graph")
-        import importlib
-        languages = importlib.import_module(package.__name__ + ".languages")
+        languages = _reader_languages()
     except (OSError, RuntimeError, ImportError) as exc:
         return _write_result({"error": str(exc), "files": []})
-    config = {"plugins": {name: {} for name in (
-        "matlab", "javascript", "julia", "rust", "r", "c", "cpp", "fortran", "java")},
-        "testsPrefix": "tests/", "rootFiles": [], "packagePrefix": "",
-        "packageName": "", "kinds": {}, "pythonpath": []}
+    expected = request.get("facts_version")
+    if expected is not None and expected != getattr(languages, "FACTS_FORMAT", None):
+        return _write_result({"retry_without_facts": True, "files": []})
     deadline = time.monotonic() + request["seconds"]
     rows = []
     remaining_symbols = request["symbol_limit"]
@@ -740,17 +975,23 @@ def _reader_worker() -> int:
             if reader is None or getattr(reader, "ROLE", None) != "code":
                 rows.append({"path": item["path"], "error": "no code reader"})
                 continue
-            raw = base64.b64decode(item["data"], validate=True)
-            facts = reader.summarize(item["path"], raw, config, declarations=True)
-            if facts is None:
-                raise ValueError("reader refused source")
+            saved = item.get("fact")
+            if saved is None:
+                raw = base64.b64decode(item["data"], validate=True)
+                facts = reader.summarize(item["path"], raw, **_READER_SETTINGS)
+                if facts is None:
+                    raise ValueError("reader refused source")
+            else:
+                facts = saved
             kinds = facts["kinds"]
             if len(kinds) > remaining_symbols:
                 raise ValueError("symbol limit reached")
             remaining_symbols -= len(kinds)
-            public = sorted(facts["public"] & kinds.keys())
-            rows.append({"path": item["path"], "kinds": kinds, "public": public,
-                         "declarations": facts.get("declarations", {})})
+            if saved is None:
+                saved = {"path": item["path"], "kinds": kinds,
+                         "public": sorted(facts["public"] & kinds.keys()),
+                         "declarations": facts.get("declarations", {})}
+            rows.append(saved)
         except Exception as exc:
             rows.append({"path": item["path"], "error": str(exc)[:200]})
         finally:
@@ -759,12 +1000,11 @@ def _reader_worker() -> int:
     return _write_result({"files": rows})
 
 
-def _reader_lines(files: list[tuple[str, bytes]], seconds: float,
-                  symbol_limit: int) -> dict[str, Any]:
-    """Run one isolated reader batch, returning checked JSON or a diagnostic."""
-    request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit, "files": [
-        {"path": path, "data": base64.b64encode(data).decode("ascii")}
-        for path, data in files]}
+def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit: int,
+                      version: int | None) -> dict[str, Any]:
+    """Run the isolated reader worker and check its ordered JSON results."""
+    request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit,
+               "files": files, "facts_version": version}
     try:
         process = subprocess.run(
             [sys.executable, "-I", os.path.abspath(__file__), _WORKER_READERS],
@@ -773,23 +1013,57 @@ def _reader_lines(files: list[tuple[str, bytes]], seconds: float,
             env={"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
         result = json.loads(process.stdout.decode("ascii"))
         if (not isinstance(result, dict) or not isinstance(result.get("files"), list)
-                or any(not isinstance(row, dict) or not isinstance(row.get("path"), str)
+                or len(result["files"]) > len(files)
+                or (len(result["files"]) != len(files)
+                    and not (result.get("error") or result.get("retry_without_facts")))
+                or any(not isinstance(row, dict) or row.get("path") != item["path"]
                        or ("error" in row and not isinstance(row["error"], str))
-                       or ("error" not in row and (
-                           not isinstance(row.get("kinds"), dict)
-                           or not all(isinstance(k, str) and isinstance(v, str)
-                                      for k, v in row["kinds"].items())
-                           or not isinstance(row.get("public"), list)
-                           or not all(isinstance(name, str) for name in row["public"])
-                           or not isinstance(row.get("declarations"), dict)
-                           or not all(isinstance(k, str) and isinstance(v, list)
-                                      and all(isinstance(line, str) for line in v)
-                                      for k, v in row["declarations"].items())))
-                       for row in result["files"])):
+                       or ("error" not in row and not _valid_reader_row(row))
+                       for row, item in zip(result["files"], files))):
             raise ValueError("invalid reader result")
         return result
     except (subprocess.TimeoutExpired, UnicodeError, ValueError, json.JSONDecodeError) as exc:
         return {"error": str(exc)[:200], "files": []}
+
+
+def _reader_lines(files: list[tuple[str, bytes, str]], seconds: float, symbol_limit: int,
+                  file_facts: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+    """Put reader cache hits in source order and save successful batch results."""
+    started = time.monotonic()
+    version = None
+    if file_facts is not None and files:
+        try:
+            installed = getattr(_reader_languages(), "FACTS_FORMAT", None)
+            if type(installed) is int:
+                version = installed
+        except (OSError, RuntimeError, ImportError):
+            pass  # Let the normal worker report reader availability.
+
+    def source_item(path: str, data: bytes) -> dict[str, str]:
+        return {"path": path, "data": base64.b64encode(data).decode("ascii")}
+
+    keys: dict[str, str] = {}
+    items: list[dict[str, Any]] = []
+    for path, data, digest in files:
+        if version is not None:
+            key = _file_fact_key("reader", digest, [_READER_FACTS_VERSION, version],
+                                 _READER_SETTINGS, path)
+            keys[path] = key
+            saved = file_facts.get(key)
+            if saved is not None and saved["path"] == path:
+                items.append({"path": path, "fact": saved})
+                continue
+        items.append(source_item(path, data))
+    remaining = seconds - (time.monotonic() - started) if version is not None else seconds
+    result = _run_reader_batch(items, remaining, symbol_limit, version)
+    if result.get("retry_without_facts"):
+        items = [source_item(path, data) for path, data, _ in files]
+        return _run_reader_batch(items, seconds - (time.monotonic() - started), symbol_limit, None)
+    if version is not None:
+        for row in result["files"]:
+            if "error" not in row:
+                file_facts.setdefault(keys[row["path"]], row)
+    return result
 
 
 def _file_record(relative: str, info: os.stat_result | int) -> dict[str, Any]:
@@ -1045,7 +1319,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
     outline_mode = bool(args.get("outline") or args.get("planned") or args.get("recommend"))
-    source_batch: list[tuple[str, bytes]] = []
+    fact_kind = "python-outline" if outline_mode else "python"
+    source_batch: list[tuple[str, bytes, str]] = []
     sources: dict[str, dict[str, Any]] = {}
     parsed_sources: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
@@ -1055,6 +1330,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     parser_time = 0.0
     entries = 0
     parsing_open = True
+    cache_dir = _cache_directory(args.get("cache_dir"), root_fd)
+    file_facts = _read_file_facts(cache_dir, root_fd) if cache_dir is not None else None
+    saved_count = len(file_facts) if file_facts is not None else 0
     deadline = time.monotonic() + PARSER_SECONDS
     wanted = set(args["changed"])
     found_wanted: set[str] = set()
@@ -1222,17 +1500,23 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 continue
             finally:
                 total_bytes += read_count[0]
+            digest = hashlib.sha256(data).hexdigest() if outline_mode or file_facts is not None else ""
             if outline_mode:
-                source_batch.append((relative, data))
-                sources[relative] = {"digest": hashlib.sha256(data).hexdigest(),
+                source_batch.append((relative, data, digest))
+                sources[relative] = {"digest": digest,
                                      "bytes": data, "symbols": [], "links": []}
             if record["language"] != "Python":
                 continue
             timeout = min(PER_FILE_SECONDS, remaining_time)
             source = sources.get(relative)
-            cached = parsed_sources.get(source["digest"]) if source else None
-            if (cached is not None and data == cached["bytes"]
-                    and cached["nodes"] <= MAX_AST_NODES - total_nodes
+            memory = parsed_sources.get(digest) if source else None
+            cached = memory if memory is not None and data == memory["bytes"] else None
+            key = None
+            if file_facts is not None:
+                key = _file_fact_key(fact_kind, digest, _PYTHON_FACTS_VERSION)
+                if cached is None:
+                    cached = file_facts.get(key)
+            if (cached is not None and cached["nodes"] <= MAX_AST_NODES - total_nodes
                     and cached["definitions"] <= MAX_SYMBOLS - total_definitions):
                 parsed, elapsed = cached, 0.0
             else:
@@ -1243,6 +1527,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 except subprocess.TimeoutExpired:
                     elapsed = timeout
                     parsed = {"ok": False, "error": "parser-file-time-limit"}
+                if key is not None and _valid_file_fact(fact_kind, parsed):
+                    file_facts.setdefault(key, parsed)
             parser_time += elapsed
             result["budgets"]["parser_seconds"] = round(parser_time, 3)
             result["budgets"]["bytes_read"] = total_bytes
@@ -1267,7 +1553,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             if source is not None:
                 source.update(ok=True, symbols=parsed["symbols"], links=parsed.get("links", []),
                               nodes=nodes, definitions=parsed["definitions"])
-                if cached is None:
+                if memory is None:
                     parsed_sources[source["digest"]] = source
             total_nodes += nodes
             total_definitions += int(parsed["definitions"])
@@ -1295,9 +1581,12 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     if outline_mode:
         remaining = max(0.0, deadline - time.monotonic())
         started = time.monotonic()
-        readers = _reader_lines(source_batch, remaining, MAX_SYMBOLS - total_definitions)
+        readers = _reader_lines(source_batch, remaining, MAX_SYMBOLS - total_definitions, file_facts)
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
+    if cache_dir is not None and len(file_facts) > saved_count:
+        _write_file_facts(cache_dir, root_fd, file_facts)
+    if outline_mode:
         result.update(_outline_entries(sources, readers, diagnostics))
         if args.get("recommend"):
             result["recommendations"] = _recommendations(
@@ -1451,8 +1740,10 @@ def _neighbors(all_symbols: list[dict[str, Any]], focal: list[dict[str, Any]],
 
 def scan_worker() -> int:
     """Promises:
-    - Walk the root named in the JSON argument and write the result as one JSON
-      document, returning 0 on completion.
+    - Walk the root named in the JSON argument without writing to scanned source
+      paths, and emit one JSON document.
+    - Report incomplete analysis when the source walk cannot finish within its
+      limits, and return 0 only for a complete scan.
     - Return a nonzero status, with a diagnostic in the result and no walk, when
       secure traversal is unavailable or the root cannot be opened.
     """
@@ -1574,6 +1865,14 @@ def _changed_paths(paths: list[str]) -> tuple[list[str], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Under isolated Python, emit bounded JSON with source analysis and any
+      requested reuse leads, without importing or executing scanned files.
+    - Load language readers only from the tool's own installation.
+    - With an optional ``--cache-dir``, reuse only matching valid per-file facts
+      under the scan's limits and scan normally if the cache is unusable.
+    - Report unsafe or unsupported traversal and analysis limits as incomplete.
+    """
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_PARSE:
         return _parse_source_worker()
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_SCAN:
@@ -1583,6 +1882,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="code_map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")
+    parser.add_argument("--cache-dir", metavar="DIR",
+                        help="existing private directory for per-file analysis, outside scanned sources")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--changed", action="append", default=[], metavar="PATH",
                       help="root-relative changed Python file; repeat as needed")
@@ -1596,7 +1897,7 @@ def main(argv: list[str] | None = None) -> int:
     root = os.path.abspath(args.root)
     packed = {"root": root, "changed": changed, "release": bool(args.release),
               "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None,
-              "recommend": bool(args.recommend)}
+              "recommend": bool(args.recommend), "cache_dir": args.cache_dir}
     if rejected:
         result = _empty_result(root, "changed")
         result["diagnostics"].extend(
