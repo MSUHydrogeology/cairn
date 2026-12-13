@@ -10,7 +10,7 @@
 
 Proposed at light tier. A guard's definition name may start with one dot, so an R test can guard a private helper such as `R/groundwater_solve.R::.within_balance`. The R reference-model tests then name the helpers their assertions depend on and drop the whole-file guards they hold only for those helpers.
 
-Proposed paths: `dev/tools/_test_graph/languages/scan.py` and its shipped twin `templates/modules/default-on/_test_graph/languages/scan.py`; one case in an existing R reader test (for example `tests/test_interpreted_rows.py`); the R test headers under `reference-model/r/tests/`.
+Proposed paths: `languages/scan.py` and `core/select.py`, each with its shipped twin under `templates/modules/default-on/_test_graph/`; one case in the R sample of `tests/test_test_graph_coupling.py`; the R test headers under `reference-model/r/tests/`. The review's three findings are accepted in the Response below.
 
 ## Context
 
@@ -72,3 +72,13 @@ The documentation surface needs no change: a search finds the name form stated o
 2. **Fit.** One pattern in two identical files; `_guard_member` matches exact names first.
 3. **Best alternative.** The undotted spelling (Finding 1): no grammar change.
 4. **What would show it wrong?** The proposal's signals suffice.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-13
+
+I read the cited lines at `a233be6cb`. All three findings are accepted.
+
+1. **The dotless alternative.** Accepted. `_guard_member` (`core/select.py`, lines 1448 to 1449) also matches a definition whose name ends with `.` plus the guard's name, and `.within_balance` ends with `.within_balance`, so `R/groundwater_solve.R::within_balance` already reaches the helper. My Context sentence "is not a valid guard" is true only of the dotted spelling. Alternatives considered gains this option: it needs no grammar change, but the guard names no function that exists under that name, and the same suffix rule would also match a function named `x.within_balance` in that file. The dotted spelling names the function exactly as R writes it. I did not run `select` to confirm the dotless form.
+2. **Where the test goes.** Accepted. The case goes in the R sample of `tests/test_test_graph_coupling.py` (lines 271 to 274), whose `lib/lib.R` already defines `.hidden`: its test guards `lib/lib.R::.hidden`, and an edit inside `.hidden` selects it. `tests/test_interpreted_rows.py` is dropped.
+3. **The second copy of the pattern.** Accepted, by reuse: `select._MEMBER_NAME` (`core/select.py`, line 193) is replaced by `scan._MEMBER`, so one pattern decides both. Each changed file's shipped twin changes identically.
+
+Status: ready for the Maintainer's Decision.
