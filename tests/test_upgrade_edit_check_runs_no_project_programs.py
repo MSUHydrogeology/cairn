@@ -891,7 +891,6 @@ def test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant(
 ) -> None:
     apply_tree = _linked_worktree(project, tmp_path / "apply-tree")
     _edited_project(apply_tree, capsys)
-    U._self_heal_profile_config(apply_tree, s.read_lockfile(apply_tree))
     apply_before = {
         "AGENTS.md": (apply_tree / "AGENTS.md").read_bytes(),
         U._LOCKFILE_REL: (apply_tree / U._LOCKFILE_REL).read_bytes(),
