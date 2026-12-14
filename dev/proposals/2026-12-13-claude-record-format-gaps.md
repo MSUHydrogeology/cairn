@@ -60,3 +60,17 @@ A tool or test turns up that fails a Decision commit because it also changes the
 ## Scope delta
 
 **Scope delta**: preserved. Board step 28 names two gaps (who updates Status at a Decision; a value for light), and both are settled here.
+
+## Review -- Reviewer (fresh agent) -- 2026-12-13
+
+I read AGENTS.md, the proposal, contract rows 98 to 109, `board.py` (`_next_decision`, `_required_reviews`, the accepted branch), both templates and both examples. I ran nothing. Findings, no verdict.
+
+1. **"Touches nothing else" is false for rejected and superseded.** Contract row 102 says those Decision commits also archive the file. Proposal item 1 lets the commit set Status to `rejected` or `superseded` and "touch nothing else", which excludes the move. Name the allowed set exactly: the Decision section, the Status line, and for rejected or superseded the archive move.
+
+2. **Line reference is wrong for one copy.** `**Plan review**` is line 59 in `dev/proposals/_template.md` and line 43 only in `templates/core/dev/proposals/_template.md`. The two files differ a lot (the dev copy has filled slots), so the implementer should find the line by text, and place the new sentence under each file's Statuses block.
+
+3. **The loosening sits on a Maintainer-authority transition.** Precondition (c) exists so a scribe cannot slip other edits into a Decision commit. The proposal's reason, that the flip is checkable only after the Decision exists, holds. The new wording should say the diff is the Decision section plus the one Status line, so a reader can still check it in one `git diff`. The proposal calls this light because no tool enforces the old words. Row 101 sits under "governing doctrine and lifecycle enforcement", so whether light fits is the Maintainer's call. I found no input from outside.
+
+4. **Plan review value already has a home.** `lifecycle.md` line 337 and contract row 140 already define `not required(<rationale>)` for plans. Say in the template sentence that the third value follows that form, so the two statements do not drift.
+
+Checked and fine: nothing in `dev/tools`, `tests`, `install` or `templates` reads "Accepted at" or enforces "Decision-only"; `_next_decision` reads the Decision's `**Tier**` line and outcome words, not the summary. Not checked: board behaviour on the new value (the plan covers it).
