@@ -1,6 +1,9 @@
 """Public CLI checks for the architecture outline and reuse leads.
 
 Guards:
+- dev.tools._architecture.code_map.analysis.caller_evidence
+- dev.tools._source_analysis.python_syntax.parse_source
+- dev.tools._source_analysis.resolver.direct_users
 - dev.tools._architecture.code_map.analysis.outline_entries
 - dev.tools._architecture.code_map.analysis.planned_lines
 - dev.tools._architecture.code_map.analysis.recommendations
@@ -34,7 +37,11 @@ def run_map(tmp_path_factory):
     root = tmp_path_factory.mktemp("code-map-tools")
     (root / "AGENTS.md").write_text("# Fixture\n")
     tools = root / "dev" / "tools"
-    shutil.copytree(source, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    tools.mkdir(parents=True)
+    for name in ("architecture.py", "tool_startup.py"):
+        shutil.copy2(source / name, tools / name)
+    for package in ("_architecture", "_source_analysis", "_session", "_git_read", "_prose"):
+        shutil.copytree(source / package, tools / package, ignore=shutil.ignore_patterns("__pycache__"))
     script = tools / "architecture.py"
 
     def run(root, *args, command=("map",)):
@@ -132,6 +139,9 @@ def test_outline_finds_relative_module_attribute(tmp_path, run_map):
     assert process.returncode == 0
     assert [(row["path"], row["name"]) for row in result["shared_but_private"]] == [
         ("pkg/api.py", "_helper")]
+    assert [(link["path"], link["caller_path"], link["caller_line"], link["kind"])
+            for link in result["caller_evidence"]["callers"] if link["name"] == "_helper"] == [
+        ("pkg/api.py", "pkg/use.py", 2, "resolved")]
 
 
 def test_promise_precedes_docstring_fallback(tmp_path, run_map):

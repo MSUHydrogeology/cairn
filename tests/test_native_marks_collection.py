@@ -23,6 +23,7 @@ import subprocess
 import sys
 
 from tests._graph_started import graph_started_args
+from tests._graph_fixture import install_graph_readers
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -35,8 +36,7 @@ def _tree(tmp_path: Path, source: str) -> Path:
     shutil.copyfile(ROOT / "tests/conftest.py", tmp_path / "tests/conftest.py")
     shutil.copyfile(ROOT / "dev/release/check_release_test_members.py",
                     tmp_path / "dev/release/check_release_test_members.py")
-    shutil.copytree(ROOT / "dev/tools/_test_graph", tmp_path / "dev/tools/_test_graph",
-                    ignore=shutil.ignore_patterns("__pycache__"))
+    install_graph_readers(ROOT, tmp_path)
     (tmp_path / "tests/test_native_fixture.py").write_text(source, encoding="utf-8")
     return tmp_path
 

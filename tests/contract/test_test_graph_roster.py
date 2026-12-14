@@ -494,12 +494,16 @@ def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
     return stand_in
 
 
+def _candidate_modules():
+    for package in ("_test_graph", "_source_analysis"):
+        for path in (ROOT / "dev/tools" / package).rglob("*.py"):
+            yield path.relative_to(ROOT).as_posix()
+
+
 def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, monkeypatch):
     from dev.tools._test_graph.core import release
 
-    folder = ROOT / "dev/tools/_test_graph"
-    committed = {f"dev/tools/_test_graph/{path.relative_to(folder).as_posix()}": None
-                 for path in folder.rglob("*.py")}
+    committed = dict.fromkeys(_candidate_modules())
     prefix = release.__package__
     release.lock_report(ROOT, committed)
     for name in ("roster", "select"):
@@ -513,8 +517,7 @@ def test_the_release_check_loads_the_roster_module_from_the_candidate(tmp_path, 
 def test_the_release_check_refuses_a_foreign_module_anywhere_in_the_graph_package(tmp_path, monkeypatch):
     from dev.tools._test_graph.core import release as graph_release
 
-    folder = ROOT / "dev/tools/_test_graph"
-    committed = sorted(f"dev/tools/_test_graph/{path.relative_to(folder).as_posix()}" for path in folder.rglob("*.py"))
+    committed = sorted(_candidate_modules())
     prefix = graph_release.__package__
     graph_release.lock_report(ROOT, committed)
 

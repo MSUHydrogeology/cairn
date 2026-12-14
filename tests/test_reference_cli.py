@@ -375,6 +375,7 @@ def _source(tmp_path):
                                        "dev/tools/test_graph.py": "graph two\n", "dev/tools/tool_startup.py": "r\n",
                                        "dev/tools/_git_read/__init__.py": "git reader\n",
                                        "dev/tools/_test_graph/core.py": "core two\n",
+                                       "dev/tools/_source_analysis/scan.py": "source reader\n",
                                        "dev/tools/_session/kernel.py": "kernel\n"})
 
 
@@ -454,6 +455,7 @@ def test_update_refreshes_an_old_layout_graph(tmp_path):
     cli.prepare(source, revision, "python", folder)
     assert (project / "dev/tools/test_graph.py").read_text(encoding="utf-8") == "graph two\n"
     assert (project / "dev/tools/_test_graph/core.py").is_file() and (project / "dev/tools/_session/kernel.py").is_file()
+    assert (project / "dev/tools/_source_analysis/scan.py").is_file()
     assert not (project / "dev/tools/_test_graph/stale.py").exists() and not (project / "dev/tools/test_graph_run.py").exists()
     assert (project / "dev/tools/other.py").is_file() and (project / "AGENTS.md").read_text(encoding="utf-8") == "marker\n"
     assert _git(project, "rev-list", "--count", "HEAD").strip() == str(int(before) + 1)

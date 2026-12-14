@@ -30,6 +30,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from tests._graph_fixture import install_graph_readers
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -46,8 +47,7 @@ def _copy_checker(root: Path) -> None:
     scripts = root / "dev/release"
     scripts.mkdir(parents=True)
     shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
-    shutil.copytree(ROOT / "dev/tools/_test_graph", root / "dev/tools/_test_graph",
-                    ignore=shutil.ignore_patterns("__pycache__"))
+    install_graph_readers(ROOT, root)
 
 
 @pytest.fixture

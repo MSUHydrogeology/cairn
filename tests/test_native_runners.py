@@ -42,12 +42,13 @@ Guards:
 - dev/tools/_test_graph/languages/julia/reader.py
 - dev/tools/_test_graph/languages/r/reader.py
 - dev/tools/_test_graph/languages/rust/reader.py
-- dev/tools/_test_graph/languages/scan.py::table_parser
-- dev/tools/_test_graph/languages/scan.py::section_lines
-- dev/tools/_test_graph/languages/scan.py::sections
+- dev/tools/_source_analysis/scan.py::table_parser
+- dev/tools/_source_analysis/scan.py::section_lines
+- dev/tools/_source_analysis/scan.py::sections
 - dev.tools._test_graph.languages.scan.Reader.file_marks
 - dev.tools._test_graph.languages.scan.Reader.declared_skip
-- dev.tools._test_graph.languages.scan.Language
+- dev.tools._source_analysis.scan.Language
+- dev.tools._source_analysis.scan.Reader.summarize_parsed
 - dev.tools._test_graph.languages.scan.case_pattern
 - dev.tools._test_graph.languages.matlab.reader._CASES
 - dev.tools._test_graph.languages.test_files

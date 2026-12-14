@@ -18,12 +18,16 @@ Guards:
 - dev.tools._test_graph.core.coverage.report
 - dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.languages.markdown.reader.data_value
-- dev.tools._test_graph.languages.markdown.reader.read_document
+- dev.tools._source_analysis.markdown.read_document
 - dev.tools._test_graph.languages.scan.Reader.definition_digests
 - dev.tools._test_graph.core.trees.build_trees
 - dev.tools._test_graph.core.index.resolve_member
 - dev.tools._test_graph.core.index.test_import_entities
 - dev.tools._test_graph.core.guards.users
+- dev.tools._source_analysis.resolver.direct_users
+- dev.tools._source_analysis.resolver.resolve_member
+- dev.tools._source_analysis.resolver.resolve_references
+- dev.tools._source_analysis.python.summarize_tree
 - dev.tools._test_graph.languages.FactCache
 - dev.tools._test_graph.languages.attach_fact_cache
 - dev.tools._test_graph.languages.interpreter_version
@@ -36,6 +40,8 @@ Guards:
 - dev.tools._test_graph.core.run._print_preview
 - dev.tools._test_graph.core.run._scope_refusal
 - dev.tools._test_graph.languages.reader_for
+- dev.tools._source_analysis.reader_for
+- dev.tools._source_analysis.reuse_source_analysis
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.scan.Reader.summarize
 - tests/

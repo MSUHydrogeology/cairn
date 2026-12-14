@@ -20,8 +20,8 @@ Guards:
 - dev.tools._test_graph.core.guards.index_guards
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.summarize
-- dev.tools._test_graph.languages.matlab.reader._parsed
-- dev.tools._test_graph.languages.matlab.reader.complete_snapshot
+- dev.tools._source_analysis.matlab._parsed
+- dev.tools._source_analysis.matlab.complete_snapshot
 
 Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
 """

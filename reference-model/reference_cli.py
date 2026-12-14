@@ -81,7 +81,7 @@ FOLDER_NAME = "reference-runs"  # the modeling folder inside the run folder
 PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
 # The graph files a run repository carries, written from the same Cairn revision as its inputs.
 GRAPH = ("dev/tools/test_graph.py", "dev/tools/tool_startup.py", "dev/tools/_git_read", "dev/tools/_test_graph",
-         "dev/tools/_session")
+         "dev/tools/_source_analysis", "dev/tools/_session")
 LIMITS = {"seconds": 3600, "output": 64 << 20}
 RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Cairn revision its inputs came from
 
@@ -302,7 +302,7 @@ def _update(source, revision, language, project):
             if not name:
                 continue
             ours = name.split("/")[0] in tops and name not in new
-            stale = (name.startswith(("dev/tools/_test_graph/", "dev/tools/_session/"))
+            stale = (name.startswith(("dev/tools/_test_graph/", "dev/tools/_source_analysis/", "dev/tools/_session/"))
                      or re.fullmatch(r"dev/tools/test_graph_[a-z_]+\.py", name)) and name not in graph_files
             if ours or stale:
                 git(project, "rm", "-q", "--", name)

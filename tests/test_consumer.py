@@ -65,7 +65,7 @@ def sweep(tmp_path):
     tools.mkdir(parents=True)
     for name in ("architecture.py", "session.py", "tool_startup.py"):
         shutil.copyfile(TOOLS / name, tools / name)
-    for name in ("_architecture", "_session", "_git_read"):
+    for name in ("_architecture", "_source_analysis", "_session", "_git_read"):
         shutil.copytree(TOOLS / name, tools / name, ignore=shutil.ignore_patterns("__pycache__"))
     (tools / "_prose").mkdir()
     shutil.copyfile(TOOLS / "_prose/markdown.py", tools / "_prose/markdown.py")

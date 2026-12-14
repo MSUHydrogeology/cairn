@@ -62,8 +62,9 @@ def _install_kernel(root: Path) -> None:
     tools.mkdir(parents=True, exist_ok=True)
     (root / "AGENTS.md").write_text("# fixture\n", encoding="utf-8")
     shutil.copyfile(SCRIPT.parent / "tool_startup.py", tools / "tool_startup.py")
-    shutil.copytree(SCRIPT.parent / "_session", tools / "_session",
-                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    for package in ("_session", "_source_analysis"):
+        shutil.copytree(SCRIPT.parent / package, tools / package,
+                        ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
 
 
 def _collector_with_test_limits(
