@@ -76,3 +76,21 @@ Try each tool alone, both and neither in disposable projects. Add them in both o
 ## Signals the change is wrong
 
 A reader imports a runner, either tool needs the other, a partial result hides a known caller, a package move forces a test rerun, or installing a second tool replaces the first tool's working reader.
+
+## Review -- Claude (Reviewer, proposal, usual) -- 2026-12-14
+
+I read the proposal at `c6021788c`, `dev/tools/_architecture/code_map/analysis.py`, `dev/tools/_test_graph/languages/__init__.py` and `core/keys.py`, and the template folders. I ran no code.
+
+1. **The registry cannot move whole, and the proposal does not say what stays.** `languages/__init__.py` holds the reader lookup, but also `TestFiles`, `_RUNNER_FOLDERS`, `runner_for`, `RUNNER_FILE_KEYS`, `FORMAT_13_NAMES` and the persistent `FactCache` with `FACTS_FORMAT = 7`. "Put the registry ... in `_source_analysis`" is therefore ambiguous. Satisfier: add a short list in Proposal that names what moves (lookup, scan, `source_fact`, `reuse_source_analysis`) and what stays in the graph (test-file naming, runners, runner identity).
+
+2. **Cache ownership contradicts itself.** "Keep each tool's existing disk cache" conflicts with a single shared `FactCache` and one `FACTS_FORMAT` that must be raised whenever a reader changes (line comment at `FACTS_FORMAT`; nothing checks it). Once Architecture can also call the readers, one reader fix touches two caches. Satisfier: say who owns the format number and whether the two caches key on the same value. A wrong choice leaves stale facts, which the proposal's "cold and warm reads" check may not expose.
+
+3. **"A file move alone must not make existing passes stale" needs the mechanism.** Keys use the reader's file digest (`core/keys.py:24`) and runner identity hashes tool files by path (`launch.source_hashes`, `RUNNER_FILE_KEYS`). Name which of those digests change when a reader file changes path or content, and the check that shows saved passes stay green. As written, the check says "compare keys" but not what counts as equal.
+
+4. **Placement tier conflicts with the install rule.** `_architecture` is team-gated and `_test_graph` is default-on. Putting `_source_analysis` under default-on installs it everywhere, while the text says "install neither copy when neither tool is selected." Satisfier: state the gate rule (installed when either tool is) and where that rule lives, and drop one of the two statements.
+
+5. **Python moving to the plugin interface changes Code Map's own parse.** The proposal says Code Map keeps "the shared Python parse for its own shape and name analysis", but the Python reader today sits beside `marks.py` and `environment.py`, which are graph-only. Satisfier: list the Python files that move and the ones that stay.
+
+6. **Security evidence is missing for the new reach.** Architecture-only projects would now parse all ten languages from the project tree. "Never import or run inspected source" is tested only once; name the planted input per language family (the proposal's test names only one), per the review rule for new refusals.
+
+Not checked: LHM behavior, issue #133 reproduction, installer code.
