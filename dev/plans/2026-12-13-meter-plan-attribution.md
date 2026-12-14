@@ -1,7 +1,7 @@
 # Plan: Meter plan attribution and complete archive rows
 
 **Source proposal**: [Meter plan assignments](../proposals/archive/2026-12-13-codex-meter-plan-attribution.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent](../measurement/README.md)
@@ -35,6 +35,10 @@ Proposed paths:
 1. In `_meter/delegation.py` move the proof join out of `readers.py`. Preserve the provider, time, project and ownership checks. Refuse ambiguous child reuse and conflicting launch evidence, including retained evidence across refreshes. In `stages.py` let the verified child inherit the step open at launch across later parent switches. A parent end after launch or the child's own end bars further inheritance, even if the parent restarts. A direct child assignment wins. Keep existing legacy behavior without widening proof. Return a fixed reason with the decision. Update folding and recovery callers in `ledger.py` without changing stored fields or reviving folded evidence.
 2. Move projection, session and grouping helpers from `ledger.py` to `summary.py`. Pass counts of untied causes to `report.py` without exposing identifiers, changing pricing groups or inventing reasons for old daily totals. Keep usage before run tracking distinct. Use the existing checked read in `scan.py`. Pass the union of exact paths from `archive.py` through fresh, saved and linked-checkout fallback paths. One batch uses one projection per successful read. Take all matching rows before the 200-row display limit. Keep byte limits, warnings and saved evidence on failure. Leave past archives alone.
 3. Update package imports and launcher exports, shipped twins under `templates/skills/_lib/` and `templates/modules/default-on/archive.py`, both measurement READMEs and the two mappings in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`. Refresh only relevant installation records in `dev/.cairn/cairn-lock.yml`. Keep the scientific starter exclusion. Coordinate exact paths with concurrent graph work. No doctrine change. Record the release and board entry at closeout.
+
+## Review response
+
+I accept all three findings. Exercise fresh and saved reads and the registered main checkout fallback using the same oversized fixture. Check a retained link against all new parent claims for its child, including a later contradictory header with no new usage. Persist that conflict and verify it survives another refresh. Extend across switches only for a single corroborated launch. A child opening message alone retains the old rule on both sides of a switch. Pass the approved source mapping to the same decision in reporting, folding and recovery. Code Map's leads included unrelated reader validation and model loading. Use Meter's own join and projection as above.
 
 ## Scope check
 
