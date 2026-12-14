@@ -1,7 +1,7 @@
 # Plan: Fold each review into the revision that answers it
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-fold-reviews-into-revisions.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13)
@@ -69,3 +69,11 @@ Review `ae2bf61a4` (Agent (independent Reviewer), 2026-12-13):
 Maintainer, 2026-12-13, on finding 4: "Just clean up any other current plans after Plan 2." Item 8 now says so.
 
 Maintainer, 2026-12-13, on finding 1: asked "Why would any test at all read archived reviews?", then "Yes, remove them in the fold-reviews plan." Item 7 removes the two generators.
+
+## Implementation record
+
+Items 1 to 8 landed in `ec95f509f`, `6e8fa0c32`, `b61b98bca`, `8093bdb2d`, `abc531dbd`, `35882cbe8` and `abd741865`. The two leftover "append-only" mentions in `install/BOOTSTRAP.md` and `install/dimensions/README.md` now state the folding rule; neither has a lock row. The graph-core plan keeps its Code review because its finding 1 is still open.
+
+Graph run, from a clean detached worktree at `abd741865` (the shared checkout held another session's uncommitted core edits), Python 3.13.13, `--new-environment` because plan 2 changed the runner files: `tests/test_board.py` and `tests/test_replacement_tools.py` plus the six canary files, 8 files, 8 passed. The run listed one other file, `tests/release/test_security_check.py`, as failed at this content, not rerun; it is not in this plan's selection. The worktree is removed. `test_graph.py select BASE HEAD` was not run.
+
+Remaining: the `CHANGELOG.md` line, at archive. Home: this plan's archive commit.
