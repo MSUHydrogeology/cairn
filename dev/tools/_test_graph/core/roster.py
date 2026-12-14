@@ -165,10 +165,8 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
     - Return configured test paths of the languages that name their test files by suffix from the supplied tracked paths or Git index.
     - Refuse an unreadable Git index when no tracked paths were supplied.
     """
-    parsed = test_graph_config.read_pyproject(root) or {}
-    tool = parsed.get("tool", {})
-    graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
-    if not isinstance(graph, dict) or not graph.get("plugins"):
+    plugins = _graph_plugins(root)
+    if all((rule := languages.test_files(name)) is not None and rule.name_test is not None for name in plugins):
         return set()
     config = test_graph_config.load_config(root / "dev/tools")
     if tracked_paths is None:
@@ -184,8 +182,28 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
             if delimiter and len(fields) == 3 and fields[0] in (b"100644", b"100755") and fields[2] == b"0":
                 names.add(path.decode("utf-8"))
         tracked_paths = names
-    return {path for path in tracked_paths if path.startswith("tests/") and
-            paths.test_plugin(path, config) not in (None, "python")}
+    return {path for path in tracked_paths if path.startswith("tests/")
+            and (name := paths.test_plugin(path, config)) is not None and languages.test_files(name).name_test is None}
+
+
+def _graph_plugins(root):
+    """Return the language entries of the ``[tool.test_graph]`` table in ``root``'s ``pyproject.toml``, or ``{}``."""
+    parsed = test_graph_config.read_pyproject(root) or {}
+    tool = parsed.get("tool", {})
+    graph = tool.get("test_graph") if isinstance(tool, dict) else None
+    plugins = graph.get("plugins") if isinstance(graph, dict) else None
+    return plugins if isinstance(plugins, dict) else {}
+
+
+def _enabled_rules(root):
+    """Return the test-file rules of the languages the ``pyproject.toml`` in ``root`` enables, or refuse.
+
+    Raises ``ValueError`` when the file has no ``[tool.test_graph]`` table or the table enables no registered language.
+    """
+    rules = [rule for name in _graph_plugins(root) if (rule := languages.test_files(name)) is not None]
+    if not rules:
+        raise ValueError("pyproject.toml has no [tool.test_graph] table that enables a language")
+    return rules
 
 
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
@@ -194,13 +212,14 @@ def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
     A language's name rule matches files in subfolders too, so a file the
     check skipped would be a test with no tier. A name that no tier pattern
     matches stops the check until one is added.
-    A project whose table names no plugin uses Python's rule."""
-    parsed = test_graph_config.read_pyproject(test_dir.parent) or {}
-    tool = parsed.get("tool", {})
-    graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
-    plugins = graph.get("plugins") if isinstance(graph, dict) else None
-    rules = [languages.test_files(name) for name in (plugins if isinstance(plugins, dict) and plugins else ("python",))]
-    named = [rule.test_name for rule in rules if rule is not None and rule.name_test is not None]
+
+    Promises:
+    - Return the files under ``test_dir`` that an enabled language's own name rule names, and the tracked test files of
+      the enabled languages that name theirs by suffix.
+    - Refuse with ``ValueError`` when the ``pyproject.toml`` beside ``test_dir`` has no ``[tool.test_graph]`` table or
+      enables no language.
+    """
+    named = [rule.test_name for rule in _enabled_rules(test_dir.parent) if rule.name_test is not None]
     found = {path for path in test_dir.rglob("*") if path.is_file() and any(test(path.name) for test in named)}
     found.update(test_dir.parent / path for path in native_test_paths(test_dir.parent))
     return sorted(p for p in found if "__pycache__" not in p.parts)
@@ -483,7 +502,11 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
     except ValueError as exc:
         print(f"invalid tier configuration: {exc}", file=err)
         return 2
-    files = find_test_files(test_dir)
+    try:
+        files = find_test_files(test_dir)
+    except ValueError as exc:
+        print(f"refused: {exc}", file=err)
+        return 2
     owner, unplaced, unused = classify(files, tiers)
     known = [t["name"] for t in tiers]
     if args.verb == "list" and args.json:

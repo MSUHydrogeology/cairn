@@ -6,7 +6,7 @@ These are the rules the selector (``select.py``), the result keys (``keys.py``) 
 (``coverage.py``) share, so a guard means the same thing to each of them.
 
 Promises:
-- Resolve each ``Guards:`` entry, import, fixture, data and plugin edge to the tests it reaches, the same way for
+- Resolve each ``Guards:`` entry, import, test setup, data and plugin edge to the tests it reaches, the same way for
   selection, result keys and coverage.
 """
 
@@ -199,7 +199,7 @@ def _command_guards(index, path, qualName):
         reach |= index['importers'].get((path, app), set())
     return {
         test for test in reach
-        if names & (index['tests'][test]['fixtureNames'] | index['tests'][test]['names'])
+        if names & (index['tests'][test]['requestedNames'] | index['tests'][test]['names'])
     }
 
 
@@ -447,31 +447,31 @@ def opaque_guards(index, path):
         name for name, found in index['tests'].items() if dotted in found['rawModules']})
 
 
-def tests_below(index, pathConftest):
-    """Return every test in the folder of a conftest, subfolders included.
+def tests_below(index, pathSetup):
+    """Return every test in the folder of a folder setup file, subfolders included.
 
     Promises:
-    - Return every indexed test inside the conftest's folder, subfolders included.
+    - Return every indexed test inside the folder setup file's folder, subfolders included.
     """
-    folder = pathConftest.rsplit('/', 1)[0] + '/'
+    folder = pathSetup.rsplit('/', 1)[0] + '/'
     return {name for name in index['tests'] if name.startswith(folder)}
 
 
-def fixture_closure(index, names):
-    """Return the fixture names plus every conftest or plugin-module fixture that asks for one of them.
+def setup_closure(index, names):
+    """Return the requested setup names plus every setup definition that asks for one of them.
 
     Promises:
-    - Return ``names`` plus every conftest or plugin-module fixture that asks, directly or through another fixture,
-      for one of them.
+    - Return ``names`` plus every setup definition of a folder setup file or setup module that asks, directly or
+      through another setup definition, for one of them.
     """
     closure = set(names)
     grown = True
     while grown:
         grown = False
-        for summary in index['fixtureModules']:
-            for fixture, args in summary['fixtureArgs'].items():
-                if fixture not in closure and args & closure:
-                    closure.add(fixture)
+        for summary in index['setupProviders']:
+            for name, args in summary['setupRequests'].items():
+                if name not in closure and args & closure:
+                    closure.add(name)
                     grown = True
     return closure
 
@@ -536,7 +536,7 @@ def users(index, path, name):
         loaded = {key: {test_graph_index.dotted_name(target, config) for target in targets} for key, targets in holders.items()}
         for summary in index['modules'].values():
             home = summary['path']
-            if paths.is_test_file(home, index['config']) or paths.is_conftest(home, index['config']):
+            if paths.is_test_file(home, index['config']) or paths.is_folder_setup(home, index['config']):
                 continue
             top = summary['topDefs'] | summary['topNames']
             members = {}
@@ -753,7 +753,7 @@ def data_guards(index, path, prose):
     for pathModule, opaque in named:
         if paths.is_test_file(pathModule, index['config']):
             found.add(pathModule)
-        elif paths.is_conftest(pathModule, index['config']):
+        elif paths.is_folder_setup(pathModule, index['config']):
             found |= tests_below(index, pathModule)
         else:
             found |= opaque_guards(index, pathModule) if opaque else module_guards(index, pathModule)

@@ -802,12 +802,12 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
             summary['dataNames'] = _data_names(nodes, needles) if needles else set()
             summary['commands'] = _commands(tree)
             if path.startswith(config['testsPrefix']) and not isTest:
-                summary['fixtureArgs'] = _fixture_args(tree)
-            if is_support(path, config):
-                summary['plugins'] = _plugin_names(tree)
+                summary['setupRequests'] = _fixture_args(tree)
+            if is_folder_setup(path, config):
+                summary['setupModules'] = _plugin_names(tree)
             if isTest:
                 summary['moduleReferences'], summary['readerPartial'] = _module_references(nodes, package, config)
-                fixtureNames = set()
+                requestedNames = set()  # each argument and short string: the fixtures a test may ask for
                 names = set()
                 rawModules = set()
                 dotted = set()  # every absolute module name imported, and every short string
@@ -819,9 +819,9 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                     elif isinstance(node, ast.alias):
                         names.update(node.name.split('.'))
                     elif isinstance(node, ast.arg):
-                        fixtureNames.add(node.arg)
+                        requestedNames.add(node.arg)
                     elif isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 100:
-                        fixtureNames.add(node.value)
+                        requestedNames.add(node.value)
                     if isinstance(node, ast.Import):
                         dotted.update(alias.name for alias in node.names)
                     elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
@@ -835,9 +835,9 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                 promises, fileGuards = _test_guards(tree, config, issues)
                 summary['guardIssues'] = issues
                 summary.update(
-                    names=names, rawModules=rawModules, fixtureNames=fixtureNames,
+                    names=names, rawModules=rawModules, requestedNames=requestedNames,
                     promises=promises, fileGuards=fileGuards,
-                    imported=dotted | fixtureNames,
+                    imported=dotted | requestedNames,
                     lists=_listed_roots(tree, {
                         prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'listed'
                     }),
@@ -958,8 +958,9 @@ def _test_bytes(raw, layout):
     return normalized[:start] + normalized[end:]
 
 
-def _fixture_kinds(tree):
-    """Return ``{name: 'fixture' | 'autouse' | 'hook'}`` for the fixtures and ``pytest_`` hooks of a setup module."""
+def _setup_kinds(tree):
+    """Return ``{name: 'by_name' | 'all_below'}``: a fixture is asked for by name; autouse fixtures and ``pytest_``
+    hooks reach every test below."""
     kinds = {}
     fixtures = _fixture_args(tree)
     for node in tree.body:
@@ -971,9 +972,9 @@ def _fixture_kinds(tree):
                     keyword.arg == 'autouse' and isinstance(keyword.value, ast.Constant) and keyword.value.value is True
                     for keyword in decorator.keywords)
                 for decorator in node.decorator_list)
-            kinds[node.name] = 'autouse' if autouse else 'fixture'
+            kinds[node.name] = 'all_below' if autouse else 'by_name'
         elif node.name.startswith('pytest_'):
-            kinds[node.name] = 'hook'
+            kinds[node.name] = 'all_below'
     return kinds
 
 
@@ -992,8 +993,12 @@ def is_special(name):
     return _is_dunder(name)
 
 
-def is_support(path, config):
-    """Return True for a ``conftest.py`` under the tests root."""
+def is_folder_setup(path, config):
+    """Return True for a file that sets up every test in its folder and below: a ``conftest.py`` under the tests root.
+
+    Promises:
+    - Return True for a ``conftest.py`` under the tests root, and False for any other path.
+    """
     return path.startswith(config['testsPrefix']) and path.rsplit('/', 1)[-1] == 'conftest.py'
 
 
@@ -1002,8 +1007,12 @@ def is_package_init(path):
     return path.endswith('/__init__.py')
 
 
-def plugin_candidates(folder, name):
-    """Return the paths a ``pytest_plugins`` entry ``name`` could name, from a conftest in ``folder``, in order."""
+def setup_module_candidates(folder, name):
+    """Return the paths a ``pytest_plugins`` entry ``name`` could name, from a conftest in ``folder``, in order.
+
+    Promises:
+    - Return the paths one registration could name, nearest first: beside the conftest, then from the checkout root.
+    """
     rel = name.replace('.', '/')
     return (f'{folder}/{rel}.py', f'{folder}/{rel}/__init__.py', f'{rel}.py', f'{rel}/__init__.py')
 
@@ -1052,9 +1061,14 @@ def declared_skip(raw, node, reason, phase, observed, *, config):
     return marks.declared_skip(raw, node, reason, phase, observed, config=config)
 
 
-def fixture_kinds(layout):
-    """Return ``{name: 'fixture' | 'autouse' | 'hook'}`` for the fixtures and ``pytest_`` hooks of a setup module."""
-    return _fixture_kinds(layout.parsed.tree)
+def setup_kinds(layout):
+    """Return how each setup definition of a setup module reaches tests: ``'by_name'`` or ``'all_below'``.
+
+    Promises:
+    - Return ``'by_name'`` for a fixture a test asks for by name, and ``'all_below'`` for an autouse fixture or a
+      ``pytest_`` hook, which reach every test below the folder setup file.
+    """
+    return _setup_kinds(layout.parsed.tree)
 
 
 class _PythonReader(scan.Reader):
@@ -1069,12 +1083,13 @@ class _PythonReader(scan.Reader):
     summarize = staticmethod(summarize)
     declared_input = staticmethod(declared_input)
     guard_declaration = staticmethod(guard_declaration)
-    fixture_kinds = staticmethod(fixture_kinds)
+    setup_kinds = staticmethod(setup_kinds)
     module_name = staticmethod(module_name)
     is_special = staticmethod(is_special)
-    is_support = staticmethod(is_support)
+    is_folder_setup = staticmethod(is_folder_setup)
     is_package_init = staticmethod(is_package_init)
-    plugin_candidates = staticmethod(plugin_candidates)
+    setup_module_candidates = staticmethod(setup_module_candidates)
+    SETUP_REGISTRATION_UNIT = '@pytest_plugins'
 
 
 _PythonReader(plugin=None, suffix=_SUFFIX, parse=_parse, private_reach=True, reach_by_names=False).install(__name__)

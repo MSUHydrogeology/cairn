@@ -58,8 +58,8 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
     from_coverage = test_graph_guards.explicit
     setup = path in index['setupRoots']
     below = set()
-    for conftest in index['setupRoots'].get(path, ()):
-        below |= test_graph_guards.tests_below(index, conftest)
+    for pathSetup in index['setupRoots'].get(path, ()):
+        below |= test_graph_guards.tests_below(index, pathSetup)
     fileGuards = test_graph_guards.declared_path_guards(index, path)
     dotted = test_graph_index.dotted_name(path, index['config'])
     reader = test_graph_paths.code_reader(path, index['config'])
@@ -75,11 +75,11 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
             holders |= below | {test for test in testPaths if not folders or test.startswith(folders) or test in possible}
         yield prefix + '@rest', 'opaque:' + _blob_of(path, ids), holders
         return
-    kinds = reader.fixture_kinds(layout) if setup else {}
+    kinds = reader.setup_kinds(layout) if setup else {}
     groups, rest = reader.line_groups(layout)
 
     def direct(name):
-        if kinds.get(name) == 'fixture':
+        if kinds.get(name) == 'by_name':
             return {test for test, closure in closures().items() if name in closure}
         return below
 
@@ -220,7 +220,8 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
     - Use snapshot IDs for inferred whole-file inputs and reject saved passes for explicit reader refusals.
     - Require fresh compiler results when a project enables strict input checks.
-    - Bind a checkout-relative Python interpreter to Python tests by its committed bytes.
+    - Bind each checkout-relative program a runner names in ``project_inputs`` to that language's tests by its committed
+      bytes.
     """
     codeTree = {path: raw for path, raw in tree.items() if test_graph_paths.is_code_path(path, config)}
     allPaths = {path for path in tree if test_graph_paths.kind(path, config) is not None}
@@ -326,9 +327,6 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     calls, unreadable = test_graph_guards.plugin_calls(tree, config) if config.get('plugins') else ({}, set())
     pluginGuards = test_graph_guards.plugin_test_guards(tree, config) if config.get('plugins') else {}
     inputPaths = {path for name, entry in config.get('plugins', {}).items() for path in test_graph_config.plugin_inputs(name, entry)}
-    pythonInput = test_graph_config.python_input(config)
-    if pythonInput:
-        inputPaths.add(pythonInput)
     inputIds = {ids[path] for path in inputPaths if path in ids and re.fullmatch(test_graph_paths.HEX40, ids[path])}
     root = config.get('root')
     missing = {blob for blob in inputIds if (str(root), blob) not in _INPUT_DIGESTS}
@@ -353,8 +351,6 @@ def result_keys(tree, ids, config, *, partial_tests=None):
             if config['plugins'][name].get('strict_inputs', False):
                 keys[test]['strict_inputs'] = 'true'
         paths = test_graph_config.plugin_inputs(name, config['plugins'][name]) if name in config.get('plugins', {}) else ()
-        if name == 'python' and pythonInput:
-            paths = (pythonInput,)
         for path in paths:
             blob = ids.get(path, '')
             digest = _INPUT_DIGESTS.get((str(root), blob))
@@ -385,19 +381,19 @@ def result_keys(tree, ids, config, *, partial_tests=None):
         value = ids.get(path, 'unresolved')
         put('reader:file:' + path, value, index['readerFiles'][path])
 
-    # Helpers, fixtures and plugins under the tests root.
+    # Helpers and setup files under the tests root.
     closures = {}
 
-    def fixture_closures():
+    def setup_closures():
         if not closures:
-            closures.update({test: test_graph_guards.fixture_closure(index, summary['fixtureNames'])
+            closures.update({test: test_graph_guards.setup_closure(index, summary['requestedNames'])
                              for test, summary in index['tests'].items()})
         return closures
 
     for path in sorted(codeTree):
         if path.startswith(config['testsPrefix']) and not test_graph_paths.is_test_file(path, config):
             for entry, value, holders in _support_entries(
-                    index, path, codeTree[path], ids, fixture_closures, edges, testPaths, opaque):
+                    index, path, codeTree[path], ids, setup_closures, edges, testPaths, opaque):
                 put(entry, value, holders)
 
     for test in broad:

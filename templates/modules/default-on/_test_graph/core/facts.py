@@ -37,9 +37,9 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   ``exports`` (the names the file lists as its public surface); ``chains``
   (``Name.attr.attr`` reads). Declared calls: ``commands`` (the command-line apps of a file) and ``calls`` (the exact repository files a
   file's header ``Calls:`` list names, so a change to their promises reaches the tests that guard the caller; a reader
-  that has no such list leaves it out). Test support:
-  ``fixtureArgs`` and ``plugins`` (fixture and plug-in registrations in a
-  support file under the tests root). Data references: ``dataNames`` (the data
+  that has no such list leaves it out). Test setup, in a file under the tests root: ``setupRequests`` (each setup
+  definition and the names it asks for) and, in a folder setup file, ``setupModules`` (the setup modules it
+  registers). Data references: ``dataNames`` (the data
   file needles named in the file's strings).
 - Optional per-file reach facts use cacheable values. ``importAlternatives`` maps a bound name to its possible
   ``(module, member)`` bindings alongside the ordinary ``imports``. ``readerPartial`` marks recognizable project
@@ -57,7 +57,7 @@ module-wide fallback to it instead of guessing. The dictionary holds:
 - Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
   list names; an entry ``path::name`` in ``fileGuards`` names one definition of a code file, and the core resolves it
   to that definition), ``guardIssues`` (lines of that list that could not be read),
-  ``names``, ``rawModules``, ``fixtureNames``, ``imported`` and ``lists`` (what
+  ``names``, ``rawModules``, ``requestedNames`` (the setup names it may ask for), ``imported`` and ``lists`` (what
   the test uses), and ``absoluteImports`` (only when declarations are asked).
 
 A reader that sets ``PRIVATE_REACH`` (module level, True) says its ``public`` follows the language's own rule and that a
@@ -83,8 +83,9 @@ public names to a source owner using the supplied snapshot, plus an incomplete f
 copy of that owner's summary before completing links; the reader must not mutate the supplied summaries.
 
 A reader also answers, for the same file and by the same rules (a call the language has no use for gets the neutral
-answer: a language with no fixtures, package markers or plug-in registrations returns nothing, False or empty
-from ``fixture_kinds``, ``is_support``, ``is_package_init``, ``is_special`` and ``plugin_candidates``):
+answer: a language with no setup by name, package markers or setup registrations returns nothing, False or empty
+from ``setup_kinds``, ``is_folder_setup``, ``is_package_init``, ``is_special`` and ``setup_module_candidates``; a
+reader with registrations names their file-level unit in ``SETUP_REGISTRATION_UNIT``, None otherwise):
 
 - ``definition_digests(raw, promises=...)``: whether the file is opaque, and one
   digest per definition and per file-level unit (comments and docstrings do not
@@ -94,7 +95,7 @@ from ``fixture_kinds``, ``is_support``, ``is_package_init``, ``is_special`` and 
   Git blob id ``blob`` when the file cannot be read that way. (A document's value is
   always its blob id, so only a code reader has this call.)
 - ``source_layout(raw)`` with ``lines_hash``, ``line_groups``, ``owner_hash``,
-  ``test_hash`` and ``fixture_kinds``: the line spans that make up a file's
+  ``test_hash`` and ``setup_kinds``: the line spans that make up a file's
   owners, and their digests.
 - ``declared_input(path, raw)``: raises when a declared file cannot be read.
 

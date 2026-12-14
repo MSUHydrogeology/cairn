@@ -165,17 +165,17 @@ def _show(candidates, out):
 
 
 def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
-    """Offer possible requests for the handoff only. The test framework resolves the actual fixtures."""
+    """Offer possible setup requests for the handoff only. The test framework resolves the actual setup."""
     for path, name in owners:
         summary = index['modules'].get(test_graph_index.dotted_name(path, index['config']))
-        if summary is None or name not in summary.get('fixtureArgs', {}):
+        if summary is None or name not in summary.get('setupRequests', {}):
             continue
-        names = test_graph_guards.fixture_closure(index, {name})
+        names = test_graph_guards.setup_closure(index, {name})
         for root in index['setupRoots'].get(path, ()):
             for test in test_graph_guards.tests_below(index, root):
                 current = renamed.get(test, test)
-                if current in liveTests and names & index['tests'][test]['fixtureNames']:
-                    candidates[current].add('fixture-request')
+                if current in liveTests and names & index['tests'][test]['requestedNames']:
+                    candidates[current].add('setup-request')
 
 
 def _describe(key):

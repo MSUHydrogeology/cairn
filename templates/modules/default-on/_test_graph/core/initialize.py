@@ -4,12 +4,12 @@
 
 Promises:
 - ``init`` appends a complete default table to the repository's ``pyproject.toml``
-  with one atomic write, keeping the rest of the file's text. It refuses a link or
-  non-file, an existing table, or a repository without a ``tests/`` folder or a
-  Python package folder, and writes nothing then.
+  with one atomic write, keeping the rest of the file's text, and writes each canary test a language asks for
+  before that write, removing it if the write fails. It refuses a link or non-file, an existing table, or a
+  repository where no language finds its tests (in that language's own words when it alone offers defaults), and
+  writes nothing then.
 """
 
-import configparser
 import json
 import os
 import re
@@ -20,68 +20,34 @@ from . import config, paths
 from .. import languages
 
 
-_INIT_SKIP = {'dev', 'docs', 'build', 'dist', 'node_modules'}  # and the tests folder, added by ``init_table``
+def _answers(root, parsed, plugin, folderTests):
+    """Ask each runner that offers ``init_defaults``, in registry order; return ``[(language, answer)]``.
 
-
-def _plain_folder(path):
-    return os.path.isdir(path) and not paths.session_kernel().is_link(path)
-
-
-def _init_testpaths(root, parsed):
-    """Return the one test folder name ``init`` uses: pytest's ``testpaths``, or ``tests`` when it is unset.
-
-    ``testpaths`` is read from ``pytest.ini`` (a ``[pytest]`` string) when that file exists, and only from it, as pytest
-    does; else from ``[tool.pytest.ini_options]`` of the parsed ``pyproject.toml`` (a list, or a string). A string with two names counts as two. The setting must name
-    exactly one plain top-level folder of the repository holding a Python test file; anything else is a
-    ``ValueError`` with fixed text.
+    Without ``plugin``, the one runner that offers the hook refuses in its own words when it finds no tests; with
+    several, none is required and none answering is refused here. With ``plugin``, each answers for ``folderTests``.
     """
-    value = None
-    pathIni = root / 'pytest.ini'
-    if pathIni.is_file():
-        parser = configparser.ConfigParser(interpolation=None, strict=True)
-        kernel = paths.session_kernel()
-        try:
-            parser.read_string(kernel.read_regular_bytes(pathIni, config.CONFIG_LIMIT, root=root).decode('utf-8'))
-        except (OSError, ValueError, configparser.Error, kernel.LifecycleError):
-            raise ValueError('pytest.ini is not a plain settings file of at most 64 KiB') from None
-        if parser.has_option('pytest', 'testpaths'):
-            value = parser.get('pytest', 'testpaths')
-    if value is None and not pathIni.is_file():
-        table = ((parsed or {}).get('tool') or {}).get('pytest')
-        options = table.get('ini_options') if isinstance(table, dict) else None
-        value = options.get('testpaths') if isinstance(options, dict) else None
-    if value is None:
-        names = ['tests']
-    elif isinstance(value, str):
-        names = value.split()
-    elif isinstance(value, list) and all(isinstance(item, str) for item in value):
-        names = [part for item in value for part in item.split()]
-    else:
-        raise ValueError('testpaths is not a string or a list of strings')
-    if len(names) != 1:
-        raise ValueError('testpaths must name exactly one folder: init supports one top-level tests folder')
-    name = names[0].rstrip('/')
-    if not (re.fullmatch(config.FOLDER_PART, name) and name not in ('.', '..')) or not _plain_folder(root / name):
-        if value is None:
-            raise ValueError('no tests/ folder: put the Python tests in tests/ and run init again')
-        raise ValueError('testpaths must name one plain top-level folder of the repository '
-                         '(not a nested path, a glob, a file or a folder outside it)')
-    if name in _INIT_SKIP:
-        raise ValueError('testpaths names a folder init never uses as the tests folder')
-    found = False
-    for _folder, folders, entries in os.walk(root / name):
-        folders[:] = [folder for folder in folders if folder != '__pycache__']
-        found = found or any(entry.startswith('test') and entry.endswith('.py') for entry in entries)
-    if not found:
-        raise ValueError(f'no Python test file in {name}/: add a test there and run init again')
-    return name
+    offering = [name for name in languages.BACKENDS if hasattr(languages.runner_for(name), 'init_defaults')]
+    required = plugin is None and len(offering) == 1
+    answers = []
+    for name in offering:
+        answer = languages.runner_for(name).init_defaults(root, parsed, tests=folderTests, required=required)
+        if answer is not None:
+            answers.append((name, answer))
+    if not answers and plugin is None:
+        raise ValueError('no language found its tests here: name one with --plugin')
+    if len({answer['tests'] for _name, answer in answers} | ({folderTests} if folderTests else set())) > 1:
+        raise ValueError('the languages found different tests folders: init supports one tests folder')
+    return answers
 
 
 def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root=None, source_roots=None):
     """Append a complete default ``[tool.test_graph]`` table to the repository's ``pyproject.toml``.
 
-    The repository is the first folder holding ``.git`` from ``start`` upward. Return the root and the
-    names chosen; raise ``ValueError`` with fixed text, writing nothing, on any refusal.
+    The repository is the first folder holding ``.git`` from ``start`` upward. Each runner that offers
+    ``init_defaults`` names its tests folder, roots, ``pythonpath``, entry and any canary test to write; ``plugin``
+    adds a native language's entry. Return ``(root, roots, pythonpath, entries, written)``: the root folders, the
+    ``pythonpath`` folders, ``{language: entry}`` and the canary files written. Raise ``ValueError`` with fixed text,
+    writing nothing, on any refusal.
     """
     root = Path(start).resolve()
     while not os.path.lexists(root / '.git'):
@@ -98,56 +64,31 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
         raw = config.read_pyproject_bytes(root)
         if raw is None:
             raise ValueError(config.PYPROJECT_PROBLEM)
-    if plugin is None:
-        folderTests = _init_testpaths(root, parsed)
-        activePython = True
-    else:
+    folderTests = None
+    if plugin is not None:
         folderTests = tests_root or 'tests'
         config.exact_entry(root, config.config_path(folderTests, 'tests'), 'tests')
         config.exact_entry(root, config.config_path(setup, 'setup'), 'setup', isFile=True)
         for path in native_canaries:
             config.exact_entry(root, config.config_path(path, 'canary'), 'canary', isFile=True)
-        pytestNames = languages.test_files('python').test_name
-        activePython = any(pytestNames(name) for _, _, files in os.walk(root / folderTests) for name in files)
-    skip = _INIT_SKIP | {folderTests}
-    roots = [(folderTests, 'tests')]
-    pythonpath = []
-    source = root / 'src'
-
-    def packages(folder):
-        return sorted(name for name in os.listdir(folder)
-                      if name not in skip and re.fullmatch(config.IDENTIFIER, name) and name not in config.OPERATORS
-                      and _plain_folder(folder / name) and (folder / name / '__init__.py').is_file())
-    imports = []
-    if activePython:
-        if _plain_folder(source) and packages(source):
-            roots.append(('src', 'code'))
-            pythonpath.append('src')
-            imports = packages(source)
-        else:
-            imports = packages(root)
-            roots += [(name, 'code') for name in imports]
-        if len(roots) == 1 and plugin is None:
-            raise ValueError('no Python package folder (src/<name>/__init__.py or <name>/__init__.py)')
+    answers = _answers(root, parsed, plugin, folderTests)
+    folderTests = folderTests or answers[0][1]['tests']
+    roots, pythonpath = [(folderTests, 'tests')], []
+    for _name, answer in answers:
+        roots += [item for item in answer['roots'] if item not in roots]
+        pythonpath += [folder for folder in answer['pythonpath'] if folder not in pythonpath]
     if plugin:
         for name in source_roots or ('src',):
             config.exact_entry(root, config.config_path(name, 'source-root'), 'source-root')
             if (name, 'code') not in roots:
                 roots.append((name, 'code'))
-    # The canary runs when the environment changes, so it must hold tests: the first test
-    # subfolder that has some, else a new one with a test that imports the project.
-    canaries = sorted(name for name in os.listdir(root / folderTests)
-                      if activePython and re.fullmatch(config.FOLDER_PART, name) and name != '__pycache__'
-                      and _plain_folder(root / folderTests / name)
-                      and any(entry.startswith('test') and entry.endswith('.py')
-                              for entry in os.listdir(root / folderTests / name)))
-    created = None
-    if activePython and not canaries:
-        created = root / folderTests / 'canary'
-        canaries = ['canary']
-        if os.path.lexists(created):
-            raise ValueError(f'{folderTests}/canary exists but holds no tests: add a quick test there and run init again')
-    pytestConfig = 'pytest.ini' if (root / 'pytest.ini').is_file() else 'pyproject.toml'
+    entries = {name: answer['entry'] for name, answer in answers}
+    if plugin:
+        entries[plugin] = {'tests': folderTests, 'setup': setup, 'canaries': list(native_canaries)}
+    canaries = [answer['canary'] for _name, answer in answers if answer['canary'] is not None]
+    for relative, _text in canaries:
+        if os.path.lexists(root / relative):
+            raise ValueError(f'{relative} exists: init writes a canary test only where none is')
     quoted = lambda items: '[' + ', '.join(json.dumps(item) for item in items) + ']'
     lines = ['[tool.test_graph]',
              '# Written by `python dev/tools/test_graph.py init`; see dev/rules/testing.md.',
@@ -163,12 +104,8 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
                                           'deps_skip_extras', 'deps_skip_packages', 'programs')),
               *(f'{key} = ""' for key in ('reexport_module', 'dispatch_file', 'dispatch_prefix', 'skip_marker',
                                           'skip_folder'))]
-    if activePython:
-        lines += ['', '[tool.test_graph.plugins.python]', f'tests = {json.dumps(folderTests)}',
-                  f'pytest_config = {json.dumps(pytestConfig)}', f'canary_folders = {quoted(canaries[:1])}']
-    if plugin:
-        lines += ['', f'[tool.test_graph.plugins.{plugin}]', f'tests = {json.dumps(folderTests)}',
-                  f'setup = {json.dumps(setup)}', f'canaries = {quoted(native_canaries)}']
+    for name, entry in entries.items():
+        lines += _entry_lines(name, entry)
     text = '\n'.join(lines) + '\n'
     config.validate_table(tomllib.loads(text)['tool']['test_graph'])
     separator = b'' if not raw else b'\n' if raw.endswith(b'\n') else b'\n\n'
@@ -177,49 +114,44 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
         raise ValueError('pyproject.toml would exceed 64 KiB with the table')
     if parsed is not None and config.read_pyproject(root) != parsed:
         raise ValueError('pyproject.toml changed while init read it')
-    made = False
+    made = []
 
-    def write_canary():
-        # The canary folder is written before the commit point (the replace); a failure
-        # before it removes the folder, so a rerun never meets a half-made canary.
-        nonlocal made
-        if created is None:
-            return
-        created.mkdir()
-        made = True
-        (created / 'test_canary.py').write_text(
-            '"""The test environment starts and the project imports.\n\n'
-            'Written by `test_graph.py init`: the graph runs tests/canary when the environment\n'
-            'changes. Put a few quick tests here instead if you like.\n"""\n'
-            'import importlib\n\n\n'
-            'def test_the_project_imports():\n'
-            f'    for name in {imports!r}:\n'
-            '        importlib.import_module(name)\n', encoding='utf-8')
+    def write_canaries():
+        # Each canary is written before the commit point (the replace); a failure before it removes what was
+        # made, so a rerun never meets a half-made canary.
+        for relative, content in canaries:
+            path = root / relative
+            if not os.path.lexists(path.parent):
+                path.parent.mkdir()
+                made.append(path.parent)
+            with open(path, 'x', encoding='utf-8') as handle:
+                made.append(path)
+                handle.write(content)
 
     try:
         paths.session_kernel().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
-                                   before_replace=write_canary)
+                                   before_replace=write_canaries)
     except BaseException:
-        if made:
-            (created / 'test_canary.py').unlink(missing_ok=True)
-            created.rmdir()
+        for path in reversed(made):
+            if path.is_dir():
+                path.rmdir()
+            else:
+                path.unlink(missing_ok=True)
         raise
-    return root, [path for path, _kind in roots], pythonpath, canaries[0] if canaries else None, created is not None
+    return root, [path for path, _kind in roots], pythonpath, entries, [relative for relative, _text in canaries]
 
 
-def _entry_text(name, entry):
-    """Return the ``[tool.test_graph.plugins.<name>]`` section that holds ``entry``, as TOML text."""
-    lines = ['', f'[tool.test_graph.plugins.{name}]']
-    lines += [f'{key} = {json.dumps(value)}' for key, value in entry.items()]
-    return '\n'.join(lines) + '\n'
+def _entry_lines(name, entry):
+    """Return the ``[tool.test_graph.plugins.<name>]`` section that holds ``entry``, as TOML lines after a blank one."""
+    return ['', f'[tool.test_graph.plugins.{name}]', *(f'{key} = {json.dumps(value)}' for key, value in entry.items())]
 
 
 def convert_table(start):
     """Rewrite an older ``[tool.test_graph]`` table in place so each language has its own entry.
 
-    The keys that used to sit at the top level for Python (see each runner's ``moved_keys``) move into
-    ``[tool.test_graph.plugins.python]``, with ``canary`` becoming ``canaries``. Without Python test files the keys
-    are removed and no entry is added.
+    The keys that used to sit at the top level move into the entry of the language whose runner lists them in
+    ``moved_keys``: its ``program_keys`` as they are, ``canary`` as ``canaries`` and ``canary_folders`` as it is. A
+    language with no test files in the tests root (by its own test-file rule) gets no entry, and its keys are removed.
 
     Promises:
     - Return ``(root, written, text)``; ``text`` is the section to add when ``written`` is False.
@@ -245,26 +177,28 @@ def convert_table(start):
         raise ValueError(config.PYPROJECT_PROBLEM)
     original = raw.decode('utf-8')
     tests = next((entry['path'] for entry in table.get('roots', ()) if entry.get('kind') == 'tests'), 'tests')
-    names = languages.test_files('python').test_name
-    hasPython = False
-    for _folder, folders, files in os.walk(root / tests):
-        folders[:] = [folder for folder in folders if folder != '__pycache__']
-        hasPython = hasPython or any(names(name) for name in files)
-    entry = None
-    if hasPython:
-        entry = {'tests': tests}
-        for key in ('pytest_config', 'python_interpreter', 'watched_distributions', 'skip_plugin', 'guard_marker',
-                    'host_marker'):
-            if key in moved and moved[key] not in ('', []):
-                entry[key] = moved[key]
-        if isinstance(moved.get('canary'), str):
+    entries = {}
+    for name in dict.fromkeys(config.moved_key(key) for key in moved):
+        names = languages.test_files(name).test_name
+        hasTests = False
+        for _folder, folders, files in os.walk(root / tests):
+            folders[:] = [folder for folder in folders if folder != '__pycache__']
+            hasTests = hasTests or any(names(fileName) for fileName in files)
+        if not hasTests:
+            continue
+        keys = getattr(languages.runner_for(name), 'program_keys', frozenset())
+        entry = entries[name] = {'tests': tests}
+        for key, value in moved.items():
+            if key in keys and config.moved_key(key) == name and value not in ('', []):
+                entry[key] = value
+        if config.moved_key('canary') == name and isinstance(moved.get('canary'), str):
             entry['canaries'] = [moved['canary']]
-        if moved.get('canary_folders'):
+        if config.moved_key('canary_folders') == name and moved.get('canary_folders'):
             entry['canary_folders'] = moved['canary_folders']
     intended = {key: value for key, value in table.items() if key not in moved}
-    if entry is not None:
-        intended['plugins'] = {**table.get('plugins', {}), 'python': entry}
-    section = _entry_text('python', entry) if entry is not None else ''
+    if entries:
+        intended['plugins'] = {**table.get('plugins', {}), **entries}
+    section = ''.join('\n'.join(_entry_lines(name, entry)) + '\n' for name, entry in entries.items())
     lines = original.splitlines(keepends=True)
     try:
         header = next(index for index, line in enumerate(lines) if line.strip() == '[tool.test_graph]')

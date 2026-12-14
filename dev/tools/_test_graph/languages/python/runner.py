@@ -34,6 +34,7 @@ from ...core.store import MAX_SEED, is_count, read_json, valid_skips
 from .. import interpreted
 from .. import launch as shared
 from . import environment as test_graph_environment
+from . import initialize as test_graph_initialize
 from . import marks
 
 _BRIDGE_PATH = '_test_graph/languages/python/runner.py'  # this file, below the tool folder
@@ -661,12 +662,24 @@ program_keys = frozenset({'pytest_config', 'python_interpreter', 'watched_distri
 moved_keys = program_keys | {'canary', 'canary_folders'}  # the keys an older table kept at its top level
 clerical_keys = frozenset({'canaries', 'canary_folders', 'host_marker', 'python_interpreter', 'watched_distributions'})
 root_file_keys = frozenset({'pytest_config'})  # entry keys that name a settings file in the checkout root
+marker_keys = frozenset({'guard_marker'})  # entry keys naming a mark the table's other markers must differ from
+init_defaults = test_graph_initialize.init_defaults  # what ``init`` writes for Python
 _PARSE_LIMIT = 1024 * 1024
 _FRESH = {}  # project Python binding -> the watched measurement just observed, for a stamp that cannot be replayed
 
 
 def _entry(config):
     return config.get('plugins', {}).get('python', {})
+
+
+def project_inputs(entry):
+    """Name the tracked Python interpreter that affects the Python tests' results.
+
+    Promises:
+    - Return the entry's ``python_interpreter`` when it is a checkout-relative path with a ``/``, or an empty set.
+    """
+    value = entry.get('python_interpreter', '')
+    return {value} if '/' in value and not os.path.isabs(value) else set()
 
 
 def validate_settings(entry):

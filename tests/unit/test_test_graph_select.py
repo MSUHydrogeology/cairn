@@ -3,6 +3,7 @@
 Guards:
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.initialize.init_table
+- dev.tools._test_graph.languages.python.initialize.init_defaults
 - dev.tools._test_graph.core.config.load_config
 - dev.tools._test_graph.core.trees.read_worktree
 - dev.tools._test_graph.core.select.select_tests
@@ -39,7 +40,8 @@ Guards:
 - dev.tools._test_graph.languages.scan.Reader.summarize
 - tests/
 - dev.tools._test_graph.core.config.plugin_inputs
-- dev.tools._test_graph.core.config.python_input
+- dev.tools._test_graph.languages.python.runner.project_inputs
+- dev.tools._test_graph.languages.matlab.runner.project_inputs
 - dev.tools._test_graph.core.config.config_text
 - dev.tools._test_graph.core.config.config_path
 - dev.tools._test_graph.core.config.moved_key
@@ -56,7 +58,7 @@ Guards:
 - dev.tools._test_graph.core.guards.definition_guards
 - dev.tools._test_graph.core.guards.opaque_guards
 - dev.tools._test_graph.core.guards.tests_below
-- dev.tools._test_graph.core.guards.fixture_closure
+- dev.tools._test_graph.core.guards.setup_closure
 - dev.tools._test_graph.core.guards.spread_guards
 - dev.tools._test_graph.core.guards.unit_guards
 - dev.tools._test_graph.core.guards.data_guards
@@ -83,7 +85,7 @@ Guards:
 - dev.tools._test_graph.core.paths.refused_source
 - dev.tools._test_graph.core.paths.is_declared_markdown
 - dev.tools._test_graph.core.paths.source_plugin
-- dev.tools._test_graph.core.paths.is_conftest
+- dev.tools._test_graph.core.paths.is_folder_setup
 - dev.tools._test_graph.core.paths.is_data
 - dev.tools._test_graph.core.select.changed_definitions
 - dev.tools._test_graph.core.select.print_selection
@@ -883,13 +885,39 @@ _ROUTES = {
     "module-block": {"tests/test_whole.py"},
     # A document edit selects the document's guards.
     "markdown-prose": {"tests/test_prose.py"},
+    # An edit to a tracked program a MATLAB entry names (its project ``python``) selects the MATLAB tests.
+    "matlab-program-input": {"tests/matlab/testRecharge.m"},
 }
 
 
+def _program_input_selection(config, root):
+    """Select for an edit to a MATLAB entry's tracked ``python`` program, whose two versions ``root``'s Git holds."""
+    program = "tools/python"
+    entry = {"tests": "tests/matlab", "setup": "setup.m", "canaries": ["tests/matlab/testRecharge.m"],
+             "python": program}
+    matlab = {**config, "root": root, "plugins": {**config["plugins"], "matlab": entry},
+              "rootFiles": config["rootFiles"] | {"setup.m", program}}
+    before = {"setup.m": b"function setup\nend\n", program: b"#!/bin/sh\n",
+              "tests/matlab/testRecharge.m": (b"function tests = testRecharge\ntests = functiontests(localfunctions);\n"
+                                              b"end\nfunction testOne(testCase)\nend\n")}
+    after = {**before, program: b"#!/bin/sh\nexit 0\n"}
+    _git(root, "init", "-q")
+    for raw in (before[program], after[program]):
+        subprocess.run(["git", "-C", str(root), "hash-object", "-w", "--stdin"], input=raw, check=True,
+                       capture_output=True)
+    oldTree, _ids = _key_inputs(matlab, before)
+    newTree, _ids = _key_inputs(matlab, after)
+    assert not select.select_tests(oldTree, oldTree, matlab)["selected"]
+    return set(select.select_tests(oldTree, newTree, matlab)["selected"])
+
+
 @pytest.mark.parametrize("case", list(_ROUTES))
-def test_each_selection_route_selects_exactly_its_tests(case, config):
-    _kind, edits, _extra, _mustSelect, configChange = _KEY_CASES[case]
-    selected, _stale, _tests = _key_stale(config, edits, configChange)
+def test_each_selection_route_selects_exactly_its_tests(case, config, tmp_path):
+    if case == "matlab-program-input":
+        selected = _program_input_selection(config, tmp_path)
+    else:
+        _kind, edits, _extra, _mustSelect, configChange = _KEY_CASES[case]
+        selected, _stale, _tests = _key_stale(config, edits, configChange)
     assert selected == _ROUTES[case], sorted(selected ^ _ROUTES[case])
 
 

@@ -3,7 +3,7 @@
 """Name tests whose declared promises or test inputs changed.
 
   python test_graph.py select [BASE [HEAD]]
-  python test_graph.py replay --commits FILE [--junit FILE]
+  python test_graph.py replay --commits FILE
 
 BASE and HEAD are git revisions or ``WORKTREE``; the defaults are ``HEAD`` and
 ``WORKTREE``. ``select`` prints one test path per line; what no test guards,
@@ -11,7 +11,7 @@ the broad cases and the paths it did not analyze go to stderr. ``replay``
 runs ``select`` on each commit in FILE (one revision per line) against its
 parent, and prints the test files each commit added or edited: selected when
 the commit's package change selects them (their own edit does not count), else
-missed, marked new or edited. ``--junit`` adds the seconds the selected files took.
+missed, marked new or edited, with the saved pass seconds of the selected files.
 
 This module selects from the trees ``trees.py`` reads, the index ``index.py`` builds and the guard rules in
 ``guards.py``. It reads source only through the language readers (``languages/``), which parse it and never
@@ -30,7 +30,7 @@ Promises:
 - ``select_tests`` selects a test with a ``Guards:`` list for product code only
   through that list and promise callers; a test with no list through its
   reader's default links (imports, calls, includes); for support code under the
-  tests root it follows exact imports, re-exports and fixtures for every test.
+  tests root it follows exact imports, re-exports and setup requests for every test.
   A changed test body selects its own file.
 - A parsed test guard-list edit selects that test alone; formatting that leaves
   the parsed declaration unchanged does not select it. A new test selects itself.
@@ -53,7 +53,6 @@ Promises:
 import hashlib
 import re
 import statistics
-import xml.etree.ElementTree
 from pathlib import Path
 
 from . import config as test_graph_config, facts, guards as test_graph_guards, index as test_graph_index, keys as test_graph_keys, paths as test_graph_paths, trees
@@ -116,8 +115,8 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
     """Add guards for changed data and changed declared-root promises.
 
     A module names a file if its strings (a docstring aside) hold the names
-    ``_needle`` gives. A test that names it selects itself, a conftest the
-    tests below it, any other module all its guards (a fallback); an
+    ``_needle`` gives. A test that names it selects itself, a folder setup file
+    the tests below it, any other module all its guards (a fallback); an
     unparseable module is taken to name changed folder data. A root file
     needs an exact guard or complete root path literal. Two more
     rules, for the roots that are not walked: a test whose listing call
@@ -243,21 +242,24 @@ def _edited_owner_tests(oldTree, newTree, config):
     """Return the tests that name an owner or file whose own content differs between two trees.
 
     A whole-file or owner guard follows edits to that input. The plugin
-    entries also distinguish a caller's promise input from a body change.
+    entries also distinguish a caller's promise input from a body change. A
+    tracked program a runner names in ``project_inputs`` (an ``input:`` entry)
+    selects that language's tests when it changes.
     """
     keys = []
-    pythonInput = test_graph_config.python_input(config)
+    inputs = {path for name, entry in config.get('plugins', {}).items()
+              for path in test_graph_config.plugin_inputs(name, entry)}
     for tree in (oldTree, newTree):
         ids = _Ids((path, hashlib.sha1(raw, usedforsecurity=False).hexdigest()) for path, raw in tree.items())
-        if pythonInput in tree and re.fullmatch(rb'[a-f0-9]{40}', tree[pythonInput]):
-            ids[pythonInput] = tree[pythonInput].decode('ascii')
+        for path in inputs:
+            if path in tree and re.fullmatch(rb'[a-f0-9]{40}', tree[path]):
+                ids[path] = tree[path].decode('ascii')
         keys.append(test_graph_keys.result_keys(tree, ids, config))
     picked, unverified, guarded = set(), set(), set()
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
         wanted = lambda held: {name: value for name, value in held.items()
-                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:', 'reader:file:'))
-                               or pythonInput and name == 'input:' + pythonInput}
+                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:', 'reader:file:', 'input:'))}
         if test_graph_keys.key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
         for name, value in current.items():
@@ -286,6 +288,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
       holding it or its dotted name. A test with no list is selected through
       its reader's default links (imports, calls, includes) by the same rules.
     - A change to a tracked prebuilt input selects tests of the compilers that can read it.
+    - A change to a tracked program a runner names in ``project_inputs`` selects that language's tests.
 
     Parameters
     ----------
@@ -306,11 +309,11 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         ``changed``: changed definitions as ``(path, qualified name, status)``;
         a name starting with ``@`` is a unit of module code (a bound name, a
         table entry, a statement, or the module docstring of a file that reads
-        ``__doc__``). ``unguarded``: changed definitions, units, fixtures and
+        ``__doc__``). ``unguarded``: changed definitions, units, setup definitions and
         data files no test guards, as ``(path, name)`` (the name is empty for
-        a data file or a whole conftest). ``fallbacks``: broad cases, as
+        a data file or a whole folder setup file). ``fallbacks``: broad cases, as
         ``(path, name)``; the name is empty for a whole opaque module, a
-        conftest or a data file. ``notAnalyzed``: changed paths outside every
+        folder setup file or a data file. ``notAnalyzed``: changed paths outside every
         root, which select nothing here.
         ``notPrinted``: selected paths that are not safe to print.
         ``opaque``: every ``.py`` file of the newer tree that cannot
@@ -411,9 +414,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
 
     setupPaths = set(index['setupRoots']) if index is not None else set()
     registrationChanged = any(
-        test_graph_paths.is_conftest(path, config) and name.split('[', 1)[0] == '@pytest_plugins'
+        test_graph_paths.is_folder_setup(path, config)
+        and name.split('[', 1)[0] == test_graph_paths.code_reader(path, config).SETUP_REGISTRATION_UNIT
         for path, name, _status in definitions
-    ) or any(test_graph_paths.is_conftest(path, config) for path in report['opaque'])
+    ) or any(test_graph_paths.is_folder_setup(path, config) for path in report['opaque'])
     lostHelper = any(path.startswith(testsPrefix) and not test_graph_paths.is_test_file(path, config)
                      for path in oldCode.keys() - newCode.keys())
     if index is not None and (registrationChanged or lostHelper):
@@ -622,7 +626,7 @@ def failure_spread(tree, failedFiles, config):
     spread = set()
     for summary in index['modules'].values():
         path = summary['path']
-        if test_graph_paths.is_test_file(path, config) or test_graph_paths.is_conftest(path, config):
+        if test_graph_paths.is_test_file(path, config) or test_graph_paths.is_folder_setup(path, config):
             continue
         tops = {
             qualName.split('.')[0] for qualName in summary['refs']
@@ -646,24 +650,7 @@ def failure_spread(tree, failedFiles, config):
     )
 
 
-def _junit_seconds(pathJunit):
-    """Return ``{test file path: seconds}`` from a junit XML report.
-
-    A test case's file is the dotted class name up to its first ``test_`` part.
-    The report is parsed with ``xml.etree.ElementTree.parse`` only.
-    """
-    seconds = {}
-    for case in xml.etree.ElementTree.parse(pathJunit).iter('testcase'):  # nosec B314: the junit file pytest just wrote for this run
-        parts = (case.get('classname') or '').split('.')
-        starts = [index for index, part in enumerate(parts) if part.startswith('test_')]
-        if not starts:
-            continue
-        path = '/'.join(parts[:starts[0] + 1]) + '.py'
-        seconds[path] = seconds.get(path, 0.0) + float(case.get('time') or 0)
-    return seconds
-
-
-def replay(root, pathCommits, pathJunit, out, err, config):
+def replay(root, pathCommits, seconds, out, err, config):
     """Measure the selector on each commit; return the exit status.
 
     Every line of ``pathCommits`` is a revision; one that does not verify, or
@@ -673,18 +660,21 @@ def replay(root, pathCommits, pathJunit, out, err, config):
     So a test file the commit itself added or edited is selected only when the
     package change selects it. Each test file the commit added or edited is
     printed as ``selected``, or as ``missed`` with ``new`` or ``edited``; the
-    last line gives the pairs selected over all pairs (recall).
+    last line gives the pairs selected over all pairs (recall). ``seconds`` maps
+    a test file to its saved pass seconds; when it holds any, each commit adds
+    ``seconds X of Y`` (X the selected files' seconds, Y every file's) and the
+    end adds their median.
 
     Promises:
     - Return 2 when a listed revision does not verify or has no parent, or the commits file cannot be read.
     - For each commit, print every test file it added or edited as ``selected`` or ``missed`` (``new`` or
       ``edited``), judged on two trees that differ only under the package folder, then print the recall over all
       pairs.
+    - With saved seconds, print each commit's selected seconds out of the seconds of every file with a saved pass.
     """
     try:
         revs = Path(pathCommits).read_text(encoding='utf-8').split()
-        seconds = _junit_seconds(pathJunit) if pathJunit else {}
-    except (OSError, UnicodeDecodeError, ValueError, xml.etree.ElementTree.ParseError) as error:
+    except (OSError, UnicodeDecodeError, ValueError) as error:
         print(f'replay failed: {type(error).__name__}', file=err)
         return 2
     commits = []

@@ -55,11 +55,12 @@ def _toml(value: object) -> str:
 def _config(tmp_path: Path, tiers: list[dict],
             independent: list[str] | None = None, *,
             release_only: object = None) -> Path:
-    """Write a ``pyproject.toml`` holding a roster table, inline values only."""
+    """Write a ``pyproject.toml`` holding a roster table, inline values only, and a graph table enabling Python."""
     path = tmp_path / "pyproject.toml"
     tiers = [{key: item for key, item in tier.items() if key != "about"}
              for tier in tiers]
     path.write_text(
+        '[tool.test_graph.plugins.python]\ntests = "tests"\n\n'
         "[tool.test_graph_roster]\n"
         f"system_independent = {_toml(independent or [])}\n"
         f"release_only = {_toml([] if release_only is None else release_only)}\n"
@@ -461,6 +462,7 @@ def test_the_real_release_files_include_release_sweeps_on_all_hosts():
 
 def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
     folder = _tests(tmp_path, "test_one")
+    config = _config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])
     files = test_graph_roster.find_test_files(folder)
 
     def select_release(config: Path) -> list[str]:
@@ -468,8 +470,7 @@ def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py"}, require_tracked=True)
 
-    assert select_release(_config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])) == [
-        "tests/test_one.py"]
+    assert select_release(config) == ["tests/test_one.py"]
     (tmp_path / "pyproject.toml").write_text("[tool.test_graph]\nroots = []\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no \\[tool.test_graph_roster\\] table"):
         select_release(tmp_path / "pyproject.toml")

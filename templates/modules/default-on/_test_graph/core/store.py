@@ -41,8 +41,9 @@ _STUB_FORMAT = 99
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
 # The older formats a writer translates itself (format 11 keeps full keys; format 12 indexes them and may hold
-# release receipts; format 13 saves the skipped cases of a result and a ``pytestIni`` hash; format 14 leaves that hash
-# to Python's identity). Remove this conversion once every supported source release already writes format 14
+# release receipts; format 13 saves the skipped cases of a result and a settings-file hash beside the fingerprints;
+# format 14 leaves that hash to the runner's identity; ``languages.FORMAT_13_NAMES`` holds the names format 13 used).
+# Remove this conversion once every supported source release already writes format 14
 # (the rule above _OWNER_MOVES in install/_scaffold/upgrade.py).
 _CONVERTED_FROM = (11, 12, 13)
 _OLD_RECEIPTS = 'certification'  # the release receipts a format-12 graph may hold; conversion drops them
@@ -451,21 +452,26 @@ def _without_unnamed_skips(board, config):
 
 
 def _runner_names_of_old_graph(board):
-    """Translate a format-13 graph's environment records: no ``pytestIni``, ``@runner:python``, no Python-free marker."""
-    board.pop('pytestIni', None)
+    """Translate a format-13 graph's environment records by ``languages.FORMAT_13_NAMES``.
+
+    The old settings-file hash and the record of a project without the old runner go; the old runner record is renamed.
+    """
+    names = languages.FORMAT_13_NAMES
+    board.pop(names['settings_hash'], None)
     for fingerprint in board.get('fingerprints', ()):
         if not isinstance(fingerprint, dict):
             continue
-        fingerprint.pop('pytestIni', None)
+        fingerprint.pop(names['settings_hash'], None)
         try:
             programs = json.loads(fingerprint['programs'])
         except (KeyError, TypeError, ValueError):
             continue
         if not isinstance(programs, dict):
             continue
-        programs.pop('@runner:no-pytest', None)
-        if '@runner:pytest' in programs:
-            programs['@runner:python'] = programs.pop('@runner:pytest')
+        programs.pop(names['dropped_runner'], None)
+        old, new = names['renamed_runner']
+        if old in programs:
+            programs[new] = programs.pop(old)
         fingerprint['programs'] = json.dumps(programs, sort_keys=True, separators=(',', ':'))
     return board
 

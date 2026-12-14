@@ -7,7 +7,7 @@
   python test_graph.py coverage [BASE [HEAD]] [--current]
   python test_graph.py lookup OWNER
   python test_graph.py coupling [--strict]
-  python test_graph.py replay --commits FILE [--junit FILE]
+  python test_graph.py replay --commits FILE
   python test_graph.py status
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
   python test_graph.py run --resume [--files PATH ...]
@@ -45,8 +45,9 @@ def _build_parser():
     init.add_argument('--plugin', choices=[name for name in languages.BACKENDS
                                           if languages.test_files(name).declaration_extension])
     init.add_argument('--convert', action='store_true',
-                      help='move an older table\'s Python keys into [tool.test_graph.plugins.python], '
-                           'then convert an older saved graph as the next run would')
+                      help="move an older table's top-level language keys into each language's "
+                           '[tool.test_graph.plugins.<name>] entry, then convert an older saved graph as the next run '
+                           'would')
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
@@ -65,7 +66,6 @@ def _build_parser():
     lookup.add_argument('owner')
     replay = sub.add_parser('replay', help='measure select over a list of commits')
     replay.add_argument('--commits', required=True, help='file with one revision per line')
-    replay.add_argument('--junit', help='junit XML report, for the seconds of each selection')
     sub.add_parser('status', help='show which test files are green, stale or failed, and whether the tree is all '
                                   'green or accepted (exit 0, or 1 not all green, 2 malformed accepted file, '
                                   '3 empty graph); runs no test')
@@ -102,6 +102,31 @@ def _build_parser():
     return parser
 
 
+def _saved_seconds(root, config):
+    """Return ``{test file: seconds}`` from each file's newest saved pass, or None when no graph is saved here.
+
+    A file with no saved pass is left out. Raise ``ValueError`` for a store or graph that cannot be read.
+    """
+    pathStore = store.find_store(root)
+    if pathStore is None:
+        raise ValueError('no usable store for this repository')
+    pathGraph = pathStore / store.GRAPH_NAME
+    if not os.path.lexists(pathGraph):
+        return None
+    board, reason = store.read_store_file(pathGraph)
+    if reason:
+        raise ValueError(reason)
+    try:
+        board = store.expand_board(board)
+        reason = store.board_refusal(board, config=config)
+    except (AttributeError, KeyError, TypeError, RecursionError, MemoryError):
+        reason = 'the graph file cannot be read'
+    if reason:
+        raise ValueError(reason)
+    return {path: max(records['pass'], key=lambda record: record['seq'])['seconds']
+            for path, records in board['files'].items() if records.get('pass')}
+
+
 def _selector_command(args, out, err, start):
     """Run a selector verb (``init``, ``select``, ``coverage``, ``lookup``, ``replay``)."""
     if args.verb == 'init':
@@ -113,29 +138,31 @@ def _selector_command(args, out, err, start):
                     print(f"converted [tool.test_graph] in {root / 'pyproject.toml'}", file=out)
                     store.convert_saved_graph(root, config=test_graph_config.load_config(startPath), err=err)
                     return 0
+                none = '\n(no test files of their language: just delete them, and enable a language)'
                 print(f"nothing written: add this to {root / 'pyproject.toml'} and delete the moved keys from "
-                      f"[tool.test_graph]:{text or chr(10) + '(no Python test files: just delete them, and enable a language)'}",
-                      file=err)
+                      f"[tool.test_graph]:{text or none}", file=err)
                 return 2
             if args.plugin:
                 if not args.setup or not args.canary:
                     raise ValueError('--plugin needs --setup and at least one --canary')
-                root, roots, pythonpath, canary, created = initialize.init_table(
+                root, roots, pythonpath, entries, written = initialize.init_table(
                     startPath, plugin=args.plugin, setup=args.setup, native_canaries=args.canary,
                     tests_root=args.tests_root, source_roots=args.source_root)
             else:
                 if any((args.setup, args.canary, args.tests_root, args.source_root)):
                     raise ValueError('native init settings need --plugin')
-                root, roots, pythonpath, canary, created = initialize.init_table(startPath)
+                root, roots, pythonpath, entries, written = initialize.init_table(startPath)
         except (OSError, ValueError) as error:
             print(f'refused: {error}', file=err)
             return 2
+        canaries = ''.join(
+            (f"; {name} canaries {', '.join(entry['canaries'])}" if entry.get('canaries') else '')
+            + (f"; {name} canary folder {', '.join(entry['tests'] + '/' + folder for folder in entry['canary_folders'])}"
+               if entry.get('canary_folders') else '')
+            for name, entry in entries.items())
         print(f"wrote [tool.test_graph] to {root / 'pyproject.toml'}: roots {', '.join(roots)}"
-              + (f"; pythonpath {', '.join(pythonpath)}" if pythonpath else '')
-              + (f'; canary folder {roots[0]}/{canary}' if canary else '')
-              + (' (created with one import test; commit it)' if created else '')
-              + (f"; {args.plugin} canaries {', '.join(args.canary)}" if args.plugin else ''),
-              file=out)
+              + (f"; pythonpath {', '.join(pythonpath)}" if pythonpath else '') + canaries
+              + ''.join(f'; wrote {path} (commit it)' for path in written), file=out)
         return 0
     try:
         config = test_graph_config.load_config(paths.tool_folder() if start is None else start)
@@ -151,7 +178,14 @@ def _selector_command(args, out, err, start):
                 print(f'git failed: {type(error).__name__}', file=err)
                 return 2
         if args.verb == 'replay':
-            return select.replay(root, args.commits, args.junit, out, err, config)
+            try:
+                seconds = _saved_seconds(root, config)
+            except ValueError as error:
+                print(f'replay failed: {paths.display(str(error))}', file=err)
+                return 2
+            if seconds is None:
+                print('no saved graph: no seconds', file=err)
+            return select.replay(root, args.commits, seconds or {}, out, err, config)
         if args.verb == 'coverage' and args.current and args.base is not None:
             print('refused: --current does not take a revision range', file=err)
             return 2

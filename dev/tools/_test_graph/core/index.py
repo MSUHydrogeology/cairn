@@ -273,7 +273,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     """
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
-        'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
+        'tests': {}, 'importers': {}, 'promised': {}, 'folderSetups': {}, 'setupModules': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
         'readerDependencies': {}, 'readerUnavailable': set(), 'readerPartial': set(), 'readerFiles': {},
         'readerOpaqueImports': {},
@@ -285,7 +285,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     for path in sorted(codeTree):
         if not paths.is_code_path(path, config):
             continue
-        if paths.is_conftest(path, config):
+        if paths.is_folder_setup(path, config):
             index['setupRoots'][path] = {path}
         dotted = dotted_name(path, config)
         parts = dotted.split('.')
@@ -298,8 +298,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
                 index['readerUnavailable'].add(path)
             continue
         index['modules'][dotted] = summary
-        if paths.is_conftest(path, config):
-            index['conftests'][path] = summary
+        if paths.is_folder_setup(path, config):
+            index['folderSetups'][path] = summary
         if paths.is_test_file(path, config):
             index['tests'][path] = summary
     # Add source facts only for requested bounded inputs; their normal tree entries remain data.
@@ -369,25 +369,25 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             updated['imported'] = summary['imported'] | targets
             index['tests'][path] = updated
             index['modules'][dotted_name(path, config)] = updated
-    # Plugin modules: files a conftest registers in ``pytest_plugins`` (read by
-    # parsing, never by importing), each with the conftest that registered it.
-    # A conftest that cannot be parsed may register any module beside it.
-    for pathConftest in sorted(path for path in codeTree if paths.is_conftest(path, config)):
-        folder = pathConftest.rsplit('/', 1)[0]
-        summary = index['conftests'].get(pathConftest)
+    # Setup modules: files a folder setup file registers (read by parsing, never by
+    # importing), each with the folder setup file that registered it. A folder
+    # setup file that cannot be parsed may register any module beside it.
+    for pathSetup in sorted(path for path in codeTree if paths.is_folder_setup(path, config)):
+        folder = pathSetup.rsplit('/', 1)[0]
+        summary = index['folderSetups'].get(pathSetup)
         if summary is None:
             for path in codeTree:
-                if path.startswith(folder + '/') and not paths.is_test_file(path, config) and not paths.is_conftest(path, config):
-                    index['plugins'].setdefault(path, pathConftest)
+                if path.startswith(folder + '/') and not paths.is_test_file(path, config) and not paths.is_folder_setup(path, config):
+                    index['setupModules'].setdefault(path, pathSetup)
             continue
-        for name in summary['plugins']:
-            for candidate in paths.code_reader(pathConftest, config).plugin_candidates(folder, name):
+        for name in summary['setupModules']:
+            for candidate in paths.code_reader(pathSetup, config).setup_module_candidates(folder, name):
                 if candidate in codeTree and candidate.startswith(config['testsPrefix']):
-                    index['plugins'].setdefault(candidate, pathConftest)
-                    index['setupRoots'].setdefault(candidate, set()).add(pathConftest)
-    index['fixtureModules'] = [
-        *index['conftests'].values(),
-        *(index['modules'][dotted_name(path, config)] for path in index['plugins'] if dotted_name(path, config) in index['modules']),
+                    index['setupModules'].setdefault(candidate, pathSetup)
+                    index['setupRoots'].setdefault(candidate, set()).add(pathSetup)
+    index['setupProviders'] = [
+        *index['folderSetups'].values(),
+        *(index['modules'][dotted_name(path, config)] for path in index['setupModules'] if dotted_name(path, config) in index['modules']),
     ]
     snapshot = codeTree if snapshot is None else snapshot
     opaque = set(index['opaque'].values())

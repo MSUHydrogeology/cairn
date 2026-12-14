@@ -259,15 +259,14 @@ def is_test_file(path, config):
     return test_plugin(path, config) is not None
 
 
-def is_conftest(path, config):
-    """Return True for a shared test-support file (a ``conftest.py``) under the tests root.
+def is_folder_setup(path, config):
+    """Return True for a file that sets up every test in its folder and below.
 
     Promises:
-    - Return True when the path's code reader calls it shared test support (for Python, a ``conftest.py`` under the
-      tests root).
+    - Return True when the path's code reader calls it a folder setup file (``is_folder_setup``).
     """
     reader = code_reader(path, config)
-    return reader is not None and reader.is_support(path, config)
+    return reader is not None and reader.is_folder_setup(path, config)
 
 
 def is_data(path, config):

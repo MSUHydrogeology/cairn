@@ -4,7 +4,7 @@
 
 Private reach is, for one test, the number of distinct names it uses from a project file that the file defines and
 its reader does not list as public (``public`` in ``core/facts.py``). A name the file does not define (a standard
-library attribute, a local, another module's helper) is never counted, and a file under the tests root (a fixture or
+library attribute, a local, another module's helper) is never counted, and a file under the tests root (test setup or
 a test helper) is not a target. A test's declaration is present when its ``Guards:`` list names something. The report
 reads the graph's own test list and import links, so every language the graph reads has a section: counted numbers
 for a language whose reader says which names are public, "private reach not checked" for one that does not, and

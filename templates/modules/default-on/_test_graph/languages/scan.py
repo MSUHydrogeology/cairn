@@ -277,6 +277,7 @@ class Reader:
     """
 
     ROLE = 'code'
+    SETUP_REGISTRATION_UNIT = None  # the file-level unit whose change alters what a folder setup file registers
 
     def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False, reach_by_names=None):
         self.PLUGIN = plugin
@@ -297,10 +298,11 @@ class Reader:
         module.PLUGIN = self.PLUGIN
         module.PRIVATE_REACH = self.private_reach
         module.REACH_BY_NAMES = self.reach_by_names
-        for name in ('handles', 'module_name', 'is_special', 'is_support', 'is_package_init', 'plugin_candidates',
-                     'fixture_kinds', 'normalize_newlines', 'summarize', 'definition_digests', 'block_digests',
-                     'file_digest', 'declared_input', 'guard_declaration', 'source_layout', 'lines_hash',
-                     'line_groups', 'owner_hash', 'test_hash'):
+        module.SETUP_REGISTRATION_UNIT = self.SETUP_REGISTRATION_UNIT
+        for name in ('handles', 'module_name', 'is_special', 'is_folder_setup', 'is_package_init',
+                     'setup_module_candidates', 'setup_kinds', 'normalize_newlines', 'summarize', 'definition_digests',
+                     'block_digests', 'file_digest', 'declared_input', 'guard_declaration', 'source_layout',
+                     'lines_hash', 'line_groups', 'owner_hash', 'test_hash'):
             setattr(module, name, getattr(self, name))
 
     def _parsed(self, raw):
@@ -320,20 +322,20 @@ class Reader:
         """Return False: no method name needs a class-wide guard."""
         return False
 
-    def is_support(self, path, config):
-        """Return False: there is no shared test-support file the selector reads by name."""
+    def is_folder_setup(self, path, config):
+        """Return False: no file sets up every test in its folder and below."""
         return False
 
     def is_package_init(self, path):
         """Return False: there is no package marker file."""
         return False
 
-    def plugin_candidates(self, folder, name):
-        """Return no paths: there is no plug-in registration."""
+    def setup_module_candidates(self, folder, name):
+        """Return no paths: a folder setup file registers no setup modules."""
         return ()
 
-    def fixture_kinds(self, layout):
-        """Return no fixtures: there is no fixture registry."""
+    def setup_kinds(self, layout):
+        """Return no setup definitions: no test asks for setup by name."""
         return {}
 
     @staticmethod
@@ -384,7 +386,7 @@ class Reader:
         if isTest:
             summary.update(
                 promises=set(), fileGuards=set(parsed.sections.get('guards', ())), guardIssues=set(parsed.issues),
-                names=set(parsed.names), rawModules=set(), fixtureNames=set(), imported=set(), lists=set())
+                names=set(parsed.names), rawModules=set(), requestedNames=set(), imported=set(), lists=set())
             if declarations:
                 summary['absoluteImports'] = set()
         return summary

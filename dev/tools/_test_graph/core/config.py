@@ -67,26 +67,11 @@ def plugin_inputs(name, entry):
     return method(entry) if method else set()
 
 
-def entry_setting(config, name, key, default=None):
-    """Return one setting of an enabled language's entry in ``config['plugins']`` (or ``default``)."""
-    return config.get('plugins', {}).get(name, {}).get(key, default)
-
-
 def _root_settings_files(plugins):
     """Return ``{(language, key): file name}``: the settings files the registered languages' entries name in the root."""
     return {(name, key): entry[key] for name, entry in plugins.items()
             if name in languages.BACKENDS and isinstance(entry, dict)
             for key in getattr(languages.runner_for(name), 'root_file_keys', ()) if key in entry}
-
-
-def python_input(config):
-    """Return the Python entry's relative ``python_interpreter`` path, which the result keys read as an input.
-
-    Promises:
-    - Return the configured ``python_interpreter`` when it is a relative path with a ``/``; otherwise None.
-    """
-    path = entry_setting(config, 'python', 'python_interpreter', '')
-    return path if '/' in path and not os.path.isabs(path) else None
 
 
 def config_text(value, key, pattern, empty=False):
@@ -377,10 +362,12 @@ def validate_table(table):
             name.split('.', 1)[0].rstrip(' ').upper() in paths.RESERVED_NAMES for name in names):
         raise ValueError('programs: names must differ ignoring case and not be a device name')
     markers = [config_text(entry['marker'], 'programs', IDENTIFIER) for entry in programs if 'marker' in entry]
-    guard = entry_setting(table, 'python', 'guard_marker', '')
-    if len(set(markers)) != len(markers) or set(markers) & {table['skip_marker'], guard}:
+    guards = {entry[key] for name, entry in (plugins if isinstance(plugins, dict) else {}).items()
+              if name in languages.BACKENDS and isinstance(entry, dict)
+              for key in getattr(languages.runner_for(name), 'marker_keys', ()) if entry.get(key)}
+    if len(set(markers)) != len(markers) or set(markers) & ({table['skip_marker']} | guards):
         raise ValueError('programs: markers must differ from each other and from the skip and guard markers')
-    if table['skip_marker'] and table['skip_marker'] == guard:
+    if table['skip_marker'] and table['skip_marker'] in guards:
         raise ValueError('guard_marker: must differ from skip_marker')
 
 
@@ -508,8 +495,6 @@ def load_config(start):
     plugins = table.get('plugins', {})
     rootFiles = frozenset(table['root_files']) | {entry['setup'] for entry in plugins.values() if 'setup' in entry} | {
         path for name, entry in plugins.items() for path in plugin_inputs(name, entry)}
-    if pythonInput := python_input(table):
-        rootFiles |= {pythonInput}
     config = dict(table, packagePrefix='', packageName='', rootFiles=rootFiles)
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)

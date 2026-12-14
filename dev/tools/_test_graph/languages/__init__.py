@@ -55,6 +55,16 @@ language that wants the same work later (Julia's manifest, R's installed package
   language's table entry change no result (``settings_hash`` leaves them out), which it accepts, which an older table kept at
   the top level, and the check of them. ``root_file_keys`` (set) names the entry keys whose value is a settings file in
   the checkout root; the core checks that the file exists, and keeps it apart from ``root_files`` and plugin setup files.
+  ``marker_keys`` (set) names the entry keys whose value is a mark name; the table's skip and program markers must
+  differ from it.
+- ``project_inputs(entry)`` names the tracked checkout-relative programs and files the entry points to. Each joins the
+  result key of the language's tests as an ``input:`` entry, so a saved pass goes stale when it changes, and an edit to
+  one selects those tests, in every language alike.
+- ``init_defaults(root, parsed, *, tests, required)`` gives ``init`` the language's defaults: ``{'tests', 'roots',
+  'pythonpath', 'entry', 'canary'}`` (the tests folder, ``(path, kind)`` roots, ``pythonpath`` folders, the entry's keys
+  and a ``(relative path, text)`` canary test to write, or None), or None when the language has no tests there. With
+  ``required`` it refuses in its own words instead of returning None. It writes nothing; ``tests`` is the folder to
+  use, or None to let the language find its own.
 
 A reader module may offer ``file_marks(path, raw, *, config)``, which says from the source alone whether this host
 leaves the file out (``left_out``), whether it carries the guard mark (``guarded``) and each case's host (``marks``: ``nt``
@@ -90,6 +100,11 @@ _READERS = []  # the readers, loaded on the first lookup
 _RUNNER_FOLDERS = {'python': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
                    'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
 BACKENDS = tuple(_RUNNER_FOLDERS)  # the registered test backends
+# The names a format-13 graph used, which ``core/store.py``'s format-13 conversion drops or renames: Python's
+# settings-file hash, its runner record and the record of a project without it. Remove these with that conversion
+# (the rule beside ``_CONVERTED_FROM`` in ``core/store.py``).
+FORMAT_13_NAMES = {'settings_hash': 'pytestIni', 'renamed_runner': ('@runner:pytest', '@runner:python'),
+                   'dropped_runner': '@runner:no-pytest'}
 
 
 @dataclass(frozen=True)
@@ -219,7 +234,7 @@ _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePref
 # Raise FACTS_FORMAT whenever a change alters what a reader stores for an unchanged file: adding,
 # removing or renaming a fact, or changing how one is computed. Nothing checks this; a forgotten
 # bump leaves stale facts in use until each file's bytes change.
-FACTS_FORMAT = 6
+FACTS_FORMAT = 7
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'
