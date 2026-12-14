@@ -25,7 +25,7 @@ Proposed paths:
 - templates/skills/_lib/_git_read/windows.py
 - templates/skills/_lib/_git_read/reads.py
 - templates/skills/_lib/_git_read/hook_index.py
-- `templates/skills/_lib/_git_read/assemble.py`
+- templates/skills/_lib/_git_read/assemble.py
 
 ## What exists
 
