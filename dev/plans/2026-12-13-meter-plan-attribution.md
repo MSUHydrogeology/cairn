@@ -1,7 +1,7 @@
 # Plan: Meter plan attribution and complete archive rows
 
 **Source proposal**: [Meter plan assignments](../proposals/archive/2026-12-13-codex-meter-plan-attribution.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent](../measurement/README.md)
@@ -9,12 +9,6 @@
 ## Build summary
 
 Give archives all matching rows and explain which replies Meter could assign to a verified launch step and which it could not.
-
-Proposed paths:
-- `dev/tools/_meter/delegation.py`
-- `dev/tools/_meter/summary.py`
-- `templates/skills/_lib/_meter/delegation.py`
-- `templates/skills/_lib/_meter/summary.py`
 
 ## What exists
 
@@ -49,6 +43,15 @@ Matches the accepted heavy proposal and its review response. Keep existing conse
 - Update the existing stage-switch check to exercise the public assignment and end rules. Adjust report expectations, archive doubles and guards for the moved owners. Run the scoped graph on `tests/test_meter.py`, `tests/test_meter_stages.py`, `tests/test_meter_report.py`, `tests/test_meter_split.py` and `tests/test_archive.py` with Cairn Python. Keep the existing conflict, child end, project mismatch and refresh-order checks.
 - Use disposable evidence with 201 requested rows for one plan, a second plan, proposal rows and unrelated usage. Check archive rows and totals, display overflow and refusals. Compare old and new assignments on one approved retained ledger in memory, including established ties and folded totals. Show an ambiguous launch cannot inherit. Record counts only.
 - Compare `dev/tools/_meter/delegation.py` with `templates/skills/_lib/_meter/delegation.py` and `dev/tools/_meter/summary.py` with `templates/skills/_lib/_meter/summary.py` along with the other twins. Check the installer and starter mapping, use the prose gates and run scoped graph coverage. No whole-suite run.
+
+## Implementation evidence -- Codex -- 2026-12-13
+
+I committed the implementation at `ad590ae7b`. I also made three existing ledger helpers public with their promises. `aggregate_events` now serves both daily folding and project summaries so the two cannot calculate different prices or assignments. `load_ledger` and `recover_retained` keep their validation and recovery roles.
+
+- Mac, Cairn Python 3.13.13. In a temporary linked checkout of that commit I ran `python -B dev/tools/test_graph.py run -n 2 --files tests/test_meter.py tests/test_meter_stages.py tests/test_meter_report.py tests/test_meter_split.py tests/test_archive.py`. All 114 tests passed and the shared graph recorded five green files. The main checkout had an unrelated change to the graph format. Coverage compared `4c298e1c4` to `ad590ae7b` with advisories and no reported incomplete comparison. Layout, twins and the prose checks passed.
+- I compared the old and new stage decisions against the same saved ledger. Of 24,692 known-time project replies on December 11–13 local time, assignments rose from 15,313 to 17,368. All 26,919 prior assignments across the retained history matched. Unassigned causes summed to the unassigned count. The four replies after a parent end stayed unassigned. Overall usage coverage is unknown.
+- A temporary two-plan Git fixture archived 201 rows plus an eligible proposal and a second plan, excluding an unrelated row. I checked fresh and saved views, including the fallback from a second checkout with its stage-log paths supplied. The display retained 200 plus overflow. An oversize view failed visibly. Folding preserved totals and left missing detail unclassified. An initial probe set only the scanner clock into the future and the ledger rejected the future date. It passed with both clocks aligned.
+- Through public refresh with synthetic logs I verified that a contradictory child header revoked a retained link and the conflict survived another refresh. The child opening message alone tied only the reply before a switch. I ran no other host, full suite or release check.
 
 ## Plan review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-13
 
