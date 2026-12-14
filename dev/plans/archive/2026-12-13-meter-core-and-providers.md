@@ -1,11 +1,11 @@
 # Plan: Separate Meter's provider readers from its accounting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-core-and-providers.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual c5ddd2bef (GPT-6.1 Terra, 2026-12-13); plan security 82689ee3a (GPT-6.2 Sol, 2026-12-13); code usual 5cfe98a1c (GPT-6 Codex, 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md), [Meter consent](../../measurement/README.md#meter-consent)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Three built-in readers translate logs for one Meter core while existing installa
 
 ## What exists
 
-Meter already has normalized reply dictionaries, checked streams, a single assignment rule and a package loaded by launcher path. The [graph readers](../tools/_test_graph/languages/__init__.py) show how to look up a fixed reader. Use this pattern with Meter's own records. The two tools interpret different evidence. Session already supplies checked file operations, locking and display. Keep Meter's log stream for append and resume. [Session's open_regular](../tools/_session/contained.py) checks size and modification on exit. That would also change what the project search accepts during a write, so keep its bounded read through the folder handle.
+Meter already has normalized reply dictionaries, checked streams, a single assignment rule and a package loaded by launcher path. The [graph readers](../../tools/_test_graph/languages/__init__.py) show how to look up a fixed reader. Use this pattern with Meter's own records. The two tools interpret different evidence. Session already supplies checked file operations, locking and display. Keep Meter's log stream for append and resume. [Session's open_regular](../../tools/_session/contained.py) checks size and modification on exit. That would also change what the project search accepts during a write, so keep its bounded read through the folder handle.
 
 **Planned symbols.**
 
@@ -67,7 +67,7 @@ Fresh and upgraded installations matched all 26 package files. The unedited v0.1
 
 I used `python -B dev/tools/test_graph.py run --new-environment --retry -n 2 --files` in a clean linked checkout after concurrent edits interrupted a run. I included the six admission files and `tests/test_meter.py`, `tests/test_meter_readers.py`, `tests/test_meter_split.py` and `tests/release/test_security_check.py`. At `0ff3b9b03` the admission run found 55 fixture failures. I updated the stale selection fixture calls without changing any assertion. At `c825a7f1a` all 454 admission cases passed. The next batch passed 182 cases including Bandit. One native-mark fixture lacked the graph’s startup helper. I supplied the helper and root marker, keeping all variants and checks. At `7a0c05d48` the retry of that file passed all 86 cases with six warnings. I checked remaining caller guards directly and left the wider refresh to the usual batch. I did not run other hosts.
 
-I checked the saved graph by file. The command, reader and installation tests passed at `c825a7f1a`, and the release security file passed at `7a0c05d48`, all with zero skips. The six admission files used the rest of the ten-file allowance. For the other edited callers I used the [direct check rule](../agent_collaboration.md#verification). I compared consent, stage capture, lock contention, report names, all three intent fingerprints and all 19 model entries with the old Meter. I checked the starter in a real installation. I did not run the separate config, ledger, report, stages, intent, model selection or scientific starter files.
+I checked the saved graph by file. The command, reader and installation tests passed at `c825a7f1a`, and the release security file passed at `7a0c05d48`, all with zero skips. The six admission files used the rest of the ten-file allowance. For the other edited callers I used the [direct check rule](../../agent_collaboration.md#verification). I compared consent, stage capture, lock contention, report names, all three intent fingerprints and all 19 model entries with the old Meter. I checked the starter in a real installation. I did not run the separate config, ledger, report, stages, intent, model selection or scientific starter files.
 
 The claim, link, snippet, neutrality and whitespace gates passed. Code Map’s `--recommend` pointed back to the shared stage key, usage values and dispatcher. The readers use those owners. It found no private symbol shared between Meter modules.
 
@@ -102,8 +102,38 @@ The release test failed at three local dictionary lookups in the readers. Step 5
 
 > When you are done with the meter, could you create a nice stylistically-similar graphic to the test_graph in documentation showing how this meter is structured?
 
-I removed the assumption that the first provider with copied history or conversation settings handles all such sources. Each provider supplies its layout and tells the core whether a resumed read needs the header. The [cost guide](../../docs/measuring-costs.md) now shows the three readers, shared accounting and reports.
+I removed the assumption that the first provider with copied history or conversation settings handles all such sources. Each provider supplies its layout and tells the core whether a resumed read needs the header. The [cost guide](../../../docs/measuring-costs.md) now shows the three readers, shared accounting and reports.
 
 ## Implementation closeout -- Codex -- 2026-12-13
 
 The three readers now use one accounting core. I found no change in the measured reports, bookmarks or upgrade results. The graph recorded the repaired security check and the selection fixture. The archive refresh follows this move so it includes this plan.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19191 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.3-astra | frontier | 2 | 61526.4 | none | unknown | none |
+| code-revision | gpt-6.3-astra | frontier | 18 | 2166537.6 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 14 | 1460051.2 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 11 | 83713 | none | 100.158 s (1 run) | none |
+| verification | gpt-6.3-astra | frontier | 47 | 4515875.2 | 346.3 s | unknown | 10 |
+| implementation | gpt-6.3-astra | frontier | 192 | 14297035.2 | 281 s | unknown | 6 |
+| implementation | gpt-6.2-astra | frontier | 60 | 3515713.6 | 281 s | 472.175 s (2 runs) | 6 |
+| implementation | gpt-6.1-terra | medium | 150 | 920398.4 | 281 s | 935.364 s (3 runs) | 6 |
+| implementation | gpt-6.2-sol | high | 46 | 730900.8 | 281 s | 544.944 s (1 run) | 6 |
+| plan-revision | gpt-6.3-astra | frontier | 3 | 311176 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 20 | 284195.6 | none | 117.572 s (1 run) | none |
+| plan-review | gpt-6.3-astra | frontier | 20 | 2011564.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 11 | 61765.6 | none | 65.869 s (1 run) | none |
+| plan | gpt-6.3-astra | frontier | 10 | 1005857.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-core-and-providers.md&#58; decision | gpt-6.3-astra | frontier | 3 | 299660.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-core-and-providers.md&#58; proposal-revision | gpt-6.3-astra | frontier | 4 | 363940.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-core-and-providers.md&#58; proposal-review | gpt-6.3-astra | frontier | 11 | 941132.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-core-and-providers.md&#58; proposal-review | gpt-6.1-terra | medium | 17 | 89970.2 | none | 77.504 s (1 run) | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-core-and-providers.md&#58; proposal | gpt-6.3-astra | frontier | 10 | 955384 | none | unknown | none |
+
+Commits: 22 before the archive commit (changed the plan or name it).
