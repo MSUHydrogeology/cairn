@@ -57,3 +57,19 @@ I reviewed plan commit `90984d954`, the accepted proposal and response, the assi
 1. **What already exists?** The ledger groups plan rows once before its 200-row display rollup; archive consumes those rows and already checks exact plan and proposal paths. The stage code already requires launch evidence and stops at changes or ends.
 2. **Is the arc complete?** The plan preserves consent, existing totals, folded evidence and installation copies. The read-path evidence gap above leaves complete archive rows unproved in some supported modes.
 3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing grouping and one disposable oversized fixture across read modes; the existing archive double can still cover its saved-row merge and warnings.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-12-13
+
+**Obligation**: Internal Security Review
+
+**Important. A contradictory child record can leave a retained launch in force.** Meter reads child headers from approved provider logs. `dev/tools/_meter/readers.py:626-638` and `dev/tools/_meter/readers.py:678-689` show that a retained parent is used as a fallback when fresh claims are empty. A child header naming a different parent can disagree with the retained launch without marking a conflict. The old link then survives, so the proposed rule could assign replies to the old parent's plan after a switch. Treat disagreement between retained and newly checked child evidence as a conflict within the same approved source. Cover a public refresh that first stores a verified link, then sees only the contradictory child header. The retained replies should lose inherited attribution, and a further refresh should preserve the refusal.
+
+**Important. Specify which provider evidence qualifies for the extension.** The Antigravity reader derives a link from the child's opening message content and timestamp (`dev/tools/_meter/readers.py:850-860` and `dev/tools/_meter/readers.py:932-947`). The checked file and independent project match establish where the reply came from. The opening message alone supplies no corroborating parent launch. Specify that this evidence keeps its existing assignment rule and cannot extend inheritance across a switch on its own. Exercise a child with only that opening record on both sides of a parent switch.
+
+I read plan `90984d954`, the approved-source join, stage decision and archive read paths. On a clean copy, Cairn Python 3.13.13 ran `tests/test_meter.py::test_codex_delegation_refusals[contradicting_proof]` with one pass. That fixture tests two parent-side launch claims. I used no private ledger or live provider logs.
+
+**Foundations**
+
+1. The checked ledger and exact archive paths already bound what the archive can select.
+2. The extension needs an explicit evidence rule for retained contradictions and opening-message links.
+3. Keep the existing join and assignment entry points and extend their focused refresh fixtures.
