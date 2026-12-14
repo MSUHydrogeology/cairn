@@ -144,7 +144,7 @@ Not changed, by reason:
 
 `coverage --current` now reports `explicit-guard` for all 92 of these functions and classes, the new `read_pyproject_bytes` included, and no unresolved guard in these files. The 18 module constants that lost their underscore are data, not callables, so they have no `Promises:` list. All four guard files are among the 16 below, so the test run's file count stays the same.
 
-Remaining: run the 16 changed test files once through the graph (`python -B dev/tools/test_graph.py run --files ...`): the 15 above plus `tests/test_session_interpreter.py`. That is over 10 files, so the count goes to the Maintainer first. Plain `pytest` was not run. Home: the Maintainer's word on the count, relayed by the coordinating session.
+Remaining: run the 16 changed test files once through the graph (`python -B dev/tools/test_graph.py run --files ...`): the 15 above plus `tests/test_session_interpreter.py`. That is over 10 files. At `921cbe57b`, on darwin with the conda `cairn` Python 3.13, `run --files <the 16> --new-environment --preview` from a clean detached worktree listed 16 files of 136 applicable and asked for `--maintainer-approved 16`. The launch with `--maintainer-approved 16` was refused by the session's automatic permission check before it started: the coordinator relayed the approval, and the check did not accept it. Nothing ran, and it was not retried or worked around. Plain `pytest` was not run. Home: the Maintainer, who can approve this host and these 16 files directly.
 
 ## Plan change -- Maintainer -- 2026-12-13
 
