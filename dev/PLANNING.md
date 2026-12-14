@@ -12,7 +12,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Decide the [security module proposal](proposals/2026-12-14-codex-security-toolset.md).
-- **Waiting on Maintainer**: Decide the [architecture guidance proposal](proposals/2026-12-14-codex-architecture-guidance.md).
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
@@ -78,9 +77,9 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 28 | ~~Two record-format gaps the plain-pytest refusal showed: (1) a Decision scribe also sets the Status line and the Decision summary, but the lifecycle contract says the Decision commit "touches nothing but this section"; (2) the proposal template's `**Plan review**` line offers only `required(...)` values, so a light proposal, which gets no plan, has no true value.~~ | Done. `879cb4a05`; the Decision commit may set the Status line, the Decision summary no longer opens with the tier, and the proposal template offers `not required(no plan: light tier)` for a light proposal. Claim checks pass; no test names these files. | [Proposal](proposals/archive/2026-12-13-claude-record-format-gaps.md) |
 | 29 | ~~Separate Meter’s three log readers from the shared code that assigns work to plans and calculates costs.~~ | Done. | [Plan](plans/archive/2026-12-13-meter-core-and-providers.md) · [Proposal](proposals/archive/2026-12-13-codex-meter-core-and-providers.md) |
 | 30 | ~~Convert Cairn's Markdown to one line per paragraph and list item, with no blank line between list items.~~ | Done. | [Plan](plans/archive/2026-12-13-markdown-line-breaks.md) · [Style guide](../docs/style_guide.md) |
-| 31 | Ship Code Map and the Consumer under `architecture.py`. | Heavy plan review. | [Plan](plans/2026-12-14-architecture-and-consumer.md) |
+| 31 | Ship Code Map and the Consumer under `architecture.py`. | Verify implementation. | [Plan](plans/2026-12-14-architecture-and-consumer.md) |
 | 32 | Combine the security modules into one `security` toolset. | Await decision. | [Proposal](proposals/2026-12-14-codex-security-toolset.md) |
-| 33 | Teach when to split, share or keep code together using this release’s examples. | Await decision. Apply after Step 31. | [Proposal](proposals/2026-12-14-codex-architecture-guidance.md) |
+| 33 | Have agents find structural problems and schedule Architecture reviews. | Guidance accepted. Review the companion plan. | [Guidance](proposals/2026-12-14-codex-architecture-guidance.md) · [Review cycle](plans/2026-12-14-architecture-review-cycle.md) |
 | 34 | Share language readers and function relationships in `_source_analysis/` so Architecture and the test graph work independently. | Propose from #133 and the reader interface. | [Strategy](strategy/2026-12-14-codex-shared-source-analysis.md) · [Architecture](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [Reader interface](plans/archive/2026-12-09-one-reader-interface.md) |
 | 35 | Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13. | Keep this row last. Wait until development is complete, before the release cut. | Maintainer, 2026-12-14 |
 

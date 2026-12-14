@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual cd16b6041 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Planning board](../rules/planning-board.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md), [Planning board](../../rules/planning-board.md), [Testing](../../rules/testing.md)
 
 ## Decision summary
 
@@ -16,9 +16,9 @@ The agent looks for work the project could make easier to change or test. A revi
 
 ## Context
 
-The [module](../../templates/modules/team-gated/architecture-review.md) says it adds no standing routine. The [onboarding task](../../install/_scaffold/config.py) points to the assessment. A plan can lead to a search for similar code, but the team may never ask whether the original division of work still makes sense. The Maintainer initiated this release's reorganizations.
+The [module](../../../templates/modules/team-gated/architecture-review.md) says it adds no standing routine. The [onboarding task](../../../install/_scaffold/config.py) points to the assessment. A plan can lead to a search for similar code, but the team may never ask whether the original division of work still makes sense. The Maintainer initiated this release's reorganizations.
 
-[Step 33](2026-12-14-codex-architecture-guidance.md) teaches how to examine a system. A separate question remains. Who starts that examination when nobody has proposed a change?
+[Step 33](../2026-12-14-codex-architecture-guidance.md) teaches how to examine a system. A separate question remains. Who starts that examination when nobody has proposed a change?
 
 ## Proposal
 
@@ -33,7 +33,7 @@ The [module](../../templates/modules/team-gated/architecture-review.md) says it 
 Example of a project-owned row, with the assessment link resolved relative to that project's board.
 
 ```text
-| 4 | Review how station data reaches the model | After the second station format lands | [Assessment](measurement/architecture_review.md) |
+| 4 | Review how station data reaches the model | After the second station format lands | [Assessment](../measurement/architecture_review.md) |
 ```
 
 ## Rationale
