@@ -47,3 +47,9 @@ A different day changes the daily figure. A project-wide rate appears as one pla
 ## Scope delta
 
 None.
+
+## Proposal review — Codex (Reviewer) — 2026-12-14
+
+1. **Preserve a warning for an interrupted recovery.** The proposal says incomplete attribution alone should not produce a partial status or warning, while real interruptions remain visible. The existing `retained_recovery_partial` reason combines an unassigned daily total (`dev/tools/_meter/core/ledger.py`, `recover_retained`) with a changed source or rejected replay during recovery (`dev/tools/_meter/core/scan.py`, `_scan_approved_sources`). Suppressing that reason wholesale would hide a recovery that did not complete. Specify how the current recovery distinguishes these cases without treating an inherited reason as a fresh failure, and check a changed source or rejected replay through the public recovery command. Preserve the existing receipt vocabulary as proposed.
+
+I read the proposal at `e0b64f5a0`, the report and recovery paths, and the archive entry point. I did not run the Meter or its tests. The proposed ratios describe assignment among recorded replies; they cannot establish collection completeness. I found no other issue that needs a change before the Maintainer decides.
