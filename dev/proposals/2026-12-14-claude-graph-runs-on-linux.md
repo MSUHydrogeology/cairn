@@ -10,11 +10,11 @@
 
 ## Decision summary
 
-Make the test graph use each language's tools correctly on Linux and Windows, and keep the Mac working as it does today. This is about the graph's code, not about installing languages on Cairn's own VMs. Each tool is found from its setting, then the project's environment record, then a platform default; clang-only flags go only to clang; path lists and program names follow the host; and each host's release check takes every language's tests.
+Make the test graph use each language's tools correctly on Linux and Windows, and keep the Mac working as it does today. On Linux and Windows the only thing a user supplies is each tool's path, as a setting. The work is built for those hosts and not run on them now. Each tool is found from its setting, then the project's environment record, then (on the Mac only) today's default; clang-only flags go only to clang; path lists and program names follow the host; and each host's release check takes every language's tests.
 
 ## Context
 
-Commit `b09911d3b` removed the graph's Mac-only refusal, after the Maintainer said in chat: "The shipped graph code should absolutely not refuse to run anywhere." The runners still assume a Mac in other ways. Each of the following was read in the code at `241dc48d5`; none has been run on Linux or Windows. On 2026-12-14 the Linux VM had only GCC's C and C++ (`/usr/bin/cc`, `c++`, `gcc`, `g++`) and the Windows VM none of these tools.
+Commit `b09911d3b` removed the graph's Mac-only refusal, after the Maintainer said in chat: "The shipped graph code should absolutely not refuse to run anywhere." The runners still assume a Mac in other ways. Each of the following was read in the code at `241dc48d5`; none has been run on Linux or Windows.
 
 - **Tool defaults are Mac paths.** With no `CAIRN_*` setting, Node, Julia, cargo and rustc default to `/opt/homebrew/bin/...` (`languages/javascript/runner.py:68`, `languages/julia/runner.py:149`, `languages/rust/runner.py:43` and `:321`), Rscript to `/usr/local/bin/Rscript` (`languages/r/runner.py:260`), gfortran to `/opt/homebrew/bin/gfortran` (`languages/build.py:87`). The C and C++ compilers come from `xcrun` (`languages/build.py:106` and `:111`), and Java from `/usr/libexec/java_home` (`languages/build.py:115`). On Linux and Windows every one misses, so a user must set each tool by hand. MATLAB already avoids this: it reads its launcher from the environment record (`interpreters.matlab`, `recorded='matlab'` in `languages/matlab/runner.py:284`), which is how the Maintainer runs it on Windows.
 - **The C++ compile uses a clang flag.** The default C++ compiler is the C driver run with `--driver-mode=g++` (`languages/build.py:55`, `:86`, `:159`, `:466`). On Linux the C driver is usually GCC, which rejects that flag.
@@ -24,7 +24,7 @@ Commit `b09911d3b` removed the graph's Mac-only refusal, after the Maintainer sa
 
 ## Proposal
 
-1. **One lookup order for every tool, on every host.** First the `CAIRN_*` setting; then the project's environment record entry (`interpreters.node`, `interpreters.julia`, `interpreters.r`, and `compilers.cc`, `cxx`, `fc`, `java`, `javac`, `rustc`, `cargo`), as MATLAB already does; then a platform default. The Mac keeps its defaults. On Linux the default is the usual command name (`node`, `julia`, `Rscript`, `cargo`, `rustc`, `cc`, `c++`, `gfortran`, `java`) in `/usr/local/bin`, then `/usr/bin`, then `/bin`. Windows has no default: install folders vary too much to guess, so a missing tool stops with a message naming the setting and the `session.py environment set` command that records it. The Mac-only finders (`_clang`, `_clangxx` and `_java_bin` in `languages/build.py`, which ask `xcrun` and `java_home`) are not called off the Mac. The children's own `PATH` stays the fixed system path (`core/process.py:62`).
+1. **One lookup order for every tool, on every host.** First the `CAIRN_*` setting; then the project's environment record entry (`interpreters.node`, `interpreters.julia`, `interpreters.r`, and `compilers.cc`, `cxx`, `fc`, `java`, `javac`, `rustc`, `cargo`), as MATLAB already does; then, on the Mac only, today's default. Linux and Windows have no defaults: a tool with no setting stops with a message naming the setting and the `session.py environment set` command that records it. The Mac-only finders (`_clang`, `_clangxx` and `_java_bin` in `languages/build.py`, which ask `xcrun` and `java_home`) are not called off the Mac. The children's own `PATH` stays the fixed system path (`core/process.py:62`).
 2. **Clang flags only with clang.** Run the C++ program's `--version` first, then add `--driver-mode=g++` only when it reports clang: in the compile flags, the include-folder probe, the version probe and the link (`languages/build.py:55`, `:86`, `:159`, `:466`). Elsewhere the C++ default is the `c++` driver, which needs no flag.
 3. **Host path lists and program names.** Join Julia's depot and load path with the host's separator (`os.pathsep`), and give each built test program the `.exe` suffix on Windows. On Windows, C, C++ and Fortran need a GCC- or clang-style compiler (such as MinGW-w64 or LLVM); Microsoft's `cl` takes different flags and is not supported.
 4. **Fortran's static libraries, where they exist.** Link each of the three statically only when the compiler has it (`gfortran -print-file-name=<library>.a` names a real file); otherwise leave that one dynamic. The Mac result is unchanged.
@@ -41,7 +41,7 @@ The graph is meant to run wherever a project's tests run; the Maintainer already
 - **Do nothing; document the `CAIRN_*` settings.** Settings cover the tool paths, but not the clang flag, the path lists, the `.exe` names or the Fortran libraries, which need code changes.
 - **Install every language on both VMs and run the reference model there.** That proves an environment, not the graph's code, and the reference tests run on the Mac only.
 - **Linux first, Windows later.** The first draft did this. The Maintainer asked for both, and MATLAB already shows the record-first lookup working on Windows.
-- **Guess Windows install folders.** Node, Julia, R and Rust each install to a different, versioned folder; a guess would pick a wrong version silently.
+- **Defaults on Linux and Windows.** Install folders differ by system and version, and a guess could pick a wrong tool silently; the Maintainer asked that a path setting be the only thing needed.
 - **Search the user's own `PATH`.** The graph deliberately ignores the caller's `PATH` for children (`core/process.py:62`), so a branch cannot redirect a tool; the fixed system path keeps that rule.
 
 ## Documentation / doctrine surface
@@ -51,17 +51,16 @@ The test-graph module page and its twin (the tool table's defaults, per platform
 ## Evidence / verification plan
 
 - On the Mac: `tests/verify_reference_graph.py` for all ten languages, as today, shows nothing changed there. It depends on `33fa88674`'s repair of the reference tool.
-- On Linux, through `remote.py run linux`: the graph's C and C++ runner tests, which build and run with the VM's GCC through the new default lookup and without the clang flag.
-- The lookup order, the missing-tool message, the path separator, the `.exe` name and the roster filter are each checked once by the graph's runner and roster tests through the graph, on the Mac and both VMs.
-- Not verified, and said so at archive: Windows with real compilers, and Linux with Fortran, Java, Node, Julia, R or Rust, because those tools are not installed there.
+- On the Mac: the graph runs of the changed runner and roster files show the Mac result is unchanged. The changed host branches (no default off the Mac, the clang check, the path separator, the `.exe` name, the Fortran library check and the roster filter) are read against this proposal once.
+- No run on Linux or Windows, at the Maintainer's direction in chat: "Just build it for those platforms, don't test it." The archive records every language as unverified on both.
 
 ## Signals the change is wrong
 
-A Mac reference run that changes result or needs a new setting; a Linux default that picks a different tool than the user expected without saying which; any test that passes on Linux or Windows only because its tool was missing and the step was skipped.
+A Mac reference run that changes result or needs a new setting; a Linux or Windows run that needs anything beyond a tool path setting.
 
 ## Scope delta
 
-None yet. The revision after the review widened the scope to Windows, at the Maintainer's request in chat: "Sorry, make the proposal for Windows and Linux, Mac already works!" A later revision removed the reference model on every host and the VM installs, after the Maintainer said: "This proposal is not about getting the Windows and Linux environments to pass, it's abut building the graph to use those tools correctly, right?" The item numbers in the review outcomes below refer to the text at `f12b39359`.
+None yet. The revision after the review widened the scope to Windows, at the Maintainer's request in chat: "Sorry, make the proposal for Windows and Linux, Mac already works!" A later revision removed the reference model on every host and the VM installs, after the Maintainer said: "This proposal is not about getting the Windows and Linux environments to pass, it's abut building the graph to use those tools correctly, right?" A third revision dropped the Linux defaults and every Linux and Windows run, after the Maintainer said: "The only things needed for Windows and Linux to work should be settings paths. We don't need to run tests on those platforms--I explicitly don't want to right now. Just build it for those platforms, don't test it." The item numbers in the review outcomes below refer to the text at `f12b39359`.
 
 ## Review outcomes
 
