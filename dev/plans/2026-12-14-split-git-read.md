@@ -18,14 +18,12 @@ Proposed paths:
 - dev/tools/_git_read/windows.py
 - dev/tools/_git_read/reads.py
 - dev/tools/_git_read/hook_index.py
-- `dev/tools/_git_read/assemble.py`
 - templates/skills/_lib/_git_read/__init__.py
 - templates/skills/_lib/_git_read/paths.py
 - templates/skills/_lib/_git_read/posix.py
 - templates/skills/_lib/_git_read/windows.py
 - templates/skills/_lib/_git_read/reads.py
 - templates/skills/_lib/_git_read/hook_index.py
-- templates/skills/_lib/_git_read/assemble.py
 
 ## What exists
 
@@ -41,8 +39,8 @@ Measured at `ecd60310c` with `wc`, `grep` and `git grep`; nothing run.
 
 | Symbol | Job |
 |---|---|
-| `tool_startup.load_source_package(name, folder, sources)` | New. Promises: build the package and its files from the supplied bytes only; set `__path__` to `[]` before any file runs so a relative import cannot reach disk or a planted `.pyc`; give the package a name unique to the load (the `_security/core` pattern); register each file under it before it runs and remove all of them if any file fails; never read or fill `sys.modules` for the plain name; refuse a mapping whose names are not exactly the package's files. It loads `assemble.py` from its caller-checked bytes with the existing `load_source` and calls it, because `load_package` checks no bytes. The package's file names are one constant in `__init__.py`; every binder reads that list. |
-| `_git_read/assemble.py` `assemble(name, sources, pins)` | New, the one package assembler. Standard library only, importing nothing from the package. Promises: check each file's SHA-256 against its pin, set `__path__` to `[]` before any file runs, run each file into one package tree under a load-unique name, remove every registered file if any fails, refuse a missing, extra or changed file. `load_source_package`, the Windows child bootstrap and the sweep shim all call it; the bootstrap and the shim keep only their existing step of checking one buffer against its pin and running it, and that buffer is `assemble.py`. |
+| `tool_startup.load_source_package(name, folder, sources)` | New. Promises: build the package and its files from the supplied bytes only; set `__path__` to `[]` before any file runs so a relative import cannot reach disk or a planted `.pyc`; give the package a name unique to the load (the `_security/core` pattern); register each file under it before it runs and remove all of them if any file fails; never read or fill `sys.modules` for the plain name; refuse a mapping whose names are not exactly the package's files. It is the one package assembler, standard library only, beside `load_source`, because `load_package` checks no bytes. It also checks each file's SHA-256 against a pin when the caller gives pins. The package's file names are one constant in `__init__.py`; every binder reads that list. |
+| Windows child bootstrap and sweep shim | No assembler of their own. Each checks and runs `tool_startup.py` as one buffer against its SHA-256 pin, as each checks and runs one buffer today, then calls `load_source_package` with the package's files and pins. The sweep already embeds `tool_startup.py` (`__cairn_startup_source__`); the security launcher already binds it; the release check already runs it from checked bytes. |
 | `_git_read` `lstat_chain`, `checked_bytes`, `version_probe`, `snapshot_still_matches`, `assert_off_target`, `snapshot_executable`, `capture_process`, `neutral_cwd`, `base_environment`, `component_chain` | Renamed from the private names and exported from `__init__.py`, each with a `Promises:` block taken from its docstring; callers switch to them. Reuse of the existing functions, no copies. |
 | `_git_read` `set_cancel_check(check)` | New. Promises: later reads in every file of the package consult `check` for cancellation. Replaces assigning `_CANCEL_CHECK` from outside. |
 | `_git_read/paths.py`, `posix.py`, `windows.py`, `reads.py`, `hook_index.py` | Moved code, no new behavior. `windows.py` holds only the Windows capture code moved out of `git_read.py`; nothing is copied into it. |
@@ -53,8 +51,8 @@ Every step is its own commit and refreshes the twin and its lock rows. A moved b
 
 1. **Measure, no code.** With `ast` and `git grep`, list every file and test that names `git_read` and each private name; print the new line ranges; record which tests patch a private name; list the `git_read.py.sha256` sidecars (none are tracked at this commit, so find what creates them) and the `GIT_SHA` mapping.
 2. **Loader.** Add `load_source_package` to `tool_startup.py` and its twin, with refusal tests for a missing, extra or renamed file and for a disk read. Extend an existing test file.
-3. **Build the package beside the old file.** Create `_git_read/` and its twin, move code by job, promote the ten names, add `set_cancel_check`, and put the install rows for the package here so `verify_integrity.py` and the lock cover the package from this commit (the old file keeps its rows until step 6). The Windows worker sends `assemble.py` and the package's files, each with its SHA-256; the child bootstrap checks and runs `assemble.py` as it checks and runs one buffer today, and `assemble` builds the package in the child, so `windows.py` may import from the package and every check the child re-runs (`_argv`, `_assert_off_target` and the rest) stays defined once. Types and limits stay in `__init__.py`; submodules import them from it, and `__init__.py` imports submodules last. The parent gets each file's checked bytes from the loader (`load_source_package` records them, and an unbound caller passes them in); no branch reads `__file__`.
-4. **Security loaders.** Switch the security launcher's command table, `dev/release/security_check.py` (`__cairn_git_read__`, `__cairn_git_source__`) and the offline sweep to bind and load all six files; the sweep embeds each with its own SHA-256 pin. Each loader runs only the bytes it checked. The sweep shim checks and runs the embedded `assemble.py` as it checks and runs one buffer today, builds the package with `assemble`, and sets the hook through `set_cancel_check`. Update the sweep's twin `templates/modules/team-gated/_security/sweep/__init__.py` in the same commit, and `content/__init__.py` keeps its `sys.modules` promise by using the unique-name load. Add refusal tests for a changed and a missing file in the shim.
+3. **Build the package beside the old file.** Create `_git_read/` and its twin, move code by job, promote the ten names, add `set_cancel_check`, and put the install rows for the package here so `verify_integrity.py` and the lock cover the package from this commit (the old file keeps its rows until step 6). The Windows worker sends `tool_startup.py` and the package's files, each with its SHA-256; the child bootstrap checks and runs `tool_startup.py` as it checks and runs one buffer today, and `load_source_package` builds the package in the child, so `windows.py` may import from the package and every check the child re-runs (`_argv`, `_assert_off_target` and the rest) stays defined once. Types and limits stay in `__init__.py`; submodules import them from it, and `__init__.py` imports submodules last. The parent gets each file's checked bytes from the loader (`load_source_package` records them, and an unbound caller passes them in); no branch reads `__file__`.
+4. **Security loaders.** Switch the security launcher's command table, `dev/release/security_check.py` (`__cairn_git_read__`, `__cairn_git_source__`) and the offline sweep to bind and load all six files; the sweep embeds each with its own SHA-256 pin. Each loader runs only the bytes it checked. The sweep shim checks and runs its embedded `tool_startup.py` as it checks and runs one buffer today, builds the package with `load_source_package`, and sets the hook through `set_cancel_check`. Update the sweep's twin `templates/modules/team-gated/_security/sweep/__init__.py` in the same commit, and `content/__init__.py` keeps its `sys.modules` promise by using the unique-name load. Add refusal tests for a changed and a missing file in the shim.
 5. **Other callers.** Each caller reads the six files with the checked reader it uses and passes them to `load_source_package`; `lockfile.py`, `_intent/conflict.py` and `build_release_zip.py` each read the six files with their checked reader (`lockfile.py` from the shipped twin) in place of `exec_module` or an import. Tests do the same.
 6. **Retire the old file.** Remove `dev/tools/git_read.py` and its twin, update install mappings, lock rows and `upgrade.py` messages naming `git_read.py`, add the new package folder to `_PROTECTED_PACKAGES` in `_architecture/consumer/checks.py:22-29`, and confirm an upgrade removes the old file and installs the package.
 7. **Tests and guards.** Move private-name patches to the defining file, pin each package file in the sidecar and `GIT_SHA` mappings, retarget `Guards:` entries, and extend existing tests so each command's bound set equals the package's files. No test file is added.
@@ -96,7 +94,7 @@ The same as the accepted proposal and its Decision (heavy tier, whole split, old
 
 ## Plan change -- Claude (coordinator) -- 2026-12-14
 
-The package assembler is defined once, as a file of the package (proposed: `dev/tools/_git_read/assemble.py` and its twin), not as fixed text in three places. It checks each file's SHA-256 against the pin it is given, sets `__path__` to `[]`, runs each file into one package tree under a load-unique name, and refuses a missing, extra or changed file, with the refusals Planned symbols gives `load_source_package`.
+The package assembler is defined once, as a file of the package (proposed: `assemble.py` in the package, superseded by the next plan change), not as fixed text in three places. It checks each file's SHA-256 against the pin it is given, sets `__path__` to `[]`, runs each file into one package tree under a load-unique name, and refuses a missing, extra or changed file, with the refusals Planned symbols gives `load_source_package`.
 
 - `tool_startup.load_source_package` loads `assemble.py` from its caller-checked bytes with the existing `load_source` and calls it.
 - The Windows child bootstrap and the offline sweep shim keep only the step each has today: check one buffer against its SHA-256 pin and run it. That buffer is `assemble.py`; it then builds the package from the other checked files sent with it.
@@ -104,6 +102,10 @@ The package assembler is defined once, as a file of the package (proposed: `dev/
 - `assemble.py` imports only the standard library and nothing from the package, so it runs before the package exists.
 
 Planned symbols and steps 3 and 4 are edited to match; the plan's review outcomes stand.
+
+## Plan change -- Claude (coordinator) -- 2026-12-14
+
+The assembler is not a package file. It is `tool_startup.load_source_package`, in the always-installed, standard-library-only startup helper that every trusted loader already carries and checks: the security launcher binds it, the release check runs it from checked bytes, and the sweep embeds it. The Windows child and the sweep shim check and run `tool_startup.py` as one buffer and call it. `_session` is not a home because it loads `git_read` itself, and `_security` is not because it is an optional module while `git_read` is used everywhere. Planned symbols and steps 3 and 4 are edited to match.
 
 ## Plan costs
 
