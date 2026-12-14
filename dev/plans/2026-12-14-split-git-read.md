@@ -1,10 +1,10 @@
 # Plan: Split git_read into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-split-git-read.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 3d5500bb0 (Claude (Reviewer), 2026-12-14); plan security bad861866 (Claude (Security Review), 2026-12-14)
+**Reviews**: plan usual 3d5500bb0 (Claude (Reviewer), 2026-12-14); plan security bad861866 (Claude (Security Review), 2026-12-14); code usual 0e029d688 (Claude (Reviewer), 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
 
 ## Build summary
@@ -73,6 +73,9 @@ The same as the accepted proposal and its Decision (heavy tier, whole split, old
 10. Taken, Security Review 4: step 5 names each caller's reader.
 11. Taken, Security Review 5: step 4 keeps the `sys.modules` promise by the unique-name load.
 12. Taken, Security Review 6: step 6 adds the folder to `_PROTECTED_PACKAGES`.
+13. Taken, code review 1: the session kernel, `install/_scaffold/lockfile.py` and `tests/measurements.py` run `tool_startup.py` from the bytes they read, not from a second disk read (`96b567b75`); the closeout records the planted-file probe.
+14. Taken, code review 2: the coordinator runs the four release-only files, the native Windows worker tests and the Linux and Windows graph runs in its batch through the graph, whose store records the results, before archive; the Implementer did not run them.
+15. Taken, code review 3: at `ecd60310c`, the parent of this plan's first commit, a graph run in a scratch worktree fails the same test with the same refusal ("staged security choices changed"; 1 failed, 84 passed, 1 skipped, Mac, Python 3.13.13), so the failure predates this plan; Remaining names it.
 
 ## Maintainer addition -- 2026-12-14
 
@@ -95,7 +98,7 @@ The assembler is not a package file. It is `tool_startup.load_source_package`, i
 
 ## Implementation closeout -- Claude (Implementer) -- 2026-12-14
 
-Steps 2 to 8 landed in `7f4508188` and `1d4e4fd1a` (loader), `c95de5a2d` (package), `b24c0db95` and `52f009e7e` (security loaders), `d1d4b1ac2`, `914b94f4b` and `f245aa5a5` (other callers), `ad861d6fb` (old file retired), `34fda6d29`, `b2aa55d74` and `d9ebc9e86` (tests and guards) and `79ea997ce` (records). Codex commits `39755ee24` and `10e406fa7` retargeted two security tests alongside.
+Steps 2 to 8 landed in `7f4508188` and `1d4e4fd1a` (loader), `c95de5a2d` (package), `b24c0db95` and `52f009e7e` (security loaders), `d1d4b1ac2`, `914b94f4b` and `f245aa5a5` (other callers), `ad861d6fb` (old file retired), `34fda6d29`, `b2aa55d74` and `d9ebc9e86` (tests and guards), `79ea997ce` (records) and `96b567b75` (code review: startup helper run from its read bytes). Codex commits `39755ee24` and `10e406fa7` retargeted two security tests alongside.
 
 Where the build differs from the text above:
 
@@ -108,26 +111,15 @@ Evidence, Mac, Python 3.13.13:
 
 - Graph runs after each step, each of 10 files or fewer: every ordinary test file this plan edited or retargeted is green at its last run, except the one named under Remaining. The last run, at `79ea997ce`, ran 10 files: 396 passed, 23 skipped.
 - Upgrade: a scratch project installed from v0.11.0, then upgraded with this tree (`--stage`, `--apply`, `--remove-retired`), got the six package files, lost its unchanged `dev/tools/git_read.py`, and `verify_integrity.py` said OK for 94 files.
+- Probe for `96b567b75`: with `tool_startup.py` on disk replaced by a file that exits, and the checked reader returning the real bytes, the session and installer loaders build the package and record the real bytes; the same probe at `0e029d688` runs the planted file. A graph run at `96b567b75` of six files that load through these loaders ran the two stale ones (68 passed) and found the other four green at this content.
 - By hand: the worker route completes `run_git` and `read_version` on the Mac and its request carries exactly the checked bytes; a generated sweep shim answers `--version`; `security.py content --audit` is clean on 197 files; twins match (`diff -rq`).
 
-Not run: Linux and Windows graph runs; the native Windows worker tests (they skip on the Mac); the release-only files `tests/release/test_portable_security_sweeps.py`, `tests/release/test_security_check.py`, `tests/release/test_upgrade_layout_migration.py` and `tests/release/test_upgrade_removes_retired_files.py` after `ad861d6fb`; about 75 other stale files, left for the coordinator's batch. No plain `pytest` was used.
+Not run: Linux and Windows graph runs; the native Windows worker tests (they skip on the Mac); the release-only files `tests/release/test_portable_security_sweeps.py`, `tests/release/test_security_check.py`, `tests/release/test_upgrade_layout_migration.py` and `tests/release/test_upgrade_removes_retired_files.py` after `ad861d6fb`; about 75 other stale files, left for the coordinator's batch, which also takes code review 2's runs. No plain `pytest` was used.
 
-Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" at `96f773121`, before step 5, as it does now; it is not part of this plan.
+Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" at `ecd60310c`, before this plan's first commit, as it does now; it is not part of this plan and has no owner yet.
 
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Claude (Reviewer) -- 2026-12-14
-
-Read at `435421542`: the loader, the package, the Windows worker, the security core, release check and sweep shim loaders, and the session and installer binders. I ran no permanent test file. I checked twins (`diff -rq`, identical) and `python install/verify_integrity.py --target .` (OK, 215 files). A search for the retired private names, `__cairn_git_source__` and `_CANCEL_CHECK` outside the package found nothing live.
-
-What holds: `load_source_package` (`tool_startup.py:205-314`) parses `PACKAGE_FILES` without running it, refuses a mapping or pin set that is not exactly those files, sets `__path__` to `[]`, and limits relative imports to the supplied files. Its failure cleanup removes every registered file. The security core and release check each bind the six files by a fixed list. The Windows child checks every pin before loading and fails closed when the startup bytes are absent. The worker payload fits its caps (about 410 KB against 1 MiB, by my estimate from byte counts).
-
-1. **The startup helper that checks the files is not itself run from checked bytes.** `_session/shared.py:191`, `install/_scaffold/lockfile.py:123` and `tests/measurements.py:75` read `tool_startup.py` once for `startup_source`, then run `runpy.run_path` on the path, which reads the disk again. A swap between the two reads runs a different loader than the bytes later sent to the Windows worker. Session did this before; lockfile now does too. Closes with: execute the bytes already read, as `security_check.py:937-943` does, or a recorded `accept` that these three sit inside the project's own trust.
-2. **The heavy-tier surface is not shown working.** The closeout did not run the four release-only files after `ad861d6fb` (`test_portable_security_sweeps`, `test_security_check`, `test_upgrade_layout_migration`, `test_upgrade_removes_retired_files`), the native Windows worker tests, or any Linux or Windows graph run. These cover the release check, the sweep shim and the Windows child, which the plan names under Shown working. Closes with: run them through the graph and record the results; I could not judge them from a Mac-only partial run.
-3. **A failing test is called unrelated without a shown cause.** `test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails at `96f773121` per the closeout. The claim was not checked against the parent of this plan's first commit. Closes with: its result at `ecd60310c`, or a named owner.
-
-Uncertain: about 75 stale files were not run, and I did not run a planted-bad-input case through the shim.
