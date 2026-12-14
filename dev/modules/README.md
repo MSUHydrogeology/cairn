@@ -10,7 +10,8 @@ This inventory reflects the modules selected for this project. It is a guide; it
 - **claim-check** — Check repository paths and line citations in durable records. Entry point: `dev/tools/claim_check.py`. First use: Run the installed checker on one existing document. Result: A report of checked path and line claims.
 <!-- cairn:module-end id=claim-check -->
 <!-- cairn:module id=content-security -->
-- **content-security** — Inspect chosen local content for prompt-injection patterns. Entry point: `dev/tools/content_scan.py`. First use: Read the module and scanner usage, then scan a chosen local input. Result: A scan report for human review.
+- **content-security** — Scan untrusted text before an agent reads it.
+  Entry point: `dev/modules/security.md`. First use: Check the content roots and reviewed baseline. Result: Content scanning ready for project inputs.
 <!-- cairn:module-end id=content-security -->
 <!-- cairn:module id=doc-drift-prevention -->
 - **doc-drift-prevention** — Check links and synchronized documentation snippets. Entry point: `dev/tools/link_check.py`. First use: Run the installed link checker according to its help. Result: A link report for the installed documentation.
@@ -30,21 +31,16 @@ This inventory reflects the modules selected for this project. It is a guide; it
 <!-- cairn:module id=model-selection -->
 - **model-selection** — Record the team's actual model assignments. Entry point: `dev/.cairn/model-selection-mapping.yml`. First use: Fill the mapping and run python dev/tools/check_model_selection.py. Result: A checked model assignment map.
 <!-- cairn:module-end id=model-selection -->
-<!-- cairn:module id=portable-security-sweeps -->
-- **portable-security-sweeps** — Run configured offline secret-exposure checks. Entry point: `dev/tools/portable_security_sweeps.py`. First use: Configure the policy and required local adapter before a sweep. Result: A configured offline sweep.
-<!-- cairn:module-end id=portable-security-sweeps -->
 <!-- cairn:module id=reflections -->
 - **reflections** — Keep a short record of what changed and what the next session needs. Entry point: `dev/reflections/README.md`. First use: Read the module and reflection guide; write one session reflection. Result: A local reflection in dev/reflections/.
 <!-- cairn:module-end id=reflections -->
 <!-- cairn:module id=remote -->
 - **remote** — Run commands or the test graph on a host over SSH or Windows Subsystem for Linux, including virtual machines. Entry point: `dev/tools/remote.py`. First use: Read the module, write the host file, then run `python dev/tools/remote.py sync <host>`. Result: A synced host checkout and a command run there.
 <!-- cairn:module-end id=remote -->
-<!-- cairn:module id=security-review -->
-- **security-review** — Identify trust boundaries that may need review. Entry point: `dev/modules/security-review.md`. First use: Name one trust boundary and a candidate trigger for Maintainer consideration. Result: A boundary and trigger proposal.
-<!-- cairn:module-end id=security-review -->
-<!-- cairn:module id=security-verification -->
-- **security-verification** — Find out what the selected security checks report. Entry point: `dev/modules/security-verification.md`. First use: Read the module page for the command installed in adopter projects. Cairn runs its own security checks directly. Result: Read which checks ran and their verdicts.
-<!-- cairn:module-end id=security-verification -->
+<!-- cairn:module id=security -->
+- **security** — Add offline sweeps, language audits, independent review, local verification and API and website checks.
+  Entry point: `dev/modules/security.md`. First use: Review the selected checks and their prerequisites before use. Result: A record of the applicable checks and approvals.
+<!-- cairn:module-end id=security -->
 <!-- cairn:module id=test-graph -->
 - **test-graph** — Cairn's test graph runs only the tests a change can affect, and remembers what passed (for the agent; Python projects). Entry point: `dev/tools/test_graph.py`. First use: Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes. Result: A [tool.test_graph] table and a first green run.
 <!-- cairn:module-end id=test-graph -->

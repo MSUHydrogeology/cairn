@@ -1,18 +1,6 @@
 {
   "allow": [
     {
-      "path": "templates/modules/default-on/security_verification.py",
-      "reason": "security tool; its own layout refusals stay as they are"
-    },
-    {
-      "path": "templates/modules/team-gated/api_access_security.py",
-      "reason": "runs standalone; tests copy it alone"
-    },
-    {
-      "path": "templates/modules/team-gated/web_hosting_security.py",
-      "reason": "runs standalone; tests copy it alone"
-    },
-    {
       "path": "dev/release/build_release_zip.py",
       "reason": "standalone entry point locates its sibling release and validation modules before they can be imported"
     },

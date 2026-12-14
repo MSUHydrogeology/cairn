@@ -142,13 +142,6 @@
         "dev/tools/prune_reflections.py"
       ]
     },
-    "bootstrap/SAFETY.md": {
-      "paths": [
-        "scripts/api_access_security.py",
-        "scripts/web_hosting_security.py",
-        "scripts/security_verification.py"
-      ]
-    },
     "bootstrap/_scaffold/SECURITY_MUTATIONS.md": {
       "paths": [
         "bootstrap/_scaffold/",
@@ -202,12 +195,6 @@
     "dev/modules/documentation-plan.md": {
       "paths": [
         "docs/developer/"
-      ]
-    },
-    "dev/modules/security-verification.md": {
-      "paths": [
-        "dev/tools/security_verification.py",
-        "scripts/security_verification.py"
       ]
     },
     "dev/plans/subtraction-sweep.md": {
@@ -346,29 +333,9 @@
         "docs/tutorials/"
       ]
     },
-    "templates/modules/default-on/security-verification.md": {
-      "paths": [
-        "dev/tools/security_verification.py",
-        "scripts/security_verification.py"
-      ]
-    },
-    "templates/modules/team-gated/api-access-security.md": {
-      "paths": [
-        "dev/.cairn/api-access-policy.json",
-        "dev/modules/api-access-security.md",
-        "scripts/api_access_security.py"
-      ]
-    },
     "templates/modules/team-gated/architecture-review.md": {
       "paths": [
         "dev/measurement/architecture_review.md"
-      ]
-    },
-    "templates/modules/team-gated/web-hosting-security.md": {
-      "paths": [
-        "dev/.cairn/web-hosting-policy.json",
-        "dev/modules/web-hosting-security.md",
-        "scripts/web_hosting_security.py"
       ]
     },
     "templates/onboarding/high-rigor-legacy.md": {

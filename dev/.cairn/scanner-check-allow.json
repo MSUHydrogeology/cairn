@@ -73,11 +73,6 @@
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
     },
     {
-      "source": "templates/modules/team-gated/security-review.md",
-      "target": "docs/methodology/dual-review.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
       "source": "templates/skills/session-end/SKILL.md",
       "target": "docs/methodology/session-routines.md",
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
@@ -197,19 +192,13 @@
       "reason": "This sentence documents the narrowly retained historical changelog example."
     },
     {
-      "source": "templates/modules/team-gated/security_audit.py",
-      "id": "SR-1",
-      "context": "1. **integrity preflight (SR-1)** -- before any pass, verify this apparatus and",
-      "reason": "Retained historical security criterion label SR-1 in the hash-pinned runner; this exact docstring context is intentional."
-    },
-    {
-      "source": "templates/modules/team-gated/security_audit.py",
+      "source": "templates/modules/team-gated/_security/languages/python/__init__.py",
       "id": "SR-3",
       "context": "    \"\"\"Return path arguments guarded against argv injection (SR-3): an",
       "reason": "Retained historical security criterion label SR-3 in the hash-pinned runner; this exact docstring context is intentional."
     },
     {
-      "source": "templates/modules/team-gated/security_audit.py",
+      "source": "templates/modules/team-gated/_security/languages/python/__init__.py",
       "id": "SR-5",
       "context": "    **Network egress is OPT-IN** (Imp #5 / SR-5): unconfigured runs do NOT",
       "reason": "Retained historical security criterion label SR-5 in the hash-pinned runner; this exact docstring context is intentional."
