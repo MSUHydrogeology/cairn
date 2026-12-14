@@ -2,11 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
 **Proposal costs**: omit
-**Status**: revising-code
-**Waiting on Maintainer**: Approve Mac release ZIP test substitution
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual ef2daa42c (Codex, 2026-12-14); plan security 07a30a7bf (Codex, 2026-12-14)
+**Reviews**: plan usual ef2daa42c (Codex, 2026-12-14); plan security 07a30a7bf (Codex, 2026-12-14); code usual 3dfae825c (Codex independent Reviewer, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -69,7 +68,7 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 
 ## Implementation handoff -- Codex -- 2026-12-14
 
-I checked 594a9a291 and f43681e32 with the integrated cutover at 452e49abd against aa9085625. The Mac batch in the [installation plan](archive/2026-12-14-consolidate-project-tools.md) used Cairn Python 3.13.13. Both protected files, the drift, Consumer, security scope and release tool checks passed. The installed-document check caught the guide’s reference to a Cairn-only policy. The installer plan corrected the guide. That check passed on the six-file rerun at c657b17eb. I ran the approved public ZIP check in test_release_tool_components. A disposable probe passed both inline and reference links to the kept README and refused both forms pointing into omitted development notes. I omitted test_check_release_publication from the original approval list. I requested a substitution and have not run that file.
+I checked 594a9a291 and f43681e32 with the integrated cutover at 452e49abd against aa9085625. The Mac batch in the [installation plan](archive/2026-12-14-consolidate-project-tools.md) used Cairn Python 3.13.13. Both protected files, the drift, Consumer, security scope and release tool checks passed. The installed-document check caught the guide’s reference to a Cairn-only policy. The installer plan corrected the guide. That check passed on the six-file rerun at c657b17eb. I ran the approved public ZIP check in test_release_tool_components. A disposable probe passed both inline and reference links to the kept README and refused both forms pointing into omitted development notes. The Maintainer approved substituting the release publication file for the unused board test on Mac. I ran `python -B dev/tools/test_graph.py run --retry -n 5 --files tests/release/test_check_release_publication.py` at ad65e9eda with Cairn Python 3.13.13. All 16 cases passed, including the named ZIP check. This brought the run to 35 distinct files.
 
 I checked a switch-shaped path, a duplicate selection key, continuation after failure, an unavailable selected check and a custom command. A refused replacement left its file untouched. The Architecture-only Consumer detected a changed parser. The boundary report completed with 57 advisory findings and no incomplete checks. The graph coverage comparison listed 24 uncovered entries on installed copies and no new missing Promises or unresolved guards. The notice check compared the copies with the tested sources.
 
@@ -79,6 +78,11 @@ I checked a switch-shaped path, a duplicate selection key, continuation after fa
 2. Taken. Security 1. Step 2 delimits the file argument, and Shown working tests a switch-shaped filename.
 3. Taken. Security 2. Step 2 rejects ambiguous selection data, and Shown working plants duplicate modules keys.
 4. Taken. Security 3. Step 1 captures each command's complete prose source set before it runs, and Shown working links a required sibling and plants an unrelated one.
+5. Taken. Code 1. The approved Mac graph run covered the named release ZIP and publication check. The command and result are in the handoff.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The grouped command runs the selected checks and leaves edits to explicit commands. The release ZIP check built the archive from tagged files, checked its contents against simulated publication data and rejected links to omitted development files. No live release was published. The independent review’s only finding is resolved.
 
 ## Plan costs
 
@@ -87,9 +91,3 @@ I checked a switch-shaped path, a duplicate selection key, continuation after fa
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Codex (independent Reviewer) -- 2026-12-14
-
-1. **The named release-publication check is still missing.** The second Shown working bullet requires `test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset`; the handoff says it was not run. I read that test: it exercises the tagged ZIP through the public builder, verifies the uploaded asset, and rejects omitted development links alongside altered or unsafe archives. The reported component test and disposable link probe do not establish that entire path. Run the named test through the test graph and record its result, or obtain the Maintainer's explicit allowance for a scope change.
-
-I reviewed commit `271066743`, including the launcher, shared tracked discovery, release ZIP caller, and the changed security test routes. I compared the fixed source selection and check dispatch with the plan, and repeated the reuse search for tracked Markdown discovery and lock parsing. The existing discovery is shared; the other lock readers serve different workflows. Planned symbols checked: `prose.main`, `prose.load_command`, `prose._runtime`, `prose._load_command`, `prose._unique_keys`, `prose._check_selection`, `prose._check`, `tracked.repo_root`, `tracked.tracked_index_paths`, `tracked.tracked_markdown`, and `markdown.targets`. I read the handoff's coverage summary and the release test itself; I did not rerun permanent tests, make live requests, independently inspect every changed test or establish all changed public symbols' promise coverage. Those limits leave other regressions uncertain. The recorded refused replacement and continuation checks address the main dispatcher failure paths, but do not close the missing named release check.
