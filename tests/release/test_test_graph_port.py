@@ -1609,7 +1609,7 @@ def test_the_roster_decides_under_cross_platform(graph_root):
 _RECORD_RELEASE_CONFIG = """
 import json, sys
 sys.path.insert(0, 'dev/tools')
-from _test_graph.core import cli, store as graph
+from _test_graph.core import cli, release, run
 seen = []
 
 
@@ -1621,8 +1621,8 @@ def recorder(real):
     return wrapped
 
 
-for name in ('run_command', '_release_verdict', '_run_release_spot_check'):
-    setattr(graph, name, recorder(getattr(graph, name)))
+for module, name in ((run, 'run_command'), (release, '_release_verdict'), (release, 'run_release_spot_check')):
+    setattr(module, name, recorder(getattr(module, name)))
 status = cli.main(sys.argv[1:], start='dev/tools')
 print(json.dumps({'seen': seen, 'status': status}))
 """
