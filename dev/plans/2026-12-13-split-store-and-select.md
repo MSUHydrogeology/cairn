@@ -127,3 +127,23 @@ Not changed, by reason:
 **Plan change item 2.** `_load_git_read_helper` is now `load_git_read_helper` in `dev/tools/_session/{shared,interpreter,skill_copies}.py` and their shipped copies, with `core/trees.py` and `tests/test_session_interpreter.py` following. Its lock rows went in with `5b66289a6`, another session's commit that took the shared lock file, and `cee694671` brought the files in line.
 
 Remaining: run the 16 changed test files once through the graph (`python -B dev/tools/test_graph.py run --files ...`): the 15 above plus `tests/test_session_interpreter.py`. That is over 10 files, so the count goes to the Maintainer first. Plain `pytest` was not run. Home: the Maintainer's word on the count, relayed by the coordinating session.
+
+## Code review -- Claude (independent Reviewer) -- 2026-12-13
+
+I read `60a1a8e8b..5bd8c26bf` in detached copies and ran read-only probes, then discarded them. I ran no permanent test; the closeout says plain `pytest` was not run.
+
+**Finding 1 (bug).** `dev/tools/test_graph.py` line 50 and its shipped twin call `cli.select.session_kernel()`, which moved to `paths.py`. The `AttributeError` is swallowed by `except Exception`, so `_bound_interpreter()` returns None. `status`, `run` and `roster` started from another Python no longer relaunch under the worktree's bound interpreter. Probe from this checkout: base code returns the bound conda `cairn` Python 3.13; HEAD code returns None. The leftover search missed the `cli.select.` chain, and the direct check called `cli.main`, not this entry. No test reaches this path. Closed by: `cli.paths.session_kernel()` in both copies, lock rows refreshed, and the same probe returning the bound path.
+
+**Finding 2 (claim).** The closeout and `run.roster_module`'s docstring say a project without a roster never loads `roster.py`. `release.py` line 33 now imports it at top level, and `cli` imports `release`, so every command loads it and runs its import-time `repo_root()`. Probe: importing `core.cli` loads roster at HEAD and not at base, where `release.py` imported it inside the function (line 193). No failure was seen. Closed by: importing roster inside the `release.py` function that reads it, or by removing both sentences.
+
+**Finding 3 (reuse).** `initialize._read_pyproject_bytes` repeats `config.read_pyproject`'s checked read, limit and error text. Closed by: one bytes reader in `config.py` that both call.
+
+**Finding 4 (open check).** The plan's Tests run of 16 files is still pending the Maintainer's approval of the file count. That run closes it.
+
+**Checked and sound:** By AST comparison every base definition is at HEAD; with module prefixes and underscores stripped, 22 differ, all intended. Cross-module private calls: 79 at base, 0 now. No import cycle (21 modules, 81 edges). Every changed test's patches target the defining module, and its guards and attributes resolve. A missing `pyproject.toml` still gives None. The retired row matches v0.11.0, the only tag with `plugins.py`. The shipped copy is identical; `verify_integrity` OK (193). The three protected selection tests are unchanged.
+
+Foundations: (1) Finding 3. (2) Finding 1. (3) None.
+
+Promises: 81 of 84 newly public helpers have no `Promises:` block; the outward level does not ask for one.
+
+Planned symbols checked: `initialize._read_pyproject_bytes` (Finding 3), `guards.py` and `run.roster_module` (recorded).
