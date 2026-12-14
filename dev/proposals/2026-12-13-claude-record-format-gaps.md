@@ -1,7 +1,7 @@
 # Close two gaps in the proposal record format
 
 **Author**: Claude (author of the light proposal for board step 28)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-13
@@ -67,3 +67,11 @@ A tool or test turns up that fails a Decision commit because it also changes the
 2. Taken: the Gap 2 text finds the template line by its text and puts the sentence under each file's Statuses block.
 3. Taken: item 1 says the diff is the Decision section plus the one Status line, checkable in one `git diff`. Not taken: raising the tier. The Tier paragraph already tells the Maintainer that the row sits on a doctrine surface and that standard is theirs to choose.
 4. Taken: the template sentence says the third value follows the `not required(<rationale>)` form of `lifecycle.md` and contract row 140.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer wrote:
+
+> "Yes, I approve the #28 proposal"
