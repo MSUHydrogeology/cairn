@@ -2,7 +2,7 @@
 
 <!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
 
-`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The installer includes the ten language readers in `dev/tools/_source_analysis/` with Architecture, even without the test graph. Both tools use the same parser for each language. For example, the Python parser builds a syntax tree. Code Map uses it to describe functions, and the graph uses it to link tests to definitions. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
+`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The installer includes the ten language readers in `dev/tools/_source_analysis/languages/` with Architecture, even without the test graph. Both tools use the same parser for each language. For example, the Python parser builds a syntax tree. Code Map uses it to describe functions, and the graph uses it to link tests to definitions. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
 
 The command writes one JSON object to standard output:
 

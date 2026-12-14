@@ -76,10 +76,10 @@ A few rules keep this cheap and safe:
 
 ![Three layers: the core, the shared toolkit, and a folder for each of the ten test languages. The core reaches languages only through the front door of the languages package.](assets/test-graph-layers.svg)
 
-The graph has three layers. It gets source facts and direct links between callers and definitions from `dev/tools/_source_analysis/`. The installer includes this package with the graph even when you leave out Architecture. The two tools can share readers while keeping their caches and results separate.
+The graph has three layers. It gets source facts and direct links between callers and definitions from `dev/tools/_source_analysis/`. Its `languages/` folder holds the readers. The installer includes the package with the graph even when you leave out Architecture. The two tools can share readers while keeping their caches and results separate.
 
-* **The core** does the work that is the same for every language: selecting tests, keeping the saved graph, the tiers, the release check and the plugin interface. It reaches languages only through the `languages` package (`languages/__init__.py` and its shared helpers), never into a language's own folder, and it keeps no table of test files or framework start-up of its own.
-* **The toolkit** is shared code that language plugins may use: interpreting test declarations, starting a program with limits, building compiled tests.
+* **The core** turns source facts into test declarations, marks and hashes in `_test_graph/core/scan.py`. It selects tests, keeps the saved graph and handles tiers, the release check and the plugin interface. It reaches languages only through the `languages` package (`languages/__init__.py` and its shared helpers), never into a language's own folder, and it keeps no table of test files or framework start-up of its own.
+* **The toolkit** helps plugins start programs with limits and build compiled tests.
 * **A plugin folder for each language** adapts the shared reader’s facts for the graph. It specifies how its test files are named, how to start its tests and how to turn their output into the core's report. Python's plugin does more than the others: it also supplies selection facts, skip marks and a package check. Other languages can gain the same through optional hooks.
 
 Every language reports skipped tests with their reasons, and every language can mark a test that runs on one platform only. Both work the same way in each language, so a release check treats them alike. The module page lists the files and the exact interface.

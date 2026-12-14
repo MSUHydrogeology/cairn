@@ -2,7 +2,7 @@
   test-graph-layers.svg - Conceptual diagram: the three layers of the test
   graph's code, and how the core reaches languages.
 
-  Shown, top to bottom: the core (selection, the saved graph, tiers, the
+  Shown, top to bottom: the core (scanning, selection, the saved graph, tiers, the
   release check, the plugin interface); the front door of the languages
   package (languages/__init__.py), which the core reaches languages through,
   with one arrow from the core; the shared toolkit that plugins may use; and
@@ -26,7 +26,7 @@
 <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-labelledby="fig-title fig-desc">
   <title id="fig-title">The test graph's three layers: the core reaches languages only through the languages package, never into a language folder.</title>
-  <desc id="fig-desc">Three stacked layers. At the top, the core: selection, the saved graph, tiers, the release check and the plugin interface. Below it, the shared toolkit that language plugins may use. At the bottom, a folder for each of ten test languages (Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java), each holding a reader, a runner and, except for Python and Rust, a driver. One arrow runs from the core to the front door of the languages package, languages/__init__.py, which sits between the core and the language folders; the core has no path straight into a language folder.</desc>
+  <desc id="fig-desc">Three stacked layers. At the top, the core: scanning, selection, the saved graph, tiers, the release check and the plugin interface. Below it, the shared toolkit that language plugins may use. At the bottom, a folder for each of ten test languages (Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java), each holding a reader, a runner and, except for Python and Rust, a driver. One arrow runs from the core to the front door of the languages package, languages/__init__.py, which sits between the core and the language folders; the core has no path straight into a language folder.</desc>
   <style>
     svg { --ink: #1f2328; }
     .core  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
@@ -62,7 +62,7 @@
   <!-- Core -->
   <rect x="20" y="12" width="720" height="72" rx="9" class="core"/>
   <text x="36" y="38" class="t head">The core</text>
-  <text x="36" y="62" class="t body">selection · the saved graph · tiers · the release check · the plugin interface</text>
+  <text x="36" y="62" class="t body">scan · selection · saved graph · tiers · release check · plugin interface</text>
 
   <!-- Arrow to the front door -->
   <line x1="380" y1="86" x2="380" y2="118" class="arrow" marker-end="url(#head)"/>
@@ -81,7 +81,7 @@
   <!-- Toolkit -->
   <rect x="20" y="166" width="540" height="62" rx="9" class="kit"/>
   <text x="36" y="190" class="t head">The toolkit</text>
-  <text x="36" y="212" class="t body">shared code plugins may use: scan · launch · interpreted · build</text>
+  <text x="36" y="212" class="t body">shared code plugins may use: launch · interpreted · build</text>
 
   <!-- Language folders -->
   <text x="20" y="254" class="t head">One folder for each language</text>
