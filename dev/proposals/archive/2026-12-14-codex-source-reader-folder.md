@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: none yet
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -22,17 +22,17 @@ Proposed paths:
 
 ## Context
 
-The Maintainer asked, “Can you organize it into a languages folder at least?” The [shared readers](../tools/_source_analysis/__init__.py) currently put 16 files side by side. The [test graph](../tools/_test_graph/languages/__init__.py) already separates language adapters from its core. The graph and Architecture now use the same source parsers.
+The Maintainer asked, “Can you organize it into a languages folder at least?” The [shared readers](../../tools/_source_analysis/__init__.py) currently put 16 files side by side. The [test graph](../../tools/_test_graph/languages/__init__.py) already separates language adapters from its core. The graph and Architecture now use the same source parsers.
 
 ## Proposal
 
-Move the [graph scanner](../tools/_test_graph/languages/scan.py) to `dev/tools/_test_graph/core/scan.py` and its twin to `templates/modules/default-on/_test_graph/core/scan.py`. All ten adapters use it. It turns parsed definitions into hashes and line groups and applies the test case and skip rules supplied by the plugins. Preserve those rules in their language folders. Update imports and symbol guards. Keep the shared source scanner in place. It reads code and comments for both tools.
+Move the [graph scanner](../../tools/_test_graph/languages/scan.py) to `dev/tools/_test_graph/core/scan.py` and its twin to `templates/modules/default-on/_test_graph/core/scan.py`. All ten adapters use it. It turns parsed definitions into hashes and line groups and applies the test case and skip rules supplied by the plugins. Preserve those rules in their language folders. Update imports and symbol guards. Keep the shared source scanner in place. It reads code and comments for both tools.
 
 Keep `__init__.py`, `facts.py`, `scan.py` and `resolver.py` at the root. Put each language in a file directly under `dev/tools/_source_analysis/languages/`. Keep the two Python files together. Ship the same files from `templates/modules/default-on/_source_analysis/languages/`. Preserve the public reader lookup and direct plugin access for existing clients. The graph still owns marks, guards and runners.
 
-Use the same [checked package loader](../tools/tool_startup.py) with one explicitly allowed child folder for this package. Preserve flat-only behavior for other callers. Load only listed, checked bytes and keep the real file locations. Never search the project or fall back to the old paths. Keep the Python worker’s syntax-only load. Update [Session](../tools/_session/shared.py) and the [release check](../tools/_test_graph/core/release.py) to verify every moved member, including the child package if it has an initializer.
+Use the same [checked package loader](../../tools/tool_startup.py) with one explicitly allowed child folder for this package. Preserve flat-only behavior for other callers. Load only listed, checked bytes and keep the real file locations. Never search the project or fall back to the old paths. Keep the Python worker’s syntax-only load. Update [Session](../../tools/_session/shared.py) and the [release check](../../tools/_test_graph/core/release.py) to verify every moved member, including the child package if it has an initializer.
 
-Update the [installer](../../install/_scaffold/config.py) and Cairn’s own lock together. Either tool still installs a single set. The graph scanner shipped in v0.11.0. Use the existing upgrade machinery to move it, preserving edits and reporting collisions. Verify the installed scanner at the new path before removing an unchanged old copy. No release tag contains the flat readers. Check upgrades from the last release and from the development layout. Preserve local edits and identify obsolete development paths without silently deleting them. Keep reference-model copies and Consumer protection working.
+Update the [installer](../../../install/_scaffold/config.py) and Cairn’s own lock together. Either tool still installs a single set. The graph scanner shipped in v0.11.0. Use the existing upgrade machinery to move it, preserving edits and reporting collisions. Verify the installed scanner at the new path before removing an unchanged old copy. No release tag contains the flat readers. Check upgrades from the last release and from the development layout. Preserve local edits and identify obsolete development paths without silently deleting them. Keep reference-model copies and Consumer protection working.
 
 ## Rationale
 
