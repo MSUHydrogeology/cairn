@@ -1,7 +1,7 @@
 # Group prose tools, check model choices in Session and set up labels from the installer
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
