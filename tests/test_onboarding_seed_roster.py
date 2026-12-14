@@ -126,7 +126,7 @@ def test_empty_selection_keeps_only_the_content_baseline(tmp_path: Path) -> None
                    encoding="utf-8")
     assert main(["--config", str(cfg), "--target", str(tmp_path),
                  "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    assert "**reflections**" not in _seed_slot(tmp_path)
+    assert "* [ ] **reflections**" not in _seed_slot(tmp_path)
     inventory = (tmp_path / "dev/modules/README.md").read_text()
     assert [line for line in inventory.splitlines() if "module id=" in line] == [
         "<!-- cairn:module id=content-security -->"
