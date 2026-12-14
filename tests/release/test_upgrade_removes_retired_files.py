@@ -416,6 +416,10 @@ def test_retired_tools_wait_for_published_replacements(tmp_path):
     assert {dst: _records(project)[dst] for dst in old_scripts} == before
     future_launcher.unlink()
 
+    # Removal can publish unrelated retirements. Review a fresh stage against
+    # that lock, even though the tools this test tracks all stayed in place.
+    refreshed = _run_tagged_upgrade(project, "--stage")
+    assert refreshed.returncode == 0, refreshed.stdout + refreshed.stderr
     applied = _run_tagged_upgrade(project, "--apply")
     assert applied.returncode == 0, applied.stdout + applied.stderr
     records = _records(project)
