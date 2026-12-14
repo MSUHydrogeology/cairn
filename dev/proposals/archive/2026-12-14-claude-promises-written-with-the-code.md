@@ -101,3 +101,5 @@ Not checked: no separate neutrality gate was found or run.
 
 Remaining: the report names public names and new files without blocks. It does not name the case that started this, a whole-guarded file that needs a top-of-file block; `tests/unit/test_test_graph_select.py` still finds that one, after the commit.
 
+
+Correction -- Claude (coordinator) -- 2026-12-14: the Remaining line above is wrong. `tests/unit/test_test_graph_select.py` counts a whole-guarded Python file as lacking promises when any public function or class in it has none, and the `consumer/checks.py` failure was its public classes `Blob` and `RuleLoss` (fixed in `eb82b1b62` by making them private). The report names those classes, so it catches the case that started this. It does not name an existing file that becomes whole-guarded through a changed `Guards:` list, or a removed block.
