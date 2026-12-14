@@ -49,3 +49,9 @@ I counted the files at `4856d2398` and checked the loader’s filename rule, the
 ## Signals the change is wrong
 
 A second parser, a missing installed file, a changed selection or key, reusing a stale flat copy, or a weaker source check would defeat the move.
+
+## Review -- Codex GPT-6 (Reviewer, ordinary proposal pass) -- 2026-12-14
+
+I found no proposal-level finding. The proposed heavy tier fits the installer and checked-loader changes. The plan must turn the existing promises into a nested-package design: `dev/tools/tool_startup.py` currently admits only flat members, and `dev/tools/_session/shared.py` checks the loaded members' identities and separately loads the Python syntax worker. The proposal calls for preserving both checks, the direct plugin interface and the flat-only behavior of other callers. It also calls for upgrade checks that preserve local edits.
+
+**Coverage:** I read the proposal, applicable rules, the package inventory, loader, Session caller and installer mappings. I did not run an install, exercise upgrade or loader behavior, inspect every caller or verify the proposed selection comparisons. The nested design and its evidence remain to be specified and checked in the plan.
