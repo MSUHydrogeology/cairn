@@ -531,7 +531,8 @@ class Values:
         if name == "sdk":
             return build._sdk()["path"]
         if name in ("cflags", "cxxflags", "fflags"):
-            return list(build._FLAGS[{"cflags": "cc", "cxxflags": "cxx", "fflags": "fc"}[name]])
+            role = {"cflags": "cc", "cxxflags": "cxx", "fflags": "fc"}[name]
+            return [*build._driver_flags(role, self.get(role)), *build._FLAGS[role]]  # clang's C++ mode, as the graph adds it
         if name == "link":
             if self.spec is None:
                 raise ValueError(f"{self.language} has no build.json to provide {{link}}")
