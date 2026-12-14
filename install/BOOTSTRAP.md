@@ -347,22 +347,27 @@ All items below must pass before declaring the installation complete.
 - [ ] Core folder set is present: `dev/upstream/` (with `_template.md` and `archive/`), `dev/rules/`, `dev/strategy/` (with `_template.md` and `archive/`). These ship default-on from the core; each folder's `README.md` is the single source of truth for its own lifecycle.
 
 **Token checks**
-- [ ] No `{{...}}` inline token remains unfilled in any installed file. Quick check: ```
+- [ ] No `{{...}}` inline token remains unfilled in any installed file. Quick check:
+      ```
       grep -r '{{' <target>/AGENTS.md <target>/dev/
       ```
 
 **Block-slot checks**
-- [ ] Every `<!-- cairn:slot ... -->` region has been filled (or carries an explicit `N/A: <reason>`). The placeholder text inside the markers is the unfilled state; replace it with real content. Quick check: ```
+- [ ] Every `<!-- cairn:slot ... -->` region has been filled (or carries an explicit `N/A: <reason>`). The placeholder text inside the markers is the unfilled state; replace it with real content. Quick check:
+      ```
       grep -rn 'cairn:slot' <target>/AGENTS.md <target>/dev/
-      ``` Then confirm each match has substantive content between its open and close markers.
+      ```
+      Then confirm each match has substantive content between its open and close markers.
 
 **Check that shared instructions are vendor-neutral**
-- [ ] No specific AI model or vendor name appears in the **doctrine / template** files. Run, scoped to exclude the deliberation record: ```
+- [ ] No specific AI model or vendor name appears in the **doctrine / template** files. Run, scoped to exclude the deliberation record:
+      ```
       grep -rni \
         'claude\|codex\|gpt-4\|gpt-3\|gemini\|llama\|anthropic\|openai\|mistral' \
         <target>/AGENTS.md <target>/dev/ \
         --exclude-dir=proposals --exclude-dir=plans
-      ``` Four classes of match are **expected and allowed**, not findings — which is why the lint is scoped, not blanket:
+      ```
+      Four classes of match are **expected and allowed**, not findings — which is why the lint is scoped, not blanket:
       * **deliberation-artifact content** under `dev/proposals/` and `dev/plans/` — a Review / Response / Decision *names its reviewer* for attribution; that record is supposed to say who said what (hence the `--exclude-dir`s above);
       * **filename citations** — a proposal / plan stem may carry an author or agent name (e.g. `…-claude-…`); a *reference* to the file is not a content leak;
       * a **vendor-addendum file reference** (`CLAUDE.md`) — the sanctioned home for tool-specific habits, which imports `AGENTS.md`.

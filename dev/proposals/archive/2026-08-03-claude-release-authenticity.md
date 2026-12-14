@@ -857,7 +857,9 @@ comment/header:   1
 actual data rows: 95
 ```
 
-Line 1 is `# Cairn install manifest (destination<TAB>source<TAB>verbatim|substituted)`. The load-bearing half of that item is exactly right and I checked it: `grep -c "PROVENANCE\|container"` over the manifest returns **0**, and the one security-review row is present as `dev/modules/security-review.md	modules/team-gated/security-review.md	substituted`. So the conclusion ("adds and removes no manifest row; changes one installed file") stands. But this is the item the author flagged as *"I had this wrong in an earlier draft of this document, which is why it is spelled out"*, which is precisely why the count should be right.
+Line 1 is `# Cairn install manifest (destination<TAB>source<TAB>verbatim|substituted)`. The load-bearing half of that item is exactly right and I checked it: `grep -c "PROVENANCE\|container"` over the manifest returns **0**, and the one
+security-review row is present as `dev/modules/security-review.md	modules/team-gated/security-review.md	substituted`.
+So the conclusion ("adds and removes no manifest row; changes one installed file") stands. But this is the item the author flagged as *"I had this wrong in an earlier draft of this document, which is why it is spelled out"*, which is precisely why the count should be right.
 
 ---
 
