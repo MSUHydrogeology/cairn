@@ -51,3 +51,13 @@ For the new apply refusals, a contributor able to change a project profile, stag
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-14
+
+I found no plan finding. I compared the migration with the accepted proposal and read the retirement classifier, profile renamer and inventory reconciliation routes. I did not run an upgrade or test the proposed refusals; the implementation does not exist yet. The security review is separate.
+
+**Foundations**:
+
+1. **What already exists?** `_classify_retired_records` distinguishes shipped, changed, unprovable and blocked files; `_succeed_profile_modules` rewrites individual module names. I also searched for inventory reconciliation and found `_reconcile_upgrade_inventory`, which handles generated blocks. The plan reuses these routes while adding the multi-guide handoff and the separate record of duties that a single bundle name cannot express.
+2. **Is the arc complete?** The plan carries legacy selections and settings into preview, stage, apply, finalization and a later stage. It retains the old route during unresolved handoffs, binds apply to the inputs reviewed, and leaves edited retired files available. The install and command plans must supply the replacement guide and entry points before this cutover can be checked end to end.
+3. **Is there a simpler set of changes, including fewer tests?** A direct rename cannot distinguish old opt-outs from an instruction to enable the whole bundle. The proposed reuse of the existing conflict and retirement paths is narrower than a separate migration command. The tests cover distinct choices, stale evidence and retirement cases; I found no safe cut by reading the plan.
