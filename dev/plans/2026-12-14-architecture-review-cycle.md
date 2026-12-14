@@ -47,6 +47,13 @@ Same as the accepted proposal. The installer rule requires plan-stage Security R
 2. Security 1 taken. Step 1 allows the exact new inventory digest. Verification checks the syntax tree and existing digest guard.
 3. Security 2 taken. Step 1 separates the descriptive offer from the first action. Verification includes a project without Architecture and an edited board row.
 
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+1. **Release preparation adds a whole-project prerequisite.** `templates/modules/team-gated/adopter-release.md:9` tells every adopter with Architecture installed to assess the whole project while preparing a candidate. The accepted proposal says a matching release assessment can count once and that release never waits for the scheduled review. The existing guide already required a release map and assessment, but the added whole-project method is broader. The new mandatory instruction can delay publication even when the scheduled review is not due. Make the reuse conditional on an assessment already being done, while retaining the existing release checks and updating the row when it matches.
+2. **The changed permanent test has no recorded run.** Commit `9934979e1` changes `tests/unit/test_test_graph_select.py`, but the implementation evidence lists only the inventory, Consumer and Code Map files. `dev/rules/testing.md` requires committing and running changed permanent tests through the graph, with command and result recorded. Run the changed test file through the graph and record the result; resolve any failure before closeout.
+
+**Foundations.** I read the accepted proposal, the implementation diff and the recorded graph evidence at `e98ca4603`. The existing installer task, board and assessment supply the intended homes. I searched the review and release paths for the next review and found the existing release assessment; no new symbol was needed. I compared the changed test with its prior version: the assertions remain, while fixture Guards suppress unrelated uncovered declarations. I did not run permanent tests or repeat the disposable install. The graph run reported passing cases but saved no passes because inputs changed, so its evidence does not establish a reusable saved result. Planned symbols checked: none. No public function changed in this plan.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
