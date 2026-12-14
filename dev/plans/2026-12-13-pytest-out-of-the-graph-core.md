@@ -106,3 +106,17 @@ Findings 1 to 3 taken; finding 4 not taken. I checked each against `22f21cb7d`.
 4. **Size.** The plan stays one plan. Moving item 7 would shift its words to plan 3 without shrinking the total, and the proposal places the limits here. The Maintainer may still direct a split.
 
 Line 2401 now reads 2400.
+
+## Code review -- Claude (Reviewer) -- 2026-12-13
+
+I read `d553f908c` and `26f26f17e`. I ran `tests/test_test_graph_store.py`, `tests/unit/test_test_graph_select.py`, `tests/test_test_graph_project_trust.py` and `tests/test_test_graph_matlab_reader.py` on a copy of `26f26f17e` with plain pytest: 197 passed, 1 failed (`test_a_whole_file_guard_names_a_file_with_a_promise_block`, which I could not attribute; my copy has no git history). That run broke the testing rule `95119ddd9` now states (no plain pytest on permanent tests, any copy); I read the rule afterwards and disclose it. I ran no graph run and no release-only port test.
+
+**Finding 1 (a weaker canary).** `store.canary_parts` (line 1432) compares `deps`, `python`, `config` and the table's programs, but never `@runner:python`. A changed settings file, pytest version, project Python or watched package used to force the general canary (`pytestIni`, `python` and `config` parts); now it does so only if no program changed too. Probe on that commit with one marked program: settings change alone gives `[('', canary)]`; settings plus a program change gives only the marked part, and the environment is then accepted. Satisfier: set `general = True` when `old.get('@runner:'+backend) != new.get('@runner:'+backend)`, plus a case in `tests/test_test_graph_store.py`.
+
+**Finding 2 (the runner-file hashes left Python's identity).** The plan says `identity` is "Extended, not new". `python/runner.py::_identity` starts from `project_facts` and no longer calls `interpreted.identity(ROW, ...)`, so `launch_sha256`, `process_sha256`, `bridge_sha256` and `interpreted_sha256` are gone (live `identity()` now returns `settings`, `pytest`, `stamp`). The edit to `tests/test_interpreted_rows.py` (lines 859 and nearby) changed the expected key set to match. For a project with Python plus another language, an edit to the runner files no longer reruns canaries, which the old docstring promised. Satisfier: build `_identity` on `interpreted.identity(ROW, root, config=config)` and restore the assertion, or the Maintainer approves the loss in words.
+
+**Finding 3 (ordering, smaller).** `languages/__init__.py` line 50 says `launch_refusal` runs "before the graph's store is changed", and the plan says before the store is read. `_prepare_run` converts a saved older graph (`_translate_stored_graph`) and reads it first, so a refused launch still writes. Also, `--preview` no longer converts an older graph and now refuses with "the next run converts it"; the plan does not say so. Satisfier: call `_launch_refusal` before the store step, or reword both promises.
+
+**Boundary.** Search 1 is 88 core lines (plan: about 54), reported in the commit; 52 are in `select.py`, which `entry_setting(table, 'python', ...)` (line 3363) keeps naming Python. Plan 3 should own both. Shipped copies of the 13 core and language files match byte for byte.
+
+**Foundations:** (1) Existing identity channel reused, not copied. (2) Arc complete apart from Findings 1 and 2. (3) No simpler change; the new hooks each have a caller.
