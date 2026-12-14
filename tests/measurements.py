@@ -49,7 +49,9 @@ from __future__ import annotations
 import ast
 import importlib.util
 import os
+import runpy
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,8 +73,12 @@ def _load_verified_git_read():
     try:
         startup_path = str(folder / "tool_startup.py")
         startup_source = Path(startup_path).read_bytes()
-        startup = {"__file__": startup_path, "__name__": "_cairn_measurements_startup"}
-        exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+        # Run the bytes just read from a private copy, as the release check does.
+        with tempfile.TemporaryDirectory(prefix="cairn-measurements-startup-") as private:
+            copy = Path(private) / "tool_startup.py"
+            copy.write_bytes(startup_source)
+            startup = runpy.run_path(
+                str(copy), init_globals={"__cairn_startup_file__": startup_path})
         package = folder / "_git_read"
         module = startup["load_source_package"](
             "_cairn_verified_git_read", package,

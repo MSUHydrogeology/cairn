@@ -2,6 +2,24 @@
 """The Git reader's read forms: the child environment and arguments, the
 version floor, ``run_git``, ``read_version``, ``read_hooks_path``, ``read_blobs``
 and ``read_origin_from_config``.
+
+Promises:
+- ``run_git`` runs only a read form whose first word is in ``_READ_COMMANDS``
+  and refuses the options in ``_FORBIDDEN_ARGS``; a refused form returns a
+  ``ReadResult`` with state ``failed`` and an implementation-owned reason.
+- ``run_git`` reports every outcome in its ``ReadResult`` and does not raise
+  ``GitReadError`` to its caller. A reason is never Git's stderr or repository
+  text.
+- ``read_blobs`` reads only 40-hex ids and returns ``{id: bytes or None}``:
+  ``None`` is a missing object, a non-blob or a blob over ``limit``, and every
+  returned blob's SHA-1 equals its id. A failed or inconsistent batch, an
+  invalid id or an invalid limit raises ``GitReadError``. Reads run offline and ignore replace refs, and refuse below Git 2.45.
+- ``read_hooks_path`` is the one form that reads the user's global and system
+  configuration, so a ``core.hooksPath`` they set counts. It is not reachable
+  through ``run_git`` (which refuses ``--git-path``): it runs the Git ``select_git``
+  chose, from the neutral folder, with only the named home variables (no ``PATH``
+  and no ``GIT_*``), closed standard input and a timeout, and answers None on any
+  failure.
 """
 from __future__ import annotations
 

@@ -21,9 +21,11 @@ from __future__ import annotations
 import datetime as _dt
 import importlib.util
 import os
+import runpy
 import re
 import secrets
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -188,8 +190,12 @@ def load_git_read_helper():
         startup_file = folder / "tool_startup.py"
         startup_path = str(startup_file)
         startup_source = read_regular_bytes(startup_file, _GIT_READ_SOURCE_MAX, root=folder)
-        startup = {"__file__": startup_path, "__name__": "_cairn_session_startup"}
-        exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+        # Run the bytes just read from a private copy, as the release check does.
+        with tempfile.TemporaryDirectory(prefix="cairn-session-startup-") as private:
+            copy = Path(private) / "tool_startup.py"
+            copy.write_bytes(startup_source)
+            startup = runpy.run_path(
+                str(copy), init_globals={"__cairn_startup_file__": startup_path})
         module = startup["load_source_package"](
             "_cairn_verified_session_git_read", package,
             lambda name: read_regular_bytes(package / name, _GIT_READ_SOURCE_MAX, root=folder),

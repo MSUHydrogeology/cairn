@@ -432,7 +432,7 @@
     },
     {
       "dst": "dev/tools/_git_read/__init__.py",
-      "hash": "sha256:bcdf3e3baf15ad2b5f21586f3d907b7bd90e3c928db473ce256a13453788f972",
+      "hash": "sha256:9cf4ea4681ecfad053ebfb6bbd4174088eef075ae37440f14948733443e3d832",
       "src": "skills/_lib/_git_read/__init__.py",
       "verbatim": true
     },
@@ -456,7 +456,7 @@
     },
     {
       "dst": "dev/tools/_git_read/reads.py",
-      "hash": "sha256:8945ca420015c2d0c62c5f7a78b9058cc6cfc1176c0820d5cbf36176ed3513fd",
+      "hash": "sha256:742e27e8c17ed4ff407d41cc10c4c82d023e8dc11802df0764ecb34ba64e7e2a",
       "src": "skills/_lib/_git_read/reads.py",
       "verbatim": true
     },
@@ -844,7 +844,7 @@
     },
     {
       "dst": "dev/tools/_session/shared.py",
-      "hash": "sha256:63fa7f47da8cd2cc1e3ac2aa75da02625993f5b4e767b3f5b1e9ebddc1ebddbe",
+      "hash": "sha256:96e2074eb17dd5dc764bc261753b58a4a6e189460eacebeaf475b05ced8802dc",
       "src": "skills/_lib/_session/shared.py",
       "verbatim": true
     },
