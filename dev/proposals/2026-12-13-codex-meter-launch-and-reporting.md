@@ -1,7 +1,7 @@
 # Attribute delegated work and simplify Meter's readers and reports
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
