@@ -117,10 +117,18 @@ def _java_bin():
 
 
 def _sdk():
+    """Return the macOS SDK's path and version on the Mac, and None on any other host."""
+    if sys.platform != 'darwin':
+        return None
     path = _ask(['/usr/bin/xcrun', '--show-sdk-path'])
     if not path or not Path(path).is_absolute() or not Path(path).is_dir():
         raise ValueError('the macOS SDK was not found (xcrun --show-sdk-path)')
     return {'path': str(Path(path).resolve()), 'version': _ask(['/usr/bin/xcrun', '--show-sdk-version'])}
+
+
+def _sdk_entry():
+    sdk = _sdk()
+    return {'sdk': sdk} if sdk else {}
 
 
 def _compiler(role, root, entry=None, *, probe_project=False, environment_root=None):
@@ -177,7 +185,7 @@ def _jar(env_name, default, root, value=None, *, environment_root=None):
         path = Path(value).resolve(strict=True)
     except (OSError, RuntimeError) as error:
         raise ValueError(f'{env_name} names a jar that is missing: fetch it once into a host folder') from error
-    if not Path(value).is_absolute() or not path.is_file() or shared.same_folder(path, root) or ':' in str(path):
+    if not Path(value).is_absolute() or not path.is_file() or shared.same_folder(path, root) or os.pathsep in str(path):
         raise ValueError(f'{env_name} must name an absolute jar file outside the checkout')
     return {'path': str(path), 'sha256': process.file_sha256(path)}
 
@@ -231,7 +239,6 @@ def identity(language, root, *, config):
     - Identify tracked project programs and jars by checkout-relative name without running those programs for measurement.
     - Resolve named project programs against the caller's environment when checking an acquisition.
     """
-    shared.refuse_host()
     root, row = Path(root).resolve(), ROWS[language]
     entry = config['plugins'][language]
     environment_root = config.get('environment_root')
@@ -253,13 +260,13 @@ def identity(language, root, *, config):
                 'javac_path': jdk['javac'].get('project_input', jdk['javac']['path']), 'javac_sha256': jdk['javac']['sha256'],
                 'javac_version': jdk['javac']['version'], 'junit': junit, **({'gson': gson} if gson else {}),
                 **({'project_inputs': project_inputs} if project_inputs else {}),
-                **({'tools': tools, 'sdk': _sdk()} if tools else {}), **hashes}
+                **({'tools': tools, **_sdk_entry()} if tools else {}), **hashes}
     tools = _compilers(row, root, entry, environment_root=environment_root)
     main = tools[row.tools[0]]
     project_inputs = sorted(tool['project_input'] for tool in tools.values() if 'project_input' in tool)
     return {'path': main['path'], 'version': main['harness_version'], 'sha256': main['sha256'],
             'version_sha256': main['version_sha256'], 'reported': main['path'], 'tools': tools,
-            'sdk': _sdk(), **({'project_inputs': project_inputs} if project_inputs else {}), **hashes}
+            **_sdk_entry(), **({'project_inputs': project_inputs} if project_inputs else {}), **hashes}
 
 
 def _execution_runtime(launch):
@@ -441,25 +448,28 @@ class Build:
                 code, output = self.child([program, '-cpp', '-M', '-MF', depend, *includes, '-J', self.build, source],
                                           self.build)
         else:
-            code, output = self.child([program, '-isysroot', self.runtime['sdk']['path'], *_FLAGS[role], *includes,
+            code, output = self.child([program, *self.sysroot(), *_FLAGS[role], *includes,
                                        '-MD', '-MF', depend, '-c', '-o', obj, source], self.build)
         if code:
             raise ValueError(f'the compiler refused {Path(source).name}: {output.strip()[-400:]}')
         self.check(dependencies(depend.read_text(encoding='utf-8', errors='replace')), [source])
         return obj
 
+    def sysroot(self):
+        """Return the ``-isysroot`` words for the macOS SDK, or none on a host without one."""
+        return ['-isysroot', self.runtime['sdk']['path']] if 'sdk' in self.runtime else []
+
     def link(self, objects, executable):
         """Link the objects with the language's own driver (Fortran links its runtime libraries statically)."""
         role = self.row.tools[0]
         program = self.runtime['tools'][role]['path']
-        extra = _STATIC if role == 'fc' else ['--driver-mode=g++'] * (role == 'cxx') + [
-            '-isysroot', self.runtime['sdk']['path']]
+        extra = _STATIC if role == 'fc' else ['--driver-mode=g++'] * (role == 'cxx') + self.sysroot()
         code, output = self.child([program, *extra, '-o', executable, *objects, *self.libraries, '-lm'], self.build)
         if code:
             raise ValueError(f'the linker refused the test: {output.strip()[-400:]}')
 
     def jars(self):
-        return ':'.join(self.runtime[name]['path'] for name in ('junit', 'gson') if name in self.runtime)
+        return os.pathsep.join(self.runtime[name]['path'] for name in ('junit', 'gson') if name in self.runtime)
 
     def compile_java(self, folder, sources):
         """Compile every source in one ``javac`` call into ``folder`` (the class path is JUnit, and Gson when named)."""

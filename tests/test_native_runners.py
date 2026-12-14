@@ -9,7 +9,6 @@ Guards:
 - dev.tools._test_graph.languages.launch.read_locked
 - dev.tools._test_graph.languages.launch.read_places
 - dev.tools._test_graph.languages.launch.refuse_files
-- dev.tools._test_graph.languages.launch.refuse_host
 - dev.tools._test_graph.languages.launch.request_lines
 - dev.tools._test_graph.core.process.run_child
 - dev.tools._test_graph.languages.launch.toolchain
@@ -369,14 +368,6 @@ def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):
                          {"seconds": 30, "output": 1000})
     with pytest.raises(ValueError):
         process.run_child([str(tmp_path / "missing")], process.child_env(), tmp_path, {"seconds": 5, "output": 100})
-
-
-def test_refusals(monkeypatch):
-    monkeypatch.setattr(sys, "platform", "linux")
-    with pytest.raises(ValueError):
-        layer.refuse_host()
-    monkeypatch.setattr(sys, "platform", "darwin")
-    layer.refuse_host()
 
 
 def test_origins(tmp_path):

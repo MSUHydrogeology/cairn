@@ -87,7 +87,7 @@ The graph commands apply to MATLAB and mixed selections; the approved count cove
 
 ## Other languages
 
-JavaScript, Julia, R, Rust, C, C++, Fortran and Java run on the Mac only. Add the plugin table the way MATLAB's is added, for example `init --plugin javascript --setup setup_groundwater.js --canary tests/public.test.js` or `init --plugin c --setup setup_groundwater.c --canary tests/test_public.c`. The setup file is a small source file that the tests include or import, and it guards every test.
+For JavaScript, Julia, R, Rust, C, C++, Fortran and Java, add the plugin table the way MATLAB's is added, for example `init --plugin javascript --setup setup_groundwater.js --canary tests/public.test.js` or `init --plugin c --setup setup_groundwater.c --canary tests/test_public.c`. The setup file is a small source file that the tests include or import, and it guards every test.
 
 | Language | Framework and test files | Comment | Host settings (default) |
 |---|---|---|---|

@@ -281,7 +281,7 @@ def _execute(unit):
 ROW = interpreted.Row(
     'matlab', 'MATLAB', 'CAIRN_MATLAB', _default_launcher, None, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {key: runtime[key] for key in _RUNTIME_KEYS}, limits=_LIMITS,
-    plain=True, check=_check_launcher, recorded='matlab', refuse_host=False, one_child=True,
+    plain=True, check=_check_launcher, recorded='matlab', one_child=True,
     identity_facts=facts, execute=_execute, shape=_shape)
 
 globals().update(interpreted.interface(ROW))

@@ -1002,7 +1002,7 @@ def admit_evidence(root, results, workers, markExpr, *, config):
     return _admit(root, results, workers, markExpr, config=config, measured=measured)
 
 
-ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,
+ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None,
                       execute=_execute)
 
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Launch C's native tests: compile them offline from the committed checkout and run them on the Mac.
+"""Launch C's native tests: compile them offline from the committed checkout and run them.
 
 This binds the ``c`` row of ``languages/build.py`` to the interface ``languages/__init__.py`` describes; the compile
 lines, the compile-input check and the report checks are in ``build.py`` and ``launch.py``. It needs a C compiler (``CAIRN_CC``, else the clang that ``xcrun`` names), found from

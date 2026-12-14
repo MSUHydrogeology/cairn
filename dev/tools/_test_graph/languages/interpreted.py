@@ -108,7 +108,6 @@ class Row:
     check: object = None  # may refuse the program path further
     recorded: str = ''  # the local interpreter entry to try when the host variable is unset
     refusals: dict = field(default_factory=dict)  # the driver's refusal codes and their messages
-    refuse_host: bool = True  # refuse a host that is not the Mac
     one_child: bool = False  # one child for every file (start-up or builds are costly)
     precheck: object = None
     identity_facts: object = _facts
@@ -142,8 +141,6 @@ def identity(row, root, *, config):
     - For a row with a recorded launcher, honor the invocation setting first and consult the caller's
       record before the host default.
     """
-    if row.refuse_host:
-        shared.refuse_host()
     root = Path(root).resolve()
     if row.env is None:
         facts = project_facts(selected_python(config, root)) if row.plugin == 'python' else {}
@@ -348,7 +345,7 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
       runtime binding and call progress only after that file's evidence passes verification.
     """
     launch = shared.begin(row.plugin, root, paths, config, lambda path, *, config: identity(row, path, config=config),
-                          bridge=row.bridge, driver=row.driver, check_host=row.refuse_host, precheck=row.precheck)
+                          bridge=row.bridge, driver=row.driver, precheck=row.precheck)
     shared.refuse_files(launch.tracked, row.refused)
     if row.verify is not None:
         row.verify(launch.root, launch.paths)

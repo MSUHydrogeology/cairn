@@ -101,7 +101,6 @@ def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     subprocess.run(['git', '-C', str(tmp_path), 'add', 'tools/cc'], check=True)
     subprocess.run(['git', '-C', str(tmp_path), '-c', 'user.name=Fixture', '-c', 'user.email=f@example.test',
                     'commit', '-qm', 'fixture'], check=True)
-    monkeypatch.setattr(shared, 'refuse_host', lambda: None)
     monkeypatch.setattr(shared, 'source_hashes', lambda *args, **kwargs: {})
     monkeypatch.setattr(build, '_sdk', lambda: {'path': '/sdk', 'version': 'test'})
     monkeypatch.setattr(status, 'read_accepted', lambda *args, **kwargs: {})
@@ -224,7 +223,6 @@ def test_two_distinct_compiler_versions_are_recorded_in_role_order(monkeypatch, 
         path.write_text('#!/bin/sh\ncase "$1" in --version) echo "' + version + '";; '
                         '*) echo \'#define __VERSION__ "' + version + '"\';; esac\n')
         path.chmod(0o755)
-    monkeypatch.setattr(shared, 'refuse_host', lambda: None)
     monkeypatch.setattr(shared, 'source_hashes', lambda *args, **kwargs: {})
     monkeypatch.setattr(build, '_sdk', lambda: {'path': '/sdk', 'version': 'test'})
     identity = build.identity('cpp', root, config={'plugins': {'cpp': {'cc': str(cc), 'cxx': str(cxx)}}})

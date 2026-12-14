@@ -140,13 +140,6 @@ def test_a_compiler_override_variable_does_not_reach_a_child(monkeypatch):
     assert env["TMPDIR"] == "/tmp/scratch"
 
 
-def test_a_host_that_is_not_a_mac_is_refused(monkeypatch):
-    monkeypatch.setattr(shared.sys, "platform", "linux")
-    for language in FILES:
-        with pytest.raises(ValueError, match="Mac"):
-            build.identity(language, Path("/checkout"), config=_config(language))
-
-
 def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
     state = object.__new__(build.Build)
     state.runtime = {"junit": {"path": "/host/junit.jar"}, "gson": {"path": "/host/gson.jar"}, "javac_path": "/host/javac"}

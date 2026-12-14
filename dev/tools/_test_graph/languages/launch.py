@@ -29,9 +29,8 @@ Promises:
   a planned case with no row, or a requested file with no result or an empty plan, counts as failed. A skip may
   describe only an ``incomplete`` case, once.
 - ``fold`` saves every skipped case of a file with its kind, phase, reason and source (``with_skips``).
-- ``refuse_host`` gives the one host refusal.
-- ``begin`` refuses the host and a file outside the plugin's scope (the last always; a row with no
-  driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
+- ``begin`` refuses a file outside the plugin's scope (a row with no driver has only the batch
+  bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
 - ``interface`` builds the names ``languages/__init__.py`` describes for a runner from its ``identity`` and ``run``.
 """
 
@@ -45,7 +44,6 @@ import os
 import re
 import shutil
 import stat
-import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
@@ -409,12 +407,6 @@ def refuse_files(tracked, patterns):
             raise ValueError(f'the tracked file {name} would change what the run loads')
 
 
-def refuse_host():
-    """Refuse a host that is not the Mac (the one message)."""
-    if sys.platform != 'darwin':
-        raise ValueError('this native graph plugin runs on a Mac only')
-
-
 # ---------------------------------------------------------------------------
 # The request and the report
 # ---------------------------------------------------------------------------
@@ -694,18 +686,15 @@ class Launch:
                 'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
 
 
-def begin(language, root, paths, config, identity, *, bridge, driver=None, check_host=True, precheck=None):
+def begin(language, root, paths, config, identity, *, bridge, driver=None, precheck=None):
     """Start one test launch for the given checkout, paths and runner configuration.
 
     Promises:
-    - Refuse an unsupported host when its check is enabled.
     - Run the optional checkout check before measuring runtime identity.
     - Check the plugin's file scope for a row with a driver. For a row without a
       driver, require a bounded batch of distinct paths and omit driver and setup bindings.
     - Return a ``Launch`` with the committed inputs and runtime identity for later verification.
     """
-    if check_host:
-        refuse_host()
     root, paths = Path(root).resolve(), tuple(paths)
     if precheck is not None:
         precheck(root)

@@ -223,9 +223,7 @@ def test_begin_checks_scope_for_every_row(tmp_path, monkeypatch, name):
         interpreted.run(row, tmp_path, ("elsewhere/x.txt",), config=config)
 
 
-def test_host_refusal_is_a_row_option():
-    refusing = {name for name, row in ROWS.items() if row.refuse_host}
-    assert refusing == {"javascript", "julia", "r", "rust"}
+def test_matlab_reports_no_live_progress():
     matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
     assert matlab.live_progress is False
 
