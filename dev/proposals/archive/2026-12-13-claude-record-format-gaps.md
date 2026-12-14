@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-13
 **Reviews**: proposal usual 9ae7b4080 (Reviewer (fresh agent), 2026-12-13)
-**Rules that apply**: [Working agreements](../rules/working-agreements.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Working agreements](../../rules/working-agreements.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -14,9 +14,9 @@ A Decision commit consists of the Decision section and the one `**Status**` line
 
 ## Context
 
-Both gaps showed up while recording the plain-pytest refusal ([archived proposal](archive/2026-12-13-claude-refuse-plain-pytest.md)).
+Both gaps showed up while recording the plain-pytest refusal ([archived proposal](2026-12-13-claude-refuse-plain-pytest.md)).
 
-**Gap 1.** [`lifecycle-contract.md`](../../docs/methodology/lifecycle-contract.md) line 101 says the Decision commit is "Decision-only — the commit touches nothing but this section", and lines 107 to 109 say "the staged change is the Decision section alone". The scribe's commit `b9b887a04` changed three places: it added the Decision section, flipped `**Status**: awaiting-decision` to `accepted`, and put "Accepted at light tier." in front of the Decision summary. The board reads the Status line and the Decision section for the next step (`dev/tools/board.py`, `_next_decision` and the `accepted` branch), so the Status flip has to happen at some point. I searched `dev/tools`, `docs/methodology` and `dev/agent_collaboration.md` for a tool that checks "Decision-only" and found none; it is words only. The lines about a scribe say the scribe "commits nothing else", which means no other file.
+**Gap 1.** [`lifecycle-contract.md`](../../../docs/methodology/lifecycle-contract.md) line 101 says the Decision commit is "Decision-only — the commit touches nothing but this section", and lines 107 to 109 say "the staged change is the Decision section alone". The scribe's commit `b9b887a04` changed three places: it added the Decision section, flipped `**Status**: awaiting-decision` to `accepted`, and put "Accepted at light tier." in front of the Decision summary. The board reads the Status line and the Decision section for the next step (`dev/tools/board.py`, `_next_decision` and the `accepted` branch), so the Status flip has to happen at some point. I searched `dev/tools`, `docs/methodology` and `dev/agent_collaboration.md` for a tool that checks "Decision-only" and found none; it is words only. The lines about a scribe say the scribe "commits nothing else", which means no other file.
 
 **Gap 2.** The template line offers `{{required(Internal) | required(Internal + Internal Security Review)}}`. Lifecycle.md says a light proposal gets no plan, so neither value is true for one. Authors fill it by hand: the archive holds 29 proposals with `not required(no plan: light tier)` and 17 with `none (light has no plan)`, among other forms. I read `dev/tools/board.py`: `_required_reviews` accepts only `required(...)`, but it runs only for a heavy proposal's Decision (line 527) and for plans, so a light proposal never reaches it. I did not run the board on a proposal carrying the new value; the implementation does (see the verification plan).
 
@@ -47,7 +47,7 @@ A contract line that the Maintainer's own scribe breaks at every Decision teache
 
 ## Documentation / doctrine surface
 
-Doctrine layer: `docs/methodology/lifecycle-contract.md` rows and rules named above. Governing and descriptive layers: no change to `AGENTS.md`. Deliberation layer: the two templates and two examples. Per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md), each edit goes to the layer that owns it.
+Doctrine layer: `docs/methodology/lifecycle-contract.md` rows and rules named above. Governing and descriptive layers: no change to `AGENTS.md`. Deliberation layer: the two templates and two examples. Per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md), each edit goes to the layer that owns it.
 
 ## Evidence / verification plan
 
