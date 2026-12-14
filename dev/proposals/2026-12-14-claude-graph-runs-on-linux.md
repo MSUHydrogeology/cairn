@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the test graph use each language's tools correctly on Linux and Windows, and keep the Mac working as it does today. On Linux and Windows the only thing a user supplies is each tool's path, as a setting. Cairn's own tests, the graph's included, run on every host as they do today; the other languages' tools and the reference model are not run on Linux or Windows now. Each tool is found from its setting, then the project's environment record, then (on the Mac only) today's default; clang-only flags go only to clang; path lists and program names follow the host; and each host's release check takes every language's tests.
+Make the test graph use each language's tools correctly on Linux and Windows, where a tool path setting is the only thing a user supplies, and keep the Mac as it is. Each tool is found from its setting, then the project's environment record, then (on the Mac only) today's default; clang-only flags go only to clang; path lists and program names follow the host; and each host's release check takes every language's tests. Cairn's own tests run on every host as today; the other languages' tools and the reference model are not run on Linux or Windows.
 
 ## Context
 
@@ -53,7 +53,7 @@ The test-graph module page and its twin (the tool table's defaults, per platform
 - On the Mac: `tests/verify_reference_graph.py` for all ten languages, as today, shows nothing changed there. It depends on `33fa88674`'s repair of the reference tool.
 - Cairn's own tests of the changed runner and roster files run through the graph on the Mac, Linux and Windows, in the usual batched refresh, as for any change. They show the Mac result is unchanged and the graph's Python code works on each host.
 - The changed host branches (no default off the Mac, the clang check, the path separator, the `.exe` name, the Fortran library check and the roster filter) are read against this proposal once.
-- No other language's tools and no reference model run on Linux or Windows, at the Maintainer's direction in chat: "we just don't need the reference model or other languages to be tested." The archive records those languages as unverified on both hosts.
+- No other language's tools and no reference model run on Linux or Windows, at the Maintainer's direction (Maintainer addition below). The archive records those languages as unverified on both hosts.
 
 ## Signals the change is wrong
 
@@ -61,7 +61,11 @@ A Mac reference run that changes result or needs a new setting; a Linux or Windo
 
 ## Scope delta
 
-None yet. The revision after the review widened the scope to Windows, at the Maintainer's request in chat: "Sorry, make the proposal for Windows and Linux, Mac already works!" A later revision removed the reference model on every host and the VM installs, after the Maintainer said: "This proposal is not about getting the Windows and Linux environments to pass, it's abut building the graph to use those tools correctly, right?" A third revision dropped the Linux defaults and every Linux and Windows run, after the Maintainer said: "The only things needed for Windows and Linux to work should be settings paths. We don't need to run tests on those platforms--I explicitly don't want to right now. Just build it for those platforms, don't test it." The Maintainer then clarified: "Cairn should be built and tested for the other platforms, yes. As it is. The test graph should work on the other platforms as well, we just don't need the reference model or other languages to be tested." The item numbers in the review outcomes below refer to the text at `f12b39359`.
+**Scope delta**: lost -- default tool search in `/usr/local/bin`, `/usr/bin` and `/bin` on Linux. **disposition**: wontfix; a tool path setting is the only thing needed off the Mac.
+
+**Scope delta**: lost -- the reference model's CLI and check on Linux and Windows. **disposition**: defer; not tested on those hosts now.
+
+**Scope delta**: lost -- installing the other languages on both VMs and running their checks there. **disposition**: defer; not tested on those hosts now.
 
 ## Review outcomes
 
@@ -71,3 +75,13 @@ None yet. The revision after the review widened the scope to Windows, at the Mai
 4. Taken: item 2 runs `--version` first and names the four places that use the result.
 5. Taken: item 5 names Node 26 and JDK 11 and what to do when a system package is older.
 6. Taken: item 1 says the `xcrun` and `java_home` finders are not called off the Mac.
+
+## Maintainer addition -- 2026-12-14
+
+> "Sorry, make the proposal for Windows and Linux, Mac already works!"
+
+> "This proposal is not about getting the Windows and Linux environments to pass, it's abut building the graph to use those tools correctly, right?"
+
+> "I haven't looked at the proposal yet, but I want to make this clear: The only things needed for Windows and Linux to work should be settings paths. We don't need to run tests on those platforms--I explicitly don't want to right now. Just build it for those platforms, don't test it."
+
+> "Cairn should be built and tested for the other platforms, yes. As it is. The test graph should work on the other platforms as well, we just don't need the reference model or other languages to be tested."
