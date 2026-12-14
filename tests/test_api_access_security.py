@@ -12,11 +12,11 @@ copied, so the two suites cannot drift into disagreeing about what the fixture
 recorded.
 
 Guards:
-- templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/_security/network/api.py
 - templates/modules/team-gated/api_access_policy_stub.json
 
 Whole-file guard reasons:
-templates/modules/team-gated/api_access_security.py — program
+templates/modules/team-gated/_security/network/api.py — program
 templates/modules/team-gated/api_access_policy_stub.json — document
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 from tests.test_security_net import (  # noqa: E402
-    ENGINE_SRC,
+    install_network_command,
     Fixture,
     wait_for,
 )
@@ -40,13 +40,12 @@ from tests._repo_root import repository_root
 
 REPO_ROOT = repository_root(Path(__file__))
 TEMPLATE_DIR = REPO_ROOT / "templates" / "modules" / "team-gated"
-FACADE_SRC = TEMPLATE_DIR / "api_access_security.py"
+FACADE_SRC = TEMPLATE_DIR / "_security/network/api.py"
 STUB_SRC = TEMPLATE_DIR / "api_access_policy_stub.json"
 
 #: The installed engine directory name for this capability, per its
 #: ``_MODULE_MAPPINGS`` group.  Named here so these tests exercise the *installed*
 #: layout rather than the template layout the facade also tolerates.
-ENGINE_DST = "_api_access_security"
 
 MARKER_P1 = "cred-Zq7Wp1-A91f"
 MARKER_P2 = "cred-Zq7Wp2-B52g"
@@ -67,15 +66,8 @@ def install_adopter(tmp_path: Path, policy: "dict | None",
     defect and vice versa.
     """
     root = tmp_path / "adopter"
-    scripts = root / "scripts"
-    engine = scripts / ENGINE_DST
-    engine.mkdir(parents=True)
+    install_network_command(root, "api", drop_member=drop_member)
     (root / "dev" / ".cairn").mkdir(parents=True)
-    shutil.copy(FACADE_SRC, scripts / "api_access_security.py")
-    for member in sorted(ENGINE_SRC.glob("*.py")):
-        if drop_member is not None and member.name == drop_member:
-            continue
-        shutil.copy(member, engine / member.name)
     target = root / "dev" / ".cairn" / "api-access-policy.json"
     if policy is None:
         shutil.copy(STUB_SRC, target)
@@ -112,7 +104,7 @@ def run_facade(root: Path, argv: "list[str]", *, env_extra=None,
         env["CAIRN_API_P2_CREDENTIAL"] = MARKER_P2
     env.update(env_extra or {})
     return subprocess.run(
-        [sys.executable, str(root / "scripts" / "api_access_security.py"), *argv],
+        [sys.executable, str(root / "dev/tools/security.py"), "api", *argv],
         capture_output=True, env=env, timeout=120,
     )
 
@@ -565,7 +557,7 @@ def test_e1_deletion_mutant_makes_unconfigured_stop_being_exit_five(
     being 5, which is the state a CLEAN over an empty matrix comes from."""
     fixture = serve(api_responder())
     root = install_adopter(tmp_path, api_policy(fixture.port, configured=False))
-    facade = root / "scripts" / "api_access_security.py"
+    facade = root / "dev/tools/_security/network/api.py"
     text = facade.read_text(encoding="utf-8")
     anchor = "        if not policy_obj.configured:\n"
     assert text.count(anchor) == 1

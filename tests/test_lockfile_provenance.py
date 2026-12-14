@@ -10,8 +10,8 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- templates/modules/team-gated/security_audit.py::load_lockfile
-- templates/modules/team-gated/security_audit.py::required_apparatus_dsts
+- templates/modules/team-gated/_security/audit/__init__.py::load_lockfile
+- templates/modules/team-gated/_security/audit/__init__.py::required_apparatus_dsts
 - install._scaffold.cli.main
 - install._scaffold.lockfile._emit_lock_yaml
 
@@ -217,14 +217,6 @@ def test_finalize_preserves_but_does_not_backfill_provenance(tmp_path):
 # --- security_audit.py compatibility ---------------------------------
 
 
-def _load(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
     """The shipped, hash-tracked security_audit.py reader parses the
     whole lockfile itself (not via read_lockfile) -- a provenance-bearing
@@ -232,10 +224,9 @@ def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
     source; it installs verbatim into an adopter tree as
     scripts/security_audit.py, which does not exist in Cairn's own
     scripts/ (the module is team-gated / optional, not installed here)."""
-    orch = _load(
-        "run_security_audit_lockfile_probe",
-        _TEAM_GATED / "security_audit.py",
-    )
+    from tests.test_security_stack import load_security_source
+
+    orch = load_security_source("audit")
     assert _install(tmp_path) == 0
     lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
     lock = orch.load_lockfile(lock_path)

@@ -5,14 +5,14 @@ cases replace `_run_tool` with hand-written JSON and record the argv. The
 real-Bandit case runs only where Bandit is installed.
 
 Guards:
-- templates/modules/team-gated/security_audit.py::AuditDegraded
-- templates/modules/team-gated/security_audit.py::run_bandit_pass
-- templates/modules/team-gated/security_audit.py
-- templates/modules/team-gated/security_audit.py::_run_bandit_default
-- templates/modules/team-gated/security_audit.py::load_bandit_policy
+- templates/modules/team-gated/_security/languages/__init__.py::AuditDegraded
+- templates/modules/team-gated/_security/languages/python/__init__.py::run_bandit_pass
+- templates/modules/team-gated/_security/languages/python/__init__.py
+- templates/modules/team-gated/_security/languages/python/__init__.py::_run_bandit_default
+- templates/modules/team-gated/_security/languages/python/__init__.py::load_bandit_policy
 
 Whole-file guard reasons:
-templates/modules/team-gated/security_audit.py — computed-load
+templates/modules/team-gated/_security/languages/python/__init__.py — computed-load
 """
 
 import importlib.util
@@ -24,10 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._repo_root import repository_root
-
-CAIRN_ROOT = repository_root(Path(__file__))
-_ORCH_SRC = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "security_audit.py"
+from tests.test_security_stack import AuditFixture
 
 _HAS_BANDIT = (shutil.which("bandit") is not None
                or importlib.util.find_spec("bandit") is not None)
@@ -41,11 +38,7 @@ SUFFIX = " Fix the file, or delete it to restore the default (any finding fails)
 
 @pytest.fixture(scope="module")
 def orch():
-    spec = importlib.util.spec_from_file_location("run_security_audit_threshold", _ORCH_SRC)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    return AuditFixture()
 
 
 @pytest.fixture

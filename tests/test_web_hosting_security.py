@@ -11,14 +11,14 @@ subject nor its oracle is derived from the other.
 Certificates are generated into ``tmp_path`` and never committed.
 
 Guards:
-- templates/modules/team-gated/web_hosting_security.py
-- templates/modules/team-gated/_security_net/net.py::classify_redirect
-- templates/modules/team-gated/_security_net/net.py::perform_request
-- templates/modules/team-gated/_security_net/net.py::require_loopback
-- templates/modules/team-gated/_security_net/policy.py::parse_policy
+- templates/modules/team-gated/_security/network/web.py
+- templates/modules/team-gated/_security/network/net.py::classify_redirect
+- templates/modules/team-gated/_security/network/net.py::perform_request
+- templates/modules/team-gated/_security/network/net.py::require_loopback
+- templates/modules/team-gated/_security/network/policy.py::parse_policy
 
 Whole-file guard reasons:
-templates/modules/team-gated/web_hosting_security.py — program
+templates/modules/team-gated/_security/network/web.py — program
 
 Checks:
 - A conformant loopback target reports CLEAN with no observations; an untouched stub reports INCOMPLETE; empty targets are refused.
@@ -42,7 +42,7 @@ from pathlib import Path
 import pytest
 
 from tests.test_security_net import (  # noqa: E402
-    ENGINE_SRC,
+    install_network_command,
     Fixture,
     make_cert,
     tls_server_context,
@@ -53,9 +53,8 @@ from tests._repo_root import repository_root
 
 REPO_ROOT = repository_root(Path(__file__))
 TEMPLATE_DIR = REPO_ROOT / "templates" / "modules" / "team-gated"
-FACADE_SRC = TEMPLATE_DIR / "web_hosting_security.py"
+FACADE_SRC = TEMPLATE_DIR / "_security/network/web.py"
 STUB_SRC = TEMPLATE_DIR / "web_hosting_policy_stub.json"
-ENGINE_DST = "_web_hosting_security"
 
 #: The complete set of headers a ``browser-app`` target must carry, and the
 #: fixed check id each maps to.  Authored here, in the test, and compared with
@@ -77,13 +76,8 @@ BODY_WITH_LINKS = (
 
 def install_adopter(tmp_path: Path, policy: "dict | None") -> Path:
     root = tmp_path / "adopter"
-    scripts = root / "scripts"
-    engine = scripts / ENGINE_DST
-    engine.mkdir(parents=True)
+    install_network_command(root, "web")
     (root / "dev" / ".cairn").mkdir(parents=True)
-    shutil.copy(FACADE_SRC, scripts / "web_hosting_security.py")
-    for member in sorted(ENGINE_SRC.glob("*.py")):
-        shutil.copy(member, engine / member.name)
     target = root / "dev" / ".cairn" / "web-hosting-policy.json"
     if policy is None:
         shutil.copy(STUB_SRC, target)
@@ -115,7 +109,7 @@ def run_facade(root: Path, argv: "list[str]", *, ca: "Path | None" = None
     if ca is not None:
         env["SSL_CERT_FILE"] = str(ca)
     return subprocess.run(
-        [sys.executable, str(root / "scripts" / "web_hosting_security.py"), *argv],
+        [sys.executable, str(root / "dev/tools/security.py"), "web", *argv],
         capture_output=True, env=env, timeout=120,
     )
 

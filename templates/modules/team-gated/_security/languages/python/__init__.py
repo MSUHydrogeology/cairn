@@ -17,6 +17,9 @@ from typing import NamedTuple
 
 from .. import AuditDegraded, _AGG_CLEAN, _AGG_DEGRADED, _AGG_FINDINGS, _AGG_INCOMPLETE
 
+AUDIT_TITLE = "Cairn python-security self-audit (tripwire, not proof)"
+
+
 def validate_python_package(repo_root: Path, lock: dict) -> Path:
     """Resolve + validate the ``python_package`` token from the lockfile.
 

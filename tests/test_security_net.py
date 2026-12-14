@@ -24,28 +24,28 @@ The distinction matters and the plan insists on it: those two establish the
 obeyed it with nothing in the path substituted at all.
 
 Guards:
-- templates/modules/team-gated/_security_net/__init__.py::EngineIncomplete
-- templates/modules/team-gated/_security_net/__init__.py::verify_engine_complete
-- templates/modules/team-gated/_security_net/net.py::canonical_ip
-- templates/modules/team-gated/_security_net/net.py::classify_address
-- templates/modules/team-gated/_security_net/net.py::classify_redirect
-- templates/modules/team-gated/_security_net/net.py::normalize_base_url
-- templates/modules/team-gated/_security_net/net.py::perform_request
-- templates/modules/team-gated/_security_net/policy.py::load_policy
-- templates/modules/team-gated/_security_net/policy.py::parse_policy
-- templates/modules/team-gated/_security_net/report.py::SecurityRefusal
-- templates/modules/team-gated/_security_net/report.py::create_report_dir
-- templates/modules/team-gated/_security_net/report.py::write_report
-- templates/modules/team-gated/_security_net/__init__.py
-- templates/modules/team-gated/_security_net/net.py
-- templates/modules/team-gated/_security_net/policy.py
-- templates/modules/team-gated/_security_net/report.py
+- templates/modules/team-gated/_security/network/__init__.py::EngineIncomplete
+- templates/modules/team-gated/_security/network/__init__.py::verify_engine_complete
+- templates/modules/team-gated/_security/network/net.py::canonical_ip
+- templates/modules/team-gated/_security/network/net.py::classify_address
+- templates/modules/team-gated/_security/network/net.py::classify_redirect
+- templates/modules/team-gated/_security/network/net.py::normalize_base_url
+- templates/modules/team-gated/_security/network/net.py::perform_request
+- templates/modules/team-gated/_security/network/policy.py::load_policy
+- templates/modules/team-gated/_security/network/policy.py::parse_policy
+- templates/modules/team-gated/_security/network/report.py::SecurityRefusal
+- templates/modules/team-gated/_security/network/report.py::create_report_dir
+- templates/modules/team-gated/_security/network/report.py::write_report
+- templates/modules/team-gated/_security/network/__init__.py
+- templates/modules/team-gated/_security/network/net.py
+- templates/modules/team-gated/_security/network/policy.py
+- templates/modules/team-gated/_security/network/report.py
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/__init__.py — computed-load
-templates/modules/team-gated/_security_net/net.py — computed-load
-templates/modules/team-gated/_security_net/policy.py — computed-load
-templates/modules/team-gated/_security_net/report.py — computed-load
+templates/modules/team-gated/_security/network/__init__.py — computed-load
+templates/modules/team-gated/_security/network/net.py — computed-load
+templates/modules/team-gated/_security/network/policy.py — computed-load
+templates/modules/team-gated/_security/network/report.py — computed-load
 
 Checks:
 - Refuses a target that is not plain http or https, or that carries credentials, a query, a fragment or a zero port, before any lookup or connection.
@@ -78,7 +78,7 @@ from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
 REPO_ROOT = repository_root(Path(__file__))
-ENGINE_SRC = REPO_ROOT / "templates" / "modules" / "team-gated" / "_security_net"
+ENGINE_SRC = REPO_ROOT / "templates" / "modules" / "team-gated" / "_security" / "network"
 
 _ENGINE_SEQ = [0]
 
@@ -108,6 +108,24 @@ def _import_engine_package(directory: Path, name: str):
 def _drop_engine(name: str) -> None:
     for key in [k for k in sys.modules if k == name or k.startswith(name + ".")]:
         del sys.modules[key]
+
+
+def install_network_command(root: Path, command: str, *, drop_member=None) -> Path:
+    """Copy the actual launcher, one network command and its fixed dependencies."""
+    source = REPO_ROOT / "templates/modules/team-gated"
+    kernel = REPO_ROOT / "templates/skills/_lib"
+    tools = root / "dev/tools"
+    engine = tools / "_security/network"
+    engine.mkdir(parents=True)
+    (tools / "_security/core").mkdir()
+    shutil.copy(source / "security.py", tools)
+    shutil.copy(source / "_security/core/__init__.py", tools / "_security/core")
+    shutil.copy(kernel / "tool_startup.py", tools)
+    shutil.copytree(kernel / "_session", tools / "_session")
+    for name in ("__init__.py", "net.py", "policy.py", "report.py", f"{command}.py"):
+        if name != drop_member:
+            shutil.copy(ENGINE_SRC / name, engine)
+    return engine
 
 
 def load_engine(
@@ -1292,7 +1310,7 @@ def test_a10_a_missing_engine_member_is_engine_incomplete(tmp_path, member):
     (target / member).unlink()
     try:
         with pytest.raises(Exception) as excinfo:
-            _import_engine_package(target, name)
+            _import_engine_package(target, name).verify_engine_complete()
         raised = excinfo.value
         assert type(raised).__name__ == "EngineIncomplete"
         assert getattr(raised, "code", None) == "engine_incomplete"
@@ -1312,7 +1330,7 @@ def test_a10_a_contract_disagreement_is_engine_incomplete(perturbed):
 
 def test_a10_the_member_list_matches_what_is_on_disk(engine):
     on_disk = sorted(p.name for p in ENGINE_SRC.iterdir() if p.suffix == ".py")
-    assert sorted(engine.ENGINE_MEMBERS) == on_disk
+    assert sorted((*engine.ENGINE_MEMBERS, "api.py", "web.py")) == on_disk
 
 
 # ---------------------------------------------------------------------------
@@ -1385,11 +1403,11 @@ def test_channel_passthrough_is_empty_in_shipped_source():
     assert source.count("_CHANNEL_PASSTHROUGH") == 2
     sys.path.insert(0, str(ENGINE_SRC.parent))
     try:
-        module = importlib.import_module("_security_net.report")
+        module = importlib.import_module("network.report")
         assert module._CHANNEL_PASSTHROUGH == frozenset()
     finally:
         sys.path.remove(str(ENGINE_SRC.parent))
-        for key in [k for k in sys.modules if k.startswith("_security_net")]:
+        for key in [k for k in sys.modules if k == "network" or k.startswith("network.")]:
             del sys.modules[key]
 
 

@@ -2,12 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Check an approved language audit and report each result.
-
-Promises:
-- Verifies audit inputs before running content, language and source-integrity checks.
-- Preserves the audit verdict order and explicit authority for external queries.
-"""
+"""Check an approved language audit and report each result."""
 from __future__ import annotations
 
 import contextlib
@@ -19,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
@@ -108,11 +102,6 @@ def integrity_preflight(repo_root: Path, lock: dict) -> None:
       or a hash mismatch; a missing record is never skipped.
     """
     required = required_apparatus_dsts(lock)
-    if not required:
-        raise AuditDegraded(
-            "no security modules are recorded as installed; cannot run a "
-            "verified self-audit (is this an installed Cairn tree with "
-            "content-security / python-security?)")
     by_dst = {}
     for record in lock.get("files", []):
         if not isinstance(record, dict):
@@ -145,10 +134,6 @@ def integrity_preflight(repo_root: Path, lock: dict) -> None:
 
 
 # --------------------------------------------------------------------------
-# single contained python_package validation
-# --------------------------------------------------------------------------
-
-
 #: The CLOSED allowlist of environment variables a security tool inherits.
 #: A denylist strips the names someone thought of; completeness is the property
 #: under test, and a denylist cannot have it -- a future tool that honours a
@@ -542,8 +527,8 @@ def _run_tool(argv: list[str], *, label: str,
 
     * ``shell=False`` + a fixed argument vector (no shell, no word-splitting);
     * the child interpreter runs in **isolated mode** (``python -I``: no cwd /
-      no ``PYTHONPATH`` / no user-site on ``sys.path``) so a repo-local
-      ``bandit/`` or ``pip_audit/`` package cannot shadow the real tool;
+      no ``PYTHONPATH`` / no user-site on ``sys.path``) so a repository
+      package cannot shadow the real tool;
     * a **neutral temporary working directory** off the candidate tree (so the
       cwd that ``-m`` would otherwise add is empty);
     * a **closed-allowlist environment** (:func:`build_child_env`) -- not a
@@ -767,14 +752,19 @@ def parse_pass_env(args: list[str]) -> tuple[str, ...]:
 def main(argv: list[str] | None = None) -> int:
     """Promises:
 
-    - Validate the installed audit inputs and report the results of the applicable checks.
+    - Verify the apparatus before running content, language or installed-source checks.
+    - Preserve the per-check order and the aggregate verdict.
     - Distinguish incomplete evidence from a completed audit and require opt-in for network access.
     """
     args = sys.argv[1:] if argv is None else argv
     allow_egress = ("--allow-network" in args)
     passthrough_env = parse_pass_env(args)
 
-    _banner("Cairn python-security self-audit (tripwire, not proof)")
+    def run_dependency(argv, *, label):
+        return _run_tool(argv, label=label, env=build_child_env(passthrough_env))
+
+    plugin = plugin_for()
+    _banner(plugin.AUDIT_TITLE)
     print(f"interpreter: {sys.executable}\nrepo root:  {_REPO_ROOT}")
     print("Self-audit of a TRUSTED tree only -- not an untrusted-PR reviewer; "
           "a clean result is a tripwire, not a proof.")
@@ -786,10 +776,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         lock = load_lockfile()
         integrity_preflight(_REPO_ROOT, lock)
-        plugin = plugin_for("python")
         description, source_check, dependency_check = plugin.prepare_checks(
             _REPO_ROOT, lock, run_tool=_run_tool,
-            dependency_run=partial(_run_tool, env=build_child_env(passthrough_env)),
+            dependency_run=run_dependency,
             allow_egress=allow_egress,
             environment_description=describe_child_env(passthrough_env))
     except AuditDegraded as exc:

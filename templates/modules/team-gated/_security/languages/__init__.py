@@ -2,11 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Fixed language selection for the security audit.
-
-Promises:
-- Resolves only source-owned language IDs.
-"""
+"""Fixed language selection for the security audit."""
 from __future__ import annotations
 
 # Aggregate exit tiers -- a DISTINCT space (never collides with a component's
@@ -23,11 +19,17 @@ class AuditDegraded(Exception):
     """
 
 
-def plugin_for(language: str):
+_DEFAULT_LANGUAGE = "python"
+
+
+def plugin_for(language: str = _DEFAULT_LANGUAGE):
     """Promises:
     - Returns the installed plugin for a known language, or refuses it.
     """
-    if language == "python":
-        from . import python
-        return python
-    raise AuditDegraded("unsupported audit language")
+    from . import python
+
+    plugins = {"python": python}
+    try:
+        return plugins[language]
+    except KeyError:
+        raise AuditDegraded("unsupported audit language") from None

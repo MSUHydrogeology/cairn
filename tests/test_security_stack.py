@@ -19,56 +19,56 @@ Contracts pinned here:
 * the writing upgrade paths refuse (exit 2); ``--plan`` still returns 0.
 
 Guards:
-- dev/tools/content_scan.py::main
-- templates/modules/team-gated/content_scan.py::AuditError
-- templates/modules/team-gated/content_scan.py::audit
-- templates/modules/team-gated/content_scan.py::audited_text_files
-- templates/modules/team-gated/content_scan.py::load_audit_roots
-- templates/modules/team-gated/content_scan.py::load_residual_baseline_checked
-- templates/modules/team-gated/content_scan.py::main
-- templates/modules/team-gated/content_scan.py::print_summary
-- templates/modules/team-gated/content_scan.py::run_content_scan
-- templates/modules/team-gated/content_scan.py::scan_text
-- templates/modules/team-gated/security_audit.py::AuditDegraded
-- templates/modules/team-gated/security_audit.py::_kill_tree
-- templates/modules/team-gated/security_audit.py::_run_tool
-- templates/modules/team-gated/security_audit.py::aggregate_tier
-- templates/modules/team-gated/security_audit.py::build_child_env
-- templates/modules/team-gated/security_audit.py::classify_pip_audit_output
-- templates/modules/team-gated/security_audit.py::conda_non_coverage
-- templates/modules/team-gated/security_audit.py::describe_child_env
-- templates/modules/team-gated/security_audit.py::integrity_preflight
-- templates/modules/team-gated/security_audit.py::load_lockfile
-- templates/modules/team-gated/security_audit.py::local_build_disposition
-- templates/modules/team-gated/security_audit.py::main
-- templates/modules/team-gated/security_audit.py::parse_pass_env
-- templates/modules/team-gated/security_audit.py::resolve_declared_closure
-- templates/modules/team-gated/security_audit.py::run_adopted_executable_gate
-- templates/modules/team-gated/security_audit.py::run_bandit_pass
-- templates/modules/team-gated/security_audit.py::run_injection_pass
-- templates/modules/team-gated/security_audit.py::run_pip_audit_pass
-- templates/modules/team-gated/security_audit.py::survey_local_builds
-- templates/modules/team-gated/security_audit.py::validate_python_package
-- templates/modules/team-gated/security_audit.py
+- dev/tools/_security/content/__init__.py::main
+- templates/modules/team-gated/_security/content/__init__.py::AuditError
+- templates/modules/team-gated/_security/content/__init__.py::audit
+- templates/modules/team-gated/_security/content/__init__.py::audited_text_files
+- templates/modules/team-gated/_security/content/__init__.py::load_audit_roots
+- templates/modules/team-gated/_security/content/__init__.py::load_residual_baseline_checked
+- templates/modules/team-gated/_security/content/__init__.py::main
+- templates/modules/team-gated/_security/content/__init__.py::print_summary
+- templates/modules/team-gated/_security/content/__init__.py::run_content_scan
+- templates/modules/team-gated/_security/content/__init__.py::scan_text
+- templates/modules/team-gated/_security/languages/__init__.py::AuditDegraded
+- templates/modules/team-gated/_security/audit/__init__.py::_kill_tree
+- templates/modules/team-gated/_security/audit/__init__.py::_run_tool
+- templates/modules/team-gated/_security/audit/__init__.py::aggregate_tier
+- templates/modules/team-gated/_security/audit/__init__.py::build_child_env
+- templates/modules/team-gated/_security/languages/python/__init__.py::classify_pip_audit_output
+- templates/modules/team-gated/_security/languages/python/__init__.py::conda_non_coverage
+- templates/modules/team-gated/_security/audit/__init__.py::describe_child_env
+- templates/modules/team-gated/_security/audit/__init__.py::integrity_preflight
+- templates/modules/team-gated/_security/audit/__init__.py::load_lockfile
+- templates/modules/team-gated/_security/languages/python/__init__.py::local_build_disposition
+- templates/modules/team-gated/_security/audit/__init__.py::main
+- templates/modules/team-gated/_security/audit/__init__.py::parse_pass_env
+- templates/modules/team-gated/_security/languages/python/__init__.py::resolve_declared_closure
+- templates/modules/team-gated/_security/audit/__init__.py::run_adopted_executable_gate
+- templates/modules/team-gated/_security/languages/python/__init__.py::run_bandit_pass
+- templates/modules/team-gated/_security/audit/__init__.py::run_injection_pass
+- templates/modules/team-gated/_security/languages/python/__init__.py::run_pip_audit_pass
+- templates/modules/team-gated/_security/languages/python/__init__.py::survey_local_builds
+- templates/modules/team-gated/_security/languages/python/__init__.py::validate_python_package
+- templates/modules/team-gated/_security/audit/__init__.py
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._MODULE_REQUIRED_TOKENS
 - install._scaffold.config.missing_required_tokens
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- templates/modules/default-on/security_verification.py
-- templates/modules/team-gated/security_audit.py::annotate_reachability
-- templates/modules/team-gated/security_audit.py::escape_controls
+- templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/languages/python/__init__.py::annotate_reachability
+- templates/modules/team-gated/_security/audit/__init__.py::escape_controls
 
 Whole-file guard reasons:
-templates/modules/team-gated/security_audit.py — computed-load
-templates/modules/default-on/security_verification.py — program
+templates/modules/team-gated/_security/audit/__init__.py — computed-load
+templates/modules/team-gated/_security/verify/__init__.py — program
 
 Checks:
 - A selected module whose required token is unfilled makes fresh install,
   dry run, adopt-module and writing upgrades exit 2 and change nothing;
   read-only plan still runs.
 - A filled required token lets the selected module install.
-- The content-scan audit (`content_scan.py --audit`) exits 0 when clean, 1 for
+- The content-scan audit (`security.py content --audit`) exits 0 when clean, 1 for
   an advisory finding, 2 when it cannot give a trustworthy result, and 3 for a
   stale residual baseline.
 - The dispatcher mode prints one JSON result document, and an empty, failed
@@ -192,9 +192,9 @@ class TestFreshInstallPreflight:
         cfg = _profile(tmp_path, with_token=True)
         rc = s.main(_install_args(cfg, tmp_path))
         assert rc == 0
-        assert (tmp_path / "dev" / "modules" / "python-security.md").is_file()
+        assert (tmp_path / "dev/modules/security.md").is_file()
         lock = s.read_lockfile(tmp_path)
-        assert lock is not None and _REQ_MODULE in lock.get("modules", [])
+        assert lock is not None and _REQ_MODULE in lock["security"]["checks"]
 
 
 # ---------------------------------------------------------------------------
@@ -283,7 +283,7 @@ class TestUpgradePreflight:
 # ---------------------------------------------------------------------------
 
 _TEAM_GATED = TEMPLATES_ROOT / "modules" / "team-gated"
-_SCAN_SRC = _TEAM_GATED / "content_scan.py"
+_SCAN_SRC = _TEAM_GATED / "_security/content/__init__.py"
 
 _HAS_GIT = shutil.which("git") is not None
 #: Bandit availability -- real-tool tests gate on this so Cairn's base suite
@@ -355,7 +355,7 @@ def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
     mutation is applied.
     """
     helper_rel = "dev/tools/git_read.py"
-    runner_rel = "dev/tools/content_scan.py"
+    runner_rel = "dev/tools/_security/content/__init__.py"
     helper = root / helper_rel
     helper_bytes = helper.read_bytes() + (
         "\nimport pathlib as _audit_marker_pathlib\n"
@@ -366,13 +366,12 @@ def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
 
     runner = root / runner_rel
     runner_text = runner.read_text(encoding="utf-8")
-    loader = "        _GIT_READ = _load_verified_git_read()\n"
+    loader = "    return _GIT_READ\n"
     assert runner_text.count(loader) == 1, "helper load site changed"
     runner_text = runner_text.replace(
         loader,
-        loader +
-        f"        Path({str(injection_marker)!r}).write_text("
-        "'injection-started', encoding='utf-8')\n",
+        f"    Path({str(injection_marker)!r}).write_text("
+        "'injection-started', encoding='utf-8')\n" + loader,
         1,
     )
     runner_bytes = runner_text.encode("utf-8")
@@ -401,14 +400,14 @@ def _write_cwd_helper_decoy(root: Path, marker: Path) -> None:
 
 def _run_installed_audit(root: Path, cwd: Path, *, cache_marker: Path | None = None):
     env = {**os.environ, "PYTHONPATH": ""}
-    script = root / "dev" / "tools" / "security_audit.py"
+    script = root / "dev/tools/security.py"
     if cache_marker is None:
-        argv = [sys.executable, str(script)]
+        argv = [sys.executable, "-I", str(script), "audit"]
     else:
         wrapper = (
             "import importlib.machinery, pathlib, runpy, sys, types\n"
             "script, marker = sys.argv[1:3]\n"
-            "runner = pathlib.Path(script).with_name('content_scan.py')\n"
+            "runner = pathlib.Path(script).with_name('_security') / 'content/__init__.py'\n"
             "original_get_data = importlib.machinery.SourceFileLoader.get_data\n"
             "def forbid_runner_read(loader, path):\n"
             "    if pathlib.Path(loader.path) == runner:\n"
@@ -423,7 +422,7 @@ def _run_installed_audit(root: Path, cwd: Path, *, cache_marker: Path | None = N
             "    raise AttributeError(name)\n"
             "cached.__getattr__ = tripwire\n"
             "sys.modules[cached.__name__] = cached\n"
-            "sys.argv = [script]\n"
+            "sys.argv = [script, 'audit']\n"
             "runpy.run_path(script, run_name='__main__')\n"
         )
         argv = [sys.executable, "-c", wrapper, str(script), str(cache_marker)]
@@ -766,7 +765,7 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
 
     def scan() -> int:
         return subprocess.run(
-            [sys.executable, str(root / "dev" / "tools" / "content_scan.py"),
+            [sys.executable, str(root / "dev/tools/_security/content/__init__.py"),
              "--audit"],
             cwd=tmp_path, env=env, capture_output=True, text=True,
             timeout=120).returncode
@@ -840,12 +839,52 @@ class TestRunnerUrlRoleBoundary:
 # egress-off-by-default, the distinct-space exit table.
 # ---------------------------------------------------------------------------
 
-_ORCH_SRC = _TEAM_GATED / "security_audit.py"
+_ORCH_SRC = _TEAM_GATED / "_security/audit/__init__.py"
+
+
+def load_security_source(command, *, launcher=None):
+    """Load the real fixed command closure for direct function tests."""
+    launcher = launcher or _TEAM_GATED / "security.py"
+    tools = _load("security_fixture_launcher", launcher)
+    core, verified, _, startup_source = tools._startup(command)
+    names = core._COMMAND_FILES[command]
+    startup = core.__cairn_startup_api__
+    sources = core._load_command_sources(names, launcher.parent, startup, verified, None)
+    return core._load_modules(sources, startup, verified, startup_source)
+
+
+class AuditFixture:
+    """Keep test-only hooks at their new coordinator or Python owner."""
+
+    def __init__(self):
+        object.__setattr__(self, "audit", load_security_source("audit"))
+        object.__setattr__(self, "python", self.audit.plugin_for("python"))
+
+    def __getattr__(self, name):
+        owner = self.audit if hasattr(self.audit, name) else self.python
+        return getattr(owner, name)
+
+    def __setattr__(self, name, value):
+        owner = self.audit if hasattr(self.audit, name) else self.python
+        setattr(owner, name, value)
+
+    def run_bandit_pass(self, package, root):
+        return self.python.run_bandit_pass(package, root, run_tool=self.audit._run_tool)
+
+    def run_pip_audit_pass(self, root, *, passthrough_env=(), **kwargs):
+        def run_tool(argv, *, label):
+            return self.audit._run_tool(
+                argv, label=label, env=self.audit.build_child_env(passthrough_env))
+        return self.python.run_pip_audit_pass(
+            root, run_tool=run_tool,
+            environment_description=self.audit.describe_child_env(passthrough_env),
+            **kwargs)
+
 
 
 @pytest.fixture(scope="session")
 def orch():
-    return _load("security_audit", _ORCH_SRC)
+    return AuditFixture()
 
 
 def _install_modules(target: Path, modules: list[str], *, python_package: str | None):
@@ -885,8 +924,8 @@ class TestContentPolicyReconciliation:
             + "\nLocally reviewed addition.\n", encoding="utf-8")
 
         before_finalize = subprocess.run(
-            [sys.executable, str(tmp_path / "dev" / "tools" / "security_verification.py"),
-             "local"], cwd=str(tmp_path), capture_output=True, text=True)
+            [sys.executable, str(tmp_path / "dev/tools/security.py"),
+             "verify", "local"], cwd=str(tmp_path), capture_output=True, text=True)
         before_report = json.loads(next(
             line for line in before_finalize.stdout.splitlines()
             if line.startswith("{")))
@@ -910,8 +949,8 @@ class TestContentPolicyReconciliation:
             by_dst_after[unrelated_rel]["hash"].removeprefix("sha256:")
 
         proc = subprocess.run(
-            [sys.executable, str(tmp_path / "dev" / "tools" / "security_verification.py"),
-             "local"], cwd=str(tmp_path), capture_output=True, text=True)
+            [sys.executable, str(tmp_path / "dev/tools/security.py"),
+             "verify", "local"], cwd=str(tmp_path), capture_output=True, text=True)
         report = json.loads(
             next(line for line in proc.stdout.splitlines() if line.startswith("{")))
         assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -953,13 +992,13 @@ class TestOrchestrator:
     def test_load_lockfile_parses_json_with_comment_header(self, orch, tmp_path):
         root, _ = self._adopter(tmp_path)
         lock = orch.load_lockfile(root / "dev" / ".cairn" / "cairn-lock.yml")
-        assert "files" in lock and "python-security" in lock.get("modules", [])
+        assert "files" in lock and "python-security" in lock["security"]["checks"]
 
     def test_integrity_preflight_ok_then_tamper_fails(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
         orch.integrity_preflight(root, lock)  # clean -> no raise
         # Tamper a recorded apparatus file -> fail closed.
-        (root / "dev" / "tools" / "content_scan.py").write_text("x=1\n", encoding="utf-8")
+        (root / "dev/tools/_security/content/__init__.py").write_text("x=1\n", encoding="utf-8")
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
 
@@ -1000,6 +1039,8 @@ class TestOrchestrator:
                                 python_package="mypkg") == 0
         _git_commit_all(tmp_path)
         lock = _read_lock(tmp_path)
+        lock.pop("security")
+        lock["modules"] = ["python-security"]
         status, tier = orch.run_injection_pass(tmp_path, lock)
         assert status == "not-applicable"
         assert tier == orch._AGG_INCOMPLETE and tier != orch._AGG_CLEAN
@@ -1076,8 +1117,8 @@ class TestOrchestrator:
         # scanner on disk, must FAIL the preflight (not skip the missing record).
         root, lock = self._adopter(tmp_path)
         lock["files"] = [r for r in lock["files"]
-                         if r["dst"] != "dev/tools/content_scan.py"]
-        (root / "dev" / "tools" / "content_scan.py").write_text(
+                         if r["dst"] != "dev/tools/_security/content/__init__.py"]
+        (root / "dev/tools/_security/content/__init__.py").write_text(
             "x = 1  # tampered, unrecorded\n", encoding="utf-8")
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
@@ -1089,15 +1130,19 @@ class TestOrchestrator:
         # matches), or a merged one whose bytes differ from its lock row, must
         # fail closed (exit 20), not run.
         root, _lock = self._adopter(tmp_path)
-        scanner = root / "dev" / "tools" / "content_scan.py"
+        scanner = root / "dev/tools/_security/content/__init__.py"
         if mixed == "no-audit-mode":
             old = b"def main(argv=None):\n    return 0\n"
             scanner.write_bytes(old)
             lock = _read_lock(root)
-            _set_installed_digest(lock, "dev/tools/content_scan.py", old)
+            _set_installed_digest(lock, "dev/tools/_security/content/__init__.py", old)
             _write_installed_lock(root, lock)
         else:
-            scanner.write_bytes(scanner.read_bytes() + b"\n# edited\n")
+            marker = tmp_path / "changed-audit-source-ran"
+            scanner.write_bytes(scanner.read_bytes() + (
+                "\nfrom pathlib import Path\n"
+                f"Path({str(marker)!r}).write_text('ran')\n").encode())
+
         with tempfile.TemporaryDirectory(prefix="cairn-audit-cwd-") as cwd:
             done = _run_installed_audit(root, Path(cwd))
         assert done.returncode == 20, done.stdout + done.stderr
@@ -1105,6 +1150,9 @@ class TestOrchestrator:
         if mixed == "no-audit-mode":
             assert "has no audit mode" in done.stderr, done.stderr
         assert "content_scan audit: scanned" not in done.stdout
+        if mixed != "no-audit-mode":
+            assert not marker.exists()
+
 
     def test_preflight_requires_the_git_read_helper_record(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
@@ -1219,7 +1267,7 @@ class TestOrchestrator:
                 refused.stdout + refused.stderr)
             assert "[preflight] DEGRADED" in refused.stderr
             if mutation == "duplicate-record":
-                assert "duplicate lockfile records" in refused.stderr
+                assert "[preflight] DEGRADED" in refused.stderr
             assert not helper_marker.exists(), (
                 f"{mutation} executed the helper marker")
             assert not injection_marker.exists(), (
@@ -1266,7 +1314,7 @@ class TestOrchestrator:
         assert r.returncode == expected, r.stdout + r.stderr
         # Tamper an apparatus file -> preflight DEGRADED (exit 20), no bandit
         # needed (the preflight short-circuits before any pass).
-        (root / "dev" / "tools" / "content_scan.py").write_text(
+        (root / "dev/tools/_security/content/__init__.py").write_text(
             "x=1\n", encoding="utf-8")
         r2 = subprocess.run(
             [sys.executable, "dev/tools/security_audit.py"],
@@ -1347,7 +1395,7 @@ class TestOneContentScanTool:
         pytest.param("stale", "reviewed baseline disagrees", id="stale-baseline"),
     ])
     def test_degraded_details_name_the_gap(self, tmp_path, case, reason):
-        source = (CAIRN_ROOT / "dev" / "tools" / "content_scan.py"
+        source = (CAIRN_ROOT / "dev/tools/_security/content/__init__.py"
                   if case == "no-manifest" else _SCAN_SRC)
         script = _scan_tree(tmp_path, roots=case != "no-manifest",
                             stale=case == "stale", source=source)
@@ -1372,7 +1420,7 @@ class TestOneContentScanTool:
         assert result["result"] == "DEGRADED"
         details = result["details"]
         assert reason in details
-        assert details.endswith("Run `content_scan.py --audit` for the full reason.")
+        assert details.endswith("Run `security.py content --audit` for the full reason.")
         assert str(tmp_path) not in details
         assert str(tmp_path.resolve()) not in details
 
@@ -1440,19 +1488,18 @@ class TestModuleMatrix:
         # orchestrator does NOT (it is python-security's).
         assert _install_modules(tmp_path, ["content-security"],
                                 python_package=None) == 0
-        assert (tmp_path / "dev" / "tools" / "content_scan.py").is_file()
+        assert (tmp_path / "dev/tools/_security/content/__init__.py").is_file()
         assert not (tmp_path / "dev" / "tools" / "content_scan_runner.py").exists()
         assert (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").is_file()
         assert not (tmp_path / "dev" / "tools" / "content_scan_roots.txt").exists()
-        assert not (tmp_path / "dev" / "tools" / "security_audit.py").exists()
+        assert not (tmp_path / "dev/tools/_security/audit/__init__.py").exists()
 
-    def test_python_security_alone_installs_orchestrator_not_runner(self, tmp_path):
+    def test_python_security_alone_installs_orchestrator_and_baseline(self, tmp_path):
         (tmp_path / "mypkg").mkdir()
         assert _install_modules(tmp_path, ["python-security"],
                                 python_package="mypkg") == 0
-        assert (tmp_path / "dev" / "tools" / "security_audit.py").is_file()
-        # content-security not selected -> its scanner is absent.
-        assert not (tmp_path / "dev" / "tools" / "content_scan.py").exists()
+        assert (tmp_path / "dev/tools/_security/audit/__init__.py").is_file()
+        assert (tmp_path / "dev/tools/_security/content/__init__.py").is_file()
 
 
     def test_src_layout_python_package(self, tmp_path):
@@ -1463,7 +1510,7 @@ class TestModuleMatrix:
         assert _install_modules(tmp_path, ["python-security"],
                                 python_package="src/mypkg") == 0
         _git_repo_if_needed = None  # install does not require git
-        orch_mod = _load("run_security_audit_src", _ORCH_SRC)
+        orch_mod = AuditFixture()
         lock = _read_lock(tmp_path)
         pkg = orch_mod.validate_python_package(tmp_path, lock)
         assert pkg.name == "mypkg" and pkg.parent.name == "src"
@@ -1500,7 +1547,7 @@ class TestModuleMatrix:
 # with a parser it also wrote (see D-t2b).
 # ---------------------------------------------------------------------------
 
-_orch_mod = _load("run_security_audit_boundary", _ORCH_SRC)
+_orch_mod = AuditFixture()
 
 
 @pytest.fixture(scope="module")

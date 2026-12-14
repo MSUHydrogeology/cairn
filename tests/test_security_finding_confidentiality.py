@@ -71,28 +71,28 @@ credential or a trusted TLS peer (see that class's own docstring for why
 that is the reachable leg, not a live FINDINGS run).
 
 Guards:
-- templates/modules/team-gated/_security_net/net.py
-- templates/modules/team-gated/_security_net/policy.py
-- templates/modules/team-gated/_security_net/report.py
-- templates/modules/team-gated/api_access_security.py
-- templates/modules/team-gated/web_hosting_security.py
-- templates/modules/default-on/security_verification.py
-- templates/modules/team-gated/_security_net/policy.py::credential_env_name
-- templates/modules/team-gated/_security_net/report.py::Fingerprinter
-- templates/modules/team-gated/_security_net/report.py::SecurityRefusal
-- templates/modules/team-gated/_security_net/report.py::build_finding
-- templates/modules/team-gated/_security_net/report.py::create_report_dir
-- templates/modules/team-gated/_security_net/report.py::scrub_terminal
+- templates/modules/team-gated/_security/network/net.py
+- templates/modules/team-gated/_security/network/policy.py
+- templates/modules/team-gated/_security/network/report.py
+- templates/modules/team-gated/_security/network/api.py
+- templates/modules/team-gated/_security/network/web.py
+- templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/network/policy.py::credential_env_name
+- templates/modules/team-gated/_security/network/report.py::Fingerprinter
+- templates/modules/team-gated/_security/network/report.py::SecurityRefusal
+- templates/modules/team-gated/_security/network/report.py::build_finding
+- templates/modules/team-gated/_security/network/report.py::create_report_dir
+- templates/modules/team-gated/_security/network/report.py::scrub_terminal
 - templates/modules/team-gated/api_access_policy_stub.json
 - templates/modules/team-gated/web_hosting_policy_stub.json
 
 Whole-file guard reasons:
-templates/modules/team-gated/_security_net/net.py — program
-templates/modules/team-gated/_security_net/policy.py — computed-load
-templates/modules/team-gated/_security_net/report.py — computed-load
-templates/modules/team-gated/api_access_security.py — program
-templates/modules/team-gated/web_hosting_security.py — program
-templates/modules/default-on/security_verification.py — program
+templates/modules/team-gated/_security/network/net.py — program
+templates/modules/team-gated/_security/network/policy.py — computed-load
+templates/modules/team-gated/_security/network/report.py — computed-load
+templates/modules/team-gated/_security/network/api.py — program
+templates/modules/team-gated/_security/network/web.py — program
+templates/modules/team-gated/_security/verify/__init__.py — program
 templates/modules/team-gated/api_access_policy_stub.json — document
 templates/modules/team-gated/web_hosting_policy_stub.json — document
 
@@ -117,7 +117,7 @@ from pathlib import Path
 import pytest
 
 from tests.test_security_net import (  # noqa: E402
-    ENGINE_SRC,
+    install_network_command,
     Fixture,
     make_cert,
     tls_server_context,
@@ -129,14 +129,10 @@ from tests._windows_programs import SYSTEM_ENV
 REPO_ROOT = repository_root(Path(__file__))
 TEMPLATE_DIR = REPO_ROOT / "templates" / "modules" / "team-gated"
 
-API_FACADE_SRC = TEMPLATE_DIR / "api_access_security.py"
 API_STUB_SRC = TEMPLATE_DIR / "api_access_policy_stub.json"
-API_ENGINE_DST = "_api_access_security"
 API_POLICY_REL = "dev/.cairn/api-access-policy.json"
 
-HOSTING_FACADE_SRC = TEMPLATE_DIR / "web_hosting_security.py"
 HOSTING_STUB_SRC = TEMPLATE_DIR / "web_hosting_policy_stub.json"
-HOSTING_ENGINE_DST = "_web_hosting_security"
 HOSTING_POLICY_REL = "dev/.cairn/web-hosting-policy.json"
 
 
@@ -233,25 +229,18 @@ def install(tmp_path: Path, kind: str, policy: "dict | None", *,
     masked by an installer defect or vice versa.
     """
     if kind == "api":
-        facade_src, engine_dst = API_FACADE_SRC, API_ENGINE_DST
+        command = "api"
         stub_src, policy_rel = API_STUB_SRC, API_POLICY_REL
     else:
-        facade_src, engine_dst = HOSTING_FACADE_SRC, HOSTING_ENGINE_DST
+        command = "web"
         stub_src, policy_rel = HOSTING_STUB_SRC, HOSTING_POLICY_REL
 
     root = tmp_path / name
-    scripts = root / "scripts"
-    engine = scripts / engine_dst
-    engine.mkdir(parents=True)
+    engine = install_network_command(root, command)
     (root / "dev" / ".cairn").mkdir(parents=True)
 
-    facade = scripts / facade_src.name
-    shutil.copy(facade_src, facade)
     if facade_edits:
-        _apply_edits(facade, facade_edits)
-
-    for member in sorted(ENGINE_SRC.glob("*.py")):
-        shutil.copy(member, engine / member.name)
+        _apply_edits(engine / f"{command}.py", facade_edits)
     for member_name, replacements in (engine_edits or {}).items():
         _apply_edits(engine / member_name, replacements)
 
@@ -336,9 +325,7 @@ def run(root: Path, kind: str, argv: "list[str]", *, tmproot: Path,
     against a child the interpreter may have added variables to.
     """
     tmproot.mkdir(parents=True, exist_ok=True)
-    script = (
-        "api_access_security.py" if kind == "api" else "web_hosting_security.py"
-    )
+    command = "api" if kind == "api" else "web"
     env = {
         **SYSTEM_ENV,
         "PATH": os.environ.get("PATH", ""),
@@ -350,7 +337,7 @@ def run(root: Path, kind: str, argv: "list[str]", *, tmproot: Path,
         env["SSL_CERT_FILE"] = str(ca)
     env.update(env_extra or {})
     proc = subprocess.run(
-        [sys.executable, str(root / "scripts" / script), *argv],
+        [sys.executable, str(root / "dev/tools/security.py"), command, *argv],
         capture_output=True, env=env, timeout=120,
     )
     return Run(proc, tmproot)
@@ -1259,10 +1246,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # unscrubbed if compromised, not whether a peer response can be observed
 # through the dispatcher at all.
 
-DISPATCHER_SRC = (
-    REPO_ROOT / "templates" / "modules" / "default-on"
-    / "security_verification.py"
-)
+DISPATCHER_SRC = TEMPLATE_DIR / "_security/verify/__init__.py"
 
 #: Planted at the RENDERING layer (report.py's `render_details`), never by a
 #: peer -- distinct from every entry in `MARKERS` so a hit unambiguously
@@ -1305,18 +1289,25 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
     ``living_state`` for both admitted capabilities) but included anyway
     for a lockfile a human reader would not find suspicious.
     """
-    scripts = root / "scripts"
-    shutil.copy(DISPATCHER_SRC, scripts / "security_verification.py")
+    tools = root / "dev/tools"
+    verifier = tools / "_security/verify"
+    verifier.mkdir()
+    shutil.copy(DISPATCHER_SRC, verifier)
+    shutil.copy(TEMPLATE_DIR / "_security/core/process.py", tools / "_security/core")
+    members = ("security.py", "tool_startup.py", "_security/core/__init__.py",
+               "_security/network/__init__.py", "_security/network/policy.py",
+               "_security/network/net.py", "_security/network/report.py")
+    paths = [*(f"dev/tools/{name}" for name in members), capability_dst]
     lock = {
-        "modules": modules,
+        "modules": ["security"],
+        "security": {"checks": sorted(modules)},
         "files": [
-            {"src": f"team-gated/{Path(capability_dst).name}",
-             "dst": capability_dst, "verbatim": True,
-             "hash": _sha256_file(root / capability_dst)},
-            {"src": f"team-gated/{Path(policy_dst).name}",
-             "dst": policy_dst, "verbatim": True,
-             "hash": _sha256_file(root / policy_dst), "living_state": True},
-        ],
+            {"src": f"team-gated/{Path(dst).name}", "dst": dst,
+             "verbatim": True, "hash": _sha256_file(root / dst)}
+            for dst in paths
+        ] + [{"src": f"team-gated/{Path(policy_dst).name}",
+              "dst": policy_dst, "verbatim": True,
+              "hash": _sha256_file(root / policy_dst), "living_state": True}],
     }
     lockdir = root / "dev" / ".cairn"
     lockdir.mkdir(parents=True, exist_ok=True)
@@ -1337,8 +1328,8 @@ def run_dispatcher(root: Path, *, tmproot: Path) -> subprocess.CompletedProcess:
         "TMPDIR": str(tmproot),
     }
     return subprocess.run(
-        [sys.executable, str(root / "scripts" / "security_verification.py"),
-         "local"],
+        [sys.executable, str(root / "dev/tools/security.py"),
+         "verify", "local"],
         capture_output=True, env=env, timeout=120,
     )
 
@@ -1393,7 +1384,7 @@ class TestTheDispatcherAggregateReportIsANewSweptSink:
         sink"."""
         root = install(tmp_path, "hosting", None, name="dispatcher-clean")
         install_dispatcher(
-            root, capability_dst=f"scripts/{HOSTING_FACADE_SRC.name}",
+            root, capability_dst="dev/tools/_security/network/web.py",
             policy_dst=HOSTING_POLICY_REL,
             modules=["web-hosting-security"],
         )
