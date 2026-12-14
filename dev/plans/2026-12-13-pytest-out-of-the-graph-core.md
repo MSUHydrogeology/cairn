@@ -1,7 +1,7 @@
 # Plan: pytest leaves the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -21,7 +21,7 @@ Proposed paths:
 Line numbers are at `d9d1d6565`, after plan 1's code.
 
 - **The boundary searches.** Search 1 (`pytest|xdist|conftest|junit`) finds 239 core lines; by my count 54 are in plan 3's functions. Search 2 finds 4 plugin imports: store lines 93, 94 and 2283, release line 246.
-- **Python is the default language.** `store._uses_pytest` (line 2401) treats a table with no `plugins` as Python, and `core/plugins.test_plugin` tests Python's name rule before any scope (line 33). Eight Python-only keys sit at the table's top level: `pytest_config`, `python_interpreter`, `watched_distributions`, `skip_plugin`, `guard_marker`, `host_marker`, `canary` and `canary_folders` (`core/select.py` lines 3059 to 3065). The backend is named `pytest`; the other nine are named by language.
+- **Python is the default language.** `store._uses_pytest` (line 2400) treats a table with no `plugins` as Python, and `core/plugins.test_plugin` tests Python's name rule before any scope (line 33). Eight Python-only keys sit at the table's top level: `pytest_config`, `python_interpreter`, `watched_distributions`, `skip_plugin`, `guard_marker`, `host_marker`, `canary` and `canary_folders` (`core/select.py` lines 3059 to 3065). The backend is named `pytest`; the other nine are named by language.
 - **The graph file.** `pytestIni` is a top-level key (display only, store line 864) and a fingerprint part. The fingerprint stores the project-Python observation whole under `@runner:pytest` and marks Python-free runs with `@runner:no-pytest`.
 - **pytest in the store.** Startup and xdist checks (`_startup_refusal`, `_refuse_missing_xdist`, `_prepare_run` lines 2560 to 2615); project-Python and watched-distribution helpers (lines 2280 to 2380), also read by `core/status.py` line 141 and `release.open_candidate`; Python mark parsing (`_is_guarded`, `_excluded_on_platform`, `_platform_companions`, lines 1007 to 1175); and Python canaries (`_python_canaries`, `_is_pytest_canary`).
 - **pytest in the release check.** `accepts_skip`, `read_native_marks` and `_declared_skip` parse Python. Only `python/runner.py` line 332 calls `execution_environment`. `Candidate.origin` adds the pytest version (line 176), and `roster.find_test_files` globs `test_*.py`.
@@ -32,8 +32,8 @@ Line numbers are at `d9d1d6565`, after plan 1's code.
 | Symbol | Job |
 |---|---|
 | Backend `python` | Renamed from `pytest` in the registry, tables, fingerprint key and tests. No alias. |
-| Python runner `identity` | Extended, not new (the Correction). It now covers the settings-file hash (was `pytestIni`), the pytest version, and the project Python with its watched distributions. |
-| Runner flag `keeps_identity`; hook `recheck_identity(root, record, *, config)` | New, optional. The core stores such an identity whole (4,096-byte cap, as today's stamp). Promises: recheck a saved identity without starting a program; return it, or None. Used by preview, `status` and release. Julia's manifest or R's packages could use it later. |
+| Python runner `identity` | Extended, not new (the Correction). It now covers the settings-file hash (was `pytestIni`), the tools' installed pytest version (was in `Candidate.origin`), and the project Python with its watched distributions. The settings and watched-distribution parts enter as SHA-256 hashes; only the project-Python stamp is kept whole. |
+| Runner flag `keeps_identity`; hook `recheck_identity(root, record, *, config)` | New, optional. The core stores such an identity's stamp whole, and the 4,096-byte cap stays on the whole `programs` field across all runners (store lines 315 and 2118). Promises: recheck a saved identity without starting a program; return it, or None. Used by preview, `status` and release. Julia's manifest or R's packages could use it later. |
 | Hook `launch_refusal(root, *, config, workers)` | New, optional. Promises: return `''` or one reason before the store is read. |
 | Reader hook `file_marks(path, raw, *, config)` | New, optional. Promises: from source alone, say whether this host leaves the file out, whether it carries the guard mark, and each case's host (`nt` or `posix`). Plan 4 fills it for other languages. |
 | Reader hook `declared_skip(raw, node, reason, phase, observed, *, config)` | New, optional. Promises: return the conditions under which the source declares this skip, or None. Without it a language has no approved skips, as today. |
@@ -54,7 +54,7 @@ Line numbers are at `d9d1d6565`, after plan 1's code.
 3. **One canary and admission path.** For each enabled runner whose scoped environment is not admitted, `_canary_plan` gives the `canary_parts` result: marker parts for an `applies_marks` runner, otherwise that runner's canary files and folders. `_is_admitted` loses its `pytest` parameter. Delete `_python_canaries`, `_is_pytest_canary`, `_uses_pytest` and both special fingerprint keys.
 4. **Pre-launch check and package check.** `_prepare_run` calls each selected runner's `launch_refusal`. Startup settings and xdist move to `python/runner.py`, project-Python helpers to `python/environment.py`, and mark readers to `python/marks.py`. `status.py` and `open_candidate` call `recheck_identity`. The store's three plugin imports go.
 5. **Marks and skips.** `_with_skip_mark_leftout`, `find_misses` and the release check reach `file_marks` and `declared_skip` through `reader_for`. `release.py` drops its Python reader import. The reader's `summarize` still opens no file.
-6. **Release names.** `execution_environment` moves to `python/runner.py`. `Candidate.origin` drops the pytest version, which Python's identity now carries. `roster.find_test_files` keeps its two routes but chooses them by each enabled language's name rule.
+6. **Release names.** `execution_environment` moves to `python/runner.py`. `Candidate.origin` drops its own pytest-version entry: the same tools' version now reaches `origin` through Python's identity in the release fingerprint, which `origin` hashes as `environment`. Its `Promises:` line is reworded to say so. `roster.find_test_files` keeps its two routes but chooses them by each enabled language's name rule.
 7. **Run-file limits.** Add `routine_run_file_threshold` and `broad_run_file_threshold` as clerical keys: positive integers, 10 when unset. The two core reads use them, and `test_file_limit` leaves the Python reader. Cairn sets the broad limit to 40. `tests/conftest.py` lines 86, 87 and 343 read both with `tomllib`. Update the five test lines the Response lists.
 8. **Wording and interface.** Reword the rest of this plan's core text that names pytest. The `languages/__init__.py` docstring lists each new hook and flag, who implements it and which languages could.
 9. **Shipped copies.** Mirror everything under `templates/modules/default-on/_test_graph/`, add an `InstallSpec` for `marks.py`, update `tests/quality_gate_unused_def_whitelist.py`, and refresh the lock rows.
@@ -67,7 +67,9 @@ Plan 2's scope as the proposal lists it. The backend rename and key move deliver
 
 ## Shown working
 
-- **Selection unchanged.** The three protected selection tests pass with their expected selections unedited.
+- **Selection unchanged.** `tests/unit/test_test_graph_select.py::test_each_selection_route_selects_exactly_its_tests`, `tests/unit/test_test_graph_select.py::test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` and `tests/test_test_graph_matlab_reader.py::test_a_calls_edit_changes_its_promise_key` pass with their expected selections unedited.
+- **Scopes.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups` (`tests/unit/test_test_graph_select.py`) gains one case: two plugin scopes that overlap on the same suffix are refused.
+- **Release origin.** A store test changes the tools' reported pytest version and finds that `origin` changes.
 - **Results survive.** A store test converts a format-13 graph with Python and native results and keeps the same file records and Python result keys. A copy of Cairn's own store converts with every file record unchanged.
 - **Tables convert.** `init --convert` converts copies of Cairn's and the Python reference model's tables; a multi-line key with a comment leaves the file unchanged. An unconverted table gets the one-line fix.
 - **Checks no weaker.** Every refusal case in `tests/test_test_graph_store.py`, `tests/release/test_test_graph_port.py` and `tests/test_test_graph_project_trust.py` stays; only its call path changes. The code review answers what could now pass that failed before.
@@ -92,3 +94,14 @@ Plan 2's scope as the proposal lists it. The backend rename and key move deliver
 1. **What already exists?** Reuse of Julia's and R's identity channel matches the accepted Correction. `languages/python/runner.py` line 650 already delegates `identity` to `interpreted`.
 2. **Is the arc complete?** Yes against the accepted proposal and Amendment, apart from Findings 1 and 2.
 3. **Simpler set of changes?** No hook looks removable; the new hooks are optional and each has a current caller.
+
+## Response -- Claude (Implementer) -- 2026-12-13
+
+Findings 1 to 3 taken; finding 4 not taken. I checked each against `22f21cb7d`.
+
+1. **Identity size.** Correct: the 4,096-byte check covers the whole `programs` field (store lines 315 and 2118). The `identity` and `keeps_identity` rows now say the settings and watched-distribution parts enter as hashes, only the project-Python stamp is kept whole, and the cap stays on `programs` across all runners.
+2. **Origin.** The version kept is the tools' installed pytest, the one `origin` records today (`metadata.version('pytest')`, release line 176). `_release_config` scopes the release to the runners its files use, and `environment_fingerprint` binds each one's identity. So when the release holds Python files, the version reaches `origin` through `environment`. Item 6 says this and rewords the `Promises:` line. Shown working adds a store test that a changed version changes `origin`; no test checks it today.
+3. **Evidence.** Shown working names the three protected tests by path and node, and adds an overlapping-scope case to the existing parameterized refusal test.
+4. **Size.** The plan stays one plan. Moving item 7 would shift its words to plan 3 without shrinking the total, and the proposal places the limits here. The Maintainer may still direct a split.
+
+Line 2401 now reads 2400.
