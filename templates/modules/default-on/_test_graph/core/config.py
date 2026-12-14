@@ -20,7 +20,6 @@ import hashlib
 import json
 import os
 import re
-import stat
 import tomllib
 from pathlib import Path
 
@@ -383,22 +382,16 @@ def read_pyproject(folder):
     """
     folder = Path(folder)
     problem = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
+    kernel = paths.session_kernel()
     try:
-        info = os.lstat(folder / 'pyproject.toml')
+        raw = kernel.read_regular_bytes(folder / 'pyproject.toml', CONFIG_LIMIT, root=folder)
     except (FileNotFoundError, NotADirectoryError):
         return None
-    except OSError:
+    except (OSError, kernel.LifecycleError):  # a link, a non-file, a change during the read or over the limit
         raise ValueError(problem) from None
-    if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & getattr(
-            stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
-        raise ValueError(problem)
     try:
-        with open(folder / 'pyproject.toml', 'rb') as handle:
-            raw = handle.read(CONFIG_LIMIT + 1)
-        if len(raw) > CONFIG_LIMIT:
-            raise ValueError(problem)
         return tomllib.loads(raw.decode('utf-8'))
-    except (OSError, ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
+    except (ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
         raise ValueError(problem) from None
 
 

@@ -453,7 +453,7 @@ def _convert_format(pathStore, *, config, err):
     version = board['format']
     backup = pathBoard.with_name(f'{pathBoard.stem}.format-{version}.json')
     try:
-        original = pathBoard.read_bytes()
+        original = paths.session_kernel().read_regular_bytes(pathBoard, BOARD_LIMIT, root=pathBoard.parent)
         translated = {key: value for key, value in board.items() if key != _OLD_RECEIPTS}
         translated['format'] = FORMAT
         if version in (12, 13):  # both index their keys in one table
@@ -469,8 +469,8 @@ def _convert_format(pathStore, *, config, err):
         checked = expand_board(formats.load_json(raw, BOARD_LIMIT))
         if checked != translated or not _valid_board(checked, config=config):
             raise ValueError('the translated graph did not read back unchanged')
-    except (AttributeError, KeyError, TypeError, ValueError, RecursionError, MemoryError, OSError,
-            UnicodeError) as error:
+    except (AttributeError, KeyError, TypeError, ValueError, RuntimeError, MemoryError, OSError,
+            UnicodeError) as error:  # RuntimeError: also the kernel's LifecycleError for a link or a changed file
         raise StoredBoardError(f'the format {version} graph was not converted ({error}); the saved file is unchanged') from error
     try:
         with open(backup, 'xb') as handle:
