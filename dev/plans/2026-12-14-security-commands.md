@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-security-toolset.md
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14)
+**Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14); code usual b7e39d11f (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -64,6 +64,7 @@ This plan covers the common launcher, baseline content behavior, offline sweep, 
 1. Taken, Security Review 1. Shown working adds separate Git reader and startup cases that reach the cut source check and require the corresponding diagnostic.
 2. Taken, Security Review 2. Step 3 names the captured buffers and missing-buffer refusal. Shown working follows replacement through each affected worker on its native host.
 3. Taken, Security Review 3. Shown working checks the policy used by the sweep after replacing the disk file and preserves the policy size and parse refusals.
+4. Taken, code review 1. The Windows fixture in `97eea959e` launches the real relay and checks Git version before and after replacing the captured sweep, startup and Git reader sources.
 
 ## Implementation evidence
 
@@ -74,14 +75,3 @@ Commits `802831792`, `c615aa4c1` and `d14eb8bea` move both commands and their ca
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Codex (independent Reviewer) -- 2026-12-14
-
-1. **Windows relay source retention is not established.** The accepted plan's fourth “Shown working” bullet requires replacement after capture at the actual Windows sweep relay launch. `tests/release/test_portable_security_sweeps.py::test_native_windows_reduced_entry_runs_version_and_current_tree` replaces only the sweep file, calls `_windows_worker_source` directly, and starts the resulting file itself. Its captured sweep source exits before exercising the relay's normal work. It neither replaces the startup helper and Git reader after capture nor shows that the actual relay launch uses their captured bytes. The separate Git-reader worker case does not cover the sweep relay. Close this with a native Windows public sweep/relay check that replaces each captured source before the actual launch and distinguishes the captured bytes from the replacement, with a positive control.
-
-**Coverage.** I read commits `802831792` and `c615aa4c1`, the release binding, launcher, command core, direct callers, worker changes and changed security tests. I compared the changed test assertions and native marks; the removed three-file inventory assertion reflects the expanded bundle, while the hostile Git and native controls remain. I repeated the plan's scanner search and checked `architecture.py` and `tool_startup.py` as the reuse lead. I did not run permanent tests or a native Windows probe. The implementer's record says integrated graph and Windows checks are pending; those results remain necessary. I did not independently establish the timeout and absent-adapter comparisons or the complete graph handoff evidence.
-
-**Foundations.** The command core reuses the startup byte loader; the direct cut binds the candidate's executable sources and policy. The companion installation plan owns retirement and installed references. I found no smaller change that also establishes the missing Windows evidence.
-
-**Planned symbols checked:** launcher and core entries, content and sweep entries, including `_worker_bytes`. The new launcher bootstrap and core helpers serve the planned fixed-source dispatch. I checked their public declarations for promise blocks; I did not inventory every private call across the full repository.
-
