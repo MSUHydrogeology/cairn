@@ -42,6 +42,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._graph_started import graph_started_args
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -102,7 +103,7 @@ def _run(root: Path, *args: str, targets=("bootstrap/tests",),
     cache_flag = ["-p", "no:cacheprovider"]
     return subprocess.run(
         [sys.executable, "-m", "pytest", *targets, "-q",
-         *cache_flag, *plugin, *args],
+         *cache_flag, *plugin, *graph_started_args(root), *args],
         cwd=str(root), env=env, capture_output=True, text=True, check=False,
     )
 
@@ -110,6 +111,24 @@ def _run(root: Path, *args: str, targets=("bootstrap/tests",),
 def _refused(proc: subprocess.CompletedProcess) -> bool:
     return proc.returncode == 4 and "Refusing a broad run" in (
         proc.stdout + proc.stderr)
+
+
+# --------------------------------------------------------------------------
+# The plain-run refusal
+
+
+def test_a_pytest_run_the_graph_did_not_start_is_refused_before_any_test(tmp_path) -> None:
+    """Without ``--graph-results``, collect-only or the shuffle seed, no test runs."""
+    root = _tree(tmp_path, 1, body_marker=True)
+    argv = [sys.executable, "-m", "pytest", "bootstrap/tests", "-q", "-p", "no:cacheprovider"]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CAIRN_")}
+    proc = subprocess.run(argv, cwd=str(root), env=env, capture_output=True, text=True, check=False)
+    assert proc.returncode == 4, proc.stdout + proc.stderr
+    assert "test_graph.py run --files" in proc.stdout + proc.stderr
+    assert not (root / "body-ran").exists()
+    proc = subprocess.run([*argv, "--collect-only"], cwd=str(root), env=env,
+                          capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 # --------------------------------------------------------------------------

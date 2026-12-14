@@ -17,9 +17,6 @@ Guards:
 Whole-file guard reasons:
 install/scaffold.py — program
 templates/modules/team-gated/doc-drift-prevention.md — document
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
 """
 
 from __future__ import annotations

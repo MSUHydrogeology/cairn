@@ -29,9 +29,6 @@ Covers:
   module's contributed prose).
 * Fidelity check: declared merges that didn't land surface as
   warnings.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_module_merge.py
 """
 
 from __future__ import annotations

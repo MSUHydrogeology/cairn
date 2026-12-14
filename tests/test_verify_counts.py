@@ -57,10 +57,6 @@ Pins the proposal/plan provisions:
 * (Security) the ``count_*`` functions cannot escape their code-given
   ``root`` via a symlink, and ``git_commits_in_range`` rejects an unsafe
   rev-range and runs git ``shell=False``.
-
-Run from the cairn repo root::
-
-    python -m pytest bootstrap/tests/test_verify_counts.py
 """
 from __future__ import annotations
 

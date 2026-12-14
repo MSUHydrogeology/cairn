@@ -45,9 +45,6 @@ Checks:
 - Adopting a capability into an existing install records its group and the install still verifies.
 - A runner record marked as living state by hand is refused by verify.
 - An install refuses a file whose destination collides with another module's destination.
-
-Run from the Cairn repo root:
-    python -m pytest tests/test_security_capability_install.py
 """
 from __future__ import annotations
 

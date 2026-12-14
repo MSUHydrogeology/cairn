@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 
+from tests._graph_started import graph_started_args
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -46,7 +47,8 @@ def _run(root: Path) -> subprocess.CompletedProcess:
            if key not in ("CAIRN_APPROVED_TEST_FILES", "CAIRN_GRAPH_LAUNCH_REQUEST")}
     env.update({"CAIRN_FULL_SUITE": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     return subprocess.run(
-        [sys.executable, "-B", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
+        [sys.executable, "-B", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider",
+         *graph_started_args(root)],
         cwd=str(root), env=env, capture_output=True, text=True, check=False, timeout=300)
 
 

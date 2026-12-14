@@ -21,9 +21,6 @@ Checks:
 - Ships the `session-start` and `session-end` skills, each named after its directory with a non-empty description.
 - Each lifecycle skill is manual-only (`disable-model-invocation: true`), so a harness never runs it unprompted.
 - `session-end` passes `$ARGUMENTS` so flags such as `--handoff` reach the CLI.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_skill_contract.py
 """
 from __future__ import annotations
 

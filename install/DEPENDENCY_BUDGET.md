@@ -116,7 +116,8 @@ gate. The control is **detective + human**, not preventive-automated:
   never installed by the scaffold, and never a dependency of the scaffold
   engine itself. It runs only in Cairn's own test suite
   (`tests/test_python_floor.py`, run by
-  `python -m pytest install/tests`) to assert that the engine's detected
+  `python -B dev/tools/test_graph.py run --files
+  tests/test_python_floor.py`) to assert that the engine's detected
   Python minimum does not exceed the declared floor. **That test skips — and
   so passes green — whenever no usable `vermin` executable is found on `PATH`
   or beside the running interpreter.**
@@ -167,7 +168,7 @@ Four things it must state, each checkable:
   Verified by `test_absent_gitleaks_is_incomplete_not_clean` and
   `test_cairns_own_run_with_gitleaks_absent_is_incomplete` in
   `tests/release/test_portable_security_sweeps.py`, run by a person typing
-  `python -m pytest tests/release/test_portable_security_sweeps.py` — **Cairn has no CI**, so nothing runs them
+  `python -B dev/tools/test_graph.py run --files tests/release/test_portable_security_sweeps.py` — **Cairn has no CI**, so nothing runs them
   automatically.
 * **Why this is not a new dependency.** The scaffold **installs no scanner and
   executes none during installation** — doing so would move an executable trust

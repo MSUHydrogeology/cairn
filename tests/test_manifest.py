@@ -6,9 +6,6 @@ Tests for the Layer-1 install manifest + provenance warning.
 * git_provenance_warning warns on a non-tagged / dirty Cairn source,
   is silenced by --allow-dev, and degrades silently on a non-git source.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
-
 Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.install.format_manifest

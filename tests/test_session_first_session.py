@@ -7,9 +7,6 @@ repository:
   listed as open work; a real proposal or plan still is;
 * on Windows the ``interpreter:`` line prints forward slashes, never ``\\x5c``.
 
-Run from the repository root:
-    python -m pytest tests/test_session_first_session.py
-
 Guards:
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.git_state._in_flight

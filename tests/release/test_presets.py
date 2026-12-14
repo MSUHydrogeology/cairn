@@ -25,9 +25,6 @@ Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
   modules: + preset: = hard error; neither = default-on.
 (c) profile summary: ``--summary`` shows preset + axes + roster + overrides +
   staffability warnings, and installs nothing.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
 """
 
 from __future__ import annotations

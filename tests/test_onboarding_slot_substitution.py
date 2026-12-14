@@ -33,9 +33,6 @@ Whole-file guard reasons:
 templates/modules/default-on/documentation-plan.md — document
 templates/onboarding/agent-team-onboarding.md — copy
 templates/onboarding/solo-greenfield.md — document
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_onboarding_slot_substitution.py
 """
 
 from __future__ import annotations

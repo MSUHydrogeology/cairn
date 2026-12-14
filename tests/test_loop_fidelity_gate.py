@@ -14,9 +14,6 @@ Guards:
 - dev.tools.link_check.report_scanner_entries
 - tests.check_cairn._check_dangling_internal_refs
 - tests.check_cairn._parse_allow_spec
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
 """
 
 from __future__ import annotations

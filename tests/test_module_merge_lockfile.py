@@ -54,9 +54,6 @@ defect is latent in-tree rather than firing on a stock install. The live
 tests therefore install from a COPY of `templates/` whose slot body is
 emptied: that is the merge mechanism's designed happy path (`inserted`), and
 the exact state in which the defect fires.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_module_merge_lockfile.py
 """
 from __future__ import annotations
 

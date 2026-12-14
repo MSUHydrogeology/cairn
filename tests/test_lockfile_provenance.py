@@ -34,9 +34,6 @@ Covers:
 
 Imports the install harness from `tests/_upgrade_fixture.py` by reference, not
 duplication.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_lockfile_provenance.py
 """
 from __future__ import annotations
 

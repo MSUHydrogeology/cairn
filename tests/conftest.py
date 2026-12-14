@@ -42,6 +42,7 @@ Promises:
 - Explicit release mode refuses incomplete execution. The graph verifies its own evidence.
 - Cases the source `native` mark names skip on the opposite platform.
 - Routine test runs above ten files need explicit approval for their scope before test module collection.
+- A pytest run the test graph did not start is refused before any test runs, except a collect-only run and the quality gate's shuffle run.
 """
 from __future__ import annotations
 
@@ -634,10 +635,27 @@ def pytest_collectreport(report):
     if report.failed:
         _PARALLEL_COLLECTION_FAILED = True
     _record_refused_report(report)
+def _refuse_plain_run(config) -> None:
+    """Refuse a pytest run of these tests that the test graph did not start.
+
+    The graph passes ``--graph-results``; a plain run records nothing, so the
+    graph would run every file again. ``--collect-only`` runs no test, and the
+    quality gate's order-independence run passes its own shuffle seed.
+    """
+    if (config.getoption("graph_results", default=None)
+            or config.getoption("collectonly", default=False)
+            or config.getoption("--quality-gate-shuffle-seed", default=None) is not None):
+        return
+    raise pytest.UsageError(
+        "Refusing a plain pytest run: run these tests through the graph, "
+        "python -B dev/tools/test_graph.py run --files <paths>")
+
+
 @_own
 def pytest_configure(config):
     """Register the per-change and host markers the collector applies."""
     global _PARALLEL_CONTROLLER_CONFIG, _PARALLEL_COLLECTION_FAILED
+    _refuse_plain_run(config)
     if not hasattr(config, "workerinput"):
         _PARALLEL_CONTROLLER_CONFIG = config
         _PARALLEL_COLLECTED_FILES.clear()

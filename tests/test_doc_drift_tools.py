@@ -37,9 +37,6 @@ Covered:
   drifted check (exit 1), ``--sync`` rewrites only the doc (not the
   source), and the path-safety contract (``..`` / absolute rejected,
   missing region a crisp error).
-
-Run from the cairn repo root:
-    python -m pytest tests/
 """
 
 from __future__ import annotations

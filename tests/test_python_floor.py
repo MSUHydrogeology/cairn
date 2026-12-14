@@ -13,8 +13,7 @@ Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not
 require a Python version **higher** than the declared supported minimum
 (>=3.11).
 
-**What triggers it.** A person or agent runs the node directly with
-``python -m pytest tests/test_python_floor.py``. It runs in the ordinary
+**What triggers it.** It runs in the ordinary
 Mac graph, and the Mac release requires it green. A missing ``vermin``
 leaves a named gap.
 
@@ -33,9 +32,6 @@ A container-pinned compile check (compiling the engine inside a
 container pinned to exactly Python 3.11) is a noted future enhancement
 that provides deeper assurance; the vermin-based check is the v1
 mechanism and is sufficient as a regression guard.
-
-Run from the cairn repo root:
-    python -m pytest tests/test_python_floor.py -v
 """
 
 from __future__ import annotations

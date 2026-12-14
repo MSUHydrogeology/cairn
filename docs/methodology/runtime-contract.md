@@ -197,7 +197,7 @@ dev dependencies to run it:
 
 ```
 pip install -r tests/requirements-dev.txt
-python3 -m pytest tests/test_python_floor.py -v
+python -B dev/tools/test_graph.py run --files tests/test_python_floor.py
 ```
 
 The `vermin` syntactic check is the unit-suite mechanism. The

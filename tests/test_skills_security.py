@@ -49,9 +49,6 @@ Checks:
 - Installed skill artifacts match the lockfile hash and contain no local
   path or token.
 - A crafted agent cannot escape the reflections folder.
-
-Run from the cairn repo root:
-    python -m pytest tests/test_skills_security.py
 """
 from __future__ import annotations
 

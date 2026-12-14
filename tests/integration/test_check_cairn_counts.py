@@ -10,9 +10,6 @@ unregistered key becomes a check_cairn flag, while a current number and
 an un-annotated file pass clean.  The "current" value is computed from
 the live registry (not hard-coded) so the test does not drift when
 ``claim_check.py`` legitimately changes size.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/integration/test_check_cairn_counts.py
 """
 
 from __future__ import annotations

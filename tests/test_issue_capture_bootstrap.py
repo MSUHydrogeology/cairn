@@ -9,10 +9,6 @@ Covers:
 * ``load_manifest`` validation: shape errors surface clearly.
 * ``reconcile`` logic: create-new, exists-unchanged, drift-skip, drift-update.
 
-Run from the cairn repo root::
-
-    python -m pytest bootstrap/tests/test_issue_capture_bootstrap.py
-
 Guards:
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py

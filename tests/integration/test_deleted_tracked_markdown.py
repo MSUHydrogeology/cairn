@@ -21,9 +21,6 @@ unusable until the tree is tidied.
 
 Each test builds a throwaway git repository and runs a script's real command
 line, so the path under test is the one a person or a hook runs.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/integration/test_deleted_tracked_markdown.py
 """
 
 from __future__ import annotations

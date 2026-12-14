@@ -18,9 +18,6 @@ templates/skills/session-start/SKILL.md — document
 Checks:
 - The session-start skill receives the arguments a user passes, so a --drain
   flag is never silently dropped.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_session_start_drain_rules.py
 """
 from __future__ import annotations
 

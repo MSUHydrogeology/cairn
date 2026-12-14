@@ -59,9 +59,6 @@ Checks:
   leg, and a symlinked runner or policy is refused.
 - A binding failure outranks an incomplete leg, and real capabilities yield
   real results through the real dispatcher.
-
-Run from the cairn repo root:
-    python -m pytest tests/test_security_verification.py
 """
 from __future__ import annotations
 

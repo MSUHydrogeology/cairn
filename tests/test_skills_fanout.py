@@ -22,9 +22,6 @@ Checks:
   is written through or beside it.
 - Cairn's own `.agents`, `.agents/skills` and `.claude` are not links
   (local setups only; `.claude` is untracked).
-
-Run from the Cairn repo root:
-    python -m pytest tests/test_skills_fanout.py
 """
 from __future__ import annotations
 

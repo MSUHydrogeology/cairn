@@ -7,9 +7,6 @@ prose is the lighter class (URLs are legitimate references there). Also
 confirms a planted injection surfaces as a 'content' flag, and
 --no-content-scan / the content_scan_enabled switch turns it off.
 
-Run from the cairn repo root:
-    python -m pytest tests/
-
 Guards:
 - dev.tools.git_read.run_git
 - tests/check_cairn.py

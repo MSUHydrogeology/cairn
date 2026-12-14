@@ -22,9 +22,6 @@ Checks:
   through to the file it names outside the project.
 - Session-start remains a public route over an installed vendor table, without
   requiring a sibling Cairn checkout.
-
-Run from the Cairn repo root:
-    python -m pytest tests/test_skills_self_heal.py
 """
 from __future__ import annotations
 

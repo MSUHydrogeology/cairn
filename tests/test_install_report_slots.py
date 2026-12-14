@@ -25,9 +25,6 @@ Whole-file guard reasons:
 install/scaffold.py — program
 install/profiles/collaborative-team.yml — document
 install/profiles/solo-greenfield.yml — document
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_install_report_slots.py
 """
 from __future__ import annotations
 

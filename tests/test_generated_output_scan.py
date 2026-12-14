@@ -11,9 +11,6 @@ generated AGENTS.md + dev/ tree:
   injection path);
 * **minimal** and **representative team** -- pass clean.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
-
 Guards:
 - install._scaffold.slotmerge.substitute_tokens
 - templates/modules/team-gated/content_scan.py::scan_file

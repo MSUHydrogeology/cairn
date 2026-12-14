@@ -10,9 +10,6 @@ unclosed-block fail-safe, configurable URL allowlist).
 The malicious fixture is a .txt file so check_cairn's '*.md' tree-walk
 never scans it.
 
-Run from the cairn repo root:
-    python -m pytest tests/
-
 Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/content_scan.py

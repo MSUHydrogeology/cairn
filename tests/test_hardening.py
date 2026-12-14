@@ -7,9 +7,6 @@ The guard runs before EVERY write (fresh or --force), fail-closed:
 * a destination resolving outside target raises;
 * a normal install is unaffected.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
-
 Guards:
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.install_core

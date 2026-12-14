@@ -66,9 +66,6 @@ Checks:
   refusal stays short whatever the value is.
 - A lockfile path that names git data is refused, whatever its letter case
   or link target.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_upgrade_lockfile_path_containment.py
 """
 from __future__ import annotations
 

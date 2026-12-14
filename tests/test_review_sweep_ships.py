@@ -14,9 +14,6 @@ What this file no longer does, since 2026-11-10: it does not pin the wording
 of the sweep, the plan and proposal templates or `AGENTS.md`. Wording is
 reviewed by readers; a test that fails on a reword is a development aid, not a
 promise.
-
-Run from the Cairn repo root:
-    python -m pytest bootstrap/tests/test_review_sweep_ships.py
 """
 from __future__ import annotations
 

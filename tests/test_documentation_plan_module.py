@@ -39,9 +39,6 @@ Covers:
   `cairn:merge-target` directives is **deferred** pending
   resolution of the lockfile-divergence interaction (a separate
   Cairn follow-up).
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_documentation_plan_module.py
 """
 
 from __future__ import annotations

@@ -84,9 +84,6 @@ Checks:
 - A scan that runs past its wall-clock limit fails closed with exit 2.
 - The scan also exits 2 when a file is over the per-file budget or Git cannot list the audited set.
 - Each tool that pins a Git helper, run as its own command, refuses a helper that misses its pin or sits in the wrong place, and the helper never runs.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_security_stack.py
 """
 from __future__ import annotations
 

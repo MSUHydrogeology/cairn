@@ -21,7 +21,7 @@ asserts a **bijection** between the runner's source-owned admitted-artifact set
 and the sections below: adding a version in source without a section here turns
 that node red, and leaving a retired version in the active list turns its
 reverse red. The test is run by a person typing
-`python -m pytest tests` — **Cairn has no CI**, so nothing runs it
+`python -B dev/tools/test_graph.py run --files <paths>` — **Cairn has no CI**, so nothing runs it
 automatically.
 
 ## How a version is admitted

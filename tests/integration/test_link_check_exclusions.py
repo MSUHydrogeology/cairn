@@ -39,9 +39,6 @@ Guards:
 Whole-file guard reasons:
 templates/modules/default-on/documentation-plan.md — document
 templates/modules/default-on/scanner-check-allow.json — document
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py
 """
 from __future__ import annotations
 

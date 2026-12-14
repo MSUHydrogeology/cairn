@@ -76,9 +76,6 @@ Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 * E: the file-scoped external-path allowance exempts case-study-style
   files; a genuine broken local path still flags.
 * the installed scripts are standard-library only.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
 """
 
 from __future__ import annotations

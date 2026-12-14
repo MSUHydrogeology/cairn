@@ -40,6 +40,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._graph_started import graph_started_args
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -402,7 +403,7 @@ def _child_pytest(root: Path, token: str | None) -> subprocess.CompletedProcess:
         env["CAIRN_RELEASE_GATE_ACTIVE"] = token
     return subprocess.run(
         [sys.executable, "-B", "-m", "pytest", "tests", "-q",
-         "-p", "no:cacheprovider"],
+         "-p", "no:cacheprovider", *graph_started_args(root)],
         cwd=str(root), env=env, capture_output=True, text=True, check=False,
     )
 
@@ -507,7 +508,7 @@ def test_native_marks_skip_exactly_the_marked_cases_on_the_other_host(tmp_path) 
     (security_tests / "test_git_interpreter_binding_portable.py").write_text(body)
     proc = subprocess.run(
         [sys.executable, "-B", "-m", "pytest", "tests", "-q",
-         "-p", "no:cacheprovider"],
+         "-p", "no:cacheprovider", *graph_started_args(root)],
         cwd=str(root), env=_child_env(), capture_output=True, text=True,
         check=False,
     )

@@ -20,9 +20,6 @@ Whole-file guard reasons:
 templates/core/dev/upstream/README.md — document
 templates/core/dev/strategy/README.md — document
 dev/rules/README.md — document
-
-Run from the Cairn repo root:
-    python -m pytest bootstrap/tests/test_core_dev_folders.py
 """
 from __future__ import annotations
 

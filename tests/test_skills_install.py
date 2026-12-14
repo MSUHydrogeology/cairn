@@ -46,9 +46,6 @@ Checks:
   and the binding still stays out of checkout content.
 - The installed session-start command runs in a git repository and reports
   that it finished gathering state.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_skills_install.py
 """
 from __future__ import annotations
 

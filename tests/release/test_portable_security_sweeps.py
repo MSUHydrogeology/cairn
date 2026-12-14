@@ -31,9 +31,6 @@ dev/tools/portable_security_sweeps.py — copy
 dev/.cairn/portable_security_policy.json — copy
 dev/.cairn/cairn-lock.yml — document
 dev/modules/portable-security-sweeps.md — document
-
-Run from the cairn repo root:
-    python -m pytest tests/release/test_portable_security_sweeps.py
 """
 from __future__ import annotations
 

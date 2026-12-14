@@ -21,10 +21,6 @@ helper the install-side tests use (see ``test_reference_scripts.py``);
 that keeps the unit tests honest about the *shipped* file, not a
 re-implementation.
 
-Run from the cairn repo root::
-
-    python -m pytest tests/test_claim_check_module.py
-
 Guards:
 - templates/modules/default-on/claim_check.py::allow_glob_error
 - templates/modules/default-on/claim_check.py::check_file

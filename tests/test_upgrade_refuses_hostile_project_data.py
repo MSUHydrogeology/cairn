@@ -53,9 +53,6 @@ Checks:
 - `--apply` never writes the profile through a link.
 - A lockfile whose module names, record paths or staged file or version are not plain text, or point inside `.git/`, is refused with exit 2.
 - Refused names are printed as escapes, so control and format characters never reach the terminal raw.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_upgrade_refuses_hostile_project_data.py
 """
 from __future__ import annotations
 

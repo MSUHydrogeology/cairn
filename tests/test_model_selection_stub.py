@@ -29,10 +29,6 @@ templates/modules/team-gated/model_selection_mapping_stub.yml — copy
 dev/.cairn/meter-models.json — document
 dev/.cairn/model-selection-mapping.yml — document
 dev/tools/meter.py — computed-load
-
-Run from the cairn repo root::
-
-    python -m pytest tests/test_model_selection_stub.py
 """
 from __future__ import annotations
 

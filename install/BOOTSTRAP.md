@@ -966,7 +966,7 @@ uniformly-indented document — a copy-paste out of a rendered page — is fine,
   Cairn"* rather than with an unhelpful unknown-key list.
 
 Every rule above has a command behind it: run `python install/scaffold.py
---summary --config <profile>` and read the refusal, or run `python -m pytest
+--summary --config <profile>` and read the refusal, or run `python -B dev/tools/test_graph.py run --files
 tests/test_profile_grammar.py`, which parses this appendix's own
 examples — and the `--help` example, and both profiles the engine itself
 writes — through the recognizer and asserts each equals `yaml.safe_load`'s

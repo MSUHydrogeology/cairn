@@ -44,9 +44,18 @@ def main() -> int:
     subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as temp:
         report = Path(temp) / "pytest.xml"
+        # Cairn's conftest refuses a run the graph did not start; this stub registers the
+        # option the graph passes, so this evidence run is not refused.
+        (Path(temp) / "graph_started_stub.py").write_text(
+            "def pytest_addoption(parser):\n"
+            "    parser.addoption('--graph-results', action='store', default=None,"
+            " dest='graph_results')\n", encoding="utf-8")
+        env = dict(os.environ)
+        env["PYTHONPATH"] = temp + os.pathsep + env.get("PYTHONPATH", "")
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "-ra", f"--junitxml={report}",
-             "bootstrap/tests/security/test_git_interpreter_binding_portable.py"], cwd=root,
+             "-p", "graph_started_stub", "--graph-results", str(Path(temp) / "graph-results.json"),
+             "bootstrap/tests/security/test_git_interpreter_binding_portable.py"], cwd=root, env=env,
         )
         if result.returncode:
             return result.returncode

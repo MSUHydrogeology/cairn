@@ -20,9 +20,6 @@ Not guarded, by design: the SPDX-header and twin-parity tests read every
 `templates/**/*.py` manifest source and every `dev/tools/` twin. A folder entry
 does not select on a Python edit and listing each file would only mirror the
 manifest, so an edit to one of those files does not rerun this test.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_notice_install.py
 """
 from __future__ import annotations
 

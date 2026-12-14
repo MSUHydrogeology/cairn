@@ -17,9 +17,6 @@ The ``CI`` / ``GITHUB_ACTIONS`` branch below is dormant provisioning for a CI
 that does not exist; see :func:`_in_ci`.  A scanner *error* (rc not in {0,1})
 fails closed, before any allowlist filtering.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/
-
 Guards:
 - dev.release.security_check.ALLOWLIST
 - dev.release.security_check.finding_key

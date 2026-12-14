@@ -30,11 +30,10 @@ count taken from the preview. `--full` needs the same count. A later batch that
 would take the run past N stops and prints its new total for a new approval.
 Supply the same paths and the newly approved N on resume.
 
-For direct pytest, an approved partial run names the files explicitly and
-sets `CAIRN_APPROVED_TEST_FILES` to a JSON pair with the host's Python
-`sys.platform` and a sorted array of approved repository-relative file paths.
-The separate whole-suite override remains `CAIRN_FULL_SUITE=1`. Use it for
-an explicitly approved whole-suite run.
+Plain pytest on these tests is refused: `tests/conftest.py` accepts only a
+run the graph started (or `--collect-only`, or the quality gate's shuffle
+run). The graph sets `CAIRN_APPROVED_TEST_FILES` itself for an approved
+larger run, and only the quality gate sets `CAIRN_FULL_SUITE=1`.
 
 ## Label whole-file guards
 

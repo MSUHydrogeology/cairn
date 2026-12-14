@@ -666,14 +666,14 @@ reach is worse than no control.**
   deployed credential and none contacts a real host.  That is the Maintainer
   fence working as intended, and it means the successful-deployed-request path
   itself is **unexercised by Cairn's suite** — run by a person typing
-  `python -m pytest install/tests`; **Cairn has no CI**.
+  `python -B dev/tools/test_graph.py run --files <paths>`; **Cairn has no CI**.
 * **Point 10 is held by *structural absence*, not by redaction — and one channel
   is recorded as uncovered.**  There is no shipped code path that writes a
   peer-supplied or credential string to stdout, to stderr, or to the report; the
   sanitizing helper is defence in depth over two fields nothing reads.  The
   cross-runner sweep (`tests/test_security_finding_confidentiality.py`,
-  run by a person typing `python -m pytest install/tests` — **Cairn has no
-  CI**) plants a distinct high-entropy marker per channel and, for **nine**
+  run by a person typing `python -B dev/tools/test_graph.py run --files
+  tests/test_security_finding_confidentiality.py` — **Cairn has no CI**) plants a distinct high-entropy marker per channel and, for **nine**
   channels, proves the runner actually reaches the channel by *injecting* the
   leak on a throwaway copy and requiring the sweep to find it, before requiring
   absence from the pristine runner.  Three more — TLS/transport exception text,

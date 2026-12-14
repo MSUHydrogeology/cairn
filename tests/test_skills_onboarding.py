@@ -19,9 +19,6 @@ Checks:
 - A fresh install seeds one session-start task into the day-one list, naming
   the session-start command once, and it is a passive entry, not an
   active-surfacing row.
-
-Run from the cairn repo root:
-    python -m pytest tests/test_skills_onboarding.py
 """
 from __future__ import annotations
 

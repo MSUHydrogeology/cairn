@@ -34,9 +34,6 @@ Guards:
 - install._scaffold.config.resolve_axes
 - dev/tools/board.py::main
 - install._scaffold.config.expand_preset
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_onboarding_seed_roster.py
 """
 from __future__ import annotations
 

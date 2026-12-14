@@ -36,9 +36,6 @@ Checks:
   keeping it as a fork.
 - Adoption appends its task after the existing board bytes and updates the
   module inventory. Upgrades preserve measurement records and project content.
-
-Run from the cairn repo root:
-    python -m pytest tests/release/test_upgrade_module_additions.py
 """
 from __future__ import annotations
 

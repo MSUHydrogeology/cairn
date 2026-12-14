@@ -10,9 +10,6 @@ Guards:
 - install._scaffold.lockfile._behind_by_n
 - install._scaffold.lockfile._resolve_commit_oid
 - install._scaffold.lockfile._cairn_commit
-
-Run from the cairn repo root:
-    python -m pytest tests/
 """
 
 from __future__ import annotations
