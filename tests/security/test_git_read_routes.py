@@ -364,11 +364,15 @@ def test_markdown_checks_refuse_a_git_inside_the_repository_and_never_read_clean
     lab = Lab(tmp_path)
     tool_rel, tool_bytes = _source(layout, tool)
     helper_rel, helper = _helper(layout)
+    files = {tool_rel: tool_bytes, helper_rel: helper}
+    if tool == "link_check.py":
+        parser_rel, parser_bytes = _source(layout, "markdown_links.py")
+        files[parser_rel] = parser_bytes
     repo = lab.repo("repo", {
         "src.py": "# snippet-start: demo\nnew body\n# snippet-end: demo\n",
         "broken.md": ("# Broken\n\n[missing](missing.md)\n\n"
                       "<!-- snippet: src.py#demo -->\n```python\nstale body\n```\n"),
-        tool_rel: tool_bytes, helper_rel: helper})
+        **files})
     hostile_bin = lab.arm(repo)
     command = [sys.executable, str(repo / tool_rel)]
     if tool == "sync_doc_snippets.py":
@@ -854,6 +858,8 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     for name in ("tool_startup.py", "git_read.py"):
         shutil.copy(INSTALLED_HELPER.parent / name, tools / name)
     shutil.copy(tool, tools / tool.name)
+    if tool.name == "link_check.py":
+        shutil.copy(tool.with_name("markdown_links.py"), tools)
     for extra in extras:
         shutil.copytree(extra, tools / extra.name,
                         ignore=shutil.ignore_patterns("__pycache__"))

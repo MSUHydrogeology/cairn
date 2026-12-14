@@ -15,12 +15,14 @@ Guards:
 - dev/tools/sync_doc_snippets.py
 - dev/tools/git_read.py
 - install._scaffold.config._MODULE_MAPPINGS
-- templates/modules/team-gated/link_check.py::file_anchors
+- templates/modules/team-gated/markdown_links.py
+- templates/modules/team-gated/markdown_links.py::file_anchors
 - templates/modules/team-gated/link_check.py::filter_sources
 - templates/modules/team-gated/link_check.py::release_boundary
 
 Whole-file guard reasons:
 templates/modules/team-gated/link_check.py — program
+templates/modules/team-gated/markdown_links.py — copy
 templates/modules/team-gated/sync_doc_snippets.py — program
 dev/tools/link_check.py — program
 dev/tools/sync_doc_snippets.py — program
@@ -147,6 +149,9 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
     caller = delivery / rel
     caller.parent.mkdir(parents=True)
     shutil.copyfile(CAIRN_ROOT / rel, caller)
+    if caller.name == "link_check.py":
+        shutil.copyfile((CAIRN_ROOT / rel).with_name("markdown_links.py"),
+                        caller.with_name("markdown_links.py"))
     if rel.startswith("templates/modules/team-gated/"):
         helper_rel = Path("templates") / "skills" / "_lib" / "git_read.py"
     elif rel.startswith("dev/tools/"):
@@ -210,7 +215,7 @@ class TestInstallPath:
 
     def test_tools_installed_verbatim(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path, ["doc-drift-prevention"]) == 0
-        for name in ("link_check.py", "sync_doc_snippets.py"):
+        for name in ("link_check.py", "markdown_links.py", "sync_doc_snippets.py"):
             installed = tmp_path / "dev" / "tools" / name
             assert installed.is_file(), f"{name} not installed"
             assert installed.read_bytes() == (_TEAM_GATED / name).read_bytes(), (
