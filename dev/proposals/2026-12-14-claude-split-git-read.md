@@ -1,7 +1,7 @@
 # Split git_read into a package
 
 **Author**: Claude (coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
@@ -85,3 +85,11 @@ Shown working:
 3. Taken: item 4 makes the four private names other code uses public with promise blocks; item 5 moves each test patch to the defining file.
 4. Taken: item 5 and Context name the sidecar pins and the `GIT_SHA` mapping.
 5. Taken: the binding design is in the proposal (items 2 to 4), and the tier stays heavy.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim, in answer to "Do you accept the git_read split proposal at heavy tier?":
+
+> "Yes, I accept this proposal at heavy tier"
