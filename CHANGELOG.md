@@ -11,6 +11,7 @@ Notable changes to Cairn, newest first. The format follows [Keep a Changelog](ht
 
 ## Unreleased
 
+- **Changed.** A test graph run after a committed change to Cairn's own runner files runs the environment-check (canary) files first without `--new-environment`; the graph adds the canaries itself and counts them apart from the caller's files, under a ceiling of their own. A run that cannot start says every reason at once, and a needed approval stays a separate step.
 - **Changed.** `test_graph.py coverage BASE HEAD` also lists the change's own public functions, classes and new code files that lack a promise block, as advisory rows on standard error; its exit status and selection are unchanged. The testing rule and the plan template say to write the block in the same commit as the code, including when a name is made public or moved into a new file.
 - **Added.** A project can name its own environment settings in `dev/environment_settings.json` (a name, a kind of `path` or `text`, and a description), record each value per worktree with `session.py environment set settings <NAME> <value>`, and have every language's tests receive the settled value as `CAIRN_SETTING_<NAME>`. `environment check` lists a declared setting with no value as unsettled. The file ships as `{}` and an upgrade never overwrites an edited copy.
 - **Added.** Python tests run by the test graph receive each settled folder from the project's environment record as `CAIRN_FOLDER_<NAME>`, such as `CAIRN_FOLDER_RUN`, the same way recorded settings already arrive.

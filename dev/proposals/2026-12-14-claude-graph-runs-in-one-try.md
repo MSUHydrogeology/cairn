@@ -85,3 +85,15 @@ Shown working through the graph's own tests, extended in their existing files:
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Yes, I accept the graph-runs-in-one-try proposal at light tier"
+
+## Implementation verification -- Claude (coordinator) -- 2026-12-14
+
+Implemented in `7a7b36948` (the change in `core/run.py`, `status.py`, `environment.py`, `cli.py`, `languages/__init__.py` and `interpreted.py`, their shipped twins, `dev/modules/test-graph.md` and its twin, `tests/README.md`, lock hashes) and `e8f10cc92` (tests), with fixes `f5f1da0b0` and `882df2440` (the implementer's own new tests) and `98c50c8f2` (two tests in `tests/test_interpreted_rows.py` still passed the full runner binding where the run now approves `core_binding`). `tests/conftest.py` is unchanged: its broad-run guard counts per launch and already accepts a launch the graph approved.
+
+Checked, on the Mac, Python 3.13.13, through the graph:
+- `tests/test_test_graph_store.py` (the new preview cases: a runner-file-only change, any other or uncommitted difference stopping once with every condition, canaries counted apart, their ceiling, marked canaries), by the implementer, with the six canaries; environment accepted. The first run after the change needed `--new-environment` once, because the runner record changed shape.
+- `tests/release/test_test_graph_port.py` (a committed runner edit and a failing canary), `tests/test_native_runners.py` and four other files, by the coordinator at `6db65dab5`: five passed; `tests/test_interpreted_rows.py` failed as above and passed at `98c50c8f2`.
+- The behaviour itself: at `6db65dab5`, after the runner files had changed, `run --preview --files` with six files and no flag answered with one plan of six files and no refusal.
+
+Not checked: Linux and Windows have not run these files since the change; that waits for the next grouped refresh. Host-only canaries have no new test; the existing cross-platform port test exercises that path and has not run off the Mac.
+
