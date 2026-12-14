@@ -16,7 +16,7 @@ After the Architecture reorganization in v0.11.1, give the adopter's agent a sho
 
 The [architecture guide](../../templates/modules/team-gated/architecture-review.md) helps an agent find possible reuse. The [assessment template](../../templates/modules/team-gated/architecture_review_template.md#4-extensibility) asks whether a new capability fits through a stable extension point. An agent who has found two similar functions still has to decide which differences matter, whether there is a shared responsibility and where it should live.
 
-Cairn made those decisions repeatedly in this release. Its [release assessment](../measurement/architecture_review.md#v0111-release-assessment--2026-12-13) records where consolidating code helped and where keeping similar code apart made sense. The [Architecture proposal](2026-12-14-codex-architecture-and-consumer.md) adds another example. Use the delivered layout once Step 31 lands.
+Cairn made those decisions repeatedly in this release. Its [release assessment](../measurement/architecture_review.md#v0111-release-assessment--2026-12-13) records where consolidating code helped and where keeping similar code apart made sense. The [Architecture proposal](archive/2026-12-14-codex-architecture-and-consumer.md) adds another example. Use the delivered layout once Step 31 lands.
 
 ## Proposal
 
