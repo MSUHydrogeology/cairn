@@ -1,11 +1,11 @@
 # Plan: Group the source readers and move the graph scanner to core
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-source-reader-folder.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 396204583 (Codex GPT-6, 2026-12-14); code usual 55a7fb1bb (Codex GPT-6, 2026-12-14); code usual 89bc51308 (Codex GPT-6, 2026-12-14, same review, symbol check)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Group the language readers where both tools can use them and put the test graph�
 
 ## What exists
 
-Architecture and the graph both ask [Session](../tools/_session/shared.py) for source facts. The [checked loader](../tools/tool_startup.py) reads a list from the initializer and executes only the supplied bytes. Its flat names currently double as import names. The graph’s release check makes the same assumption. Teach the loader the mapping once. Normal disk imports would lose the checks on what ran.
+Architecture and the graph both ask [Session](../../tools/_session/shared.py) for source facts. The [checked loader](../../tools/tool_startup.py) reads a list from the initializer and executes only the supplied bytes. Its flat names currently double as import names. The graph’s release check makes the same assumption. Teach the loader the mapping once. Normal disk imports would lose the checks on what ran.
 
 I ran `architecture.py map --planned` against the source at `f674d5b44`. The leads included the existing syntax worker and reader lookup. Keep those entry points. The shared scanner reads syntax. All ten graph adapters use a second scanner for cases, marks and hashes. A new language should add its syntax beside the other readers and its test rules beside the adapters. Neither scanner should learn that language’s rules.
 
@@ -86,9 +86,36 @@ After code review I checked `33719616b` and the scoped lock update `a2edf6af2`. 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.8% (9,427 of 11,662 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 73838.8 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 1 | 79852.8 | none | unknown | none |
+| code-revision | gpt-6.3-astra | frontier | 27 | 1953410.8 | 40.6 s | unknown | 1 |
+| Loader | gpt-6.2-sol | high | 28 | 402631.7 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 24 | 135207 | none | 107.632 s (1 run) | none |
+| code-review | gpt-6.3-astra | frontier | 16 | 1148791.6 | none | unknown | none |
+| handoff | gpt-6.3-astra | frontier | 1 | 66730.4 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 92 | 5836238 | 262 s | unknown | 8 |
+| implementation | gpt-6.2-sol | high | 71 | 1164852.7 | 262 s | 859.369 s (3 runs) | 8 |
+| 2 | gpt-6.2-sol | high | 22 | 271651.5 | none | unknown | none |
+| plan-revision | gpt-6.3-astra | frontier | 4 | 192620 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 28 | 1385671.2 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 22 | 330980.2 | none | 143.713 s (1 run) | none |
+| plan-review | gpt-6.1-terra | medium | 19 | 85548.25 | none | 77.358 s (1 run) | none |
+| planning | gpt-6.3-astra | frontier | 18 | 1516377.6 | none | unknown | none |
+| code-revision | gpt-6.2-sol | high | unknown | unknown | unknown | 55.795 s (1 run) | unknown |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; decision | gpt-6.3-astra | frontier | 1 | 111986.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; planning-board | gpt-6.3-astra | frontier | 2 | 208767.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; revise-proposal | gpt-6.3-astra | frontier | 4 | 449578 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; proposal-review | gpt-6.3-astra | frontier | 7 | 712686.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; proposal-review | gpt-6.1-terra | medium | 14 | 65277.5 | none | 56.438 s (1 run) | none |
+| dev&#47;proposals&#47;2026-12-14-codex-source-reader-folder.md&#58; proposal | gpt-6.3-astra | frontier | 6 | 639601.2 | none | unknown | none |
+
+Commits: 19 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex GPT-6 (ordinary Reviewer) -- 2026-12-14
 
