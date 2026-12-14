@@ -5,7 +5,7 @@
 **Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent and plan costs](../measurement/README.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Meter consent and plan costs](../../measurement/README.md)
 
 ## Decision summary
 
@@ -13,7 +13,7 @@ Accepted at heavy tier with the review response. Give each plan archive every ma
 
 ## Context
 
-All 36 v0.11.1 plan archives had measured usage. In a read-only audit on December 13, 2026, I used the existing bounded ledger reader and assignment rules to count retained replies with a known time and a verified Cairn project association. For December 11–13 in Cairn's local time, 15,313 of 24,692 replies had an assignment. Meter had recorded the other 9,379, or 38%, without a plan step. The ledger can distinguish these cases even though today's report gives most of them one explanation. [Assignment rules](../tools/_meter/stages.py) · [Current report](../tools/_meter/report.py)
+All 36 v0.11.1 plan archives had measured usage. In a read-only audit on December 13, 2026, I used the existing bounded ledger reader and assignment rules to count retained replies with a known time and a verified Cairn project association. For December 11–13 in Cairn's local time, 15,313 of 24,692 replies had an assignment. Meter had recorded the other 9,379, or 38%, without a plan step. The ledger can distinguish these cases even though today's report gives most of them one explanation. [Assignment rules](../../tools/_meter/stages.py) · [Current report](../../tools/_meter/report.py)
 
 | Why a recorded reply had no plan step | Replies |
 |---|---:|
@@ -23,9 +23,9 @@ All 36 v0.11.1 plan archives had measured usage. In a read-only audit on Decembe
 | Reply followed an explicit end to its own step | 1,348 |
 | Reply preceded its run's first captured declaration | 1,167 |
 
-The archive has a separate gap. Its input view selects the newest 200 combinations of plan, step and model across the project. In the saved report I checked, 10,955 replies were assigned to the 36 archived plans. Only 3,726 of those replies appeared in the detailed rows that the archiver reads. The comparison uses one saved report. It shows what the archive path can miss today, independently of replies added after any individual plan closed. [Summary grouping](../tools/_meter/ledger.py) · [Archive table input](../tools/archive.py)
+The archive has a separate gap. Its input view selects the newest 200 combinations of plan, step and model across the project. In the saved report I checked, 10,955 replies were assigned to the 36 archived plans. Only 3,726 of those replies appeared in the detailed rows that the archiver reads. The comparison uses one saved report. It shows what the archive path can miss today, independently of replies added after any individual plan closed. [Summary grouping](../../tools/_meter/ledger.py) · [Archive table input](../../tools/archive.py)
 
-Pricing is a separate check. In the same retained sample, all observed model identifiers resolved to table entries. Cache counts were absent for 362 Antigravity replies that Meter could not price. A December 13 spot check also found GPT-6.3 Astra in OpenAI's catalog and absent from Cairn's table. OpenAI publishes cache-write rates for GPT-6.2 Sol, which the table marks `unbilled`. Sweep H should check which rates apply to the recorded usage before changing the table. [Sweep H](../release/RELEASE_PROCESS.md#125-sweep-h-meter) · [Cairn's price table](../.cairn/meter-models.json) · [OpenAI model catalog](https://developers.openai.com/api/docs/models) · [GPT-6.2 Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing)
+Pricing is a separate check. In the same retained sample, all observed model identifiers resolved to table entries. Cache counts were absent for 362 Antigravity replies that Meter could not price. A December 13 spot check also found GPT-6.3 Astra in OpenAI's catalog and absent from Cairn's table. OpenAI publishes cache-write rates for GPT-6.2 Sol, which the table marks `unbilled`. Sweep H should check which rates apply to the recorded usage before changing the table. [Sweep H](../../release/RELEASE_PROCESS.md#125-sweep-h-meter) · [Cairn's price table](../../.cairn/meter-models.json) · [OpenAI model catalog](https://developers.openai.com/api/docs/models) · [GPT-6.2 Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing)
 
 ## Proposal
 
@@ -50,7 +50,7 @@ Raising the global cap delays the same loss as the ledger grows. Extending each 
 
 ## Documentation / doctrine surface
 
-Update [Meter's instructions](../measurement/README.md) and the [shipped instructions](../../templates/core/dev/measurement/README.md) for launch inheritance and what the report can explain. Include `templates/skills/_lib/_meter/delegation.py` and `templates/skills/_lib/_meter/summary.py` in the existing [installer mapping](../../install/_scaffold/config.py) and update the applicable install records. Preserve consent, retention, provider-read limits, existing CLI entry points and archived tables. Sweep H owns price-table maintenance.
+Update [Meter's instructions](../../measurement/README.md) and the [shipped instructions](../../../templates/core/dev/measurement/README.md) for launch inheritance and what the report can explain. Include `templates/skills/_lib/_meter/delegation.py` and `templates/skills/_lib/_meter/summary.py` in the existing [installer mapping](../../../install/_scaffold/config.py) and update the applicable install records. Preserve consent, retention, provider-read limits, existing CLI entry points and archived tables. Sweep H owns price-table maintenance.
 
 ## Evidence / verification plan
 
@@ -85,7 +85,7 @@ The existing assignment code checks the parent's timeline after launch and stops
 
 **Archive limit.** I accept the finding. Only the project display groups rows beyond 200 into `other`. In `summary.py`, build the archive view from the same grouped rows before that display step. Return every row for the exact requested plans and their eligible proposal paths. Keep the existing ledger and output size limits. If a limit prevents a complete result, warn the affected plans, preserve saved costs and identify the gap. Never present a partial table as complete. In the disposable check, give one plan 201 distinct rows and archive it with a second plan. Check every requested row and total, the exclusion of unrelated rows and the unchanged display limit.
 
-**Step changes and ends.** I rechecked the same 24,692 retained replies using [the stage timelines](../tools/_meter/stages.py). Of the 2,059 replies grouped above as parent changes, 2,055 followed a switch with no intervening end. Four followed an explicit end. That lowers the maximum recoverable count to 2,055 before checks for child identity and conflicting evidence. An explicit end by either parent or child stops inheritance. A later parent declaration cannot restart it. A child's own valid declaration still governs its work. Check a switch and an explicit end separately. Keep the [work-intent instructions](../modules/work-intents.md) and the existing duty to hold the parent step when a child cannot declare its own.
+**Step changes and ends.** I rechecked the same 24,692 retained replies using [the stage timelines](../../tools/_meter/stages.py). Of the 2,059 replies grouped above as parent changes, 2,055 followed a switch with no intervening end. Four followed an explicit end. That lowers the maximum recoverable count to 2,055 before checks for child identity and conflicting evidence. An explicit end by either parent or child stops inheritance. A later parent declaration cannot restart it. A child's own valid declaration still governs its work. Check a switch and an explicit end separately. Keep the [work-intent instructions](../../modules/work-intents.md) and the existing duty to hold the parent step when a child cannot declare its own.
 
 ## Decision -- Maintainer -- 2026-12-13
 
