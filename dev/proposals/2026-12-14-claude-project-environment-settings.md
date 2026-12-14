@@ -1,7 +1,7 @@
 # Let a project record its own environment settings
 
 **Author**: Claude (coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
@@ -71,3 +71,11 @@ None yet.
 > "I need more information on the CAIRN_REFERENCE_RUNS parameter, why isn't it an obvious place? Won't adopters also have their own custom environment parameters? We don't have to ship ours. But, this is a subfolder of our general runs location"
 
 > "Yes, do A, and write up B as a proposal."
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accepted, go ahead and plan it and move through implementation. You may run the necessary tests to get the graph back to green following this."
