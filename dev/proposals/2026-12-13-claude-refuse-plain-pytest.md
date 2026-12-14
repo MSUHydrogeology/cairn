@@ -1,16 +1,16 @@
 # Refuse plain pytest on Cairn's permanent tests
 
 **Author**: Claude (coordinator, claude-e4f56026)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: proposal usual dfe6136b7 (Claude Reviewer, 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
 
-Cairn's `tests/conftest.py` refuses a pytest run that the test graph did not start, before any test runs, with one line naming `python -B dev/tools/test_graph.py run --files <paths>`. The tests and documents that start plain pytest on Cairn's tests on purpose change with it.
+Cairn's `tests/conftest.py` refuses a pytest run that the test graph did not start, before any test runs, with one line naming `python -B dev/tools/test_graph.py run --files <paths>`. The tests and documents that start or teach plain pytest on Cairn's tests change with it. The direct-pytest approval route (`CAIRN_APPROVED_TEST_FILES` set by hand) goes away with plain runs; the graph's own approval of a larger run keeps the same bound.
 
 ## Context
 
@@ -36,12 +36,14 @@ Every graph launch of pytest passes the plugin's `--graph-results` option (`lang
    - `tests/run_windows_interpreter_binding.py` (line 48).
 
    The implementation reads each one. It either passes the graph's option, where the test exists to check `conftest.py` behaviour, or adds a case showing the refusal. Tests that start pytest in a temporary project without Cairn's `conftest.py` are unaffected.
-3. **The broad-run guard in the same file.** It stays: graph launches still pass through it, with the graph's approved-files variable (`runner.py` line 350). Parts that only a plain run could reach are removed, with nothing left in their place. The implementation names each one it removes.
-4. **Documents that tell people to run plain pytest on these tests.** Each gets the graph command instead:
-   - `docs/methodology/runtime-contract.md` line 200;
-   - `install/BOOTSTRAP.md` line 969;
-   - `install/DEPENDENCY_BUDGET.md` line 170;
-   - `dev/release/gitleaks-version-support.md` line 24.
+3. **The broad-run guard in the same file stays whole.** Graph launches still pass through it: the runner drops `CAIRN_FULL_SUITE` and sets `CAIRN_APPROVED_TEST_FILES` itself for an approved larger run (`runner.py` lines 342 and 350), so `_approved_partial_files` stays in use. `_full_suite_override` and `_approved_whole_suite` stay for the quality gate's order-independence run, which sets `CAIRN_FULL_SUITE=1` (`tests/quality_gate.py` line 172). No guard code is removed.
+4. **Text that tells people to run plain pytest on these tests.** One search, `git grep -n -E "python3? -m pytest"` outside archives, evidence and subprocess calls, finds it all. Each gets the graph command, `python -B dev/tools/test_graph.py run --files <path>`, or is deleted where it only repeats that:
+   - the "Run:" lines in the docstrings of 46 test files under `tests/`, such as `tests/test_python_floor.py` line 17; these are deleted, because a test file is run through the graph like every other;
+   - `docs/methodology/runtime-contract.md` line 200 and `dev/release/gitleaks-version-support.md` line 24;
+   - `install/BOOTSTRAP.md` line 969, `install/DEPENDENCY_BUDGET.md` lines 119 and 170, and `install/SAFETY.md` lines 669 and 675. Three of these name an install tests folder that no longer exists, and they get the test file they mean;
+   - `tests/README.md` lines 33 to 37, which teach `CAIRN_APPROVED_TEST_FILES` and `CAIRN_FULL_SUITE` for direct pytest. They are rewritten to say the graph sets the first and only the quality gate sets the second.
+
+None of these files ships to adopters: `install/` has no row in the lock file, `docs/methodology/` and `dev/release/` stay in Cairn, and adopters do not receive Cairn's `tests/`.
 
   
 
@@ -61,8 +63,8 @@ It can be got around with `--noconftest`, a fake `--graph-results`, a copied tes
 
 ## Documentation / doctrine surface
 
-- `tests/README.md` gains one sentence under the testing rule's link.
-- The four documents in item 4 change.
+- `tests/README.md` lines 33 to 37 change, as item 4 says.
+- The other text in item 4 changes.
 - No doctrine in `docs/methodology/` changes beyond the command on line 200 of `runtime-contract.md`.
 
 ## Evidence / verification plan
@@ -75,24 +77,12 @@ It can be got around with `--noconftest`, a fake `--graph-results`, a copied tes
 - A legitimate tool or person needs plain pytest on Cairn's tests often enough to want an override.
 - Agents start passing `--noconftest` or a fake `--graph-results` routinely.
 
-## Review -- Claude (Reviewer, light) -- 2026-12-13
+## Review outcomes
 
-**Tier**: usual
+Review `dfe6136b7` (Claude Reviewer, 2026-12-13):
 
-The idea is sound: a one-line refusal at the moment of the mistake is cheaper than a fifth round of rewording. I read the proposal against the tree at `f2dcd00f0`. I ran no test and did not repeat the throwaway-worktree measurement.
-
-**Foundations**
-
-1. **Should this happen as framed?** Yes. `--graph-results` is passed at `dev/tools/_test_graph/languages/python/runner.py` line 312 (twin under `templates/modules/default-on/`), and `pytest_configure` at `tests/conftest.py` line 638 already hosts the guard.
-2. **How does it fit?** It makes the direct-pytest route in the broad-run guard dead (finding 2).
-3. **Best alternative.** None better; the proposal's own list stands.
-4. **What would show it wrong.** The two signals listed are enough.
-
-**Findings**
-
-1. **The document list is not set-wide.** Item 4 names four documents. About 40 test-module docstrings carry a "Run:" line with `python -m pytest tests/...` or `bootstrap/tests/...` (for example `tests/test_skills_onboarding.py:24`, `tests/test_content_scan.py:14`, `tests/test_python_floor.py:17`). `install/SAFETY.md` lines 669 and 675 and `install/DEPENDENCY_BUDGET.md` line 119 also say plain pytest. After the change each tells a reader to run a command that now refuses. Satisfier: add them to item 4, or name why they stay, and re-run the search.
-2. **The README paragraph on direct pytest is missing.** `tests/README.md` lines 33 to 37 teach `CAIRN_APPROVED_TEST_FILES` and `CAIRN_FULL_SUITE` for direct pytest. Item 3 removes the guard code that only a plain run reaches, but "Documentation surface" says only one sentence is added to the README. Satisfier: list those lines and `testing.md`'s approval pointer as edited, and say which of `_approved_partial_files` and `_approved_whole_suite` are removed.
-3. **"The implementation names each one it removes" leaves scope open.** This is a rule-weakening check, so the removal list belongs in the proposal. Satisfier: name the functions and env variables now.
-4. **BOOTSTRAP and DEPENDENCY_BUDGET are install files.** If adopters receive them, the graph command for Cairn's own tests would reach them. Satisfier: state whether they ship, or confirm the edit is Cairn-only wording.
-
-**Does any rule weaken?** The direct-pytest approval route is removed; the graph route keeps the same bound. Intended, but say so in the Decision summary.
+1. Taken: item 4 now covers everything one search finds, including the 46 docstring "Run:" lines and three `install/` lines.
+2. Taken: item 4 rewrites `tests/README.md` lines 33 to 37.
+3. Taken: item 3 names each part of the guard and why it stays; nothing is removed.
+4. Taken: item 4 states that none of these files ships to adopters.
+Rule-weakening answer taken: the Decision summary says the hand-set approval route goes away and the graph's bound stays.
