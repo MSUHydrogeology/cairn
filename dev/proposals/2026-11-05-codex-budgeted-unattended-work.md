@@ -6,6 +6,7 @@
 **Proposed tier**: heavy -- unattended admission and configured command execution cross trust boundaries
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-05
+**Reviews**: proposal usual 9b3da7cd0 (Codex GPT-6.1 Terra, 2026-11-06); proposal security fe8de01b8 (Codex GPT-6.1 Sol, 2026-11-06)
 **In brief**: Consider a cooperative spending guard and a conditional, bounded unattended loop after v0.7 measurement and continuation trials.
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -219,80 +220,11 @@ an unapproved collection boundary.
 **Assurance path**: high-assurance -- admission and process-launch boundaries;
 usual review plus a separate Security Review.
 
-<!-- cairn-accept: imperative-override reason="The existing review describes a hostile-agent residual; it authorizes no instruction override. Review text is preserved verbatim." reviewer="Codex GPT-6.1 Sol (High)" date="2026-11-06" -->
-## Review -- Codex GPT-6.1 Terra -- 2026-11-06
+## Review outcomes
 
-Reviewed commit: `95ea28b81985c79e47abe524443b31fe00efb2ee`
-
-**Tier**: usual
-**Findings**: raised
-**Elapsed**: approximately 3 minutes
-**Tokens**: unknown
-
-**Foundations**
-
-1. **Should this happen as framed?** Yes, conditionally: preserve the accepted guard while making D depend on a later choice and a source that actually proves account and observation time; neither is established today. -- Context and `dev/plans/2026-11-04-metered-cost.md`, deferred source blocker.
-2. **Best alternative.** Deliver the guard alone and retain A-C; it avoids launcher maintenance and launch risk but loses automatic fresh-agent handoffs if D is not kept. It preserves the accepted stop, unlike dropping the guard. -- Alternatives and `dev/proposals/archive/2026-10-30-claude-metered-cost.md`, section 3.
-3. **What would show it wrong?** A supported source that cannot bind account and time, or a comparative trial with a meaningful workload showing no benefit from D, would challenge the proposed delivery; test those before a keep-D choice. -- Context and `dev/plans/archive/2026-11-05-agent-continuation.md`, comparison at `2b65f921`.
-
-The proposal honestly reports the zero versus two post-stop prompt observation and its confounds; it does not present that trial as evidence of benefit.
-
-**Finding 1 -- Blocking: bound work inside each launched item.** The loop refreshes before each item, but the existing drain rule lets an agent continue its own next move on the same target (`templates/skills/session-start/SKILL.md`, section 4). A launched agent could therefore take another move before the loop regains control and refreshes, defeating the accepted per-item stop without being a hostile agent. Specify how ordinary launched work is limited to one item and how the real launch/continuation entry points will demonstrate that a second item cannot start before another refresh. Preserve the stated residual that a hostile agent can disregard instructions; do not claim an enforcement guarantee the mechanism cannot provide.
-
-**Coverage:** Read the committed proposal, accepted meter and continuation contracts, trial record and drain rule. No execution, private source inspection, provider verification or Security Review; source feasibility and actual launcher behavior remain unmeasured.
-
-<!-- cairn-accept-end: imperative-override -->
-
-## Security Review -- Codex GPT-6.1 Sol -- 2026-11-06
-
-**Reviewed commit**: `9b3da7cd`
-**Tier**: Security Review
-**Obligation**: Internal Security Review
-**Elapsed**: approximately 5 minutes. **Tokens**: unknown.
-
-**Foundations**
-
-1. **Should it happen as framed?** Preserve the accepted cooperative guard, conditionally: consent stays separate from mutable observations; account/time binding remains unproven. -- Proposal; metering plan, “Deferred source blocker”.
-2. **Best alternative.** Guard alone with attended initiation retains the accepted stop without launcher maintenance; it loses automatic handoffs. Keep D conditional: baseline zero versus B/C two post-stop prompts establishes no benefit. -- Alternatives; continuation plan, CR4 comparison at `2b65f921`.
-3. **What would show it wrong?** At real launch/continuation entry points, attempt a second move when the next reading refuses; any second start falsifies the boundary. Require supported account/observation-time evidence before activation. -- Proposal admission contract; shipped session-start skill, section 4.
-
-**Blocking -- shared with ordinary finding 1:** “one fresh agent per item” does not bound that agent's work: section 4 permits another same-role move on its target. Close by defining the single admitted work unit, overriding ordinary continuation for launched items, and requiring the real-entry test above. Distinguish cooperative compliance from hostile-agent enforcement.
-
-**Non-blocking advice:** Name settings provenance and execution limits. Refusing links/tracked files and reading once freezes settings; it does not prove Maintainer authorship. SAFETY rule 10 treats `.git` as candidate-controlled. State the trusted configuration assumption and same-user substitution residual, and whether timeout ends descendants or merely stops further launches. These remain cooperative limits.
-
-**Coverage:** Read committed proposal/template, accepted meter/continuation contracts, source blocker, trial and drain/rule-10 boundaries. No tests, collectors, private inputs, native behavior or provider transport executed or verified; no implementation, activation or host changes authorized.
-
-## Response -- Codex GPT-6.1 Sol (High) -- 2026-11-06
-
-**Ordinary finding 1 and the shared Security blocker -- accepted.** The operative
-text now bounds one admission to one selected move and its first artifact
-commit, with the launched single-item context overriding ordinary drain
-continuation. Required review, author response and further same-role work
-remain pending for a fresh parent admission. Helpers inherit the same boundary.
-The parent checks state and returned commits and stops later launches on a
-violation; instructions inside the child remain cooperative. The verification
-plan exercises the real launch/continuation path, a refused next reading and a
-positive fresh-admission control, including review children and helpers. This
-closes the missing proposal contract, not its future implementation evidence.
-
-**Security advice -- accepted.** Git-administration settings remain candidate
-input. Ordinary trusted host invocation supplies approval of the full arguments
-and executable declarations; an expected digest binds the reviewed bytes and
-proves neither authorship nor argument authority. Existing rule 10 governs
-executable validation/revalidation. The comparison explicitly names recurring
-settings review/digest and command-version maintenance, and the loss of launches
-without approval. No trust registry, provider transport or approval service is
-added. Timeout cleanup covers the managed process group/tree, while escaped
-descendants, in-flight provider work, same-user substitution and concurrent work
-remain residuals.
-
-**Scope and recommendation.** Preserve the accepted guard, conditional D and
-later keep-D choice. These restrictions refine their already-proposed admission
-and execution boundaries; they add no launch authority or capability. Recommend
-the guard-first path with A-C while source binding and meaningful benefit remain
-unproven. The zero-versus-two prompt comparison and its confounds remain intact.
-Both existing review records are unchanged; no additional proposal pass is
-claimed or required for widened scope because none is proposed.
+1. Taken, ordinary finding 1 and the shared Security blocker: the operative text bounds one admission to one selected move and its first artifact commit, with the launched single-item context overriding ordinary drain continuation. Required review, author response and further same-role work remain pending for a fresh parent admission, and helpers inherit the same boundary. The parent checks state and returned commits and stops later launches on a violation; instructions inside the child remain cooperative. The verification plan exercises the real launch and continuation path, a refused next reading and a positive fresh-admission control, including review children and helpers. This closes the missing proposal contract, not its future implementation evidence.
+2. Taken, Security advice: Git-administration settings remain candidate input. Ordinary trusted host invocation supplies approval of the full arguments and executable declarations; an expected digest binds the reviewed bytes and proves neither authorship nor argument authority. Existing rule 10 governs executable validation and revalidation. The comparison names recurring settings review, digest and command-version maintenance, and the loss of launches without approval. No trust registry, provider transport or approval service is added. Timeout cleanup covers the managed process group and tree, while escaped descendants, in-flight provider work, same-user substitution and concurrent work remain residuals.
+3. Scope: the accepted guard, conditional D and later keep-D choice are preserved. These restrictions refine their already-proposed admission and execution boundaries and add no launch authority or capability. The guard-first path with A-C is recommended while source binding and meaningful benefit remain unproven. The zero-versus-two prompt comparison and its confounds remain intact.
 
 ### Withdrawn / superseded commitments
 
