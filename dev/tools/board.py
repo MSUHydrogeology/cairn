@@ -49,6 +49,9 @@ Promises:
   drain move; a roadmap row's Next cell contributes its full links only.
 - `--next` takes active artifacts in the order the current release table first
   links them, then the rest by name; a missing or unreadable board keeps name order.
+- `--next` counts a review recorded on a `**Reviews**:` header line only when
+  the named commit added a review heading of that stage to the file, read from
+  Git history; a commit it cannot find counts as no review.
 - Parsers and renderers support the read-only views; main owns selection,
   output, and command status.
 """
@@ -193,9 +196,96 @@ def _next_plan_fence(text: str) -> None:
                 raise _NextStop("plan operative sections are ambiguous")
 
 
-def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
+_GIT_READ = None
+
+
+def _git_read():
+    """Load the Git reader that sits beside this file, as the session tools do."""
+    global _GIT_READ
+    if _GIT_READ is None:
+        path = Path(__file__).resolve().with_name("git_read.py")
+        _GIT_READ = runpy.run_path(str(_ROOT_HELPER))["load_source"](
+            "_cairn_board_git_read", str(path), path.read_bytes())
+    return _GIT_READ
+
+
+_REVIEW_ENTRY_RE = re.compile(
+    r"(?P<stage>proposal|plan|code) (?P<tier>usual|security) "
+    r"(?P<commit>[0-9a-f]{9,40}) \((?P<who>.+), \d{4}-\d{2}-\d{2}\)")
+#: Headings a review commit adds, by stage; a security entry needs a security heading.
+_REVIEW_HEADINGS = {
+    "proposal": ("Review --", "Security Review --"),
+    "plan": ("Plan review --", "Plan Security Review --"),
+    "code": ("Code review --", "Security Review --"),
+}
+
+
+def _commit_added_review(root: Path, path: Path, commit: str, stage: str,
+                         tier: str) -> bool:
+    """True when `commit` touched this file and added a review heading of `stage`."""
+    git = _git_read()
+    rel = path.relative_to(root).as_posix()
+    log = git.run_git(str(root), ("log", "--follow", "--format=%H", "--name-only",
+                                  "--", rel))
+    if log.state != "completed" or log.returncode != 0:
+        return False
+    full, then = None, None
+    current = None
+    for line in log.stdout.decode("utf-8", "replace").splitlines():
+        if re.fullmatch(r"[0-9a-f]{40}", line):
+            current = line
+        elif line and current is not None and full is None \
+                and current.startswith(commit):
+            full, then = current, line
+    if full is None:
+        return False
+    shown = git.run_git(str(root), ("show", "--format=", "--unified=0", full,
+                                    "--", then))
+    if shown.state != "completed" or shown.returncode != 0:
+        return False
+    ordinary_prefix, security_prefix = _REVIEW_HEADINGS[stage]
+    for line in shown.stdout.decode("utf-8", "replace").splitlines():
+        if not line.startswith("+## "):
+            continue
+        heading = line[4:].strip()
+        if tier == "security" and "security review" in heading.lower() \
+                and heading.startswith((ordinary_prefix, security_prefix)):
+            return True
+        if tier == "usual" and heading.startswith(ordinary_prefix) \
+                and "security review" not in heading.lower():
+            return True
+    return False
+
+
+def _review_entries(text: str, root: Path, path: Path) -> List[Tuple[str, str]]:
+    """The `**Reviews**:` entries whose commit added a review of that stage here.
+
+    One entry reads `<stage> <tier> <commit> (<reviewer>, <date>)`, separated by
+    semicolons. An entry that does not parse stops the advisory selector; one whose
+    commit cannot be found, or did not add such a review, counts as no review.
+    """
+    value = _next_header(text).get("Reviews", "")
+    entries: List[Tuple[str, str]] = []
+    for raw in filter(None, (part.strip() for part in value.split(";"))):
+        match = _REVIEW_ENTRY_RE.fullmatch(raw)
+        if match is None:
+            raise _NextStop("a Reviews entry is not in the recorded form")
+        if _commit_added_review(root, path, match["commit"], match["stage"],
+                                match["tier"]):
+            entries.append((match["stage"], match["tier"]))
+    return entries
+
+
+def _next_review_state(text: str, stage: str, root: Path,
+                       path: Path) -> Tuple[int, int]:
     ordinary = 0
     security = 0
+    for entry_stage, tier in _review_entries(text, root, path):
+        if entry_stage == stage:
+            if tier == "security":
+                security += 1
+            else:
+                ordinary += 1
     for heading, body in _next_sections(text):
         if stage == "plan" and not (
                 heading.startswith("Plan review --")
@@ -215,12 +305,13 @@ def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
     return ordinary, security
 
 
-def _proposal_reviewed(text: str) -> bool:
-    """A proposal needs one `Review --` section. An old proposal's Security
-    Review section never stands in for it; that section, extra reviews and the
-    old `**Review**:` line are tolerated and ignored."""
-    return any(heading.startswith("Review --")
-               for heading, _ in _next_sections(text))
+def _proposal_reviewed(text: str, root: Path, path: Path) -> bool:
+    """A proposal needs one review: a `Review --` section, or a `proposal usual`
+    entry on its `**Reviews**:` line. A Security Review, alone, never stands in
+    for it; extra reviews and the old `**Review**:` line are tolerated and ignored."""
+    return (any(heading.startswith("Review --")
+                for heading, _ in _next_sections(text))
+            or ("proposal", "usual") in _review_entries(text, root, path))
 
 
 def _next_is_security_review(heading: str, body: str) -> bool:
@@ -279,13 +370,13 @@ def _required_reviews(fields: Dict[str, str], key: str) -> Tuple[bool, bool]:
 
 
 def _next_review_move(text: str, fields: Dict[str, str], key: str,
-                      stage: str, *, ordinary_first: bool = True,
+                      stage: str, root: Path, path: Path, *, ordinary_first: bool = True,
                       require_security: bool = False
                       ) -> Optional[Tuple[str, str, str]]:
     need_ordinary, need_security = _required_reviews(fields, key)
     if require_security and not need_security:
         raise _NextStop("heavy Decision requires a Security Review obligation")
-    ordinary, security = _next_review_state(text, stage)
+    ordinary, security = _next_review_state(text, stage, root, path)
     if ordinary and not need_ordinary or security and not need_security:
         raise _NextStop("review evidence conflicts with its obligation")
     if ordinary_first and need_ordinary and not ordinary:
@@ -413,7 +504,7 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if kind == "plan":
         _next_plan_fence(text)
     if kind == "proposal":
-        reviewed = _proposal_reviewed(text)
+        reviewed = _proposal_reviewed(text, root, path)
         if status == "awaiting-review":
             if not reviewed:
                 return "reviewer", "medium", "review", "proposal"
@@ -475,10 +566,10 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if proposal_fields.get("Status") != "accepted":
         raise _NextStop("plan source proposal is not accepted")
     tier = _next_decision(proposal_text)
-    if not _proposal_reviewed(proposal_text):
+    if not _proposal_reviewed(proposal_text, root, proposal_path):
         raise _NextStop("source proposal lacks required review evidence")
     plan_review_move = _next_review_move(
-        text, fields, "Plan review", "plan", require_security=tier == "heavy")
+        text, fields, "Plan review", "plan", root, path, require_security=tier == "heavy")
     if status == "awaiting-plan-review":
         if plan_review_move is None:
             raise _NextStop("plan-review status is inconsistent")
@@ -489,12 +580,12 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if plan_review_move is not None:
         raise _NextStop("plan is missing required plan-review evidence")
     if status == "revising-plan":
-        if not _next_review_state(text, "plan")[0]:
+        if not _next_review_state(text, "plan", root, path)[0]:
             raise _NextStop("revising plan lacks ordinary review evidence")
         return "plan author", "medium", "respond or revise", "plan"
     if status in {"ready-to-implement", "implementing"}:
         return "implementer", "medium", "start or continue the reviewed plan", "plan"
-    ordinary, security = _next_review_state(text, "code")
+    ordinary, security = _next_review_state(text, "code", root, path)
     # The Security Review is held once, at the plan stage; the final code
     # review carries none. An old plan's code-stage Security Review is tolerated.
     if ordinary > 1:

@@ -552,3 +552,72 @@ def test_release_artifact_uses_full_links_only(tree):
     assert "- Loader | not-drain | \n" in out.stdout
     data = json.loads(tree.board("--roadmap", "--release", "Current", "--json").stdout)
     assert data["items"][0]["artifact"] is None
+
+
+def _commit(tree, message):
+    subprocess.run(["git", "add", "-A"], cwd=tree.root, env=tree.env, check=True)
+    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", message], cwd=tree.root, env=tree.env, check=True)
+    return subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=tree.root, env=tree.env,
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+PROPOSAL_REVIEW = "\n## Review -- Reviewer -- 2026-01-02\n**Verdict**: SHIP\n\nEvidence.\n"
+PLAN_REVIEW = "\n## Plan review -- Reviewer -- 2026-01-06\n**Verdict**: ACCEPT\n\nEvidence.\n"
+PLAN_SECURITY = "\n## Plan Security Review -- Reviewer -- 2026-01-07\n**Verdict**: ACCEPT\n\nEvidence.\n"
+
+
+def _fold(tree, path, reviews, *, status=None):
+    """Remove the appended sections and record them on a Reviews header line."""
+    text = (tree.root / path).read_text(encoding="utf-8")
+    for section in (PROPOSAL_REVIEW, PLAN_REVIEW, PLAN_SECURITY):
+        text = text.replace(section, "")
+    if status:
+        text = text.replace(f"**Status**: {status[0]}", f"**Status**: {status[1]}")
+    text = text.replace("\n## ", f"\n**Reviews**: {reviews}\n\n## ", 1)
+    tree.add(path, text)
+
+
+@pytest.mark.parametrize("stage", ["proposal", "plan", "heavy-plan"])
+def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
+    if stage == "proposal":
+        path, status = "dev/proposals/2026-01-01-loader.md", ("awaiting-decision",) * 2
+        sections = [(PROPOSAL_REVIEW, "proposal usual")]
+        before, after = "review", "Maintainer Decision required"
+    else:
+        path, status = "dev/plans/2026-01-05-loader.md", ("awaiting-plan-review", "ready-to-implement")
+        sections = [(PLAN_REVIEW, "plan usual")]
+        before, after = "review", "start or continue the reviewed plan"
+        tree.root.joinpath("dev/proposals/2026-01-01-loader.md").unlink()
+        if stage == "heavy-plan":
+            _heavy_plan_route(tree)
+            sections.append((PLAN_SECURITY, "plan security"))
+        else:
+            tree.add(path, PLAN.replace("ready-to-implement", status[0]).replace(
+                "## Plan review -- Reviewer -- 2026-01-06\n"
+                "**Verdict**: ACCEPT\n\nEvidence recorded.\n\n", ""))
+    _commit(tree, "open")
+    assert before in tree.board("--next").stdout
+    entries = []
+    for section, label in sections:
+        text = (tree.root / path).read_text(encoding="utf-8")
+        tree.add(path, text + section)
+        entries.append(f"{label} {_commit(tree, 'review')} (Reviewer, 2026-01-06)")
+    _fold(tree, path, "; ".join(entries),
+          status=status if stage != "proposal" else None)
+    _commit(tree, "fold")
+    assert after in tree.board("--next").stdout
+
+
+def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):
+    path = "dev/proposals/2026-01-01-loader.md"
+    text = (tree.root / path).read_text(encoding="utf-8")
+    plain = _commit(tree, "plain edit")
+    tree.add(path, text.replace("Why.", "Why not."))
+    unrelated = _commit(tree, "edit without a review")
+    for commit in ("deadbeef0", unrelated, plain):
+        _fold(tree, path, f"proposal usual {commit} (Reviewer, 2026-01-02)")
+        out = tree.board("--next").stdout
+        assert "review" in out and "Maintainer Decision" not in out
+        tree.add(path, text)
+    _fold(tree, path, "proposal usual not-a-commit")
+    assert tree.board("--next").stdout.startswith("NEXT: stop -- ")
