@@ -86,3 +86,16 @@ Run applicable standing prose gates for prose. Keep canonical runtimes and stand
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review: Internal (Reviewer, 2026-12-14)
+
+Findings only; no verdict. I read `e5eb2bbb6`, `0c7d2d3d6` and `98c50c8f2` against the plan, and ran one disposable probe (a temporary repo with a real list and record, no mocks). I ran no permanent test file. I did not run Linux or Windows.
+
+1. **Unrelated work is in the implementation commit.** `e5eb2bbb6` also adds `dev/tools/_architecture/consumer/checks.py` and its twin under `templates/modules/team-gated/_architecture/consumer/` (528 lines each) and changes `tests/test_consumer.py` (58 lines). None belongs to this plan, and the commit body does not mention them. Closes it: the author names the owning plan for these files in the closeout, or the Maintainer notes they were reviewed elsewhere.
+2. **The ordinary Python run and the five native wirings have no test.** The plan's Shown working promises a setting reaches a Python test "in an ordinary and a release run" and a native child. Only `execution_environment` (release) and `process.child_env` are tested, with `project_setting_variables` patched. Deleting the `_project_settings` lines in the `else` branch of `start_pytest`, or `root=`/`drop=` in `r/runner.py`, `julia/runner.py`, `javascript/runner.py`, `interpreted.scratch_env` or `build.py`, fails no test (grep of `CAIRN_SETTING` in `tests/` finds only the three files above). Closes it: in the existing runner tests, assert that each row's `child(...)` environment and the ordinary-run environment carry a patched `CAIRN_SETTING_X`.
+3. **A `text` value is not "printable".** Plan item 2 says printable; `_project_check` excludes only ASCII controls. The probe recorded a value holding the Unicode line separator and it reached `child_env` unchanged; a right-to-left override is also accepted. Closes it: add `value.isprintable()` to the `text` branch, in the dev file and its twin.
+4. **Compile children get the settings too.** `build.py` `self.env` serves `Build.child` for compilers as well as test programs; the plan names only the test-run environment. Closes it: say so in the test-graph module sentence, or pass settings only for `kind='run'`.
+5. **Closeout gaps.** The planted `NODE_OPTIONS` command is not recorded (the plan asks for it); `python tests/check_cairn.py` has no result; twins match (I checked with `cmp`).
+6. Observation: a hand-edited record entry under an undeclared name now loads as `undeclared` with its value unchecked (I loaded a dict value under `CAIRN_EVIL`); before, the read refused it. The plan intends this and nothing passes such a value on.
+
+Probe established: real list and record reach `child_env` as `CAIRN_SETTING_*` only, `drop` and a malformed or linked list behave as promised. Not run: all graph runs, Node, other hosts.
