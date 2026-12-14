@@ -1,12 +1,12 @@
 # Plan: Bring the test-graph documentation up to date
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
 **Reviews**: plan usual d9b5ca17d (Claude (Reviewer), 2026-12-14); code usual b5390b87f (Claude (Reviewer), 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -76,9 +76,20 @@ Remaining: the 117 stale files need a graph refresh, which is batched into the c
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.3% (4,274 of 5,320 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| revising-code | claude-opus-5-5 | high | 2 | 127191.6 | none | unknown | none |
+| code-review | claude-opus-5-5 | high | 3 | 189775.6 | none | unknown | none |
+| code-review | claude-sonnet-5-5 | medium | 11 | 289881 | none | unknown | none |
+| implementing | claude-opus-5-5 | high | 29 | 1939557 | none | unknown | none |
+| implement | claude-sonnet-5-5 | medium | 32 | 739565.4 | none | unknown | none |
+| implementing | claude-sonnet-5-5 | medium | 4 | 191748.7 | none | unknown | none |
+| plan-revision | claude-sonnet-5-5 | medium | 1 | 27371.5 | none | unknown | none |
+| plan-author | claude-sonnet-5-5 | medium | 9 | 185803.4 | none | unknown | none |
+
+Commits: 8 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 
