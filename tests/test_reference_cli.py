@@ -212,19 +212,20 @@ def test_tool_inside_the_checkout_is_refused(tmp_path, monkeypatch):
 
 
 def test_missing_or_inside_modeling_folder_is_refused(tmp_path, monkeypatch):
-    monkeypatch.delenv(cli.FOLDER_ENV, raising=False)
+    monkeypatch.delenv(cli.RUN_ENV, raising=False)
     with pytest.raises(ValueError, match="unset"):
         cli.modeling_folder(tmp_path)
-    monkeypatch.setenv(cli.FOLDER_ENV, str(tmp_path / "absent"))
+    monkeypatch.setenv(cli.RUN_ENV, str(tmp_path / "absent"))
     with pytest.raises(ValueError):
         cli.modeling_folder(tmp_path)
     inside = tmp_path / "checkout" / "runs"
-    inside.mkdir(parents=True)
-    monkeypatch.setenv(cli.FOLDER_ENV, str(inside))
+    (inside / cli.FOLDER_NAME).mkdir(parents=True)
+    monkeypatch.setenv(cli.RUN_ENV, str(inside))
     with pytest.raises(ValueError):
         cli.modeling_folder(tmp_path / "checkout")
-    monkeypatch.setenv(cli.FOLDER_ENV, str(tmp_path))
-    assert cli.modeling_folder(tmp_path / "elsewhere") == tmp_path.resolve()
+    (tmp_path / cli.FOLDER_NAME).mkdir()
+    monkeypatch.setenv(cli.RUN_ENV, str(tmp_path))
+    assert cli.modeling_folder(tmp_path / "elsewhere") == (tmp_path / cli.FOLDER_NAME).resolve()
 
 
 def test_host_other_than_the_mac_is_refused(tmp_path, monkeypatch):

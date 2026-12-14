@@ -713,7 +713,8 @@ def execution_environment(root, *, config):
 
     Promises:
     - Drop fixed launch controls and the additional inherited names the project lists.
-    - Apply only settled environment settings that survive those drops. Keep invocation overrides.
+    - Apply only settled environment settings that survive those drops, and each settled recorded folder as
+      ``CAIRN_FOLDER_<NAME>``. Keep invocation overrides.
     - Set controlled bytecode, user-site and import-path values for the candidate.
     """
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
@@ -726,9 +727,11 @@ def execution_environment(root, *, config):
         return name not in excluded and not name.startswith(prefixes)
 
     env = {key: value for key, value in os.environ.items() if allowed(key)}
-    settings = test_graph_paths.session_kernel().read_environment(root).get('settings', {})
+    recorded = test_graph_paths.session_kernel().read_environment(root)
+    named = {**recorded.get('settings', {}),
+             **{f'CAIRN_FOLDER_{name.upper()}': entry for name, entry in recorded.get('folders', {}).items()}}
     overrides = {key.upper() for key in env}
-    for key, entry in settings.items():
+    for key, entry in named.items():
         if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
             env[key] = entry['value']
     sources = [str(root / path) for path in config.get('pythonpath', ())]

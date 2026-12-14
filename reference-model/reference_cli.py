@@ -5,7 +5,8 @@
 ``commands.json`` (beside this file) holds each copy's run, plot, test and benchmark steps once; ``<language>/build.json``
 holds its environment setup and compile for the one engine in ``build_engine.py``. Every action works only in
 ``<modeling folder>/<language>``, a run repository this CLI exports from committed inputs or updates in place. The
-modeling folder is the host setting ``CAIRN_REFERENCE_RUNS``, which must be set to run them; it has no default. Like pytest,
+modeling folder is ``reference-runs`` inside the run folder recorded with ``session.py environment set folders run``;
+it has no default. Like pytest,
 a step runs the branch's code with your rights: review ``commands.json`` as code.
 
 Promises:
@@ -73,7 +74,8 @@ LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp",
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
 PROFILE = "profile"  # a commands.json entry, run by ``benchmark --profile``; not an action of its own
 SHARED_READER = ("c", "cpp", "fortran")  # the copies that read cases through the one shared C reader
-FOLDER_ENV = "CAIRN_REFERENCE_RUNS"
+RUN_ENV = "CAIRN_FOLDER_RUN"  # the recorded run folder, as the graph passes it to a test it runs
+FOLDER_NAME = "reference-runs"  # the modeling folder inside the run folder
 # Each language's host package folder is ``<modeling folder>/packages/<language>`` (the engine fixes it), outside every run
 # repository: the graph's ``host_folder`` refuses a folder inside the checkout it runs in.
 PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
@@ -135,10 +137,19 @@ def modeling_folder(root=ROOT):
     """Resolve the modeling folder used by all reference runs.
 
     Promises:
-    - Use CAIRN_REFERENCE_RUNS, which has no default; refuse when it is unset.
+    - Use ``reference-runs`` inside the recorded run folder (``folders.run``): from ``CAIRN_FOLDER_RUN`` when the
+      graph runs a test, else from the checkout's environment record. There is no default; refuse when neither names it.
     - Require an existing local folder outside the Cairn checkout.
     """
-    return launch.host_folder(FOLDER_ENV, root)
+    run = os.environ.get(RUN_ENV)
+    if not run:
+        entry = importlib.import_module("dev.tools._test_graph.core.paths").session_kernel().read_environment(Path(root)).get(
+            "folders", {}).get("run")
+        run = entry["value"] if entry and entry["state"] == "settled" else None
+    if not run:
+        raise ValueError("the run folder is unset: record it with python dev/tools/session.py environment set "
+                         "folders run '\"<folder>\"'")
+    return launch.host_folder(RUN_ENV, root, str(Path(run) / FOLDER_NAME))
 
 
 def cairn_revision(source, language, *, full=False):

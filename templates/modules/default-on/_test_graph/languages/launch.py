@@ -333,15 +333,16 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
     return identity
 
 
-def host_folder(env_name, root):
+def host_folder(env_name, root, value=None):
     """Return an existing host-set package folder.
 
     Promises:
+    - Read the folder from ``env_name``, or from ``value`` when the caller found it elsewhere (named as ``env_name``).
     - Refuse invalid folder spellings before inspecting the filesystem.
     - Return the resolved path of an existing folder outside the checkout.
     - Keep path-list separators out of the folder and checkout paths.
     """
-    value = os.environ.get(env_name)
+    value = os.environ.get(env_name) if value is None else value
     if not value:
         raise ValueError(f'{env_name} is unset: name the host folder')
     reason = test_graph_paths.session_kernel().folder_refusal(value, Path(root))
