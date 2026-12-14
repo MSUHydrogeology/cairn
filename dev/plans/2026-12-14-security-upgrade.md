@@ -61,3 +61,19 @@ I found no plan finding. I compared the migration with the accepted proposal and
 1. **What already exists?** `_classify_retired_records` distinguishes shipped, changed, unprovable and blocked files; `_succeed_profile_modules` rewrites individual module names. I also searched for inventory reconciliation and found `_reconcile_upgrade_inventory`, which handles generated blocks. The plan reuses these routes while adding the multi-guide handoff and the separate record of duties that a single bundle name cannot express.
 2. **Is the arc complete?** The plan carries legacy selections and settings into preview, stage, apply, finalization and a later stage. It retains the old route during unresolved handoffs, binds apply to the inputs reviewed, and leaves edited retired files available. The install and command plans must supply the replacement guide and entry points before this cutover can be checked end to end.
 3. **Is there a simpler set of changes, including fewer tests?** A direct rename cannot distinguish old opt-outs from an instruction to enable the whole bundle. The proposed reuse of the existing conflict and retirement paths is narrower than a separate migration command. The tests cover distinct choices, stale evidence and retirement cases; I found no safe cut by reading the plan.
+
+## Security Review -- Codex GPT-6 (plan stage, heavy tier) -- 2026-12-14
+
+I read the accepted proposal and traced staging, apply, explicit adoption, finalization and retirement in `bfc32c9c9`. I ran no upgrade or platform tests.
+
+**Foundations**
+
+1. **What already exists?** `_apply_upgrade` checks the live lock, ancestors and destinations. `_classify_retired_records` uses Cairn's shipped-byte evidence. `_cmd_adopt_collisions` already shows the pattern for an operator to authorize specific reviewed bytes.
+2. **Is the arc complete?** The draft covers stale live inputs. It needs a check for edited staged output and a positive test for when the replacement becomes active.
+3. **Is there a simpler set of changes?** Reuse the current stage for guide edits and the ordinary addition preflight for security executables.
+
+**Findings**
+
+1. **Bind the reconciled guide to the review.** In `_apply_upgrade`, exactness checks cover the list of staged names and the conflict check looks for markers. A contributor with access to the review area could change the reconciled guide after review and remove a local trigger while the lock, profile and old-guide hashes still match. Bind the exact guide bytes to the Maintainer's apply authorization outside editable stage metadata. Prove a change to the reviewed guide alone refuses before a live write.
+2. **Require positive evidence of cutover before retirement.** `_cmd_remove_retired` and `_cmd_finalize_lockfile` can run without a stage, and `_apply_upgrade` can write some files before lock advancement fails. A pending-stage check alone would miss a checkout with no stage or a failed, partial apply. Require the completed transition and the required replacement files before retiring or clearing the legacy records. Test retirement before the first stage and after an interrupted apply, then complete the retry and show retirement succeeds.
+3. **Check bundle adoption before recording executable ownership.** `_cmd_adopt_module` currently records a differing executable already at an unowned destination and warns. A contributor could preplace a file that the new bundle would then attest. For newly selected security executables, use the ordinary addition collision refusal before writing any files or checks. Test a differing pre-existing executable and verify the lock and live guide remain unchanged.
