@@ -360,7 +360,7 @@ class TestDispatchBehavior:
         assert len(calls) == 1
         argv = calls[0]
         assert argv[:3] == [sys.executable, "-I", "-c"]
-        assert argv[5] == str(tmp_path / "dev/tools/security.py")
+        assert argv[6] == str(tmp_path / "dev/tools/security.py")
         assert argv[7] == "fixture"
         assert tuple(argv[8:]) == entry.argv_mode
         assert entry.argv_mode == ("local", "--child-document")
@@ -717,35 +717,27 @@ def _pending_side_files(target: Path) -> list[Path]:
 
 
 class TestUniversality:
-    """T25-T29: the selection contract, once the module is default-on."""
+    """Compatibility presets select verification; explicit lists stay exact."""
 
     @pytest.mark.parametrize("preset", PRESETS)
     def test_every_preset_installs_the_module(
             self, preset: str, tmp_path: Path) -> None:
-        """`expand_preset` includes it and a REAL install writes both
-        destinations of its mapping group.
-
-        Hazard perturbation: remove the `security-verification` entry from
-        `_DEFAULT_ON_MODULES`.  All three rows fail.
-        """
-        modules, _summary = expand_preset({"preset": preset})
+        """Each compatibility preset selects the verifier and installs its files."""
+        modules, summary = expand_preset({"preset": preset})
         assert "content-security" in modules, (preset, modules)
-        assert "security" not in modules
+        assert "security" in modules
+        assert MODULE in summary["security"]["checks"]
 
         rc, target = _scaffold(
             tmp_path, f"preset: {preset}\n", target_name=f"t-{preset}")
         assert rc == 0
         assert (target / DOCTRINE_DST).is_file(), DOCTRINE_DST
-        assert not (target / DISPATCHER_DST).exists(), DISPATCHER_DST
+        assert (target / DISPATCHER_DST).is_file(), DISPATCHER_DST
+        assert MODULE in _lockfile_object(target)["security"]["checks"]
 
     def test_modules_empty_list_opts_out_entirely(
             self, tmp_path: Path) -> None:
-        """An explicit `modules:` list is exact and is never
-        overridden by the default-on set -- the Decision's settled rule.
-
-        Hazard perturbation: make the default-on set merge into an explicit
-        list.  Fails.
-        """
+        """An empty explicit list installs baseline content but no verifier."""
         rc, target = _scaffold(tmp_path, "modules: []\n")
         assert rc == 0
         assert (target / DOCTRINE_DST).is_file()
@@ -753,7 +745,7 @@ class TestUniversality:
 
     def test_literal_modules_list_without_it_does_not_install_it(
             self, tmp_path: Path) -> None:
-        """The same hazard as above, with a non-empty explicit list."""
+        """A non-empty explicit list without the verifier leaves it unselected."""
         rc, target = _scaffold(tmp_path, "modules:\n  - claim-check\n")
         assert rc == 0
         assert (target / "dev" / "tools" / "claim_check.py").is_file()
@@ -762,17 +754,17 @@ class TestUniversality:
 
     def test_modules_remove_opts_out_and_the_summary_announces_it(
             self, tmp_path: Path) -> None:
-        """**Characterization, not a guard.**  A green run here records
-        that the pre-existing generic `modules_remove` mechanism covers the
-        new module; the default-on listing did not make it true.  What it *is*
-        load-bearing for is that there is anything to opt out OF -- remove it and the module
-        is no longer default-on, so `removed_default_on` is empty and the
-        summary assertion below fails.
-        """
+        """Removing the verifier preserves content scanning and its baseline guide."""
+        modules, summary = expand_preset({
+            "preset": "solo-greenfield", "modules_remove": [MODULE]})
+        assert "content-security" in modules
+        assert MODULE in summary["removed_default_on"]
+        assert MODULE not in summary["security"]["checks"]
         rc, target = _scaffold(
             tmp_path, "preset: solo-greenfield\nmodules_remove:\n  - security-verification\n")
         assert rc == 0
         assert not (target / DISPATCHER_DST).exists()
+        assert (target / DOCTRINE_DST).is_file()
         assert "security-verification" not in _lockfile_object(target)["security"]["checks"]
 
     def test_upgrade_plan_lists_it_and_adopt_module_installs_it(
@@ -1807,8 +1799,23 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         proc = _run_dispatcher_local(target)
         report = _machine_object(proc)
         if record == "legacy":
-            assert proc.returncode == 5, proc.stdout + proc.stderr
+            assert proc.returncode == 20, proc.stdout + proc.stderr
             [leg] = report["legs"]
+            assert leg["module_id"] == _WEB_MODULE
+            assert leg["child_launched"] is False
+            assert "no valid lockfile record" in leg["detail"]
+
+            # The old lock selected the leg but did not authorize the new
+            # launcher. Install and record it through the actual upgrade.
+            (target / "dev/tools/security.py").unlink()
+            _commit_test_checkout(target)
+            upgrade_args = ["--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+            assert scaffold_main(["upgrade", "--stage", *upgrade_args]) == 0
+            assert scaffold_main(["upgrade", "--apply", *upgrade_args]) == 0
+            assert _WEB_MODULE in _lockfile_object(target)["security"]["checks"]
+            upgraded = _run_dispatcher_local(target)
+            assert upgraded.returncode == 5, upgraded.stdout + upgraded.stderr
+            [leg] = _machine_object(upgraded)["legs"]
             assert leg["module_id"] == _WEB_MODULE
             assert leg["child_launched"] is True
             assert leg["aggregate_label"] == "INCOMPLETE"
