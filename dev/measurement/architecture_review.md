@@ -196,7 +196,7 @@ copies.
    home: `interpreted.ProgressReader`, keeping `workers` and the header line;
    the Python reader subclasses it and keeps its own `evidence()`. Removes
    about 30 lines. Preserving check: the interpreted and Python progress tests.
-2. `languages/native.py` `_unique_pairs` and `_constant` repeat
+2. `languages/launch.py` `_unique_pairs` and `_constant` repeat
    `core/store.py` `_refuse_duplicates` and `_refuse_constant`, which the
    Python runner already imports. Native imports the store pair and keeps its
    `load_json` wrapper and error text. Removes about 18 lines. Preserving

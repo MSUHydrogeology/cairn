@@ -24,6 +24,18 @@
         "dev/scratch/delegated-decisions.md"
       ]
     },
+    "dev/plans/_example.md": {
+      "paths": [
+        "dev/tools/_test_graph/languages/native.py",
+        "templates/modules/default-on/_test_graph/languages/native.py"
+      ]
+    },
+    "templates/core/dev/plans/_example.md": {
+      "paths": [
+        "dev/tools/_test_graph/languages/native.py",
+        "templates/modules/default-on/_test_graph/languages/native.py"
+      ]
+    },
     "dev/measurement/consumer.md": {
       "paths": [
         "dev/measurement/consumer-0101-collections.json"

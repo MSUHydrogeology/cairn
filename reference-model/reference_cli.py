@@ -61,7 +61,8 @@ if engine is None:
     engine = importlib.util.module_from_spec(_spec)
     sys.modules["build_engine"] = engine
     _spec.loader.exec_module(engine)
-native = importlib.import_module("dev.tools._test_graph.languages.native")
+launch = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 build = importlib.import_module("dev.tools._test_graph.languages.build")
 interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
 r_runner = importlib.import_module("dev.tools._test_graph.languages.r.runner")
@@ -119,7 +120,7 @@ def git(root, *args):
 
 def _query(*argv):
     """Run a short host query with the graph's child environment and return its text."""
-    code, output, _ = native.run_child(list(argv), native.child_env(), Path("/"), {"seconds": 60, "output": 1 << 20})
+    code, output, _ = process.run_child(list(argv), process.child_env(), Path("/"), {"seconds": 60, "output": 1 << 20})
     if code:
         raise ValueError(f"{argv[0]} failed")
     return output.decode("utf-8", "replace").strip()
@@ -136,7 +137,7 @@ def modeling_folder(root=ROOT):
     if not given:
         os.environ[FOLDER_ENV] = str(Path(DEFAULT_FOLDER).expanduser())
     try:
-        return native.host_folder(FOLDER_ENV, root)
+        return launch.host_folder(FOLDER_ENV, root)
     finally:
         if not given:
             del os.environ[FOLDER_ENV]
@@ -355,7 +356,7 @@ def _step(language, action, step, has_build, phase=None):
     for key, value in env.items():
         if not _ENV_KEY.fullmatch(key) or not isinstance(value, str):
             raise ValueError(f"{where}: {key!r} is not an environment setting")
-        if key == "PATH" or key in native.HOST_ENV:
+        if key == "PATH" or key in process.HOST_ENV:
             raise ValueError(f"{where}: the step may not set {key}; the graph's child environment owns it")
     cwd = step.get("cwd")
     if cwd is not None and (not isinstance(cwd, str) or Path(cwd).is_absolute() or ".." in Path(cwd).parts):
@@ -444,7 +445,7 @@ def _r_test_library(project, store, temp_parent):
     spec = load_spec("r", project)
     library = cache / engine.stamp_value(spec)
     if not library.exists() and not library.is_symlink():
-        pins = native.read_places((project / "packages.csv").read_bytes())
+        pins = launch.read_places((project / "packages.csv").read_bytes())
         with tempfile.TemporaryDirectory(prefix="staging-", dir=cache) as scratch:
             staged = Path(scratch) / "packages"
             staged.mkdir(mode=0o700)
@@ -483,13 +484,13 @@ def configure_r_test_library(project, store, *, temp_parent=None):
     store = Path(store)
     if store.is_symlink() or not store.is_dir():
         raise ValueError("the reference R test needs a plain package folder")
-    tracked = native.head_tracked(project)
-    config, raw = native.committed_file(project, tracked, "pyproject.toml")
+    tracked = launch.head_tracked(project)
+    config, raw = launch.committed_file(project, tracked, "pyproject.toml")
     library = _r_test_library(project, store, Path(temp_parent or tempfile.gettempdir()))
     configured = _with_setting(raw.decode("utf-8"), "r", "library", str(library)).encode("utf-8")
     if configured != raw:
         contained.write_replacing(config, configured,
-                                  before_replace=lambda: native.committed_file(project, tracked, "pyproject.toml"))
+                                  before_replace=lambda: launch.committed_file(project, tracked, "pyproject.toml"))
         git(project, "commit", "-qm", "Configure the reference R test library", "--", "pyproject.toml")
 
 
@@ -521,14 +522,14 @@ class Values:
             return self._python()
         if name in ("cc", "cxx", "fc"):
             env, default, _ = build._TOOL_HOSTS[name]
-            return native.toolchain(env, default or build._clang, ["--version"], root=root)["path"]
+            return launch.toolchain(env, default or build._clang, ["--version"], root=root)["path"]
         if name in ("java", "javac"):
             return build._jdk(root)[name]["path"]
         if name in _ROW_TOOLS:
             row = interpreted.rows()[_ROW_TOOLS[name]]
-            return native.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)["path"]
+            return launch.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)["path"]
         if name == "rustc":
-            return native.toolchain(*rust.RUSTC, root=root)["path"]
+            return launch.toolchain(*rust.RUSTC, root=root)["path"]
         if name == "sdk":
             return build._sdk()["path"]
         if name in ("cflags", "cxxflags", "fflags"):
@@ -574,7 +575,7 @@ class Values:
     def _python(self):
         """Return the host's own Python while a setup step runs, else the interpreter the Python build provides."""
         if self.setting_up:
-            return native.toolchain("CAIRN_PYTHON", lambda: getattr(sys, "_base_executable", sys.executable),
+            return launch.toolchain("CAIRN_PYTHON", lambda: getattr(sys, "_base_executable", sys.executable),
                                     ["--version"], root=self.root)["path"]
         return engine.provide(load_spec("python", HERE / "python"), "python", self.folder, "python")
 
@@ -604,11 +605,11 @@ def _execute(steps, values, project, log, stream, extra=(), passthrough=None):
     for step in steps:
         argv = [word for item in step["argv"] for word in values.expand(item)] + list(extra)
         env = {key: "".join(values.expand(value)) for key, value in step.get("env", {}).items()}
-        env = native.child_env({**(passthrough or {}), **env})
+        env = process.child_env({**(passthrough or {}), **env})
         cwd = project / values.expand(step["cwd"])[0] if step.get("cwd") else project
         print("+ " + " ".join(argv), file=log, flush=True)
         try:
-            code, _, _ = native.run_child(argv, env, cwd, LIMITS, echo=stream)
+            code, _, _ = process.run_child(argv, env, cwd, LIMITS, echo=stream)
         except ValueError as error:
             raise ValueError(f"{Path(argv[0]).name}: {error}") from error
         if code:
@@ -621,7 +622,7 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
-    native.refuse_host()
+    launch.refuse_host()
     if language not in LANGUAGES or action not in ACTIONS:
         raise ValueError(f"unknown language or action: {language} {action}")
     if (approved is not None or new_environment) and action != "test":
@@ -708,7 +709,7 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
     action = words[-1]
     languages = LANGUAGES if arguments.all else (words[0],)
     try:
-        native.refuse_host()
+        launch.refuse_host()
         commands = commands if commands is not None else load_commands()
         folder = Path(folder) if folder else modeling_folder()
     except (ValueError, OSError) as error:

@@ -21,10 +21,11 @@ import posixpath
 import re
 import tomllib
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'julia'
+TEST_FILES = TestFiles('.jl', begins='test_')
 
 _VALUE_END = re.compile(r'[\w$)\]}"\'`]')
 

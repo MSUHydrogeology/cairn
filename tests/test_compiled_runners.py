@@ -8,13 +8,13 @@ Guards:
 - dev.tools._test_graph.languages.build.dependencies
 - dev.tools._test_graph.languages.build.read_report
 - dev.tools._test_graph.languages.build.tracked_sources
-- dev.tools._test_graph.languages.native.source_hashes
+- dev.tools._test_graph.languages.launch.source_hashes
 - dev.tools._test_graph.core.select.code_reader
 - dev.tools._test_graph.languages.build.Build.compile_java
 - dev.tools._test_graph.languages.build.identity
-- dev.tools._test_graph.languages.native.child_env
-- dev.tools._test_graph.languages.native.refuse_files
-- dev.tools._test_graph.languages.native.validate_report
+- dev.tools._test_graph.core.process.child_env
+- dev.tools._test_graph.languages.launch.refuse_files
+- dev.tools._test_graph.languages.launch.validate_report
 
 """
 from __future__ import annotations
@@ -25,7 +25,8 @@ from pathlib import Path
 import pytest
 
 build = importlib.import_module("dev.tools._test_graph.languages.build")
-shared = importlib.import_module("dev.tools._test_graph.languages.native")
+shared = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 
 COMMIT = "a" * 40
 CHECKOUT = Path("/checkout").absolute()
@@ -134,7 +135,7 @@ def test_a_compiler_override_variable_does_not_reach_a_child(monkeypatch):
     monkeypatch.setenv("CCC_OVERRIDE_OPTIONS", "x-O0 +-Wl,-rpath,/tmp")
     monkeypatch.setenv("CPATH", "/tmp")
     monkeypatch.setenv("DYLD_INSERT_LIBRARIES", "/tmp/x.dylib")
-    env = shared.child_env({"TMPDIR": "/tmp/scratch"})
+    env = process.child_env({"TMPDIR": "/tmp/scratch"})
     assert not {"CCC_OVERRIDE_OPTIONS", "CPATH", "DYLD_INSERT_LIBRARIES"} & set(env)
     assert env["TMPDIR"] == "/tmp/scratch"
 
@@ -162,13 +163,13 @@ def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
 
 def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_identity(tmp_path):
     config = {"toolFolder": "dev/tools"}
-    names = {"native": shared.NATIVE_PATH, "build": build.BUILD_PATH, "driver": build.HARNESS + "/cairn_test.c",
+    names = {"launch": shared.LAUNCH_PATH, "process": shared.PROCESS_PATH, "build": build.BUILD_PATH, "driver": build.HARNESS + "/cairn_test.c",
              "header": build.HARNESS + "/cairn_test.h", "fortran": build.HARNESS + "/cairn_test.f90", "bridge": "_test_graph/languages/c/runner.py"}
     for name in names.values():
         path = tmp_path / "dev/tools" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("one\n")
-    files = {key: name for key, name in names.items() if key != "native"}
+    files = {key: name for key, name in names.items() if key not in ("launch", "process")}
     base = shared.source_hashes(tmp_path, config, **files)
     for key, name in names.items():
         path = tmp_path / "dev/tools" / name
@@ -223,7 +224,7 @@ def test_a_build_input_is_used_only_while_its_bytes_match_the_commit(tmp_path):
     select = importlib.import_module("dev.tools._test_graph.core.select")
 
     def blob(data):
-        digest = select._blob_digest(len(data))
+        digest = select.blob_digest(len(data))
         digest.update(data)
         return digest.hexdigest()
 

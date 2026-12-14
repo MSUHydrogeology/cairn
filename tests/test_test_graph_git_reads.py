@@ -3,7 +3,7 @@
 A release candidate's exact checkout refuses any change to its committed leaves, ignored ones included.
 
 Guards:
-- dev.tools._test_graph.core.select._list_revision
+- dev.tools._test_graph.core.select.list_revision
 - dev.tools._test_graph.core.select._read_blobs
 - dev.tools._test_graph.core.select._read_local_blob
 - dev.tools._test_graph.core.select._write_git
@@ -239,7 +239,7 @@ def test_graph_blob_and_listing_reads_ignore_replace_refs_and_fetch_nothing(repo
     assert select._read_blobs(repo, [original])[original] == b"def test_a():\n    assert 1\n"
     assert select._read_local_blob(repo, original) == b"def test_a():\n    assert 1\n"
     head = select.verify_revision(repo, "HEAD")
-    assert select._list_revision(repo, head)["tests/test_a.py"][0] == original
+    assert select.list_revision(repo, head)["tests/test_a.py"][0] == original
     missing = "0" * 40
     assert select._read_blobs(repo, [missing])[missing] == b"\0missing " + missing.encode()
     assert select._read_local_blob(repo, missing) is None
@@ -287,7 +287,7 @@ def _release_calls(repo):
     ("store.find_store (common directory)", "rev-parse --path-format=absolute --git-common-dir", None),
     ("store.find_store (top folder)", "rev-parse --show-toplevel", None),
     ("select.verify_revision", "rev-parse --verify --quiet --end-of-options", None),
-    ("select._list_revision", "ls-tree -r -z --full-tree", RuntimeError),
+    ("select.list_revision", "ls-tree -r -z --full-tree", RuntimeError),
     ("select.list_worktree", "ls-files --others --ignored", ValueError),
     ("store._tracked_tests", "ls-files -z -s", ValueError),
     ("roster.native_test_paths", "ls-files -z -s", ValueError),
@@ -312,9 +312,9 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
         assert store.find_store(repo) is None
     elif site == "select.verify_revision":
         assert select.verify_revision(repo, "HEAD") is None
-    elif site == "select._list_revision":
+    elif site == "select.list_revision":
         with pytest.raises(answer):
-            select._list_revision(repo, head)
+            select.list_revision(repo, head)
     elif site == "select.list_worktree":
         with pytest.raises(answer):
             select.list_worktree(repo, _walked())
@@ -451,7 +451,7 @@ def test_a_file_only_a_global_ignore_file_hides_is_now_listed(repo, tmp_path, mo
 
 
 def _blob_id(data):
-    digest = select._blob_digest(len(data))
+    digest = select.blob_digest(len(data))
     digest.update(data)
     return digest.hexdigest()
 
@@ -506,20 +506,20 @@ def test_each_unreadable_tracked_path_gets_its_one_answer(tmp_path, reportRefusa
     assert read("tests/" + "n" * 300 + ".py") == refused        # a name over the file system's limit: a refusal (change 10)
 
 
-# Declared exception (internal hook): Hook: wraps select._blob_digest, the first step after the open, to change the file while the handle is open; a change during one read cannot be timed from outside.
+# Declared exception (internal hook): Hook: wraps select.blob_digest, the first step after the open, to change the file while the handle is open; a change during one read cannot be timed from outside.
 def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_in(tmp_path, monkeypatch):
     root = tmp_path / "root"
     (root / "tests").mkdir(parents=True)
     target = root / "tests" / "a.py"
     target.write_bytes(b"x = 1\n")
-    real = select._blob_digest
+    real = select.blob_digest
 
     def changing(size):
         with open(target, "ab") as writer:
             writer.write(b"more\n")
         return real(size)
 
-    monkeypatch.setattr(select, "_blob_digest", changing)
+    monkeypatch.setattr(select, "blob_digest", changing)
     assert select.read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
     assert select.read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
 

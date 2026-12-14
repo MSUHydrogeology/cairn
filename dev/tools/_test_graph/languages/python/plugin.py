@@ -20,9 +20,9 @@ the session it writes one JSON file with:
 * for each test whose outcome is ``skipped``, ``xfailed`` or ``xpassed``, that outcome, the phase
   that skipped, the reason and the observed skip source (``skipDetails``).
 
-With ``--graph-progress <folder>``, results also arrive while pytest runs: each worker writes
-``worker-<id>.json`` (its origins and environment) when its collection finishes, and the controller
-appends one JSON line to ``progress.jsonl`` as soon as every collected test of a file has its final
+With ``--graph-progress <file>``, results also arrive while pytest runs: each worker writes
+``worker-<id>.json`` (its origins and environment) beside that file when its collection finishes, and the controller
+appends one JSON line to the file as soon as every collected test of a file has its final
 outcome, after one header line (its own origins, environment and options).
 
 The runner decides what any of it means; nothing here is trusted by itself.
@@ -37,7 +37,7 @@ Promises:
 - Each skipped, ``xfailed`` or ``xpassed`` test's outcome, skip phase, reason and observed source
   are reported with the results and with its file's progress line.
 - Release spot checks shuffle the collected cases with the supplied seed and keep the same case set.
-- With a progress folder, a test file's line is written once, only after every
+- With a progress file, a test file's line is written once, only after every
   collected test of that file has a final outcome; a write that fails stops
   the progress lines and never fails the run.
 - When the runner names a package whose import name differs from its folder,
@@ -89,7 +89,6 @@ def _install_package_alias():
 
 
 _install_package_alias()
-_PROGRESS_NAME = 'progress.jsonl'
 
 
 def pytest_addoption(parser):
@@ -122,7 +121,7 @@ def pytest_addoption(parser):
         help='installed distribution whose identity the graph reports')
     parser.getgroup('graph').addoption(
         '--graph-progress', action='store', default=None, dest='graph_progress',
-        help='folder the promise graph plugin writes per-file progress to while pytest runs')
+        help='file the promise graph plugin appends per-file progress to while pytest runs')
     parser.getgroup('graph').addoption(
         '--graph-tool-folder', action='store', default=None, dest='graph_tool_folder',
         help='the folder that holds the Cairn tools; a worker loads the session kernel from it to write its report')
@@ -233,7 +232,8 @@ def pytest_collection_finish(session):
     if state is not None:
         state['collected'].update(item.nodeid for item in session.items)
     config = session.config
-    folder = config.getoption('graph_progress', None)
+    progress = config.getoption('graph_progress', None)
+    folder = Path(progress).parent if progress else None
     workerinput = getattr(config, 'workerinput', None)
     if folder and workerinput is not None:
         report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
@@ -370,9 +370,9 @@ def pytest_runtest_logreport(report):
 
 def _write_progress(state, nodeId):
     """Append a file's line once every collected test of it has a final outcome (header line first)."""
-    folder = state['progress']
+    progress = state['progress']
     path = nodeId.split('::', 1)[0]
-    if not folder or path in state['done']:
+    if not progress or path in state['done']:
         return
     if state['indexed'] != len(state['collected']):
         byFile = {}
@@ -395,7 +395,7 @@ def _write_progress(state, nodeId):
                   'skips': {i: detail for i in ids if (detail := _skip_details(tests[i])) is not None},
                   'errors': any(error.split('::', 1)[0] == path for error in state['errors'])})
     try:
-        with open(Path(folder) / _PROGRESS_NAME, 'a', encoding='utf-8') as handle:
+        with open(progress, 'a', encoding='utf-8') as handle:
             handle.write(''.join(json.dumps(line, allow_nan=False) + '\n' for line in lines))
             handle.flush()
     except (OSError, TypeError, ValueError):

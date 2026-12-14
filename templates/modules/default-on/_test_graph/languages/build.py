@@ -3,14 +3,14 @@
 """The one build step for the compiled native languages: C, C++, Fortran and Java.
 
 ``languages/<name>/runner.py`` for these four is a few lines that bind a row of ``ROWS`` to ``interface`` here;
-``languages/native.py`` holds the launch code every native runner shares (program lookup, bounded children and their
+``languages/launch.py`` holds the launch code every native runner shares (program lookup, bounded children and their
 environment, origin and report checks, refusals, folding). This module adds only what compiling needs: the compile
 lines, the compile-input check, the build folder and the report merge.
 
 The fixed build compiles each requested test file with its setup and tracked sources by absolute path from the
 private checkout into a new folder outside it. A configured build supplies one checked output per requested test.
 Every output is ready before tests start, and each executable or JVM runs from a working folder outside the checkout.
-The test harness (``languages/harness``) or the JUnit driver writes the report that ``native.parse_lines`` reads.
+The test harness (``languages/harness``) or the JUnit driver writes the report that ``launch.parse_lines`` reads.
 
 Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights. A compiled test or the
 JVM can read any file and use the network. Compile checks report additional inputs the compiler names.
@@ -21,7 +21,7 @@ Promises:
   Use only existing local jars.
 - Bind host file hashes, the harness and this file into the runner identity. Bind checkout-relative choices to
   tracked inputs in the result keys and check them against the acquired commit before use.
-- Give every child the one environment ``native.child_env`` builds.
+- Give every child the one environment ``process.child_env`` builds.
 - Compile the requested tests with their setup and library sources into a fresh folder, or run the project's build.
   Link the plugin table's ``link`` libraries (``-l<name>`` or ``-framework <name>``) after the objects.
 - Accept tracked compiler modules and precompiled headers. Record compiler-reported inputs outside the allowed set.
@@ -41,7 +41,8 @@ import stat
 import sys
 import tempfile
 
-from . import native as shared
+from ..core import process
+from . import launch as shared
 
 BUILD_PATH = '_test_graph/languages/build.py'  # this file, below the tool folder
 HARNESS = '_test_graph/languages/harness'
@@ -94,7 +95,7 @@ _TOOL_HOSTS = {'cc': ('CAIRN_CC', None, ['-x', 'c']), 'cxx': ('CAIRN_CXX', None,
 def _ask(argv):
     """Run a short host query with the child environment and return its text, or '' when it fails."""
     try:
-        code, output, _ = shared.run_child(argv, shared.child_env(), Path('/'), {'seconds': 60, 'output': 1 << 20})
+        code, output, _ = process.run_child(argv, process.child_env(), Path('/'), {'seconds': 60, 'output': 1 << 20})
     except ValueError:
         return ''
     return output.decode('utf-8', 'replace').strip() if not code else ''
@@ -135,7 +136,7 @@ def _compiler(role, root, entry=None, *, probe_project=False, environment_root=N
                     'harness_version': '', 'project_input': tracked}
         if tracked:
             with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
-                code, output, _ = shared.run_child([str(path), '--version'], shared.child_env(), Path(folder),
+                code, output, _ = process.run_child([str(path), '--version'], process.child_env(), Path(folder),
                                                     {'seconds': 30, 'output': 4096})
             text = output.decode('utf-8', 'replace').strip()
             if code or not text:
@@ -149,8 +150,8 @@ def _compiler(role, root, entry=None, *, probe_project=False, environment_root=N
         program = shared.toolchain(env, default, ['--version'], root=root)
     flags = ['--driver-mode=g++'] if role == 'cxx' else []
     with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
-        code, output, _ = shared.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'],
-                                           shared.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
+        code, output, _ = process.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'],
+                                           process.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
     found = _MACRO.search(output.decode('utf-8', 'replace'))
     if code or not found:
         raise ValueError(f'the program {env} names did not report its version macro')
@@ -165,7 +166,7 @@ def _jar(env_name, default, root, value=None, *, environment_root=None):
         path, tracked = shared.project_program(value, env_name, str(Path.home() / default), root=root,
                                                section='settings', name=env_name, executable=False,
                                                environment_root=environment_root)
-        return {'path': tracked or str(path), 'sha256': '' if tracked else shared.file_sha256(path),
+        return {'path': tracked or str(path), 'sha256': '' if tracked else process.file_sha256(path),
                 **({'project_input': tracked} if tracked else {})}
     value = os.environ.get(env_name) or str(Path.home() / default)
     root = Path(root).resolve()
@@ -175,7 +176,7 @@ def _jar(env_name, default, root, value=None, *, environment_root=None):
         raise ValueError(f'{env_name} names a jar that is missing: fetch it once into a host folder') from error
     if not Path(value).is_absolute() or not path.is_file() or shared.same_folder(path, root) or ':' in str(path):
         raise ValueError(f'{env_name} must name an absolute jar file outside the checkout')
-    return {'path': str(path), 'sha256': shared.file_sha256(path)}
+    return {'path': str(path), 'sha256': process.file_sha256(path)}
 
 
 def _jdk(root, entry=None, *, environment_root=None):
@@ -355,7 +356,7 @@ class Build:
         self.build = self.scratch / 'build'
         self.build.mkdir()
         (self.scratch / 'tmp').mkdir()
-        self.env = shared.child_env({'TMPDIR': str(self.scratch / 'tmp')})
+        self.env = process.child_env({'TMPDIR': str(self.scratch / 'tmp')})
         self.harness = root.joinpath(*shared.tool_file(config, HARNESS).split('/'))
         copy = PurePosixPath(config['plugins'][language]['setup']).parent.parts
         self.includes = list(dict.fromkeys(
@@ -372,9 +373,9 @@ class Build:
         self.count = 0
 
     def child(self, argv, cwd, kind='compile', env=None):
-        """Run one child with ``native.child_env`` (and the named extra variables); return code and text."""
+        """Run one child with ``process.child_env`` (and the named extra variables); return code and text."""
         full = {**self.env, **(env or {})}
-        code, output, _ = shared.run_child([str(part) for part in argv], full, Path(cwd), _LIMITS[kind])
+        code, output, _ = process.run_child([str(part) for part in argv], full, Path(cwd), _LIMITS[kind])
         return code, output.decode('utf-8', 'replace')
 
     def verify(self, name):
@@ -533,7 +534,7 @@ def _project_build(state, files):
         args = [build_files.get(arg, arg) for arg in command[1:]]
         code, output = state.child([program, *args], state.scratch, env=environment)
         if code:
-            raise ValueError(f'the project build failed: {shared.select._safe(output[-400:])}')
+            raise ValueError(f'the project build failed: {shared.select.display(output[-400:])}')
         records = read_log(log)
         if state.strict and not any(record['dependencies'] for record in records):
             raise ValueError('strict_inputs requires compiler dependencies recorded by the wrapper')
@@ -637,8 +638,8 @@ def run(language, root, paths, *, config, **options):
     reported = runtime['reported']
     if language == 'java' and not version:
         with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
-            code, output, _ = shared.run_child([runtime['path'], '-XshowSettings:properties', '-version'],
-                                                shared.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
+            code, output, _ = process.run_child([runtime['path'], '-XshowSettings:properties', '-version'],
+                                                process.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
         found = {name: value.strip() for name, value in _PROPERTY.findall(output.decode('utf-8', 'replace'))}
         if code or set(found) != {'java.home', 'java.version'} or not found['java.version'].startswith('11.'):
             raise ValueError('the Java plugin needs a JDK 11 that reports java.home and java.version')
@@ -665,7 +666,7 @@ def run(language, root, paths, *, config, **options):
             code, _ = state.child(built[name], folder, 'test', env={
                 'CAIRN_REPORT': str(report_path), 'CAIRN_COMMIT': commit, 'CAIRN_RUNTIME': runtime['reported'],
                 'CAIRN_TEST': name, 'CAIRN_SETUP_DIR': str(Path(launch.setup_path).parent)})
-            raw = shared.read(report_path, shared.REPORT_LIMIT) if report_path.exists() else b''
+            raw = shared.read(report_path, process.REPORT_LIMIT) if report_path.exists() else b''
             part = read_report(raw, code, name, commit, expected)
             report['files'].update(part['files'])
             report['rows'] += part['rows']

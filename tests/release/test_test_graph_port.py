@@ -1147,7 +1147,7 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
 def _blob_of(raw):
     from dev.tools._test_graph.core import select
 
-    digest = select._blob_digest(len(raw))
+    digest = select.blob_digest(len(raw))
     digest.update(raw)
     return digest.hexdigest()
 

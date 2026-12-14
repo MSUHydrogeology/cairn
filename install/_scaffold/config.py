@@ -1454,6 +1454,15 @@ _RETIRED_INSTALLS: tuple[
           'e9efeab6d8271421354bf97d1807e18d7100e9ce'),
      ),
      'dev/tools/_test_graph/languages/__init__.py'),
+    ('modules/default-on/_test_graph/languages/native.py',
+     'dev/tools/_test_graph/languages/native.py',
+     True,
+     (
+         ('f257d2290e1957c6fdef2c0a1c768f8537ad8dd7388d7a1b740bbf0a50d5ab45',
+          'ec567b59ee9cfbb21e552cb0f785f2b1200978fb',
+          '4d44d70de19e666e984c80cb3b64c8845733db9f'),
+     ),
+     'dev/tools/_test_graph/languages/launch.py'),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1794,6 +1803,10 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/core/cli.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/launcher.py",
                     "dev/tools/_test_graph/core/launcher.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/core/process.py",
+                    "dev/tools/_test_graph/core/process.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/core/formats.py",
+                    "dev/tools/_test_graph/core/formats.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/coverage.py",
                     "dev/tools/_test_graph/core/coverage.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/coupling.py",
@@ -1810,8 +1823,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/core/store.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/__init__.py",
                     "dev/tools/_test_graph/languages/__init__.py", verbatim=True),
-        InstallSpec("default-on/_test_graph/languages/native.py",
-                    "dev/tools/_test_graph/languages/native.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/languages/launch.py",
+                    "dev/tools/_test_graph/languages/launch.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/javascript/__init__.py",
                     "dev/tools/_test_graph/languages/javascript/__init__.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/javascript/reader.py",

@@ -19,7 +19,7 @@ core binds into the environment fingerprint), or ``None`` when the runtime adds 
 **options)`` runs the named test files in the private checkout and returns ``(status, raw)``: an exit status (0 or 1
 for a finished run) and the runner's evidence. The core passes ``workers`` and ``mark`` and, for a release run,
 ``release`` and a release spot check's ``shuffle_seed``; a runner ignores an option it has no use for. A runner with
-``native`` true also puts its measured runtime in ``raw['runtime']``; after the call the core marks the launch in its
+``reports_runtime`` true also puts its measured runtime in ``raw['runtime']``; after the call the core marks the launch in its
 run totals and compares that runtime with the identity the fingerprint approved. ``fold(root, paths, status, raw, *,
 config, **options)`` returns the per-file rows ``{path: {'outcome', 'skipped', 'seconds'}}`` and ``''``, or
 ``(None, why)`` to record nothing. A row may add ``skips``: each skipped case's outcome, phase, reason and observed
@@ -27,16 +27,22 @@ source, saved with the result so a release can check its skips. Python gives the
 no-skip-tier files unpassed at release.
 
 An optional ``observation_stamp(root, *, config)`` reads installed inputs without running tests or loading project code
-and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from both ``fold`` and
-``progress_pass``, as ``v1:<installed inputs SHA-256>:<observed inputs SHA-256>``. The ordinary graph records this with
+and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from ``fold`` and from its progress
+lines, as ``v1:<installed inputs SHA-256>:<observed inputs SHA-256>``. The ordinary graph records this with
 the file's source key and checks the installed inputs again before saving or reusing the result. ``live_progress`` says
-whether the run reports files as they finish; a runner where it is true also offers ``ProgressReader``,
-``admit_evidence`` and ``progress_pass``, which the core's per-file saver calls. ``native`` says the runner's files carry
-their runtime in the evidence; Python is not native. ``plugin_module(config)`` (Python only) returns the dotted name of
+whether the run reports files as they finish: it appends one header line and then one line per finished file to
+``progress.jsonl`` in a folder it passes to the core's ``progress(folder)`` callback (``core/formats.py`` reads it, and checks every
+line the same way for every language). A runner may also offer ``progress_evidence(folder, header, *, workers,
+package_mode)``, which returns the evidence the header stands for (None until it is whole; ``ValueError`` if it is
+unusable), ``admit_evidence(root, evidence, workers, markExpr, *, config, measured)``, which returns a reason to stop saving
+per file or ``''``, and ``progress_check(line, result, evidence, workers)``, which returns the file's result (skips
+added) or None; without them the evidence is the header. ``reports_runtime`` says the runner's files carry
+their runtime in the evidence; Python does not. ``plugin_module(config)`` (Python only) returns the dotted name of
 the pytest plug-in and refuses a tool folder that is no module path.
 
 Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
+- ``test_files`` returns the file-naming rules a backend's reader declares, and None for a name no backend registers.
 - ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
 - ``interpreter_version`` returns the running Python version identifier for persistent cache keys.
@@ -52,12 +58,53 @@ import json
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import cache, wraps
+from typing import Callable
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
 _RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
                    'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
+BACKENDS = tuple(_RUNNER_FOLDERS)  # the registered test backends
+
+
+@dataclass(frozen=True)
+class TestFiles:
+    """How a language names its test files, as its reader declares them (``TEST_FILES``).
+
+    A native language names a ``suffix`` file whose stem begins or ends with the given text, ignoring case, as MATLAB's
+    ``test*.m`` and ``*Test.m`` always did; a file in a folder that starts with one of ``support_prefixes`` is support code,
+    not a test. A language with a rule of its own (Python's, which is case-sensitive) gives ``name_test`` instead.
+    """
+    __test__ = False  # not a pytest class
+    suffix: str = ''
+    begins: str = ''
+    ends: str = ''
+    support_prefixes: tuple[str, ...] = ()
+    name_test: Callable[[str], bool] | None = None
+
+    @property
+    def declaration_extension(self):
+        """The suffix of the files whose declarations this language's reader reads (``''`` for Python)."""
+        return self.suffix
+
+    def test_name(self, name):
+        """Return whether a file name is one of this language's test files."""
+        if self.name_test is not None:
+            return self.name_test(name)
+        stem = name.removesuffix(self.suffix).casefold()
+        return name.endswith(self.suffix) and bool(
+            (self.begins and stem.startswith(self.begins)) or (self.ends and stem.endswith(self.ends)))
+
+
+@cache
+def test_files(plugin):
+    """Return the ``TestFiles`` of a registered backend (its reader's ``TEST_FILES``), or None for an unregistered name."""
+    folder = _RUNNER_FOLDERS.get(plugin)
+    if folder is None:
+        return None
+    return importlib.import_module(f'.{folder}.reader', __package__).TEST_FILES
 
 
 def reader_for(path):

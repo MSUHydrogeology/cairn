@@ -60,7 +60,6 @@ DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
 _HEADING = re.compile(r'[A-Za-z][A-Za-z0-9 /-]*:.*')
 _UNDERLINE = re.compile(r'-{3,}|={3,}')
 _FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
-_MEMBER = re.compile(r'\.?[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 
 
 def _header_lines(lines, marker, skip=None):
@@ -102,7 +101,7 @@ def guard_entry(value):
     if value.endswith('/') and '::' not in value:
         return file_path(value[:-1])
     path, separator, member = value.partition('::')
-    return file_path(path) and (not separator or bool(_MEMBER.fullmatch(member)))
+    return file_path(path) and (not separator or bool(facts.MEMBER_NAME.fullmatch(member)))
 
 
 def _indent(line):

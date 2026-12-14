@@ -19,10 +19,11 @@ Promises:
 
 import re
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'java'
+TEST_FILES = TestFiles('.java', ends='test')
 
 
 def _public(line, name, code):

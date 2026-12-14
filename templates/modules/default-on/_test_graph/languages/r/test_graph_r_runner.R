@@ -8,7 +8,7 @@
 #   package with its version and path, and the source file of each function the setup file defined, and
 #   refuse a request that names another driver.
 # The request arrives on standard input and the report leaves on the descriptor named by
-# CAIRN_REPORT_FD, both as tab-separated lines (see languages/native.py); the package and origin lines are
+# CAIRN_REPORT_FD, both as tab-separated lines (see languages/launch.py); the package and origin lines are
 # the R runner's own.
 options(keep.source = TRUE, warn = 1)
 suppressMessages(library(testthat))

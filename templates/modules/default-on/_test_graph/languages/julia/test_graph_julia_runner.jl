@@ -7,7 +7,7 @@
 # - Report Julia's own folder and version, and refuse a request that names another driver or a
 #   package that resolves to a path other than the requested one.
 # The request arrives on standard input and the report leaves on the descriptor named by
-# CAIRN_REPORT_FD, both as tab-separated lines (see languages/native.py).
+# CAIRN_REPORT_FD, both as tab-separated lines (see languages/launch.py).
 using Test
 
 mutable struct CairnSet <: Test.AbstractTestSet

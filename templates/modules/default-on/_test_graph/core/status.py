@@ -71,16 +71,16 @@ def render_board(report, out, codeLabel='package'):
     for folder in sorted(folders):
         states = [report['files'][path]['state'] for path in folders[folder]]
         print(
-            f"{select._safe(folder)}/  green {states.count('green')}  "
+            f"{select.display(folder)}/  green {states.count('green')}  "
             f"stale {states.count('stale')}  failed {states.count('failed')}  "
             f"skipped {states.count('skipped')}", file=out)
         for path in folders[folder]:
             info = report['files'][path]
-            name = select._safe(path.rsplit('/', 1)[-1])
+            name = select.display(path.rsplit('/', 1)[-1])
             if info['state'] == 'failed':
                 print(
-                    f"  {name}: failed (recorded by {select._safe(info['worktree'])}, "
-                    f"{select._safe(format(info['seconds'], '.1f'))} s)", file=out)
+                    f"  {name}: failed (recorded by {select.display(info['worktree'])}, "
+                    f"{select.display(format(info['seconds'], '.1f'))} s)", file=out)
             elif info['state'] == 'stale':
                 print(f"  {name}: stale ({info['reason']})", file=out)
             elif info['state'] == 'skipped':
@@ -114,7 +114,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     try:
         accepted = store.read_accepted(root, config=config, err=err)
     except ValueError as error:
-        print(f'status: {select._safe(str(error))}', file=err)
+        print(f'status: {select.display(str(error))}', file=err)
         return 2
     if not board['seq']:
         reason = store._board_file_reason(pathStore, config=config)
@@ -164,8 +164,8 @@ def status_command(root, board, pathStore, out, err, *, config):
             continue
         reason = accepted.get(path) if state in ('skipped', 'failed') else None
         detail = f' ({info["reason"]})' if state == 'stale' else ''
-        shown = f'accepted: {select._safe(reason)}' if reason is not None else 'NOT accepted'
-        rows.append(f'  {select._safe(path)}  {state}{detail}  {shown}')
+        shown = f'accepted: {select.display(reason)}' if reason is not None else 'NOT accepted'
+        rows.append(f'  {select.display(path)}  {state}{detail}  {shown}')
     print(f'status: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
           file=out)
     print(f"partial tests: {sum(info['reader_partial'] for info in files.values())}", file=out)
@@ -177,7 +177,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     print('environment: ' + ('accepted by the graph' if environment else
                              'NOT accepted by the graph (run `run` to accept it before the release check)'), file=out)
     for path in markOut:
-        print(f"left out by this platform's skip mark: {select._safe(path)}", file=out)
+        print(f"left out by this platform's skip mark: {select.display(path)}", file=out)
     if rows:
         print('not green:', file=out)
         print('\n'.join(rows), file=out)
@@ -188,7 +188,7 @@ def status_command(root, board, pathStore, out, err, *, config):
         if path not in files or files[path]['state'] == 'green':
             reason = ('not in the tree or left out by its platform skip mark' if path not in files
                       else 'it is green')
-            print(f'warning: stale acceptance: {select._safe(path)} ({reason})', file=out)
+            print(f'warning: stale acceptance: {select.display(path)} ({reason})', file=out)
     blocking = len(projection['gaps'])
     problems = blocking + (not environment)
     verdict = 'all green: every test file is green or accepted for this platform'

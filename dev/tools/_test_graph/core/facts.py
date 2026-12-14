@@ -6,7 +6,7 @@ A reader (``languages/<name>/reader.py``) turns one source or document file into
 the facts below. The core selects tests, and builds result keys, from these facts
 alone: it never parses a language, and it never tests a file suffix itself
 (``languages.reader_for`` names the reader of a path, and takes no configuration: a reader that names a ``PLUGIN`` is
-used only when ``config['plugins']`` holds it, so a ``.m`` file in a project without the MATLAB plugin stays data).
+used only when ``config['plugins']`` holds it, so a source file of a language the project has not enabled stays data).
 Every code plugin publishes the shared reader interface. A plugin supplies its own parser or the rules for the
 table scanner. It also supplies the language-specific facts and digest inputs. The shared reader processes those
 inputs without interpreting a particular language's syntax.
@@ -83,8 +83,8 @@ public names to a source owner using the supplied snapshot, plus an incomplete f
 copy of that owner's summary before completing links; the reader must not mutate the supplied summaries.
 
 A reader also answers, for the same file and by the same rules (a call the language has no use for gets the neutral
-answer: MATLAB has no fixtures, package markers or plug-in registrations, so ``fixture_kinds``, ``is_support``,
-``is_package_init``, ``is_special`` and ``plugin_candidates`` return nothing, False or empty for it):
+answer: a language with no fixtures, package markers or plug-in registrations returns nothing, False or empty
+from ``fixture_kinds``, ``is_support``, ``is_package_init``, ``is_special`` and ``plugin_candidates``):
 
 - ``definition_digests(raw, promises=...)``: whether the file is opaque, and one
   digest per definition and per file-level unit (comments and docstrings do not
@@ -112,6 +112,7 @@ Python reader does (the rule is stated in ``dev/modules/test-graph.md``).
 """
 
 import hashlib
+import re
 
 # The unit key of a file's own promise block, and the suffix of a definition's.
 MODULE_PROMISE_UNIT = '@__promises__'
@@ -119,6 +120,9 @@ PROMISE_SUFFIX = '#promises'
 
 # A file over this many bytes is opaque.
 SIZE_LIMIT_BYTES = 2 * 1024 * 1024
+
+# A dotted member name a test may spell after a file path (``tests/a.py::member``), in any language.
+MEMBER_NAME = re.compile(r'\.?[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 
 # What reading a file may raise when it cannot be read as its language: the file is then opaque.
 OPAQUE_ERRORS = (

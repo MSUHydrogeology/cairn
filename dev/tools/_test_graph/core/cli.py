@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import coupling, launcher, plugins as test_graph_plugins, release, select, status
+from . import coupling, launcher, release, select, status
 from .. import languages
 from . import store
 
@@ -42,8 +42,8 @@ def _build_parser():
     parser = argparse.ArgumentParser(prog='test_graph', description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='verb', required=True)
     init = sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
-    init.add_argument('--plugin', choices=[name for name, spec in test_graph_plugins.PLUGINS.items()
-                                          if spec.declaration_extension])
+    init.add_argument('--plugin', choices=[name for name in languages.BACKENDS
+                                          if languages.test_files(name).declaration_extension])
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
@@ -155,13 +155,13 @@ def _selector_command(args, out, err, start):
         for side in sides:
             sha = None if side == select._WORKTREE else select.verify_revision(root, side)
             if side != select._WORKTREE and sha is None:
-                print(f'refused: {select._safe(side)} is not a commit here', file=err)
+                print(f'refused: {select.display(side)} is not a commit here', file=err)
                 return 2
             shas.append(sha)
         try:
             listings = [
                 (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
-                if sha is None else select._list_revision(root, sha)
+                if sha is None else select.list_revision(root, sha)
                 for sha in shas
             ]
             oldListings = {} if current else listings[0]
@@ -196,7 +196,7 @@ def _through_launcher(args, root, config, out, err):
             raise ValueError('commit the test inputs before running the graph through a launcher')
         return launcher.run(args.launcher, root, config, commit, launcher.forwarded(args), out, err)
     except (OSError, RuntimeError, ValueError) as error:
-        print(f'refused: {select._safe(str(error))}', file=err)
+        print(f'refused: {select.display(str(error))}', file=err)
         return 2
 
 
@@ -231,7 +231,7 @@ def _store_command(args, out, err, start):
             # a tool folder that is no module path is refused before the store is touched
             languages.runner_for('pytest').plugin_module(config)
     except (ValueError, OSError, RuntimeError) as error:
-        print(f'refused: {select._safe(str(error))}', file=err)
+        print(f'refused: {select.display(str(error))}', file=err)
         return 2
     root = config['root']
     if args.verb == 'roster':
@@ -244,7 +244,7 @@ def _store_command(args, out, err, start):
         except SystemExit as stop:
             return stop.code if isinstance(stop.code, int) else 2
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            print(f'refused: {select._safe(str(error))}', file=err)
+            print(f'refused: {select.display(str(error))}', file=err)
             return 2
     with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):
         if args.verb == 'run' and not release_spot and not release_run:
@@ -268,8 +268,8 @@ def _store_command(args, out, err, start):
             if args.cross_platform and args.files is None:
                 print('usage: --cross-platform requires --files', file=err)
                 return 2
-            if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store._MAX_SEED):
-                print(f'usage: --seed goes with --spot and is from 0 to {store._MAX_SEED - 1}', file=err)
+            if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store.MAX_SEED):
+                print(f'usage: --seed goes with --spot and is from 0 to {store.MAX_SEED - 1}', file=err)
                 return 2
             if args.launcher is not None:
                 return _through_launcher(args, root, config, out, err)
@@ -284,7 +284,7 @@ def _store_command(args, out, err, start):
                                             approved=args.maintainer_approved, resume=args.resume)
                 return exit_status
             except (OSError, RuntimeError, ValueError, MemoryError) as error:
-                reason = select._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
+                reason = select.display(str(error)) if isinstance(error, ValueError) else type(error).__name__
                 print(f'run failed: {reason}', file=err)
                 return 2
             finally:
@@ -299,8 +299,8 @@ def _store_command(args, out, err, start):
             if not release_spot and candidate is None:
                 config = dict(config, ordinaryPlatform=store._host_roster(root))
             if release_spot:
-                if args.seed is not None and not 0 <= args.seed < store._MAX_SEED:
-                    print(f'usage: --seed is from 0 to {store._MAX_SEED - 1}', file=err)
+                if args.seed is not None and not 0 <= args.seed < store.MAX_SEED:
+                    print(f'usage: --seed is from 0 to {store.MAX_SEED - 1}', file=err)
                     return 2
                 return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
             if release_run:

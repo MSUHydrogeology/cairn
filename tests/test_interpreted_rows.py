@@ -3,14 +3,14 @@ progress and parallel files on a stub row, and a launcher run (each refusal, wha
 saved here) with the remote half's checks on a local repository.
 
 Guards:
-- dev.tools._test_graph.languages.interpreted.ProgressReader
+- dev.tools._test_graph.core.formats.ProgressReader
 - dev.tools._test_graph.languages.interpreted._child
-- dev.tools._test_graph.languages.interpreted.progress_pass
+- dev.tools._test_graph.core.formats.progress_file_line
 - dev.tools._test_graph.languages.interpreted.python_program
 - dev.tools._test_graph.languages.interpreted.validate_report
 - dev/tools/_test_graph/languages/javascript/runner.py::_child
 - dev/tools/_test_graph/languages/julia/runner.py::_child
-- dev.tools._test_graph.languages.native.validate_report
+- dev.tools._test_graph.languages.launch.validate_report
 - dev/tools/_test_graph/languages/matlab/runner.py::project_inputs
 - dev/tools/_test_graph/languages/python/runner.py::start_pytest
 - dev/tools/_test_graph/languages/r/runner.py::_child
@@ -19,27 +19,27 @@ Guards:
 - dev.tools._test_graph.core.launcher.resolve
 - dev.tools.remote.launch
 - dev.tools.remote.launch_here
-- dev.tools._test_graph.languages.native.acquisition
+- dev.tools._test_graph.languages.launch.acquisition
 - dev.tools._test_graph.languages.interpreted.identity
 - dev.tools._test_graph.languages.interpreted.run
 - dev.tools._test_graph.languages.interpreted.run_unit
 - dev.tools._test_graph.languages.interpreted.scratch_env
 - dev.tools._test_graph.languages.interpreted.project_facts
-- dev.tools._test_graph.languages.native.begin
-- dev.tools._test_graph.languages.native.check_after
-- dev.tools._test_graph.languages.native.committed_file
-- dev.tools._test_graph.languages.native.head_tracked
-- dev.tools._test_graph.languages.native.recorded_program
+- dev.tools._test_graph.languages.launch.begin
+- dev.tools._test_graph.languages.launch.check_after
+- dev.tools._test_graph.languages.launch.committed_file
+- dev.tools._test_graph.languages.launch.head_tracked
+- dev.tools._test_graph.languages.launch.recorded_program
 - dev.tools._test_graph.languages.python.runner.observe_project_python
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.launcher.check_identity
 - dev.tools._test_graph.core.launcher.run
 - dev.tools._test_graph.core.select._validate_table
 - dev.tools._test_graph.languages.interpreted.rows
-- dev.tools._test_graph.languages.native.check_scope
-- dev.tools._test_graph.languages.native.parse_lines
-- dev.tools._test_graph.languages.native.run_child
-- dev.tools._test_graph.languages.native.source_hashes
+- dev.tools._test_graph.languages.launch.check_scope
+- dev.tools._test_graph.languages.launch.parse_lines
+- dev.tools._test_graph.core.process.run_child
+- dev.tools._test_graph.languages.launch.source_hashes
 - dev.tools.remote.identity
 - dev.tools.remote.main
 - dev/tools/_test_graph/languages/matlab/runner.py::_execute
@@ -72,11 +72,13 @@ from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink, place_program
 
 ROOT = repository_root(Path(__file__))
-native = importlib.import_module("dev.tools._test_graph.languages.native")
+native = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
 launcher = importlib.import_module("dev.tools._test_graph.core.launcher")
 remote_tool = importlib.import_module("dev.tools.remote")
 store = importlib.import_module("dev.tools._test_graph.core.store")
+formats = importlib.import_module("dev.tools._test_graph.core.formats")
 select = importlib.import_module("dev.tools._test_graph.core.select")
 
 COMMIT = "a" * 40
@@ -111,7 +113,7 @@ def _recorded(monkeypatch, row, config=CONFIG, **runtime):
         seen.append((argv, env, cwd, limits, options))
         return 0, b"", b"end\n"
 
-    monkeypatch.setattr(native, "run_child", record)
+    monkeypatch.setattr(process, "run_child", record)
     launch = SimpleNamespace(runtime=_runtime(**runtime), root=CHECKOUT, config=config, commit=COMMIT,
                              driver_path=DRIVER, setup_path=CHECKOUT / "setup")
     interpreted._child(row, interpreted.Unit(launch, [], FOLDER, (), None))
@@ -122,14 +124,14 @@ def test_javascript_child_runs_under_node_permission_with_one_write_folder(monke
     argv, env, cwd, limits, options = _recorded(monkeypatch, ROWS["javascript"])
     assert argv == ["/opt/tool/bin/tool", "--permission", f"--allow-fs-read={CHECKOUT}", f"--allow-fs-read={FOLDER}",
                     f"--allow-fs-write={FOLDER}", str(DRIVER)]
-    assert env == native.child_env({"TMPDIR": str(FOLDER)}) and cwd == FOLDER
+    assert env == process.child_env({"TMPDIR": str(FOLDER)}) and cwd == FOLDER
     assert limits == {"seconds": 3600, "output": 16 << 20} and options["report"] is True
 
 
 def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_load_path(monkeypatch):
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], depot="/host/depot")
     assert argv == ["/opt/tool/bin/tool", "--startup-file=no", "--history-file=no", str(DRIVER)]
-    assert env == native.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}:/host/depot",
+    assert env == process.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}:/host/depot",
                                     "JULIA_PKG_OFFLINE": "true", "JULIA_LOAD_PATH": f"@stdlib:{CHECKOUT / 'julia'}"})
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"])
     assert env["JULIA_DEPOT_PATH"] == str(FOLDER)
@@ -138,7 +140,7 @@ def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_loa
 def test_r_child_is_vanilla_with_a_user_library_that_does_not_exist(monkeypatch):
     argv, env, *_ = _recorded(monkeypatch, ROWS["r"])
     assert argv == ["/opt/tool/bin/tool", "--vanilla", str(DRIVER)]
-    assert env == native.child_env({"TMPDIR": str(FOLDER), "R_LIBS_USER": str(FOLDER / "no-user-library")})
+    assert env == process.child_env({"TMPDIR": str(FOLDER), "R_LIBS_USER": str(FOLDER / "no-user-library")})
     assert not Path(env["R_LIBS_USER"]).exists()
 
 
@@ -150,7 +152,7 @@ def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
         seen.append((argv, env))
         raise ValueError("stop after the first call")
 
-    monkeypatch.setattr(native, "run_child", record)
+    monkeypatch.setattr(process, "run_child", record)
     monkeypatch.setattr(rust, "_toml", lambda *_: {})
     launch = SimpleNamespace(runtime=_runtime(version="1", path="/opt/cargo"), root=CHECKOUT, tracked={},
                              config={"plugins": {"rust": {"setup": "rust/Cargo.toml"}}}, commit=COMMIT)
@@ -158,7 +160,7 @@ def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
         rust._execute(interpreted.Unit(launch, [], FOLDER, (), None))
     argv, env = seen[0]
     assert "--offline" in argv and "--locked" in argv and argv[argv.index("--manifest-path") + 1] == str(CHECKOUT / "rust/Cargo.toml")
-    assert env == native.child_env({"TMPDIR": str(FOLDER), "CARGO_HOME": "/host/cargo", "CARGO_NET_OFFLINE": "true",
+    assert env == process.child_env({"TMPDIR": str(FOLDER), "CARGO_HOME": "/host/cargo", "CARGO_NET_OFFLINE": "true",
                                     "CARGO_TARGET_DIR": str(FOLDER / "target"), "RUSTC": "/opt/rustc"})
 
 
@@ -176,7 +178,7 @@ def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
     argv, env = seen[0]
     assert argv[:5] == [sys.executable, "-m", "pytest", "-c", str(ROOT / config["pytest_config"])]
     rest = argv[3:]
-    assert rest[rest.index("-m") + 1] == store._mark_expr(config)
+    assert rest[rest.index("-m") + 1] == store.mark_expr(config)
     assert argv[-2:] == ["--", "tests/test_interpreted_rows.py"]
     assert not {"PYTEST_ADDOPTS", "PYTEST_PLUGINS", "CAIRN_FULL_SUITE"} & set(env)
 
@@ -258,8 +260,10 @@ def test_a_changed_interpreted_file_changes_the_identity(tmp_path, monkeypatch):
     base = root / "dev/tools/_test_graph/languages"
     (base / "javascript").mkdir(parents=True)
     languages = ROOT / "dev/tools/_test_graph/languages"
-    for name in ("native.py", "interpreted.py", "javascript/runner.py", "javascript/test_graph_javascript_runner.js"):
+    for name in ("launch.py", "interpreted.py", "javascript/runner.py", "javascript/test_graph_javascript_runner.js"):
         shutil.copyfile(languages / name, base / name)
+    (root / "dev/tools/_test_graph/core").mkdir(parents=True)
+    shutil.copyfile(ROOT / "dev/tools/_test_graph/core/process.py", root / "dev/tools/_test_graph/core/process.py")
     program = tmp_path / "bin" / "node"
     program.parent.mkdir()
     program = place_program(program, f"#!{sys.executable}\nprint('v26.0.0')\n")
@@ -267,7 +271,7 @@ def test_a_changed_interpreted_file_changes_the_identity(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
     config = {"plugins": {"javascript": {"setup": "setup.js"}}, "toolFolder": "dev/tools"}
     before = interpreted.identity(ROWS["javascript"], root, config=config)
-    assert set(before) >= {"native_sha256", "bridge_sha256", "driver_sha256", "interpreted_sha256"}
+    assert set(before) >= {"launch_sha256", "process_sha256", "bridge_sha256", "driver_sha256", "interpreted_sha256"}
     (base / "interpreted.py").write_text((base / "interpreted.py").read_text() + "\n# changed\n")
     after = interpreted.identity(ROWS["javascript"], root, config=config)
     assert after["interpreted_sha256"] != before["interpreted_sha256"]
@@ -317,8 +321,10 @@ def matlab_project(tmp_path, monkeypatch):
     root = (tmp_path / "checkout").resolve()
     package = root / "dev/tools/_test_graph/languages"
     (package / "matlab").mkdir(parents=True)
-    for name in ("native.py", "interpreted.py", "matlab/runner.py", "matlab/test_graph_matlab_runner.m"):
+    for name in ("launch.py", "interpreted.py", "matlab/runner.py", "matlab/test_graph_matlab_runner.m"):
         shutil.copyfile(ROOT / "dev/tools/_test_graph/languages" / name, package / name)
+    (root / "dev/tools/_test_graph/core").mkdir(parents=True)
+    shutil.copyfile(ROOT / "dev/tools/_test_graph/core/process.py", root / "dev/tools/_test_graph/core/process.py")
     (root / "setup.m").write_text("function setup\nend\n")
     (root / "tests/matlab").mkdir(parents=True)
     (root / "tests/matlab/testPublic.m").write_text("function tests = testPublic\ntests = [];\nend\n")
@@ -472,7 +478,7 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
         seen.append((argv, env))
         return 4, b"", b""
 
-    monkeypatch.setattr(native, "run_child", run)
+    monkeypatch.setattr(process, "run_child", run)
     monkeypatch.setenv("PYTEST_ADDOPTS", "--foreign-option")
     assert python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config=config, release=True) == (4, None)
     _, (argv, env) = seen
@@ -505,7 +511,7 @@ def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(mo
             seen.append(argv)
             return code, raw, b""
 
-        monkeypatch.setattr(native, "run_child", run)
+        monkeypatch.setattr(process, "run_child", run)
         if refusal is None:
             assert python.observe_project_python(ROOT, config, project) == good
         else:
@@ -517,7 +523,7 @@ def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(mo
 def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(tmp_path, monkeypatch):
     row = ROWS["javascript"]
     unit = interpreted.Unit(SimpleNamespace(), [], tmp_path, (), "stop-check")
-    assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == native.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
+    assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == process.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
     assert interpreted.scratch_env(unit, {"TMPDIR": "/given"})["TMPDIR"] == "/given"
     answer, seen = [0, b"child output", b"end\n"], []
 
@@ -525,7 +531,7 @@ def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(t
         seen.append((cwd, limits, options))
         return tuple(answer)
 
-    monkeypatch.setattr(native, "run_child", run)
+    monkeypatch.setattr(process, "run_child", run)
     assert interpreted.run_unit(row, unit, ["tool"], {}, report=True) == (0, b"child output", b"end\n")
     assert seen[0][:2] == (tmp_path, row.limits) and seen[0][2]["watch"] == "stop-check"
     answer[2] = b""
@@ -543,8 +549,10 @@ def stub_repo(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     languages = root / "dev/tools/_test_graph/languages"
     (languages / "javascript").mkdir(parents=True)
-    for name in ("native.py", "interpreted.py"):
+    for name in ("launch.py", "interpreted.py"):
         shutil.copyfile(ROOT / "dev/tools/_test_graph/languages" / name, languages / name)
+    (root / "dev/tools/_test_graph/core").mkdir(parents=True)
+    shutil.copyfile(ROOT / "dev/tools/_test_graph/core/process.py", root / "dev/tools/_test_graph/core/process.py")
     (languages / "javascript/runner.py").write_text("# bridge\n")
     (languages / "javascript/driver.js").write_text("// driver\n")
     (root / "setup.js").write_text("// setup\n")
@@ -560,7 +568,7 @@ def stub_repo(tmp_path, monkeypatch):
     log = tmp_path / "stub.log"
     monkeypatch.setenv("CAIRN_STUB", str(program))
     monkeypatch.setenv("STUB_LOG", str(log))
-    monkeypatch.setattr(native, "HOST_ENV", native.HOST_ENV | {"STUB_LOG", "STUB_SLEEP", "STUB_FAIL"})
+    monkeypatch.setattr(process, "HOST_ENV", process.HOST_ENV | {"STUB_LOG", "STUB_SLEEP", "STUB_FAIL"})
     monkeypatch.setattr(sys, "platform", "darwin")
     config = {"plugins": {"javascript": {"setup": "setup.js", "tests": "tests/js"}}, "testsPrefix": "tests/",
               "toolFolder": "dev/tools"}
@@ -572,7 +580,7 @@ def _stub_row(**more):
         "javascript", "Stub", "CAIRN_STUB", None, ["--version"], "_test_graph/languages/javascript/runner.py",
         "_test_graph/languages/javascript/driver.js", lambda runtime: {"path": runtime["path"], "version": runtime["version"]},
         child=lambda runtime, folder, root, config, driver: (
-            [runtime["path"], driver], native.child_env({"TMPDIR": str(folder)})), **more)
+            [runtime["path"], driver], process.child_env({"TMPDIR": str(folder)})), **more)
 
 
 def _paths(*names):
@@ -625,17 +633,16 @@ def test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approv
     root, config, log = stub_repo
     row = _stub_row()
     runtime = interpreted.identity(row, root, config=config)
-    reader, greens = interpreted.ProgressReader(None), []
+    reader, greens = formats.ProgressReader(), []
 
     def progress(folder):
         reader.read(folder)
-        evidence = reader.evidence(folder, False)
-        assert evidence is not None
+        assert reader.header is not None
         for line in reader.take():
-            found = interpreted.progress_pass(line, set(_paths("a", "b")), evidence, None)
+            found = formats.progress_file_line(line, set(_paths("a", "b")))
             greens.append(found[0] if found else None)
 
-    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=store._binding(runtime))
+    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=store.binding(runtime))
     assert greens == list(_paths("a", "b")) and not reader.broken
     with pytest.raises(ValueError, match="approved launch environment"):
         interpreted.run(row, root, _paths("a"), config=config, progress=progress, approved="0" * 64)
@@ -654,7 +661,7 @@ def test_nothing_of_a_file_is_reported_before_its_after_check_passes(stub_repo):
     runtime = interpreted.identity(row, root, config=config)
     seen = []
     with pytest.raises(ValueError, match="own check failed"):
-        interpreted.run(row, root, _paths("a", "b"), config=config, approved=store._binding(runtime),
+        interpreted.run(row, root, _paths("a", "b"), config=config, approved=store.binding(runtime),
                         progress=lambda folder: seen.append(folder))
     assert seen == []
 
@@ -669,10 +676,10 @@ def test_a_row_filter_hands_its_removed_lines_to_the_after_check(stub_repo):
 
 
 def test_the_progress_reader_refuses_lines_out_of_order(tmp_path):
-    reader = interpreted.ProgressReader(None)
-    (tmp_path / interpreted.PROGRESS_NAME).write_bytes(b'{"kind": "file"}\n')
+    reader = formats.ProgressReader()
+    (tmp_path / formats.PROGRESS_NAME).write_bytes(b'{"kind": "file"}\n')
     reader.read(tmp_path)
-    assert reader.broken and reader.evidence(tmp_path, False) is None
+    assert reader.broken and reader.header is None
 
 
 # ---------------------------------------------------------------------------
@@ -712,7 +719,7 @@ def stub_launcher(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     root.mkdir()
     monkeypatch.setenv("CAIRN_LAUNCHER_STUB", str(path))
-    monkeypatch.setattr(native, "HOST_ENV", native.HOST_ENV | {"LAUNCHER_MODE", "LAUNCHER_EXIT"})
+    monkeypatch.setattr(process, "HOST_ENV", process.HOST_ENV | {"LAUNCHER_MODE", "LAUNCHER_EXIT"})
     return path, root, {"launchers": ["stub"]}
 
 
@@ -728,7 +735,7 @@ def test_a_stub_launcher_receives_the_commit_the_arguments_and_only_the_scrubbed
     argv, names, cwd = json.loads(Path(str(path) + ".record").read_text())
     assert code == 0 and argv == ["run", COMMIT, "--", "--files", "tests/a.py"]
     host_added = {"PROCESSOR_ARCHITECTURE"} if os.name == "nt" else set()
-    assert set(names) <= set(native.child_env()) | host_added | {"LAUNCHER_MODE", "LAUNCHER_EXIT",
+    assert set(names) <= set(process.child_env()) | host_added | {"LAUNCHER_MODE", "LAUNCHER_EXIT",
                                                                  "__CF_USER_TEXT_ENCODING", "LC_CTYPE"} and "PATH" in names
     assert Path(cwd).resolve() == root.resolve() and "remote output" in err
 
@@ -1016,7 +1023,7 @@ def test_python_is_a_row_with_the_shared_identity_and_its_own_run(stub_repo):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     assert interpreted.rows()["python"] is python.ROW
     assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {
-        "native_sha256", "bridge_sha256", "interpreted_sha256"}
+        "launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256"}
     root, _, _ = stub_repo
     seen = {}
 

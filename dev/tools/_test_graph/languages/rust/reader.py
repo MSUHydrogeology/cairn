@@ -26,10 +26,11 @@ import re
 import posixpath
 import tomllib
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'rust'
+TEST_FILES = TestFiles('.rs', begins='test_')
 
 
 def _public(line, name, code):

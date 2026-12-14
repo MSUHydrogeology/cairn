@@ -3,7 +3,7 @@
 """Launch R's native tests (``testthat``) in the graph's committed checkout.
 
 This is the R row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners share;
-``languages/native.py`` holds the code every native runner shares. The driver ``test_graph_r_runner.R`` sits beside
+``languages/launch.py`` holds the code every native runner shares. The driver ``test_graph_r_runner.R`` sits beside
 this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. R has no read sandbox and no network
@@ -36,8 +36,9 @@ import os
 from pathlib import Path
 import re
 
+from ...core import process
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 
 _BRIDGE_PATH = '_test_graph/languages/r/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_test_graph/languages/r/test_graph_r_runner.R'  # the fixed driver beside it
@@ -61,7 +62,7 @@ def package_checksum(path):
       ``''`` when it is absent, linked or unreadable; never raise.
     """
     try:
-        return shared.file_sha256(Path(path) / 'Meta' / 'package.rds')
+        return process.file_sha256(Path(path) / 'Meta' / 'package.rds')
     except (OSError, RuntimeError):      # RuntimeError: the kernel's refusal
         return ''
 
@@ -246,7 +247,7 @@ def _observation_stamp(runtime):
 
 def _child(runtime, folder, root, config, driver):
     user = runtime.get('host_library') or str(Path(folder) / 'no-user-library')  # the host folder, else one that is absent
-    env = shared.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': user})
+    env = process.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': user})
     return [runtime['path'], '--vanilla', driver], env
 
 

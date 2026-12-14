@@ -21,10 +21,11 @@ Promises:
 import posixpath
 import re
 
-from .. import build, native, scan
+from .. import TestFiles, build, launch, scan
 
 ROLE = 'code'
 PLUGIN = 'c'
+TEST_FILES = TestFiles('.c', begins='test_')
 
 _INCLUDE = re.compile(r'^[^\S\n]*#[^\S\n]*include\b[^\S\n]*(.*)$', re.MULTILINE)
 _HEADER_NAME = re.compile(r'(?:/\*.*?\*/\s*)*(?:"([^"\n]+)"|<([^>\n]+)>)')
@@ -68,10 +69,10 @@ def include_candidates(reference, path, config, plugin, source, headers):
     name, quoted = reference
     roots = [posixpath.dirname(path)] if quoted else []
     if 'setup' in config.get('plugins', {}).get(plugin, {}):
-        roots.append(native.folder(config, plugin))
+        roots.append(launch.folder(config, plugin))
     roots.extend(entry['path'] for entry in config.get('roots', ()))
     if 'toolFolder' in config:
-        roots.append(native.tool_file(config, build.HARNESS))
+        roots.append(launch.tool_file(config, build.HARNESS))
     paths = dict.fromkeys(posixpath.normpath(posixpath.join(root, name)) for root in roots)
     candidates = []
     for candidate in paths:

@@ -42,7 +42,7 @@ their benchmark's phase times are the report.
 - **Build.** `build` is the one engine in [`build_engine.py`](build_engine.py) reading each copy's `build.json` (`inputs`,
   `fetch`, `setup`, `compile`, `link`, `provides`, `verify`): it fetches pinned files into `<modeling folder>/packages/<language>`, runs
   the setup (Python's venv, Julia's depot, Rust's crates, R's packages) when its stamp differs from the hash of the spec
-  and its lock files, and compiles C, C++, Fortran and Java. A language with an empty spec has nothing to build. `verify` names one check run after the setup (R's `host-package-versions`: each host package is installed at its listed version, or no stamp is written); the engine reads `packages.csv` through `languages/native.py`, so it no longer imports a language runner (the CLI still imports the graph). Every other
+  and its lock files, and compiles C, C++, Fortran and Java. A language with an empty spec has nothing to build. `verify` names one check run after the setup (R's `host-package-versions`: each host package is installed at its listed version, or no stamp is written); the engine reads `packages.csv` through `languages/launch.py`, so it no longer imports a language runner (the CLI still imports the graph). Every other
   action builds first (its compile once per output folder) and stops with the build's error. The stamp shows that setup
   finished, not that the store is untouched: tested code runs with your rights and can write the store.
 - **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run

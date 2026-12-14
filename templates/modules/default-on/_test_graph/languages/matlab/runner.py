@@ -15,7 +15,7 @@ Promises:
   and verified runtime, setup, and driver.
 - Count a case flagged both Failed and Incomplete as failed. Refuse other combinations with multiple flags.
 
-Like pytest, this runs the branch's tracked code with your rights; the shared launch code is ``languages/native.py``.
+Like pytest, this runs the branch's tracked code with your rights; the shared launch code is ``languages/launch.py``.
 """
 
 import hashlib
@@ -26,8 +26,9 @@ import re
 import sys
 from pathlib import Path, PurePosixPath
 
+from ...core import formats, process
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 from .reader import matlab_declarations
 
 _BRIDGE_PATH = '_test_graph/languages/matlab/runner.py'  # this file, below the tool folder
@@ -200,7 +201,7 @@ def _shape(raw, request):
     - Require distinct collected cases; a collected case with no outcome counts failed.
     - Refuse malformed or foreign reports with ValueError.
     """
-    report = shared.load_json(raw)
+    report = formats.load_json(raw, process.REPORT_LIMIT)
     if isinstance(report, dict) and set(report) == {'protocol', 'error'} and report['protocol'] == shared.PROTOCOL:
         refusal = report['error']
         if isinstance(refusal, str) and refusal in _REFUSALS:
@@ -264,7 +265,7 @@ def _execute(unit):
     env = interpreted.scratch_env(unit, extra)
     (folder / 'preferences').mkdir()
     interpreted.run_unit(ROW, unit, [runtime['launcher'], '-sd', str(folder), '-batch', _START], env)
-    return shared.read(shared.plain_file(folder, report_path.name), shared.REPORT_LIMIT)
+    return shared.read(shared.plain_file(folder, report_path.name), process.REPORT_LIMIT)
 
 
 ROW = interpreted.Row(

@@ -90,7 +90,6 @@ from pathlib import Path
 
 from . import facts, plugins as test_graph_plugins
 from .. import languages
-from ..languages import scan
 
 
 def repo_root_api():
@@ -230,7 +229,7 @@ def code_reader(path, config):
     """Return the reader of a code path, or None.
 
     A reader that names a plugin (``PLUGIN``) reads a path only when ``config['plugins']`` holds that plugin, so a
-    ``.m`` file in a project without the MATLAB plugin stays data.
+    source file of a language the project has not enabled stays data.
 
     Promises:
     - Return None for a path no code reader handles, and for a reader whose plugin the configuration does not hold.
@@ -438,7 +437,7 @@ def _read_blobs(root, listIds, names=None):
                     raise RuntimeError('git cat-file failed (unreadable size)')
                 if int(text) > git.BLOB_LIMIT_MAX_BYTES:
                     name = (names or {}).get(blobId, blobId)
-                    raise RuntimeError(f'{_safe(name)} is over the {git.BLOB_LIMIT_MAX_BYTES >> 20} MiB read cap')
+                    raise RuntimeError(f'{display(name)} is over the {git.BLOB_LIMIT_MAX_BYTES >> 20} MiB read cap')
         found[blobId] = b'\0missing ' + blobId.encode('ascii')
     return found
 
@@ -506,7 +505,7 @@ def list_revision_strict(root, sha):
     return entries
 
 
-def _list_revision(root, sha):
+def list_revision(root, sha):
     """Return ``{path: (blob id, content or None)}`` for the blobs of a commit.
 
     Content is None until it is read. A git symlink, or an entry whose mode is
@@ -535,7 +534,7 @@ def _list_revision(root, sha):
     return entries
 
 
-def _blob_digest(size):
+def blob_digest(size):
     """Return a SHA-1 started with the header git puts before a blob of ``size`` bytes."""
     return hashlib.sha1(b'blob %d\0' % size, usedforsecurity=False)
 
@@ -548,7 +547,7 @@ def _data_blob_id(pathFile):
     """
     try:
         size = pathFile.stat().st_size
-        digest = _blob_digest(size)
+        digest = blob_digest(size)
         with pathFile.open('rb') as handle:
             for chunk in iter(lambda: handle.read(1 << 20), b''):
                 digest.update(chunk)
@@ -592,7 +591,7 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
     kernel = session_kernel()
     try:
         with kernel.open_regular(pathFile, root=root) as handle:
-            digest = _blob_digest(os.fstat(handle.fileno()).st_size)
+            digest = blob_digest(os.fstat(handle.fileno()).st_size)
             content = handle.read(facts.SIZE_LIMIT_BYTES + 1) if readSource else b''
             digest.update(content)
             for chunk in iter(lambda: handle.read(1 << 20), b''):
@@ -626,7 +625,7 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
     entries = {}
     refused = []
     suffixes = {suffix for group in _prebuilt_suffixes(config).values() for suffix in group}
-    listing = _list_revision(root, sha) if committed is None else committed
+    listing = list_revision(root, sha) if committed is None else committed
     for path, (blobId, content) in listing.items():
         kind = _kind(path, config)
         prebuilt = _is_prebuilt(path, suffixes, config)
@@ -653,7 +652,7 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
         if found is not None:
             entries[path] = _tag_tracked(path, found)
     for path in sorted(refused):
-        print(f'refused tracked path, not opened: {_safe(path)}', file=err)
+        print(f'refused tracked path, not opened: {display(path)}', file=err)
     if refusedOut is not None:
         refusedOut.update(refused)
     return entries
@@ -772,11 +771,11 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
                     except (OSError, MemoryError):
                         data = b'\0unreadable'
                     # The id git would give a blob with this content.
-                    digest = _blob_digest(len(data))
+                    digest = blob_digest(len(data))
                     digest.update(data)
                     entries[relative] = (digest.hexdigest(), data)
     sha = verify_revision(root, 'HEAD') if commit is None else commit
-    committed = None if sha is None else _list_revision(root, sha)
+    committed = None if sha is None else list_revision(root, sha)
     refused = set()
     entries.update(_list_tracked(root, config, sys.stderr if err is None else err,
                                  declarations=declarations, commit=sha, committed=committed, refusedOut=refused))
@@ -845,7 +844,7 @@ def _snapshot_inputs(root, entries, config, *, worktree):
     if worktree and requests - available.keys():
         head = verify_revision(root, 'HEAD')
         if head is not None:
-            tracked = _list_revision(root, head)
+            tracked = list_revision(root, head)
             available.update((path, tracked[path]) for path in requests - available.keys() if path in tracked)
     wanted = {path: available[path] for path in requests if path in available}
     rawIds = getattr(entries, 'raw_ids', {}) if worktree else {}
@@ -1386,7 +1385,7 @@ def _guard_name(index, token):
     code file, root file or folder (``Box.value``) names a definition.
     """
     config = index['config']
-    if '/' in token or '::' in token or token in config['rootFiles'] or not scan._MEMBER.fullmatch(token):
+    if '/' in token or '::' in token or token in config['rootFiles'] or not facts.MEMBER_NAME.fullmatch(token):
         return False
     if 'codePathSet' not in index:
         index['codePathSet'] = {summary['path'] for summary in index['modules'].values()} | set(index['opaque'].values())
@@ -2683,7 +2682,7 @@ def _guarded_content(token, ids, config, tracked, tree=None):
     if 'paths' not in tracked:
         try:
             sha = verify_revision(root, 'HEAD')
-            tracked['paths'] = set() if sha is None else set(_list_revision(root, sha))
+            tracked['paths'] = set() if sha is None else set(list_revision(root, sha))
         except (OSError, RuntimeError):
             tracked['paths'] = set()
     folder = token.endswith('/')
@@ -2981,7 +2980,7 @@ def read_revision(root, sha, config):
     try:
         if verify_revision(root, sha) != sha:
             return None
-        listing = _list_revision(root, sha)
+        listing = list_revision(root, sha)
         _old, tree = build_trees(root, {}, listing, False, config)
     except (OSError, RuntimeError):
         return None
@@ -3047,7 +3046,7 @@ def failure_spread(tree, failedFiles, config):
     )
 
 
-def _safe(text):
+def display(text):
     """Return a path that is safe to show in a terminal: the session kernel's one display encoder."""
     return session_kernel().encode_display(text)
 
@@ -3070,7 +3069,7 @@ _CONFIG_KEYS = {
 # test's result, so the environment fingerprint's settings hash leaves them out.
 _CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary', 'canary_folders', 'broad_folders', 'text_guards',
                             'root_files', 'home_files', 'launchers', 'host_marker'})
-_NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
+IDENTIFIER = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
 _PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
 _FOLDER_PART = r'[A-Za-z0-9_][A-Za-z0-9._-]*'
 _HOME_PART = r'\.?[A-Za-z0-9_][A-Za-z0-9._-]*'
@@ -3102,8 +3101,8 @@ def _config_text(value, key, pattern, empty=False):
         if empty:
             return value
         raise ValueError(f'{key}: must not be empty')
-    if not re.fullmatch(pattern, value) or value in _OPERATORS and pattern == _NAME:
-        raise ValueError(f'{key}: {_safe(value)[:60]} does not follow the rule for its kind')
+    if not re.fullmatch(pattern, value) or value in _OPERATORS and pattern == IDENTIFIER:
+        raise ValueError(f'{key}: {display(value)[:60]} does not follow the rule for its kind')
     return value
 
 
@@ -3122,7 +3121,7 @@ def _config_path(value, key, home=False, empty=False):
         _config_text(part, key, _HOME_PART if home else _FOLDER_PART)
         if (part.endswith('.') or part.split('.', 1)[0].rstrip(' ').upper() in _RESERVED_NAMES
                 or home and part.casefold() == '.git'):
-            raise ValueError(f'{key}: {_safe(part)[:60]} is not allowed in a path')
+            raise ValueError(f'{key}: {display(part)[:60]} is not allowed in a path')
     if len(value) > _CONFIG_STRING:
         raise ValueError(f'{key}: a path may hold at most {_CONFIG_STRING} characters')
     return parts
@@ -3135,7 +3134,7 @@ def _config_entries(value, key, keys, limit=_CONFIG_LIST):
     for entry in value:
         extra = set(entry) - set(keys)
         if extra:
-            raise ValueError(f'{key}: unknown key {_safe(str(sorted(extra)[0]))[:60]}')
+            raise ValueError(f'{key}: unknown key {display(str(sorted(extra)[0]))[:60]}')
         missing = [name for name, required in keys.items() if required and name not in entry]
         if missing:
             raise ValueError(f'{key}: an entry has no {missing[0]}')
@@ -3145,12 +3144,12 @@ def _config_entries(value, key, keys, limit=_CONFIG_LIST):
 def _validate_plugins(table, testsPath):
     """Check plugin names, scopes and tracked input names as data."""
     plugins = table.get('plugins', {})
-    if not isinstance(plugins, dict) or len(plugins) > len(test_graph_plugins.PLUGINS):
+    if not isinstance(plugins, dict) or len(plugins) > len(languages.BACKENDS):
         raise ValueError('plugins: must be a table of registered plugin settings')
     skip = table['skip_folder']
     scopes = []
     for name, entry in plugins.items():
-        plugin = test_graph_plugins.PLUGINS.get(name)
+        plugin = languages.test_files(name)
         if plugin is None or not plugin.declaration_extension:
             raise ValueError('plugins: an unregistered native plugin was named')
         label = 'plugins.' + name
@@ -3210,7 +3209,7 @@ def _validate_table(table):
         raise ValueError('[tool.test_graph] must be a table')
     for key in table:
         if key not in _CONFIG_KEYS and key not in _OPTIONAL_CONFIG_KEYS:
-            raise ValueError(f'unknown key {_safe(str(key))[:60]}')
+            raise ValueError(f'unknown key {display(str(key))[:60]}')
     for key, kind in _CONFIG_KEYS.items():
         if key not in table:
             raise ValueError(f'{key}: the key is absent')
@@ -3282,7 +3281,7 @@ def _validate_table(table):
         if (entry['kind'] == 'package') != ('name' in entry):
             raise ValueError('roots: only the package root has a name, and it must')
         if 'name' in entry:
-            _config_text(entry['name'], 'roots', _NAME)
+            _config_text(entry['name'], 'roots', IDENTIFIER)
             if len(parts) != 1:
                 raise ValueError('roots: the package path must be one folder name')
         seen.append('/'.join(parts).casefold() + '/')
@@ -3292,19 +3291,19 @@ def _validate_table(table):
     for index, prefix in enumerate(seen):
         if any(prefix.startswith(other) or other.startswith(prefix) for other in seen[:index]):
             raise ValueError('roots: no root may be inside, or equal to, another')
-    _config_text(table['reexport_module'], 'reexport_module', _NAME, empty=True)
+    _config_text(table['reexport_module'], 'reexport_module', IDENTIFIER, empty=True)
     if 'package' not in kinds:
         for key in ('reexport_module', 'dispatch_file'):
             if table[key]:
                 raise ValueError(f'{key}: must be empty without a package root')
     if table['dispatch_file'] and not _config_path(table['dispatch_file'], 'dispatch_file')[-1].endswith('.py'):
         raise ValueError('dispatch_file: must end in .py')
-    _config_text(table['dispatch_prefix'], 'dispatch_prefix', _NAME, empty=True)
+    _config_text(table['dispatch_prefix'], 'dispatch_prefix', IDENTIFIER, empty=True)
     if bool(table['dispatch_file']) != bool(table['dispatch_prefix']):
         raise ValueError('dispatch_prefix: empty exactly when dispatch_file is empty')
     for key in ('skip_marker', 'skip_plugin', 'guard_marker'):
-        _config_text(table[key], key, _NAME, empty=True)
-    _config_text(table.get('host_marker', ''), 'host_marker', _NAME, empty=True)
+        _config_text(table[key], key, IDENTIFIER, empty=True)
+    _config_text(table.get('host_marker', ''), 'host_marker', IDENTIFIER, empty=True)
     drop = table.get('release_env_drop', [])
     if not isinstance(drop, list) or len(drop) > _CONFIG_LIST:
         raise ValueError(f'release_env_drop: use a list of at most {_CONFIG_LIST} variable names')
@@ -3356,7 +3355,7 @@ def _validate_table(table):
     if len(set(names)) != len(names) or any(
             name.split('.', 1)[0].rstrip(' ').upper() in _RESERVED_NAMES for name in names):
         raise ValueError('programs: names must differ ignoring case and not be a device name')
-    markers = [_config_text(entry['marker'], 'programs', _NAME) for entry in programs if 'marker' in entry]
+    markers = [_config_text(entry['marker'], 'programs', IDENTIFIER) for entry in programs if 'marker' in entry]
     if len(set(markers)) != len(markers) or set(markers) & {table['skip_marker'], table['guard_marker']}:
         raise ValueError('programs: markers must differ from each other and from the skip and guard markers')
     if table['skip_marker'] and table['skip_marker'] == table['guard_marker']:
@@ -3378,10 +3377,10 @@ def _exact_entry(pathBase, parts, key, isFile=False):
         except OSError:
             found = None
         if found is None:
-            raise ValueError(f'{key}: {_safe(part)} is not there (spelling and case count)')
+            raise ValueError(f'{key}: {display(part)} is not there (spelling and case count)')
         if found.is_symlink() or found.is_junction() or not (
                 found.is_file(follow_symlinks=False) if wantFile else found.is_dir(follow_symlinks=False)):
-            raise ValueError(f'{key}: {_safe(part)} is a link or not a {"file" if wantFile else "folder"}')
+            raise ValueError(f'{key}: {display(part)} is a link or not a {"file" if wantFile else "folder"}')
         pathCurrent = pathCurrent / part
     return pathCurrent
 
@@ -3502,7 +3501,7 @@ def load_config(start):
         _exact_entry(folder, [*config['packagePrefix'].split('/')[:-1], '__init__.py'], 'roots', isFile=True)
     config['codeRootNames'] = {
         name: name for entry in table['roots'] if entry['kind'] == 'code'
-        for name in [entry['path']] if re.fullmatch(_NAME, name) and name not in _OPERATORS
+        for name in [entry['path']] if re.fullmatch(IDENTIFIER, name) and name not in _OPERATORS
     } if not config['packagePrefix'] else {}
     config['pythonpath'] = tuple(table.get('pythonpath', []))
     for entry in config['pythonpath']:
@@ -3511,7 +3510,7 @@ def load_config(start):
             # Tests import the packages inside it by their own names, not by the folder's.
             del config['codeRootNames'][entry]
             for child in sorted(os.listdir(pathEntry)):
-                if (re.fullmatch(_NAME, child) and child not in _OPERATORS
+                if (re.fullmatch(IDENTIFIER, child) and child not in _OPERATORS
                         and (pathEntry / child / '__init__.py').is_file()
                         and not (pathEntry / child).is_symlink()):
                     config['codeRootNames'][child] = f'{entry}/{child}'
@@ -3631,7 +3630,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
         _exact_entry(root, _config_path(setup, 'setup'), 'setup', isFile=True)
         for path in native_canaries:
             _exact_entry(root, _config_path(path, 'canary'), 'canary', isFile=True)
-        pytestNames = test_graph_plugins.PLUGINS['pytest'].test_name
+        pytestNames = languages.test_files('pytest').test_name
         activePython = any(pytestNames(name) for _, _, files in os.walk(root / folderTests) for name in files)
     skip = _INIT_SKIP | {folderTests}
     roots = [(folderTests, 'tests')]
@@ -3640,7 +3639,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
 
     def packages(folder):
         return sorted(name for name in os.listdir(folder)
-                      if name not in skip and re.fullmatch(_NAME, name) and name not in _OPERATORS
+                      if name not in skip and re.fullmatch(IDENTIFIER, name) and name not in _OPERATORS
                       and _plain_folder(folder / name) and (folder / name / '__init__.py').is_file())
     imports = []
     if activePython:
@@ -3770,7 +3769,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
         sha = verify_revision(root, rev)
         parent = None if sha is None else verify_revision(root, sha + '^1')
         if parent is None:
-            print(f'refused: {_safe(rev)} is not a commit with a parent here', file=err)
+            print(f'refused: {display(rev)} is not a commit with a parent here', file=err)
             return 2
         commits.append((sha, parent))
     total = sum(seconds.values())
@@ -3780,8 +3779,8 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
         prefix for prefix, kind in config['kinds'].items() if kind == 'code')
     for sha, parent in commits:
         try:
-            parentListing = _list_revision(root, parent)
-            commitListing = _list_revision(root, sha)
+            parentListing = list_revision(root, parent)
+            commitListing = list_revision(root, sha)
             # Package from the parent; everything else from the commit.
             oldListing = {
                 path: entry for path, entry in commitListing.items()
@@ -3805,7 +3804,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
                 path not in parentListing or parentListing[path][0] != blobId
             ):
                 if not path.isprintable():  # as in select: named on stderr, never a pair
-                    print(f'not printed: {_safe(path)}', file=err)
+                    print(f'not printed: {display(path)}', file=err)
                     continue
                 edited.append((path, 'edited' if path in parentListing else 'new'))
         edited.sort()
@@ -3834,17 +3833,17 @@ def _print_selection(result, out, err, config):
     for path in result['selected']:
         print(path, file=out)
     for path, name in result['unguarded']:
-        print(f'unguarded: {_safe(path)} {name}'.rstrip(), file=err)
+        print(f'unguarded: {display(path)} {name}'.rstrip(), file=err)
     for path, name in result['fallbacks']:
-        print(f'fallback: {_safe(path)} {name}'.rstrip(), file=err)
+        print(f'fallback: {display(path)} {name}'.rstrip(), file=err)
     for path, name in result['setupReview']:
-        print(f'setup review: {_safe(path)} {_safe(name)}'.rstrip(), file=err)
+        print(f'setup review: {display(path)} {display(name)}'.rstrip(), file=err)
     for path in result['notAnalyzed']:
-        print(f'not analyzed: {_safe(path)}', file=err)
+        print(f'not analyzed: {display(path)}', file=err)
     for path in result['notPrinted']:
-        print(f'not printed: {_safe(path)}', file=err)
+        print(f'not printed: {display(path)}', file=err)
     for path in result['opaque']:
-        print(f'opaque (cannot be parsed, guards unknown): {_safe(path)}', file=err)
+        print(f'opaque (cannot be parsed, guards unknown): {display(path)}', file=err)
     if result['worktreeLimited']:
         print(
             f'working tree: changes outside {", ".join(config["kinds"])} are not checked',

@@ -17,10 +17,11 @@ Promises:
 import posixpath
 import re
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'r'
+TEST_FILES = TestFiles('.R', begins='test-')
 
 _SOURCE = re.compile(
     r"""(?<![\w.:$@])(?:base\s*::\s*)?(?:sys\.)?source\s*\(\s*(?:file\s*=\s*)?"""

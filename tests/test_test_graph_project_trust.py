@@ -1,8 +1,8 @@
 """Project program lookup and tracked compiler identity.
 
 Guards:
-- dev/tools/_test_graph/languages/native.py::project_program
-- dev/tools/_test_graph/languages/native.py::same_folder
+- dev/tools/_test_graph/languages/launch.py::project_program
+- dev/tools/_test_graph/languages/launch.py::same_folder
 - dev/tools/_test_graph/languages/build.py::identity
 - dev/tools/_test_graph/languages/build.py::run
 - dev/tools/_test_graph/languages/build.py::read_log
@@ -20,7 +20,7 @@ Guards:
 - dev/tools/_test_graph/languages/build.py::_project_build
 - dev/tools/_test_graph/languages/build.py::dependencies
 - dev/tools/_test_graph/languages/build.py::read_report
-- dev/tools/_test_graph/languages/native.py::validate_report
+- dev/tools/_test_graph/languages/launch.py::validate_report
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — program
@@ -38,7 +38,8 @@ from dev.tools._test_graph.core import select
 from tests._repo_root import repository_root
 
 build = importlib.import_module("dev.tools._test_graph.languages.build")
-shared = importlib.import_module("dev.tools._test_graph.languages.native")
+shared = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 
 
 def test_network_path_is_refused_before_a_file_call(monkeypatch, tmp_path):
@@ -280,7 +281,7 @@ for index, source in rows:
     wrapper = repository_root(Path(__file__)) / 'dev/tools' / build.WRAPPER
     state.runtime = {'tools': {}, 'wrapper_sha256': hashlib.sha256(wrapper.read_bytes()).hexdigest()}
     state.verified = set()
-    state.env = shared.child_env()
+    state.env = process.child_env()
     state.verify = lambda name: wrapper if name.endswith(build.WRAPPER) else root / name
     monkeypatch.setenv('CAIRN_PLANTED_SECRET', 'not-for-child')
     return state, files

@@ -57,7 +57,8 @@ cli = importlib.util.module_from_spec(spec)
 sys.modules["reference_cli"] = cli
 spec.loader.exec_module(cli)
 
-layer = importlib.import_module("dev.tools._test_graph.languages.native")
+layer = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the reference CLI runs on the Mac only")
 
@@ -358,7 +359,7 @@ def test_exported_repository_excludes_out_and_the_graph_accepts_it(tmp_path):
     assert _git(project, "status", "--porcelain").strip() == ""
     assert not any(path.name.startswith(".python-new") for path in folder.iterdir())
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "status"], cwd=project, capture_output=True,
-                            env=layer.child_env(), check=False)
+                            env=process.child_env(), check=False)
     # A fresh export has recorded nothing: status reads the repository and reports an empty graph (exit 3).
     assert result.returncode == 3 and b"the graph is empty" in result.stdout, result.stdout + result.stderr
 

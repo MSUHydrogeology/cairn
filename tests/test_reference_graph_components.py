@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools._test_graph.languages.native import child_env
+from dev.tools._test_graph.core.process import child_env
 from tests import verify_reference_graph as verifier
 from tests._repo_root import repository_root
 

@@ -282,10 +282,10 @@ def _description_version(path):
 
 def _verify_host_package_versions(spec, store):
     """The stamp is withheld unless each host package in ``packages.csv`` is installed at its listed version."""
-    native = importlib.import_module("dev.tools._test_graph.languages.native")
+    launch = importlib.import_module("dev.tools._test_graph.languages.launch")
     data = (spec.tree / "packages.csv").read_bytes()
-    places = native.read_places(data)
-    for name, version, _ in native.read_locked(data):
+    places = launch.read_places(data)
+    for name, version, _ in launch.read_locked(data):
         if places[name] == "host" and _description_version(store / name) != version:
             raise ValueError(f"R package {name} is not installed at {version}: no stamp is written")
 

@@ -12,7 +12,7 @@ named refusal of the two callers that had no loader before: the graph and
 
 Guards:
 - dev.tools.tool_startup.load_package
-- dev.tools._test_graph.core.select._safe
+- dev.tools._test_graph.core.select.display
 - dev/tools/prose_diff.py
 - dev.tools._test_graph.core.select.session_kernel
 - dev/tools/prose_diff.py::_escape
@@ -146,7 +146,7 @@ PLANTED = "a\\b|c\td\u200be\x1b[31m"
 
 def test_the_graph_shows_a_planted_name_through_the_one_session_encoder():
     from dev.tools._test_graph.core import select
-    shown = select._safe(PLANTED)
+    shown = select.display(PLANTED)
     assert shown == "a\\x5cb\\x7cc\\x09d\\u200be\\x1b[31m"
     assert all(ch.isprintable() for ch in shown)
 

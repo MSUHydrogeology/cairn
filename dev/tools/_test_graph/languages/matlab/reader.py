@@ -30,10 +30,11 @@ Promises:
 from dataclasses import dataclass
 import re
 
-from .. import scan as shared, source_fact as _source_fact
+from .. import TestFiles, scan as shared, source_fact as _source_fact
 
 ROLE = 'code'
 PLUGIN = 'matlab'  # the core reads a ``.m`` file only when ``config['plugins']`` holds this name
+TEST_FILES = TestFiles('.m', begins='test', ends='test', support_prefixes=('+', '@'))
 
 
 # ---------------------------------------------------------------------------

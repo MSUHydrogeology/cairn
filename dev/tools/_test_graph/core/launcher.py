@@ -12,7 +12,7 @@ The program is named by the host setting ``CAIRN_LAUNCHER_<NAME>`` (capitals, ``
 settings, and the name must be listed in ``[tool.test_graph] launchers``. The launcher is run as
 ``LAUNCHER identity`` (one JSON line: ``name``, ``host`` and ``sha256``, the hash of the file itself) and as
 ``LAUNCHER run COMMIT -- ARGUMENT ...`` (the ``run`` arguments), in the working tree, with only the environment
-``native.child_env`` builds.
+``process.child_env`` builds.
 
 Promises:
 - Refuse a launcher that is not listed, has no host setting, is not an absolute, plain, executable file outside the
@@ -26,6 +26,8 @@ import json
 import os
 import re
 from pathlib import Path
+
+from . import process
 
 _NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,39}\Z')
 _LIMITS = {'seconds': 24 * 3600, 'output': 256 << 20}
@@ -56,8 +58,8 @@ def resolve(name, root, config):
     return path
 
 
-def _ask(path, shared):
-    code, output, _ = shared.run_child([str(path), 'identity'], shared.child_env(), Path('/'), _ASK)
+def _ask(path):
+    code, output, _ = process.run_child([str(path), 'identity'], process.child_env(), Path('/'), _ASK)
     try:
         answer = json.loads(output.decode('utf-8'))
     except (ValueError, UnicodeError):
@@ -65,11 +67,11 @@ def _ask(path, shared):
     return code, answer
 
 
-def check_identity(name, path, shared):
+def check_identity(name, path):
     """Ask the launcher who it is; return its host. It must answer its name, a host and the hash of its own file."""
-    digest = shared.file_sha256(path)
+    digest = process.file_sha256(path)
     try:
-        code, answer = _ask(path, shared)
+        code, answer = _ask(path)
     except ValueError as error:
         raise ValueError(f'launcher {name}: {error}') from error
     if (code or not isinstance(answer, dict) or set(answer) != {'name', 'host', 'sha256'}
@@ -81,15 +83,14 @@ def check_identity(name, path, shared):
 
 def run(name, root, config, commit, arguments, out, err):
     """Run the ``run`` arguments through launcher ``name`` at ``commit``; return its exit code."""
-    from ..languages import native as shared  # noqa: PLC0415 (the shared launch code; imported when a launcher runs)
     path = resolve(name, root, config)
-    host, digest = check_identity(name, path, shared)
+    host, digest = check_identity(name, path)
     print(f'launcher {name}: running the graph on {host}; nothing from it is saved here', file=err)
-    code, output, _ = shared.run_child([str(path), 'run', commit, '--', *arguments], shared.child_env(), Path(root),
+    code, output, _ = process.run_child([str(path), 'run', commit, '--', *arguments], process.child_env(), Path(root),
                                        _LIMITS, echo=getattr(err, 'buffer', None))
     if not hasattr(err, 'buffer'):
         err.write(output.decode('utf-8', 'replace'))
-    if shared.file_sha256(path) != digest:
+    if process.file_sha256(path) != digest:
         raise ValueError(f'launcher {name} changed while it ran; no pass')
     return code
 

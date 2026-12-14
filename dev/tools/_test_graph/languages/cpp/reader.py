@@ -22,11 +22,12 @@ Promises:
 
 import re
 
-from .. import scan
+from .. import TestFiles, scan
 from ..c import reader as c_reader
 
 ROLE = 'code'
 PLUGIN = 'cpp'
+TEST_FILES = TestFiles('.cpp', begins='test_')
 
 _HEADERS = ('.h', '.hpp', '.hh', '.hxx')
 

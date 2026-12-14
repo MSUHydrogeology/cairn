@@ -24,10 +24,11 @@ import re
 from dataclasses import replace
 from functools import cache
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'fortran'
+TEST_FILES = TestFiles('.f90', begins='test_')
 
 _PREFIX = (r'(?:(?:pure|impure|elemental|recursive|non_recursive|module|integer|real|logical|complex|double\s+precision'
            r'|character|type)(?:\s*\([^)]*\))?(?:\s*\*\s*\d+)?\s+)*')

@@ -23,23 +23,21 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ...core import release as release_core, select, store
+from ...core import formats, process, release as release_core, select, store
 from ...core.store import (
-    _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, read_json, _refuse_constant,
-    _refuse_duplicates, _valid_skips, classify_file)
+    MAX_SEED, binding, classify_file, is_count, mark_expr, read_json, valid_skips)
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 from . import environment as test_graph_environment
 
 _BRIDGE_PATH = '_test_graph/languages/python/runner.py'  # this file, below the tool folder
-native = False  # the files carry no backend tag
+reports_runtime = False  # the files carry no backend tag
 live_progress = True  # the plug-in reports each file as it finishes
 
 # Nothing read from the store or the tree is ever put into the pytest start: its values come from the
 # validated table of this worktree (``config``) and from constants.
 _PLUGIN_PARTS = ('_test_graph', 'languages', 'python', 'plugin')  # the plug-in's module path below the tool folder
 _RESULTS_LIMIT = 64 * 1024 * 1024
-_PROGRESS_NAME = 'progress.jsonl'  # the plug-in's per-file lines, in the run's temporary folder
 _SECONDS = 6 * 3600  # the time limit of one pytest run: no real suite takes six hours
 _OUTPUT = 256 << 20  # the cap on pytest's own terminal output, in bytes
 _WORKER_REPORT = re.compile(r'worker-gw[0-9]{1,2}\.json')
@@ -87,7 +85,7 @@ def _valid_results(data):
                 and (data['packageFile'] is None or isinstance(data['packageFile'], str))
                 and isinstance(data['workerFiles'], list)
                 and all(item is None or isinstance(item, str) for item in data['workerFiles'])
-                and _is_count(data['workersMissing'])
+                and is_count(data['workersMissing'])
                 and isinstance(data['workerCollections'], dict)
                 and all(isinstance(items, list) and all(isinstance(i, str) for i in items)
                         for items in data['workerCollections'].values())
@@ -115,8 +113,8 @@ def plugin_module(config):
     or a leading digit is a ``ValueError``, so no odd folder name reaches the ``-p`` argument.
     """
     parts = [*(config['toolFolder'].split('/') if config['toolFolder'] else []), *_PLUGIN_PARTS]
-    if not all(re.fullmatch(select._NAME, part) for part in parts):
-        raise ValueError(f"the tool folder {select._safe(config['toolFolder'])[:60]} is not a dotted module path")
+    if not all(re.fullmatch(select.IDENTIFIER, part) for part in parts):
+        raise ValueError(f"the tool folder {select.display(config['toolFolder'])[:60]} is not a dotted module path")
     return '.'.join(parts)
 
 
@@ -172,10 +170,10 @@ def observe_project_python(root, config, project):
     """
     watched = config.get('watched_distributions', ())
     with tempfile.TemporaryDirectory(prefix='cairn-python-probe-') as folder:
-        code, raw, _ = shared.run_child(
+        code, raw, _ = process.run_child(
             [str(project['path']), '-I', '-B', '-c', _PROJECT_PROBE,
              str(Path(test_graph_environment.__file__).resolve()), *watched],
-            shared.child_env(), Path(folder), {'seconds': 30, 'output': 64 * 1024})
+            process.child_env(), Path(folder), {'seconds': 30, 'output': 64 * 1024})
     if code:
         raise ValueError('project Python could not report its version, pytest and watched distributions')
     try:
@@ -216,8 +214,8 @@ def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
         prefixes = ([str(project), '-I', '-B', '-c', _PROJECT_BOOTSTRAP],)
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
-    _RUN_TOTALS['launched'] = True
-    code, _, _ = shared.run_child(argv, env, cwd, {'seconds': _SECONDS, 'output': _OUTPUT}, watch=watch,
+    store.note_launch()
+    code, _, _ = process.run_child(argv, env, cwd, {'seconds': _SECONDS, 'output': _OUTPUT}, watch=watch,
                                   echo=sys.stderr.buffer if hasattr(sys.stderr, 'buffer') else None)
     return subprocess.CompletedProcess(argv, code)
 
@@ -274,11 +272,11 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     if release and workers is not None:
         raise ValueError('the release launch requires serial execution')
     if shuffle_seed is not None and (
-            not release or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
+            not release or type(shuffle_seed) is not int or not 0 <= shuffle_seed < MAX_SEED):
         raise ValueError('shuffling requires a bounded seed and a serial release execution')
-    allowed = {_mark_expr(config), *(_mark_expr(config, program['marker']) for program in config['programs']
+    allowed = {mark_expr(config), *(mark_expr(config, program['marker']) for program in config['programs']
                                       if 'marker' in program)}
-    markExpr = _mark_expr(config) if markExpr is None else markExpr
+    markExpr = mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
     project = interpreted.python_program(config, root)
@@ -323,7 +321,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
             raise ValueError('per-file progress is for ordinary runs')
         pathProgress = pathTemp / 'progress'
         pathProgress.mkdir()
-        args += ['--graph-progress', str(pathProgress), '--graph-tool-folder', str(select.tool_folder())]
+        args += ['--graph-progress', str(pathProgress / formats.PROGRESS_NAME), '--graph-tool-folder', str(select.tool_folder())]
 
         def watch():
             progress(pathProgress)
@@ -345,7 +343,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
              *([inherited] if inherited else [])])
         if approved_scope:
             env[_APPROVED_TEST_FILES] = json.dumps([sys.platform, sorted(paths)])
-    env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(_plugin_file(root, config).resolve())))
+    env[_LAUNCH_REQUEST] = json.dumps((binding(paths), workers, str(_plugin_file(root, config).resolve())))
     env.pop(_PACKAGE_ALIAS, None)
     folderPackage = config['packagePrefix'][:-1]
     if folderPackage and config['packageName'] != folderPackage:
@@ -412,7 +410,7 @@ def _check_code_reports(root, results, workers, config):
 def _with_skips(path, result, details):
     """Add the file's saved skips to ``result`` when the plug-in described every skipped case of ``path``."""
     skips = {node: detail for node, detail in details.items() if node.split('::', 1)[0] == path}
-    if result['skipped'] and _valid_skips(path, skips, result['skipped']):
+    if result['skipped'] and valid_skips(path, skips, result['skipped']):
         result['skips'] = skips
     return result
 
@@ -451,10 +449,10 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     is itself the failure that pytest reports.
     """
     root = Path(root)
-    markExpr = _mark_expr(config) if markExpr is None else markExpr
+    markExpr = mark_expr(config) if markExpr is None else markExpr
     if isinstance(status, bool) or status not in (0, 1, 5):
         return None, f'pytest exited with status {status}'
-    marked_empty = measured is not None and markExpr != _mark_expr(config)
+    marked_empty = measured is not None and markExpr != mark_expr(config)
     if status == 5 and not (results is not None and not results['collected'] and paths and (
             marked_empty or all(path in results['collectSkips'] for path in paths))):
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
@@ -486,7 +484,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         elif not (collected or outcomes) and path in results['collectSkips']:
             result = {'outcome': 'skip', 'skipped': 0}  # the module skipped itself while pytest collected it
         if result['outcome'] == 'fail' and not (collected or outcomes or errored):
-            if markExpr != _mark_expr(config):
+            if markExpr != mark_expr(config):
                 continue  # the marker hid every test of this file: nothing to say about it
         else:
             anyFailed = anyFailed or result['outcome'] == 'fail'
@@ -583,105 +581,56 @@ def _check_environment_reports(results, workers, pathPlugin, measured):
     return ''
 
 
-class ProgressReader:
-    """Read the plug-in's progress folder while pytest runs. Every value is data, checked before use.
+def progress_evidence(folder, header, *, workers, package_mode):
+    """Assemble a results-shaped record (``_valid_results``) from the progress header and every worker's report.
 
-    ``broken`` names the first problem; after it nothing more is read. ``evidence`` assembles a
-    results-shaped record (``_valid_results``) from the header line and each worker's report once all
-    are present, for ``admit_evidence``; ``take`` hands over the file lines read since the last call.
+    Return None while a worker has not yet reported; raise ``ValueError`` when the header or a report is not usable.
+
+    Promises:
+    - Return the assembled record only when every expected worker has reported, and None before that.
+    - Raise ``ValueError`` for a header or worker report that fails the plug-in's results shape.
     """
-
-    def __init__(self, workers):
-        self.workers, self.offset, self.rest, self.header, self.lines, self.broken = workers, 0, b'', None, [], ''
-
-    def read(self, folder):
-        if self.broken:
-            return
-        try:
-            with open(folder / _PROGRESS_NAME, 'rb') as handle:
-                handle.seek(self.offset)
-                data = handle.read(_RESULTS_LIMIT + 1 - self.offset)
-        except FileNotFoundError:
-            return
-        except OSError:
-            self.broken = 'the progress file could not be read'
-            return
-        self.offset += len(data)
-        if self.offset > _RESULTS_LIMIT:
-            self.broken = 'the progress file is too large'
-            return
-        *complete, self.rest = (self.rest + data).split(b'\n')
-        for raw in complete:
-            try:
-                line = json.loads(raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates,
-                                  parse_constant=_refuse_constant)
-            except (ValueError, UnicodeError, RecursionError, TypeError):
-                self.broken = 'a progress line is not usable JSON'
-                return
-            kind = line.get('kind') if isinstance(line, dict) else None
-            if kind == 'header' and self.header is None and not self.lines:
-                self.header = line
-            elif kind == 'file' and self.header is not None:
-                self.lines.append(line)
-            else:
-                self.broken = 'the progress lines are out of order'
-                return
-
-    def evidence(self, folder, packageMode):
-        if self.broken or self.header is None:
+    try:
+        names = sorted(path.name for path in folder.iterdir() if _WORKER_REPORT.fullmatch(path.name))
+        if workers is not None and len(names) < workers:
             return None
-        try:
-            names = sorted(path.name for path in folder.iterdir() if _WORKER_REPORT.fullmatch(path.name))
-            if self.workers is not None and len(names) < self.workers:
-                return None
-            reports = {name[len('worker-'):-len('.json')]: read_json(folder / name, _RESULTS_LIMIT)
-                       for name in names}
-            header = self.header
-            results = {
-                'plugin': header['plugin'], 'packageFile': header['packageFile'],
-                'workerFiles': [report['packageFile'] for report in reports.values()], 'workersMissing': 0,
-                'workerCollections': {worker: report['collected'] for worker, report in reports.items()},
-                'workerPlugins': {worker: report['plugin'] for worker, report in reports.items()},
-                'distribution': header['distribution'], 'options': header['options'],
-                'collected': sorted({i for report in reports.values() for i in report['collected']}),
-                'collectErrors': [], 'collectSkips': [], 'outcomes': {}, 'seconds': {}, 'skipDetails': {},
-                'environment': header['environment']['environment'],
-                'workerEnvironment': [report['environment'] for report in reports.values()],
-            }
-            if not packageMode:
-                results['codeFiles'] = header['codeFiles']
-                results['workerCodeFiles'] = [report['codeFiles'] for report in reports.values()]
-        except (OSError, KeyError, TypeError, AttributeError):
-            results = None
-        results = _valid_results(results)
-        if results is None:
-            self.broken = 'the progress header or a worker report is not usable'
-        return results
-
-    def take(self):
-        lines, self.lines = self.lines, []
-        return lines
+        reports = {name[len('worker-'):-len('.json')]: read_json(folder / name, _RESULTS_LIMIT) for name in names}
+        results = {
+            'plugin': header['plugin'], 'packageFile': header['packageFile'],
+            'workerFiles': [report['packageFile'] for report in reports.values()], 'workersMissing': 0,
+            'workerCollections': {worker: report['collected'] for worker, report in reports.items()},
+            'workerPlugins': {worker: report['plugin'] for worker, report in reports.items()},
+            'distribution': header['distribution'], 'options': header['options'],
+            'collected': sorted({i for report in reports.values() for i in report['collected']}),
+            'collectErrors': [], 'collectSkips': [], 'outcomes': {}, 'seconds': {}, 'skipDetails': {},
+            'environment': header['environment']['environment'],
+            'workerEnvironment': [report['environment'] for report in reports.values()],
+        }
+        if not package_mode:
+            results['codeFiles'] = header['codeFiles']
+            results['workerCodeFiles'] = [report['codeFiles'] for report in reports.values()]
+    except (OSError, KeyError, TypeError, AttributeError):
+        results = None
+    results = _valid_results(results)
+    if results is None:
+        raise ValueError('the progress header or a worker report is not usable')
+    return results
 
 
-def progress_pass(line, paths, evidence, workers):
-    """Return a progress line's file and its pass result, or None when it is no usable pass."""
-    path = line.get('path')
-    collected, outcomes, seconds = line.get('collected'), line.get('outcomes'), line.get('seconds')
-    if not (isinstance(path, str) and path in paths and line.get('errors') is False
-            and isinstance(collected, list) and collected and len(set(collected)) == len(collected)
-            and all(isinstance(i, str) and i.split('::', 1)[0] == path for i in collected)
-            and isinstance(outcomes, dict) and set(outcomes) == set(collected)
-            and isinstance(seconds, dict) and set(seconds) == set(collected)
-            and all(type(value) in (int, float) and math.isfinite(value) and value >= 0 for value in seconds.values())
+def progress_check(line, result, evidence, workers):
+    """Return a passing file's ``result`` with its skips, or None when its node ids or collection do not match.
+
+    Promises:
+    - Return None unless every collected node id lies under the line's own file and, with ``-n``, the file's cases
+      equal what the workers collected for it.
+    """
+    path, collected = line['path'], line['collected']
+    if not (all(i.split('::', 1)[0] == path for i in collected)
             and (workers is None or sorted(collected) == [i for i in evidence['collected']
                                                           if i.split('::', 1)[0] == path])):
         return None
-    result = classify_file(collected, outcomes)
-    if result['outcome'] != 'pass':
-        return None
-    result['seconds'] = float(sum(seconds.values()))
     skips = line.get('skips', {})
-    return path, _with_skips(path, result, skips if isinstance(skips, dict) else {})
+    return _with_skips(path, result, skips if isinstance(skips, dict) else {})
 
 
 def _execute(unit):

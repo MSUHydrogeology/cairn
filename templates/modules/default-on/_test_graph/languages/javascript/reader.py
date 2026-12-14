@@ -20,10 +20,11 @@ Promises:
 
 import re
 
-from .. import scan
+from .. import TestFiles, scan
 
 ROLE = 'code'
 PLUGIN = 'javascript'
+TEST_FILES = TestFiles('.js', ends='.test')
 
 _EXPORT_LIST = re.compile(r'\bexport\s*\{([^}]*)\}')
 _EXPORT_DEFAULT = re.compile(r'\bexport\s+default\s+([A-Za-z_$][\w$]*)\s*;?\s*$', re.MULTILINE)

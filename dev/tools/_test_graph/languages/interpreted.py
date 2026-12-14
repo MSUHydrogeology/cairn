@@ -4,7 +4,7 @@
 
 ``languages/<name>/runner.py`` for each is a ``Row`` (the tool's environment name, default, probe and version rule,
 the fixed driver, the files it refuses, its limits and the few hooks only that language needs) bound to ``interface``
-here; ``languages/native.py`` holds the launch code every native runner shares, and ``build.py`` does the same for the
+here; ``languages/launch.py`` holds the launch code every native runner shares, and ``build.py`` does the same for the
 compiled four. This module adds what the five share: the identity (the program, the row's facts and the source
 hashes), one child per test file (or one child for all files where start-up is costly), the report check, per-file
 progress and parallel files.
@@ -27,14 +27,14 @@ request file, start-up script and preferences folder), and start their children 
 here, as the other rows do through ``_child``.
 
 Promises:
-- Bind host programs (``native.toolchain``) or the selected project Python, the row's facts and this file into the
+- Bind host programs (``launch.toolchain``) or the selected project Python, the row's facts and this file into the
   evidence identity.
 - Run a row's ``verify(root, paths)`` after the commit and forbidden-file checks and before any child starts; a
   ``ValueError`` from it ends the run with no child started.
 - Start every child through ``run_unit`` with the row's limits and the unit's stop check; ``scratch_env`` gives the
-  scratch-folder environment. Give every child the environment its row builds from ``native.child_env`` and the row's
+  scratch-folder environment. Give every child the environment its row builds from ``process.child_env`` and the row's
   argument list.
-- Parse every report with the strict ``native.parse_lines``; a row's ``filter`` takes lines out before the parse and
+- Parse every report with the strict ``launch.parse_lines``; a row's ``filter`` takes lines out before the parse and
   hands them to its ``after`` check, so no language's report may carry a line nobody checks.
 - Save nothing for a file until that file's own report, ``after`` check and the commit, runtime and input checks
   have passed; each child has a scratch folder of its own.
@@ -54,11 +54,11 @@ from pathlib import Path
 import tempfile
 import threading
 
-from . import native as shared
+from ..core import formats, process
+from . import launch as shared
 
 INTERPRETED_PATH = '_test_graph/languages/interpreted.py'  # this file, below the tool folder
 NAMES = ('javascript', 'julia', 'r', 'rust', 'matlab', 'python')
-PROGRESS_NAME = 'progress.jsonl'  # the per-file lines, in the run's progress folder
 _LIMITS = {'seconds': 3600, 'output': 16 << 20}
 
 
@@ -185,7 +185,7 @@ def python_program(config, root, key='python_interpreter'):
     target = path.resolve(strict=True)
     if tracked and target != path:
         raise ValueError('the tracked Python executable changed while binding')
-    sha = shared.file_sha256(target)
+    sha = process.file_sha256(target)
     folder = path.parent.resolve()
     layout = []
     for directory in (folder, folder.parent):
@@ -224,7 +224,7 @@ def _report(row, raw, request):
 
 
 def validate_report(row, raw, request, bound, runtime):
-    """Return normalized evidence only when the raw report matches the bound request (the checks of ``native``)."""
+    """Return normalized evidence only when the raw report matches the bound request (the checks of ``launch``)."""
     report, _ = _report(row, raw, request)
     return shared.validate_report(report, request, row.expected(runtime), bound, runtime, backend=row.plugin,
                                   refusals=row.refusals)
@@ -234,9 +234,9 @@ def scratch_env(unit, extra):
     """Return a child's environment: kept host variables, ``TMPDIR`` as the scratch folder, ``extra``.
 
     Promises:
-    - Return ``native.child_env`` of ``TMPDIR`` (the unit's scratch folder) and ``extra``; a name in ``extra`` wins.
+    - Return ``process.child_env`` of ``TMPDIR`` (the unit's scratch folder) and ``extra``; a name in ``extra`` wins.
     """
-    return shared.child_env({'TMPDIR': str(unit.folder), **extra})
+    return process.child_env({'TMPDIR': str(unit.folder), **extra})
 
 
 def run_unit(row, unit, argv, env, *, report=False, check=True, cwd=None, stdin=b''):
@@ -245,11 +245,11 @@ def run_unit(row, unit, argv, env, *, report=False, check=True, cwd=None, stdin=
     ``cwd`` is the unit's scratch folder unless given. With ``report`` the child gets the report descriptor.
 
     Promises:
-    - Start one ``native.run_child`` with the row's limits and the unit's stop check, and return what it returns.
+    - Start one ``process.run_child`` with the row's limits and the unit's stop check, and return what it returns.
     - With ``check`` (the default), raise ``ValueError`` naming the row and the output's first 400 bytes when the child
       exits non-zero or, with ``report``, writes no report; with ``check`` false the caller judges the exit code.
     """
-    code, output, found = shared.run_child(argv, env, cwd or unit.folder, row.limits, stdin=stdin, report=report,
+    code, output, found = process.run_child(argv, env, cwd or unit.folder, row.limits, stdin=stdin, report=report,
                                            watch=unit.watch)
     if check and (code or (report and not found)):
         tail = output[:400].decode('utf-8', 'replace').strip()
@@ -300,8 +300,8 @@ def _one(row, launch, files, extra, stop, options=None, *, stamp=None):
 
 
 def _note(folder, evidence):
-    """Append one progress line per verified file (the form ``ProgressReader`` reads)."""
-    with open(folder / PROGRESS_NAME, 'ab') as handle:
+    """Append one progress line per verified file (the form ``core/formats.py`` reads)."""
+    with open(folder / formats.PROGRESS_NAME, 'ab') as handle:
         for path, file in evidence['files'].items():
             outcomes = shared.case_outcomes(file['outcomes'])
             seconds = {case: result['duration'] for case, result in file['outcomes'].items()}
@@ -337,12 +337,12 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
     stamp = row.observation_stamp(launch.runtime) if row.observation_stamp is not None else None
     live = None
     if progress is not None and not row.one_child:
-        from ..core.store import _binding  # noqa: PLC0415 (the core imports the runners lazily)
-        if approved is None or _binding(launch.runtime) != approved:
+        from ..core.store import binding  # noqa: PLC0415 (the core imports the runners lazily)
+        if approved is None or binding(launch.runtime) != approved:
             raise ValueError('the runner runtime did not match the approved launch environment')
         live = tempfile.TemporaryDirectory(prefix=f'cairn-{row.plugin}-progress-')
         folder = Path(live.name).resolve()
-        (folder / PROGRESS_NAME).write_bytes(json.dumps({'kind': 'header'}).encode('utf-8') + b'\n')
+        (folder / formats.PROGRESS_NAME).write_bytes(json.dumps({'kind': 'header'}).encode('utf-8') + b'\n')
     units = [files] if row.one_child else [[file] for file in files]
     stop, results = threading.Event(), {}
     try:
@@ -379,87 +379,6 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
 
 
 # ---------------------------------------------------------------------------
-# Per-file progress, in the form the core's saver reads
-# ---------------------------------------------------------------------------
-
-
-class ProgressReader:
-    """Read the per-file lines ``run`` writes while it runs. Every value is data, checked before use.
-
-    ``broken`` names the first problem; after it nothing more is read. ``evidence`` is any record once the header
-    line is read; ``take`` hands over the file lines read since the last call.
-    """
-
-    def __init__(self, workers):
-        self.offset, self.rest, self.header, self.lines, self.broken = 0, b'', False, [], ''
-
-    def read(self, folder):
-        if self.broken:
-            return
-        try:
-            with open(folder / PROGRESS_NAME, 'rb') as handle:
-                handle.seek(self.offset)
-                data = handle.read(shared.REPORT_LIMIT + 1 - self.offset)
-        except FileNotFoundError:
-            return
-        except OSError:
-            self.broken = 'the progress file could not be read'
-            return
-        self.offset += len(data)
-        if self.offset > shared.REPORT_LIMIT:
-            self.broken = 'the progress file is too large'
-            return
-        *complete, self.rest = (self.rest + data).split(b'\n')
-        for raw in complete:
-            try:
-                line = shared.load_json(raw)
-            except ValueError:
-                self.broken = 'a progress line is not usable JSON'
-                return
-            kind = line.get('kind') if isinstance(line, dict) else None
-            if kind == 'header' and not self.header and not self.lines:
-                self.header = True
-            elif kind == 'file' and self.header:
-                self.lines.append(line)
-            else:
-                self.broken = 'the progress lines are out of order'
-                return
-
-    def evidence(self, folder, packageMode):
-        return None if self.broken or not self.header else {'header': True}
-
-    def take(self):
-        lines, self.lines = self.lines, []
-        return lines
-
-
-def admit_evidence(root, evidence, workers, markExpr, *, config, measured):
-    """Admit the progress header: the runtime was compared with the approved one before the first file ran."""
-    return ''
-
-
-def progress_pass(line, paths, evidence, workers):
-    """Return a progress line's file and its pass result, or None when it is no usable pass."""
-    from ..core.store import classify_file  # noqa: PLC0415
-    path, collected = line.get('path'), line.get('collected')
-    outcomes, seconds = line.get('outcomes'), line.get('seconds')
-    if not (isinstance(path, str) and path in paths and line.get('errors') is False
-            and isinstance(collected, list) and collected and len(set(collected)) == len(collected)
-            and all(isinstance(case, str) for case in collected)
-            and isinstance(outcomes, dict) and set(outcomes) == set(collected)
-            and isinstance(seconds, dict) and set(seconds) == set(collected)
-            and all(type(value) in (int, float) and value >= 0 for value in seconds.values())):
-        return None
-    result = classify_file(collected, outcomes)
-    if result['outcome'] != 'pass':
-        return None
-    result['seconds'] = float(sum(seconds.values()))
-    if 'observation' in line:
-        result['observation'] = line['observation']
-    return path, result
-
-
-# ---------------------------------------------------------------------------
 # The runner interface and the table
 # ---------------------------------------------------------------------------
 
@@ -488,8 +407,7 @@ def interface(row):
 
         names['observation_stamp'] = observation_stamp_of
     if not row.one_child:
-        names.update(live_progress=True, ProgressReader=ProgressReader, admit_evidence=admit_evidence,
-                     progress_pass=progress_pass)
+        names.update(live_progress=True)
     return shared.interface(identity_of, run_of, **names)
 
 

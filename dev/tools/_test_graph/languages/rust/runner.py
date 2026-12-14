@@ -3,7 +3,7 @@
 """Launch Rust's native tests (``cargo test``) in the graph's committed checkout.
 
 This is the Rust row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
-share; ``languages/native.py`` holds the code every native runner shares. Cargo's own test harness is the driver, so
+share; ``languages/launch.py`` holds the code every native runner shares. Cargo's own test harness is the driver, so
 this module has no driver file. One cargo run covers every requested file, because cargo builds each crate once into
 a shared target folder.
 
@@ -34,8 +34,9 @@ from pathlib import Path
 import re
 import tomllib
 
+from ...core import formats, process
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 
 _BRIDGE_PATH = '_test_graph/languages/rust/runner.py'  # this file, below the tool folder
 RUSTC = ('CAIRN_RUSTC', '/opt/homebrew/bin/rustc', ['-vV'])  # the compiler's host setting, default and probe
@@ -290,7 +291,7 @@ def _execute(unit):
     code, output, text = _cargo(unit, ['metadata', '--format-version', '1', *flags], work, env)
     if code:
         raise _fail('cargo metadata failed', output)
-    metadata = shared.load_json(text.encode('utf-8'))
+    metadata = formats.load_json(text.encode('utf-8'), process.REPORT_LIMIT)
     for name, path in unit.files:
         test = check_metadata(metadata, lock, root, folder, runtime['cargo_home'], path)
         code, output, text = _cargo(unit, ['test', *flags, '--test', test, '--', '--list'], work, env)

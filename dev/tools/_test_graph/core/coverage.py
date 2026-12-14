@@ -282,7 +282,7 @@ def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None
 
 def _show(candidates, out):
     for path, reasons in sorted(candidates.items()):
-        print(f"{select._safe(path)}\t{','.join(sorted(reasons))}", file=out)
+        print(f"{select.display(path)}\t{','.join(sorted(reasons))}", file=out)
 
 
 def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
@@ -301,7 +301,7 @@ def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
 
 def _describe(key):
     path, name = key
-    return select._safe(f'{path}:{name}' if name else path)
+    return select.display(f'{path}:{name}' if name else path)
 
 
 def _deliberation(path):
@@ -321,14 +321,14 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
         if select._is_code_path(path, config):
             summary = index['modules'].get(select._dotted_name(path, config))
             if summary is None:
-                print(f'unclassified-input\t{select._safe(path)}\tunreadable Python', file=out)
+                print(f'unclassified-input\t{select.display(path)}\tunreadable Python', file=out)
                 continue
             # Empty package markers carry no behavior to declare.
             if select.code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
             # A file with functions or classes keeps its promises on them; only one without needs a file block.
             if (path, '') not in declarations and not summary['kinds']:
-                print(f'missing-file-promise\t{select._safe(path)}', file=out)
+                print(f'missing-file-promise\t{select.display(path)}', file=out)
             for name, definitionKind in sorted(summary['kinds'].items()):
                 parents = name.split('.')[:-1]
                 if any(summary['kinds'].get('.'.join(parents[:i])) != 'class'
@@ -359,18 +359,18 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                 print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}', file=out)
         elif select._source_plugin(path, config) is not None:
             if (path, '') not in declarations:
-                print(f'missing-file-promise\t{select._safe(path)}', file=out)
-            print(f'guard-coverage\t{select._safe(path)}\t{_guard_class(index, edges, (path, ""), tokens, tokenOwners)}',
+                print(f'missing-file-promise\t{select.display(path)}', file=out)
+            print(f'guard-coverage\t{select.display(path)}\t{_guard_class(index, edges, (path, ""), tokens, tokenOwners)}',
                   file=out)
         elif path.lower().endswith('.ipynb'):
-            print(f'unclassified-input\t{select._safe(path)}\tnotebook behavior', file=out)
+            print(f'unclassified-input\t{select.display(path)}\tnotebook behavior', file=out)
         elif path.lower().endswith('.md') and select._is_declaration_document(path, config):
             if (path, '') not in declarations:
-                print(f'missing-file-promise\t{select._safe(path)}', file=out)
-            print(f'guard-coverage\t{select._safe(path)}\t{_guard_class(index, edges, (path, ''), tokens, tokenOwners)}',
+                print(f'missing-file-promise\t{select.display(path)}', file=out)
+            print(f'guard-coverage\t{select.display(path)}\t{_guard_class(index, edges, (path, ''), tokens, tokenOwners)}',
                   file=out)
         elif kind is not None and select._is_data(path, config):
-            print(f'unclassified-input\t{select._safe(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
+            print(f'unclassified-input\t{select.display(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
 
 
 def _drift_rows(index, declarations, edges, calls):
@@ -533,7 +533,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 unreadable.add(index['opaque'][owner])
         if unreadable or not owners or len(owners) > 1 and not wholeFile:
             kind = 'unreadable-owner' if unreadable else 'ambiguous-owner' if owners else 'unknown-owner'
-            print(f'{kind}\t{select._safe(owner)}', file=err)
+            print(f'{kind}\t{select.display(owner)}', file=err)
             for key in sorted(owners | {(path, '') for path in unreadable}):
                 print(f'candidate\t{_describe(key)}', file=err)
             return 2

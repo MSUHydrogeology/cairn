@@ -3,7 +3,7 @@
 """Launch Julia's native tests (the ``Test`` library) in the graph's committed checkout.
 
 This is the Julia row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
-share; ``languages/native.py`` holds the code every native runner shares. The driver ``test_graph_julia_runner.jl``
+share; ``languages/launch.py`` holds the code every native runner shares. The driver ``test_graph_julia_runner.jl``
 sits beside this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. Julia has no read sandbox: the run
@@ -26,8 +26,9 @@ import hashlib
 from pathlib import Path
 import tomllib
 
+from ...core import process
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 
 _BRIDGE_PATH = '_test_graph/languages/julia/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_test_graph/languages/julia/test_graph_julia_runner.jl'  # the fixed driver beside it
@@ -138,7 +139,7 @@ def _plan(root, config, tracked, runtime, paths):
 def _child(runtime, folder, root, config, driver):
     depots = f"{folder}:{runtime['depot']}" if runtime['depot'] else str(folder)
     setup_folder = Path(root).joinpath(*filter(None, [shared.folder(config, 'julia')]))
-    env = shared.child_env({
+    env = process.child_env({
         'TMPDIR': str(folder), 'JULIA_DEPOT_PATH': depots, 'JULIA_PKG_OFFLINE': 'true',
         'JULIA_LOAD_PATH': f'@stdlib:{setup_folder}'})
     return [runtime['path'], '--startup-file=no', '--history-file=no', driver], env

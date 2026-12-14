@@ -1,35 +1,35 @@
 """The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
 
 Guards:
-- dev.tools._test_graph.languages.native.check_origins
-- dev.tools._test_graph.languages.native.check_pins
-- dev.tools._test_graph.languages.native.file_sha256
-- dev.tools._test_graph.languages.native.host_folder
-- dev.tools._test_graph.languages.native.parse_lines
-- dev.tools._test_graph.languages.native.read_locked
-- dev.tools._test_graph.languages.native.read_places
-- dev.tools._test_graph.languages.native.refuse_files
-- dev.tools._test_graph.languages.native.refuse_host
-- dev.tools._test_graph.languages.native.request_lines
-- dev.tools._test_graph.languages.native.run_child
-- dev.tools._test_graph.languages.native.toolchain
-- dev.tools._test_graph.languages.native.validate_report
+- dev.tools._test_graph.languages.launch.check_origins
+- dev.tools._test_graph.languages.launch.check_pins
+- dev.tools._test_graph.core.process.file_sha256
+- dev.tools._test_graph.languages.launch.host_folder
+- dev.tools._test_graph.languages.launch.parse_lines
+- dev.tools._test_graph.languages.launch.read_locked
+- dev.tools._test_graph.languages.launch.read_places
+- dev.tools._test_graph.languages.launch.refuse_files
+- dev.tools._test_graph.languages.launch.refuse_host
+- dev.tools._test_graph.languages.launch.request_lines
+- dev.tools._test_graph.core.process.run_child
+- dev.tools._test_graph.languages.launch.toolchain
+- dev.tools._test_graph.languages.launch.validate_report
 - dev/tools/_test_graph/languages/interpreted.py::_note
-- dev/tools/_test_graph/languages/interpreted.py::progress_pass
+- dev/tools/_test_graph/core/formats.py::progress_file_line
 - dev/tools/_test_graph/core/plugins.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
-- dev.tools._test_graph.languages.native.failed
-- dev.tools._test_graph.languages.native.fold
-- dev.tools._test_graph.languages.native.read
-- dev.tools._test_graph.languages.native.child_env
+- dev.tools._test_graph.languages.launch.failed
+- dev.tools._test_graph.languages.launch.fold
+- dev.tools._test_graph.languages.launch.read
+- dev.tools._test_graph.core.process.child_env
 - dev.tools._test_graph.languages.matlab.runner.facts
 - dev.tools._test_graph.languages.r.runner.check_loaded
 - dev.tools._test_graph.languages.r.runner.library_folder
 - dev.tools._test_graph.languages.r.runner.package_checksum
 - dev.tools._test_graph.languages.r.runner.validate_settings
-- dev.tools._test_graph.languages.native.case_outcomes
-- dev.tools._test_graph.languages.native.plain_file
-- dev.tools._test_graph.languages.native.interface
+- dev.tools._test_graph.languages.launch.case_outcomes
+- dev.tools._test_graph.languages.launch.plain_file
+- dev.tools._test_graph.languages.launch.interface
 - dev.tools._test_graph.core.plugins.in_support_folder
 - dev.tools._test_graph.core.select.is_test_file
 - dev/tools/_test_graph/languages/c/reader.py
@@ -43,7 +43,7 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::table_parser
 - dev/tools/_test_graph/languages/scan.py::section_lines
 - dev/tools/_test_graph/languages/scan.py::sections
-- dev.tools._test_graph.core.plugins.PLUGINS
+- dev.tools._test_graph.languages.test_files
 - dev.tools._test_graph.core.store.classify_file
 - dev.tools._test_graph.languages.julia.runner._REFUSED_NAMES
 - dev.tools._test_graph.languages.julia.runner.check_manifest
@@ -90,7 +90,8 @@ import pytest
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink, place_program
 
-layer = importlib.import_module("dev.tools._test_graph.languages.native")
+layer = importlib.import_module("dev.tools._test_graph.languages.launch")
+process = importlib.import_module("dev.tools._test_graph.core.process")
 
 COMMIT = "a" * 40
 RUNTIME = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
@@ -184,8 +185,12 @@ def test_native_file_outcomes_with_skips(tmp_path, first, second, outcome, statu
         from dev.tools._test_graph.languages import interpreted
 
         interpreted._note(tmp_path, evidence)
-        line = layer.load_json((tmp_path / interpreted.PROGRESS_NAME).read_bytes())
-        saved_path, result = interpreted.progress_pass(line, {path}, {}, None)
+        formats = importlib.import_module("dev.tools._test_graph.core.formats")
+        store = importlib.import_module("dev.tools._test_graph.core.store")
+        raw = (tmp_path / formats.PROGRESS_NAME).read_bytes()
+        line = formats.load_json(raw, formats.PROGRESS_LIMIT)
+        saved_path, collected, outcomes, _seconds = formats.progress_file_line(line, {path})
+        result = store.classify_file(collected, outcomes)
         assert saved_path == path and result["outcome"] == "pass" and result["skipped"] == 1
 
 
@@ -229,9 +234,9 @@ def test_a_linked_input_is_read_a_linked_report_is_refused_and_a_linked_program_
     with pytest.raises(ValueError):
         layer.read(linked, 100)                                        # a report Cairn reads back
     assert layer.read(real, 100) == b"data"
-    assert layer.file_sha256(real) == __import__("hashlib").sha256(b"data").hexdigest()
+    assert process.file_sha256(real) == __import__("hashlib").sha256(b"data").hexdigest()
     with pytest.raises((OSError, RuntimeError)):
-        layer.file_sha256(linked)
+        process.file_sha256(linked)
 
 
 def test_the_matlab_install_facts_follow_a_linked_version_file(tmp_path):
@@ -318,30 +323,30 @@ def test_toolchain(tmp_path, monkeypatch):
     ("posix", {"HOME": "profile", "home": "lowercase", "FIXTURE_ONLY": "allowed"}, {"HOME": "profile"}),
 ])
 def test_child_environment_matches_host_name_rules(monkeypatch, host, inherited, expected):
-    monkeypatch.setattr(layer, "HOST_ENV", layer.HOST_ENV | {"Fixture_Only"})
-    monkeypatch.setattr(layer, "os", SimpleNamespace(
+    monkeypatch.setattr(process, "HOST_ENV", process.HOST_ENV | {"Fixture_Only"})
+    monkeypatch.setattr(process, "os", SimpleNamespace(
         name=host, environ={**inherited, "PATH": "inherited", "CAIRN_UNLISTED": "dropped"}, defpath="default"))
-    assert layer.child_env() == {**expected, "PATH": "default"}
+    assert process.child_env() == {**expected, "PATH": "default"}
 
 
 def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_SECRET_SETTING", "leak")
     with_report = sys.platform != "win32"
-    code, output, report = layer.run_child(
+    code, output, report = process.run_child(
         [sys.executable, "-c", "import os,sys\nprint(sorted(k for k in os.environ if k.startswith('CAIRN')))\n"
          "if 'CAIRN_REPORT_FD' in os.environ: os.write(int(os.environ['CAIRN_REPORT_FD']), b'hello')\n"
          "print(sys.stdin.read())"],
-        layer.child_env({"CAIRN_X": "1"}), tmp_path, {"seconds": 30, "output": 4096}, stdin=b"request", report=with_report)
+        process.child_env({"CAIRN_X": "1"}), tmp_path, {"seconds": 30, "output": 4096}, stdin=b"request", report=with_report)
     assert code == 0 and report == (b"hello" if with_report else b"")
     assert b"CAIRN_SECRET_SETTING" not in output and b"CAIRN_X" in output and b"request" in output
     with pytest.raises(ValueError):
-        layer.run_child([sys.executable, "-c", "import time; time.sleep(30)"], layer.child_env(), tmp_path,
+        process.run_child([sys.executable, "-c", "import time; time.sleep(30)"], process.child_env(), tmp_path,
                          {"seconds": 0.3, "output": 4096})
     with pytest.raises(ValueError):
-        layer.run_child([sys.executable, "-c", "print('x' * 100000)"], layer.child_env(), tmp_path,
+        process.run_child([sys.executable, "-c", "print('x' * 100000)"], process.child_env(), tmp_path,
                          {"seconds": 30, "output": 1000})
     with pytest.raises(ValueError):
-        layer.run_child([str(tmp_path / "missing")], layer.child_env(), tmp_path, {"seconds": 5, "output": 100})
+        process.run_child([str(tmp_path / "missing")], process.child_env(), tmp_path, {"seconds": 5, "output": 100})
 
 
 def test_refusals(monkeypatch):
@@ -738,6 +743,7 @@ def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
 
 def test_plugin_names():
     plugins = importlib.import_module("dev.tools._test_graph.core.plugins")
+    languages = importlib.import_module("dev.tools._test_graph.languages")
     cases = {"matlab": ("testSteady.m", "SteadyTest.m", "setup_groundwater.m", "helper.m"),
              "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
              "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py"),
@@ -753,18 +759,18 @@ def test_plugin_names():
                 "cpp": (True, False, False, False), "fortran": (True, False, False, False),
                 "java": (True, False, False, False)}
     for name, files in cases.items():
-        assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
+        assert tuple(languages.test_files(name).test_name(file) for file in files) == expected[name]
     settings = {"matlab": {"tests": "tests/matlab"}}
     for file in ("+pkg/TestCase.m", "sub/@Foo/testBar.m"):
         assert plugins.test_plugin(f"tests/matlab/{file}", "tests/", settings) is None
     assert plugins.test_plugin("tests/matlab/sub/testBar.m", "tests/", settings) == "matlab"
-    assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
-    assert plugins.PLUGINS["julia"].declaration_extension == ".jl"
-    assert plugins.PLUGINS["rust"].declaration_extension == ".rs"
-    assert plugins.PLUGINS["r"].declaration_extension == ".R"
-    assert plugins.PLUGINS["c"].declaration_extension == ".c"
-    assert plugins.PLUGINS["fortran"].declaration_extension == ".f90"
-    assert plugins.PLUGINS["java"].declaration_extension == ".java"
+    assert languages.test_files("javascript").declaration_extension == ".js"
+    assert languages.test_files("julia").declaration_extension == ".jl"
+    assert languages.test_files("rust").declaration_extension == ".rs"
+    assert languages.test_files("r").declaration_extension == ".R"
+    assert languages.test_files("c").declaration_extension == ".c"
+    assert languages.test_files("fortran").declaration_extension == ".f90"
+    assert languages.test_files("java").declaration_extension == ".java"
 
 
 def _julia():
@@ -840,7 +846,7 @@ def test_javascript_driver_keeps_a_failure_behind_a_repeated_name(tmp_path):
 
 def test_run_child_reports_progress_and_echoes_output(tmp_path):
     seen, echoed = [], io.BytesIO()
-    code, output, _ = layer.run_child([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'hello\\n')"], {}, tmp_path,
+    code, output, _ = process.run_child([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'hello\\n')"], {}, tmp_path,
                                       {"seconds": 30, "output": 1 << 20}, watch=lambda: seen.append(1), echo=echoed)
     assert code == 0 and output == b"hello\n" and echoed.getvalue() == b"hello\n" and seen
 
@@ -850,7 +856,7 @@ def test_python_identity_hashes_its_runner_and_the_layer():
     root = repository_root(Path(__file__))
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     found = python.identity(root, config=select.load_config(root / "dev/tools"))
-    assert set(found) == {"native_sha256", "bridge_sha256", "interpreted_sha256"}
+    assert set(found) == {"launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256"}
 
 
 # ---------------------------------------------------------------------------
@@ -1048,8 +1054,10 @@ def test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla(tmp_pa
     language_dir = root / "dev/tools/_test_graph/languages"
     (language_dir / "r").mkdir(parents=True)
     (root / "tests").mkdir()
-    for filename in ("native.py", "interpreted.py", "r/runner.py", "r/test_graph_r_runner.R"):
+    for filename in ("launch.py", "interpreted.py", "r/runner.py", "r/test_graph_r_runner.R"):
         (language_dir / filename).write_text("")
+    (root / "dev/tools/_test_graph/core").mkdir(parents=True)
+    (root / "dev/tools/_test_graph/core/process.py").write_text("")
     for filename in (path, "setup_groundwater.R", ".Rprofile", ".Renviron", "Makevars",
                      "tests/helper-cases.R", "tests/setup-x.R", "tests/teardown.R"):
         (root / filename).write_text("")
@@ -1071,7 +1079,7 @@ def test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla(tmp_pa
                         extra=f"package\t{name}\t{version}\t{_r_report_path(library / name)}\n")
         return 0, b"", report.encode()
 
-    monkeypatch.setattr(r.shared, "run_child", child)
+    monkeypatch.setattr(process, "run_child", child)
     entry = {"setup": "setup_groundwater.R", "tests": "tests"}
     config = {"plugins": {"r": entry}, "toolFolder": "dev/tools", "testsPrefix": "tests/"}
     status, evidence = r.run(root, [path], config=config)
@@ -1284,7 +1292,7 @@ def test_a_native_input_is_a_plain_file_reached_through_plain_folders(tmp_path, 
 def test_a_native_runner_interface_keeps_its_own_functions_and_adds_the_shared_fold():
     identity, run = (lambda root, *, config: None), (lambda root, paths, *, config, **options: (0, {}))
     names = layer.interface(identity, run)
-    assert names["native"] is True and names["identity"] is identity and names["run"] is run
+    assert names["reports_runtime"] is True and names["identity"] is identity and names["run"] is run
     raw = {"files": {"tests/a.test": {"collected": ["one"], "outcomes": {
         "one": {"passed": True, "failed": False, "incomplete": False, "duration": 0.5}}}}}
     assert names["fold"](Path("."), ["tests/a.test"], 0, raw, config={}) == layer.fold(raw)

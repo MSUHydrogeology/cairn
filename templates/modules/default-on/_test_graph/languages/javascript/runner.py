@@ -3,7 +3,7 @@
 """Launch JavaScript's native tests (``node:test``) in the graph's committed checkout.
 
 This is the JavaScript row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
-share; ``languages/native.py`` holds the code every native runner shares. The driver
+share; ``languages/launch.py`` holds the code every native runner shares. The driver
 ``test_graph_javascript_runner.js`` sits beside this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. The flags below stop honest mistakes
@@ -23,8 +23,9 @@ import hashlib
 from pathlib import Path
 import re
 
+from ...core import process
 from .. import interpreted
-from .. import native as shared
+from .. import launch as shared
 
 _BRIDGE_PATH = '_test_graph/languages/javascript/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_test_graph/languages/javascript/test_graph_javascript_runner.js'  # the fixed driver beside it
@@ -60,7 +61,7 @@ def _plan(root, config, tracked, runtime, paths):
 
 def _child(runtime, folder, root, config, driver):
     allow = [f'--allow-fs-read={root}', f'--allow-fs-read={folder}', f'--allow-fs-write={folder}']
-    return [runtime['path'], '--permission', *allow, driver], shared.child_env({'TMPDIR': str(folder)})
+    return [runtime['path'], '--permission', *allow, driver], process.child_env({'TMPDIR': str(folder)})
 
 
 ROW = interpreted.Row(

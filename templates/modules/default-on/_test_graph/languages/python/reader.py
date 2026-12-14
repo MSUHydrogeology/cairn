@@ -24,7 +24,7 @@ import tokenize
 import warnings
 from dataclasses import dataclass
 
-from .. import source_fact as _source_fact
+from .. import TestFiles, source_fact as _source_fact
 from .. import scan
 from ...core import facts
 
@@ -33,6 +33,14 @@ _SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
 _MODULE_PROMISE_UNIT = facts.MODULE_PROMISE_UNIT
 _PROMISE_SUFFIX = facts.PROMISE_SUFFIX
 _SUFFIX = '.py'
+
+
+def _test_name(name):
+    """Return whether a file name is a pytest test module: ``test_*.py`` or ``*_test.py`` (the case counts)."""
+    return name.endswith('.py') and (name.startswith('test_') or name.endswith('_test.py'))
+
+
+TEST_FILES = TestFiles(name_test=_test_name)
 normalize_newlines = scan.Reader.normalize_newlines
 
 
