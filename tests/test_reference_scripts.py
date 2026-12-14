@@ -26,15 +26,23 @@ Guards:
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/markdown_links.py
 - templates/modules/team-gated/sync_doc_snippets.py
-- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/security.py
+- templates/modules/team-gated/_security/core/__init__.py
+- templates/modules/team-gated/_security/content/__init__.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
-- templates/modules/team-gated/api_access_security.py
-- templates/modules/team-gated/_security_net/__init__.py
-- templates/modules/team-gated/_security_net/policy.py
-- templates/modules/team-gated/_security_net/net.py
-- templates/modules/team-gated/_security_net/report.py
-- templates/modules/team-gated/web_hosting_security.py
+- templates/modules/team-gated/_security/core/process.py
+- templates/modules/team-gated/_security/sweep/__init__.py
+- templates/modules/team-gated/_security/audit/__init__.py
+- templates/modules/team-gated/_security/verify/__init__.py
+- templates/modules/team-gated/_security/languages/__init__.py
+- templates/modules/team-gated/_security/languages/python/__init__.py
+- templates/modules/team-gated/_security/network/__init__.py
+- templates/modules/team-gated/_security/network/net.py
+- templates/modules/team-gated/_security/network/policy.py
+- templates/modules/team-gated/_security/network/report.py
+- templates/modules/team-gated/_security/network/api.py
+- templates/modules/team-gated/_security/network/web.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/architecture.py
@@ -54,15 +62,23 @@ templates/modules/team-gated/_intent/shared.py — copy
 templates/modules/team-gated/link_check.py — copy
 templates/modules/team-gated/markdown_links.py — copy
 templates/modules/team-gated/sync_doc_snippets.py — copy
-templates/modules/team-gated/content_scan.py — copy
+templates/modules/team-gated/security.py — copy
+templates/modules/team-gated/_security/core/__init__.py — copy
+templates/modules/team-gated/_security/content/__init__.py — copy
 templates/modules/team-gated/prose_diff.py — copy
 templates/modules/team-gated/exact_replace.py — copy
-templates/modules/team-gated/api_access_security.py — copy
-templates/modules/team-gated/_security_net/__init__.py — copy
-templates/modules/team-gated/_security_net/policy.py — copy
-templates/modules/team-gated/_security_net/net.py — copy
-templates/modules/team-gated/_security_net/report.py — copy
-templates/modules/team-gated/web_hosting_security.py — copy
+templates/modules/team-gated/_security/core/process.py — copy
+templates/modules/team-gated/_security/sweep/__init__.py — copy
+templates/modules/team-gated/_security/audit/__init__.py — copy
+templates/modules/team-gated/_security/verify/__init__.py — copy
+templates/modules/team-gated/_security/languages/__init__.py — copy
+templates/modules/team-gated/_security/languages/python/__init__.py — copy
+templates/modules/team-gated/_security/network/__init__.py — copy
+templates/modules/team-gated/_security/network/net.py — copy
+templates/modules/team-gated/_security/network/policy.py — copy
+templates/modules/team-gated/_security/network/report.py — copy
+templates/modules/team-gated/_security/network/api.py — copy
+templates/modules/team-gated/_security/network/web.py — copy
 templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — copy
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy
 templates/modules/team-gated/architecture.py — copy
@@ -148,23 +164,25 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/sync_doc_snippets.py", "dev/tools/sync_doc_snippets.py"),
     ],
     "content-security": [
-        ("team-gated/content_scan.py", "dev/tools/content_scan.py"),
+        ("team-gated/security.py", "dev/tools/security.py"),
+        ("team-gated/_security/core/__init__.py", "dev/tools/_security/core/__init__.py"),
+        ("team-gated/_security/content/__init__.py", "dev/tools/_security/content/__init__.py"),
         ("team-gated/prose_diff.py", "dev/tools/prose_diff.py"),
         ("team-gated/exact_replace.py", "dev/tools/exact_replace.py"),
     ],
-    "api-access-security": [
-        ("team-gated/api_access_security.py", "dev/tools/api_access_security.py"),
-        ("team-gated/_security_net/__init__.py", "dev/tools/_api_access_security/__init__.py"),
-        ("team-gated/_security_net/policy.py", "dev/tools/_api_access_security/policy.py"),
-        ("team-gated/_security_net/net.py", "dev/tools/_api_access_security/net.py"),
-        ("team-gated/_security_net/report.py", "dev/tools/_api_access_security/report.py"),
-    ],
-    "web-hosting-security": [
-        ("team-gated/web_hosting_security.py", "dev/tools/web_hosting_security.py"),
-        ("team-gated/_security_net/__init__.py", "dev/tools/_web_hosting_security/__init__.py"),
-        ("team-gated/_security_net/policy.py", "dev/tools/_web_hosting_security/policy.py"),
-        ("team-gated/_security_net/net.py", "dev/tools/_web_hosting_security/net.py"),
-        ("team-gated/_security_net/report.py", "dev/tools/_web_hosting_security/report.py"),
+    "security": [
+        ("team-gated/_security/core/process.py", "dev/tools/_security/core/process.py"),
+        ("team-gated/_security/sweep/__init__.py", "dev/tools/_security/sweep/__init__.py"),
+        ("team-gated/_security/audit/__init__.py", "dev/tools/_security/audit/__init__.py"),
+        ("team-gated/_security/verify/__init__.py", "dev/tools/_security/verify/__init__.py"),
+        ("team-gated/_security/languages/__init__.py", "dev/tools/_security/languages/__init__.py"),
+        ("team-gated/_security/languages/python/__init__.py", "dev/tools/_security/languages/python/__init__.py"),
+        ("team-gated/_security/network/__init__.py", "dev/tools/_security/network/__init__.py"),
+        ("team-gated/_security/network/net.py", "dev/tools/_security/network/net.py"),
+        ("team-gated/_security/network/policy.py", "dev/tools/_security/network/policy.py"),
+        ("team-gated/_security/network/report.py", "dev/tools/_security/network/report.py"),
+        ("team-gated/_security/network/api.py", "dev/tools/_security/network/api.py"),
+        ("team-gated/_security/network/web.py", "dev/tools/_security/network/web.py"),
     ],
     # A key "module@forge" is a module installed under that profile forge: the
     # install writes only that forge's label tool.

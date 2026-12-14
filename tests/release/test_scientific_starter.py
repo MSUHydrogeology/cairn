@@ -7,12 +7,13 @@ Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.upgrade.cmd_upgrade
 - install/profiles/scientific-starter.yml
-- dev/tools/portable_security_sweeps.py
+- dev/tools/security.py
+- dev/tools/_security/sweep/__init__.py::main
 - install.verify_integrity.verify
 
 Whole-file guard reasons:
 install/profiles/scientific-starter.yml — document
-dev/tools/portable_security_sweeps.py — program
+dev/tools/security.py — program
 """
 import json
 import os
@@ -166,10 +167,10 @@ def test_installed_history_route_has_an_incomplete_outcome_without_adapter(tmp_p
     subprocess.run(["git", "-C", str(project), "check-ignore", "-q", "--",
                     "dev/reflections/example.md"], check=True)
     guide = (project / GUIDE).read_text(encoding="utf-8")
-    assert "--adopt-module portable-security-sweeps" in guide
-    assert _upgrade(project, "--adopt-module", "portable-security-sweeps") == 0
+    assert "--adopt-module security" in guide
+    assert _upgrade(project, "--adopt-module", "security") == 0
     result = subprocess.run(
-        [sys.executable, "-B", str(project / "dev/tools/portable_security_sweeps.py"),
+        [sys.executable, "-B", str(project / "dev/tools/security.py"), "sweep",
          "--target", str(project), "--json"], cwd=project,
         env={**os.environ, "PATH": ""}, capture_output=True, check=False,
     )

@@ -431,7 +431,7 @@ def test_high_rigor_legacy_agent_team_single_drops_its_two_gated_seeds(
     assert "agent-team-onboarding.md" not in slot
     # Unconditional seeds must survive.
     assert "Confirm the existing project maintainer's authority" in slot
-    assert "Read `dev/modules/security-review.md`" in slot
+    assert "Read `dev/modules/security.md`" in slot
 
 
 def test_solo_greenfield_is_a_no_op_it_carries_no_gated_seed(tmp_path: Path) -> None:

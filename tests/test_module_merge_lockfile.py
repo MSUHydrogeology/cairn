@@ -75,18 +75,18 @@ _PKG = CAIRN_ROOT / "install" / "_scaffold"
 
 #: The one shipped module carrying `cairn:merge-target` directives, and the
 #: tracked file + slot it merges into.
-_MERGE_MODULE = "security-verification"
+_MERGE_MODULE = "security"
 _MERGE_TARGET = "AGENTS.md"
 _MERGE_SLOT = "security-verification"
 
 #: A distinctive fragment of the merged content (from
-#: templates/modules/default-on/security-verification.md's merge block), used
+#: templates/modules/team-gated/security.md's merge block), used
 #: to prove the merge actually landed rather than silently no-op'ing.
-_MERGED_FRAGMENT = "dev/tools/security_verification.py"
+_MERGED_FRAGMENT = "dev/tools/security.py verify"
 
 #: Keep the fixture focused on the shipped merge directive.
 _PROFILE_MODULES = (
-    _MERGE_MODULE,
+    _MERGE_MODULE, "content-security",
 )
 
 

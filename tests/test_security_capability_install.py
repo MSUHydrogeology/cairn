@@ -1,28 +1,13 @@
-"""Tests for the capability LANDING
-part's acceptance criteria (F-1..F-6) for the two explicit-selection
-capability modules, `api-access-security` and `web-hosting-security`:
-the selection contract (explicit `modules_add` / an exact `modules:` list /
-`modules_remove`; absence from every preset and the default-on set),
-mapping-group completeness, the install-time capability notice, `upgrade`
-/ `--adopt-module` behaviour, and **the installer-record field
-vocabulary** (three parts: the exact writer vocabulary; the tried
-impossibility at `verify_integrity`; and where it is actually satisfied --
-recorded here, not implemented here).
-
-**Scope: the landing part, plus the policy destinations.** That row
-(`_LIVING_STATE_DSTS`) was fenced when the landing part was written and has
-since been authorized and landed, so the two criteria that need a
-living-state record or a filled policy -- `test_f2_1_*` and `test_f2_2_*`
--- live here too, at the end of the file. Chunk G (the activation registry)
-has NOT landed, and nothing here asserts its shape. This file measures the
-tree **as it stands**.
+"""Check bundled installation, selected duties and policy integrity.
 
 Guards:
 - install._scaffold.install._CAPABILITY_NOTICE_MODULES
 - install._scaffold.install.capability_install_notice_lines
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._PRESETS
-- templates/modules/team-gated/api_access_security.py
+- install._scaffold.config.security_settings
+- install._scaffold.config.security_modules
+- templates/modules/team-gated/security.py
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config.format_profile_summary
 - install._scaffold.install.install_manifest
@@ -32,17 +17,15 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._print_upgrade_report
 - install.verify_integrity.verify
-- templates/modules/team-gated/_security_net/__init__.py::verify_engine_complete
+- templates/modules/team-gated/_security/network/__init__.py::verify_engine_complete
 
 Whole-file guard reasons:
-templates/modules/team-gated/api_access_security.py — program
+templates/modules/team-gated/security.py — program
 
 Checks:
-- Neither capability installs unless it is selected explicitly by module list, exact list or preset addition.
-- Selecting api-access-security or web-hosting-security installs its complete file group, and every installed file is recorded in the lockfile.
-- A module removal in the profile wins over the same module added in the profile.
-- The install summary and post-install notice name neither capability unless it was selected.
-- Adopting a capability into an existing install records its group and the install still verifies.
+- Network checks stay inactive unless selected. Both use the same installed engine.
+- The bundle announces the local and deployed commands on preview and installation.
+- The lock records the shared files and keeps each policy editable.
 - A runner record marked as living state by hand is refused by verify.
 - An install refuses a file whose destination collides with another module's destination.
 """
@@ -87,11 +70,11 @@ _POLICY_DESTINATIONS = frozenset({
 # reproduced as a full expected string, so this file does not silently pass
 # by re-deriving the renderer's own text.
 _NOTICE_FRAGMENTS = (
-    "python dev/tools/api_access_security.py local",
-    "python dev/tools/api_access_security.py deployed-passive "
+    "python dev/tools/security.py api local",
+    "python dev/tools/security.py api deployed-passive "
     "--authorize-base-url",
-    "python dev/tools/web_hosting_security.py local",
-    "python dev/tools/web_hosting_security.py deployed-passive "
+    "python dev/tools/security.py web local",
+    "python dev/tools/security.py web deployed-passive "
     "--authorize-base-url",
     "byte-for-byte",
     "No deployed credential is read during install or during local "
@@ -130,16 +113,7 @@ def _summary_roster(output: str) -> set[str]:
     return set(roster)
 
 
-def _group_destinations(name: str) -> list[str]:
-    """The destinations registered for *name*, read off
-    `_MODULE_MAPPINGS` itself (never hand-typed), so this file cannot
-    silently drift from what was actually wired."""
-    return [spec.dst for spec in s._MODULE_MAPPINGS[name]]
-
-
-_ALL_CAPABILITY_DESTINATIONS = [
-    dst for name in _CAPABILITY_MODULES for dst in _group_destinations(name)
-]
+_ALL_CAPABILITY_DESTINATIONS = [spec.dst for spec in s._MODULE_MAPPINGS["security"]]
 
 
 # ---------------------------------------------------------------------------
@@ -179,19 +153,20 @@ def test_modules_remove_wins_over_modules_add(tmp_path: Path) -> None:
         "  - web-hosting-security\nmodules_remove:\n  - web-hosting-security\n",
     )
     assert rc == 0
-    for dst in _group_destinations("api-access-security"):
-        assert (target / dst).exists(), f"missing {dst}"
-    for dst in _group_destinations("web-hosting-security"):
-        assert not (target / dst).exists(), f"should be absent: {dst}"
+    assert set(s.read_lockfile(target)["security"]["checks"]).intersection(
+        _CAPABILITY_MODULES) == {"api-access-security"}
+    for dst in _ALL_CAPABILITY_DESTINATIONS:
+        assert (target / dst).is_file()
 
 
-def test_neither_capability_installs_without_explicit_selection(
+def test_neither_network_check_is_enabled_by_the_compatibility_preset(
     tmp_path: Path,
 ) -> None:
     rc, target = _install(tmp_path, "preset: high-rigor-legacy\n")
     assert rc == 0
     for dst in _ALL_CAPABILITY_DESTINATIONS:
-        assert not (target / dst).exists(), f"unexpectedly present: {dst}"
+        assert (target / dst).exists()
+    assert set(s.read_lockfile(target)["security"]["checks"]).isdisjoint(_CAPABILITY_MODULES)
 
 
 # ---------------------------------------------------------------------------
@@ -209,6 +184,7 @@ def test_summary_lists_neither_capability_for_any_preset(
     roster = _summary_roster(out)
     for name in _CAPABILITY_MODULES:
         assert name not in roster
+        assert name not in out.split("Selected checks: ", 1)[1].splitlines()[0]
 
 
 # ---------------------------------------------------------------------------
@@ -220,10 +196,9 @@ def test_api_access_security_alone_installs_a_complete_group(
 ) -> None:
     rc, target = _install(tmp_path, "modules:\n  - api-access-security\n")
     assert rc == 0
-    for dst in _group_destinations("api-access-security"):
+    for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert (target / dst).is_file(), f"missing {dst}"
-    for dst in _group_destinations("web-hosting-security"):
-        assert not (target / dst).exists()
+    assert s.read_lockfile(target)["security"]["checks"] == ["api-access-security"]
 
 
 def test_web_hosting_security_alone_installs_a_complete_group(
@@ -231,10 +206,9 @@ def test_web_hosting_security_alone_installs_a_complete_group(
 ) -> None:
     rc, target = _install(tmp_path, "modules:\n  - web-hosting-security\n")
     assert rc == 0
-    for dst in _group_destinations("web-hosting-security"):
+    for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert (target / dst).is_file(), f"missing {dst}"
-    for dst in _group_destinations("api-access-security"):
-        assert not (target / dst).exists()
+    assert s.read_lockfile(target)["security"]["checks"] == ["web-hosting-security"]
 
 
 def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
@@ -248,7 +222,7 @@ def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
     templates_root = tmp_path / "templates"
     shutil.copytree(CAIRN_ROOT / "templates", templates_root)
     victim = (
-        templates_root / "modules" / "team-gated" / "_security_net" / "net.py"
+        templates_root / "modules" / "team-gated" / "_security" / "network" / "net.py"
     )
     victim.unlink()
 
@@ -258,13 +232,13 @@ def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
         templates_root, target, {}, ["api-access-security"], force=True,
     )
     assert not (
-        target / "dev" / "tools" / "_api_access_security" / "net.py"
+        target / "dev" / "tools" / "_security" / "network" / "net.py"
     ).exists()
-    facade = target / "dev" / "tools" / "api_access_security.py"
+    facade = target / "dev" / "tools" / "security.py"
     assert facade.is_file()
 
     result = subprocess.run(
-        [sys.executable, str(facade), "local"],
+        [sys.executable, str(facade), "api", "local"],
         cwd=target, capture_output=True, text=True, timeout=30,
     )
     assert result.returncode == 20, (
@@ -279,26 +253,15 @@ def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
 # hazard
 # ---------------------------------------------------------------------------
 
-def test_manifest_carries_exactly_the_fourteen_destinations() -> None:
-    """F-1, re-measured rather than quoted: the plan's '14' was a
-    d73d436 prediction against a manifest total that keeps moving as
-    sibling scopes land; the durable invariant is that the manifest
-    contains exactly one row per `_MODULE_MAPPINGS` destination for each
-    capability group. First measured at 7 destinations per group x 2
-    groups = 14 (`python bootstrap/scaffold.py --manifest`: 114 rows, +14
-    over the pre-scope 100). Re-measured on 2026-11-19 at 8 per group x 2
-    groups = 16 (`python install/scaffold.py --manifest`: 121 rows): the
-    release-boundary guidance change gave each group's engine package a
-    README row. The test keeps its first name so its node id stays stable."""
+def test_manifest_carries_one_shared_engine_and_both_policies() -> None:
     rows = s.install_manifest(modules=None)
-    by_dst = {dst for _src, dst, _verbatim in rows}
-    expected = set(_ALL_CAPABILITY_DESTINATIONS)
-    assert expected <= by_dst, f"missing from manifest: {expected - by_dst}"
-    assert len(expected) == 16, (
-        f"re-measured: expected 16 destinations (8 per capability group), "
-        f"found {len(expected)} -- if a group's shape changed, update this "
-        f"count and the docstring above"
-    )
+    destinations = [dst for _src, dst, _verbatim in rows]
+    members = {"__init__", "net", "report", "policy", "api", "web"}
+    expected = {f"dev/tools/_security/network/{name}.py" for name in members}
+    expected.update(_POLICY_DESTINATIONS)
+    expected.update(_ALL_CAPABILITY_DESTINATIONS)
+    for dst in expected:
+        assert destinations.count(dst) == 1, dst
 
 
 # Declared exception (internal hook): patches install._scaffold.install._MODULE_MAPPINGS to add a colliding destination; no public spec can add one.
@@ -314,13 +277,13 @@ def test_hazard_a_colliding_destination_is_refused_by_install_manifest(
     holds its own `from .config import _MODULE_MAPPINGS` binding, distinct
     from the facade's re-export, so a patch there is where
     `install_manifest` actually reads it."""
-    stolen_dst = s._MODULE_MAPPINGS["web-hosting-security"][0].dst
+    stolen_dst = s._MODULE_MAPPINGS["security"][0].dst
     colliding = s.InstallSpec(
-        "team-gated/api_access_security.py", stolen_dst,
+        "team-gated/security.py", stolen_dst,
     )
     patched = dict(_install_mod._MODULE_MAPPINGS)
-    patched["api-access-security"] = list(
-        _install_mod._MODULE_MAPPINGS["api-access-security"]
+    patched["content-security"] = list(
+        _install_mod._MODULE_MAPPINGS["content-security"]
     ) + [colliding]
     monkeypatch.setattr(_install_mod, "_MODULE_MAPPINGS", patched)
     with pytest.raises(ValueError, match="destination-ownership conflict"):
@@ -348,12 +311,7 @@ def test_every_installed_destination_round_trips_and_verifies_ok(
     assert rc == 0
     lock = s.read_lockfile(target)
     lock_dsts = {rec["dst"] for rec in lock["files"]}
-    expected: list[str] = []
-    if "api-access-security" in modules_body:
-        expected += _group_destinations("api-access-security")
-    if "web-hosting-security" in modules_body:
-        expected += _group_destinations("web-hosting-security")
-    for dst in expected:
+    for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert dst in lock_dsts, f"{dst} not recorded in the lockfile"
     assert verify(target) == 0
 
@@ -371,7 +329,7 @@ def test_hazard_a_tampered_engine_member_fails_the_fresh_install(
     )
     assert rc == 0
     assert verify(target) == 0
-    member = target / "dev" / "tools" / "_api_access_security" / "net.py"
+    member = target / "dev" / "tools" / "_security" / "network" / "net.py"
     member.write_bytes(member.read_bytes() + b"\n# tampered\n")
     assert verify(target) == 1
 
@@ -396,7 +354,7 @@ def test_hazard_an_illegal_living_state_opt_out_still_refuses(
     assert rc == 0
     lock = s.read_lockfile(target)
     for rec in lock["files"]:
-        if rec["dst"] == "dev/tools/api_access_security.py":
+        if rec["dst"] == "dev/tools/_security/network/api.py":
             rec["living_state"] = True
     (target / s._LOCKFILE_REL).write_text(
         s._emit_lock_yaml(lock), encoding="utf-8",
@@ -409,37 +367,15 @@ def test_hazard_an_illegal_living_state_opt_out_still_refuses(
 # ---------------------------------------------------------------------------
 
 def _expected_lockfile_keys() -> dict[str, frozenset[str]]:
-    """Per-destination expected key set -- NOT one global set.
-
-    Measured against the current tree (`write_install_lockfile`,
-    `install/_scaffold/install.py`, the per-record dict-literal block just
-    before `file_records.append(rec)`): every record carries `{src, dst,
-    verbatim, hash}`; a VERBATIM destination (the facade + the four engine
-    members, ten of the sixteen) additionally carries `base_hash` alone
-    (the `else` arm of the `if not verbatim` branch); a SUBSTITUTED
-    destination (the two doctrine `.md` files + the two engine READMEs + the
-    two policy stubs, six of the sixteen) additionally carries BOTH
-    `base_cache` and `base_hash`.
-
-    **Coupling to the policy destinations -- LANDED.** That row added the two
-    `dev/.cairn/*-policy.json` destinations
-    (`dev/.cairn/api-access-policy.json`,
-    `dev/.cairn/web-hosting-policy.json`) to `_LIVING_STATE_DSTS`, so
-    `write_install_lockfile`'s `if dst_rel in _LIVING_STATE_DSTS` branch
-    (`install/_scaffold/install.py`) now adds a `living_state: true` key
-    to EXACTLY those two records and no others. This map is per-destination
-    for exactly that reason: it extended those two entries in place and the
-    other fourteen are untouched.
-    """
+    """Only editable policies carry the living-state exemption."""
     expected: dict[str, frozenset[str]] = {}
-    for name in _CAPABILITY_MODULES:
-        for spec in s._MODULE_MAPPINGS[name]:
-            keys = {"src", "dst", "verbatim", "hash", "base_hash"}
-            if not spec.verbatim:
-                keys.add("base_cache")
-            if spec.dst in _POLICY_DESTINATIONS:
-                keys.add("living_state")
-            expected[spec.dst] = frozenset(keys)
+    for spec in s._MODULE_MAPPINGS["security"]:
+        keys = {"src", "dst", "verbatim", "hash", "base_hash"}
+        if not spec.verbatim:
+            keys.add("base_cache")
+        if spec.dst in _POLICY_DESTINATIONS:
+            keys.add("living_state")
+        expected[spec.dst] = frozenset(keys)
     return expected
 
 
@@ -538,7 +474,7 @@ def test_summary_and_post_install_notice_appear_when_selected(
 def test_summary_and_post_install_notice_absent_when_neither_selected(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
-    body = "preset: solo-greenfield\n"
+    body = "preset: scientific-project\n"
     cfg = _write_profile(tmp_path / "profile.yml", body)
     assert s.main(["--summary", "--config", str(cfg)]) == 0
     summary_out = capsys.readouterr().out
@@ -556,7 +492,7 @@ def test_summary_and_post_install_notice_absent_when_neither_selected(
 # upgrade / --adopt-module behaviour
 # ---------------------------------------------------------------------------
 
-def test_upgrade_plan_lists_both_capabilities_as_new_modules_available(
+def test_upgrade_plan_offers_security_as_one_choice(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     rc, target = _install(tmp_path, "modules:\n  - claim-check\n")
@@ -569,26 +505,26 @@ def test_upgrade_plan_lists_both_capabilities_as_new_modules_available(
     out = capsys.readouterr().out
     assert rc == 0
     assert "new modules available (opt-in)" in out
-    for name in _CAPABILITY_MODULES:
-        assert name in out
+    assert "security" in out.split("new modules available (opt-in)", 1)[1]
     for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert not (target / dst).exists()
 
 
-def test_adopt_module_records_api_access_security_into_an_existing_lockfile(
+def test_adopt_module_records_the_security_bundle_without_activating_network_checks(
     tmp_path: Path,
 ) -> None:
     rc, target = _install(tmp_path, "modules:\n  - claim-check\n")
     assert rc == 0
     rc = s.main([
-        "upgrade", "--adopt-module", "api-access-security",
+        "upgrade", "--adopt-module", "security",
         "--target", str(target), "--cairn-root", str(CAIRN_ROOT),
     ])
     assert rc == 0
     lock = s.read_lockfile(target)
-    assert "api-access-security" in lock.get("modules", [])
+    assert "security" in lock["modules"]
+    assert set(lock["security"]["checks"]).isdisjoint(_CAPABILITY_MODULES)
     lock_dsts = {rec["dst"] for rec in lock["files"]}
-    for dst in _group_destinations("api-access-security"):
+    for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert dst in lock_dsts, f"{dst} not recorded after --adopt-module"
         assert (target / dst).is_file(), f"{dst} not written after --adopt-module"
     assert verify(target) == 0
@@ -645,7 +581,7 @@ def test_f2_1_a_filled_policy_stays_ok_and_only_the_policy_does(
         "property F2 exists to provide"
     )
 
-    member = target / "dev" / "tools" / "_api_access_security" / "net.py"
+    member = target / "dev" / "tools" / "_security" / "network" / "net.py"
     member.write_bytes(member.read_bytes() + b"\n# tampered\n")
     assert verify(target) == 1, (
         "an engine member is verbatim, not living-state: a one-byte change "
