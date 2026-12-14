@@ -172,6 +172,13 @@
       "verbatim": false
     },
     {
+      "dst": "dev/modules/consumer.md",
+      "hash": "sha256:f7d6b7595367d67b9e0a24b13f13056f3c2221a2560c969137e0a446b831b688",
+      "src": "modules/team-gated/consumer.md",
+      "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
       "dst": "dev/modules/content-security.md",
       "hash": "sha256:8e878b72da734bdd264dc66c3dedc9b01b7b5aba0fc3dc2b60b471bea6430913",
       "src": "modules/team-gated/content-security.md",
@@ -271,14 +278,14 @@
     },
     {
       "dst": "dev/plans/_example.md",
-      "hash": "sha256:2d9f850120f127e6bd7140b5eeb1eeceea1b8db0cf21ab4d7cde8ebc6fad8753",
+      "hash": "sha256:675d2f1729319c543d27962b1f482e8f0f6682f4ba48e1d671e0e2f2a100f848",
       "src": "core/dev/plans/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:12004f508b136e05ada053355613238b49dfb877eee7c5c6b82df37022145090",
+      "hash": "sha256:a7be69d1b806bdf60cdc8e0d3ad3693cd9955e9ff26e54634d680548743227dd",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -292,7 +299,7 @@
     },
     {
       "dst": "dev/proposals/_example.md",
-      "hash": "sha256:f228f1b2ceca481ce6f0e609000777184352f5eff4a591bba31816fc7d6a8657",
+      "hash": "sha256:807f68f200d8b31eecc915df4ead4bb969a2e7e0bc1ff348c9d3a6cf277aded5",
       "src": "core/dev/proposals/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -354,45 +361,73 @@
       "verbatim": false
     },
     {
+      "base_hash": "sha256:415127f42e9e2f0ffa8e369e9f1f0a14bb9c1452081369047d692263402686b3",
+      "dst": "dev/tools/_architecture/__init__.py",
+      "hash": "sha256:415127f42e9e2f0ffa8e369e9f1f0a14bb9c1452081369047d692263402686b3",
+      "src": "modules/team-gated/_architecture/__init__.py",
+      "verbatim": true
+    },
+    {
       "base_hash": "sha256:7c5f3493ff4ee139de93bd2ce9d23052527acd634adb75e19d9b93e900f3c091",
-      "dst": "dev/tools/_code_map/__init__.py",
+      "dst": "dev/tools/_architecture/code_map/__init__.py",
       "hash": "sha256:7c5f3493ff4ee139de93bd2ce9d23052527acd634adb75e19d9b93e900f3c091",
-      "src": "modules/team-gated/_code_map/__init__.py",
+      "src": "modules/team-gated/_architecture/code_map/__init__.py",
       "verbatim": true
     },
     {
-      "base_hash": "sha256:fba50d61e793d00a6f1f710fac8c5f511072713a03d348bd221ea8f8aa7da62a",
-      "dst": "dev/tools/_code_map/analysis.py",
-      "hash": "sha256:fba50d61e793d00a6f1f710fac8c5f511072713a03d348bd221ea8f8aa7da62a",
-      "src": "modules/team-gated/_code_map/analysis.py",
+      "base_hash": "sha256:ffdfb16c3869503c7ed158bbfa6e236bf0c7009531fa1e3261207c1df4dc981c",
+      "dst": "dev/tools/_architecture/code_map/analysis.py",
+      "hash": "sha256:ffdfb16c3869503c7ed158bbfa6e236bf0c7009531fa1e3261207c1df4dc981c",
+      "src": "modules/team-gated/_architecture/code_map/analysis.py",
       "verbatim": true
     },
     {
-      "base_hash": "sha256:46571604e9085e9cadb517e64297b667b0ad6bbfecd97694859e5f7388259eb6",
-      "dst": "dev/tools/_code_map/cli.py",
-      "hash": "sha256:46571604e9085e9cadb517e64297b667b0ad6bbfecd97694859e5f7388259eb6",
-      "src": "modules/team-gated/_code_map/cli.py",
+      "base_hash": "sha256:9fc85cc1993b08c11f08956d7d87ff3fcd9df8a52a8d6b95b7462224e9dc0fba",
+      "dst": "dev/tools/_architecture/code_map/cli.py",
+      "hash": "sha256:9fc85cc1993b08c11f08956d7d87ff3fcd9df8a52a8d6b95b7462224e9dc0fba",
+      "src": "modules/team-gated/_architecture/code_map/cli.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:1cfbaf7bab0299c5739beb664956189a0e7ae658fc0f1685ef23367dfeff91ad",
-      "dst": "dev/tools/_code_map/facts.py",
+      "dst": "dev/tools/_architecture/code_map/facts.py",
       "hash": "sha256:1cfbaf7bab0299c5739beb664956189a0e7ae658fc0f1685ef23367dfeff91ad",
-      "src": "modules/team-gated/_code_map/facts.py",
+      "src": "modules/team-gated/_architecture/code_map/facts.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:e22180f51dfa8988367e67a375d35e8a8007046ab0df0edbeab57f6558a98e75",
-      "dst": "dev/tools/_code_map/filesystem.py",
+      "dst": "dev/tools/_architecture/code_map/filesystem.py",
       "hash": "sha256:e22180f51dfa8988367e67a375d35e8a8007046ab0df0edbeab57f6558a98e75",
-      "src": "modules/team-gated/_code_map/filesystem.py",
+      "src": "modules/team-gated/_architecture/code_map/filesystem.py",
       "verbatim": true
     },
     {
-      "base_hash": "sha256:cebb13ab80a514bb2249f0a953b0a2b26d1f8c7aaa8135719eca014d85acd842",
-      "dst": "dev/tools/_code_map/scan.py",
-      "hash": "sha256:cebb13ab80a514bb2249f0a953b0a2b26d1f8c7aaa8135719eca014d85acd842",
-      "src": "modules/team-gated/_code_map/scan.py",
+      "base_hash": "sha256:fa82052403fb0e4216753e78563c38f966b0b09c3daf48464a025d0d67a90ee4",
+      "dst": "dev/tools/_architecture/code_map/scan.py",
+      "hash": "sha256:fa82052403fb0e4216753e78563c38f966b0b09c3daf48464a025d0d67a90ee4",
+      "src": "modules/team-gated/_architecture/code_map/scan.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:5735c51af657022c2f6f5ae280ad383c66fa4c90d1488fcf76cc372a6b4f1ba4",
+      "dst": "dev/tools/_architecture/consumer/__init__.py",
+      "hash": "sha256:5735c51af657022c2f6f5ae280ad383c66fa4c90d1488fcf76cc372a6b4f1ba4",
+      "src": "modules/team-gated/_architecture/consumer/__init__.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:193801751e6e20dc14343dae95837d757cc768af1e30c79583987cd9e27c7d9a",
+      "dst": "dev/tools/_architecture/consumer/checks.py",
+      "hash": "sha256:193801751e6e20dc14343dae95837d757cc768af1e30c79583987cd9e27c7d9a",
+      "src": "modules/team-gated/_architecture/consumer/checks.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:0130e93c69b5d2b185e0ed9f37a28bda427a5cb42434ee75963e6930ec64dd1a",
+      "dst": "dev/tools/_architecture/consumer/discovery.py",
+      "hash": "sha256:0130e93c69b5d2b185e0ed9f37a28bda427a5cb42434ee75963e6930ec64dd1a",
+      "src": "modules/team-gated/_architecture/consumer/discovery.py",
       "verbatim": true
     },
     {
@@ -1182,6 +1217,13 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:74c07d0e966db9607200eb88db76bdbc47bed66ee1eb7a22f04eadcab65292ce",
+      "dst": "dev/tools/architecture.py",
+      "hash": "sha256:74c07d0e966db9607200eb88db76bdbc47bed66ee1eb7a22f04eadcab65292ce",
+      "src": "modules/team-gated/architecture.py",
+      "verbatim": true
+    },
+    {
       "base_hash": "sha256:2fb25ad6a20212bd46de223243a917a21109a8f7a192113d6ca0e274fc3335d8",
       "dst": "dev/tools/archive.py",
       "hash": "sha256:163c5ddb72076c72a5cf0e75eb64aeea02b19ec141d4acea4ff1d5515593cae1",
@@ -1220,13 +1262,6 @@
       "verbatim": true
     },
     {
-      "base_hash": "sha256:619bac6e4724ae8cc45e6fee5d12704beae32edc8ae80113899a99471e8835e8",
-      "dst": "dev/tools/code_map.py",
-      "hash": "sha256:abe7446279d38615d28d7982a51bdaeeda78f9af00f939b4d8fc121c381be0cd",
-      "src": "modules/team-gated/code_map.py",
-      "verbatim": true
-    },
-    {
       "base_hash": "sha256:30b5534de0d9a8267b959ce746209ef50a3f7e3d32390589f1d1be0cc554828c",
       "dst": "dev/tools/content_scan.py",
       "hash": "sha256:71a0f5f1f44f51abd61b5125ba540669c825eeb8934823d151d6a159c10d893c",
@@ -1252,9 +1287,17 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:5e9f4b071658caec7ad751cbc6f4babce54db5e1dd718e3f7ec78f1e611f0d19",
       "dst": "dev/tools/link_check.py",
-      "hash": "sha256:5e9f4b071658caec7ad751cbc6f4babce54db5e1dd718e3f7ec78f1e611f0d19",
+      "hash": "sha256:eec8989cb73e31a94e494dcd788ed8b807e56e97045451af6c37b095fcea150e",
       "src": "modules/team-gated/link_check.py",
+      "verbatim": true
+    },
+    {
+      "base_hash": "sha256:f43867ccda302ac6941df5df6fdbfff5027a1ad8f5aae100f41eb6b457f8df29",
+      "dst": "dev/tools/markdown_links.py",
+      "hash": "sha256:f43867ccda302ac6941df5df6fdbfff5027a1ad8f5aae100f41eb6b457f8df29",
+      "src": "modules/team-gated/markdown_links.py",
       "verbatim": true
     },
     {
