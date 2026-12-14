@@ -1,7 +1,7 @@
 # Plan: Install the consolidated tools and check model choices in Session
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 3b20e89b2 (Codex, 2026-12-14); plan usual c6021788c (Codex, 2026-12-14)
