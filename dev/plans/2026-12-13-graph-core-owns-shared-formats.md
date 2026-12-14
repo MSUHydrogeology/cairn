@@ -1,6 +1,6 @@
 # Plan: The graph core owns the shared formats
 
-**Source proposal**: dev/proposals/2026-12-13-claude-test-graph-plugin-boundary.md
+**Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
 **Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
