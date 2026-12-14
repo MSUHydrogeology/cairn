@@ -1,11 +1,11 @@
 # Plan: Let a project record its own environment settings
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-project-environment-settings.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 5292546bb (Reviewer, 2026-12-14); plan security f233e0059 (Security Review, 2026-12-14); code usual 6f80267cf (Reviewer, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -95,6 +95,11 @@ Remaining: Linux and Windows results for the changed files. Home: the coordinato
 
 ## Plan costs
 
+Project attribution on 2026-12-14 UTC was 80.1% (6,855 of 8,556 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| implement | claude-sonnet-5-5 | medium | 63 | 1625564.3 | none | unknown | none |
+| write plan | claude-sonnet-5-5 | medium | 1 | 14229 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
