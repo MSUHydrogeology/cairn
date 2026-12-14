@@ -173,7 +173,7 @@
     },
     {
       "dst": "dev/modules/consumer.md",
-      "hash": "sha256:f7d6b7595367d67b9e0a24b13f13056f3c2221a2560c969137e0a446b831b688",
+      "hash": "sha256:4c932c559a105f2f653d8e84abaeeaa88bb9dbca055bfbc057bb530e67eb1577",
       "src": "modules/team-gated/consumer.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -419,14 +419,14 @@
     {
       "base_hash": "sha256:193801751e6e20dc14343dae95837d757cc768af1e30c79583987cd9e27c7d9a",
       "dst": "dev/tools/_architecture/consumer/checks.py",
-      "hash": "sha256:5b6db15dbb7d5212ed6703d77a9a33ff57085c0ea6448158eef026d7b8d90c96",
+      "hash": "sha256:72a0910e7cd9e2f2d6eb3af679a85548934969a04079ac3e500a28df8acb33a5",
       "src": "modules/team-gated/_architecture/consumer/checks.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:0130e93c69b5d2b185e0ed9f37a28bda427a5cb42434ee75963e6930ec64dd1a",
       "dst": "dev/tools/_architecture/consumer/discovery.py",
-      "hash": "sha256:bba79aad7c635bd54dcd02e2c88148f3e80eee7fdc3a2d3e2fa4b62565e3349b",
+      "hash": "sha256:79e514f1569f918500402018bd4111c639831356e91cf70d9a7f2c5b96614aff",
       "src": "modules/team-gated/_architecture/consumer/discovery.py",
       "verbatim": true
     },

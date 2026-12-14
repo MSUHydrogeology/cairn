@@ -13,8 +13,9 @@ def discover(result: dict[str, Any], sources: dict[str, dict[str, Any]]) -> None
       name, attribute or import match in the scanned Python.
     - Flag string matches and decorators for inspection as possible indirect uses.
     - Identify evidence gaps by path and report incomplete coverage when a
-      file lacks analysis, a separate tree is omitted or a wildcard import
-      leaves names unresolved.
+      source lacks analysis, a separate tree is omitted or a wildcard import
+      leaves names unresolved. Keep Markdown and reStructuredText in the
+      inventory without treating prose as missing source.
     """
     references = {name for source in sources.values() for name in source["references"]}
     indirect = {name for source in sources.values() for name in source["indirect"]}
@@ -25,6 +26,7 @@ def discover(result: dict[str, Any], sources: dict[str, dict[str, Any]]) -> None
          "reason": ("no discovery reader for this file type" if row["analysis"] == "unsupported"
                     else "Python reference analysis did not finish")}
         for row in result["files"] if row["analysis"] != "parsed"
+        and row["language"] not in {"md", "markdown", "rst"}
     ]
     gaps.extend({"path": row["path"], "reason": row["reason"]}
                 for row in result["omissions"] if row["reason"].startswith("separate tree"))

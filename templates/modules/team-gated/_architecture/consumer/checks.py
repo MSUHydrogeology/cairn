@@ -248,11 +248,18 @@ def _collections(evidence, base, head, before, after, cairn):
         host, settings = min(missing_keys)
         raise ValueError(f"required collection is missing: {host} / {settings}")
     additional_roots = tuple(path for path in roots if not cairn or path != "tests/")
+    fixtures = _paths(evidence, "fixture_data", before) if "fixture_data" in evidence else set()
+    if fixtures:
+        collected = {_test_path(node) for pair in result.values() for ids in pair for node in ids}
+        for path in sorted(fixtures):
+            if not path.startswith(additional_roots) or path in collected or (cairn and _test_file(path)):
+                raise ValueError(f"fixture_data must name uncollected data in a portable test root: {path}")
     for index, tree in enumerate((before, after)):
         covered = {_test_path(node) for pair in result.values() for node in pair[index]}
         missing = sorted(path for path in tree if
                          (path.startswith(additional_roots) or (cairn and _test_file(path)))
-                         and path not in covered and before.get(path) != after.get(path))
+                         and path not in covered and path not in fixtures
+                         and before.get(path) != after.get(path))
         if missing:
             raise ValueError(f"a changed test lacks an applicable collection: {missing[0]}")
     return result
@@ -452,6 +459,8 @@ def check(root, base, head, evidence_path):
     Promises:
     - Bind the independent review evidence and all required host and recipe pairs
       to the starting commit. Compare complete test identities and nonblank rule lines.
+    - Allow reviewer-listed fixture data only at exact starting paths under
+      portable test roots and never for a collected test on either side.
     - Refuse changed protected files or package membership, unaccounted cuts,
       surviving supported references and incomplete coverage.
     - Report the automated parts of closeout checks 2 and 3 without editing files

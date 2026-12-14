@@ -20,7 +20,7 @@ For a project with release tags and a previous pass, record the first release ta
 
 ### Find work that may have lost its purpose
 
-Run `python -I dev/tools/architecture.py consumer discover --root PATH` with trusted Python. It reads code without running it or writing the map cache. It reports private Python definitions with no apparent reference, where to look and what it could not check. Other languages and indirect calls need direct inspection. A missing reference proves nothing on its own.
+Run `python -I dev/tools/architecture.py consumer discover --root PATH` with trusted Python. It reads code without running it or writing the map cache. It reports private Python definitions with no apparent reference, where to look and what it could not check. Markdown and reStructuredText stay in the inventory. Inspect examples in them directly, along with other languages and indirect calls. A missing reference proves nothing on its own.
 
 Follow recent replacements back through their old helpers, options, tests and instructions, including items kept last time. Ask who would lose what if the whole responsibility disappeared. For example, a converter might have lost its last caller after a file format changed. Check old input support, public promises, external users, names registered as callbacks and recovery commands. A test can still pass after the need has gone.
 
@@ -89,6 +89,7 @@ Before any cut, the independent reviewer checks the starting rules, test files a
 
 - `base` is the full starting commit ID.
 - `test_roots` lists existing test directories. Choose precise roots. The checker expects collection evidence for changed test sources.
+- Optional `fixture_data` lists exact starting paths to data under those roots, such as `verification/inputs.csv`. Only the independent reviewer can identify these before a cut. Check that each file is data on both sides. Never list test sources, collected cases or files under Cairn's own `tests/` root. Leave uncertain cases out and report the gap.
 - `protected_paths` lists files that must stay unchanged, including project controls. The checker also protects this guide, the launcher, Architecture and session packages, startup, Git and Markdown readers.
 - `policy_sources` lists every starting file containing rules to compare. Exclude the Consumer record.
 - `required_collections` lists each required pair of `host` and `settings`. Give each collection recipe its own settings label, even on the same host.
