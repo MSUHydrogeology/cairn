@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:e34ee898666e7eb5b1a4dd488054ca008bcb458d81159fb2e48ee20878be4202",
+      "hash": "sha256:51b6eda7979107aa2ee75745e4f6a128d5e37eab5ec80a52adc36a867290c9c1",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -853,7 +853,7 @@
     {
       "base_hash": "sha256:f71178219a75e8ea21e047750fa18586af70a266cdc9d32e46a615e9a339b65b",
       "dst": "dev/tools/_test_graph/languages/build.py",
-      "hash": "sha256:01bf481078b8b044f609848be284057ea4d0416ac5e867ca838b25f8ba502c35",
+      "hash": "sha256:05e84c8f0f1c9a474acdde6b5e56acc24ec6e775ee5e7f4f993155b9c0d6b922",
       "src": "modules/default-on/_test_graph/languages/build.py",
       "verbatim": true
     },
@@ -974,7 +974,7 @@
     {
       "base_hash": "sha256:1379a32e6117fc1f0c190134ad78f4c03c6e99f9f3d4cc79e327c05926c7bed9",
       "dst": "dev/tools/_test_graph/languages/java/runner.py",
-      "hash": "sha256:6cb84bfbac825c85f56f1939a7c6b2f3b65d8c90882cb708b9815f87cb279d46",
+      "hash": "sha256:27776006a221bed39e21f1d3d96eb03dd8db49c7a85907b77387036ff30a2088",
       "src": "modules/default-on/_test_graph/languages/java/runner.py",
       "verbatim": true
     },
