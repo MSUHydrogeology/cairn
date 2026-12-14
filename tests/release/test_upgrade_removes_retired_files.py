@@ -393,6 +393,21 @@ def test_retired_tools_wait_for_published_replacements(tmp_path):
     assert stage.returncode == 0, stage.stdout + stage.stderr
     staged = project / "dev/.cairn-upgrade/files"
     assert all((staged / dst).is_file() for dst in expected)
+    # Even an explicitly applied stage cannot substitute the living model map.
+    stage_meta = staged.parent / "stage-metadata.json"
+    original_stage = stage_meta.read_bytes()
+    edited_stage = json.loads(original_stage)
+    edited_stage["staged_files"].append(_MODEL_MAPPING)
+    edited_stage["kinds"][_MODEL_MAPPING] = "clean"
+    substitute = staged / _MODEL_MAPPING
+    substitute.parent.mkdir(parents=True, exist_ok=True)
+    substitute.write_bytes(b"mapping: []\n")
+    stage_meta.write_bytes(json.dumps(edited_stage).encode())
+    refused = _run_tagged_upgrade(project, "--apply", "--force")
+    assert refused.returncode != 0 and "project-owned model mapping" in refused.stderr
+    assert (project / _MODEL_MAPPING).read_bytes() == mapping
+    stage_meta.write_bytes(original_stage)
+    substitute.unlink()
     # An interrupted file write has no corresponding published record.
     future_launcher = project / _PROSE_TOOL
     future_launcher.write_bytes((staged / _PROSE_TOOL).read_bytes())

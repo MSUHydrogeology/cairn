@@ -515,6 +515,7 @@ def _theirs_bytes(
 
 _INVENTORY_DST = "dev/modules/README.md"
 _INVENTORY_SRC = "core/dev/modules/README.md"
+_MODEL_SELECTION_MAP = "dev/.cairn/model-selection-mapping.yml"
 _SECURITY_GUIDE = "dev/modules/security.md"
 _SECURITY_GUIDE_SRC = "modules/team-gated/security.md"
 _OLD_SECURITY_MODULES = _SECURITY_CHECKS - {"content-security"}
@@ -1273,6 +1274,7 @@ def _compute_upgrade(
     - Classify a project's existing portable sweep policy as kept during ordinary staging.
     - Move a released claim checker default only when the reviewed write set
       and existing installation provide the trusted replacement files.
+    - Keep an existing project model mapping as written.
     """
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
     # Profile-sized assembly: materialize
@@ -1352,11 +1354,13 @@ def _compute_upgrade(
             continue
         sweep_policy = _is_project_sweep_policy(rec)
         project_setting = dst in _SECURITY_SETTINGS
-        if sweep_policy or project_setting:
+        model_mapping = dst == _MODEL_SELECTION_MAP
+        if sweep_policy or project_setting or model_mapping:
             _assert_safe_write(dst_abs, target)
             ours_bytes = _read_regular_bytes(dst_abs)
-            if ours_bytes is not None and (sweep_policy or not verbatim):
+            if ours_bytes is not None and (sweep_policy or model_mapping or not verbatim):
                 plans.append(FilePlan(dst, "up-to-date", None,
+                                      "project model mapping kept" if model_mapping else
                                       "project security setting kept", None, None))
                 continue
         else:
@@ -4523,6 +4527,7 @@ def _apply_upgrade(
       ordinary apply and reports unresolved copy work for session-start retry.
     - Refuses a staged replacement of the project's existing portable sweep policy.
     - Uses the verified staged checker bytes when migrating a released claim command.
+    - Refuses a staged replacement of the project's existing model mapping.
 
     ``force`` (the ``--force`` flag) skips the Layer-3 dirty-tree Git check
     (#56): ``--apply`` refuses when its write-set would overwrite
@@ -4980,9 +4985,13 @@ def _apply_upgrade(
         return 1
     for rec in lock_files:
         dst = rec["dst"]
-        if dst in staged_meta and (_is_project_sweep_policy(rec) or dst in _SECURITY_SETTINGS):
+        sweep_policy = _is_project_sweep_policy(rec)
+        if dst in staged_meta and (sweep_policy or dst in _SECURITY_SETTINGS or dst == _MODEL_SELECTION_MAP):
             if _read_regular_bytes(target / dst) is not None:
-                kind = "sweep policy" if _is_project_sweep_policy(rec) else "security setting"
+                if dst == _MODEL_SELECTION_MAP:
+                    kind = "model mapping"
+                else:
+                    kind = "sweep policy" if sweep_policy else "security setting"
                 print(f"error: staged upgrade would replace the project-owned "
                       f"{kind} {dst}; re-run `upgrade --stage`.",
                       file=sys.stderr)
@@ -6317,7 +6326,7 @@ def _old_path_lines(
             except UnicodeDecodeError:
                 skipped.append(f"    {shown} (not UTF-8)")
                 continue
-            if name in recorded:
+            if name in recorded and name != _MODEL_SELECTION_MAP:
                 if not pattern.search(body):
                     continue
                 try:
