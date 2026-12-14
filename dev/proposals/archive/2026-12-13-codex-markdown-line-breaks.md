@@ -14,7 +14,7 @@ Apply Cairn’s existing Markdown style across the repository in one formatting 
 
 ## Context
 
-[Step 30](../PLANNING.md) asks for a check that only line breaks change. [Conventions](../rules/conventions.md) and the [style guide](../../docs/style_guide.md) already agree on the style. I counted 901 tracked Markdown files with `git ls-files '*.md'` before opening this proposal. That count includes archived records, installation sources and examples. A line that looks like ordinary prose can carry a separate instruction to an installer or a tool. For example, joining the status and review fields of a plan would hide the second field from a reader that looks at the start of each line.
+[Step 30](../../PLANNING.md) asks for a check that only line breaks change. [Conventions](../../rules/conventions.md) and the [style guide](../../../docs/style_guide.md) already agree on the style. I counted 901 tracked Markdown files with `git ls-files '*.md'` before opening this proposal. That count includes archived records, installation sources and examples. A line that looks like ordinary prose can carry a separate instruction to an installer or a tool. For example, joining the status and review fields of a plan would hide the second field from a reader that looks at the start of each line.
 
 ## Proposal
 
@@ -32,13 +32,13 @@ Formatting only new documents leaves the existing mix in place. Reprinting each 
 
 ## Documentation / doctrine surface
 
-The governing files retain the rules. Developer records under `dev/` keep their decisions. The descriptive guides under `docs/`, including methodology, keep their claims. Shipped Markdown and local copies keep their instructions, slot boundaries and task syntax. No change to doctrine, selection, installer behavior or the lock schema is proposed. I chose heavy because the proposal template specifically calls for a Security Review when editing [installer safety instructions](../../install/SAFETY.md). I found 99 multiline inline blocks there with the local Markdown parser.
+The governing files retain the rules. Developer records under `dev/` keep their decisions. The descriptive guides under `docs/`, including methodology, keep their claims. Shipped Markdown and local copies keep their instructions, slot boundaries and task syntax. No change to doctrine, selection, installer behavior or the lock schema is proposed. I chose heavy because the proposal template specifically calls for a Security Review when editing [installer safety instructions](../../../install/SAFETY.md). I found 99 multiline inline blocks there with the local Markdown parser.
 
 ## Evidence / verification plan
 
 Compare every edited file with its committed source. Require the same sequence of words and punctuation, with only line breaks and their adjacent spacing changed. Compare parsed structure, links, literal content and intentional breaks. Allow the expected space for a soft break and the tighter list layout. Check line-sensitive consumers separately, including template slots, lifecycle headers, installation records and synchronized snippets. Inventory remaining wraps and list gaps. Use Cairn’s claim, link, snippet, neutrality and integrity checks. Record existing failures separately. A changed word or a lost list boundary in a disposable example must fail the comparison.
 
-Exercise the upgrade path on a disposable project with a local edit to a wrapped paragraph outside a slot. The review reproduced a conflict in the merge helper. I do not know how many projects have such edits. Accept the one-time manual resolution that the [upgrade guide](../../install/UPGRADE.md) already covers. Keep the local wording in the staged file, remove conflict markers and review the result before applying it. A silent loss of local text fails the check.
+Exercise the upgrade path on a disposable project with a local edit to a wrapped paragraph outside a slot. The review reproduced a conflict in the merge helper. I do not know how many projects have such edits. Accept the one-time manual resolution that the [upgrade guide](../../../install/UPGRADE.md) already covers. Keep the local wording in the staged file, remove conflict markers and review the result before applying it. A silent loss of local text fails the check.
 
 ## Signals the change is wrong
 
