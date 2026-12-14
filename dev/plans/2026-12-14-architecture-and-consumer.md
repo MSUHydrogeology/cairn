@@ -12,12 +12,6 @@
 Install one Architecture command with the optional architecture module and give the Consumer a read-only discovery command and a portable removal check.
 
 Proposed paths:
-- `dev/tools/architecture.py`
-- `dev/tools/_architecture/`
-- `dev/tools/markdown_links.py`
-- `templates/modules/team-gated/architecture.py`
-- `templates/modules/team-gated/_architecture/`
-- `templates/modules/team-gated/markdown_links.py`
 - `templates/modules/team-gated/consumer.md`
 
 ## What exists
@@ -60,3 +54,11 @@ All Step 31 outcomes apply. No test selection change, automatic removal, live Co
 2. Usual 2 taken. Compare the graph-present mixed-language outline before and after the move.
 3. Security 1 taken. Steps 2 and 4 bind tool dependencies to the approved starting checkout. The negative case changes one dependency.
 4. Security 2 taken. Step 2 checks the starting inventory of required host and recipe pairs. The negative case omits one.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
