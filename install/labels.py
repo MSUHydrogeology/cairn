@@ -11,6 +11,7 @@ import http.client
 import json
 import os
 import re
+import runpy
 import shutil
 import ssl
 import subprocess
@@ -20,7 +21,6 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-_RELEASE = Path(__file__).resolve().parent.parent
 _HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
 _SLUG_PART = re.compile(r"[a-zA-Z0-9_.-]+", re.ASCII)
 _ORIGIN = re.compile(
@@ -60,19 +60,14 @@ class _Label(NamedTuple):
 
 
 def _git_reader():
-    """Load the release Git reader from its fixed source package."""
-    lib = _RELEASE / "templates/skills/_lib"
-    startup_path = lib / "tool_startup.py"
+    """Use the sibling installer's checked engine and source-bound Git reader."""
+    launcher = Path(__file__).resolve().with_name("scaffold.py")
     try:
-        raw = startup_path.read_bytes()
-        startup = {"__file__": str(startup_path), "__name__": "_cairn_labels_startup"}
-        exec(compile(raw, str(startup_path), "exec"), startup)
-        folder = lib / "_git_read"
-        return startup["load_source_package"](
-            "_cairn_labels_git_read", folder, lambda name: (folder / name).read_bytes(),
-            startup_source=raw,
-        )
-    except (AttributeError, ImportError, OSError, RuntimeError, SyntaxError, ValueError):
+        if launcher.is_symlink() or not launcher.is_file():
+            raise _LabelError("cannot locate the release's installer")
+        engine = runpy.run_path(str(launcher))["_engine"]
+        return engine.lockfile._git_read_helper(), engine._CAIRN_ROOT
+    except (AttributeError, ImportError, KeyError, OSError, RuntimeError, SyntaxError, ValueError):
         raise _LabelError("cannot load the release's Git reader") from None
 
 
@@ -86,7 +81,7 @@ def _git_path(git, target: Path, args: tuple[str, ...]) -> Path:
     raise _LabelError("cannot identify the target checkout and its Git config")
 
 
-def _resolve_project(git, target: Path, forge: str) -> tuple[str, str]:
+def _resolve_project(git, target: Path, forge: str, release: Path) -> tuple[str, str]:
     """Read one direct local origin and accept only a host and project path."""
     try:
         root = _git_path(git, target, ("rev-parse", "--show-toplevel"))
@@ -96,7 +91,7 @@ def _resolve_project(git, target: Path, forge: str) -> tuple[str, str]:
                                          "--git-common-dir"))
         config, _, _ = git.paths.checked_bytes(str(common / "config"),
                                                 git.ORIGIN_CONFIG_MAX_BYTES)
-        result = git.read_origin_from_config(config, target=target, excluded_roots=(_RELEASE,))
+        result = git.read_origin_from_config(config, target=target, excluded_roots=(release,))
         if result.state != "completed":
             raise _LabelError("cannot read one direct origin from the target Git config")
         value = result.stdout.removesuffix(b"\0").decode("ascii")
@@ -159,9 +154,9 @@ def _load_manifest(path: Path, forge: str) -> list[_Label]:
     return labels
 
 
-def _run_client(args: list[str], target: Path, cwd: str) -> str:
+def _run_client(args: list[str], target: Path, cwd: str, release: Path) -> str:
     """Run a local token or configuration lookup without inherited routing or credentials."""
-    roots = (target, _RELEASE)
+    roots = (target, release)
     folders = []
     for part in os.get_exec_path():
         path = Path(part)
@@ -396,13 +391,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         target = args.target.resolve(strict=True)
-        git = _git_reader()
-        host, project = _resolve_project(git, target, args.forge)
+        git, release = _git_reader()
+        host, project = _resolve_project(git, target, args.forge, release)
         manifest = _load_manifest(args.manifest or target / f".{args.forge}/labels.yml", args.forge)
         route = (_github if args.forge == "github" else _gitlab)(host, project)
         print(f"Project: {host}/{project}", flush=True)
-        cwd = git.neutral_cwd(str(target), (str(target), str(_RELEASE)))
-        token = _credentials(args.forge, host, lambda cmd: _run_client(cmd, target, cwd))
+        cwd = git.neutral_cwd(str(target), (str(target), str(release)))
+        token = _credentials(args.forge, host, lambda cmd: _run_client(cmd, target, cwd, release))
         existing = _read_labels(route, token, args.forge)
         created, drift, unchanged = _reconcile(
             route, token, manifest, existing, dry_run=args.dry_run, force_update=args.force_update,
