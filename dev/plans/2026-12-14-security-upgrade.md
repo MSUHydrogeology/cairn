@@ -2,7 +2,7 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 9ce17a719 (Codex, 2026-12-14); code usual 39d71a0e4 (Codex, 2026-12-14)
@@ -46,7 +46,7 @@ For the new refusals, a contributor able to change a project profile, staged sel
 - Extend `tests/release/test_upgrade_module_additions.py` through `scaffold.py upgrade` to cover content omitted, content alone, verification alone and both network tools. Check preview, installed files and lock after apply, finalize and a second stage. Verification alone still reports `NOT_APPLICABLE` after apply. Both network tools retain their settings and use one installed engine. A move between scientific profiles keeps content and introduces no optional duties. Check explicit bundle adoption from content-only, including an edited guide.
 - Use the same test file to follow a local review trigger from the legacy guide into the active guide. Show unreconciled stage, profile disagreement and changes to the old guide, staged selection or authorized reconciled guide all leave the old route and lock in place. Test a differing executable already at a new adoption destination and compare the untouched lock and guide. Record the planted refusal.
 - Extend `tests/release/test_upgrade_removes_retired_files.py` for retirement before stage, after an interrupted apply, and after retry completes cutover. Use an unmodified and an edited copy in separate scratch projects. Reuse `tests/release/test_upgrade_lists_old_paths.py` for command references in tracked text. Preserve the existing containment and hostile-project checks and run the graph-selected files in scope.
-- Check the archived proposal link, the adopter instructions and public promises with the standing prose and graph checks. These are the planned checks. I read the implementation paths and have run no migration, retirement or platform tests for this draft.
+- Check the archived proposal link, the adopter instructions and public promises with the standing prose and graph checks.
 
 ## Review outcomes
 
@@ -59,7 +59,13 @@ For the new refusals, a contributor able to change a project profile, staged sel
 
 I exercised `install/scaffold.py upgrade` with Cairn Python 3.13 in disposable projects installed from `v0.11.0`. The omitted, content-only, verifier-only and two-network-tool cases applied and retained their recorded duties through finalization and a second stage. The installed `security.py verify local` in the verifier-only project returned `NOT_APPLICABLE`. An old security executable stayed present before stage and after a simulated interruption, then retired after a successful apply. Explicit adoption refused a differing pre-existing executable and kept a local instruction when adoption succeeded.
 
-I ran `upgrade --apply --security-guide-sha256` with the digest of the reviewed guide after changing the staged guide. It refused, and the previous lock stayed byte-identical. The same authorization applied after I restored the reviewed bytes. Separate probes showed that a changed profile request and current records with missing or unsorted checks refuse. I ran the claim checker and parsed the changed Python files. The permanent graph runs and other hosts are pending in the integrated pass.
+I ran `upgrade --apply --security-guide-sha256` with the digest of the reviewed guide after changing the staged guide. It refused, and the previous lock stayed byte-identical. The same authorization applied after I restored the reviewed bytes. Separate probes showed that a changed profile request and current records with missing or unsorted checks refuse. I ran the claim checker and parsed the changed Python files.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+I ran the upgrade checks in the [approved Mac batch](2026-12-14-security-install-and-upgrade.md#approved-mac-graph-files) with Cairn Python 3.13.13 at `1d4e4fd1a`. The graph passed the module additions, retirement, old-path listing, containment, hostile-input, layout and component files. These checks include the blocked explicit revision, edited guide and interrupted upgrade cases. I did not run the upgrade cases on another host.
+
+The first run exposed an upgrade reporting error and fixtures that still named retired modules. The corrected upgrade reports and preserves an edited allowlist and handles an absent profile. The fixtures still exercise the existing Python settings and adoption refusals. The coordinated coverage check found no missing Promises.
 
 ## Plan costs
 
