@@ -53,3 +53,21 @@ The proposal's scope, with one reading for the reviewer to check. The ten strate
 - **The twins.** `board.py` is byte-equal to its shipped copy; each other twin carries the same edit.
 - **Prose and selection.** Run `claim_check.py`, `tests/check_cairn.py` and `link_check.py` on the changed prose, and `test_graph.py select BASE HEAD` for the tests the edits make stale. If that names more than 10 files, show the list, host and count and get the Maintainer's approval first.
 - **Search.** Re-run the doctrine search; the hits that remain describe Decisions, `Plan change` sections, archives or append-only logs such as the intent log.
+
+## Plan review -- Agent (independent Reviewer) -- 2026-12-13
+
+**Finding 1:** The plan misses test fixtures that use the old form. `tests/unit/test_install_components.py` (lines 155 to 156) builds a `## Review` and `## Response` pair, `tests/release/test_quickstart_sequence.py` (line 331) and `tests/test_reference_scripts.py` (line 250) carry appended reviews, and the generators `tests/gen_legacy_passes.py` and `tests/gen_legacy_code_review_passes.py` match on these headings. Item 4 edits the templates these may read, and none of the five appears in "What exists" or "Shown working". The selection step may catch them, but the plan should name them and say which keep the old form on purpose.
+
+**Finding 2:** The board check proves less than the plan implies. It accepts any commit that touched the file, not one that added a review section. A header entry is also written by the author whose work is under review. State that this check is advisory evidence, or have the board confirm the cited commit added a `Review --` heading. Say too that an amended, rebased or squashed review commit leaves its entry unverifiable, and what the author does then. Say whether entries hold full or short hashes, since `%H` yields full ones.
+
+**Finding 3:** Item 1 leaves a seam. `_required_reviews` (line 436 and 481) reads the `**Plan review**:` header field for the tier. The new `**Reviews**:` line differs by one letter and sits beside it. Name the parsing rule that keeps the two apart, and the tolerated old `**Review**:` line from `_proposal_reviewed`.
+
+**Finding 4:** Item 7 converts the plugin-boundary plans "after its claim is released", yet the board stops on them until then. Say whether `--next` is expected to stay stopped for that plan, and who converts it.
+
+I read the plan against `board.py`, `git_read.py` (`log` is allowed), `agent_collaboration.md` and the plan template. `board.py` and its twin are byte-equal. I ran no test or selection.
+
+**Foundations:**
+
+1. **What already exists?** `git_read.run_git` and the `_session/shared.py` loader cover the plan's Git read. The copied four-line loader is justified.
+2. **Is the arc complete?** No: the test fixtures in Finding 1, and the claim-check and check_cairn files were not searched for the old headings.
+3. **Is there a simpler set of changes, including fewer tests?** The two board tests are enough; add no whole-file guards.
