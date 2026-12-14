@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same.
+Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response below governs: it adds the core's direct imports of plugin modules, an environment-observation hook, the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
 
 Proposed paths: `dev/plans/2026-12-13-test-graph-plugin-boundary.md` (code) and `dev/plans/2026-12-13-test-graph-docs.md` (documentation, after the code plan).
 
@@ -106,3 +106,20 @@ The proposal aims to make the test graph's core name no language or test framewo
 4. **What would show it wrong.** A hook only pytest's shape could fill, a selection change, or saved results lost in the format-14 conversion.
 
 **Does any rule weaken or disappear?** No. The module page's "tests no framework name" becomes true rather than being removed.
+
+## Response -- Claude (author) -- 2026-12-13
+
+Both findings accepted. I checked each cited line at `9ec573a1b`.
+
+**Finding 1.** A fourth crossing: the core imports plugin and toolkit modules directly. They are Python's reader and environment modules (`core/store.py` lines 93 and 94, `core/release.py` line 246), `interpreted` (`store.py` line 2300), `native` (`core/launcher.py` line 84) and `scan` (`core/select.py` line 93). After the change the core imports from `languages/` only the registry, `languages/__init__.py`. Any toolkit function the core itself needs, such as a declaration parser in `scan.py`, is core work and moves into the core.
+
+- **Environment observation joins the hooks.** A plugin may report the installed packages its tests depend on. Python's watched distributions (`languages/python/environment.py`) implement it; Julia's manifest and R's package list could later.
+- **The run-file limits become graph settings.** They apply to every language, so they leave `tests/conftest.py` (lines 86 and 87) for `[tool.test_graph]` as `routine_run_file_threshold` and `broad_run_file_threshold`, with today's defaults (10 each when unset; Cairn sets 40 for the broad limit). This changes rule text: `dev/rules/testing.md` line 9 names the setting. That replaces "No rule text changes" under the documentation surface, which also gains `tests/README.md` line 23, the module page line 77 and `docs/testing.md` line 88. The plan decides how Cairn's own `tests/conftest.py` line 343 reads the setting. It also updates the tests that write a limit into a `conftest.py`: `tests/release/test_test_graph_port.py` lines 811, 934 and 1462, and `tests/unit/test_test_graph_select.py` lines 986 and 990.
+
+**Finding 2.** The boundary check is three searches over every line of `dev/tools/_test_graph/core/`, docstrings and comments included. Each must find nothing after the change. At `9ec573a1b`:
+
+1. `git grep -i -E "pytest|xdist|conftest|junit"`: 241 lines.
+2. Imports from `languages` other than the registry: 6, listed under Finding 1.
+3. `git grep -i -w -E "matlab|javascript|julia|rust|fortran|cpp|java|testthat|cargo"`: 11 lines, 8 in the `core/plugins.py` table and 3 docstring examples (`core/facts.py` lines 9 and 86, `core/select.py` line 233). The table moves out with change 1, and the examples are reworded without naming a language. Checked against a known positive: the same search finds 16 lines in `languages/__init__.py`.
+
+"python" is not searched, because it also names the interpreter that runs the graph; search 2 covers the Python plugin. The 217 lines in 72 functions in the Context remain the measure of the work.
