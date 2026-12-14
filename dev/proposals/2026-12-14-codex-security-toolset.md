@@ -1,4 +1,4 @@
-# Ship one security module with the full toolset
+# Ship one security module with content alone for the scientific starter
 
 **Author**: Codex (Strategy)
 **Status**: awaiting-decision
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Replace seven security module choices with one `security` module in v0.11.1. A project that selects it gets the whole toolset, one guide and one command. Each check still runs only at its own trigger. Installation starts no scan and grants no access.
+Replace seven security module choices with one `security` module in v0.11.1. The scientific starter gets only the content part of that same module. Other projects selecting security get the whole toolset. Both use one command and one guide. Each check still runs only at its own trigger. Installation starts no scan and grants no access.
 
 Proposed paths:
 - `dev/tools/security.py`
@@ -28,7 +28,7 @@ At `3e90bbc85` I compared the sources and their callers. The [Python audit](../.
 
 ## Proposal
 
-**One choice.** Install the entire standard-library toolset, including one network engine, under `dev/tools/_security/`. Provide one launcher, `dev/tools/security.py`, with a fixed command table. One guide, `dev/modules/security.md`, explains when to use each command and incorporates the `security-review` protocol. Keep the independent reviewer, role assignment, cadence and boundary-change triggers. Running a scanner cannot stand in for the reviewer.
+**One choice.** Group the standard-library tools, including one network engine, under `dev/tools/_security/`. Provide one launcher, `dev/tools/security.py`, with a fixed command table. One guide, `dev/modules/security.md`, explains when to use each command and incorporates the `security-review` protocol. Keep the independent reviewer, role assignment, cadence and boundary-change triggers. Running a scanner cannot stand in for the reviewer.
 
 | Command after `security.py` | Existing module | Responsibility |
 |---|---|---|
@@ -45,15 +45,15 @@ Keep each tool's arguments after its command, output formats, exit meanings, net
 
 **Keep independent checks independent.** The launcher dispatches a single command. The isolated child launcher and the independent release loader must verify the launcher and all shared code they load before first execution. Use the verified bytes. Preserve each capability's existing integrity checks. Preserve the verifier's fixed child commands, process separation and result validation. Keep the portable runner independently loadable from verified bytes. The release checker continues to use the committed runner directly and must verify all executable inputs before loading them. Preserve its independent Bandit path. Keep the shared Git reader, prose comparison and exact editing tools available to their existing callers. No new general plugin loader, combined verdict or automatic scan.
 
-**One installation.** Give `security` sole ownership of `templates/modules/team-gated/security.py`, `templates/modules/team-gated/_security/` and `templates/modules/team-gated/security.md`. Replace the seven catalog and onboarding entries. Keep the selection defaults of each preset by mapping any existing security selection to the bundle. An explicit list without security installs none. Show the full payload and its cost in the install preview. Ship policy examples with safe inactive settings. Install no external scanners. Require a Python package, credentials or an approved target only for the work that needs them. A missing prerequisite for a required check remains visible and prevents a clean result.
+**One installation.** Give `security` sole ownership of `templates/modules/team-gated/security.py`, `templates/modules/team-gated/_security/` and `templates/modules/team-gated/security.md`. Replace the seven catalog and onboarding entries. For the fixed `scientific-starter` preset, install only the content command, its supporting files and the corresponding guide text from the same sources. Omit other checks, policies and review instructions. Help lists only installed commands. A starter upgrade keeps that selection. Moving to a full profile adds the remaining parts once, preserving content settings. Other profiles selecting security get the full bundle. An explicit list without security installs none. Show the selected files and its cost in the install preview. Ship policy examples with safe inactive settings. Install no external scanners. Require a Python package, credentials or an approved target only for the work that needs them. A missing prerequisite for a required check remains visible and prevents a clean result.
 
-**Preserve what runs.** Before mapping old names to one module, translate the checks, opt-outs and review duties from the installed lock into a separate security settings entry in the new lock. Keep it through finalization and subsequent upgrades. Use the installed duties for continuity. Show any disagreement with the requested profile as a change for the project's Maintainer to settle before applying it. For example, the scientific starter gets the full module with its current content check. It gains no network checks or new review duty. Translate old profiles and locks before applying new defaults. An existing verification-only project must still report no applicable checks when none were selected. Keep external access opt-in. No seven-way installation menu returns under another name.
+**Preserve what runs.** Before mapping old names to one module, translate the checks, opt-outs and review duties from the installed lock into a separate security settings entry in the new lock. Keep it through finalization and subsequent upgrades. Use the installed duties for continuity. Show any disagreement with the requested profile as a change for the project's Maintainer to settle before applying it. Translate old profiles and locks before applying new defaults. An existing verification-only project must still report no applicable checks when none were selected. Keep external access opt-in. No seven-way installation menu returns under another name.
 
 **Upgrade once.** Reconcile each old guide with its new section. Preserve edited tools, policies, baselines and project instructions. Carry local review triggers into the active guide. Leave the previous route active and the upgrade unfinalized until any conflicting instruction is reconciled. Retire superseded unmodified entries through the existing upgrade process. Update the lock, manifests, checks, self-hosted twins and command references together.
 
 ## Rationale
 
-The Maintainer accepts the extra files for a project that wants security tooling. One module removes repeated selection, installation and upgrade decisions. The cost is a larger installed surface even on projects that run one check. Heavy review covers the installer, protected execution paths and the [selection rules](../../install/BOOTSTRAP.md). Split the plans into reviewable changes that deliver the whole module.
+The Maintainer accepts the extra files for a project that wants security tooling. One module removes repeated selection, installation and upgrade decisions. Full profiles receive more code even if they run one check. The notebook starter stays small. Heavy review covers the installer, protected execution paths and the [selection rules](../../install/BOOTSTRAP.md). Split the plans into reviewable changes that deliver the whole module.
 
 ## Alternatives considered
 
@@ -65,13 +65,13 @@ Update the guide, preset and module tables, role and verification instructions, 
 
 ## Evidence / verification plan
 
-- Compare a fresh scientific starter, an explicit security install and an explicit opt-out. Upgrade released profiles with content only, verification alone, both network tools and edited guides. Confirm one complete file set or none, one network engine and unchanged duties. Recheck both different local selections after finalization and follow one edited review trigger into the new guide. Check that a non-Python project needs no package name.
+- Compare a fresh scientific starter, an explicit security install and an explicit opt-out. Upgrade released profiles with content only, verification alone, both network tools and edited guides. Check the starter has only content on a new install and after upgrade. Confirm a move to the full profile preserves its settings and adds one network engine. Check a project opting out receives no security tool. Recheck both different local selections after finalization and follow one edited review trigger into the new guide. Check that a non-Python project needs no package name.
 - Follow each old trigger to its new entry. Compare results on the same inputs, including a timeout, missing check and changed shared file. Use offline fixtures and existing loopback cases. Show that a changed shared file cannot execute a disposable marker through either isolated startup or the direct release path.
 - Use existing focused graph checks for affected tools, installation, confidentiality and release behavior. Preserve protected cases. Update public Promises and narrow Guards at their owners. Verify copies and prose. Show each new security check refusing a planted bad input under the existing rule.
 
 ## Signals the change is wrong
 
-A move changes which checks run, widens network or credential use, permits incomplete evidence to count as clean, executes an unverified dependency, drops a protected case, or loses an adopter's instructions.
+A move changes which checks run, widens network or credential use, permits incomplete evidence to count as clean, executes an unverified dependency, drops a protected case, loses an adopter's instructions, or installs any other security capability on the starter.
 
 ## Review outcomes
 
