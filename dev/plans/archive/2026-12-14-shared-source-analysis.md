@@ -1,11 +1,11 @@
 # Plan: Share source analysis between Architecture and the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-shared-source-analysis.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dd933588a (Codex Terra, 2026-12-14); plan security 14db4cedd (Codex Sol, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -13,9 +13,9 @@ Give either tool all ten source readers and direct caller lookup without install
 
 ## What exists
 
-The [graph registry](../tools/_test_graph/languages/__init__.py) combines reader selection, parse reuse, stored facts and runners. Its [scanner](../tools/_test_graph/languages/scan.py) combines syntax with test marks and hashes. [Code Map](../tools/_architecture/code_map/analysis.py) parses Python separately and loads the graph for other outlines. Its workers already bound time, bytes, nodes, symbols and output. Keep those limits.
+The [graph registry](../../tools/_test_graph/languages/__init__.py) combines reader selection, parse reuse, stored facts and runners. Its [scanner](../../tools/_test_graph/languages/scan.py) combines syntax with test marks and hashes. [Code Map](../../tools/_architecture/code_map/analysis.py) parses Python separately and loads the graph for other outlines. Its workers already bound time, bytes, nodes, symbols and output. Keep those limits.
 
-[Direct users](../tools/_test_graph/core/guards.py) follows imports, literal loads and aliases but filters out tests and setup files. [The index](../tools/_test_graph/core/index.py) already handles ordered paths, missing inputs and alternative definitions. Extract those operations once. Code Map's similarity scores cannot resolve a name.
+[Direct users](../../tools/_test_graph/core/guards.py) follows imports, literal loads and aliases but filters out tests and setup files. [The index](../../tools/_test_graph/core/index.py) already handles ordered paths, missing inputs and alternative definitions. Extract those operations once. Code Map's similarity scores cannot resolve a name.
 
 **Planned symbols.** Each job gives the promise for the shared entry. Move intact source modules with their existing names and promises. Leave test operations in the graph.
 
@@ -51,13 +51,13 @@ The [graph registry](../tools/_test_graph/languages/__init__.py) combines reader
 1. **Separate the readers.** Start with Python and Markdown. Split source facts from graph `core/facts.py`, `languages/scan.py` and each `languages/*/reader.py` into `dev/tools/_source_analysis/`. Ship identical files from `templates/modules/default-on/_source_analysis/`. Keep syntax and visibility in plugins. Pass C and C++ the ordered setup, project and harness roots from the graph. Preserve each language's snapshot hooks. Keep `TestFiles`, marks, skips, guard interpretation, test hashes and runners in the graph. Keep all files behind `RUNNER_FILE_KEYS` byte-identical.
 2. **Connect uses.** Feed the shared resolver the selected summaries, paths, search roots, aliases and plugin settings. Return all visible candidates, distinguish inferred dispatch from known calls and report unresolved uses separately. The graph supplies its validated configuration and keeps test exclusions and selection policy in `core/index.py` and `core/guards.py`. Preserve one-call selection, keys and per-file results.
    - **Architecture without the graph.** Use Code Map’s bounded root reader for the optional `pyproject.toml` (64 KiB, strict UTF-8 and `tomllib`, matching `core/config.py`). Pass only the package mapping in `roots`, `pythonpath`, `dispatch_file`, `dispatch_prefix` and `reexport_module` from `[tool.test_graph]` to the Python plugin. Treat these as names within the scan. Never extend the scan or execute project settings. With no table, use ordinary import evidence. Report invalid settings or missing targets as gaps and keep known links. Both tools use the same plugin lookup for package aliases, exports and inferred dispatch. Include these settings in affected cache keys.
-3. **Use the readers independently.** Use [tool startup](../tools/tool_startup.py) as [Session’s Git reader](../tools/_session/shared.py) does. Both tools pass bounded, root-checked `read_regular_bytes` results to `load_source_package`. List the scanner, resolver, facts and one file per plugin in the flat `PACKAGE_FILES` tuple. Load each package once per installation in its own namespace. Resolve the template copy in `default-on` even for Architecture in `team-gated`. Never search project imports. Keep the isolated per-file Python worker light by using `load_source` on just the same checked, self-contained Python syntax file. Keep source inspection inside the existing bounded workers. Feed Code Map's Python analysis from the same parse. Use its scan and outline results to supply caller evidence to [Consumer](../tools/_architecture/consumer/discovery.py). Keep fresh reads, exact matches, indirect uses, omissions and human removal decisions. Keep disk caches separate. Version derived facts when their meaning changes. Never reuse an outline as graph evidence.
-4. **Ship and upgrade.** Extend [module_specs](../../install/_scaffold/config.py) using the shared Markdown parser pattern. Emit one set of destinations for either selection, none for neither. Follow that rule through manifest, installation, adoption, upgrade and lock creation. In the layout catalog move only intact files. Split mixed files in place. Retire obsolete shipped copies only after replacement. Preserve local edits and identify inactive ones. Give [lock_report](../tools/_test_graph/core/release.py) the actual loaded package. Use its runtime name and checked member list to verify package and child identities, exact committed origins and loaded bytes against committed sources and applicable lock rows at preflight and recheck. Require a lock row per shared file when installing or upgrading. Keep the release command’s existing absent-lock and missing-row reports. Add the shared directory to `_PROTECTED_PACKAGES` in both copies of `_architecture/consumer/checks.py`. Update both source trees, release inventory, protected paths and copy fixtures together.
+3. **Use the readers independently.** Use [tool startup](../../tools/tool_startup.py) as [Session’s Git reader](../../tools/_session/shared.py) does. Both tools pass bounded, root-checked `read_regular_bytes` results to `load_source_package`. List the scanner, resolver, facts and one file per plugin in the flat `PACKAGE_FILES` tuple. Load each package once per installation in its own namespace. Resolve the template copy in `default-on` even for Architecture in `team-gated`. Never search project imports. Keep the isolated per-file Python worker light by using `load_source` on just the same checked, self-contained Python syntax file. Keep source inspection inside the existing bounded workers. Feed Code Map's Python analysis from the same parse. Use its scan and outline results to supply caller evidence to [Consumer](../../tools/_architecture/consumer/discovery.py). Keep fresh reads, exact matches, indirect uses, omissions and human removal decisions. Keep disk caches separate. Version derived facts when their meaning changes. Never reuse an outline as graph evidence.
+4. **Ship and upgrade.** Extend [module_specs](../../../install/_scaffold/config.py) using the shared Markdown parser pattern. Emit one set of destinations for either selection, none for neither. Follow that rule through manifest, installation, adoption, upgrade and lock creation. In the layout catalog move only intact files. Split mixed files in place. Retire obsolete shipped copies only after replacement. Preserve local edits and identify inactive ones. Give [lock_report](../../tools/_test_graph/core/release.py) the actual loaded package. Use its runtime name and checked member list to verify package and child identities, exact committed origins and loaded bytes against committed sources and applicable lock rows at preflight and recheck. Require a lock row per shared file when installing or upgrading. Keep the release command’s existing absent-lock and missing-row reports. Add the shared directory to `_PROTECTED_PACKAGES` in both copies of `_architecture/consumer/checks.py`. Update both source trees, release inventory, protected paths and copy fixtures together.
 5. **Finish.** Update installed and local Architecture, Consumer and graph guides, installer and upgrade instructions, human tool docs and changelog. Write symbol Promises as code lands. Repoint existing Guards to the behavior's new owner. Compare planned symbols before building and check actual additions at code review.
 
 ## Scope check
 
-The Maintainer accepted the [proposal](../proposals/archive/2026-12-14-codex-shared-source-analysis.md) at heavy tier in `abea14990`. No doctrine change, new module choice, command, shared database or graph policy change. Stop for a Maintainer Decision if selection changes. Investigate any lost pass before proceeding.
+The Maintainer accepted the [proposal](../../proposals/archive/2026-12-14-codex-shared-source-analysis.md) at heavy tier in `abea14990`. No doctrine change, new module choice, command, shared database or graph policy change. Stop for a Maintainer Decision if selection changes. Investigate any lost pass before proceeding.
 
 ## Shown working
 
@@ -95,9 +95,31 @@ Architecture and the graph use one source parser per language. Each keeps its ow
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.5% (9,014 of 11,195 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 84042.8 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 2 | 180461.6 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 17 | 1505918.4 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 22 | 159655.25 | none | 143.404 s (1 run) | none |
+| implementation | gpt-6.3-astra | frontier | 221 | 17402479.6 | 646.1 s | unknown | 15 |
+| 1 | gpt-6.2-sol | high | 71 | 1693823.1 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 136 | 2593374.5 | 646.1 s | 2315.1 s (3 runs) | 15 |
+| Use the readers independently | gpt-6.2-sol | high | 54 | 1034677.9 | none | unknown | none |
+| Connect uses | gpt-6.2-sol | high | 16 | 247716.1 | none | unknown | none |
+| revising-plan | gpt-6.3-astra | frontier | 6 | 510117.2 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 42 | 3011984 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 42 | 585881 | none | 167.605 s (1 run) | none |
+| plan-review | gpt-6.1-terra | medium | 16 | 83959.25 | none | 79.183 s (1 run) | none |
+| planning | gpt-6.3-astra | frontier | 13 | 1084767.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-shared-source-analysis.md&#58; decision | gpt-6.3-astra | frontier | 4 | 249130 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-shared-source-analysis.md&#58; assai-comparison | gpt-6.3-astra | frontier | 8 | 749960.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-shared-source-analysis.md&#58; proposal | gpt-6.3-astra | frontier | 10 | 1122350.4 | none | unknown | none |
+
+Commits: 17 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex (Reviewer) -- 2026-12-14
 

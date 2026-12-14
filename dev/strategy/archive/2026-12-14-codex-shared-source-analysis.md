@@ -5,7 +5,7 @@
 **Date**: 2026-12-14
 **Status**: settled
 **Type**: design-exploration
-**Surfaces this would feed**: [v0.12 Step 2](../PLANNING.md#v012), the shared reader proposal, Architecture and the test graph
+**Surfaces this would feed**: [v0.12 Step 2](../../PLANNING.md#v012), the shared reader proposal, Architecture and the test graph
 
 ## Summary
 
@@ -19,14 +19,14 @@ Can an adopter ask which functions still use an old helper without installing te
 
 ## Method
 
-I read the [reader interface plan](../plans/archive/2026-12-09-one-reader-interface.md), [graph facts](../tools/_test_graph/core/facts.py), [index](../tools/_test_graph/core/index.py), language registry, Python and C readers, Code Map workers and [installer registry](../../install/_scaffold/config.py) at `67f612c44`. I traced imports and compared the facts the tools keep. I did not run an installation or time a prototype. The design fails if either tool still needs the other's installed files or a move changes the graph's decisions.
+I read the [reader interface plan](../../plans/archive/2026-12-09-one-reader-interface.md), [graph facts](../../tools/_test_graph/core/facts.py), [index](../../tools/_test_graph/core/index.py), language registry, Python and C readers, Code Map workers and [installer registry](../../../install/_scaffold/config.py) at `67f612c44`. I traced imports and compared the facts the tools keep. I did not run an installation or time a prototype. The design fails if either tool still needs the other's installed files or a move changes the graph's decisions.
 
 ## Findings
 
 - Code Map parses Python itself. Its outline worker loads the graph's language package for other languages and retains declarations, visibility and kinds. Its Python name fragments help compare functions. They cannot establish who calls a function.
 - The graph already resolves imports and names. Its index also assigns tests to guarded inputs. Moving the whole index would put test policy into every Architecture install.
-- The [language registry](../tools/_test_graph/languages/__init__.py) handles both readers and runners. Even the [C reader](../tools/_test_graph/languages/c/reader.py) asks build and launch helpers for test harness paths. Moving the reader files alone leaves a dependency on execution.
-- The [installer](../../install/_scaffold/config.py) lists files by module. Two independent lists of the same destinations would leave upgrades with two owners.
+- The [language registry](../../tools/_test_graph/languages/__init__.py) handles both readers and runners. Even the [C reader](../../tools/_test_graph/languages/c/reader.py) asks build and launch helpers for test harness paths. Moving the reader files alone leaves a dependency on execution.
+- The [installer](../../../install/_scaffold/config.py) lists files by module. Two independent lists of the same destinations would leave upgrades with two owners.
 
 ## Options
 
