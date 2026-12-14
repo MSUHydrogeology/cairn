@@ -2,10 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
 """Prices: the project price file, model tiers and the weighting of tokens.
-
-Promises:
-- Weight a reply only by the price file of its own project.
-- Count a reply with no price as unknown, never as zero.
 """
 from __future__ import annotations
 
@@ -20,9 +16,9 @@ from .config import (
     MAX_COUNTER,
     Unavailable,
     read_account_json,
-    _reject_constant,
-    _safe_alias,
-    _unique_object,
+    reject_constant,
+    safe_alias,
+    unique_object,
 )
 
 
@@ -30,7 +26,10 @@ from .config import (
 RATIO_VERSION_FORM = re.compile(r"cairn-api-token-index/[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
-def _fraction_text(value):
+def fraction_text(value):
+    """Promises:
+    - Render a token ratio as decimal text and preserve an unknown value.
+    """
     if value is None:
         return None
     decimal = Decimal(value.numerator) / Decimal(value.denominator)
@@ -72,13 +71,15 @@ class _ModelsConfigRefused(Unavailable):
 
 
 def validate_models_config_bytes(raw):
-    """Validate the closed price file and record the part checked on refusal."""
+    """Promises:
+    - Read bounded price settings and identify the part refused for an invalid file.
+    """
     part = "file"
     try:
         if not isinstance(raw, bytes) or len(raw) > MAX_CONFIG_BYTES:
             raise ValueError
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                           parse_constant=_reject_constant)
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                           parse_constant=reject_constant)
         required = {"schema", "ratio_version", "models"}
         optional = {"tiers", "tier_rules"}
         if (type(value) is not dict or not required <= set(value)
@@ -121,7 +122,7 @@ def validate_models_config_bytes(raw):
         lp_req = {"over_tokens", "fresh_input", "cache_read", "output"}
         lp_opt = {"cache_write_5m", "cache_write_1h"}
         for raw_name, spec in raw_models.items():
-            name = _safe_alias(raw_name)
+            name = safe_alias(raw_name)
             if (type(spec) is not dict or not model_req <= set(spec)
                     or set(spec) - model_req - model_opt):
                 raise ValueError
@@ -171,7 +172,7 @@ def validate_models_config_bytes(raw):
                 if (type(raw_prefixes) is not list
                         or len(raw_prefixes) > MAX_MODEL_PREFIXES):
                     raise ValueError
-                prefixes = [_safe_alias(prefix) for prefix in raw_prefixes]
+                prefixes = [safe_alias(prefix) for prefix in raw_prefixes]
                 normalized_entry["prefixes"] = prefixes
                 all_model_prefixes.extend(prefixes)
             models[name] = normalized_entry
@@ -194,7 +195,7 @@ def validate_models_config_bytes(raw):
                 if not isinstance(tier, str) or tier not in tier_set:
                     raise ValueError
                 if set(rule) == {"prefix", "tier"}:
-                    prefix = _safe_alias(rule["prefix"])
+                    prefix = safe_alias(rule["prefix"])
                     rule_prefixes.append(prefix)
                     tier_rules.append({"prefix": prefix, "tier": tier})
                 elif set(rule) == {"segment", "tier"}:
@@ -263,8 +264,10 @@ def load_project_models(config, *, refused_parts=None):
     return weights, status
 
 
-def _models_for(book, project_alias):
-    """The weights that price `project_alias`, or None (counts only)."""
+def models_for(book, project_alias):
+    """Promises:
+    - Use only the named project’s model prices, leaving a missing price book unknown.
+    """
     if not book or project_alias is None:
         return None
     return book.get(project_alias)
@@ -273,7 +276,10 @@ def _models_for(book, project_alias):
 _EVENT_KIND_NAMES = ("fresh_input", "cache_read", "cache_write", "output")
 
 
-def _unknown_kinds():
+def unknown_kinds():
+    """Promises:
+    - Return a fresh set of token counts with all four kinds unknown.
+    """
     return {name: None for name in _EVENT_KIND_NAMES}
 
 
@@ -293,8 +299,10 @@ def _lookup_model_weights(model, models_config):
     return matches[0] if len(matches) == 1 else None
 
 
-def _resolve_model_tier(model, models_config):
-    """Return configured capability tier for `model`, failing closed to `unknown`."""
+def resolve_model_tier(model, models_config):
+    """Promises:
+    - Resolve the configured model tier and return unknown for absent or ambiguous matches.
+    """
     if models_config is None or model is None:
         return "unknown"
     models = models_config["models"]
@@ -335,8 +343,10 @@ def _resolve_model_tier(model, models_config):
     return "unknown"
 
 
-def _has_unknown_kind(event, models_config=None):
-    """True when a kind is unknown, except an omitted cache write the model does not bill."""
+def has_unknown_kind(event, models_config=None):
+    """Promises:
+    - Count missing token kinds as unknown except for explicitly unbilled cache writes.
+    """
     model = event["effective_model"]
     if model is None and event["model_provenance"] == "selected_context":
         model = event["model"]
@@ -346,8 +356,10 @@ def _has_unknown_kind(event, models_config=None):
                for name, value in event["kinds"].items())
 
 
-def _weighted_reference_tokens(event, models_config=None):
-    """Return hypothetical reference-token equivalents; never actual spend."""
+def weighted_reference_tokens(event, models_config=None):
+    """Promises:
+    - Apply the selected project prices to known counts, preserving unknown costs.
+    """
     model = event["effective_model"]
     if model is None and event["model_provenance"] == "selected_context":
         model = event["model"]
@@ -397,5 +409,5 @@ def _weighted_reference_tokens(event, models_config=None):
                     + Fraction(*long) * ttl["one_hour"])
     total = (None if any(value is None for value in components.values())
              else sum(components.values(), Fraction(0)))
-    return {name: _fraction_text(value) for name, value in
+    return {name: fraction_text(value) for name, value in
             {**components, "total": total}.items()}

@@ -2,12 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
 """The refresh: scan the approved logs, update the ledger, give the closed receipt.
-
-Promises:
-- Read only the roots and projects in the consent file.
-- Resume from a checked bookmark and count only appended usage.
-- Fill a held reply's unknown cache-read count only from an exact match in its own re-read transcript, at most once per field setting; never change a known count or add a reply.
-- Answer a failed refresh with a closed receipt that holds no path or traceback.
 """
 from __future__ import annotations
 
@@ -15,12 +9,10 @@ import json
 from itertools import chain
 import os
 import stat
-import sys
-import argparse
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from . import report as _report
-from ..providers import provider_for, TOOLS
+
+from ..providers import provider_for
 
 from .config import (
     ATTRIBUTION_LEAD_FACTOR,
@@ -33,7 +25,6 @@ from .config import (
     MAX_ATTRIBUTION_RUN_BYTES,
     MAX_ATTRIBUTION_RUN_ENTRIES,
     MAX_BATCH_BYTES,
-    MAX_LEDGER_BYTES,
     MAX_LINE,
     MAX_NORMALIZED_EVENTS,
     MAX_REFRESH_ENTRIES,
@@ -47,11 +38,11 @@ from .config import (
     _O_DIRECTORY,
     _O_NOFOLLOW,
     _O_NONBLOCK,
-    _cache_read_marker,
-    _digest,
-    _fixed_user_home,
-    _kernel,
-    _now_utc,
+    cache_read_marker,
+    identity_digest,
+    fixed_user_home,
+    session_kernel,
+    now_utc,
     load_config,
 )
 from .linereader import (
@@ -60,37 +51,39 @@ from .linereader import (
     iter_approved_lines,
 )
 from .stages import (
-    _capture_all_stages,
-    _merge_stage_history,
-    _scoped_run_key,
+    capture_all_stages,
+    merge_stage_history,
+    scoped_run_key,
 )
 from .pricing import (
-    _models_for,
+    models_for,
     load_project_models,
+)
+from .aggregation import parse_fold_day as _parse_fold_day
+from .validation import (
+    check_project_remote as _check_project_remote,
+    load_ledger,
+    parse_start as _parse_start,
+    start_stamp as _start_stamp,
 )
 from .ledger import (
     atomic_replace_ledger as _atomic_replace_ledger,
-    check_project_remote as _check_project_remote,
     current_report_project as _current_report_project,
     fill_unknown_cache_reads as _fill_unknown_cache_reads,
     gather_agent_runs as _gather_agent_runs,
-    load_ledger,
     read_ledger_bytes,
     meter_area as _meter_area,
     new_ledger as _new_ledger,
-    parse_fold_day as _parse_fold_day,
-    parse_start as _parse_start,
     recover_retained,
     beat as _beat,
     release_lock as _release_lock,
     set_aside_old_ledger as _set_aside_old_ledger,
-    start_stamp as _start_stamp,
     take_lock as _take_lock,
 )
 from .delegation import attach_delegations
 from .summary import project_export_bytes
 from .facts import (
-    _merge_event_batches,
+    merge_event_batches,
     read_records,
 )
 
@@ -197,7 +190,7 @@ def _conversation_project(source_root, conversation, projects, *,
                   for spelling in spellings) + 8
     counts, incomplete, capped = {}, False, False
     used = entries = 0
-    held = _kernel().DIR_FD_WALK
+    held = session_kernel().DIR_FD_WALK
 
     def walk(folder, depth):
         # `folder` is an open handle (Mac, Linux) or a path (Windows).
@@ -211,7 +204,7 @@ def _conversation_project(source_root, conversation, projects, *,
                         capped = True
                         break
                     info = entry.stat(follow_symlinks=False)
-                    if not _kernel().linked(info):
+                    if not session_kernel().linked(info):
                         listing.append((entry.name, entry.path, info))
         except (OSError, ValueError):
             incomplete = True
@@ -262,10 +255,10 @@ def _conversation_project(source_root, conversation, projects, *,
 
     if held:
         try:        # each folder below the source folder's parent opens from its parent's handle
-            with _kernel().open_directory(Path(source_root, "brain", conversation),
+            with session_kernel().open_directory(Path(source_root, "brain", conversation),
                                           root=Path(source_root).parent) as top:
                 walk(top, 0)
-        except (OSError, ValueError, _kernel().LifecycleError):
+        except (OSError, ValueError, session_kernel().LifecycleError):
             incomplete = True                 # a link, a missing folder, or no access
     else:
         walk(os.path.join(source_root, "brain", conversation), 0)
@@ -417,7 +410,7 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
     most 4 per child. Returns the context batches, the file keys of children to
     drop (a parent the run cannot pay for), and the bytes read.
     """
-    located = {_digest("cursor", source["alias"], relative): (relative, enumerated)
+    located = {identity_digest("cursor", source["alias"], relative): (relative, enumerated)
                for relative, enumerated in files}
     read_keys = {batch["file_key"] for batch in source_batches if not batch.get("incremental")}
     contexts, dropped, used = [], set(), 0
@@ -458,7 +451,7 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
 def _read_delegation_context(source, config, files, previous, source_batches,
                              existing_contexts, retained, spent):
     """Read missing parent or child-header context when half the delegation arrives."""
-    located = {_digest("cursor", source["alias"], relative): (relative, enumerated)
+    located = {identity_digest("cursor", source["alias"], relative): (relative, enumerated)
                for relative, enumerated in files}
     source_contexts = [batch for batch in existing_contexts
                        if batch.get("source_alias") == source["alias"]]
@@ -633,7 +626,7 @@ def _cache_read_targets(retained, field, aliases):
     """Return session keys of conversations holding untried targets for ``field``."""
     if field is None or not aliases:
         return set()
-    marker = _cache_read_marker(field)
+    marker = cache_read_marker(field)
     return {
         row["session_key"]
         for row in retained
@@ -800,7 +793,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         max_bytes=ag_max_bytes,
                         max_entries=ag_max_entries,
                         declared_projects=declared_projects.get(
-                            _scoped_run_key(source["tool"], "conversation", conv), ()),
+                            scoped_run_key(source["tool"], "conversation", conv), ()),
                         attribution=provider_for(source["tool"]).attribution)
                     attribution_bytes += searched
                     total_bytes += searched
@@ -834,11 +827,11 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     history_owners.update((row["session_key"], row["thread_key"]))
             history_owners.discard(None)
             files = sorted(files, key=lambda item: previous.get(
-                _digest("cursor", source["alias"], item[0]), {}).get("owner_key") not in history_owners)
+                identity_digest("cursor", source["alias"], item[0]), {}).get("owner_key") not in history_owners)
         first_batch = len(batches)
         for relative, enumerated in files:
             _beat()
-            file_key = _digest("cursor", source["alias"], relative)
+            file_key = identity_digest("cursor", source["alias"], relative)
             old = previous.get(file_key)
             if enumerated is None:
                 if old is not None:
@@ -1069,16 +1062,16 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             key = max(kept, key=lambda row: row["observed_at"] or "")["event_key"]
             cursors[batch["file_key"]]["event_anchor"] = key
         batch["events"] = kept
-    incoming = _merge_event_batches(chain(
+    incoming = merge_event_batches(chain(
         (batch for batch in batches if not batch.get("replay")),
         ({"events": retained_delegations},)))
     if recovery is not None:
-        recovery["events"] = _merge_event_batches(
+        recovery["events"] = merge_event_batches(
             {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
             for batch in batches if batch.get("replay"))
     if repair is not None:
         repair["events"] = {
-            skey: _merge_event_batches(sbatches)
+            skey: merge_event_batches(sbatches)
             for skey, sbatches in repair["batches"].items()
             if skey not in repair["failed"]
         }
@@ -1113,17 +1106,17 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             old_raw = read_ledger_bytes(ledger_path)
         except FileNotFoundError:
             old_raw = None
-        except (OSError, ValueError, _kernel().LifecycleError):
+        except (OSError, ValueError, session_kernel().LifecycleError):
             raise Unavailable("ledger_invalid") from None
-        now = _now_utc()
+        now = now_utc()
         old_raw = _set_aside_old_ledger(area, ledger_path, old_raw, now)
         prior = load_ledger(old_raw, now)
         (incoming_stages, project_remotes, capture_status,
-         stage_skipped_by_alias) = _capture_all_stages(config)
+         stage_skipped_by_alias) = capture_all_stages(config)
         old_remotes = {row["alias"]: row["remote"] for row in prior["project_remotes"]}
         new_remotes = {row["alias"]: row["remote"] for row in project_remotes}
         changed_remotes = {alias for alias in old_remotes if old_remotes[alias] != new_remotes.get(alias)}
-        scan_stages = _merge_stage_history(prior["stages"], incoming_stages, set(new_remotes), changed_remotes)
+        scan_stages = merge_stage_history(prior["stages"], incoming_stages, set(new_remotes), changed_remotes)
         recovery = None
         if recover_recent:
             recovery = {"event_keys": {row["event_key"] for row in prior["events"]}}
@@ -1165,7 +1158,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             _check_project_remote(project, candidate)
             if report_project is not None and project["alias"] == report_project["alias"]:
                 current_aggregate = project_export_bytes(
-                    candidate, config, project["alias"], _models_for(models, project["alias"]), archive_paths)
+                    candidate, config, project["alias"], models_for(models, project["alias"]), archive_paths)
         partial_reason = next((name for name in ("catching_up", "source_too_large",
                                                  "retained_recovery_partial")
                                if name in candidate["coverage"]["reasons"]
@@ -1240,10 +1233,12 @@ def closed_refresh_receipt(result):
 
 def run_explicit_refresh(*, report=False, recover_recent=False):
     """Promises:
-    - Refresh approved sources and return a closed receipt, or report data when requested.
+    - Refresh only approved sources and return a closed receipt or requested report.
+    - Resume from checked bookmarks, counting only appended replies.
+    - Preserve verified subagent links and leave conflicting links unassigned.
     """
     try:
-        home = _fixed_user_home()
+        home = fixed_user_home()
         if report:
             return _refresh_ledger(home, report_current_directory=os.getcwd(),
                                    recover_recent=recover_recent)
@@ -1271,7 +1266,7 @@ def plan_costs(root, refresh, archive_paths=None):
     - Explain in the report note that delegated step costs can be estimates.
     """
     try:
-        home = _fixed_user_home()
+        home = fixed_user_home()
         config = load_config(Path(home) / ".cairn" / "meter.json")
         if not config or not config["enabled"]:
             return None, "Meter collection is disabled", "Meter collection is disabled"
@@ -1298,8 +1293,8 @@ def plan_costs(root, refresh, archive_paths=None):
                 return None, reason, reason
             raw = read_ledger_bytes(ledger_path)
             report = json.loads(project_export_bytes(
-                raw, config, project["alias"], _models_for(models, project["alias"]), archive_paths,
-                saved_at=_now_utc()))
+                raw, config, project["alias"], models_for(models, project["alias"]), archive_paths,
+                saved_at=now_utc()))
             note = "Saved Meter ledger. Overall coverage is unknown."
         note += " Step costs can include estimates for delegated replies. Test time comes from recorded runs."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
@@ -1307,7 +1302,7 @@ def plan_costs(root, refresh, archive_paths=None):
         if report["untied"]:
             note += f" {report['untied']['events']} project replies have no plan assignment."
         return report, note, None
-    except (Unavailable, ValueError, OSError, KeyError, TypeError, _kernel().LifecycleError):
+    except (Unavailable, ValueError, OSError, KeyError, TypeError, session_kernel().LifecycleError):
         reason = "Meter report could not be built"
         return None, reason, reason
 

@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 from ..providers import TOOLS
 from . import report as _report
-from .config import LEDGER_NAME, Unavailable, _fixed_user_home, _kernel, _now_utc, load_config
+from .config import LEDGER_NAME, Unavailable, fixed_user_home, session_kernel, now_utc, load_config
 from .ledger import current_report_project as _current_report_project, meter_area as _meter_area, read_ledger_bytes
-from .pricing import _models_for, load_project_models
+from .pricing import models_for, load_project_models
 from .summary import project_export_bytes
 from .scan import closed_refresh_receipt, run_explicit_refresh
 
@@ -19,7 +19,7 @@ from .scan import closed_refresh_receipt, run_explicit_refresh
 def _run_saved_day():
     """Render the latest day from the saved ledger without refreshing logs."""
     try:
-        home = _fixed_user_home()
+        home = fixed_user_home()
         config = load_config(Path(home) / ".cairn" / "meter.json")
         if config is None or not config["enabled"]:
             return "meter day: disabled\n", 0
@@ -39,12 +39,12 @@ def _run_saved_day():
                 f"{refused_parts['models_config_refused']}. "
                 "See dev/measurement/README.md for the required form.")
         aggregate = project_export_bytes(
-            raw, config, project["alias"], _models_for(models, project["alias"]), saved_at=_now_utc())
+            raw, config, project["alias"], models_for(models, project["alias"]), saved_at=now_utc())
         report = _report.build_report(json.loads(aggregate), notes)
         return _report.render_day(report), 0
     except Unavailable as exc:
         return f"meter day: {exc.reason or 'unavailable'}\n", 5
-    except (ValueError, OSError, KeyError, TypeError, _kernel().LifecycleError):
+    except (ValueError, OSError, KeyError, TypeError, session_kernel().LifecycleError):
         return "meter day: unavailable\n", 5
 
 
@@ -54,8 +54,10 @@ def main():
     Promises:
     - Returns a closed status or refresh receipt on failures without exposing
       paths or tracebacks.
-    - A missing or linked `_meter/` folder makes the launcher answer unavailable
-      before collection.
+    - Status reads configuration only; collection starts only through an
+      explicit refresh or rebuild command.
+    - Refresh and rebuild honor fixed operating-system consent and return the
+      closed receipt schema.
     - Never presents normalized global coverage as known.
     """
     try:
@@ -79,14 +81,7 @@ def main():
 
 
 def _main():
-    """Config-only status by default; collection requires explicit refresh/rebuild.
-
-    Promises:
-    - Status reads configuration only; collection starts only through an
-      explicit refresh or rebuild command.
-    - Refresh and rebuild honor fixed operating-system consent and return the
-      closed receipt schema.
-    """
+    """Config-only status by default; collection requires explicit refresh/rebuild."""
     parser = argparse.ArgumentParser(description="Cairn usage meter")
     parser.add_argument("--json", action="store_true", help="emit the status as JSON")
     commands = parser.add_subparsers(dest="command")
@@ -148,7 +143,7 @@ def _main():
 
     enabled_notice = False
     try:
-        home = _fixed_user_home()
+        home = fixed_user_home()
         config = load_config(home / ".cairn" / "meter.json")
     except Unavailable:
         status, code = "unavailable", 5

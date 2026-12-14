@@ -8,27 +8,6 @@ refresh tests use synthetic roots/files and a synthetic account home. The bare
 CLI status remains config-only; explicit refresh/rebuild commands use fixed OS
 consent and closed receipts. Normalized global coverage remains unknown.
 
-Promises:
-- Sets a usage ledger of schema 6 to 8 aside under a new name, owner-only,
-  never reads it again, and builds a new one from the logs on disk.
-- Refuses a usage ledger of an older schema, and keeps it as it was.
-- Refuses a hand-edited usage ledger as invalid.
-- Refuses a configuration with unknown policy, wrong types or bad bindings.
-- Counts usage that appears in two copies of a transcript once, and marks
-  conflicting copies unknown.
-- Resumes ordinary transcripts from a checked bookmark using bounded context
-  and counts only appended usage.
-- Keeps verified subagent links across refreshes while replies are retained,
-  and leaves conflicting links untied.
-- Leaves replies after a run's archive stage ends untied until it declares
-  another stage, including replies that could otherwise inherit a parent stage.
-- Refreshes usage from a valid ledger with older provider timing, drops that
-  timing, and preserves usage and its attribution.
-- Installs byte for byte as shipped, creating no consent file and no usage
-  ledger.
-- Answers `unavailable` (closed receipt, exit 5, never `partial`) when its
-  `_meter/` or `_session/` folder is missing, linked or outside the tool folder.
-
 The components live in `_meter/`, loaded by path from this file's own folder.
 """
 
@@ -58,6 +37,15 @@ def _load_package():
     spec = importlib.util.spec_from_file_location("_cairn_meter_repo_root", helper)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # Check all package boundaries before importing any reader code.
+    meter = tool_dir / "_meter"
+    for relative in (".", "core", "providers", "providers/codex",  # vendor-ok: installed packages
+                     "providers/claude", "providers/antigravity"):  # vendor-ok: installed packages
+        folder = meter / relative
+        init = folder / "__init__.py"
+        if (folder.is_symlink() or folder.resolve() != folder
+                or init.is_symlink() or not init.is_file()):
+            raise RuntimeError("Missing or linked Meter package")
     session = module.load_package(tool_dir, "_session", _PACKAGE_NAME + "_session")
     return module.load_package(tool_dir, "_meter", _PACKAGE_NAME,
                                attrs={"__cairn_session__": session})
@@ -169,7 +157,13 @@ def _forward_patches() -> None:
 
 
 def main():
-    """Run one command; see `_meter/scan.py` for the closed answers."""
+    """Run the installed Meter command.
+
+    Promises:
+    - Forward launcher overrides to the implementation before dispatch.
+    - Report unavailable with exit 5 if the launcher cannot load the local
+      Session or Meter packages, including a missing or linked reader.
+    """
     _forward_patches()
     return _package.main()
 

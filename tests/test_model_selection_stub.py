@@ -20,8 +20,8 @@ Guards:
 - templates/modules/team-gated/model_selection_mapping_stub.yml
 - dev/.cairn/meter-models.json
 - dev/.cairn/model-selection-mapping.yml
-- dev.tools._meter.pricing._resolve_model_tier
-- dev.tools._meter.pricing.validate_models_config_bytes
+- dev.tools._meter.core.pricing.resolve_model_tier
+- dev.tools._meter.core.pricing.validate_models_config_bytes
 - dev/tools/meter.py
 
 Whole-file guard reasons:
@@ -1115,4 +1115,4 @@ class TestCairnMeterModelsAlignment:
             "hydrogen": "gemini-4-hydrogen-xhigh",
         }
         for family, model_id in samples.items():
-            assert meter._resolve_model_tier(model_id, cfg) == by_family[family]
+            assert meter.resolve_model_tier(model_id, cfg) == by_family[family]

@@ -56,6 +56,8 @@ Meter keeps usage records in the private ledger at `~/.cairn/meter/ledger.json`.
 
 A Windows working folder recorded by a `codex` source can differ from its checkout path in Windows Subsystem for Linux (WSL). The consent file can include up to 64 exact mappings under `workdir_maps`, for example `[{"source":"codex-main","workdir":"C:\\Work\\sample","project":"project"}]`. The label must differ from project paths. Meter compares it as text for that source only. It never opens the label as a path or writes it to the ledger or reports. A map change does not reassign saved events.
 
+The command in `dev/tools/meter.py` loads three built-in readers from `dev/tools/_meter/providers/`. Each translates one log format. The shared code in `dev/tools/_meter/core/` checks consent, reads the approved files, assigns replies to plans and calculates costs. Choosing a source in the consent file selects an installed reader.
+
 ### Collection limits and recovery
 
 Meter skips links under approved source roots. A refresh resumes from a verified complete line and can read limited earlier context. It checks the file through the end of the read before saving usage. `rebuild --json` uses the same collection path and does not backfill older logs. The old project export `dev/measurement/meter.json` is unused.

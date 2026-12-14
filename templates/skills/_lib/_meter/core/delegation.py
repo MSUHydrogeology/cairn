@@ -3,7 +3,8 @@
 
 """Join parent and child launch evidence after provider parsing."""
 
-from .stages import _parse_utc_instant
+from ..providers import provider_for
+from .stages import parse_utc_instant
 
 
 def _match_calls(batches):
@@ -14,7 +15,7 @@ def _match_calls(batches):
         alias = batch["source_alias"]
         for parent, project, path, start, end, token in batch.get("spawn_calls", ()):
             calls.setdefault((alias, parent, path), set()).add((project, start, end, token))
-        if batch["tool"] != "codex":
+        if provider_for(batch["tool"]).LAUNCH != "call":
             continue
         for child, parent in batch.get("native_parents", {}).items():
             if batch.get("header_conflict"):
@@ -35,12 +36,12 @@ def _match_calls(batches):
             disputed.add(identity)
         elif candidates:
             (project, start, end, token), = candidates
-            if _parse_utc_instant(start) <= _parse_utc_instant(created) <= _parse_utc_instant(end):
+            if parse_utc_instant(start) <= parse_utc_instant(created) <= parse_utc_instant(end):
                 matches[identity] = (key[1], project, start, end, token)
     return matches, disputed
 
 
-def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # vendor-ok: source adapter
+def attach_delegations(batches, retained, source_tools):
     """Join launch evidence and return revisions to retained replies.
 
     Promises:
@@ -52,7 +53,8 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
     """
     calls, disputes = _match_calls(batches)
     proofs, claims, conflicts = {}, {}, set()
-    codex_set = set(codex_aliases)
+    modes = {alias: provider_for(tool).LAUNCH for alias, tool in source_tools.items()}
+    paired = {alias for alias, mode in modes.items() if mode in ("call", "nested")}
 
     def remember(alias, child, project, link):
         key = alias, child, project
@@ -69,7 +71,7 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
             remember(alias, child, project, {
                 "parent_scope": parent, "started_at": start, "finished_at": end,
                 "kind": "nested", "source": alias, "proof": token})
-        if alias in codex_set:
+        if modes.get(alias) == "call":
             for child, parent in batch.get("native_parents", {}).items():
                 claims.setdefault((alias, child), set()).add(parent)
     for (alias, child), (parent, project, start, end, token) in calls.items():
@@ -86,7 +88,7 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
         if (row["ownership"] != "proven" or row["run_kind"] != "subagent"
                 or row["project_alias"] is None or row["run_scope"] is None):
             continue
-        aliases = (claude_aliases | codex_set).intersection(row["source_aliases"])
+        aliases = paired.intersection(row["source_aliases"])
         if not aliases:
             continue
         held.append((row, aliases))
@@ -97,7 +99,7 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
                 conflicts.add((alias, child, row["project_alias"]))
             if not link or link.get("source", alias) != alias:
                 continue
-            if alias in codex_set:
+            if modes.get(alias) == "call":
                 claims.setdefault((alias, child), set()).add(link["parent_scope"])
             if "source" in link or len(row["source_aliases"]) == 1:
                 remember(alias, child, row["project_alias"], link)
@@ -114,7 +116,7 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
             if not link:
                 continue
             parent = link["parent_scope"]
-            if alias in codex_set and parents != {parent}:
+            if modes.get(alias) == "call" and parents != {parent}:
                 continue
             if link.get("kind") == "call" and (alias, child) in disputes:
                 return None, True
@@ -126,10 +128,10 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
                 return None, True
             if row["observed_at"] is None:
                 continue
-            observed = _parse_utc_instant(row["observed_at"])
-            if observed < _parse_utc_instant(link["started_at"]):
+            observed = parse_utc_instant(row["observed_at"])
+            if observed < parse_utc_instant(link["started_at"]):
                 continue
-            if link.get("kind") == "nested" and observed > _parse_utc_instant(link["finished_at"]):
+            if link.get("kind") == "nested" and observed > parse_utc_instant(link["finished_at"]):
                 continue
             selected = link
         return selected, False
@@ -147,7 +149,7 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
             child = row.get("run_scope")
             if child not in parents or row["ownership"] != "proven":
                 continue
-            if alias in claude_aliases or alias in codex_set:
+            if alias in paired:
                 update(row, (alias,))
             else:
                 # This provider records a parent on the child itself.

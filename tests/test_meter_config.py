@@ -6,10 +6,11 @@ value the reader cannot use, and a bad Windows folder map makes the whole file i
 A config file is read only when it is plain, unlinked and within its size limit.
 
 Guards:
-- dev.tools._meter.config.validate_config_bytes
-- dev.tools._meter.config.read_account_json
+- dev.tools._meter.providers.antigravity.settings.validate_settings
+- dev.tools._meter.core.config.validate_config_bytes
+- dev.tools._meter.core.config.read_account_json
 - dev/tools/meter.py
-- dev/tools/_meter/config.py::Unavailable
+- dev/tools/_meter/core/config.py::Unavailable
 
 Whole-file guard reasons:
 dev/tools/meter.py — computed-load

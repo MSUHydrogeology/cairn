@@ -11,16 +11,14 @@ from decimal import Decimal
 from fractions import Fraction
 
 from ..providers import inferred_project_reasons
-from .aggregation import aggregate_events
+from .aggregation import aggregate_events, session_block
 from .config import MAX_LEDGER_BYTES, MAX_RETAINED_EVENTS, Unavailable, validate_config_bytes
 from .pricing import (
     _EVENT_KIND_NAMES,
-    _fraction_text,
-    _has_unknown_kind,
-    _resolve_model_tier,
-    _weighted_reference_tokens,
+    fraction_text,
+    resolve_model_tier,
 )
-from .stages import _parse_utc_instant
+from .stages import parse_utc_instant
 from .validation import check_project_remote, load_ledger
 
 
@@ -45,7 +43,7 @@ def _sum_usage_rows(rows):
     }
     reference = {
         name: (None if any(r["reference_tokens"][name] is None for r in rows)
-               else _fraction_text(sum(
+               else fraction_text(sum(
                    (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
                    Fraction(0))))
         for name in (*_EVENT_KIND_NAMES, "total")
@@ -56,74 +54,6 @@ def _sum_usage_rows(rows):
         "kinds": kinds,
         "reference_tokens": reference,
     }
-
-
-def _session_rows(entries, models_config):
-    """Sum retained replies by tool and model for the session block."""
-    groups = {}
-    for event, tool, _instant in entries:
-        key = (tool, event["model"], event["model_provenance"], event["effective_model"])
-        groups.setdefault(key, []).append(event)
-    rows = []
-    for (tool, model, provenance, effective), events in sorted(
-            groups.items(), key=lambda item: tuple("" if v is None else str(v) for v in item[0])):
-        kinds, reference = {}, {}
-        for name in _EVENT_KIND_NAMES:
-            values = [event["kinds"][name] for event in events]
-            kinds[name] = None if any(value is None for value in values) else sum(values)
-        weighted = [_weighted_reference_tokens(event, models_config) for event in events]
-        for name in (*_EVENT_KIND_NAMES, "total"):
-            values = [row[name] for row in weighted]
-            reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
-                                   (Fraction(Decimal(value)) for value in values),
-                                   Fraction(0))))
-        resolved_model = (effective if effective is not None
-                          else (model if provenance == "selected_context" else None))
-        rows.append({
-            "tool": tool, "model": model, "model_provenance": provenance,
-            "effective_model": effective,
-            "tier": _resolve_model_tier(resolved_model, models_config),
-            "events": len(events),
-            "unknown_events": sum(1 for event in events
-                                  if _has_unknown_kind(event, models_config)),
-            "kinds": kinds, "reference_tokens": reference,
-        })
-    return rows
-
-
-def _session_block(project_events, models_config):
-    """The project's latest session and the replies that cannot name one."""
-    named = [(event, tool, instant) for event, tool, instant in project_events
-             if instant is not None and event["run_kind"] == "session"
-             and event["run_key"] is not None]
-    if not named:
-        return {"named": False, "rows": [], "unnamed_rows": []}
-    key = max(named, key=lambda item: item[2])[0]["run_key"]
-    mine = [item for item in project_events if item[0]["run_key"] == key]
-    in_session = {id(item) for item in mine}
-    scopes = {item[0].get("run_scope") for item in mine if item[0].get("run_scope") is not None}
-    added = True
-    while added:
-        added = False
-        for item in project_events:
-            if id(item) in in_session:
-                continue
-            link = item[0].get("delegation")
-            if isinstance(link, dict) and link.get("parent_scope") in scopes:
-                mine.append(item)
-                in_session.add(id(item))
-                scope = item[0].get("run_scope")
-                if scope is not None:
-                    scopes.add(scope)
-                added = True
-    instants = [item[2] for item in mine if item[2] is not None]
-    start, end = min(instants), max(instants)
-    unnamed = [item for item in project_events
-               if item[0]["run_key"] is None and item[0].get("run_scope") is None
-               and item[2] is not None and start <= item[2] <= end]
-    return {"named": True, "rows": _session_rows(mine, models_config),
-            "unnamed_rows": _session_rows(unnamed, models_config)}
 
 
 def _plan_rows(tied_records, archive_paths):
@@ -247,7 +177,7 @@ def _validated_export(verified_ledger, config, project_alias, models_config, arc
             iso = datetime.fromisoformat(item["day"]).date().isocalendar()
             week = f"{iso.year}-W{iso.week:02d}"
         resolved_model = _resolved_aggregate_model(item)
-        tier = _resolve_model_tier(resolved_model, models_config)
+        tier = resolve_model_tier(resolved_model, models_config)
         row = {
             "week": week, "day": item["day"],
             "plan": item["plan"], "step": item["step"], "tie_status": item["tie_status"],
@@ -261,7 +191,7 @@ def _validated_export(verified_ledger, config, project_alias, models_config, arc
         aggregates.append(row)
         if item["tie_status"] == "tied":
             tied_records.append((
-                row, _parse_utc_instant(item["first_at"]), _parse_utc_instant(item["last_at"]),
+                row, parse_utc_instant(item["first_at"]), parse_utc_instant(item["last_at"]),
             ))
     aggregates.sort(key=lambda item: tuple("" if value is None else str(value) for value in (
         item["week"], item["day"], item["tie_status"], item["plan"], item["step"],
@@ -304,7 +234,7 @@ def _validated_export(verified_ledger, config, project_alias, models_config, arc
         "before_run_tracking": before_run_tracking,
         "stage_skipped_lines": stage_skipped_lines,
         "wait": {"coverage": "unknown", "observed": None, "by_day": [], "by_plan_step": []},
-        "session": _session_block(project_events, models_config),
+        "session": session_block(project_events, models_config),
         "coverage": {"global": "unknown", "reasons": sorted(reasons)},
     }
 
@@ -319,13 +249,7 @@ def project_export_bytes(ledger, config, project_alias, models_config=None, arch
     - Keep all matching step rows for exact archive paths. Only the ordinary
       display rolls up combinations beyond the newest 200.
     - Refuse output over the byte limit without returning a truncated report.
-    - "This session" is the run of the latest retained reply that carries a
-      session run key, together with the sub-agent replies scoped to it.
-    - A reply with no run key, made between that session's first and last reply,
-      is counted apart under `unnamed_rows`; it is never added to the session
-      and never dropped.
-    - With no retained reply that names a session, `named` is False and both
-      lists are empty.
+    - Include the latest session with its delegated replies and report unnamed replies apart.
     """
     output = _project_export(ledger, config, project_alias, models_config, archive_paths, saved_at)
     payload = (json.dumps(output, sort_keys=True, separators=(",", ":"),

@@ -13,17 +13,15 @@ Promises:
 """
 from __future__ import annotations
 
-from . import config as _config
-from . import linereader as _linereader
-from . import stages as _stages
-from . import pricing as _pricing
-from . import ledger as _ledger
-from . import delegation as _delegation
-from . import summary as _summary
-from . import scan as _scan
-from . import readers as _readers
-from . import report as _report
+from . import providers
+from .core import (
+    aggregation, cli, config, delegation, facts, ledger, linereader,
+    pricing, report, scan, stages, summary, validation,
+)
+from .providers.antigravity import attribution, settings, reader as _conversation_reader  # vendor-ok: fixed imports
+from .providers.claude import reader as _nested_reader  # vendor-ok: fixed imports
+from .providers.codex import forks, history, reader as _turn_reader  # vendor-ok: fixed imports
 
-for _module in (_config, _linereader, _stages, _pricing, _ledger, _delegation,
-                _summary, _scan, _readers, _report):
+for _module in (config, linereader, stages, pricing, aggregation, validation,
+                ledger, delegation, summary, facts, scan, report, cli):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})

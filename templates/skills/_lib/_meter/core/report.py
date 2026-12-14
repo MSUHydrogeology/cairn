@@ -5,22 +5,12 @@
 
 ``summary.py`` hands this file the project aggregate it has just built from the
 ledger (``cairn-meter-project/4``); this file only groups and prints it.
-
-Promises:
-- Prints counts, tool and model names, tiers and plan names only: no path,
-  session identity or conversation text.
-- Shows usage with no price as unknown, never as zero.
-- Shows the latest session apart from the day; replies in its time span that
-  the provider cannot place in a session are counted under a stated reason.
-- Counts replies tied to no plan under "outside plans" and says why they are
-  untied.
-- Prints no ``|`` column, so every line can go through ``encode_display`` unchanged.
 """
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from .config import _kernel
+from .config import session_kernel
 
 REPORT_SCHEMA = "cairn-meter-report/1"
 OUTSIDE_PLANS = "outside plans"
@@ -58,7 +48,9 @@ _UNTIED_REASONS = {
 
 
 def report_plan_name(plan):
-    """A plan's bare name: ``dev/plans/archive/x.md``, ``dev/plans/x.md`` and ``x`` are one."""
+    """Promises:
+    - Group active and archived paths by bare plan name and label unassigned work.
+    """
     if not isinstance(plan, str) or not plan:
         return OUTSIDE_PLANS
     name = plan.replace("\\", "/").rsplit("/", 1)[-1]
@@ -239,7 +231,7 @@ def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
     - Shortens long labels to preserve row counts and weighted totals, counts omitted
       rows when truncated, and shows unpriced usage as ``unknown`` or ``+``.
     """
-    encode = _kernel().encode_display
+    encode = session_kernel().encode_display
 
     def clip(line):
         if len(encode(line)) <= max_width:
@@ -357,6 +349,8 @@ def render_report(report):
 
     Promises:
     - Show counts by assignment cause without identifying runs or source logs.
+    - Show the latest session separately and explain replies with no session.
+    - Keep unpriced usage unknown and omit the display column separator.
     """
     out = [f"Meter report for {report['project_alias']}"]
     day = report["day"]

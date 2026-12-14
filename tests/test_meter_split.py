@@ -14,28 +14,14 @@ Guards:
 - install/_scaffold/config.py::offers_meter
 - install._scaffold.config._SKILLS_MAPPINGS
 - templates/skills/_lib/meter.py
+- templates/skills/_lib/_meter/
 - install/_scaffold/layout_catalog.py
-- templates/skills/_lib/_meter/__init__.py
-- templates/skills/_lib/_meter/config.py
-- templates/skills/_lib/_meter/ledger.py
-- templates/skills/_lib/_meter/linereader.py
-- templates/skills/_lib/_meter/pricing.py
-- templates/skills/_lib/_meter/readers.py
-- templates/skills/_lib/_meter/report.py
-- templates/skills/_lib/_meter/stages.py
 - templates/skills/_lib/tool_startup.py::load_package
 
 Whole-file guard reasons:
 templates/skills/_lib/meter.py — program
+templates/skills/_lib/_meter/ — folder
 install/_scaffold/layout_catalog.py — document
-templates/skills/_lib/_meter/__init__.py — computed-load
-templates/skills/_lib/_meter/config.py — computed-load
-templates/skills/_lib/_meter/ledger.py — computed-load
-templates/skills/_lib/_meter/linereader.py — computed-load
-templates/skills/_lib/_meter/pricing.py — computed-load
-templates/skills/_lib/_meter/readers.py — computed-load
-templates/skills/_lib/_meter/report.py — computed-load
-templates/skills/_lib/_meter/stages.py — computed-load
 """
 from __future__ import annotations
 
@@ -135,15 +121,16 @@ def test_a_stale_pulse_beside_the_launcher_is_never_loaded(tmp_path):
     assert "Traceback" not in done.stderr
 
 
-def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path):
+@pytest.mark.parametrize("package", ["_meter", "_meter/providers/codex"])
+def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path, package):
     tools = _install(tmp_path / "project")
     outside = tmp_path / "outside" / "_meter"
     outside.mkdir(parents=True)
     marker = tmp_path / "marker"
     (outside / "__init__.py").write_text(
         f"open({str(marker)!r}, 'w').write('ran')\n", encoding="utf-8")
-    shutil.rmtree(tools / "_meter")
-    make_symlink(tools / "_meter", outside)
+    shutil.rmtree(tools / package)
+    make_symlink(tools / package, outside)
     _closed_receipt(_run(tools, "refresh", "--json"))
     assert not marker.exists()
 
@@ -181,21 +168,21 @@ def test_a_launcher_imported_without_its_package_raises_instead_of_loading_nothi
 
 def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
     module = _load(LAUNCHER)
-    monkeypatch.setattr(module, "_fixed_user_home", lambda: Path("/nowhere"))
-    assert module._package.config._fixed_user_home() == Path("/nowhere")
+    monkeypatch.setattr(module, "fixed_user_home", lambda: Path("/nowhere"))
+    assert module._package.config.fixed_user_home() == Path("/nowhere")
 
 
 def test_a_name_set_in_the_namespace_dictionary_reaches_the_code_that_moved_when_main_runs(monkeypatch):
     module = _load(LAUNCHER)
-    original = module._package.config._now_utc
-    module.main.__globals__["_now_utc"] = lambda: "patched"
+    original = module._package.config.now_utc
+    module.main.__globals__["now_utc"] = lambda: "patched"
     monkeypatch.setattr(sys, "argv", ["meter.py", "--json"])
-    monkeypatch.setattr(module._package.scan, "_main", lambda: 0)
+    monkeypatch.setattr(module._package.cli, "_main", lambda: 0)
     try:
         assert module.main() == 0
-        assert module._package.config._now_utc() == "patched"
+        assert module._package.config.now_utc() == "patched"
     finally:
-        module._package.config._now_utc = original
+        module._package.config.now_utc = original
 
 
 # --- the public call archive uses ------------------------------------------
@@ -210,24 +197,25 @@ def test_plan_costs_is_a_public_call_of_the_launcher():
 
 
 def test_every_package_file_has_install_and_layout_rows():
-    files = sorted(path.name for path in (LIB / "_meter").glob("*.py"))
+    package = LIB / "_meter"
+    files = {path.relative_to(package).as_posix() for path in package.rglob("*.py")}
     assert files, "the package folder holds no files"
     installed = {src for src, _dst, _verbatim in config._SKILLS_MAPPINGS}
     text = (ROOT / "install" / "_scaffold" / "layout_catalog.py").read_text(encoding="utf-8")
     for name in files:
         assert f"skills/_lib/_meter/{name}" in installed, name
         assert f"templates/skills/_lib/_meter/{name}" in text, name
-    extra = {src.rsplit("/", 1)[1] for src in installed
+    extra = {src.removeprefix("skills/_lib/_meter/") for src in installed
              if src.startswith("skills/_lib/_meter/")}
-    assert extra == set(files), "a row names a file the package does not hold"
+    assert extra == files, "a row names a file the package does not hold"
 
 
 def test_the_package_files_leave_with_the_usage_tools_on_the_notebook_path():
     kept = {dst for _src, dst, _verbatim in config.installed_skills("scientific-starter")}
     assert not {dst for dst in kept if dst.startswith("dev/tools/_meter/")}
     assert {dst for _src, dst, _v in config.installed_skills(None)} >= {
-        "dev/tools/_meter/__init__.py", "dev/tools/_meter/config.py",
-        "dev/tools/_meter/report.py"}
+        "dev/tools/_meter/__init__.py", "dev/tools/_meter/core/config.py",
+        "dev/tools/_meter/core/report.py"}
 
 
 def test_the_lockfile_treats_the_package_as_the_launchers_engine():

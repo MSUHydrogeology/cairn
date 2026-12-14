@@ -8,9 +8,9 @@ but refuses a linked folder or file below it, and an append to the log while it 
 read does not drop the capture.
 
 Guards:
-- dev.tools._meter.stages.capture_project_stages
+- dev.tools._meter.core.stages.capture_project_stages
 - dev/tools/meter.py
-- dev.tools._meter.stages.assign_reply
+- dev.tools._meter.core.stages.assign_reply
 
 Whole-file guard reasons:
 dev/tools/meter.py — computed-load
@@ -74,7 +74,7 @@ def test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_captu
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     namespace = runpy.run_path(str(METER), run_name="meter_append_test")
     capture = namespace["capture_project_stages"]
-    kernel = capture.__globals__["_kernel"]()
+    kernel = capture.__globals__["session_kernel"]()
     real, calls = kernel.read_regular_bytes, []
 
     def changing_once(*args, **kwargs):

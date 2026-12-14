@@ -8,11 +8,11 @@ import re
 
 from . import NAME
 from ...core.config import (
-    Unavailable, _counter, _digest, _safe_alias, _text, _timestamp, _windows_absolute_parts,
+    Unavailable, checked_counter, identity_digest, safe_alias, checked_text, checked_timestamp, windows_absolute_parts,
 )
 from ...core.facts import FactReader, event_record, short_session_digest, usage_values
-from ...core.pricing import _unknown_kinds
-from ...core.stages import _parse_utc_instant, _run_key_from_raw, _scoped_run_key, _utc_stamp
+from ...core.pricing import unknown_kinds
+from ...core.stages import parse_utc_instant, run_key_from_raw, scoped_run_key, utc_stamp
 
 # A finished sub-agent's summary carries all three counts and frames the run ID.
 _SUMMARY_FIELDS = frozenset({"totalTokens", "toolUses", "durationMs"})
@@ -27,12 +27,12 @@ def _project_for_folder(cwd, projects):
     if not isinstance(cwd, str):
         return None
     try:
-        cwd = _text(cwd)
+        cwd = checked_text(cwd)
     except ValueError:
         return None
     if os.name == "nt":
         try:
-            _windows_absolute_parts(cwd)
+            windows_absolute_parts(cwd)
         except Unavailable:
             return None
         sep = "\\"
@@ -57,7 +57,7 @@ def _project_for_folder(cwd, projects):
 
 
 def _usage(data):  # vendor-ok: normalize the supported input protocol
-    kinds = {out: _counter(data[key]) for out, key in (
+    kinds = {out: checked_counter(data[key]) for out, key in (
         ("fresh_input", "input_tokens"), ("output", "output_tokens"),
         ("cache_write", "cache_creation_input_tokens"),
         ("cache_read", "cache_read_input_tokens"),
@@ -72,8 +72,8 @@ def _cache_ttl(data, cache_write=None):  # vendor-ok: retain supported input pro
     if (not isinstance(ttl, dict)
             or set(ttl) != {"ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"}):
         raise ValueError
-    five = _counter(ttl["ephemeral_5m_input_tokens"])
-    hour = _counter(ttl["ephemeral_1h_input_tokens"])
+    five = checked_counter(ttl["ephemeral_5m_input_tokens"])
+    hour = checked_counter(ttl["ephemeral_1h_input_tokens"])
     if cache_write is not None and five + hour != cache_write:
         raise ValueError
     return {"five_minute": five, "one_hour": hour}
@@ -84,7 +84,7 @@ def _summary_shape(value):
         return False
     try:
         for name in _SUMMARY_FIELDS:
-            _counter(value[name])
+            checked_counter(value[name])
     except ValueError:
         return False
     return True
@@ -113,7 +113,7 @@ def _summary_run(record, values):
                     return ""
     if len(found) != 1:
         return ""
-    return _digest("agent-id", next(iter(found)))
+    return identity_digest("agent-id", next(iter(found)))
 
 
 def _closing_child(content):
@@ -146,10 +146,10 @@ def _record_launch(record, project, pending_calls, call_results):  # vendor-ok: 
     entries = message.get("content") if isinstance(message, dict) else None
     if project is None or not isinstance(entries, list):
         return
-    session = _text(record["sessionId"])
+    session = checked_text(record["sessionId"])
     nested = record.get("isSidechain") is True
-    parent = (_scoped_run_key(NAME, "agent", record.get("agentId"), session)
-              if nested else _scoped_run_key(NAME, "session", session))
+    parent = (scoped_run_key(NAME, "agent", record.get("agentId"), session)
+              if nested else scoped_run_key(NAME, "session", session))
     if parent is None:
         return
     for item in entries:
@@ -157,12 +157,12 @@ def _record_launch(record, project, pending_calls, call_results):  # vendor-ok: 
             continue
         if (record["type"] == "assistant" and item.get("type") == "tool_use"
                 and item.get("name") in {"Agent", "Task"}):
-            key = (parent, _text(item["id"]))
-            proof = (_text(record["uuid"]), project["alias"], _utc_stamp(record["timestamp"]))
+            key = (parent, checked_text(item["id"]))
+            proof = (checked_text(record["uuid"]), project["alias"], utc_stamp(record["timestamp"]))
             pending_calls[key] = None if key in pending_calls else proof
         if record["type"] != "user" or item.get("type") != "tool_result":
             continue
-        key = (parent, _text(item["tool_use_id"]))
+        key = (parent, checked_text(item["tool_use_id"]))
         request = pending_calls.get(key)
         if request is None:
             continue
@@ -172,8 +172,8 @@ def _record_launch(record, project, pending_calls, call_results):  # vendor-ok: 
         if (duplicate or item.get("is_error", False) is not False
                 or record.get("sourceToolAssistantUUID") != message_id or project["alias"] != alias):
             continue
-        end = _utc_stamp(record["timestamp"])
-        if _parse_utc_instant(end) < _parse_utc_instant(start):
+        end = utc_stamp(record["timestamp"])
+        if parse_utc_instant(end) < parse_utc_instant(start):
             continue
         result = record.get("toolUseResult", {})
         if not isinstance(result, dict):
@@ -182,10 +182,10 @@ def _record_launch(record, project, pending_calls, call_results):  # vendor-ok: 
         raw = result.get("agentId", hinted)
         if hinted is not None and raw != hinted:
             continue
-        child = _scoped_run_key(NAME, "agent", raw, session)
+        child = scoped_run_key(NAME, "agent", raw, session)
         if child is not None and child != parent:
             call_results[key] = (child, parent, alias, start, end if nested else None,
-                            _digest(NAME, session))
+                            identity_digest(NAME, session))
 
 
 class Reader(FactReader):
@@ -223,44 +223,44 @@ class Reader(FactReader):
             self._read_summary(kind, record)
             return
         message = record["message"]
-        session = _text(record["sessionId"])
+        session = checked_text(record["sessionId"])
         if record.get("isSidechain") is True:
-            run_key = _run_key_from_raw(record.get("agentId"))
+            run_key = run_key_from_raw(record.get("agentId"))
             run_kind = "subagent" if run_key is not None else "unknown"
-            run_scope = _scoped_run_key(NAME, "agent", record.get("agentId"), session)
+            run_scope = scoped_run_key(NAME, "agent", record.get("agentId"), session)
             if run_scope is not None:
-                self.native_parents[run_scope] = _scoped_run_key(NAME, "session", session)
+                self.native_parents[run_scope] = scoped_run_key(NAME, "session", session)
             try:
-                agent_key = _digest("agent-id", _text(record["agentId"]))
+                agent_key = identity_digest("agent-id", checked_text(record["agentId"]))
             except (KeyError, ValueError):
                 pass
             else:
-                self.transcripts.add((_digest(NAME, session), agent_key))
+                self.transcripts.add((identity_digest(NAME, session), agent_key))
         else:
-            run_key = _run_key_from_raw(session)
+            run_key = run_key_from_raw(session)
             run_kind = "session" if run_key is not None else "unknown"
-            run_scope = _scoped_run_key(NAME, "session", session)
-        message_id = _text(message["id"])
+            run_scope = scoped_run_key(NAME, "session", session)
+        message_id = checked_text(message["id"])
         request = record.get("requestId")
-        response = _text(request) if request is not None else message_id
-        event_key = _digest(NAME, response, message_id)
+        response = checked_text(request) if request is not None else message_id
+        event_key = identity_digest(NAME, response, message_id)
         reasons = set()
         try:
             kinds, cache_write_ttl = _usage(message["usage"])
         except (ValueError, TypeError, KeyError):
-            kinds = _unknown_kinds()
+            kinds = unknown_kinds()
             cache_write_ttl = {"five_minute": None, "one_hour": None}
             reasons.add("invalid_record")
             batch.issues.add("invalid_record")
         try:
-            timestamp = _timestamp(record.get("timestamp"))
+            timestamp = checked_timestamp(record.get("timestamp"))
             time_known = True
         except (ValueError, TypeError, KeyError, OverflowError):
             timestamp, time_known = None, False
         model = message.get("model")
         if model is not None:
             try:
-                model = _safe_alias(model)
+                model = safe_alias(model)
             except (ValueError, TypeError):
                 model = None
                 reasons.add("invalid_record")
@@ -292,7 +292,7 @@ class Reader(FactReader):
             return
         run = _summary_run(record, values)
         try:
-            session_key = _digest(NAME, _text(record["sessionId"]))
+            session_key = identity_digest(NAME, checked_text(record["sessionId"]))
         except (KeyError, ValueError):
             session_key = None
         if not run or session_key is None:
@@ -317,7 +317,7 @@ class Reader(FactReader):
                 if end is None:
                     native_spawns.add((child, parent, alias, start))
                 else:
-                    nested.add((child, parent, alias, start, end, _digest("call", *key)))
+                    nested.add((child, parent, alias, start, end, identity_digest("call", *key)))
         return {"native_spawns": sorted(native_spawns), "nested_spawns": sorted(nested),
                 "launch_sessions": sorted(launch_sessions), "native_parents": self.native_parents,
                 "agent_runs": {

@@ -5,10 +5,11 @@ A live holder keeps the lock busy, so a second refresh is refused rather than ta
 it over, and a long run renews its lease.
 
 Guards:
-- dev/tools/_meter/ledger.py::_take_lock
-- dev/tools/_meter/ledger.py::_release_lock
-- dev/tools/_meter/config.py::Unavailable
-- dev.tools._meter.config.LEDGER_LOCK_NAME
+- dev.tools._meter.core.ledger.beat
+- dev/tools/_meter/core/ledger.py::take_lock
+- dev/tools/_meter/core/ledger.py::release_lock
+- dev/tools/_meter/core/config.py::Unavailable
+- dev.tools._meter.core.config.LEDGER_LOCK_NAME
 - dev/tools/meter.py
 - dev/tools/_session/lock.py::HandoffLock
 
@@ -34,7 +35,7 @@ def test_the_ledger_lock_is_busy_for_a_live_holder_and_renewed_by_a_long_run(tmp
     - The lock file is private to its owner, a long run renews its lease, and releasing it removes the file.
     """
     namespace = runpy.run_path(str(METER), run_name="meter_lock_test")
-    take, release, beat = namespace["_take_lock"], namespace["_release_lock"], namespace["_beat"]
+    take, release, beat = namespace["take_lock"], namespace["release_lock"], namespace["beat"]
     area = tmp_path / "meter"
     area.mkdir(mode=0o700)
     held = take(area)

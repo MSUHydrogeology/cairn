@@ -13,12 +13,13 @@ from fractions import Fraction
 from .config import FOLD_AFTER_DAYS, FOLD_FORCE_EVENTS, RETAINED_EVENT_TARGET
 from .pricing import (
     _EVENT_KIND_NAMES,
-    _fraction_text,
-    _has_unknown_kind,
-    _models_for,
-    _weighted_reference_tokens,
+    fraction_text,
+    has_unknown_kind,
+    models_for,
+    resolve_model_tier,
+    weighted_reference_tokens,
 )
-from .stages import _build_stage_index, _parse_utc_instant, assign_reply
+from .stages import build_stage_index, parse_utc_instant, assign_reply
 
 
 def parse_fold_day(value):
@@ -45,7 +46,7 @@ def aggregate_events(events, config, models=None, stages=(), *, project_alias=No
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
     if iter(events) is events:
         events = list(events)
-    stage_index = _build_stage_index(stages, events)
+    stage_index = build_stage_index(stages, events)
     groups = {}
     for event in events:
         aliases = event["source_aliases"]
@@ -59,7 +60,7 @@ def aggregate_events(events, config, models=None, stages=(), *, project_alias=No
         day = None
         instant_dt = None
         if event["time_coverage"] == "known" and event["observed_at"] is not None:
-            instant_dt = _parse_utc_instant(event["observed_at"])
+            instant_dt = parse_utc_instant(event["observed_at"])
             day = instant_dt.date().isoformat()
         tie_status, plan, step, reason = assign_reply(
             project, event, instant_dt, stage_index, tool_by_alias,
@@ -74,7 +75,7 @@ def aggregate_events(events, config, models=None, stages=(), *, project_alias=No
         group["events"].append(event)
         if tie_status == "tied" and instant_dt is not None:
             group["instants"].append(instant_dt)
-        if _has_unknown_kind(event, _models_for(models, project)):
+        if has_unknown_kind(event, models_for(models, project)):
             group["unknown"] += 1
     result = []
     for (project, day, tie_status, plan, step, tool, model, model_provenance, effective_model), group in sorted(
@@ -84,16 +85,16 @@ def aggregate_events(events, config, models=None, stages=(), *, project_alias=No
         for name in _EVENT_KIND_NAMES:
             values = [event["kinds"][name] for event in group["events"]]
             kinds[name] = None if any(value is None for value in values) else sum(values)
-        project_models = _models_for(models, project)
+        project_models = models_for(models, project)
         current_ratio_version = (None if project_models is None
                                  else project_models["ratio_version"])
-        weighted = [_weighted_reference_tokens(event, project_models)
+        weighted = [weighted_reference_tokens(event, project_models)
                     for event in group["events"]]
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
+                               else fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         if tie_status == "tied" and group["instants"]:
@@ -145,10 +146,10 @@ def _add_rows(left, right, current_ratio_version=None):
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
             pair = (left["reference_tokens"][name], right["reference_tokens"][name])
-            reference[name] = None if None in pair else _fraction_text(
+            reference[name] = None if None in pair else fraction_text(
                 Fraction(Decimal(pair[0])) + Fraction(Decimal(pair[1])))
     if left["tie_status"] == "tied":
-        instants = [_parse_utc_instant(ts)
+        instants = [parse_utc_instant(ts)
                     for ts in (left["first_at"], left["last_at"],
                                right["first_at"], right["last_at"])
                     if ts is not None]
@@ -179,7 +180,7 @@ def merge_rows(rows, models=None):
     by_key = {}
     for item in rows:
         key = aggregate_key(item)
-        project_models = _models_for(models, item["project_alias"])
+        project_models = models_for(models, item["project_alias"])
         by_key[key] = (_add_rows(by_key[key], item,
                                  None if project_models is None
                                  else project_models["ratio_version"])
@@ -240,3 +241,79 @@ def fold_events(events, daily, config, saved, now, catching_up, models=None, sta
         folded, _, _ = aggregate_events(old, config, models, stages)
         daily = merge_rows([*daily, *folded], models)
     return events, daily, horizon.isoformat()
+
+
+def _session_rows(entries, models_config):
+    """Sum retained replies by tool and model for the session block."""
+    groups = {}
+    for event, tool, _instant in entries:
+        key = (tool, event["model"], event["model_provenance"], event["effective_model"])
+        groups.setdefault(key, []).append(event)
+    rows = []
+    for (tool, model, provenance, effective), events in sorted(
+            groups.items(), key=lambda item: tuple("" if v is None else str(v) for v in item[0])):
+        kinds, reference = {}, {}
+        for name in _EVENT_KIND_NAMES:
+            values = [event["kinds"][name] for event in events]
+            kinds[name] = None if any(value is None for value in values) else sum(values)
+        weighted = [weighted_reference_tokens(event, models_config) for event in events]
+        for name in (*_EVENT_KIND_NAMES, "total"):
+            values = [row[name] for row in weighted]
+            reference[name] = (None if any(value is None for value in values)
+                               else fraction_text(sum(
+                                   (Fraction(Decimal(value)) for value in values),
+                                   Fraction(0))))
+        resolved_model = (effective if effective is not None
+                          else (model if provenance == "selected_context" else None))
+        rows.append({
+            "tool": tool, "model": model, "model_provenance": provenance,
+            "effective_model": effective,
+            "tier": resolve_model_tier(resolved_model, models_config),
+            "events": len(events),
+            "unknown_events": sum(1 for event in events
+                                  if has_unknown_kind(event, models_config)),
+            "kinds": kinds, "reference_tokens": reference,
+        })
+    return rows
+
+
+def session_block(project_events, models_config):
+    """Promises:
+    - "This session" is the run of the latest retained reply that carries a
+      session run key, together with the sub-agent replies scoped to it.
+    - A reply with no run key, made between that session's first and last reply,
+      is counted apart under `unnamed_rows`; it is never added to the session
+      and never dropped.
+    - With no retained reply that names a session, `named` is False and both
+      lists are empty.
+    """
+    named = [(event, tool, instant) for event, tool, instant in project_events
+             if instant is not None and event["run_kind"] == "session"
+             and event["run_key"] is not None]
+    if not named:
+        return {"named": False, "rows": [], "unnamed_rows": []}
+    key = max(named, key=lambda item: item[2])[0]["run_key"]
+    mine = [item for item in project_events if item[0]["run_key"] == key]
+    in_session = {id(item) for item in mine}
+    scopes = {item[0].get("run_scope") for item in mine if item[0].get("run_scope") is not None}
+    added = True
+    while added:
+        added = False
+        for item in project_events:
+            if id(item) in in_session:
+                continue
+            link = item[0].get("delegation")
+            if isinstance(link, dict) and link.get("parent_scope") in scopes:
+                mine.append(item)
+                in_session.add(id(item))
+                scope = item[0].get("run_scope")
+                if scope is not None:
+                    scopes.add(scope)
+                added = True
+    instants = [item[2] for item in mine if item[2] is not None]
+    start, end = min(instants), max(instants)
+    unnamed = [item for item in project_events
+               if item[0]["run_key"] is None and item[0].get("run_scope") is None
+               and item[2] is not None and start <= item[2] <= end]
+    return {"named": True, "rows": _session_rows(mine, models_config),
+            "unnamed_rows": _session_rows(unnamed, models_config)}

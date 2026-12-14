@@ -7,36 +7,36 @@ project file holds no private text. A plan with no recorded stages reports its c
 as unknown and nothing fails.
 
 Guards:
-- dev.tools._meter.scan.main
-- dev.tools._meter.scan._main
-- dev.tools._meter.scan.plan_costs
-- dev.tools._meter.summary.project_export_bytes
-- dev.tools._meter.ledger.recover_retained
-- dev.tools._meter.readers.read_records
-- dev.tools._meter.launches.claude_delegation
-- dev.tools._meter.launches.codex_delegation
-- dev.tools._meter.launches.spawn_call
-- dev.tools._meter.launches.child_header
-- dev.tools._meter.report.build_report
-- dev.tools._meter.config.load_config
-- dev.tools._meter.pricing.load_project_models
-- dev.tools._meter.linereader.enumerate_jsonl
-- dev.tools._meter.stages.capture_project_stages
-- dev.tools._meter.summary._session_block
+- dev.tools._meter.core.cli.main
+- dev.tools._meter.core.scan.plan_costs
+- dev.tools._meter.core.summary.project_export_bytes
+- dev.tools._meter.core.ledger.recover_retained
+- dev.tools._meter.core.facts.read_records
+- dev.tools._meter.core.ledger.read_ledger_bytes
+- dev.tools._meter.core.ledger.new_ledger
+- dev.tools._meter.core.linereader.ApprovedLineStream
+- dev.tools._meter.providers.codex.reader.Reader.decode
+- dev.tools._meter.providers.codex.reader.Reader.finish
+- dev.tools._meter.providers.claude.reader.Reader.decode
+- dev.tools._meter.providers.claude.reader.Reader.finish
+- dev.tools._meter.providers.antigravity.reader.Reader.decode
+- dev.tools._meter.core.report.build_report
+- dev.tools._meter.core.config.load_config
+- dev.tools._meter.core.pricing.load_project_models
+- dev.tools._meter.core.linereader.enumerate_jsonl
+- dev.tools._meter.core.stages.capture_project_stages
+- dev.tools._meter.core.aggregation.session_block
 - dev/tools/meter.py
-- dev.tools._meter.ledger._fill_unknown_cache_reads
-- dev.tools._meter.ledger.load_ledger
-- dev.tools._meter.ledger.aggregate_events
-- dev.tools._meter.ledger._set_aside_old_ledger
-- dev.tools._meter.report.render_day
-- dev.tools._meter.report.render_report
-- dev.tools._meter.scan._refresh_ledger
-- dev.tools._meter.scan._run_explicit_refresh
-- dev.tools._meter.scan._run_saved_day
-- dev.tools._meter.scan._verify_copied_forks
-- dev.tools._meter.stages.assign_reply
-- dev.tools._meter.scan._read_delegation_context
-- dev.tools._meter.delegation.attach_delegations
+- dev.tools._meter.core.ledger.fill_unknown_cache_reads
+- dev.tools._meter.core.validation.load_ledger
+- dev.tools._meter.core.aggregation.aggregate_events
+- dev.tools._meter.core.ledger.set_aside_old_ledger
+- dev.tools._meter.core.report.render_day
+- dev.tools._meter.core.report.render_report
+- dev.tools._meter.core.scan.run_explicit_refresh
+- dev.tools._meter.providers.codex.forks.verify_copied_forks
+- dev.tools._meter.core.stages.assign_reply
+- dev.tools._meter.core.delegation.attach_delegations
 
 Whole-file guard reasons:
 dev/tools/meter.py — program
@@ -235,7 +235,7 @@ def test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reas
     - A reply the provider does not tie to a session is kept out of that count and named on the reason line, not dropped.
     """
     namespace = runpy.run_path(str(METER), run_name="meter_session_test")
-    session_block, build, render = (namespace["_session_block"], namespace["build_report"],
+    session_block, build, render = (namespace["session_block"], namespace["build_report"],
                                     namespace["render_report"])
     kinds = {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 1}
 
@@ -1015,8 +1015,8 @@ def test_the_saved_ledger_is_read_through_a_linked_account_folder(tmp_path, monk
     meter.symlink_to(real, target_is_directory=True)
     assert read_export(setup)["project_alias"] == "sample"
     namespace = runpy.run_path(str(METER), run_name="meter_link_test")
-    live = namespace["plan_costs"].__globals__
-    live["_fixed_user_home"] = lambda: setup.home
+    live = namespace["main"].__globals__
+    live["fixed_user_home"] = lambda: setup.home
     saved = live["MAX_LEDGER_BYTES"]
     live["MAX_LEDGER_BYTES"] = 1
     namespace["_forward_patches"]()

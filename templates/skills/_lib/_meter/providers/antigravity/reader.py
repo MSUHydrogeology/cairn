@@ -8,11 +8,11 @@ from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
 from . import NAME
-from ...core.config import _cache_read_marker, _counter, _digest, _safe_alias, _timestamp
+from ...core.config import cache_read_marker, checked_counter, identity_digest, safe_alias, checked_timestamp
 from ...core.facts import FactReader, event_record, short_session_digest, usage_values
-from ...core.linereader import _codex_uuid
-from ...core.pricing import _unknown_kinds
-from ...core.stages import _run_key_from_raw, _scoped_run_key, _utc_stamp
+from ...core.linereader import canonical_uuid
+from ...core.pricing import unknown_kinds
+from ...core.stages import run_key_from_raw, scoped_run_key, utc_stamp
 
 
 def _usage(record, *, cache_read_field=None):  # vendor-ok: normalize the supported input protocol
@@ -28,11 +28,11 @@ def _usage(record, *, cache_read_field=None):  # vendor-ok: normalize the suppor
         return None
     if not all(present):
         raise ValueError
-    kinds = _unknown_kinds()
-    kinds["fresh_input"] = _counter(record["input_tokens"])
-    kinds["output"] = _counter(record["output_tokens"])
+    kinds = unknown_kinds()
+    kinds["fresh_input"] = checked_counter(record["input_tokens"])
+    kinds["output"] = checked_counter(record["output_tokens"])
     if cache_read_field is not None and cache_read_field in record:
-        kinds["cache_read"] = _counter(record[cache_read_field])
+        kinds["cache_read"] = checked_counter(record[cache_read_field])
     return kinds
 
 
@@ -47,7 +47,7 @@ def _conversation_id(conversation, relative=None):  # vendor-ok: the conversatio
         parts = PurePosixPath(relative).parts
         value = parts[1] if len(parts) >= 2 else None
     try:
-        return _codex_uuid(value)
+        return canonical_uuid(value)
     except (ValueError, TypeError):
         return None
 
@@ -60,7 +60,7 @@ def _attribution(entry):  # vendor-ok: one conversation's attribution
     if (alias is None) == (reason is None):
         raise ValueError
     if alias is not None:
-        _safe_alias(alias)
+        safe_alias(alias)
     elif not isinstance(reason, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", reason):
         raise ValueError
     return alias, reason
@@ -71,7 +71,7 @@ def conversation_key(conversation):
     - Return the digest of a valid conversation ID, or None for an invalid one.
     """
     identity = _conversation_id(conversation)
-    return _digest(NAME, identity) if identity is not None else None
+    return identity_digest(NAME, identity) if identity is not None else None
 
 
 class Reader(FactReader):
@@ -101,9 +101,9 @@ class Reader(FactReader):
         try:
             kinds = _usage(record, cache_read_field=cache_read_field)
             if kinds is not None:
-                timestamp = _timestamp(record.get("created_at"))
+                timestamp = checked_timestamp(record.get("created_at"))
                 if "model" in record:
-                    model = _safe_alias(record["model"])
+                    model = safe_alias(record["model"])
                     model_provenance = "usage_record"
                     effective_model = model
                     self.model = model
@@ -134,10 +134,10 @@ class Reader(FactReader):
             return
         reasons = set()
         if cache_read_field is not None and kinds["cache_read"] is None:
-            reasons.add(_cache_read_marker(cache_read_field))
+            reasons.add(cache_read_marker(cache_read_field))
         # Treat different spellings of the same instant as one reply.
         instant = datetime.fromisoformat(timestamp).astimezone(timezone.utc).isoformat()
-        event_key = _digest(NAME, self.identity, instant, kinds["fresh_input"], kinds["output"])
+        event_key = identity_digest(NAME, self.identity, instant, kinds["fresh_input"], kinds["output"])
         bound = None
         if folder_alias is None:
             reasons.add(folder_reason)
@@ -146,7 +146,7 @@ class Reader(FactReader):
                 bound = next((item for item in batch.projects if item["alias"] == folder_alias), None)
             if bound is None:
                 reasons.add("project_path_unapproved")
-        run_key = _run_key_from_raw(self.identity)
+        run_key = run_key_from_raw(self.identity)
         run_kind = ("unknown" if run_key is None
                     else "subagent" if self.parent is not None else "session")
         candidate = event_record(
@@ -159,7 +159,7 @@ class Reader(FactReader):
             project_state="current_local_verified" if bound else "unknown",
             ownership="proven" if bound else "unknown",
             run_key=run_key, run_kind=run_kind,
-            run_scope=_scoped_run_key(NAME, "conversation", self.identity))
+            run_scope=scoped_run_key(NAME, "conversation", self.identity))
         if self.parent is not None and candidate["run_scope"] is not None:
             candidate["delegation"] = {"parent_scope": self.parent, "started_at": self.started}
         batch.candidates.append((candidate, ordinal))
@@ -169,9 +169,9 @@ class Reader(FactReader):
         found = re.search(r"\[Message\][^\n]*? sender=([0-9A-Fa-f-]{36})",
                           content if isinstance(content, str) else "")
         try:
-            parent = _codex_uuid(found.group(1)) if found else None
-            self.started = _utc_stamp(record.get("created_at"))
+            parent = canonical_uuid(found.group(1)) if found else None
+            self.started = utc_stamp(record.get("created_at"))
         except (ValueError, TypeError, OverflowError):
             parent = None
         if parent not in (None, self.identity):
-            self.parent = _scoped_run_key(NAME, "conversation", parent)
+            self.parent = scoped_run_key(NAME, "conversation", parent)

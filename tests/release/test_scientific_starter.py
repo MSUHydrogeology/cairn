@@ -1,6 +1,8 @@
 """Check the scientific starter's roster, ownership and supported promotion.
 
 Guards:
+- install._scaffold.config.offers_meter
+- install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
 - install._scaffold.config.expand_preset
 - install._scaffold.upgrade.cmd_upgrade
@@ -36,16 +38,31 @@ LOCK = "dev/.cairn/cairn-lock.yml"
 USAGE_TOOLS = {
     "dev/tools/meter.py",
     "dev/tools/_meter/__init__.py",
-    "dev/tools/_meter/report.py",
-    "dev/tools/_meter/config.py",
-    "dev/tools/_meter/linereader.py",
-    "dev/tools/_meter/stages.py",
-    "dev/tools/_meter/pricing.py",
-    "dev/tools/_meter/ledger.py",
-    "dev/tools/_meter/summary.py",
-    "dev/tools/_meter/scan.py",
-    "dev/tools/_meter/readers.py",
-    "dev/tools/_meter/delegation.py",
+    "dev/tools/_meter/core/__init__.py",
+    "dev/tools/_meter/core/aggregation.py",
+    "dev/tools/_meter/core/cli.py",
+    "dev/tools/_meter/core/config.py",
+    "dev/tools/_meter/core/delegation.py",
+    "dev/tools/_meter/core/facts.py",
+    "dev/tools/_meter/core/ledger.py",
+    "dev/tools/_meter/core/linereader.py",
+    "dev/tools/_meter/core/pricing.py",
+    "dev/tools/_meter/core/report.py",
+    "dev/tools/_meter/core/scan.py",
+    "dev/tools/_meter/core/stages.py",
+    "dev/tools/_meter/core/summary.py",
+    "dev/tools/_meter/core/validation.py",
+    "dev/tools/_meter/providers/__init__.py",
+    "dev/tools/_meter/providers/antigravity/__init__.py",
+    "dev/tools/_meter/providers/antigravity/attribution.py",
+    "dev/tools/_meter/providers/antigravity/reader.py",
+    "dev/tools/_meter/providers/antigravity/settings.py",
+    "dev/tools/_meter/providers/claude/__init__.py",
+    "dev/tools/_meter/providers/claude/reader.py",
+    "dev/tools/_meter/providers/codex/__init__.py",
+    "dev/tools/_meter/providers/codex/forks.py",
+    "dev/tools/_meter/providers/codex/history.py",
+    "dev/tools/_meter/providers/codex/reader.py",
 }
 NOTEBOOK = json.dumps({
     "nbformat": 4, "nbformat_minor": 5, "metadata": {},

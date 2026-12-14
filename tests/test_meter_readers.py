@@ -7,10 +7,11 @@ lists only the log at its fixed path and skips links, and the line stream yields
 and ends with a reason rather than raising.
 
 Guards:
-- dev.tools._meter.readers.read_records
-- dev.tools._meter.linereader.enumerate_antigravity
-- dev.tools._meter.linereader.ApprovedLineStream
-- dev/tools/_meter/config.py::Unavailable
+- dev.tools._meter.providers.codex.reader.Reader.decode
+- dev.tools._meter.core.facts.read_records
+- dev.tools._meter.core.linereader.enumerate_conversations
+- dev.tools._meter.core.linereader.ApprovedLineStream
+- dev/tools/_meter/core/config.py::Unavailable
 
 """
 
@@ -53,7 +54,7 @@ def _antigravity_log(root, conversation, data=b'{"input_tokens": 1}\n'):
 
 def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_path):
     namespace = runpy.run_path(str(METER), run_name="meter_walk_test")
-    walk, unavailable = namespace["enumerate_antigravity"], namespace["Unavailable"]
+    walk, unavailable = namespace["enumerate_conversations"], namespace["Unavailable"]
     root = tmp_path / "antigravity-logs"
     root.mkdir()
     assert walk(root) == ([], 0, False)                                    # no brain/ folder: no files

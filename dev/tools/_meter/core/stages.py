@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from operator import itemgetter
 from pathlib import Path
 
+from ..providers import provider_for
 from .config import (
     ARCHIVE_STAGE_END,
     MAX_CLAIM_BYTES,
@@ -20,11 +21,11 @@ from .config import (
     STAGE_NAME_MAX_CHARS,
     STAGE_RESERVED_NAMES,
     Unavailable,
-    _digest,
-    _kernel,
-    _reject_constant,
-    _timestamp,
-    _unique_object,
+    identity_digest,
+    session_kernel,
+    reject_constant,
+    checked_timestamp,
+    unique_object,
 )
 
 
@@ -40,7 +41,7 @@ def capture_project_stages(project):
     """
     root = Path(project["path"])
     target = root / "dev" / "intents.jsonl"
-    kernel = _kernel()
+    kernel = session_kernel()
     try:
         for attempt in (1, 2):  # a log another session appends to can change during one read; read again once
             try:
@@ -60,8 +61,10 @@ def capture_project_stages(project):
         raise Unavailable("source_read_unavailable") from None
 
 
-def _capture_all_stages(config):
-    """Capture stage declarations and skip counts across configured projects."""
+def capture_all_stages(config):
+    """Promises:
+    - Collect stages, remotes, read status and skipped counts by configured project.
+    """
     stages, status, remotes, skipped_by_alias = [], set(), [], {}
     for project in sorted(config["projects"], key=lambda item: item["alias"]):
         remotes.append({"alias": project["alias"], "remote": project["remote"]})
@@ -74,20 +77,22 @@ def _capture_all_stages(config):
     return stages, remotes, status, skipped_by_alias
 
 
-def _utc_stamp(value):
-    parsed = datetime.fromisoformat(_timestamp(value).replace("Z", "+00:00"))
+def utc_stamp(value):
+    """Promises:
+    - Normalize an offset timestamp to the ledger’s UTC spelling ending in Z.
+    """
+    parsed = datetime.fromisoformat(checked_timestamp(value).replace("Z", "+00:00"))
     return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-_CLAIM_AGENT = re.compile(  # vendor-ok: matches existing source-session intent tags
-    r"^(codex|claude|antigravity)-([0-9a-f]{8})$")
 
 
 def _has_control_chars(value):
     return any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value)
 
 
-def _safe_stage_name(value):
+def safe_stage_name(value):
+    """Promises:
+    - Return a usable relative stage name, or None for unsafe or reserved names.
+    """
     if not isinstance(value, str) or not value or value != value.strip():
         return None
     if len(value) > STAGE_NAME_MAX_CHARS or _has_control_chars(value):
@@ -102,25 +107,33 @@ def _safe_stage_name(value):
     return value
 
 
-def _run_key_from_raw(raw_id):
+def run_key_from_raw(raw_id):
+    """Promises:
+    - Hash a valid run identifier and return None for invalid input.
+    """
     if not isinstance(raw_id, str):
         return None
     cleaned = raw_id.strip()
     if not cleaned or len(cleaned) > MAX_RUN_ID_CHARS or _has_control_chars(cleaned):
         return None
-    return _digest("run", cleaned)
+    return identity_digest("run", cleaned)
 
 
-def _scoped_run_key(provider, kind, native_id, parent_session=None):
-    """Use the stage command's namespaced digest without retaining any native ID."""
-    if (_run_key_from_raw(native_id) is None
-            or parent_session is not None and _run_key_from_raw(parent_session) is None):
+def scoped_run_key(provider, kind, native_id, parent_session=None):
+    """Promises:
+    - Match the stage command’s digest for this provider, run kind and parent session.
+    """
+    if (run_key_from_raw(native_id) is None
+            or parent_session is not None and run_key_from_raw(parent_session) is None):
         return None
-    return _digest("run-v2", provider, kind, native_id.strip(),
+    return identity_digest("run-v2", provider, kind, native_id.strip(),
                    None if parent_session is None else parent_session.strip())
 
 
-def _parse_utc_instant(stamp):
+def parse_utc_instant(stamp):
+    """Promises:
+    - Convert a stored timestamp to a UTC instant for ordering replies and stages.
+    """
     return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
@@ -138,8 +151,8 @@ def _stage_snapshot(project_alias, records):
             skipped += 1
             continue
         try:
-            record = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_object,
-                                parse_constant=_reject_constant)
+            record = json.loads(line.decode("utf-8"), object_pairs_hook=unique_object,
+                                parse_constant=reject_constant)
         except (UnicodeError, ValueError, TypeError, RecursionError):
             skipped += 1
             continue
@@ -157,16 +170,16 @@ def _stage_snapshot(project_alias, records):
             skipped += 1
             continue
         try:
-            declared_at = _utc_stamp(record["ts"])
+            declared_at = utc_stamp(record["ts"])
         except (ValueError, TypeError, OverflowError):
             skipped += 1
             continue
-        plan = _safe_stage_name(record["plan"])
-        step = _safe_stage_name(record["step"])
+        plan = safe_stage_name(record["plan"])
+        step = safe_stage_name(record["step"])
         if plan is None or step is None:
             skipped += 1
             continue
-        key = _digest("stage", project_alias, run_key, declared_at, plan, step)
+        key = identity_digest("stage", project_alias, run_key, declared_at, plan, step)
         stages[key] = {
             "stage_key": key,
             "project_alias": project_alias,
@@ -178,8 +191,10 @@ def _stage_snapshot(project_alias, records):
     return [stages[k] for k in sorted(stages)], skipped
 
 
-def _merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
-    """Merge stage declarations across refreshes, dropping removed/changed projects."""
+def merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
+    """Promises:
+    - Discard obsolete project bindings and refuse a merged history over the stage limit.
+    """
     merged = {}
     for stage in prior:
         alias = stage["project_alias"]
@@ -200,11 +215,13 @@ def _merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
     )
 
 
-def _build_stage_index(stages, events=()):
-    """Map (project_alias, run_key) -> sorted [(dt, plan, step)] or None if timestamp collides."""
+def build_stage_index(stages, events=()):
+    """Promises:
+    - Order declarations per project and run, marking conflicting instants ambiguous.
+    """
     grouped = {}
     for stage in stages:
-        dt = _parse_utc_instant(stage["declared_at"])
+        dt = parse_utc_instant(stage["declared_at"])
         grouped.setdefault((stage["project_alias"], stage["run_key"]), []).append(
             (dt, stage["plan"], stage["step"])
         )
@@ -285,13 +302,13 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
 
 def _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools):
     """Resolve the step at launch through at most one intermediate agent."""
-    start = _parse_utc_instant(link["started_at"])
+    start = parse_utc_instant(link["started_at"])
     parent = stage_index.get((project_alias, link["parent_scope"]), ())
     if parent is None or instant_dt < start:
         return "untied", None, None, "conflict"
     launch, following = _stage_at(parent, start)
     if "kind" in link:
-        finish = _parse_utc_instant(link["finished_at"])
+        finish = parse_utc_instant(link["finished_at"])
         if link["kind"] == "call":
             if following < len(parent) and parent[following][0] <= finish:
                 return "untied", None, None, "conflict"
@@ -300,7 +317,7 @@ def _launch_step(link, project_alias, record, instant_dt, stage_index, source_to
         elif not parent:
             ancestor = stage_index.get((project_alias, link["parent_scope"], link["source"]))
             if (not ancestor or ancestor["parent_scope"] == record["run_scope"]
-                    or _parse_utc_instant(ancestor["started_at"]) > start):
+                    or parse_utc_instant(ancestor["started_at"]) > start):
                 return "untied", None, None, "no_launch_step"
             return _launch_step(ancestor, project_alias, record, instant_dt, stage_index, source_tools)
     if launch is None or launch[2] == ARCHIVE_STAGE_END:
@@ -316,17 +333,24 @@ def _launch_step(link, project_alias, record, instant_dt, stage_index, source_to
         switched |= (other_plan, other_step) != (plan, step)
     if switched:
         tools = {source_tools.get(alias) for alias in record["source_aliases"]}
-        if tools not in ({"claude"}, {"codex"}):  # vendor-ok: only these readers corroborate both sides
+        provider = provider_for(next(iter(tools))) if len(tools) == 1 else None
+        if not provider or provider.LAUNCH not in ("call", "nested"):
             return "untied", None, None, "unverified_switch"
     return "tied", plan, step, None
 
 
-def _scope_conflicts(prior, incoming):
+def scope_conflicts(prior, incoming):
+    """Promises:
+    - Report a conflict only when both replies provide different known run scopes.
+    """
     left, right = prior.get("run_scope"), incoming.get("run_scope")
     return left is not None and right is not None and left != right
 
 
-def _merge_delegation(prior, incoming, reasons):
+def merge_delegation(prior, incoming, reasons):
+    """Promises:
+    - Keep matching launch evidence and clear disputed links with a conflict reason.
+    """
     before, found = prior.get("delegation"), incoming.get("delegation")
     if before is not None and found is not None and before != found:
         reasons.add("delegation_conflict")

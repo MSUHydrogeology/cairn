@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
 """Verification of copied history evidence."""
-from ...core.config import _digest
+from ...core.config import identity_digest
 from ...core.pricing import _EVENT_KIND_NAMES
 from .history import (add_vectors as _add_vectors,
     checkpoint_sequence_matches_direct as _checkpoint_sequence_matches_direct,
@@ -13,7 +13,7 @@ def lineage_key(child_key):
     """Promises:
     - Return the stable lineage digest for a child key.
     """
-    return _digest("codex-lineage", child_key)
+    return identity_digest("codex-lineage", child_key)
 
 def is_fork_parent(batch, fork):
     """Promises:
@@ -37,7 +37,7 @@ def verify_copied_forks(batches):
         fork = child_batch.get("fork_evidence")
         if fork is None:
             continue
-        lineage_key = _digest("codex-lineage", fork["child_key"])
+        lineage_key = identity_digest("codex-lineage", fork["child_key"])
         parent_batches = [
             batch for batch in batches
             if batch is not child_batch and is_fork_parent(batch, fork)
@@ -137,7 +137,7 @@ def verify_copied_forks(batches):
             "parent_key": fork["parent_key"], "child_key": fork["child_key"],
             "session_key": fork["session_key"], "root_key": parent_root,
             "parent_header_key": fork["parent_header_key"],
-            "counter_family_key": _digest(
+            "counter_family_key": identity_digest(
                 "codex-counter-family", fork["session_key"], parent_root),
             "boundary_turn_key": fork["boundary_turn_key"],
             "boundary_line": fork["boundary_line"],

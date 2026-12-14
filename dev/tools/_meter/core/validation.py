@@ -20,17 +20,17 @@ from .config import (
     MAX_RETAINED_STAGES,
     READER_VERSION,
     Unavailable,
-    _counter,
-    _digest,
-    _now_utc,
-    _reject_constant,
-    _safe_alias,
-    _strip_remote,
-    _unique_object,
-    _unsigned64,
+    checked_counter,
+    identity_digest,
+    now_utc,
+    reject_constant,
+    safe_alias,
+    strip_remote,
+    unique_object,
+    unsigned64,
 )
 from .pricing import RATIO_VERSION_FORM, _EVENT_KIND_NAMES
-from .stages import _parse_utc_instant, _safe_stage_name, _utc_stamp
+from .stages import parse_utc_instant, safe_stage_name, utc_stamp
 
 
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
@@ -123,13 +123,13 @@ def _validate_run_fields(row, *, check_conflict=True):
                 or not isinstance(link["parent_scope"], str)
                 or not re.fullmatch(r"[0-9a-f]{64}", link["parent_scope"])
                 or link["parent_scope"] == scope
-                or _utc_stamp(link["started_at"]) != link["started_at"]):
+                or utc_stamp(link["started_at"]) != link["started_at"]):
             raise ValueError
         if "kind" in link and (
                 link["kind"] not in ("nested", "call") or link["source"] not in row["source_aliases"]
                 or not isinstance(link["proof"], str) or not re.fullmatch(r"[0-9a-f]{64}", link["proof"])
-                or _utc_stamp(link["finished_at"]) != link["finished_at"]
-                or _parse_utc_instant(link["finished_at"]) < _parse_utc_instant(link["started_at"])):
+                or utc_stamp(link["finished_at"]) != link["finished_at"]
+                or parse_utc_instant(link["finished_at"]) < parse_utc_instant(link["started_at"])):
             raise ValueError
     if check_conflict and "conflicting_binding" in row["reasons"] and (
             run_key is not None or run_kind not in {"unknown", None}):
@@ -142,17 +142,17 @@ def _validate_stage(stage):
     if (not isinstance(stage["stage_key"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", stage["stage_key"])):
         raise ValueError
-    _safe_alias(stage["project_alias"])
+    safe_alias(stage["project_alias"])
     if (not isinstance(stage["run_key"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", stage["run_key"])):
         raise ValueError
-    if not isinstance(stage["declared_at"], str) or _utc_stamp(stage["declared_at"]) != stage["declared_at"]:
+    if not isinstance(stage["declared_at"], str) or utc_stamp(stage["declared_at"]) != stage["declared_at"]:
         raise ValueError
-    if _safe_stage_name(stage["plan"]) != stage["plan"]:
+    if safe_stage_name(stage["plan"]) != stage["plan"]:
         raise ValueError
-    if _safe_stage_name(stage["step"]) != stage["step"]:
+    if safe_stage_name(stage["step"]) != stage["step"]:
         raise ValueError
-    if stage["stage_key"] != _digest(
+    if stage["stage_key"] != identity_digest(
             "stage", stage["project_alias"], stage["run_key"],
             stage["declared_at"], stage["plan"], stage["step"]):
         raise ValueError
@@ -171,7 +171,7 @@ def validate_event(event, *, check_conflict=True):
             or event["source_aliases"] != sorted(set(event["source_aliases"]))):
         raise ValueError
     for alias in event["source_aliases"]:
-        _safe_alias(alias)
+        safe_alias(alias)
     for key in ("thread_key", "session_key", "turn_key", "root_turn_key"):
         if event[key] is not None and (not isinstance(event[key], str)
                                        or not re.fullmatch(r"[0-9a-f]{64}", event[key])):
@@ -181,7 +181,7 @@ def validate_event(event, *, check_conflict=True):
             or not re.fullmatch(r"[0-9a-f]{8}", event["session_digest"])):
         raise ValueError
     if event["observed_at"] is not None:
-        _utc_stamp(event["observed_at"])
+        utc_stamp(event["observed_at"])
     if event["time_coverage"] not in {"known", "unknown"}:
         raise ValueError
     if (event["time_coverage"] == "known") != (event["observed_at"] is not None):
@@ -190,7 +190,7 @@ def validate_event(event, *, check_conflict=True):
         raise ValueError
     for value in event["kinds"].values():
         if value is not None:
-            _counter(value)
+            checked_counter(value)
     ttl = event["cache_write_ttl"]
     if (not isinstance(ttl, dict) or set(ttl) != {"five_minute", "one_hour"}
             or any(value is not None and (type(value) is not int
@@ -205,7 +205,7 @@ def validate_event(event, *, check_conflict=True):
                  != event["kinds"]["cache_write"])):
         raise ValueError
     if event["project_alias"] is not None:
-        _safe_alias(event["project_alias"])
+        safe_alias(event["project_alias"])
     if event["project_association"] not in {"current_local_verified", "unknown"}:
         raise ValueError
     if (event["project_association"] == "current_local_verified") != (
@@ -214,11 +214,11 @@ def validate_event(event, *, check_conflict=True):
     if event["ownership"] not in {"proven", "unknown"}:
         raise ValueError
     if event["model"] is not None:
-        _safe_alias(event["model"])
+        safe_alias(event["model"])
     if event["model_provenance"] not in {"usage_record", "selected_context", "unknown"}:
         raise ValueError
     if event["effective_model"] is not None:
-        _safe_alias(event["effective_model"])
+        safe_alias(event["effective_model"])
         if (event["model_provenance"] != "usage_record"
                 or event["effective_model"] != event["model"]):
             raise ValueError
@@ -244,7 +244,7 @@ def _validate_aggregate_row(aggregate):
     if not isinstance(aggregate, dict) or set(aggregate) != _AGGREGATE_FIELDS:
         raise ValueError
     if aggregate["project_alias"] is not None:
-        _safe_alias(aggregate["project_alias"])
+        safe_alias(aggregate["project_alias"])
     if aggregate["day"] is not None:
         parsed_day = datetime.fromisoformat(aggregate["day"])
         if parsed_day.date().isoformat() != aggregate["day"]:
@@ -252,14 +252,14 @@ def _validate_aggregate_row(aggregate):
     if aggregate["tool"] is not None and aggregate["tool"] not in TOOLS:
         raise ValueError
     if aggregate["model"] is not None:
-        _safe_alias(aggregate["model"])
+        safe_alias(aggregate["model"])
     if aggregate["effective_model"] is not None:
-        _safe_alias(aggregate["effective_model"])
+        safe_alias(aggregate["effective_model"])
     if aggregate["model_provenance"] not in {
             "usage_record", "selected_context", "unknown"}:
         raise ValueError
-    event_count = _counter(aggregate["events"])
-    unknown_count = _counter(aggregate["unknown_events"])
+    event_count = checked_counter(aggregate["events"])
+    unknown_count = checked_counter(aggregate["unknown_events"])
     if unknown_count > event_count:
         raise ValueError
     kinds = aggregate["kinds"]
@@ -267,7 +267,7 @@ def _validate_aggregate_row(aggregate):
         raise ValueError
     for value in kinds.values():
         if value is not None:
-            _counter(value)
+            checked_counter(value)
     ref_index = aggregate["reference_index"]
     if (not isinstance(aggregate["reference_tokens"], dict)
             or set(aggregate["reference_tokens"])
@@ -293,12 +293,12 @@ def _validate_aggregate_row(aggregate):
     if tie_status == "tied":
         if aggregate["project_alias"] is None:
             raise ValueError
-        if _safe_stage_name(plan) != plan or _safe_stage_name(step) != step:
+        if safe_stage_name(plan) != plan or safe_stage_name(step) != step:
             raise ValueError
         if (not isinstance(first_at, str) or not isinstance(last_at, str)
-                or _utc_stamp(first_at) != first_at
-                or _utc_stamp(last_at) != last_at
-                or _parse_utc_instant(first_at) > _parse_utc_instant(last_at)):
+                or utc_stamp(first_at) != first_at
+                or utc_stamp(last_at) != last_at
+                or parse_utc_instant(first_at) > parse_utc_instant(last_at)):
             raise ValueError
     elif (plan is not None or step is not None
           or first_at is not None or last_at is not None):
@@ -308,7 +308,7 @@ def _validate_aggregate_row(aggregate):
 def _validate_agent_runs(value):
     if not isinstance(value, dict) or set(value) != {"transcripts", "summaries", "unclassified"}:
         raise ValueError
-    _counter(value["unclassified"])
+    checked_counter(value["unclassified"])
     for name, cap in (("transcripts", MAX_AGENT_TRANSCRIPTS),
                       ("summaries", MAX_AGENT_SUMMARIES)):
         rows = value[name]
@@ -347,8 +347,8 @@ def load_ledger(raw, now=None):
     try:
         if not isinstance(raw, bytes) or len(raw) > MAX_LEDGER_BYTES:
             raise ValueError
-        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                            parse_constant=_reject_constant)
+        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                            parse_constant=reject_constant)
         if isinstance(ledger, dict) and ledger.get("schema") in _OLD_LEDGER_SCHEMAS:
             raise Unavailable("ledger_old_schema")
         if not isinstance(ledger, dict):
@@ -373,10 +373,10 @@ def load_ledger(raw, now=None):
         if not isinstance(skipped_map, dict):
             raise ValueError
         for alias, count in skipped_map.items():
-            _safe_alias(alias)
-            _counter(count)
+            safe_alias(alias)
+            checked_counter(count)
         _validate_agent_runs(ledger["agent_runs"])
-        now = _now_utc() if now is None else now
+        now = now_utc() if now is None else now
         if ledger["fold_horizon"] is not None and (
                 not isinstance(ledger["fold_horizon"], str)
                 or parse_fold_day(ledger["fold_horizon"])
@@ -386,7 +386,7 @@ def load_ledger(raw, now=None):
         for start in ledger["starts"]:
             if not isinstance(start, dict) or set(start) != _START_FIELDS:
                 raise ValueError
-            _safe_alias(start["source_alias"])
+            safe_alias(start["source_alias"])
             if (not isinstance(start["started_at"], str)
                     or parse_start(start["started_at"]) > now
                     or start["source_alias"] in start_aliases):
@@ -423,14 +423,14 @@ def load_ledger(raw, now=None):
         for cursor in ledger["cursors"]:
             if not isinstance(cursor, dict) or set(cursor) != _CURSOR_FIELDS:
                 raise ValueError
-            _safe_alias(cursor["source_alias"])
+            safe_alias(cursor["source_alias"])
             if (not isinstance(cursor["file_key"], str)
                     or not re.fullmatch(r"[0-9a-f]{64}", cursor["file_key"])):
                 raise ValueError
             for field in ("dev", "ino"):
-                _unsigned64(cursor[field])
+                unsigned64(cursor[field])
             for field in ("generation", "offset", "line", "size", "mtime_ns", "ctime_ns"):
-                _counter(cursor[field])
+                checked_counter(cursor[field])
             for field in ("digest", "owner_key", "event_anchor"):
                 if cursor[field] is not None and (
                         not isinstance(cursor[field], str)
@@ -443,9 +443,9 @@ def load_ledger(raw, now=None):
             raise ValueError
         for remote in ledger["project_remotes"]:
             if (not isinstance(remote, dict) or set(remote) != {"alias", "remote"}
-                    or _strip_remote(remote["remote"]) != remote["remote"]):
+                    or strip_remote(remote["remote"]) != remote["remote"]):
                 raise ValueError
-            _safe_alias(remote["alias"])
+            safe_alias(remote["alias"])
         remote_aliases = [remote["alias"] for remote in ledger["project_remotes"]]
         if len(remote_aliases) != len(set(remote_aliases)):
             raise ValueError
@@ -482,8 +482,8 @@ def load_ledger(raw, now=None):
                     or aggregate["day"] >= ledger["fold_horizon"]):
                 raise ValueError
             if aggregate["tie_status"] == "tied" and (
-                    _parse_utc_instant(aggregate["first_at"]).date().isoformat() != aggregate["day"]
-                    or _parse_utc_instant(aggregate["last_at"]).date().isoformat() != aggregate["day"]):
+                    parse_utc_instant(aggregate["first_at"]).date().isoformat() != aggregate["day"]
+                    or parse_utc_instant(aggregate["last_at"]).date().isoformat() != aggregate["day"]):
                 raise ValueError
             daily_keys.add(key)
         coverage = ledger["coverage"]

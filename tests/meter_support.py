@@ -141,8 +141,8 @@ def read_export(setup, now=LATER):
     namespace = runpy.run_path(str(METER), run_name="meter_export_test")
     # run_path returns a copy of the launcher's names; plan_costs reads the live names of the module that defines it.
     live = namespace["plan_costs"].__globals__
-    live["_fixed_user_home"] = lambda: setup.home
-    live["_now_utc"] = lambda: now
+    live["fixed_user_home"] = lambda: setup.home
+    live["now_utc"] = lambda: now
     namespace["_forward_patches"]()
     report, _note, reason = namespace["plan_costs"](setup.project, False)
     assert report is not None, reason
@@ -153,8 +153,8 @@ def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER, limits=None):
     """Run `meter.py <arguments>` as the command line does; the account home is the sandbox."""
     namespace = runpy.run_path(str(METER), run_name="meter_cli_test")
     main = namespace["main"]
-    main.__globals__["_fixed_user_home"] = lambda: setup.home
-    main.__globals__["_now_utc"] = lambda: now
+    main.__globals__["fixed_user_home"] = lambda: setup.home
+    main.__globals__["now_utc"] = lambda: now
     saved = {} if limits is None else {name: main.__globals__[name] for name in limits}
     main.__globals__.update(limits or {})
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
@@ -182,4 +182,4 @@ def refresh_after_work(setup, monkeypatch, capsys, *providers):
 
 def run_key(provider, kind, native_id):
     namespace = runpy.run_path(str(METER), run_name="meter_key_test")
-    return namespace["_scoped_run_key"](provider, kind, native_id)
+    return namespace["scoped_run_key"](provider, kind, native_id)

@@ -17,15 +17,15 @@ from .config import (
     MAX_NORMALIZED_EVENTS,
     READER_VERSION,
     Unavailable,
-    _counter,
-    _digest,
-    _reject_constant,
-    _unique_object,
+    checked_counter,
+    identity_digest,
+    reject_constant,
+    unique_object,
     validate_config_bytes,
 )
 from .linereader import ApprovedLineStream
-from .pricing import _unknown_kinds
-from .stages import _merge_delegation
+from .pricing import unknown_kinds
+from .stages import merge_delegation
 from .validation import LEDGER_EVENT_FIELDS, empty_agent_runs
 
 
@@ -40,10 +40,10 @@ def reconcile_checkpoints(checkpoints, *, baseline):
     if not isinstance(checkpoints, (list, tuple)) or not checkpoints:
         return None
     try:
-        previous = _counter(baseline)
+        previous = checked_counter(baseline)
         deltas = []
         for checkpoint in checkpoints:
-            current = _counter(checkpoint)
+            current = checked_counter(checkpoint)
             if current < previous:
                 return None
             deltas.append(current - previous)
@@ -84,18 +84,18 @@ def event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
     return {
         "event_key": event_key,
         "source_aliases": sorted(set(aliases)),
-        "thread_key": _digest(tool, thread) if thread else None,
+        "thread_key": identity_digest(tool, thread) if thread else None,
         "session_digest": session_digest,
-        "session_key": _digest(tool, session) if session else None,
-        "turn_key": _digest(tool, thread, turn) if thread and turn else None,
-        "root_turn_key": _digest(tool, session, root) if session and root else None,
+        "session_key": identity_digest(tool, session) if session else None,
+        "turn_key": identity_digest(tool, thread, turn) if thread and turn else None,
+        "root_turn_key": identity_digest(tool, session, root) if session and root else None,
         "run_key": resolved_run_key,
         "run_kind": resolved_run_kind,
         "run_scope": run_scope if resolved_run_key is not None else None,
         "delegation": None,
         "observed_at": timestamp,
         "time_coverage": "known" if time_known else "unknown",
-        "kinds": dict(kinds) if kinds is not None else _unknown_kinds(),
+        "kinds": dict(kinds) if kinds is not None else unknown_kinds(),
         "cache_write_ttl": (dict(cache_write_ttl) if cache_write_ttl is not None
                             else {"five_minute": None, "one_hour": None}),
         "project_alias": project_alias,
@@ -110,8 +110,10 @@ def event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
     }
 
 
-def _merge_event_batches(batches):
-    """Deduplicate normalized events across files; never reconcile private history."""
+def merge_event_batches(batches):
+    """Promises:
+    - Combine normalized batches by event key, rejecting rows outside the ledger format.
+    """
     merged = {}
     for batch in batches:
         for event in batch.get("events", ()):
@@ -159,7 +161,7 @@ def merge_usage(prior, incoming, reasons, *, retain_conflict=False):
 
 
 def _clear_usage(event):
-    event["kinds"] = _unknown_kinds()
+    event["kinds"] = unknown_kinds()
     event["cache_write_ttl"] = {"five_minute": None, "one_hour": None}
 
 
@@ -204,7 +206,7 @@ def _merge_normalized_event(existing, incoming):
         existing["time_coverage"] = "unknown"
         reasons.add("ambiguous_time")
     if "conflicting_binding" not in reasons:
-        _merge_delegation(existing, incoming, reasons)
+        merge_delegation(existing, incoming, reasons)
     existing["reasons"] = sorted(reasons)
 
 
@@ -301,8 +303,8 @@ def _resumed_metadata(reader, stream):
         if not any(marker in raw for marker in markers):
             continue
         try:
-            record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                                parse_constant=_reject_constant)
+            record = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                                parse_constant=reject_constant)
         except (ValueError, UnicodeError, RecursionError):
             continue
         if not isinstance(record, dict) or record.get("type") not in kinds:
@@ -387,8 +389,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         try:
             if not isinstance(line, bytes) or len(line) > MAX_LINE or not line.endswith(b"\n"):
                 raise ValueError
-            record = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_object,
-                                parse_constant=_reject_constant)
+            record = json.loads(line.decode("utf-8"), object_pairs_hook=unique_object,
+                                parse_constant=reject_constant)
             if not isinstance(record, dict):
                 raise ValueError
             reader.decode(record, ordinal, replay=ordinal <= len(prefix))

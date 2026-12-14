@@ -9,19 +9,19 @@ import os
 from . import NAME
 from .history import dedupe_checkpoint_sequence
 from ...core.config import (
-    Unavailable, _counter, _digest, _reject_constant, _safe_alias, _strip_remote, _text,
-    _timestamp, _unique_object, _windows_absolute_parts,
+    Unavailable, checked_counter, identity_digest, reject_constant, safe_alias, strip_remote, checked_text,
+    checked_timestamp, unique_object, windows_absolute_parts,
 )
 from ...core.facts import FactReader, clear_binding, event_record, short_session_digest
-from ...core.linereader import _codex_uuid
-from ...core.pricing import _unknown_kinds
-from ...core.stages import _parse_utc_instant, _run_key_from_raw, _scoped_run_key, _utc_stamp
+from ...core.linereader import canonical_uuid
+from ...core.pricing import unknown_kinds
+from ...core.stages import parse_utc_instant, run_key_from_raw, scoped_run_key, utc_stamp
 
 CODEX_CONTRACT = "49f0c6022596c361fe676a5c4738fb2be34e3a93"  # vendor-ok: reviewed input contract
 
 
 def _codex_usage(data):  # vendor-ok: normalize the supported input protocol
-    raw = {key: _counter(data[key]) for key in (
+    raw = {key: checked_counter(data[key]) for key in (
         "input_tokens", "cached_input_tokens", "output_tokens",
         "reasoning_output_tokens", "total_tokens",
     )}
@@ -31,7 +31,7 @@ def _codex_usage(data):  # vendor-ok: normalize the supported input protocol
         raise ValueError
     # Absence is not a measured zero, even though the producer defaults it.
     if "cache_write_input_tokens" in data:
-        write = _counter(data["cache_write_input_tokens"])
+        write = checked_counter(data["cache_write_input_tokens"])
         if write != 0:
             # Its inclusion in input is not established by the pinned type alone.
             raise ValueError
@@ -46,9 +46,9 @@ def _codex_usage(data):  # vendor-ok: normalize the supported input protocol
 
 
 def _codex_header(payload):  # vendor-ok: validate the supported input protocol
-    thread = _codex_uuid(payload["id"])
+    thread = canonical_uuid(payload["id"])
     session_value = payload["session_id"] if "session_id" in payload else thread
-    session = _codex_uuid(session_value)
+    session = canonical_uuid(session_value)
     attached = payload.get("attached_thread", False)
     if type(attached) is not bool or attached:
         raise ValueError
@@ -59,7 +59,7 @@ def _codex_header(payload):  # vendor-ok: validate the supported input protocol
             "subagent_history_start_ordinal")):
         raise ValueError
     if forked:
-        parent = _codex_uuid(payload["parent_thread_id"])
+        parent = canonical_uuid(payload["parent_thread_id"])
         if session != parent or thread == parent or payload.get("thread_source") != "subagent":
             raise ValueError
         source = payload.get("source")
@@ -74,10 +74,10 @@ def _codex_header(payload):  # vendor-ok: validate the supported input protocol
         if mode == "paginated" and payload.get("forked_from_id") is None:
             if (not isinstance(spawn, dict)
                     or type(spawn.get("depth")) is not int or spawn["depth"] != 1
-                    or _codex_uuid(spawn.get("parent_thread_id")) != parent):
+                    or canonical_uuid(spawn.get("parent_thread_id")) != parent):
                 raise ValueError
             kind = "paginated_subagent"
-        elif (mode == "legacy" and _codex_uuid(payload["forked_from_id"]) == parent
+        elif (mode == "legacy" and canonical_uuid(payload["forked_from_id"]) == parent
               and spawn == expected_spawn):
             kind = "copied_legacy_subagent"
         else:
@@ -98,7 +98,7 @@ def _codex_header_key(owner, payload):
     source = payload["source"]
     if payload.get("history_mode") == "paginated" and payload.get("thread_source") == "subagent":
         source = {"subagent": {"thread_spawn": {"parent_thread_id": owner[1], "depth": 1}}}
-    return _digest("codex-header", owner[0], owner[1], source,
+    return identity_digest("codex-header", owner[0], owner[1], source,
                    payload.get("thread_source"),
                    payload.get("history_mode"),
                    payload.get("attached_thread", False),
@@ -122,15 +122,15 @@ def _codex_project_for(cwd, source_alias, projects, workdir_maps):
 
 
 def _codex_context(payload, owner, source_alias=None, workdir_maps=()):  # vendor-ok: validate the supported input protocol
-    turn = _text(payload["turn_id"])
+    turn = checked_text(payload["turn_id"])
     root_value = payload.get("root_turn_id")
-    root = turn if root_value is None else _text(root_value)
+    root = turn if root_value is None else checked_text(root_value)
     cwd = payload.get("cwd")
     if cwd is not None:
-        cwd = _text(cwd)
+        cwd = checked_text(cwd)
         if os.name == "nt":
             try:
-                _windows_absolute_parts(cwd)
+                windows_absolute_parts(cwd)
             except Unavailable:
                 raise ValueError from None
         elif (not cwd.startswith("/")
@@ -141,44 +141,44 @@ def _codex_context(payload, owner, source_alias=None, workdir_maps=()):  # vendo
                 raise ValueError
     model = payload.get("model")
     if model is not None:
-        model = _safe_alias(model)
+        model = safe_alias(model)
     return {"turn": turn, "root": root, "cwd": cwd, "model": model,
             "owner": owner}
 
 
 def _codex_identity(payload):  # vendor-ok: extract the supported input protocol
-    thread = _codex_uuid(payload["thread_id"])
-    session = _codex_uuid(payload["session_id"])
-    turn = _text(payload["turn_id"])
-    root = _text(payload["root_turn_id"])
-    response = _text(payload["response_id"])
+    thread = canonical_uuid(payload["thread_id"])
+    session = canonical_uuid(payload["session_id"])
+    turn = checked_text(payload["turn_id"])
+    root = checked_text(payload["root_turn_id"])
+    response = checked_text(payload["response_id"])
     return thread, session, turn, root, response
 
 
 def _typed_launch(record, owner, contexts, resolve):  # vendor-ok: source adapter
     """Decode the provider's typed launch event."""
     payload = record["payload"]
-    parent = _codex_uuid(payload["sender_thread_id"])
-    child = _codex_uuid(payload["new_agent_thread_id"])
-    turn = _text(payload["turn_id"])
+    parent = canonical_uuid(payload["sender_thread_id"])
+    child = canonical_uuid(payload["new_agent_thread_id"])
+    turn = checked_text(payload["turn_id"])
     entry = contexts.get((owner, turn))
     if child == parent or owner != (parent, parent) or not entry or entry[1]["root"] != turn:
         return None
     match = resolve(entry[1].get("cwd"))
     if match is not None:
-        proof = (_scoped_run_key(NAME, "thread", child),
-                 _scoped_run_key(NAME, "thread", parent),
-                 match["alias"], _utc_stamp(record["timestamp"]))
-        return proof, (owner, turn), _digest(NAME, child)
+        proof = (scoped_run_key(NAME, "thread", child),
+                 scoped_run_key(NAME, "thread", parent),
+                 match["alias"], utc_stamp(record["timestamp"]))
+        return proof, (owner, turn), identity_digest(NAME, child)
 
 
 def _child_header(payload):
     """Identify a child by the metadata inside its validated spawn header."""
     spawn = payload["source"]["subagent"]["thread_spawn"]
-    paths = {_text(obj["agent_path"]) for obj in (payload, spawn) if "agent_path" in obj}
+    paths = {checked_text(obj["agent_path"]) for obj in (payload, spawn) if "agent_path" in obj}
     if len(paths) != 1:
         raise ValueError
-    return _digest("task", paths.pop()), _utc_stamp(payload["timestamp"])
+    return identity_digest("task", paths.pop()), utc_stamp(payload["timestamp"])
 
 
 def _spawn_call(record, context_key, pending_calls, call_results):
@@ -186,13 +186,13 @@ def _spawn_call(record, context_key, pending_calls, call_results):
     payload = record["payload"]
     if not isinstance(payload, dict) or not payload.get("call_id"):
         return
-    key = _text(payload["call_id"])
+    key = checked_text(payload["call_id"])
     if payload.get("type") == "function_call":
         if key in pending_calls:
             pending_calls[key] = None
         elif payload.get("name") in {"spawn_agent", "collaboration.spawn_agent", "multi_agent.spawn_agent"}:
             if context_key and payload.get("turn_id", context_key[1]) == context_key[1]:
-                pending_calls[key] = (context_key, _utc_stamp(record["timestamp"]))
+                pending_calls[key] = (context_key, utc_stamp(record["timestamp"]))
     if payload.get("type") != "function_call_output" or not pending_calls.get(key):
         return
     previous = key in call_results
@@ -202,11 +202,11 @@ def _spawn_call(record, context_key, pending_calls, call_results):
     if (previous or turn != context_key or payload.get("turn_id", turn[1]) != turn[1]
             or not isinstance(raw, str) or len(raw) > 512):
         return
-    data = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
-    end = _utc_stamp(record["timestamp"])
+    data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    end = utc_stamp(record["timestamp"])
     if (isinstance(data, dict) and set(data) == {"task_name"}
-            and _parse_utc_instant(start) <= _parse_utc_instant(end)):
-        call_results[key] = (_digest("task", _text(data["task_name"])), start, end, _digest("call", key))
+            and parse_utc_instant(start) <= parse_utc_instant(end)):
+        call_results[key] = (identity_digest("task", checked_text(data["task_name"])), start, end, identity_digest("call", key))
 
 
 class Reader(FactReader):
@@ -342,7 +342,7 @@ class Reader(FactReader):
                     raise ValueError
                 raw_remote = git_info.get("repository_url")
                 if raw_remote is not None:
-                    source_remote = _strip_remote(raw_remote)
+                    source_remote = strip_remote(raw_remote)
             except (ValueError, TypeError):
                 self.creation_remote_conflict = True
                 self.batch.issues.add("project_remote_mismatch")
@@ -370,7 +370,7 @@ class Reader(FactReader):
     def _read_boundary(self, payload, line_ordinal):
         if self.fork_metadata is not None:
             try:
-                marker_turn = _text(payload["turn_id"])
+                marker_turn = checked_text(payload["turn_id"])
                 parent_pair = (self.fork_metadata["parent"], self.fork_metadata["parent"])
                 if (self.owner != (self.fork_metadata["child"], self.fork_metadata["session"])
                         or self.active_owner not in {self.owner, parent_pair}
@@ -390,17 +390,17 @@ class Reader(FactReader):
 
     def _read_usage(self, record, payload, line_ordinal):
         thread, session, turn, root, response = _codex_identity(payload)
-        event_key = _digest(NAME, thread, response)
+        event_key = identity_digest(NAME, thread, response)
         reasons = set()
         try:
-            timestamp = _timestamp(record.get("timestamp"))
+            timestamp = checked_timestamp(record.get("timestamp"))
             time_known = True
         except (ValueError, TypeError, KeyError, OverflowError):
             timestamp, time_known = None, False
         try:
             kinds = _codex_usage(payload["usage"])
         except (ValueError, TypeError, KeyError):
-            kinds = _unknown_kinds()
+            kinds = unknown_kinds()
             reasons.add("invalid_record")
         cache_write_ttl = (
             {"five_minute": 0, "one_hour": 0}
@@ -441,7 +441,7 @@ class Reader(FactReader):
         if self.fork_metadata is not None and not (copied_parent or fork_child):
             self.fork_invalid = True
             self.batch.issues.add("unsupported_fork_boundary")
-        if self.fork_metadata is not None and (not snapshots_valid or kinds == _unknown_kinds()):
+        if self.fork_metadata is not None and (not snapshots_valid or kinds == unknown_kinds()):
             self.fork_invalid = True
             self.batch.issues.add("snapshot_conflict" if not snapshots_valid else "invalid_record")
         binding_proven = valid_normal or copied_parent or fork_child
@@ -458,7 +458,7 @@ class Reader(FactReader):
         ownership = "proven" if binding_proven else "unknown"
         if not binding_proven:
             reasons.add("conflicting_binding")
-        codex_run_key = _run_key_from_raw(thread) if binding_proven else None
+        codex_run_key = run_key_from_raw(thread) if binding_proven else None
         codex_run_kind = ("unknown" if codex_run_key is None else
                           "subagent" if self.native_parent is not None else "session")
         candidate = event_record(
@@ -471,25 +471,25 @@ class Reader(FactReader):
             session_digest=(short_session_digest(thread) if binding_proven else None),
             reasons=reasons,
             run_key=codex_run_key, run_kind=codex_run_kind,
-            run_scope=_scoped_run_key(NAME, "thread", thread) if valid_normal else None)
+            run_scope=scoped_run_key(NAME, "thread", thread) if valid_normal else None)
         self.batch.candidates.append((candidate, line_ordinal))
         self.bindings.append((turn, context, project, binding_proven, fork_child, copied_parent))
-        if kinds != _unknown_kinds() and snapshots_valid and context is not None:
+        if kinds != unknown_kinds() and snapshots_valid and context is not None:
             self.checkpoint_sequence.append({
                 "event_key": event_key,
-                "owner_key": _digest(NAME, thread),
-                "session_key": _digest(NAME, session),
-                "turn_key": _digest(NAME, thread, turn),
-                "root_key": _digest(NAME, session, root),
-                "counter_family_key": _digest(
-                    "codex-counter-family", _digest(NAME, session),
-                    _digest(NAME, session, root)),
+                "owner_key": identity_digest(NAME, thread),
+                "session_key": identity_digest(NAME, session),
+                "turn_key": identity_digest(NAME, thread, turn),
+                "root_key": identity_digest(NAME, session, root),
+                "counter_family_key": identity_digest(
+                    "codex-counter-family", identity_digest(NAME, session),
+                    identity_digest(NAME, session, root)),
                 "ordinal": line_ordinal,
                 "parent_ordinal": None,
                 "kinds": dict(kinds),
                 "turn_snapshot": turn_snapshot,
                 "thread_snapshot": thread_snapshot,
-                "context_key": _digest(context.get("root"), context.get("cwd"),
+                "context_key": identity_digest(context.get("root"), context.get("cwd"),
                                        context.get("model")),
                 "role": ("parent_prefix" if copied_parent else
                          "child" if fork_child else "direct"),
@@ -530,14 +530,14 @@ class Reader(FactReader):
         return {
             "contract": "codex-copied-legacy/1",
             "source_aliases": list(self.batch.aliases),
-            "child_key": _digest(NAME, child),
-            "child_run_key": _run_key_from_raw(child),
-            "parent_key": _digest(NAME, self.fork_metadata["parent"]),
-            "session_key": _digest(NAME, self.fork_metadata["session"]),
+            "child_key": identity_digest(NAME, child),
+            "child_run_key": run_key_from_raw(child),
+            "parent_key": identity_digest(NAME, self.fork_metadata["parent"]),
+            "session_key": identity_digest(NAME, self.fork_metadata["session"]),
             "parent_header": self.fork_parent_header,
             "parent_header_key": self.parent_header_key,
             "invalid": self.fork_invalid or self.owner_conflict or not self.header_eligible,
-            "boundary_turn_key": _digest(NAME, child, mark["turn"]) if mark else None,
+            "boundary_turn_key": identity_digest(NAME, child, mark["turn"]) if mark else None,
             "boundary_line": mark["line"] if mark else None,
             "direct_record_count": len(checkpoints),
             "parent_prefix": [item for item in checkpoints if item["role"] == "parent_prefix"],
@@ -555,7 +555,7 @@ class Reader(FactReader):
                 if entry and turn_key[0] == self.owner and entry[1]["root"] == turn_key[1]:
                     match = self._launch_project(entry[1]["cwd"])
                     if match:
-                        parent = _scoped_run_key(NAME, "thread", self.owner[0])
+                        parent = scoped_run_key(NAME, "thread", self.owner[0])
                         calls.add((parent, match["alias"], *result))
             projects = {item["alias"]: item for item in self.batch.projects}
             for proof, turn_key, child_owner_key in self.typed_spawns:
@@ -570,9 +570,9 @@ class Reader(FactReader):
         native_parents, native_parent_owners = {}, {}
         if (self.native_parent is not None and self.owner is not None
                 and self.header_eligible and not self.owner_conflict):
-            child_scope = _scoped_run_key(NAME, "thread", self.owner[0])
-            native_parents[child_scope] = _scoped_run_key(NAME, "thread", self.native_parent)
-            native_parent_owners[child_scope] = _digest(NAME, self.native_parent)
+            child_scope = scoped_run_key(NAME, "thread", self.owner[0])
+            native_parents[child_scope] = scoped_run_key(NAME, "thread", self.native_parent)
+            native_parent_owners[child_scope] = identity_digest(NAME, self.native_parent)
         child_header = (next(iter(self.headers)) if len(self.headers) == 1 and None not in self.headers
                         and native_parents and not self.creation_remote_conflict else None)
         return {"native_spawns": sorted(native_spawns), "spawn_calls": sorted(calls),
@@ -592,8 +592,8 @@ class Reader(FactReader):
         evidence = {"checkpoint_sequence": checkpoints,
                     "fork_evidence": self._fork_evidence(checkpoints),
                     "direct_record_count": len(checkpoints),
-                    "source_owner_key": _digest(NAME, self.owner[0]) if self.owner else None,
-                    "source_session_key": _digest(NAME, self.owner[1]) if self.owner else None,
+                    "source_owner_key": identity_digest(NAME, self.owner[0]) if self.owner else None,
+                    "source_session_key": identity_digest(NAME, self.owner[1]) if self.owner else None,
                     "source_header_key": self.source_header_key,
                     "source_header_valid": bool(self.owner is not None and self.header_eligible
                                                 and not self.owner_conflict),

@@ -17,7 +17,6 @@ from .aggregation import (
     aggregate_sort_key,
     fold_events,
     merge_rows,
-    parse_fold_day,
 )
 from .config import (
     LEDGER_LOCK_NAME,
@@ -30,30 +29,27 @@ from .config import (
     MAX_RETAINED_EVENTS,
     READER_VERSION,
     Unavailable,
-    _cache_read_marker,
-    _counter,
-    _kernel,
-    _now_utc,
-    _reject_constant,
-    _unique_object,
+    cache_read_marker,
+    checked_counter,
+    session_kernel,
+    now_utc,
+    reject_constant,
+    unique_object,
 )
 from .facts import merge_usage
 from .stages import (
-    _build_stage_index,
-    _merge_delegation,
-    _merge_stage_history,
-    _parse_utc_instant,
-    _scope_conflicts,
-    _utc_stamp,
+    build_stage_index,
+    merge_delegation,
+    merge_stage_history,
+    parse_utc_instant,
+    scope_conflicts,
+    utc_stamp,
     assign_reply,
 )
 from .validation import (
     LEDGER_SCHEMA,
-    check_project_remote,
     empty_agent_runs,
     load_ledger,
-    parse_start,
-    start_stamp,
     validate_event,
 )
 
@@ -81,7 +77,7 @@ def take_lock(area):
     - Refuse a live local holder and reclaim a dead or foreign holder only after
       the takeover interval. Report a busy or unavailable ledger on failure.
     """
-    kernel = _kernel()
+    kernel = session_kernel()
     path = Path(area) / LEDGER_LOCK_NAME
     lock = kernel.HandoffLock(Path(area), "meter", path=path, mode=0o600,
                               foreign_after=LOCK_TAKEOVER_SECONDS)
@@ -126,7 +122,7 @@ def atomic_replace_ledger(area, candidate):
         raise Unavailable("ledger_budget_exceeded")
     if load_ledger(data) != candidate:
         raise Unavailable("ledger_invalid")
-    kernel = _kernel()
+    kernel = session_kernel()
     try:
         kernel.write_replacing(Path(area) / LEDGER_NAME, data, mode=0o600, sync=True)
     except (OSError, ValueError, TypeError, kernel.LifecycleError):
@@ -146,8 +142,8 @@ def set_aside_old_ledger(area, ledger_path, raw, now):
     if raw is None:
         return None
     try:
-        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                            parse_constant=_reject_constant)
+        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                            parse_constant=reject_constant)
     except (ValueError, UnicodeError, RecursionError):
         return raw
     if not isinstance(ledger, dict) or ledger.get("schema") not in _SET_ASIDE_LEDGER_SCHEMAS:
@@ -199,7 +195,7 @@ def _merge_retained_event(prior, incoming):
     lineage_conflict = (prior["lineage_key"] is not None
                         and incoming["lineage_key"] is not None
                         and prior["lineage_key"] != incoming["lineage_key"])
-    if lineage_conflict or run_conflict or _scope_conflicts(prior, incoming):
+    if lineage_conflict or run_conflict or scope_conflicts(prior, incoming):
         reasons.add("conflicting_binding")
     model_conflict = (prior["model"] != incoming["model"]
                       or prior["effective_model"] != incoming["effective_model"]
@@ -267,7 +263,7 @@ def _merge_retained_event(prior, incoming):
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
     if "conflicting_binding" not in reasons:
-        _merge_delegation(prior, incoming, reasons)
+        merge_delegation(prior, incoming, reasons)
     prior["reasons"] = sorted(reasons)
 
 
@@ -314,7 +310,7 @@ def new_ledger(prior, config, incoming_events, cursors, incoming_stages,
     - Combine retained and incoming usage, preserve conflicts and fold eligible replies.
     """
     starts = prior["starts"] if starts is None else starts
-    now = _now_utc() if now is None else now
+    now = now_utc() if now is None else now
     if agent_runs is None:
         incoming_runs = empty_agent_runs()
     else:
@@ -360,13 +356,13 @@ def new_ledger(prior, config, incoming_events, cursors, incoming_stages,
                 item["last_at"] = None
         daily.append(item)
     daily = merge_rows(daily, models)
-    stages = _merge_stage_history(
+    stages = merge_stage_history(
         prior["stages"], incoming_stages, valid_aliases, changed_aliases,
     )
     skipped_lines = {}
     if stage_skipped_lines is not None:
         skipped_lines = {
-            alias: _counter(stage_skipped_lines[alias])
+            alias: checked_counter(stage_skipped_lines[alias])
             for alias in sorted(stage_skipped_lines)
             if alias in valid_aliases
         }
@@ -439,7 +435,7 @@ def recover_retained(prior, recovery, stages, changed_projects, config):
       and return a partial result when some missing information cannot be recovered.
     """
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    stage_index = _build_stage_index(stages, prior["events"])
+    stage_index = build_stage_index(stages, prior["events"])
     blocking = {"conflicting_binding", "conflicting_usage", "conflicting_timing",
                 "delegation_conflict", "ambiguous_time", "project_remote_mismatch"}
     identity = ("thread_key", "session_key", "session_digest", "turn_key",
@@ -456,7 +452,7 @@ def recover_retained(prior, recovery, stages, changed_projects, config):
     for saved in prior["events"]:
         retained.append(saved)
         observed = saved["observed_at"]
-        instant = _parse_utc_instant(_utc_stamp(observed)) if observed is not None else None
+        instant = parse_utc_instant(utc_stamp(observed)) if observed is not None else None
         before = assign_reply(saved["project_alias"], saved, instant, stage_index, tool_by_alias)
         if before[0] == "tied" and saved["model"] is not None:
             continue
@@ -498,7 +494,7 @@ def fill_unknown_cache_reads(prior, repair):
     if field is None:
         return prior
     aliases = repair["aliases"]
-    marker = _cache_read_marker(field)
+    marker = cache_read_marker(field)
     complete = {
         skey: {row["event_key"]: row for row in events}
         for skey, events in repair["events"].items()
@@ -587,5 +583,5 @@ def read_ledger_bytes(ledger_path):
     - Apply the ledger byte limit and Session's existing link policy.
       Propagate file errors so each caller can handle an absent ledger.
     """
-    return _kernel().read_regular_bytes(
+    return session_kernel().read_regular_bytes(
         ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True)

@@ -10,7 +10,7 @@ A session can commit its own claimed file in block mode. A record over the size 
 refused and nothing is written.
 
 Guards:
-- dev.tools._meter.stages._scoped_run_key
+- dev.tools._meter.core.stages.scoped_run_key
 - dev.tools._intent.cli.main
 - dev.tools._intent.conflict.precommit_check_impl
 - dev.tools._intent.conflict.other_session_overlaps
@@ -282,7 +282,7 @@ def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
     env = {"CLAUDE_CODE_SESSION_ID": session, "CLAUDE_CODE_CHILD_SESSION": "1",
            "CLAUDE_CONFIG_DIR": str(repo.root / "claude-config")}
     meter = runpy.run_path(str(ROOT / "dev/tools/meter.py"), run_name="meter_key_test")
-    session_key = meter["_scoped_run_key"]("claude", "session", session)
+    session_key = meter["scoped_run_key"]("claude", "session", session)
 
     bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
     assert bare.returncode == 0 and "no agent log was read" in bare.stderr and "recorded against the session" in bare.stderr

@@ -11,10 +11,10 @@ import re
 from ...core.config import (
     MAX_COUNTER,
     MAX_RETAINED_EVENTS,
-    _counter,
-    _digest,
-    _safe_alias,
-    _unsigned64,
+    checked_counter,
+    identity_digest,
+    safe_alias,
+    unsigned64,
 )
 from ...core.pricing import _EVENT_KIND_NAMES
 
@@ -46,9 +46,9 @@ def _validate_lineage_sequence(sequence):
                     "root_key", "counter_family_key", "context_key"):
             if not isinstance(item[key], str) or not re.fullmatch(r"[0-9a-f]{64}", item[key]):
                 raise ValueError
-        _counter(item["ordinal"])
+        checked_counter(item["ordinal"])
         if item["parent_ordinal"] is not None:
-            _counter(item["parent_ordinal"])
+            checked_counter(item["parent_ordinal"])
         for vector_name in ("kinds", "turn_snapshot", "thread_snapshot"):
             vector = item[vector_name]
             if not complete_vector(vector):
@@ -63,7 +63,7 @@ def _validate_lineage_proof(proof):
         raise ValueError
     if proof["contract"] != "codex-copied-legacy/1":
         raise ValueError
-    _safe_alias(proof["source_alias"])
+    safe_alias(proof["source_alias"])
     for name in ("child_file_key", "parent_key", "child_key", "session_key",
                  "root_key", "parent_header_key", "counter_family_key",
                  "boundary_turn_key"):
@@ -72,7 +72,7 @@ def _validate_lineage_proof(proof):
     for name in ("child_dev", "child_ino", "child_generation",
                  "child_offset", "child_line", "boundary_line",
                  "direct_record_count"):
-        (_unsigned64 if name in {"child_dev", "child_ino"} else _counter)(proof[name])
+        (unsigned64 if name in {"child_dev", "child_ino"} else checked_counter)(proof[name])
     parents = proof["parent_cursors"]
     if (not isinstance(parents, list) or not parents
             or parents != sorted(parents, key=lambda item: item.get("file_key", ""))):
@@ -85,9 +85,9 @@ def _validate_lineage_proof(proof):
                 r"[0-9a-f]{64}", parent["file_key"]):
             raise ValueError
         for name in ("dev", "ino"):
-            _unsigned64(parent[name])
+            unsigned64(parent[name])
         for name in ("generation", "offset", "line"):
-            _counter(parent[name])
+            checked_counter(parent[name])
     _validate_lineage_sequence(proof["parent_prefix"])
     _validate_lineage_sequence(proof["child_sequence"])
     if len(proof["parent_prefix"]) + len(proof["child_sequence"]) > MAX_RETAINED_EVENTS:
@@ -114,12 +114,12 @@ def _validate_lineage_proof(proof):
            or item["turn_key"] != proof["boundary_turn_key"]
            for item in proof["child_sequence"]):
         raise ValueError
-    if proof["counter_family_key"] != _digest(
+    if proof["counter_family_key"] != identity_digest(
             "codex-counter-family", proof["session_key"], proof["root_key"]):
         raise ValueError
     if proof["parent_terminal"]["counter_family_key"] != proof["counter_family_key"]:
         raise ValueError
-    if any(item["counter_family_key"] != _digest(
+    if any(item["counter_family_key"] != identity_digest(
             "codex-counter-family", item["session_key"], item["root_key"])
            for item in proof["parent_prefix"] + proof["child_sequence"]):
         raise ValueError
@@ -161,7 +161,7 @@ def merge_lineage_history(retained, incoming, conflicts=()):
     } for item in retained}
     for proof in incoming:
         _validate_lineage_proof(proof)
-        key = _digest("codex-lineage", proof["child_key"])
+        key = identity_digest("codex-lineage", proof["child_key"])
         prior = history.get(key)
         if prior is None:
             history[key] = {"lineage_key": key, "state": "verified",
@@ -176,7 +176,7 @@ def merge_lineage_history(retained, incoming, conflicts=()):
             continue
         if not any(old == proof for old in prior["proofs"]):
             prior["proofs"].append(proof)
-        prior["proofs"].sort(key=lambda item: _digest(json.dumps(
+        prior["proofs"].sort(key=lambda item: identity_digest(json.dumps(
             item, sort_keys=True, separators=(",", ":"))))
         prior["state"] = "conflicting"
         prior["reasons"] = ["conflicting_binding"]
@@ -203,7 +203,7 @@ def validate_lineage(lineage):
         raise ValueError
     for proof in lineage["proofs"]:
         _validate_lineage_proof(proof)
-        if lineage["lineage_key"] != _digest("codex-lineage", proof["child_key"]):
+        if lineage["lineage_key"] != identity_digest("codex-lineage", proof["child_key"]):
             raise ValueError
     expected = ("verified" if len(lineage["proofs"]) == 1 and not lineage["reasons"]
                 else "conflicting")

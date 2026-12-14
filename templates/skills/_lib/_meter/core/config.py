@@ -2,10 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
 """Limits, the consent file and the small readers every component uses.
-
-Promises:
-- Refuse a configuration with unknown policy, wrong types or bad bindings.
-- Read an account file only without following a link, at most its size limit, from a file with one link.
 """
 from __future__ import annotations
 
@@ -23,10 +19,11 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 
+from ..providers import TOOLS, provider_for
+
+
 READER_VERSION = "cairn-source-readers/9"
-CODEX_CONTRACT = "49f0c6022596c361fe676a5c4738fb2be34e3a93"  # vendor-ok: pins reviewed input contract
 MAX_COUNTER = 2**63 - 1
-TOOLS = ("codex", "claude", "antigravity")  # vendor-ok: source adapters
 CONFIG_VERSION = 1
 MAX_CONFIG_BYTES = 256 * 1024
 MAX_LINE = 8 * 1024 * 1024
@@ -35,12 +32,6 @@ MAX_BATCH_LINES = 100_000
 MAX_REREAD_BYTES = 512 * 1024 * 1024
 MAX_REREAD_LINES = 1_000_000
 MAX_NORMALIZED_EVENTS = 100_000
-_LOG_FILENAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.jsonl\Z")
-_CACHE_READ_FIELD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}\Z")
-_ANTIGRAVITY_EXCLUDED_FIELDS = frozenset({
-    "input_tokens", "output_tokens", "created_at", "type", "model",
-    "conversationId", "conversation_id", "usage",
-})
 MAX_SOURCE_ROOT_DEPTH = 32
 MAX_REFRESH_ENTRIES = 100_000
 MAX_SOURCE_FILES = 10_000
@@ -64,7 +55,7 @@ ATTRIBUTION_LEAD_FACTOR = 10
 # A folder with this name, at any level, holds copies of text kept elsewhere: it is never
 # opened or counted.
 ATTRIBUTION_SKIPPED_FOLDER = "chunks"
-MAX_ANTIGRAVITY_CONVERSATIONS = 2_000
+MAX_CONVERSATIONS = 2_000
 # C7, synthetic-only on macOS from clean source commit 835dc50c, Python 3.13.13:
 # The 16 x 64 MiB workload took a median 8.98 s (114.01 MiB/s). Rereading a
 # 400 MiB structured log took 7.61 s with peak RSS 406 MiB. The 1 GiB cap meets
@@ -87,23 +78,24 @@ STAGE_RESERVED_NAMES = frozenset({
 MAX_LEDGER_BYTES = 64 * 1024 * 1024
 MAX_AGENT_SUMMARIES = 1_000
 MAX_AGENT_TRANSCRIPTS = 100_000
-# The three counts a finished sub-agent's summary record holds (Detail D0, P1).
-_SUMMARY_FIELDS = frozenset({"totalTokens", "toolUses", "durationMs"})
-# The frame the tool writes around a run's id inside its summary (Detail D0, P4).
-_SUMMARY_FRAME = re.compile(r"<task-id>([A-Za-z0-9]{8,64})</task-id>")
 LEDGER_NAME = "ledger.json"
 LEDGER_LOCK_NAME = "ledger.lock"
 
 
 class Unavailable(Exception):
-    """A closed, non-sensitive failure used at the CLI boundary."""
+    """Promises:
+    - Expose only a short reason code, replacing unsafe text with unavailable.
+    """
 
     def __init__(self, reason="unavailable"):
         self.reason = reason if re.fullmatch(r"[a-z][a-z0-9_]*", reason or "") else "unavailable"
         super().__init__(self.reason)
 
 
-def _unique_object(pairs):
+def unique_object(pairs):
+    """Promises:
+    - Build a JSON object from key-value pairs and reject duplicate keys.
+    """
     result = {}
     for key, value in pairs:
         if key in result:
@@ -112,7 +104,10 @@ def _unique_object(pairs):
     return result
 
 
-def _reject_constant(_value):
+def reject_constant(_value):
+    """Promises:
+    - Reject nonfinite constants while reading account and price JSON.
+    """
     raise ValueError
 
 
@@ -124,14 +119,20 @@ def _safe_text(value, *, limit=4096):
     return value
 
 
-def _safe_alias(value):
+def safe_alias(value):
+    """Promises:
+    - Accept only bounded account labels without path separators or control characters.
+    """
     value = _safe_text(value, limit=80)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", value):
         raise ValueError
     return value
 
 
-def _strip_remote(value):
+def strip_remote(value):
+    """Promises:
+    - Normalize the remote identity and remove user information from SSH and URL forms.
+    """
     value = _safe_text(value, limit=2048)
     if "://" not in value and ":" in value and "/" not in value.split(":", 1)[0]:
         # SSH form `[user@]host:path`: keep `host:path`. urlsplit would read
@@ -190,12 +191,13 @@ def _validate_workdir_maps(value, sources, project_aliases, project_paths):
     for entry in value:
         if not isinstance(entry, dict) or set(entry) != {"source", "workdir", "project"}:
             raise ValueError
-        source, project = _safe_alias(entry["source"]), _safe_alias(entry["project"])
+        source, project = safe_alias(entry["source"]), safe_alias(entry["project"])
         workdir = entry["workdir"]
-        if tool_by_alias.get(source) != "codex" or project not in project_aliases:
+        provider = provider_for(tool_by_alias.get(source))
+        if not provider or not provider.WORKDIR_MAPS or project not in project_aliases:
             raise ValueError
         try:
-            _windows_absolute_parts(workdir)
+            windows_absolute_parts(workdir)
         except Unavailable:
             raise ValueError from None
         if workdir in project_paths or (source, workdir) in seen:
@@ -205,69 +207,37 @@ def _validate_workdir_maps(value, sources, project_aliases, project_paths):
     return maps
 
 
-def _cache_read_marker(field):
-    """Return the tried-marker event reason for a cache-read field name."""
+def cache_read_marker(field):
+    """Promises:
+    - Return the same opaque reread marker for the same configured field.
+    """
     return "cache_read_reread_" + hashlib.sha256(field.encode("utf-8")).hexdigest()[:8]
 
 
 def _validate_reader_settings(raw_tools):
-    """Check the optional reader settings of the consent file; defaults apply to what is absent."""
-    ag_defaults = {
-        "log_filename": "transcript.jsonl",
-        "cache_read_field": "cache_read_tokens",
-        "lead_factor": ATTRIBUTION_LEAD_FACTOR,
-        "max_bytes": MAX_ATTRIBUTION_BYTES,
-        "max_entries": MAX_ATTRIBUTION_ENTRIES,
-    }
-    if raw_tools is not None:
-        if type(raw_tools) is not dict or set(raw_tools) - {"antigravity"}:  # vendor-ok: source adapter settings
-            raise ValueError
-        if "antigravity" in raw_tools:  # vendor-ok: source adapter settings
-            ag = raw_tools["antigravity"]
-            allowed_ag = {"log_filename", "cache_read_field", "lead_factor",
-                          "max_bytes", "max_entries"}
-            if type(ag) is not dict or set(ag) - allowed_ag:
-                raise ValueError
-            if "log_filename" in ag:
-                filename = ag["log_filename"]
-                if (not isinstance(filename, str)
-                        or not _LOG_FILENAME_RE.fullmatch(filename)):
-                    raise ValueError
-                _windows_component(filename)
-                ag_defaults["log_filename"] = filename
-            if "cache_read_field" in ag:
-                field = ag["cache_read_field"]
-                if field is not None:
-                    if (not isinstance(field, str)
-                            or not _CACHE_READ_FIELD_RE.fullmatch(field)
-                            or field in _ANTIGRAVITY_EXCLUDED_FIELDS):
-                        raise ValueError
-                ag_defaults["cache_read_field"] = field
-            if "lead_factor" in ag:
-                lf = ag["lead_factor"]
-                if type(lf) is not int or lf < 2 or lf > 1_000:
-                    raise ValueError
-                ag_defaults["lead_factor"] = lf
-            if "max_bytes" in ag:
-                mb = ag["max_bytes"]
-                if type(mb) is not int or mb < 1 or mb > MAX_ATTRIBUTION_BYTES:
-                    raise ValueError
-                ag_defaults["max_bytes"] = mb
-            if "max_entries" in ag:
-                me = ag["max_entries"]
-                if type(me) is not int or me < 1 or me > MAX_ATTRIBUTION_ENTRIES:
-                    raise ValueError
-                ag_defaults["max_entries"] = me
-    return {"antigravity": ag_defaults}  # vendor-ok: source adapter settings
+    """Dispatch optional settings only to the providers that define them."""
+    allowed = {name: provider_for(name).settings for name in TOOLS
+               if hasattr(provider_for(name), "settings")}
+    if raw_tools is None:
+        raw_tools = {}
+    if type(raw_tools) is not dict or set(raw_tools) - allowed.keys():
+        raise ValueError
+    return {name: schema.validate_settings(raw_tools.get(name, {}))
+            for name, schema in allowed.items()}
 
 
 def validate_config_bytes(raw):
-    """Validate only the closed local opt-in schema; never imply collection."""
+    """Validate the local opt-in schema.
+
+    Promises:
+    - Accept only known settings, source roots and project bindings.
+    - Check provider-specific settings without collecting usage.
+    """
     try:
         if not isinstance(raw, bytes) or len(raw) > MAX_CONFIG_BYTES:
             raise ValueError
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                           parse_constant=_reject_constant)
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                           parse_constant=reject_constant)
         required = {"version", "enabled", "sources", "projects"}
         if (not isinstance(value, dict) or not required <= set(value)
                 or set(value) - required - {"requested_accounts", "models_config", "workdir_maps", "tools"}):
@@ -283,7 +253,7 @@ def validate_config_bytes(raw):
         for source in value["sources"]:
             if not isinstance(source, dict) or set(source) != {"alias", "tool", "root"}:
                 raise ValueError
-            alias, tool = _safe_alias(source["alias"]), source["tool"]
+            alias, tool = safe_alias(source["alias"]), source["tool"]
             root = _safe_config_path(source["root"])
             identity = (tool, root)
             if tool not in TOOLS or alias in source_aliases or identity in source_roots:
@@ -295,14 +265,14 @@ def validate_config_bytes(raw):
         for project in value["projects"]:
             if not isinstance(project, dict) or set(project) != {"alias", "path", "remote"}:
                 raise ValueError
-            alias = _safe_alias(project["alias"])
+            alias = safe_alias(project["alias"])
             project_path = _safe_config_path(project["path"])
             if alias in project_aliases or project_path in project_paths:
                 raise ValueError
             project_aliases.add(alias)
             project_paths.add(project_path)
             projects.append({"alias": alias, "path": project_path,
-                             "remote": _strip_remote(project["remote"])})
+                             "remote": strip_remote(project["remote"])})
         requested = value.get("requested_accounts", {})
         if not isinstance(requested, dict):
             raise ValueError
@@ -310,7 +280,7 @@ def validate_config_bytes(raw):
             raise ValueError
         accounts = {}
         for alias, account in requested.items():
-            accounts[_safe_alias(alias)] = _safe_text(account, limit=256)
+            accounts[safe_alias(alias)] = _safe_text(account, limit=256)
         result = {"version": CONFIG_VERSION, "enabled": value["enabled"],
                   "sources": sources, "projects": projects,
                   "requested_accounts": accounts,
@@ -343,8 +313,10 @@ _O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
 LOCK_TAKEOVER_SECONDS = 900
 
 
-def _fixed_user_home():
-    """The account's home: the account database on Mac and Linux, Python's own home on Windows."""
+def fixed_user_home():
+    """Promises:
+    - Return the absolute account home or refuse collection if it cannot be established.
+    """
     try:
         if pwd is not None:
             uid = os.getuid()
@@ -362,9 +334,11 @@ def _fixed_user_home():
         raise Unavailable from None
 
 
-def _kernel():
-    """The session kernel the launcher loaded for this package: the tree's one set of contained reads and writes."""
-    return sys.modules[__package__].__cairn_session__
+def session_kernel():
+    """Promises:
+    - Use the Session instance loaded by this launcher for all account operations.
+    """
+    return sys.modules[__package__.rpartition(".")[0]].__cairn_session__
 
 
 def read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=None):
@@ -382,18 +356,22 @@ def read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=
     """
     path = Path(path)
     try:
-        return _kernel().read_regular_bytes(path, limit, root=path.parent if root is None else Path(root),
+        return session_kernel().read_regular_bytes(path, limit, root=path.parent if root is None else Path(root),
                                              one_link=True)
     except FileNotFoundError:
         if missing_ok:
             return None
         raise Unavailable(reason) from None
-    except (OSError, ValueError, _kernel().LifecycleError):
+    except (OSError, ValueError, session_kernel().LifecycleError):
         raise Unavailable(reason) from None
 
 
 def load_config(config_path):
-    """Read only ~/.cairn/meter.json; a missing file is None, anything else must validate."""
+    """Read the local Meter configuration.
+
+    Promises:
+    - Return None only for an absent file. Validate the bytes before use.
+    """
     raw = read_account_json(config_path, MAX_CONFIG_BYTES,
                              missing_ok=True, reason="unavailable")
     if raw is None:
@@ -401,7 +379,10 @@ def load_config(config_path):
     return validate_config_bytes(raw)
 
 
-def _windows_component(value):
+def windows_component(value):
+    """Promises:
+    - Refuse unsafe Windows names, reserved device names and overlong components.
+    """
     if (not isinstance(value, str) or not value or value in {".", ".."}
             or any(char in value for char in "\\/:*?\"<>|\x00")
             or value.endswith((".", " "))
@@ -419,7 +400,10 @@ def _windows_component(value):
     return value
 
 
-def _windows_absolute_parts(value):
+def windows_absolute_parts(value):
+    """Promises:
+    - Split a local drive path into a drive and checked components, rejecting network paths.
+    """
     import ntpath
     if (not isinstance(value, str) or value.startswith("\\\\") or "/" in value
             or any(ord(char) < 32 or ord(char) == 127 for char in value)):
@@ -430,40 +414,53 @@ def _windows_absolute_parts(value):
     raw_parts = tail[1:].split("\\")
     if not raw_parts or any(not part for part in raw_parts):
         raise Unavailable("source_read_unavailable")
-    return drive, [_windows_component(part) for part in raw_parts]
+    return drive, [windows_component(part) for part in raw_parts]
 
 
-def _now_utc():
-    """The run's one clock reading, an aware UTC time; tests patch it."""
+def now_utc():
+    """Promises:
+    - Return the current time as a timezone-aware UTC value.
+    """
     return datetime.now(timezone.utc)
 
 
-def _digest(*values):
+def identity_digest(*values):
+    """Promises:
+    - Hash the ordered identity fields using the stored ledger encoding.
+    """
     return hashlib.sha256(json.dumps(values, ensure_ascii=True).encode()).hexdigest()
 
 
-def _text(value):
-    if not isinstance(value, str) or not value or len(value) > 4096:
-        raise ValueError
-    if any(ord(char) < 32 or ord(char) == 127 for char in value):
-        raise ValueError
-    return value
+def checked_text(value):
+    """Promises:
+    - Accept nonempty text of at most 4096 characters without ASCII controls.
+    """
+    return _safe_text(value)
 
 
-def _counter(value):
+def checked_counter(value):
+    """Promises:
+    - Accept only integer counts between zero and the Meter limit, inclusive.
+    """
     if type(value) is not int or not 0 <= value <= MAX_COUNTER:
         raise ValueError
     return value
 
 
-def _unsigned64(value):
+def unsigned64(value):
+    """Promises:
+    - Reject booleans, nonintegers and values outside the unsigned 64-bit range.
+    """
     if type(value) is not int or not 0 <= value <= (1 << 64) - 1:
         raise ValueError
     return value
 
 
-def _timestamp(value):
-    value = _text(value)
+def checked_timestamp(value):
+    """Promises:
+    - Return an ISO time with its offset and refuse times without a valid UTC equivalent.
+    """
+    value = checked_text(value)
     if "T" not in value:
         raise ValueError
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))

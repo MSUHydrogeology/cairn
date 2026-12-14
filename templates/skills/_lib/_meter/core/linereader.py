@@ -2,10 +2,6 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
 """Line readers for the provider logs the Meter is allowed to read.
-
-Promises:
-- Read only files under an approved root, never through a link.
-- Cut a log into complete lines, and refuse a line over the limit.
 """
 from __future__ import annotations
 
@@ -17,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from .config import (
-    MAX_ANTIGRAVITY_CONVERSATIONS,
+    MAX_CONVERSATIONS,
     MAX_ATTRIBUTION_RUN_ENTRIES,
     MAX_BATCH_BYTES,
     MAX_BATCH_LINES,
@@ -30,8 +26,8 @@ from .config import (
     Unavailable,
     _O_BINARY,
     _O_NOFOLLOW,
-    _kernel,
-    _text,
+    session_kernel,
+    checked_text,
 )
 
 
@@ -58,7 +54,7 @@ def enumerate_jsonl(root):
                     name = entry.name
                     relative = f"{prefix}/{name}" if prefix else name
                     info = entry.stat(follow_symlinks=False)
-                    if _kernel().linked(info):
+                    if session_kernel().linked(info):
                         continue
                     if stat.S_ISDIR(info.st_mode):
                         if depth >= MAX_SOURCE_ROOT_DEPTH:
@@ -82,7 +78,7 @@ def enumerate_jsonl(root):
 
 
 def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor-ok: walk the one folder shape the tool writes
-    """List one antigravity root's logs by fixed names: `brain/<uuid>/.system_generated/logs/<log_filename>`.
+    """List one conversation root's logs by fixed names: `brain/<uuid>/.system_generated/logs/<log_filename>`.
 
     Every path is built from those fixed names and listed conversation ids,
     never from record text; links are skipped at every level and a linked root
@@ -104,7 +100,7 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
         info = os.lstat(root)
     except (OSError, ValueError, TypeError):
         raise Unavailable from None
-    if _kernel().linked(info) or not stat.S_ISDIR(info.st_mode):
+    if session_kernel().linked(info) or not stat.S_ISDIR(info.st_mode):
         raise Unavailable
     files, entries, waiting = [], 0, False
     brain = os.path.join(root, "brain")
@@ -114,7 +110,7 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
         return files, entries, False
     except (OSError, ValueError):
         return files, entries, True
-    if _kernel().linked(info) or not stat.S_ISDIR(info.st_mode):
+    if session_kernel().linked(info) or not stat.S_ISDIR(info.st_mode):
         return files, entries, False
     conversations = []
     try:
@@ -124,7 +120,7 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
                 if entries > MAX_ATTRIBUTION_RUN_ENTRIES:
                     return files, entries, True
                 try:
-                    name = _codex_uuid(entry.name)
+                    name = canonical_uuid(entry.name)
                 except ValueError:
                     continue                  # not a conversation folder
                 try:
@@ -132,20 +128,20 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
                 except OSError:
                     waiting = True
                     continue
-                if not _kernel().linked(info) and stat.S_ISDIR(info.st_mode):
+                if not session_kernel().linked(info) and stat.S_ISDIR(info.st_mode):
                     conversations.append(name)
     except (OSError, ValueError):
         return files, entries, True
     conversations.sort()
-    if len(conversations) > MAX_ANTIGRAVITY_CONVERSATIONS:
-        del conversations[MAX_ANTIGRAVITY_CONVERSATIONS:]
+    if len(conversations) > MAX_CONVERSATIONS:
+        del conversations[MAX_CONVERSATIONS:]
         waiting = True
     for conversation in conversations:
         system = os.path.join(brain, conversation, ".system_generated")
         logs = os.path.join(system, "logs")
         found = []
         try:
-            if any(_kernel().linked(info) or not stat.S_ISDIR(info.st_mode)
+            if any(session_kernel().linked(info) or not stat.S_ISDIR(info.st_mode)
                    for info in (os.lstat(system), os.lstat(logs))):
                 continue
             entries += 1
@@ -154,7 +150,7 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
             else:
                 relative = f"brain/{conversation}/.system_generated/logs/{log_filename}"
                 info = os.lstat(os.path.join(logs, log_filename))
-                if _kernel().linked(info):
+                if session_kernel().linked(info):
                     found.append((relative, None))
                 elif stat.S_ISREG(info.st_mode):
                     found.append((relative, {
@@ -411,10 +407,10 @@ class ApprovedLineStream:
                 return
             full = os.path.join(self.root, *Path(self.relative).parts)
             # Each folder below the root, and the file, must be plain and not linked.
-            checked = _kernel().ordinary_path_components(full, self.root, leaf="regular")
+            checked = session_kernel().ordinary_path_components(full, self.root, leaf="regular")
             # On Mac and Linux each folder opens from its parent's handle, so a folder
             # swapped for a link after the check is refused, not followed.
-            with _kernel().open_directory(os.path.dirname(full), root=self.root) as folder:
+            with session_kernel().open_directory(os.path.dirname(full), root=self.root) as folder:
                 file_fd = os.open(full if folder is None else os.path.basename(full),
                                   os.O_RDONLY | _O_BINARY | _O_NOFOLLOW, dir_fd=folder)
             opened = os.fstat(file_fd)
@@ -423,7 +419,7 @@ class ApprovedLineStream:
             # The identity is read by name, as the folder walk reads it: on Windows a
             # handle and a name can report different change times for one file.
             named = os.lstat(full)
-            if self.context and (_kernel().linked(named) or not stat.S_ISREG(named.st_mode)
+            if self.context and (session_kernel().linked(named) or not stat.S_ISREG(named.st_mode)
                                  or not os.path.samestat(named, opened)
                                  or named.st_size != opened.st_size):
                 reason = "source_changed"
@@ -534,7 +530,7 @@ class ApprovedLineStream:
             if self.context:
                 final = os.fstat(file_fd)
                 named_after = os.lstat(full)
-                if (_kernel().linked(named_after)
+                if (session_kernel().linked(named_after)
                         or not os.path.samestat(opened, final) or not os.path.samestat(opened, named_after)
                         or (final.st_size, final.st_mtime_ns, final.st_ctime_ns)
                         != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns)
@@ -549,7 +545,7 @@ class ApprovedLineStream:
                 reason = "partial_tail"
                 return
             reason = None
-        except (OSError, ValueError, TypeError, Unavailable, _kernel().LifecycleError):
+        except (OSError, ValueError, TypeError, Unavailable, session_kernel().LifecycleError):
             reason = "source_read_unavailable"
         finally:
             if file_fd >= 0:
@@ -568,9 +564,11 @@ def iter_approved_lines(root, relative, budget=MAX_BATCH_BYTES, *,
                                reread=reread, context=context)
 
 
-def _codex_uuid(value):
-    """Require the producer's canonical UUID spelling for ownership IDs."""
-    value = _text(value)
+def canonical_uuid(value):
+    """Promises:
+    - Refuse identifiers outside the canonical lowercase, hyphenated UUID form.
+    """
+    value = checked_text(value)
     if str(uuid.UUID(value)) != value:
         raise ValueError
     return value
