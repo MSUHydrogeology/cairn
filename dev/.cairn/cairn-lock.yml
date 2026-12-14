@@ -13,21 +13,21 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:48a997ee7cc3daec321ebee00b46be7ef705857966366038ec83cecd720b5fd0",
+      "hash": "sha256:a26b5f2d5fff84dd1b4a1eb910b3e0024faf9893db68def1272074bf3072867a",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:3cffe7b9211a7bee337e0f09aba78c4665dcb5866772972e10524de2c3ce7e99",
+      "hash": "sha256:7d02ac6f66a6c1f7c8ce7d19bf37fd2f695e04c8cfed9362120c15acfa1c8263",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": ".agents/skills/session-start/drain.md",
-      "hash": "sha256:8a1eec3311e4e3b003717f31f6f3553c08f74c0ffc99a3f2a4ab7f983a8031f7",
+      "hash": "sha256:052772a2918b7afe7ba872145763a2565ec15a5d77378da6ea2425883ff7d2fb",
       "src": "skills/session-start/drain.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -41,7 +41,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:5faf56a5f448a3462d65b0a008bf4ec1eed5e3625a1175d2f8361e5882dff858",
+      "hash": "sha256:8fc1c4f879629ccd89f478a39476d6ce487002b9f113a40e285613ecc8067d84",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -56,14 +56,14 @@
     },
     {
       "dst": "NOTICE.md",
-      "hash": "sha256:904bcc046ff7f9f4334226b1a171ff46c5c833388c37a04bbba4c6cc5651cbed",
+      "hash": "sha256:c4678e848f01d6b8dafc66603713a2e17fc9088c46295778c010190ed1233a35",
       "src": "core/NOTICE.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "OPERATOR.md",
-      "hash": "sha256:b2031bb2743dbb211e9d18be3ad781b5abdbc3619527284a18d31ca140f26aa5",
+      "hash": "sha256:33c3b9b13712a17aa69abd15eaab69b0e92f538e144af0e499e33a4299efaeba",
       "src": "core/OPERATOR.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -116,7 +116,7 @@
     },
     {
       "dst": "dev/DOCUMENTATION_PLAN.md",
-      "hash": "sha256:fc848379ccdc3fcc65da1c4cee842c95d0dc63f963ef2553a97d52586ccb3562",
+      "hash": "sha256:05c0575e4f1fc92e0da4f3db888cd0401fb0d198d8ec503ff8a5c9aa98995877",
       "src": "modules/default-on/documentation_plan_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -131,7 +131,7 @@
     },
     {
       "dst": "dev/README.md",
-      "hash": "sha256:94ed206d0a9b591f8b8b2e255b381b5fea70ecf7538f9cb6f3c7a035633e0bde",
+      "hash": "sha256:afc7ccf8f59dbc754b13a67cc29b0010e03aff5ebd967e74ea4e44f5060e3f71",
       "src": "core/dev/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -145,126 +145,126 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:607b0a50d10ebf2e9f1a7b0ace2467d446522fe53968ed324af56b5e1d3dd3b4",
+      "hash": "sha256:c6433e9fe1c15cdba9276aefadd2a0b6a93263100af00f663586cc3f5a4a29eb",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/measurement/architecture_review.md",
-      "hash": "sha256:64f913fd7e134d96a3d6bc9051820986c25af0dcfa890449a953654cdc2d0c54",
+      "hash": "sha256:c49c584807429f6c0d307e69806a9c97c8f4133ee37ea1558dea42fdba221654",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/README.md",
-      "hash": "sha256:dc64c4f92cc85aa70c2edab8c2473b738865aa9b7c298be6ca7ade6c6c1baed3",
+      "hash": "sha256:f934290008db2250e3ae52ca7573454982b4245ae309a22952ca1bc5909b27f3",
       "src": "core/dev/modules/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/claim-check.md",
-      "hash": "sha256:797eef9710d0040f210a73210eb77cac9cc5a64809d46ebbb76c82fdc7ea8552",
+      "hash": "sha256:0bbe9c218c23861cecf05eebf64e7bb8e1406dadee6c63f2697dfc950e7e1d6c",
       "src": "modules/default-on/claim-check.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:1d3d1d601302acf767c5d66968448814eaf6f821749616b19d328dc25d75bd19",
+      "hash": "sha256:8e878b72da734bdd264dc66c3dedc9b01b7b5aba0fc3dc2b60b471bea6430913",
       "src": "modules/team-gated/content-security.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/doc-drift-prevention.md",
-      "hash": "sha256:e767061fefeab6d3d88a289d65279fcbce14bdcc8556b3f4d00301c8bd639662",
+      "hash": "sha256:60d538a289528beab19894984985e4f9bbd84bbae1a53cc78679889293bee928",
       "src": "modules/team-gated/doc-drift-prevention.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/documentation-plan.md",
-      "hash": "sha256:9748fd06bf0e88a0926a50a42d2e78a881db2b581c9a91245c92f2b0a0b5c488",
+      "hash": "sha256:a72fcad002d353346e106530b5a7cc5e14dbd23a6c3cbddf5b64ccc3183a77c2",
       "src": "modules/default-on/documentation-plan.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/dual-review.md",
-      "hash": "sha256:d57528a4e7efa311dafb3eb1572004cda1d2fefeb8f38d80e90139b2b7e5b29c",
+      "hash": "sha256:ffad2ab2a6b710ec3a2efa804d38c3273f78c5e62622b9b7d43a03154fa27f3f",
       "src": "modules/team-gated/dual-review.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/examples-gallery.md",
-      "hash": "sha256:8e06bc091a84d89bf32266743eca635d5f963bcb7fcae99ad9ff3ad9c089867f",
+      "hash": "sha256:fd0924f93dad0d0c82fb4c8c7b62da7d6fceae3ed3dc9e80f0ba30fd4f49ad71",
       "src": "modules/team-gated/examples-gallery.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/issue-capture.md",
-      "hash": "sha256:d3bad96c51aef861e7ca80a228c698826a513fb303f43d503947766bd1484962",
+      "hash": "sha256:11a974ebb7f0677e41cdc5895ec1f50e4ba8f7074f694c1bf8d14dc47fc30676",
       "src": "modules/team-gated/issue-capture.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/model-selection.md",
-      "hash": "sha256:51b610970345cd28e73f6139409836ad7434b6932d4d2a981a2119546ac27980",
+      "hash": "sha256:0405f987ccb93f9e4616c12dbaab7e2507d5f8566a93777a3ef460f76f00f661",
       "src": "modules/team-gated/model-selection.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/portable-security-sweeps.md",
-      "hash": "sha256:d31a210a0f626d449e4e86a784dbae13fbb715f5a2797354ede4f98ba62bb5eb",
+      "hash": "sha256:2b2fc7c65dc94b289e30f0062557f55f6a3dc0889d6b85691076d68a5ba0dde6",
       "src": "modules/team-gated/portable-security-sweeps.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/reflections.md",
-      "hash": "sha256:205ad4850ad403eb2553bd817b5608e959e7fb42bc15fe365bb2768119e98af8",
+      "hash": "sha256:2f01c77d9cd15f628b89321ea408226793afffe5582b33ded8c969b095e11e1e",
       "src": "modules/default-on/reflections.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/remote.md",
-      "hash": "sha256:fac8ed3ed694a0b2f3e777eb87fae1ffb3d987c5487456897a762e033fa88dcf",
+      "hash": "sha256:eae35a8e30531ba21cea9a925c91c1dded3d2329c40d41d9b8811da533907ba7",
       "src": "modules/team-gated/remote.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/security-review.md",
-      "hash": "sha256:37e418d7318ddf06d91e30a1b932489d0636c9a6a0dd8005be79b960f339f3c6",
+      "hash": "sha256:e26a3244a0b98584a81f0c6aa94ad39d7a12f9c937dd0e192e4faaa42ed5cde0",
       "src": "modules/team-gated/security-review.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/security-verification.md",
-      "hash": "sha256:5335354854372a639f9aadb846ee8b80043c0cf219e92a5ce2feba79f682f264",
+      "hash": "sha256:d368869cd19ccd6e9d0f32c4e8694d352f01a08373cfa69f54e38018903efd97",
       "src": "modules/default-on/security-verification.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:ad592f1116cdb71697050bc5345197b74c23308a45a1345eb351400b545ca6f1",
+      "hash": "sha256:e34ee898666e7eb5b1a4dd488054ca008bcb458d81159fb2e48ee20878be4202",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/work-intents.md",
-      "hash": "sha256:4030a851d23c4f36a8909cfc12b95d87d8af14667e3cf1e45123c6a44a83b868",
+      "hash": "sha256:0d757f4aab9a4ead7ae897e9ccd5068f22ba2e0c18c05085f78fdfb6249215b6",
       "src": "modules/default-on/work-intents.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -278,7 +278,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:b10150ba4572dcb22a1072d3e1515124f6ae25d71356b81858cc95b4b53da409",
+      "hash": "sha256:ff29b12bde5ed942ea177dafb6a1af7b38e3cd9702f88dbdc75de5c210f00a7b",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -299,7 +299,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:988b5ebbad1e8548dcd89c038c78c4b55a919ba1924765db2e1c00b5b4a40d7d",
+      "hash": "sha256:c4fbaf8fe03f1fbae8d7d6e89a30351e7002500c38f90c5f6ddae20e117dcfbf",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -307,13 +307,13 @@
     {
       "base_hash": "sha256:8eaba8152ac406354d0fc471af885fb9e49aa4df6d9ae4d85a525edbaa1dce33",
       "dst": "dev/reflections/README.md",
-      "hash": "sha256:582b0792d287ecc88d7c3ad651db9f12704ab474190d20ab116f214ee9aa245a",
+      "hash": "sha256:029f1fee370034f6578a652f20f8e02245d08fe4079d606541e105a0d467aaf6",
       "src": "modules/default-on/reflections-README.md",
       "verbatim": true
     },
     {
       "dst": "dev/rules/README.md",
-      "hash": "sha256:dc9fcca7ed7693be689fa6be304ef2a07d8b709a078d8c379294b40defa76d18",
+      "hash": "sha256:6f6f60a776046c1561e4b939ac4fcc794ca5df98a628412648756465f12fbaf2",
       "src": "core/dev/rules/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -341,14 +341,14 @@
     },
     {
       "dst": "dev/strategy/README.md",
-      "hash": "sha256:624fa5682d274738b3b9488f5a93948f2402212bccdb441335a3744f031209e4",
+      "hash": "sha256:d98ed1bfa27f91aebc7f70f81a379fc2ad0dbc98d6087ec678384ab5cd6131de",
       "src": "core/dev/strategy/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/strategy/_template.md",
-      "hash": "sha256:17a722372d7ee8ecb137844a73cf362dd04ea10fe81601563e8b2ff4b2301800",
+      "hash": "sha256:04c24b1498b64c222a2475924b807ee137547e06ec21a5900b2b728177132b44",
       "src": "core/dev/strategy/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -1282,14 +1282,14 @@
     },
     {
       "dst": "dev/upstream/README.md",
-      "hash": "sha256:e9ac5439f9e93d23e154eb20219c1f905fa2035920dc50c001c30935327284e4",
+      "hash": "sha256:2b1a8d2b959c9bd0c85ae4eee1e0e8287ba862e7f8afaebd9194b21574703da6",
       "src": "core/dev/upstream/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/upstream/_template.md",
-      "hash": "sha256:ee6b2f3842ce0dc3f13c18e5c802d034fee131064611ae41a0cebb075df148a3",
+      "hash": "sha256:40be904e8f19c3ad247c50cb605442391fda3c7bfb90dc18d4fc52f24bb570f7",
       "src": "core/dev/upstream/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -1303,7 +1303,7 @@
     },
     {
       "dst": "dev/upstream/foldback.md",
-      "hash": "sha256:fdd749a3d671eaaaf47fae5e6254b7c06e3da879fb3ba8feda07c0669270862c",
+      "hash": "sha256:3736a11bf77cf39d98a35a6d741ea9ffd88da8f93312c2c8f343469a02822717",
       "src": "core/dev/upstream/foldback.md",
       "unrecoverable_base": true,
       "verbatim": false
