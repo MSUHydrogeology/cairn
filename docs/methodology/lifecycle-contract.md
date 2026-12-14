@@ -96,8 +96,8 @@ flowchart LR
 | Transition | Authority | Machine-verifiable preconditions |
 |---|---|---|
 | → **awaiting-review** | author | the file exists under `dev/proposals/`; carries the house front-matter (`Author`, `Date opened`, `Status: awaiting-review`) and the opening sections (context, the change, alternatives, evidence/verification plan, signals-it-is-wrong); a mandatory `Plan review:` line is present. |
-| awaiting-review → **revising** | a reviewer (AI or human), **not the author** | a `## Review -- <reviewer> ... ` section is appended; its author token is **not** the proposal's author (reviewer-authorship); operative sections may be revised in place; earlier versions remain in git history. |
-| revising → **awaiting-decision** | author | a `## Response` listing one disposition per finding is appended, and the author revises operative proposal sections in place; reviews and prior responses remain untouched. The current `### Withdrawn / superseded commitments` ledger records replacements and withdrawals. The revision carries the proposal to the Decision; it returns to `awaiting-review` instead **only when the Maintainer added scope** (material the review never saw), and only that material gets the round. |
+| awaiting-review → **revising** | a reviewer (AI or human), **not the author** | a `## Review -- <reviewer> ... ` section is appended; its author token is **not** the proposal's author (reviewer-authorship); operative sections may be revised in place; earlier versions remain in git history, and the review is its own commit. |
+| revising → **awaiting-decision** | author | the author revises operative proposal sections in place, removes the review, adds its entry to the `**Reviews**:` header line (the commit that added the review) and records one outcome per finding under `## Review outcomes`, which no later edit changes. The current `### Withdrawn / superseded commitments` ledger records replacements and withdrawals. The revision carries the proposal to the Decision; it returns to `awaiting-review` instead **only when the Maintainer added scope** (material the review never saw), and only that material gets the round. |
 | awaiting-decision → **accepted** | **Human Maintainer** | a `## Decision -- <Maintainer> ... ` section is appended that (a) is authored by the human Maintainer identity, (b) **quotes an authorization verbatim** in an isolated blockquote, (c) is **Decision-only** — the commit touches nothing but this section, and (d) does **not** archive the file (an accepted proposal stays in `dev/proposals/`). |
 | awaiting-decision → **rejected** / **superseded** | **Human Maintainer** | as **accepted**, except the Decision commit **also** archives the file (moves it to `archive/`). |
 
@@ -112,10 +112,12 @@ presence; the operator guarantees authenticity):
   carries **no reviewer attribution** — the reviewer fills their own
   identity; the tool never attributes a review to an agent that did not
   write it.
-* **Append-only.** Every transition after `awaiting-review` is an *appended*
-  section; modifying a prior section is a violation (the one bounded
-  exception — mechanical claim-marker maintenance — is defined in
-  [`lifecycle.md`](lifecycle.md) and is not a lifecycle transition).
+* **Reviews fold; Decisions append.** A review is an *appended* section in its
+  own commit. The revision that answers it removes it, names its commit on the
+  `**Reviews**:` line and records outcomes that no later edit changes. A Decision
+  section is appended and never modified. A review that needs no revision stays in
+  the file, and claim-marker maintenance on it — the one bounded exception — is
+  defined in [`lifecycle.md`](lifecycle.md) and is not a lifecycle transition.
 
 ## The plan state machine
 
@@ -151,13 +153,13 @@ review's floor is unchanged and independent of this: **not the implementing
 agent**. History: a plan whose header still declares the retired external
 tier is read as written, never rewritten or warned. Full contract in
 [`dual-review.md`](dual-review.md) > "Plan review is Internal, always".
-| implementing → **awaiting-code-review** → **revising-code** | a reviewer, then the implementer | a code-review pass section is appended (append-only); the reviewer is **never** the implementing agent. Findings move the plan to `revising-code`; the implementer's answer carries it to `ready-to-archive`, and back to `awaiting-code-review` **only for a further pass the caps allow**. |
+| implementing → **awaiting-code-review** → **revising-code** | a reviewer, then the implementer | a code-review pass section is appended in its own commit and folded into the revision that answers it; the reviewer is **never** the implementing agent. Findings move the plan to `revising-code`; the implementer's answer carries it to `ready-to-archive`, and back to `awaiting-code-review` **only for a further pass the caps allow**. |
 | awaiting-code-review *or* revising-code → **ready-to-archive** → **archived** | author | **the plan-archive precondition holds: a code review has occurred** (the archive commit is distinct from the implementing commits); **and** every explicitly-deferred follow-up carries a recorded disposition in an auditable `Dispositions: …` block (the older `Follow-ups migrated to: …` spelling stays valid), presented as one batch at archive-preparation, with any `defer` carrying the Maintainer's quoted authorization; the loop-fidelity sign-off names the implementing commit and the governing Revised section. |
 
 A plan is a working document: revise it in place as the work goes. Status,
 progress markers, commit hashes and verification notes update in place.
-Reviews, responses and decisions append and are never edited. The published
-plan method specifies the metadata fill, records and advisory reader boundary.
+A review is committed on its own and folds into the revision that answers it;
+decisions append and are never edited. The published plan method specifies the metadata fill, records and advisory reader boundary.
 
 ## What is machine-verifiable vs. human-owned
 

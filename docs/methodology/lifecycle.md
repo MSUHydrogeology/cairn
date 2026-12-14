@@ -6,9 +6,9 @@ Cairn's central claim is that a change to scientific software
 should leave a **durable, reviewable record of the reasoning
 behind it** — not just the diff. The lifecycle is the mechanism:
 every substantive change moves through a sequence of states, each
-state transition is its own commit, and the deliberation is
-append-only, so the record cannot be quietly rewritten after the
-fact.
+state transition is its own commit, and every review and Decision
+is committed before anything answers it, so the record cannot be
+quietly rewritten after the fact.
 
 A change is triaged before work begins. A genuinely trivial repair follows
 the trivial path. Other substantive work starts with a **proposal**, whose
@@ -28,8 +28,9 @@ reconstructed from memory. Three properties make the record
 trustworthy:
 
 * **History-preserving.** Proposal operative text is revised in place while
-  the artifact is active. Git preserves prior versions; review, response and
-  decision sections append unchanged.
+  the artifact is active. Git preserves prior versions: each review is its own
+  commit, and the revision that answers it removes it and records its commit
+  and one outcome line per finding. Decision sections append unchanged.
 * **One commit per transition.** Open, review, response, and
   decision each land as their own commit. Bundling hides who
   changed what, and when.
@@ -78,15 +79,21 @@ raises a tier on its own. See `dual-review.md` for review caps and obligations.
 
 **Lowering a tier.** Only the Maintainer lowers a tier, in chat or a Decision; an author or reviewer may recommend it. The plan records it in one appended `Plan change`: the Maintainer's words verbatim with their source, the cancelled chunks, the obligations that lapse (those whose only source was a cancelled chunk, such as a Security Review of code no longer written) and those that remain (fences, Maintainer-reserved steps, model floors, anything tied to a remaining chunk), the new header values, and that the remaining scope does not alter a high-risk surface or widen a boundary. A review already held stays valid for the scope it covered and transfers to nothing else. A raise follows the same pattern. A reader checks the lapse list against the cancelled chunks.
 
-### Operative text and append-only records
+### Operative text and the record of reviews
 
 In the deliberate lane, the proposal's operative text is the current contract.
-The author revises it in place and records one disposition per finding in the
-Response. Git history retains each prior version, so no full restatement is
+The author revises it in place, removes the review that the revision answers,
+and records one outcome per finding under `## Review outcomes`. Git history
+retains each prior version, including the review, so no full restatement is
 needed.
 
 Proposal and plan operative text is revised in place during its permitted
-design stages. Reviews, responses and Decisions append and are never edited.
+design stages. A review is appended and committed as its own commit; the
+revision that answers it removes it, names its commit on the `**Reviews**:`
+header line and never edits the outcome lines afterwards. Decisions,
+`Maintainer addition` and `Plan change` sections append and are never edited.
+Squash merges are ruled out for these files, because the header entries name
+commits in history.
 For light work, the accepted proposal remains the implementation record and
 receives its final verification evidence. See `proposals.md` and `plans.md`
 for the tier-specific lifecycle rules.
@@ -116,7 +123,8 @@ verification plan is committed before the implementation exists,
 the evidence is judged against a prior commitment — not chosen
 after the fact to flatter whatever the code happened to do. An
 agent (or a human) cannot quietly move the goalposts, because the
-goalposts sit in an append-only commit that predates the work.
+goalposts sit in a commit that predates the work, and git history keeps it, as
+it keeps the operative text.
 
 ## The proposal lifecycle
 
@@ -173,18 +181,19 @@ print a warning and still list it.
   standard/heavy trivial implementing commit. Only a *rejected* or *superseded*
   proposal archives in the Decision commit itself.
 
-A proposal's operative text is revised in place while it is active. Reviews,
-responses and decisions append and are never edited. Git history preserves
-earlier operative wording. After acceptance, a scope change uses a new proposal.
+A proposal's operative text is revised in place while it is active. Each review
+folds into the revision that answers it, and Decisions append and are never
+edited. Git history preserves earlier operative wording and each removed review. After acceptance, a scope change uses a new proposal.
 
 **Claim-marker maintenance is not authoring a review.** One bounded
-exception for appended review records: inserting a `claim_check` marker line (a
+exception for a review section still in the file (a review that needed no
+revision, or one not yet folded): inserting a `claim_check` marker line (a
 `Proposed paths:` / `Untracked paths:` / `External-repo paths:` line)
 adjacent to a path token — to clear a forward-reference or sibling-repo
 path flag the checker raises — is **mechanical maintenance, not authoring
 or editing the review**: attribution and substance are untouched. It is
 permitted even inside an appended proposal/plan review section, including
-another agent's Review/Response/Decision section, bounded by four
+another agent's Review or Decision section, bounded by four
 properties:
 
 * **additive-only** — insert a marker line; never modify existing tokens,
@@ -300,7 +309,8 @@ or release. An issue is closed by its fixing commit, not by a later release.
 
 Unlike a proposal, a plan is an execution artifact: status,
 progress markers, and commit hashes are updated in place as work
-proceeds. Review findings and archive decisions are appended and never edited.
+proceeds. A review is appended and later folded into the plan's revision; archive
+decisions are appended and never edited.
 
 ### The plan-archive precondition
 
@@ -338,7 +348,8 @@ is **always a fresh-context, one-round pass**: a read from a different agent
 type is never a requirement or an escalation target. A plan whose surface
 calls for security treatment declares the obligation as `required(Internal +
 Internal Security Review)`, met only by an appended `## Plan review` pass
-whose `**Obligation**` line matches it, never by an ordinary pass and never
+whose `**Obligation**` line matches it, or, once folded, by the `plan security`
+entry on the plan's `**Reviews**:` line, never by an ordinary pass and never
 by a record merely titled `## Security review (...)`; see `dual-review.md` >
 "Plan review is Internal, always".
 
@@ -564,7 +575,7 @@ does not exist. Work handed to such a plan is a `defer`
 ### The disposition vocabulary
 
 Use the disposition grammar already defined in `proposals.md` >
-"Response — disposition grammars", **minus `reject`, plus `guard`**.
+"Response — disposition grammars" (they apply to outcome lines), **minus `reject`, plus `guard`**.
 The subtraction is deliberate: `reject` answers a *review finding*
 ("this critique is wrong"), and a follow-up that survived to
 archive-time is not rejected — it is `wontfix` **with a rationale**,

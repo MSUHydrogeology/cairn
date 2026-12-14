@@ -410,9 +410,9 @@ The anchors are the field; the contribution is where Cairn adds
 something the surveyed literature does not describe, or sits in a
 named-but-uncommon corner of it.
 
-* **The append-only, git-committed deliberation lifecycle.** The
+* **The git-committed deliberation lifecycle.** The
   multi-agent SDLC literature describes role assignment and
-  orchestration; it does not center a *durable, append-only,
+  orchestration; it does not center a *durable, git-committed,
   reviewable record of the reasoning*. Cairn does (`lifecycle.md`)
   — and that record is the artifact that makes everything else
   inspectable. Its proposal-first shape is, specifically, a

@@ -147,12 +147,14 @@ real config, not the unit contracts the author already trusted.
 ## Asynchronous and commit-mediated
 
 A review is not a live conversation. It is a **section appended to
-the artifact** — the proposal, or the plan — and committed. This
-is deliberate:
+the artifact** — the proposal, or the plan — and committed as its own
+commit. The author's next revision folds it in: the section is removed, its
+commit is named on the `**Reviews**:` header line, and one outcome line per
+finding is recorded. This is deliberate:
 
-* The review joins the durable, append-only record
+* The review joins the durable record in git history
   (`lifecycle.md`): a later reader sees the critique, not only the
-  outcome.
+  outcome, by opening the commit the header line names.
 * It removes the synchronizing cost — author and reviewer need not
   be present at once, which matters across agent handoffs and time.
 * It keeps the decision surface in the artifact. A review that
@@ -249,7 +251,8 @@ anything more, per artifact, never by tier. The one exception is scope the Maint
 declares `Plan review: required(Internal + Internal Security Review)`
 — a **distinct obligation**, not a lens annotation on the ordinary
 pass. It is cleared **only** by an appended `## Plan
-review -- <reviewer> -- <date>` pass whose `**Obligation**: Internal
+review -- <reviewer> -- <date>` pass (once folded, by its `plan security` entry on
+the `**Reviews**:` line) whose `**Obligation**: Internal
 Security Review` line matches it exactly, authored by a fresh-context
 session acting in the Security Review role (the role's
 high-capability floor and the security-review protocol, including its
@@ -294,7 +297,7 @@ anything; that is their choice to spend, not a reviewer's to prescribe.
 binds the security-obligation record; the lifecycle planner that once
 read it was retired in August 2026. Reviewers do: that the classifier
 (the declared `+ Internal Security Review` clause) and the satisfier
-(the appended review record) have different authors, so no artifact
+(the review record, appended or folded) have different authors, so no artifact
 clears its own obligation; that an ordinary Internal pass against that
 obligation reports it **unmet**; that the Security-Review-role session
 was genuinely fresh-context; and that the review's substance covered
@@ -554,7 +557,7 @@ not a test.**
 **A stronger outcome proposed only during review is not in the baseline.**
 Declining it is not a reduction, owes no remainder record, and does not make the
 reviewer an authority. Record the suggestion and the reason in the ordinary
-Response. Without this clause the doctrine would push every author into
+outcome line. Without this clause the doctrine would push every author into
 accepting every expansion a reviewer suggested — which would make review's
 recommendations binding, the opposite of the calibration intended.
 
@@ -657,7 +660,7 @@ the same for every artifact at that stage, so they do not telegraph a lens.
 
 **Include**: what shipped, where (commits + file paths), the
 reviewer's deliverable, and procedural
-constraints (don't commit, append findings, and so on).
+constraints (don't commit, append and commit the review, and so on).
 
 **Leave out**: a list of "what to push on," a list of "what's already
 known so you can skip it," a ranking of which surfaces matter most —

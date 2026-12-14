@@ -41,13 +41,15 @@ proposal next. The older words `proposed`, `reviewed` and `revised` are retired.
 amends or replaces it. Distinct from rejected: the idea may live on, in the
 newer proposal. Like rejected, it archives in the Decision commit.
 
-**Append-only** — the rule that review, response and decision records are added
-and never edited. Proposal operative text is revised in place; git history
-preserves earlier wording.
+**Append-only** — the rule that Decision records are added and never edited.
+Proposal operative text is revised in place; git history preserves earlier
+wording.
 
-**Inline-revised** — the opposite rule, used for strategy notes (exploratory
-writing in `dev/strategy/`): take the review's point, edit the note, and delete
-the review. Like a working draft rather than a notebook. Strategy notes carry
+**Folded review** — the rule for every proposal, plan and strategy note: a review
+is committed on its own; the revision that answers it removes it, names its commit
+on the `**Reviews**:` header line and records one outcome per finding. The review
+stays readable in git history. A strategy note is like a working draft rather than
+a notebook, and gains only the header line. Strategy notes carry
 their own statuses (`draft`, `reviewed`, `revised`, `settled`, `living`), which
 are not the proposal statuses.
 

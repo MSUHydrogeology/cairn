@@ -47,8 +47,10 @@ reasoning into the open *before* code is written, where it can be
 reviewed cheaply.
 
 A proposal's operative text is revised in place while active; git preserves
-earlier versions. Reviews, responses and decisions are appended and never
-edited. The file and its history are the audit trail.
+earlier versions. A review is committed on its own and folds into the revision
+that answers it, which names the review's commit on a `**Reviews**:` header line;
+decisions are appended and never edited. The file and its history are the audit
+trail.
 
 ### 2. Review
 

@@ -106,9 +106,10 @@ Maintainer. Archiving does not authorize activation or release. An issue closes
 at its fixing commit, not at a later release.
 
 A plan is an *execution* artifact: its status, progress markers,
-and commit hashes are updated in place. Review findings and the
-archive record are append-only. *(One bounded exception to those
-append-only sections: inserting a `claim_check` marker line —
+and commit hashes are updated in place. A review is committed on its own and
+folds into the revision that answers it; the archive record is append-only.
+*(One bounded exception to a review section still in the file or the
+append-only archive record: inserting a `claim_check` marker line —
 `Proposed/Untracked/External-repo paths:` — adjacent to a path token is
 **mechanical maintenance, not authoring a review** (additive-only, its own
 labeled `claim-marker maintenance:` commit, typo-guarded). A task-checkbox
@@ -157,7 +158,7 @@ Concretely, an accepted non-trivial standard/heavy proposal flows through:
 ```
 plan-open (+ optional first implementation)   <- can be ONE commit
 implementation (one or more commits)
-code-review pass (findings appended in plan; sharpening fixes if needed)
+code-review pass (findings appended in plan, folded into the next revision; sharpening fixes if needed)
 plan-archive (lasting-truth migration; this is what closes the loop)
 ```
 
@@ -303,8 +304,9 @@ the same review-before-archive guardrail.
 
 A plan is a working document: revise it in place as the work goes, so it always
 shows the current plan. Status, progress markers, commit IDs, verification
-notes and moved link targets update in place too. Reviews, responses and
-decisions append and are never edited. A plan is not read again after
+notes and moved link targets update in place too. A review folds into the
+revision that answers it, and the plan records its commit on the `**Reviews**:`
+line; decisions append and are never edited. A plan is not read again after
 archiving, and an archived plan is closed except for link maintenance.
 
 Revising a plan during implementation needs no review and no status change.
@@ -650,14 +652,14 @@ All three marker keywords use the same exact document-wide rules.
 See `claim_check`'s module docstring (the "Typed-declaration registry"
 subsection) for the full mechanism and provenance rules.
 
-**Applies to a plan's append-only finding sections too.** Under the
+**Applies to a plan's finding sections while they stay in the file.** Under the
 `AGENTS.md` claim-marker-maintenance exception, inserting a marker line
 to clear a forward-reference / sibling-repo path flag is permitted even
-inside an append-only `## Plan review` / `## Code review` section (and a
+inside a `## Plan review` / `## Code review` section still in the file (and a
 reviewer's findings) — additive marker line only, in its own
 `claim-marker maintenance:` commit, with no change to the finding's
 text. A plan's **task checkboxes / status** are ordinary mutable
-workflow, distinct from these append-only finding sections. Before
+workflow, distinct from these finding sections. Before
 marking, confirm the flagged path is not a typo of a real local path.
 **Placement safety**: a marker block exempts its contiguous structured
 rows and lets each row's first path become an exact document-wide
@@ -710,8 +712,8 @@ ignored.
 ## Plan review — doctrine and format
 
 *A fresh-context review pass on the plan itself before implementation commits
-land. The plan review has one round; findings are appended and applied in
-place.*
+land. The plan review has one round; findings are appended, then applied in place and folded into the
+revision.
 
 ### Internal, always — the plan review is one fresh-context pass
 
@@ -734,7 +736,8 @@ Two consequences worth stating plainly:
   declares the obligation as `Plan review: required(Internal +
   Internal Security Review)` — a distinct obligation, satisfied only
   by an appended `## Plan review` pass whose `**Obligation**:
-  Internal Security Review` line matches it, never by an ordinary
+  Internal Security Review` line matches it (once folded, by its `plan security`
+  entry on the plan's `**Reviews**:` line), never by an ordinary
   Internal pass and never by a record merely titled `## Security
   review (...)` -- the heading text carries no mechanical weight.
   Full contract: `docs/methodology/dual-review.md` > "Plan review is
@@ -848,7 +851,7 @@ not fully resolved during proposal review, the reviewer says so in the
 coverage line and the Maintainer decides whether to ask for more
 distance; the reviewer does not prescribe it.
 
-This section is append-only once a reviewer has added findings.
+This section does not change once a reviewer has added findings.
 
 ---
 

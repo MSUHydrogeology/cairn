@@ -27,9 +27,9 @@ The directory location encodes **work-status** (queued without plan /
 in-flight with plan / shipped); the `Status:` field encodes
 **deliberation state**. Two orthogonal axes.
 
-Two rules are bright-line — append the review record without editing it, and
-make **one commit per transition**. Operative proposal text revises in place;
-git preserves its history.
+Two rules are bright-line — commit each review as its own commit, and
+make **one commit per transition**. Operative proposal text revises in place and
+the revision that answers a review folds it in; git preserves the history.
 
 **A proposal is a Stage 1 Registered Report** (see
 `docs/methodology/lifecycle.md` > "The lifecycle as a Registered Report").
@@ -50,11 +50,13 @@ changed at each round:
 * Commit on **opening** a proposal (status `awaiting-review`).
 * Commit on **appending a Review** — a *blocking* review moves status to
   `revising`; a *clearing* one moves it to `awaiting-decision`.
-* Commit on **appending a Response and revising the operative text in place**.
-  The Response lists one disposition and reason per finding; the operative
-  wording is current in the artifact and earlier versions remain in git.
-  Reviews, responses and decisions are never edited. A scope-widening revision
-  gets a review of its new material only.
+* Commit on **folding the review into a revision of the operative text in
+  place**. The revision removes the review, names its commit on the
+  `**Reviews**:` header line and records one outcome and reason per finding
+  under `## Review outcomes`; the operative wording is current in the artifact
+  and earlier versions, the review included, remain in git. Outcome lines and
+  decisions are never edited. A scope-widening revision gets a review of its
+  new material only.
 * Commit on **the Maintainer's Decision** (status -> `accepted` /
   `rejected` / `superseded`).
   * For `accepted` proposals, the Decision commit flips status
@@ -83,12 +85,13 @@ it adds no score or review field.
 
 Revise the operative proposal sections in place while the artifact is active.
 They are the current contract. Git history preserves what was believed at each
-earlier commit. Reviews, responses and decisions append and are never edited;
-the Maintainer's Decision is made on the proposal text at that commit. The
-Response lists one disposition and reason per finding and updates the
-`Withdrawn / superseded commitments` ledger; it does not repeat the design.
+earlier commit. A review is committed on its own and folds into the revision
+that answers it; decisions append and are never edited. The
+Maintainer's Decision is made on the proposal text at that commit. The
+outcome lines list one disposition and reason per finding, and the revision
+updates the `Withdrawn / superseded commitments` ledger; it does not repeat the design.
 
-*One bounded exception for appended review records: inserting a `claim_check` marker line —
+*One bounded exception for a review section still in the file: inserting a `claim_check` marker line —
 `Proposed/Untracked/External-repo paths:` — adjacent to a path token
 is **mechanical maintenance, not authoring a review** (additive-only,
 mechanical, its own labeled `claim-marker maintenance:` commit,
@@ -296,7 +299,7 @@ All three marker keywords use the same exact document-wide rules.
 See `claim_check`'s module docstring (the "Typed-declaration registry"
 subsection) for the full mechanism and provenance rules.
 
-**The convention applies to Review / Response sections too.**
+**The convention applies to Review sections too.**
 Forward-reference and sibling-repo paths land most often in
 *reviewer* sections — and an external-tool reviewer will not have run
 `claim_check` at its source. The agent **committing** a review
@@ -471,7 +474,7 @@ ignored.
 
 ## Response — disposition grammars
 
-Response sections use one of two disposition-grammar vocabularies
+Outcome lines under `## Review outcomes` use one of two disposition-grammar vocabularies
 depending on whether the implementing commit already exists. Pick the
 grammar based on context:
 
@@ -539,9 +542,9 @@ so a `<sha>` is referenceable):
 ### Revise operative proposal text in place
 
 While a proposal is active, revise its operative sections in place. Git history
-preserves earlier versions. A Response records one disposition and reason per
-finding; it does not repeat the proposal. Reviews, responses and decisions
-remain appended and unchanged. Keep the `Withdrawn / superseded commitments`
+preserves earlier versions and the removed review. The outcome lines record one
+disposition and reason per finding; they do not repeat the proposal. Outcome
+lines and decisions remain unchanged. Keep the `Withdrawn / superseded commitments`
 ledger current so a later reader can see what changed. A scope-widening
 revision receives a review of the new material only.
 

@@ -337,8 +337,9 @@ not install.  This recipe leaves them: the tagline does not need them, and the r
 > `Author`, `Status`, `Review`, `Plan review`, `Opened` and `In brief`,
 > and it starts at `Status: awaiting-review`.  Below the header come
 > sections such as Context, Proposal, Alternatives considered and
-> Evidence / verification plan.  A review and a decision are
-> appended later, in order.  The whole file is the record.  See
+> Evidence / verification plan.  A review is
+> appended and committed, and the author's next revision folds it in; a
+> decision is appended later.  The file and its git history are the record.  See
 > [`dev/proposals/_template.md`](../templates/core/dev/proposals/_template.md)
 > for the full shape.  For a one-line tagline most sections need only a
 > sentence.
@@ -390,7 +391,7 @@ the proposal.  Paste:
 The reviewer writes and commits its own review.  If it finds nothing
 blocking, it moves the header to `Status: awaiting-decision`.  If it
 finds something blocking, the status becomes `revising` and the first
-chat answers in an appended section before you decide.
+chat answers by revising the proposal and folding the review in before you decide.
 
 **Decide, in your editor.**  You are the Maintainer.  Open the proposal
 in your editor, add a `## Decision` section at the end in your own

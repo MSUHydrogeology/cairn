@@ -145,17 +145,17 @@ When work finishes, update the roadmap and changelog records the project's rules
 
 ### Strategies
 
-A strategy note in `dev/strategy/` explores a problem before anyone commits to it; it authorizes no work. Revise it in place: fold a review in and remove it, so the note stays clean. Mark it `settled` when its conclusions hold, `promoted` when a proposal or plan carries it, and `living` while it is kept current. Archive it when every outcome it owns is addressed or has a named home. The folder README holds the full status and type vocabulary.
+A strategy note in `dev/strategy/` explores a problem before anyone commits to it; it authorizes no work. Revise it in place: fold each review into the revision that answers it (see "Review and revise"), so the note stays clean. Mark it `settled` when its conclusions hold, `promoted` when a proposal or plan carries it, and `living` while it is kept current. Archive it when every outcome it owns is addressed or has a named home. The folder README holds the full status and type vocabulary.
 
 ### Proposals
 
-A proposal's header and Decision summary are rewritten to stay current and everything else in it is appended.
+A proposal's header and Decision summary are rewritten to stay current, and reviews fold into the revision that answers them (see "Review and revise"). The Maintainer's words, a Decision and a `Maintainer addition`, are appended.
 
 The proposal Decision sets the tier: `light` (one short review), `standard` (one pass per stage) or `heavy` (adds one Security Review, at the plan stage; none at code review). Light is the default. A higher tier proposed by the author stands unless the Decision changes it. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. A newly found boundary stops work for reassessment.
 
 ### Plans
 
-A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place.
+A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place, and reviews fold into the revision that answers them (see "Review and revise"); a `Plan change` section is appended.
 
 When work intents are installed, each agent working on a plan step declares it first so its cost lands on the plan. Run `python dev/tools/intent.py stage --plan <plan> --step <step>`, and end it with `--end` when the session moves on to other work. Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
@@ -169,11 +169,13 @@ A routine human-run trust or release operation is not a completion prerequisite 
 
 ### Review and revise
 
-A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed**. A review gives findings and no verdict; whether to accept is the Maintainer's Decision. A review is about 300 words of the reviewer's own text. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
+A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed as its own commit**. A review gives findings and no verdict; whether to accept is the Maintainer's Decision. A review is about 300 words of the reviewer's own text. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
+
+**Fold the review into the revision that answers it.** The author's revision removes the review section, edits each fix into the text, adds an entry to the header line `**Reviews**: <stage> <tier> <commit> (<reviewer>, <date>); ...` (stage `proposal`, `plan` or `code`; tier `usual` or `security`; commit the short ID, at least 9 characters, of the commit that added the review), and writes one outcome line per finding under `## Review outcomes`: taken, with where; or not taken, with why. Never edit an outcome line afterwards. Removing a committed review whose ID is recorded is not authoring a review. The Maintainer's words keep appending: a Decision, a `Maintainer addition` and a `Plan change` section are never folded. A review that needs no revision stays in the file. A strategy note gains only the header line. Do not squash-merge these files: the entries name commits in history.
 
 **Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md, then append and commit your review." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
 
-Write a proposal, plan or code review in the form its template gives; `dev/proposals/_example.md` and `dev/plans/_example.md` show each one.
+Write a proposal, plan or code review in the form its template gives; `dev/proposals/_example.md` and `dev/plans/_example.md` show each one, as a folded document after the revision.
 
 ### The review sweep
 

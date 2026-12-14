@@ -30,7 +30,7 @@ the primary artifact.
 
 Two differentiators, both genuinely uncommon, define the method:
 
-* **An append-only, git-committed deliberation lifecycle.** Eligible trivial
+* **A git-committed deliberation lifecycle.** Eligible trivial
   repairs go straight to implementation and any needed test. Other substantive
   work starts with a proposal whose Decision sets its tier. Light work keeps
   implementation and final verification on that accepted proposal. Standard
@@ -69,7 +69,7 @@ your science, and let the method shape how your team makes decisions. That is
 a **trust decision**, larger than adopting a library. Cairn tries to earn that
 trust through how it is built. Five areas, each with a concrete commitment:
 
-* **Transparency** — every decision lives in a public, append-only
+* **Transparency** — every decision lives in a public, git-committed
   deliberation record; every load-bearing claim cites its source (the
   verify-before-asserting discipline); the anti-scope is explicit.
 * **Responsibility** — Cairn does not ship guidance it has not used. Two case
