@@ -1,7 +1,7 @@
 # Plan: Set up issue labels from the Cairn release
 
 **Source proposal**: [Group project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1d6867cd6 (Codex independent Reviewer, 2026-12-14); plan security 1ccb65a55 (Codex Security Review, 2026-12-14)
@@ -60,6 +60,10 @@ I checked the release command and tests in 9768d2587, 2dddbf173 and 452e49abd ag
 - Plan usual 2 taken. The work and Shown working require GitHub updates to escape a label name as one path component.
 - Plan security 1 taken. The work binds HTTPS and the API authority separately from local credential lookup, and Shown working checks the subprocess environment and conflicting stored settings.
 - Plan security 2 taken. The work requires fixed-destination paging without redirects, and Shown working requires negative controls for both response routes.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The single release command handles label preview and explicit writes for GitHub and GitLab. Both files passed through the Mac graph. Independent review found no issue. The checks used disposable clients and intercepted connections. No project label changed. The reviewer’s local client made an unsuccessful update check outside the wrapper. Live forge use was outside this plan.
 
 ## Plan costs
 
