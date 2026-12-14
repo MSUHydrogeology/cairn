@@ -70,3 +70,13 @@ This plan covers the common launcher, baseline content behavior, offline sweep, 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Security Review -- Codex (Security Reviewer, plan stage) -- 2026-12-14
+
+**Reviewed commit** `bfc32c9c9`. The direct cut needs evidence that covers the Git reader, its worker processes and the policy it actually uses. A changed startup helper alone cannot establish that closure.
+
+1. **The release guard can miss an executable input.** `dev/release/security_check.py` verifies the runner and startup helper. The runner then loads Git code at import (`_load_verified_git_read`), before its CLI runs. Step 4 adds that reader to the committed-file checks, but the marker case in `tests/release/test_security_check.py` changes only startup. Extend that case to the Git reader and require its own mismatch diagnostic, no execution marker and a matched positive control. Keep the existing fixture seam that reaches the source check after the dirty-tree guard.
+2. **Worker evidence needs to reach process startup.** The POSIX shim rereads the Git reader in `dev/tools/portable_security_sweeps.py`, the Windows sweep worker rereads the runner, and `capture_windows_git` in `dev/tools/git_read.py` rereads its own source. The plan’s after-binding check could pass on the parent alone. Specify that the captured source reaches each affected worker and that the replacement check reaches the actual worker on its native host. Make a missing buffer on a bound route a refusal, with path reads reserved for the existing unbound callers.
+3. **The policy assertion stops at the argument.** The direct cut fixture replaces `runner.main` and checks `args.policy`. It would pass if `_run_sweep_inner` still reopened that path after verification. Change the fixture to assert the parsed policy that reaches the sweep and distinguish it from a different policy on disk after capture. Keep the committed-policy size and parse refusals.
+
+I read the cut and worker code and the existing cut guard. I checked the plan’s caller search against `dev/tools/archive.py` and the byte-loader search against `dev/tools/tool_startup.py`. I ran no security or native worker tests.
