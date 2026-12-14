@@ -46,8 +46,8 @@ def test_moved_roster_needs_explicit_integrity_finalization(
     roles = target / ROLES
     text = roles.read_text(encoding="utf-8")
     default = (
-        "(The bootstrap records the team here: the maintainer; the human\n"
-        "contributors and their roles; the agents and their types.\n"
+        "(The bootstrap records the team here: the maintainer; the human "
+        "contributors and their roles; the agents and their types. "
         "Refreshed when the team changes.)"
     )
     assert default in text

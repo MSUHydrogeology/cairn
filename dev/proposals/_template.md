@@ -128,7 +128,7 @@ When the change edits functional prose, also answer: **Does any rule weaken or d
 Written by the revision that removes a review, one line per finding, and never edited afterwards. Name the review's commit on the `**Reviews**:` header line.
 
 1. Taken: {{what changed and where}}.
-2. Not taken: {{why}}.
+2. Not taken: <why>.
 
 ## Maintainer addition -- <YYYY-MM-DD>
 

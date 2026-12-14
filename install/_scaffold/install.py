@@ -658,14 +658,11 @@ def render_compatibility_matrix(templates_root: Path) -> str:
         "",
         "## Runtime copy refresh",
         "",
-        "A **copy**-tier target receives receipt-owned regular files from the",
-        "canonical `.agents/skills/` source. Install, upgrade apply, and",
-        "**session-start** refresh copies only when the installed bytes still",
-        "match their saved SHA-256 receipt. Unowned, edited, unsafe, and retired",
-        "paths are preserved and reported. The legacy `symlink` row is accepted",
-        "only as the old `.claude/skills` target and is handled by the same copy",
-        "protocol; existing links are preserved. **alias** targets read",
-        "`.agents/skills/` directly and need no fan-out.",
+        "A **copy**-tier target receives receipt-owned regular files from the canonical `.agents/skills/` source. "
+        "Install, upgrade apply, and **session-start** refresh copies only when the installed bytes still match their saved SHA-256 receipt. "
+        "Unowned, edited, unsafe, and retired paths are preserved and reported. "
+        "The legacy `symlink` row is accepted only as the old `.claude/skills` target and is handled by the same copy protocol; existing links are preserved. "
+        "**alias** targets read `.agents/skills/` directly and need no fan-out.",
     ]
     return "\n".join(out) + "\n"
 

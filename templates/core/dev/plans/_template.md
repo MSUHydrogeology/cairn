@@ -96,7 +96,7 @@ Compare the symbols actually added with the planned symbols list. For each unpla
 Written by the revision that removes a review, one line per finding, never edited afterwards.
 
 1. Taken: {{what changed and where}}.
-2. Not taken: {{why}}.
+2. Not taken: <why>.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 

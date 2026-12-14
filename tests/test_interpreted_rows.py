@@ -341,7 +341,7 @@ def matlab_project(tmp_path, monkeypatch):
         request = json.loads(Path(os.environ["CAIRN_MATLAB_GRAPH_REQUEST"]).read_text(encoding="utf-8"))
         install = Path(*Path(sys.argv[0]).parts[:-2])
         files = [dict(path=entry["path"], origin=entry["absolute"], collected=["case"],
-                      outcomes=[dict(name="case", passed=True, failed=False, incomplete=False, duration=0.0)])
+                      outcomes=[dict(name="case", passed=True, failed=False, incomplete=False, duration=0.0, reason="", line=0)])
                  for entry in request["files"]]
         report = {{key: request[key] for key in ("protocol", "commit", "driver", "setup")}}
         report.update(matlabroot=str(install), version="26.1.0", release="R2026a",

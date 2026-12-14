@@ -22,13 +22,13 @@ from pathlib import Path
 from typing import Mapping
 
 from ...core import facts, paths as test_graph_paths
-from ...core.release import NativeMark, NativeMarkError, NATIVE_HOSTS, native_host
+from ...core.release import NativeMark, NativeMarkError, NATIVE_HOSTS, native_host, unmatched
 from . import reader as python_reader
 
 _PARSE_LIMIT = 1024 * 1024
 
 
-__all__ = ['NativeMarkError', 'native_host', 'read_native_marks', 'file_marks', 'declared_skip']  # what the release checker reads
+__all__ = ['NativeMarkError', 'native_host', 'unmatched', 'read_native_marks', 'file_marks', 'declared_skip']  # what the release checker reads
 
 
 def is_guarded(raw, marker):

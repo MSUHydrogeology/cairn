@@ -278,7 +278,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:ff29b12bde5ed942ea177dafb6a1af7b38e3cd9702f88dbdc75de5c210f00a7b",
+      "hash": "sha256:12004f508b136e05ada053355613238b49dfb877eee7c5c6b82df37022145090",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -299,7 +299,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:c4fbaf8fe03f1fbae8d7d6e89a30351e7002500c38f90c5f6ddae20e117dcfbf",
+      "hash": "sha256:9dc044d54b9943226f436508b336082bf9476c962484df41f1f3dff08fef3718",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -1104,8 +1104,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:fa83fdb3ba199f4cbc91888f10bcfe19ecd2a77fe0fc0bc4e42667fd94514b0e",
       "dst": "dev/tools/_test_graph/languages/python/marks.py",
-      "hash": "sha256:fa83fdb3ba199f4cbc91888f10bcfe19ecd2a77fe0fc0bc4e42667fd94514b0e",
+      "hash": "sha256:7b22678c1053556d3b344722becb8de08d0bcedcb6712e31e7a8667dd26b03de",
       "src": "modules/default-on/_test_graph/languages/python/marks.py",
       "verbatim": true
     },
