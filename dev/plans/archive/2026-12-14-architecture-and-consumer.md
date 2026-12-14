@@ -1,11 +1,11 @@
 # Plan: Ship Architecture with Code Map and the Consumer
 
-**Source proposal**: [Architecture and Consumer](../proposals/archive/2026-12-14-codex-architecture-and-consumer.md)
-**Status**: ready-to-archive
+**Source proposal**: [Architecture and Consumer](../../proposals/archive/2026-12-14-codex-architecture-and-consumer.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dba0e750c (Codex, 2026-12-14), plan security f7758674c (Codex, 2026-12-14); code usual 77442ae5f (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Install one Architecture command with the optional architecture module and give 
 
 ## What exists
 
-The [package plan](archive/2026-12-12-code-map-package.md) already separated scan, analysis, storage and dispatch. Reuse Code Map's checked byte loader, isolated workers, bounds and common Git cache. The unused-definition scan in [quality_gate](../../tests/quality_gate.py) compares Python names across files. Adapt that idea during the existing parse. Its test-only roots, whitelist and unbounded reads do not suit an installed tool. Reuse the Consumer's Git comparisons, duplicate checks, fault comparisons and removal accounting. The [link checker](../tools/link_check.py) and Consumer now use [one Markdown parser](../tools/markdown_links.py).
+The [package plan](2026-12-12-code-map-package.md) already separated scan, analysis, storage and dispatch. Reuse Code Map's checked byte loader, isolated workers, bounds and common Git cache. The unused-definition scan in [quality_gate](../../../tests/quality_gate.py) compares Python names across files. Adapt that idea during the existing parse. Its test-only roots, whitelist and unbounded reads do not suit an installed tool. Reuse the Consumer's Git comparisons, duplicate checks, fault comparisons and removal accounting. The [link checker](../../tools/link_check.py) and Consumer now use [one Markdown parser](../../tools/markdown_links.py).
 
 **Planned symbols.** Keep existing promises on moved owners. New and extended entries follow.
 
@@ -43,7 +43,7 @@ The [package plan](archive/2026-12-12-code-map-package.md) already separated sca
 1. **Map and discovery.** Move Code Map under `dev/tools/_architecture/` in `code_map/`. Use the `map` command in `dev/tools/architecture.py` with all existing flags. Dispatch internal workers as before. Load only fixed components from the tool installation through the existing startup and session readers, including for `consumer discover --root PATH` and `consumer check --base START --head CANDIDATE --evidence FILE`. Keep map results and cache keys stable. Pass bounded discovery facts to sibling `consumer/discovery.py`. Discovery bypasses cache lookup, creation and publication entirely, including in workers. Keep ordinary map caching. The launcher supplies the checked Git reader and shared Markdown parser to the checker and calls `checks.main(argv)` with arguments after `consumer check`. Include private top-level definitions, names, attributes and imports. Flag indirect use for human inspection. Report omissions, unavailable languages and limits without concluding an item is unused. Keep documentation visible in the inventory without treating it as unavailable source. No graph or Meter import for discovery.
 2. **Check.** Move the Git checker to `consumer/checks.py`. Use the independent reviewer's evidence bound to the base commit, listing required host and recipe pairs and how they were collected. Require every pair even if another covers the same files. Use that evidence for test roots, protected files, policy sources and coverage gaps. Validate literal repository paths against the starting tree. Let the independent reviewer identify fixture data by exact starting path. Never exempt collected tests or weaken Cairn's test scope. Preserve host and recipe matching, changed-test coverage, parameter identities and nonblank rule comparisons. Accept project inventories with path and test identity. Require direct review for unknown marker conventions, implicit controls and unsupported references. Return incomplete with reasons on gaps, never clean. Require the guide, launcher, package, startup helper, session package, Git reader and shared parser unchanged from the start, including membership and modes. Preserve Cairn's manifest and security tier checks whenever the starting tree has the manifest. A candidate cannot reconfigure protection. Use bounded Git and file reads and no project code.
 3. **Install.** Move the shared heading and link parsing from the link checker to `dev/tools/markdown_links.py` and `templates/modules/team-gated/markdown_links.py`. Use one owner in the resolved module set across manifest, install, integrity and upgrade. Update installer config, layout and upgrade handling, lock, ownership check, notices and retirement of known unedited released files. Preserve edited files and report conflicts. Register `templates/modules/team-gated/architecture.py`, `templates/modules/team-gated/_architecture/` and `templates/modules/team-gated/consumer.md`. Keep tool twins identical.
-4. **Guides and integrations.** Preserve the four checks, age, restore and approval rules, independent verification and checkout hand-back in the portable guide. Run the checker and all its readers only from a clean checkout of the approved start commit. Include an empty record, discovery limits and one example of an obsolete helper and an obsolete instruction. Keep Cairn-specific protections and graph requirements in local guidance. Update the architecture guide, [human guide](../../docs/code-map.md), planning and review instructions, release sweep, live callers and changelog. No new doctrine. Adjust narrow Guards, public Promises and the fixtures with each move.
+4. **Guides and integrations.** Preserve the four checks, age, restore and approval rules, independent verification and checkout hand-back in the portable guide. Run the checker and all its readers only from a clean checkout of the approved start commit. Include an empty record, discovery limits and one example of an obsolete helper and an obsolete instruction. Keep Cairn-specific protections and graph requirements in local guidance. Update the architecture guide, [human guide](../../../docs/code-map.md), planning and review instructions, release sweep, live callers and changelog. No new doctrine. Adjust narrow Guards, public Promises and the fixtures with each move.
 
 ## Scope check
 
@@ -78,12 +78,24 @@ All Step 31 outcomes apply. No test selection change, automatic removal, live Co
 
 Architecture now ships Code Map and the Consumer. In disposable public command checks after `7590bd5ba`, a README left the Python lead intact and MATLAB still produced an explicit gap. A changed CSV identified by the reviewer passed. An uncollected changed source and an attempted exemption of a collected test both stopped the comparison.
 
-I ran `python -B dev/tools/test_graph.py run --new-environment -n 3 --files tests/test_inventory_digest_contract.py tests/test_consumer.py tests/security/test_code_map.py` with Cairn Python 3.13.13 on Mac. The graph ran 456 environment cases, then 59 passed and four skipped. It declined to store results when another environment input changed. The comparison through `7590bd5ba` reported no missing Promises or incomplete inspection. Two package markers have existing shipped-copy checks. I added narrow Guards for heading conversion to the two tests already checking anchors in `f57021494`. Only declarations changed. The [batch refresh rule](../rules/testing.md#refresh-graph-evidence-in-batches) covers saving results. I did not run a live Consumer pass or other hosts.
+I ran `python -B dev/tools/test_graph.py run --new-environment -n 3 --files tests/test_inventory_digest_contract.py tests/test_consumer.py tests/security/test_code_map.py` with Cairn Python 3.13.13 on Mac. The graph ran 456 environment cases, then 59 passed and four skipped. It declined to store results when another environment input changed. The comparison through `7590bd5ba` reported no missing Promises or incomplete inspection. Two package markers have existing shipped-copy checks. I added narrow Guards for heading conversion to the two tests already checking anchors in `f57021494`. Only declarations changed. The [batch refresh rule](../../rules/testing.md#refresh-graph-evidence-in-batches) covers saving results. I did not run a live Consumer pass or other hosts.
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.2% (5,574 of 6,954 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| implementation | gpt-6.3-astra | frontier | 214 | 16828536 | 925 s | unknown | 6 |
+| Code review | gpt-6.2-sol | high | 23 | 292095.6 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 2 | 94164.8 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 182 | 2704011.2 | 925 s | unknown | 6 |
+| revise-plan | gpt-6.3-astra | frontier | 7 | 741169.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 24 | 2356481.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 24 | 246686.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 14 | 109924 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 20 | 1896017.6 | none | unknown | none |
+
+Commits: 15 before the archive commit (changed the plan or name it).
