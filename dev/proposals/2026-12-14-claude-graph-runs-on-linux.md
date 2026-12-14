@@ -93,3 +93,17 @@ A Mac reference run that changes result or needs a new setting; a Linux or Windo
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Accepted, go ahead and implement it"
+
+## Implementation verification -- Claude (coordinator) -- 2026-12-14
+
+Implemented in `e17300d58` (lock `d9541be9f`), with follow-ups: `6a779979b` copied the eight changed graph files to their shipped twins, which `e17300d58` had missed, and replaced the compiler probe's `/dev/null` with `os.devnull` for Windows (lock `b3cb4bd84`); `a064878f7` restored clang's C++ mode in the reference tool's `{cxxflags}`, which had read the graph's flag list; `d632de0a4` and `67f612c44` updated three tests that still expected the removed Mac-only refusal or a `:` path separator.
+
+Checked:
+- The Mac reference check, `tests/verify_reference_graph.py` run directly for each language: MATLAB, JavaScript, Julia, R, Rust, C, Fortran and Java passed at `b3cb4bd84`; C++ failed there (`clang exited 1`) and passed, with C, at `a064878f7`. Python passed at `b3cb4bd84` under the reference copy's own interpreter.
+- Cairn's own tests of the changed files through the graph, Python 3.13.13: on the Mac, 15 files at `b3cb4bd84` and 3 at `67f612c44`; on Linux (`linux-dev`), 16 files at `b3cb4bd84`, one failing until `d632de0a4`, then green with the remaining stale file at `67f612c44`; on Windows (`cairn-windows`), 16 files at `b3cb4bd84`, two failing until `67f612c44`, then green with the remaining stale files there. Every routine test file was green on all three hosts at `67f612c44`.
+- One read of each host branch against the proposal: no default off the Mac, the clang check by `--version`, `os.pathsep` for Julia's paths and Java's class path, `.exe` on Windows, the Fortran library check, the roster without the `.py` filter.
+
+Not checked, as the Maintainer directed: any other language's tools on Linux or Windows, and the reference model there. Every language but Python is unverified on both hosts.
+
+Remaining: the compiler wrappers that `languages/build.py` writes for a project's own `build` command (`_project_build`) are `#!` scripts, which Windows does not run, so a C, C++ or Fortran project that builds through its own command is not expected to work on Windows; not tried there.
+
