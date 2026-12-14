@@ -811,7 +811,7 @@ def test_marked_canaries_are_added_the_same_way(project):
     pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
         "programs = []", 'programs = [{name = "cairn-fixture-program", marker = "slow"}]')
         + '\n[tool.pytest.ini_options]\nmarkers = ["slow: slow tests"]\n', encoding="utf-8")
-    (project / NEIGHBOR).write_text("import pytest\n\n@pytest.mark.slow\ndef test_it():\n    pass\n", encoding="utf-8")
+    (project / NEIGHBOR).write_text("import pytest\n\npytestmark = pytest.mark.slow\n\ndef test_it():\n    pass\n", encoding="utf-8")
     _commit_fixture(project, "pyproject.toml", NEIGHBOR)
     _accept_with(project, **{"cairn-fixture-program": "an older digest"})
     status, out, err = _preview(project, "--new-environment", "--files", TARGET)
