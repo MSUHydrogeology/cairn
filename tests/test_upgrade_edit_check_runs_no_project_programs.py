@@ -67,18 +67,10 @@ import pytest
 
 from install._scaffold import upgrade as U  # noqa: E402
 from tests._git_stand_in import compile_stand_in, place_stand_in
-
-_LS = shutil.which("ls")
-_WC = shutil.which("wc")
-_TR = shutil.which("tr")
-_ENV = shutil.which("env")
-_SLEEP = shutil.which("sleep")
-_CAT = shutil.which("cat")
-_TOUCH = shutil.which("touch")
-_HEAD = shutil.which("head")
+from tests._windows_programs import make_symlink, place_program
 
 posix_only = pytest.mark.skipif(
-    os.name == "nt", reason="needs POSIX modes, links and shell stand-ins")
+    os.name == "nt", reason="the Windows force test uses a native git.exe")
 
 
 @pytest.fixture(autouse=True)
@@ -108,8 +100,6 @@ def _differs(project: Path, name: str = "f.py", *, mode: str = "100644",
         project.resolve(), name, mode, _blob_id(data), check_mode, fold_crlf)
 
 
-@posix_only
-@pytest.mark.native("posix")
 def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
     tmp_path: Path,
 ) -> None:
@@ -123,9 +113,14 @@ def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
     (project / "real.py").write_bytes(BODY)
     make_symlink(project / "f.py", project / "real.py")
     assert _differs(project, "f.py") is True, "a link at the name"
-    make_symlink(project / "linked", outside)
+    make_symlink(project / "linked", outside, target_is_directory=True)
     assert _differs(project, "linked/f.py") is True, "a linked parent folder"
     assert (project / "linked" / "f.py").read_bytes() == BODY, "the control reads through"
+    if os.name == "nt":
+        # A directory in place of a tracked file is non-regular on Windows.
+        (project / "pipe.py").mkdir()
+        assert _differs(project, "pipe.py") is True
+        return
     os.mkfifo(project / "pipe.py")
     answers: list[bool] = []
     reader = threading.Thread(
@@ -141,8 +136,6 @@ def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
     assert answers == [True]
 
 
-@posix_only
-@pytest.mark.native("posix")
 def test_a_mode_only_edit_counts_unless_filemode_is_off(tmp_path: Path) -> None:
     path = tmp_path / "f.py"
     path.write_bytes(BODY)
@@ -151,6 +144,15 @@ def test_a_mode_only_edit_counts_unless_filemode_is_off(tmp_path: Path) -> None:
         path.chmod(bits)
         return _differs(tmp_path, mode=mode, check_mode=check_mode)
 
+    if os.name == "nt":
+        # Windows has a read-only attribute, not an owner-execute bit.
+        try:
+            assert answer("100755", stat.S_IREAD) is False
+            assert answer("100644", stat.S_IREAD) is False
+        finally:
+            path.chmod(stat.S_IWRITE)
+        assert answer("100755", stat.S_IWRITE) is False
+        return
     assert answer("100755", 0o644) is True, "the entry says executable, the file is not"
     assert answer("100644", 0o755) is True, "the file is executable, the entry says not"
     assert answer("100755", 0o755) is False
@@ -164,8 +166,6 @@ def test_a_mode_only_edit_counts_unless_filemode_is_off(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # A real project, and a stand-in `git` that logs what is asked of it
 # ---------------------------------------------------------------------------
-
-import shutil  # noqa: E402
 
 from install import scaffold as s  # noqa: E402
 
@@ -250,59 +250,56 @@ def _stage(capsys: pytest.CaptureFixture[str], project: Path) -> None:
 
 def _stand_in_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *,
                   version: str = "git version 2.54.0 (Apple Git-157)",
-                  answers: dict[str, str] | None = None,
-                  ignore_lazy_fetch: bool = False,
-                  hang_version_env: bool = False,
-                  name: str = "standin") -> Path:
-    """Put a `git` first on `PATH` that logs every call, then runs the real git.
+                  match: str = "", output: bytes = b"", code: int = 0,
+                  failure: str = "", on_call: int = 1, label: str = "",
+                  ignore_lazy_fetch: bool = False, name: str = "standin") -> Path:
+    """Log calls, substitute one Git response and forward all other arguments.
 
-    *answers* maps a call, written `<subcommand> <first argument after it>` as a
-    shell `case` pattern (for example `ls-files*` or `rev-parse --verify`), to a
-    shell snippet that replaces the real git for that call. Each call writes
-    `<n>.argv` and `<n>.env` under the returned folder; global options (`-C`,
-    `-c`, `--literal-pathspecs`) are skipped to find the subcommand.
-    *ignore_lazy_fetch* makes the stand-in behave like a git that does not know
-    `GIT_NO_LAZY_FETCH`: the real git is run with it removed."""
+    The executable must start under the reader's empty PATH. Keep the same
+    response and call log on Windows and POSIX, including binary config output.
+    """
     log = tmp_path / name / "log"
     log.mkdir(parents=True)
     bindir = tmp_path / name / "bin"
     bindir.mkdir()
-    cases = "".join(f"  {pattern.replace(' ', chr(92) + ' ')}) {snippet};;\n"
-                    for pattern, snippet in (answers or {}).items())
-    assert all((_LS, _WC, _TR, _ENV, _SLEEP, _CAT, _TOUCH, _HEAD)), \
-        "the POSIX stand-in needs core utilities"
-    ls_cmd, wc_cmd, tr_cmd, env_cmd = (
-        shlex.quote(path) for path in (_LS, _WC, _TR, _ENV))
-    version_hang = (
-        f'if [ "${{CAIRN_TEST_HANG_VERSION:-0}}" = 1 ]; then '
-        f'exec {shlex.quote(_SLEEP)} 5; fi\n'
-        if hang_version_env else ""
-    )
-    script = bindir / "git"
-    script.write_text(
-        "#!/bin/sh\n"
-        f"n=$({ls_cmd} '{log}'/*.argv 2>/dev/null | {wc_cmd} -l | {tr_cmd} -d ' ')\n"
-        f"for a in \"$@\"; do printf '%s\\n' \"$a\"; done > '{log}'/$n.argv\n"
-        f"{env_cmd} > '{log}'/$n.env\n"
-        f"[ \"$1\" = --version ] && {{ {version_hang}"
-        f"printf '%s\\n' '{version}'; exit 0; }}\n"
-        "parse() {\n"
-        "  while [ $# -gt 0 ]; do\n"
-        "    case \"$1\" in\n"
-        "      -C|-c) shift 2;;\n"
-        "      -*) shift;;\n"
-        "      *) SUB=\"$1\"; ARG1=\"$2\"; return;;\n"
-        "    esac\n"
-        "  done\n"
-        "}\n"
-        "parse \"$@\"\n"
-        "case \"$SUB $ARG1\" in\n"
-        f"{cases}"
-        f"  *) {'unset GIT_NO_LAZY_FETCH; ' if ignore_lazy_fetch else ''}"
-        f"exec '{REAL_GIT}' \"$@\";;\n"
-        "esac\n",
-        encoding="utf-8")
-    script.chmod(0o755)
+    place_program(bindir / "git", f"""#!{sys.executable} -I
+import os, sys, time
+from pathlib import Path
+
+args = sys.argv[1:]
+log = Path({str(log)!r})
+n = len(list(log.glob("*.argv")))
+(log / f"{{n}}.argv").write_text("\\n".join(args) + "\\n", encoding="utf-8")
+(log / f"{{n}}.env").write_text("".join(
+    f"{{k}}={{v}}\\n" for k, v in os.environ.items() if k.upper().startswith("GIT_")
+), encoding="utf-8")
+
+rest = args
+while rest and rest[0].startswith("-") and rest[0] != "--version":
+    rest = rest[2:] if rest[0] in ("-c", "-C") else rest[1:]
+match = {match!r}
+if match and rest[:len(match.split())] == match.split():
+    counter = log / "count"
+    count = int(counter.read_text()) + 1 if counter.exists() else 1
+    counter.write_text(str(count))
+    if count >= {on_call}:
+        with (log / "reached").open("a", encoding="utf-8") as reached:
+            reached.write({label!r} + "\\n")
+        if {failure!r} == "hang":
+            time.sleep(5)
+        sys.stdout.buffer.write(bytes(3000000) if {failure!r} == "over the cap" else {output!r})
+        sys.exit({code})
+if args == ["--version"]:
+    print({version!r})
+    sys.exit(0)
+if {ignore_lazy_fetch!r}:
+    os.environ.pop("GIT_NO_LAZY_FETCH", None)
+git = {REAL_GIT!r}
+if os.name == "nt":
+    import subprocess
+    sys.exit(subprocess.call([git, *args]))
+os.execv(git, [git, *args])
+""")
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setattr(U, "_GIT_FLOOR_MET", None)
     return log
@@ -371,8 +368,6 @@ def _cannot_tell(*_args: object, **_kwargs: object) -> object:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_each_caller_stops_or_advises_when_the_check_cannot_tell(
     project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -471,7 +466,8 @@ def repo(tmp_path: Path) -> Path:
     folder = tmp_path / "repo"
     folder.mkdir()
     _git(folder, "init", "-q", "-b", "main")
-    (folder / "a.txt").write_text("one\n")
+    _git(folder, "config", "core.filemode", "true")
+    (folder / "a.txt").write_bytes(b"one\n")
     _commit_all(folder, "first")
     return folder.resolve()
 
@@ -481,8 +477,6 @@ def _first_call_is_the_version(log: Path) -> None:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_cannot_tell(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -498,33 +492,22 @@ def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_can
     # A git that starts and then hangs at the work-tree question: not "no guard".
     monkeypatch.setenv("PATH", path)
     monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 0.5)
-    log = _stand_in_git(tmp_path, monkeypatch, answers={
-        "rev-parse --is-inside-work-tree": f"exec {shlex.quote(_SLEEP)} 5"})
+    log = _stand_in_git(tmp_path, monkeypatch, match="rev-parse --is-inside-work-tree",
+                        failure="hang")
     started = time.monotonic()
     with pytest.raises(U._EditCheckCannotTell):
         U._edit_check_prelude(repo)
     assert time.monotonic() - started < 4, "the check must not wait for a hung git"
     _first_call_is_the_version(log)
     # The same hang at the version question.
-    log = _stand_in_git(tmp_path, monkeypatch, name="slow-version")
-    (tmp_path / "slow-version" / "bin" / "git").write_text(
-        f"#!/bin/sh\nexec {shlex.quote(_SLEEP)} 5\n", encoding="utf-8")
+    _stand_in_git(tmp_path, monkeypatch, name="slow-version", match="--version", failure="hang")
     with pytest.raises(U._EditCheckCannotTell):
         U._edit_check_prelude(repo)
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("step", ["rev-parse --is-inside-work-tree", "config",
                                   "rev-parse --verify"])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "config",
-        "rev-parse --is-inside-work-tree",
-        "rev-parse --verify",
-    ),
-)
 def test_git_that_cannot_start_or_does_not_answer_at_any_step_is_no_guard_or_cannot_tell(
     repo: Path, monkeypatch: pytest.MonkeyPatch, step: str,
 ) -> None:
@@ -552,20 +535,8 @@ def test_git_that_cannot_start_or_does_not_answer_at_any_step_is_no_guard_or_can
 
 # Declared exception (internal hook): hook: U._run_git_sterile patched to return the internal _GIT_NOT_STARTED sentinel after confirmation; no public route makes git vanish between two que.
 @needs_git
-@posix_only
 @pytest.mark.parametrize("step", ["config", "rev-parse --verify"])
 @pytest.mark.parametrize("action", ["--apply", "--finalize", "--stage"])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "--apply-config",
-        "--apply-rev-parse --verify",
-        "--finalize-config",
-        "--finalize-rev-parse --verify",
-        "--stage-config",
-        "--stage-rev-parse --verify",
-    ),
-)
 def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
     project: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, action: str,
@@ -601,8 +572,6 @@ def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_repository_git_will_not_confirm_is_cannot_tell_and_no_repository_is_no_guard(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -611,8 +580,7 @@ def test_a_repository_git_will_not_confirm_is_cannot_tell_and_no_repository_is_n
         U._edit_check_prelude(repo)
     _git(repo, "config", "core.bare", "false")
     assert U._edit_check_prelude(repo) == (True, False, True), "the control"
-    log = _stand_in_git(tmp_path, monkeypatch, answers={
-        "rev-parse --is-inside-work-tree": "exit 128"})
+    log = _stand_in_git(tmp_path, monkeypatch, match="rev-parse --is-inside-work-tree", code=128)
     with pytest.raises(U._EditCheckCannotTell):
         U._edit_check_prelude(repo)
     _first_call_is_the_version(log)
@@ -655,46 +623,15 @@ CONFIG_CASES = [
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("label, output, code, expected", CONFIG_CASES,
                          ids=[c[0] for c in CONFIG_CASES])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "autocrlf false",
-        "autocrlf input is not crlf",
-        "autocrlf input with eol crlf",
-        "autocrlf maybe",
-        "autocrlf true",
-        "autocrlf valueless is true",
-        "eol crlf",
-        "eol lf",
-        "eol native follows the platform",
-        "eol unknown",
-        "eol valueless",
-        "filemode banana",
-        "filemode empty is false",
-        "filemode false",
-        "filemode non-zero number",
-        "filemode valueless is true",
-        "filemode zero",
-        "last filemode wins, false",
-        "last filemode wins, true",
-        "no key at all",
-        "the config call fails",
-        "the config call fails with 2",
-    ),
-)
 def test_the_config_answer_is_read_as_git_reads_it(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     label: str, output: bytes | None, code: int | str, expected: object,
 ) -> None:
-    answer = tmp_path / "config-answer"
-    answer.write_bytes(output or b"")
     exit_code = code if isinstance(code, int) else 0
     expected = "raises" if code == "raises" else expected
-    log = _stand_in_git(tmp_path, monkeypatch, answers={
-        "config*": f"{shlex.quote(_CAT)} '{answer}'; exit {exit_code}"})
+    log = _stand_in_git(tmp_path, monkeypatch, match="config", output=output or b"", code=exit_code)
     if expected == "raises" or expected is None and code not in (0, 1):
         with pytest.raises(U._EditCheckCannotTell):
             U._edit_check_prelude(repo)
@@ -711,7 +648,7 @@ def _treeless_clone(tmp_path: Path, name: str) -> Path:
     _git(origin, "init", "-q", "-b", "main")
     _git(origin, "config", "uploadpack.allowFilter", "true")
     _git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
-    (origin / "a.txt").write_text("one\n")
+    (origin / "a.txt").write_bytes(b"one\n")
     _commit_all(origin, "first")
     clone = tmp_path / f"{name}-clone"
     subprocess.run(["git", "clone", "-q", "--filter=tree:0", "--no-checkout",
@@ -721,14 +658,9 @@ def _treeless_clone(tmp_path: Path, name: str) -> Path:
 
 def _fetch_marker(clone: Path, marker: Path) -> None:
     """Make the clone's remote run a program that leaves *marker* behind."""
-    exec_path = subprocess.run(["git", "--exec-path"], capture_output=True, text=True,
-                               check=True).stdout.strip()
-    program = clone.parent / (clone.name + "-uploadpack.sh")
-    program.write_text(
-        f"#!/bin/sh\n{shlex.quote(_TOUCH)} '{marker}'\n"
-        f"exec '{exec_path}/git-upload-pack' \"$@\"\n")
-    program.chmod(0o755)
-    _git(clone, "config", "remote.origin.uploadpack", str(program))
+    program = _program(clone.parent, clone.name + "-uploadpack.sh", marker,
+                       f'exec {shlex.quote(Path(REAL_GIT).as_posix())} upload-pack "$@"')
+    _git(clone, "config", "remote.origin.uploadpack", shlex.quote(program.as_posix()))
 
 
 PARTIAL_CLONE_KEYS = [
@@ -740,17 +672,7 @@ PARTIAL_CLONE_KEYS = [
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("key, value", PARTIAL_CLONE_KEYS, ids=[k for k, _ in PARTIAL_CLONE_KEYS])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "core.partialclonefilter",
-        "extensions.partialclone",
-        "remote.origin.partialclonefilter",
-        "remote.origin.promisor",
-    ),
-)
 def test_below_the_floor_a_partial_clone_answers_cannot_tell_and_runs_no_program(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, value: str,
 ) -> None:
@@ -774,8 +696,6 @@ def test_below_the_floor_a_partial_clone_answers_cannot_tell_and_runs_no_program
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_below_the_floor_a_project_with_no_partial_clone_setting_is_still_guarded(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -785,8 +705,6 @@ def test_below_the_floor_a_project_with_no_partial_clone_setting_is_still_guarde
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_the_launcher_is_shared_with_the_committed_copy_check(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -952,57 +870,32 @@ def _version_precedes_the_check(log: Path) -> None:
     assert asked and "--version" in kinds[:asked[0]], kinds
 
 
-FAILURES = {
-    "hang": f"exec {shlex.quote(_SLEEP)} 5",
-    "over the cap": f"{shlex.quote(_HEAD)} -c 3000000 /dev/zero; exit 0",
-}
+FAILURES = ["hang", "over the cap", "non-zero exit"]
 STEPS = {
-    "settings": ("config*", 2),
+    "settings": ("config", 2),
     "last commit": ("rev-parse --verify", 2),
-    "index": ("ls-files*", 1),
-    "comparison": ("diff-index*", 1),
+    "index": ("ls-files", 1),
+    "comparison": ("diff-index", 1),
 }
 
 
 @needs_git
-@posix_only
-@pytest.mark.parametrize("failure", [*FAILURES, "non-zero exit"])
+@pytest.mark.parametrize("failure", FAILURES)
 @pytest.mark.parametrize("step", list(STEPS))
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "comparison-hang",
-        "comparison-non-zero exit",
-        "comparison-over the cap",
-        "index-hang",
-        "index-non-zero exit",
-        "index-over the cap",
-        "last commit-hang",
-        "last commit-non-zero exit",
-        "last commit-over the cap",
-        "settings-hang",
-        "settings-non-zero exit",
-        "settings-over the cap",
-    ),
-)
 def test_every_git_step_that_fails_is_cannot_tell(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, failure: str,
 ) -> None:
     pattern, bad_exit = STEPS[step]
-    snippet = FAILURES.get(failure, f"exit {bad_exit}")
     _edited_project(project, capsys)
     agents = (project / "AGENTS.md").read_bytes()
-    reached = tmp_path / "target-reached"
     label = f"{step}:{failure}"
-    snippet = (f"printf '%s\\n' {shlex.quote(label)} > {shlex.quote(str(reached))}; "
-               f"{snippet}")
     run_git = U._run_git_sterile
 
     def bound_only_the_injected_hang(
         args: list[str], limit: int, target: Path | None = None,
     ) -> object:
-        if failure == "hang" and _subcommand(args).startswith(pattern.rstrip("*")):
+        if failure == "hang" and _subcommand(args).startswith(pattern):
             normal = U._GIT_TIMEOUT_SECONDS
             U._GIT_TIMEOUT_SECONDS = 0.5
             try:
@@ -1012,9 +905,10 @@ def test_every_git_step_that_fails_is_cannot_tell(
         return run_git(args, limit, target)
 
     monkeypatch.setattr(U, "_run_git_sterile", bound_only_the_injected_hang)
-    log = _stand_in_git(tmp_path, monkeypatch, answers={pattern: snippet})
+    log = _stand_in_git(tmp_path, monkeypatch, match=pattern, failure=failure,
+                        code=bad_exit if failure == "non-zero exit" else 0, label=label)
     code, out, err = _upgrade(capsys, project, "--apply")
-    assert reached.read_text(encoding="utf-8").splitlines() == [label], (
+    assert (log / "reached").read_text(encoding="utf-8").splitlines() == [label], (
         f"{label} branch was not reached")
     assert code == 1, (out, err)
     assert "could not tell" in err and "--force" in err, err
@@ -1024,8 +918,6 @@ def test_every_git_step_that_fails_is_cannot_tell(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -1041,20 +933,8 @@ def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("failure", ["non-zero exit", "over the cap", "hang"])
 @pytest.mark.parametrize("step", ["index", "comparison"])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "comparison-hang",
-        "comparison-non-zero exit",
-        "comparison-over the cap",
-        "index-hang",
-        "index-non-zero exit",
-        "index-over the cap",
-    ),
-)
 def test_a_failure_in_a_later_group_is_cannot_tell(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str, failure: str,
 ) -> None:
@@ -1066,29 +946,16 @@ def test_a_failure_in_a_later_group_is_cannot_tell(
         _write(repository / name, name)
     _commit_all(repository)
     repository = repository.resolve()
-    counter = tmp_path / "count"
-    pattern = STEPS[step][0]
-    fail = {"non-zero exit": "exit 1", **FAILURES}[failure]
-    # This path must finish the startup/prelude and first 100-name group before
-    # the injected second-group failure. Keep the fake hang (5 seconds) above
-    # this bound, while allowing a loaded host time to start the Git stand-in.
-    # Only the hang needs the short bound; the other failures answer at once, so
-    # a long bound keeps a loaded host from timing out the first group before the
-    # stand-in has written its counter.
     monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 2.0 if failure == "hang" else 30.0)
-    snippet = (f"n=$({shlex.quote(_CAT)} '{counter}' 2>/dev/null || echo 0); "
-               f"echo $((n+1)) > '{counter}'; "
-               f"if [ \"$n\" -ge 1 ]; then {fail}; fi; exec '{REAL_GIT}' \"$@\"")
-    log = _stand_in_git(tmp_path, monkeypatch, answers={pattern: snippet})
+    log = _stand_in_git(tmp_path, monkeypatch, match=STEPS[step][0], failure=failure,
+                        code=1 if failure == "non-zero exit" else 0, on_call=2)
     with pytest.raises(U._EditCheckCannotTell):
         U._dirty_tracked_paths(repository, names)
-    assert int(counter.read_text()) == 2, "the first group must have answered"
+    assert int((log / "count").read_text()) == 2, "the first group must have answered"
     _version_precedes_the_check(log)
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -1108,8 +975,8 @@ def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
     monkeypatch.setenv("PATH", path)
     _edited_project(project, capsys)
     monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 0.5)
-    log = _stand_in_git(tmp_path, monkeypatch, answers={
-        "rev-parse --is-inside-work-tree": f"exec {shlex.quote(_SLEEP)} 5"})
+    log = _stand_in_git(tmp_path, monkeypatch, match="rev-parse --is-inside-work-tree",
+                        failure="hang")
     code, out, err = _upgrade(capsys, project, "--apply")
     assert code == 1 and "could not tell" in err and "--force" in err, (out, err)
     _version_precedes_the_check(log)
@@ -1118,15 +985,15 @@ def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
 def _program(folder: Path, name: str, marker: Path, body: str = "") -> Path:
     """A program that leaves *marker* behind when it runs."""
     program = folder / name
+    # Git for Windows also runs hooks and filter scripts through its shell.
     program.write_text(
-        f"#!/bin/sh\n{shlex.quote(_TOUCH)} '{marker}'\n{body}\n", encoding="utf-8")
+        f"#!/bin/sh\n: > {shlex.quote(marker.as_posix())}\n{body}\n",
+        encoding="utf-8", newline="\n")
     program.chmod(0o755)
     return program
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_git_config_programs_never_run_during_stage_apply_or_finalize(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1142,9 +1009,9 @@ def test_git_config_programs_never_run_during_stage_apply_or_finalize(
             ("pager", ("core.pager", "{}"))):
         body = "cat" if kind in ("filter", "textconv") else ""
         program = _program(programs, kind, markers[kind], body)
-        _git(project, "config", config[0], config[1].format(program))
+        _git(project, "config", config[0], config[1].format(shlex.quote(program.as_posix())))
     hook = _program(programs, "hook", markers["hook"])
-    _git(project, "config", "core.hooksPath", str(programs))
+    _git(project, "config", "core.hooksPath", programs.as_posix())
     for name in ("pre-commit", "post-checkout", "post-index-change"):
         (programs / name).write_bytes(hook.read_bytes())
         (programs / name).chmod(0o755)
@@ -1177,8 +1044,6 @@ def _subfolder_project(tmp_path: Path) -> tuple[Path, Path]:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_subfolder_project_sees_its_own_edits(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1195,6 +1060,11 @@ def test_a_subfolder_project_sees_its_own_edits(
     assert U._dirty_tracked_paths(project, names) == {"worked.txt", "staged.txt"}
 
 
+# Windows file names cannot contain a star or colon. Brackets still
+# distinguish a literal Git path from a pattern that matches a decoy.
+_PATTERN_NAMES = ("a[b].txt", "pa[t].txt") if os.name == "nt" else ("a[b]*.txt", ":(top)pat.txt")
+
+
 def _states_repository(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     """A repository with one file in each edit state `git status` tells apart.
 
@@ -1204,7 +1074,7 @@ def _states_repository(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     _git(repository, "init", "-q", "-b", "main")
     base = {name: f"{name}\n" for name in (
         "clean.txt", "modified.txt", "staged.txt", "reverted.txt", "deleted.txt",
-        "staged_delete.txt", "typechange.txt", "a[b]*.txt", "pat.txt", ":(top)pat.txt",
+        "staged_delete.txt", "typechange.txt", *_PATTERN_NAMES, "pat.txt", "ab.txt",
         "conflict.txt", "decoy.txt")}
     for name, text in base.items():
         _write(repository / name, text)
@@ -1238,12 +1108,12 @@ def _states_repository(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     _git(repository, "add", "--", "staged_add.txt")
     states["staged_add.txt"] = "staged add"
     (repository / "typechange.txt").unlink()
+    _git(repository, "config", "core.symlinks", "true")
     make_symlink(repository / "typechange.txt", "clean.txt")
     states["typechange.txt"] = "type change to a link"
-    _write(repository / "a[b]*.txt", "pattern characters, edited\n")
-    states["a[b]*.txt"] = "pattern characters"
-    _write(repository / ":(top)pat.txt", "magic prefix, edited\n")
-    states[":(top)pat.txt"] = "magic prefix"
+    for name in _PATTERN_NAMES:
+        _write(repository / name, "pattern characters, edited\n")
+        states[name] = "pattern characters"
     _write(repository / "scratch.txt", "untracked\n")
     _write(repository / "ignored.txt", "ignored\n")
     return repository.resolve(), states
@@ -1261,8 +1131,6 @@ def _status_edited(repository: Path) -> set[str]:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_the_check_agrees_with_git_status_on_each_edit_state(tmp_path: Path) -> None:
     repository, states = _states_repository(tmp_path)
     asked = ["clean.txt", "decoy.txt", "pat.txt", "scratch.txt", "ignored.txt", ".gitignore",
@@ -1282,24 +1150,20 @@ def test_the_check_agrees_with_git_status_on_each_edit_state(tmp_path: Path) -> 
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_pattern_characters_in_a_name_match_literally(tmp_path: Path) -> None:
     repository, _states = _states_repository(tmp_path)
-    for name in ("a[b]*.txt", ":(top)pat.txt"):
+    for name in _PATTERN_NAMES:
         assert U._dirty_tracked_paths(repository, [name]) == {name}, name
-    assert U._dirty_tracked_paths(repository, ["pat.txt"]) == set(), "the decoy stays clean"
+    assert U._dirty_tracked_paths(repository, ["pat.txt", "ab.txt"]) == set(), "the decoy stays clean"
     # Staged and left as staged: the working file now equals the index, so only the
     # comparison with the last commit can see the edit.
-    for name in ("a[b]*.txt", ":(top)pat.txt"):
+    for name in _PATTERN_NAMES:
         subprocess.run(["git", "--literal-pathspecs", "-C", str(repository), "add", "--", name],
                        check=True, capture_output=True)
         assert U._dirty_tracked_paths(repository, [name]) == {name}, name
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_staged_then_reverted_file_counts_as_edited(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1316,8 +1180,6 @@ def test_a_staged_then_reverted_file_counts_as_edited(tmp_path: Path) -> None:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_missing_or_untracked_name_is_handled_as_git_status_does(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1334,8 +1196,6 @@ def test_a_missing_or_untracked_name_is_handled_as_git_status_does(tmp_path: Pat
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_names_not_in_git_normal_form_or_naming_a_folder_are_matched_exactly(
     tmp_path: Path,
 ) -> None:
@@ -1355,8 +1215,6 @@ def test_names_not_in_git_normal_form_or_naming_a_folder_are_matched_exactly(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_an_untracked_recorded_name_is_not_returned_and_no_lockfile_gives_an_empty_set(
     tmp_path: Path,
 ) -> None:
@@ -1372,8 +1230,6 @@ def test_an_untracked_recorded_name_is_not_returned_and_no_lockfile_gives_an_emp
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_with_no_names_the_lockfiles_recorded_names_are_asked_about(
     project: Path,
 ) -> None:
@@ -1384,8 +1240,6 @@ def test_with_no_names_the_lockfiles_recorded_names_are_asked_about(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_names_go_in_groups_of_at_most_100(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1405,16 +1259,25 @@ def test_names_go_in_groups_of_at_most_100(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_core_filemode_false_makes_a_mode_only_edit_not_count(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
     _git(repository, "init", "-q", "-b", "main")
     _write(repository / "run.sh", "echo hi\n")
     _commit_all(repository)
-    (repository / "run.sh").chmod(0o755)
     repository = repository.resolve()
+    if os.name == "nt":
+        # A Windows checkout ignores the execute bit in the worktree, but
+        # a staged mode change still differs from the committed Git tree.
+        _git(repository, "config", "core.filemode", "false")
+        _git(repository, "update-index", "--chmod=+x", "run.sh")
+        assert _status_edited(repository) == {"run.sh"}
+        assert U._dirty_tracked_paths(repository, ["run.sh"]) == {"run.sh"}
+        _git(repository, "commit", "-qm", "record executable")
+        assert _status_edited(repository) == set()
+        assert U._dirty_tracked_paths(repository, ["run.sh"]) == set()
+        return
+    (repository / "run.sh").chmod(0o755)
     assert U._dirty_tracked_paths(repository, ["run.sh"]) == {"run.sh"}
     assert _status_edited(repository) == {"run.sh"}
     _git(repository, "config", "core.filemode", "false")
@@ -1423,7 +1286,6 @@ def test_core_filemode_false_makes_a_mode_only_edit_not_count(tmp_path: Path) ->
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("settings, folds", [
     ([], False),
     ([("core.autocrlf", "true")], True),
@@ -1431,16 +1293,6 @@ def test_core_filemode_false_makes_a_mode_only_edit_not_count(tmp_path: Path) ->
     ([("core.autocrlf", "input")], False),
     ([("core.autocrlf", "false"), ("core.eol", "lf")], False),
 ])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "settings0-False",
-        "settings1-True",
-        "settings2-True",
-        "settings3-False",
-        "settings4-False",
-    ),
-)
 def test_line_endings_rule_applies_only_when_settings_ask_for_crlf(
     tmp_path: Path, settings: list[tuple[str, str]], folds: bool,
 ) -> None:
@@ -1462,8 +1314,6 @@ def test_line_endings_rule_applies_only_when_settings_ask_for_crlf(
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_replace_ref_cannot_hide_a_staged_edit(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1488,8 +1338,6 @@ def test_a_replace_ref_cannot_hide_a_staged_edit(tmp_path: Path) -> None:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_a_partial_clone_runs_no_upload_program_at_or_above_the_floor(
     tmp_path: Path,
 ) -> None:
@@ -1523,7 +1371,6 @@ def test_a_partial_clone_runs_no_upload_program_at_or_above_the_floor(
 # ---------------------------------------------------------------------------
 
 import copy  # noqa: E402
-from tests._windows_programs import make_symlink
 
 RETIRED_ROWS = {row[1]: row for row in U._RETIRED_INSTALLS}
 RETIRED_SCRIPT = "scripts/onboarding_activate.py"
@@ -1547,7 +1394,7 @@ def _add_retired_script(project: Path, dst: str, data: bytes, *, write: bool = T
     lock = s.read_lockfile(project)
     lock["files"].append({"dst": dst, "src": RETIRED_ROWS[dst][0], "verbatim": True,
                           "hash": digest, "base_hash": digest})
-    (project / U._LOCKFILE_REL).write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+    (project / U._LOCKFILE_REL).write_text(s._emit_lock_yaml(lock), encoding="utf-8", newline="\n")
 
 
 def _copy_of(project: Path, tmp_path: Path, name: str) -> Path:
@@ -1557,8 +1404,6 @@ def _copy_of(project: Path, tmp_path: Path, name: str) -> Path:
 
 
 @needs_git
-@posix_only
-@pytest.mark.native("posix")
 def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1608,15 +1453,7 @@ def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
 
 
 @needs_git
-@posix_only
 @pytest.mark.parametrize("step", ["index", "comparison"])
-@pytest.mark.native(
-    "posix",
-    variants=(
-        "comparison",
-        "index",
-    ),
-)
 def test_git_output_that_cannot_be_read_is_cannot_tell(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str,
 ) -> None:
@@ -1625,7 +1462,6 @@ def test_git_output_that_cannot_be_read_is_cannot_tell(
     _git(repository, "init", "-q", "-b", "main")
     _write(repository / "a.txt", "a")
     _commit_all(repository)
-    _stand_in_git(tmp_path, monkeypatch, answers={
-        STEPS[step][0]: "printf 'this is not what git prints'; exit 0"})
+    _stand_in_git(tmp_path, monkeypatch, match=STEPS[step][0], output=b"this is not what git prints")
     with pytest.raises(U._EditCheckCannotTell):
         U._dirty_tracked_paths(repository.resolve(), ["a.txt"])
