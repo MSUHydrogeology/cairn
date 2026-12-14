@@ -1,7 +1,7 @@
 # Plan: Install content scanning everywhere and offer one security toolset
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 1a9d24c30 (Codex, 2026-12-14); code usual 30356e074 (Codex, 2026-12-14)
@@ -63,7 +63,13 @@ I asked to add `tests/unit/test_upgrade_components.py` as the 41st Mac file beca
 
 I installed the six presets and checked explicit empty and removal selections. Each kept content. A legacy Python request without its required settings stopped before writing. I compared all 18 new security files with a fresh profile install. They matched, and integrity verified 210 files. Cairn still records its four existing duties. The cutover at `c3a2847ca` removes the separate guides and commands.
 
-The authorized Mac batch and the native Windows checks are in progress. Layout identified a test path in the upgrade plan. I will record the results and the missing-promise report at closeout.
+## Implementation closeout -- Codex -- 2026-12-14
+
+I used Cairn Python 3.13.13 and the approved list above. Concurrent edits prevented the graph from saving 27 results on the first run. After the fixes I ran `python -B dev/tools/test_graph.py run --retry --new-environment -n 4 --maintainer-approved 29 --files` with the 41 names at `1d4e4fd1a` in a clean linked checkout. The graph selected 29 files. The test report counted 1,615 passes, two skips and two failed assertions. The runner stopped before adding two more files after those failures. I checked the corrected files directly through the graph.
+
+The empty-selection test now distinguishes an optional offer from an assigned task. The verifier test checks the child command after its size argument. The Mac graph passed both corrected files. The [audit](2026-12-14-security-audit-and-verification.md), [commands](2026-12-14-security-commands.md) and [upgrade](2026-12-14-security-upgrade.md) plans record the other results. I did not run the whole graph.
+
+I checked the API-only and full guide selections, their recorded ancestors and the two verifier review designations. All 15 Python files matched their installed copies and were in the 197-file Bandit scan. Layout and Bandit passed. `python -B dev/tools/test_graph.py coverage bfc32c9c9 1d4e4fd1a` reported no missing Promises, incomplete comparisons or new unresolved guards.
 
 ## Plan costs
 
