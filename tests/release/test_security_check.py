@@ -491,6 +491,9 @@ def test_native_marks_skip_exactly_the_marked_cases_on_the_other_host(tmp_path) 
                 root / "dev/release/check_release_test_members.py")
     shutil.copytree(CAIRN_ROOT / "dev/tools/_test_graph", root / "dev/tools/_test_graph",
                     ignore=shutil.ignore_patterns("__pycache__"))
+    # The native-mark reader resolves the candidate through its own tool folder.
+    shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", root / "dev/tools/tool_startup.py")
+    (root / "AGENTS.md").touch()
     cases = ["shipped-admin", "shipped-binding-directory", "shipped-binding-leaf",
              "shipped-dot-git", "source-admin", "source-binding-directory",
              "source-binding-leaf", "source-dot-git"]
