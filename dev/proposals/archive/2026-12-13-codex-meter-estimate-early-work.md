@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: proposal usual a9350d863 (Codex Reviewer, 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Meter consent](../../measurement/README.md#meter-consent)
 
 ## Decision summary
 
@@ -16,13 +16,13 @@ When a verified launch and the helper's first declaration name the same plan or 
 
 Meter can assign work to a parent’s step when a helper never declares one. When Meter pairs a launch request with its result, a later declaration by the helper can leave all its earlier replies unassigned. This happens even when the declaration confirms the plan.
 
-[The previous timing study](../plans/archive/2026-12-13-meter-launch-and-reporting.md#timing-evidence-for-a-future-decision) found 820 such replies from 17 helpers. I repeated the comparison on a later snapshot of the same three days. I found 824 from 18 helpers. These counts describe overlapping samples.
+[The previous timing study](../../plans/archive/2026-12-13-meter-launch-and-reporting.md#timing-evidence-for-a-future-decision) found 820 such replies from 17 helpers. I repeated the comparison on a later snapshot of the same three days. I found 824 from 18 helpers. These counts describe overlapping samples.
 
 ## Proposal
 
 Suppose a parent working on implementation launches a helper at 10:00. The helper replies at 10:03 and declares verification on the same plan at 10:50. Charge the early reply to implementation. Use verification from 10:50 onward.
 
-Change the promise of [`assign_reply`](../tools/_meter/stages.py) for replies before a helper's first declaration on a paired launch.
+Change the promise of [`assign_reply`](../../tools/_meter/stages.py) for replies before a helper's first declaration on a paired launch.
 
 1. Apply the existing launch check once at the reply time. Require a verified link, an active step at launch and no intervening end through the reply. Keep the existing checks for changes during launch, later switches and the single allowed intermediary.
 2. Compare the full project-relative document path at launch with the first declaration for that helper in that project. If they agree, use the launch step even when the two steps differ.
@@ -47,13 +47,13 @@ Separately, I checked 130 replies from two helpers that already had an active de
 
 ## Documentation / doctrine surface
 
-For fresh and saved reports, extend the note that [`plan_costs`](../tools/_meter/scan.py) supplies and [archive](../tools/archive.py) prints above the cost table.
+For fresh and saved reports, extend the note that [`plan_costs`](../../tools/_meter/scan.py) supplies and [archive](../../tools/archive.py) prints above the cost table.
 
 > Step costs can include estimates for delegated replies. Test time comes from recorded runs.
 
 Keep step names intact so recorded test times still match. Leave the report format and plan-only summaries unchanged.
 
-Explain the estimate in [the cost guide](../../docs/measuring-costs.md), [agent instructions](../measurement/README.md) and [installed instructions](../../templates/core/dev/measurement/README.md). Keep the decision here in `dev/`. Governing rules and doctrine stay unchanged. Changes to [installed assignment](../../templates/skills/_lib/_meter/stages.py) and [report notes](../../templates/skills/_lib/_meter/scan.py) warrant heavy review. Keep each copy identical to Cairn's and refresh affected lock entries.
+Explain the estimate in [the cost guide](../../../docs/measuring-costs.md), [agent instructions](../../measurement/README.md) and [installed instructions](../../../templates/core/dev/measurement/README.md). Keep the decision here in `dev/`. Governing rules and doctrine stay unchanged. Changes to [installed assignment](../../../templates/skills/_lib/_meter/stages.py) and [report notes](../../../templates/skills/_lib/_meter/scan.py) warrant heavy review. Keep each copy identical to Cairn's and refresh affected lock entries.
 
 ## Evidence / verification plan
 
