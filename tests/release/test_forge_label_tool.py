@@ -1,211 +1,162 @@
-"""Tests that ``issue-capture`` installs only the label tool for the profile's
-forge (plan ``label-tool-for-configured-forge``).
+"""Install label declarations for the selected forge and retire only stock scripts.
 
 Guards:
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install.install_modules
+- install._scaffold.install.install_issue_capture_reference
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_adopt_module
-- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
-- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
-- install._scaffold.config.spec_applies
+- install._scaffold.upgrade._cmd_remove_retired
+- install._scaffold.upgrade._project_tool_replacement_ready
 - install._scaffold.install.install_manifest
 - install._scaffold.install.resolve_forge
-
-Whole-file guard reasons:
-templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy
-templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — copy
-
-Covers: the row filter; the published catalog staying whole; install, lockfile
-and manifest agreeing; the no-forge and unknown-forge warning (exit 0); upgrade
-adding nothing it should not and removing nothing; ``--init-lock`` recording
-what is on disk.
-
-Run from the cairn repo root:
-    python -B dev/tools/test_graph.py run --files tests/release/test_forge_label_tool.py
 """
+
 from __future__ import annotations
 
-import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from install import scaffold as s
-from install._scaffold.config import ANY_FORGE, InstallSpec, spec_applies
-from install._scaffold.install import (
-    install_manifest, resolve_forge, trusted_upstream,
-)
 from install._scaffold.lockfile import _emit_lock_yaml, _sha256_hex
 
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _commit, _git
 
-CAIRN_ROOT = repository_root(Path(__file__))
-_SRC = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "issue-capture"
-_TOOLS = ("github", "gitlab")
-
-_FULL_PROFILE = (
-    'project_name: "Demo"\ntest_command: "pytest"\n{forge}'
-    "age: greenfield\nsize: small\ncomplexity: simple\nlanguage: single\n"
-    "human_team: solo\nagent_team: single\n"
-)
+ROOT = repository_root(Path(__file__))
+REFERENCE = ROOT / "templates/modules/team-gated/issue-capture/reference"
+FORGES = ("github", "gitlab")
+TOOLS = {f"dev/tools/bootstrap_{forge}_labels.py" for forge in FORGES}
+GUIDE = "dev/modules/issue-capture.md"
+RELEASE = "v0.11.0"
 
 
-def _install(target: Path, forge: str | None) -> int:
-    cfg = target / "p.yml"
-    cfg.write_text(
+def _profile(path: Path, forge: str | None, module: str = "issue-capture") -> None:
+    path.write_text(
         "project_name: T\ntest_command: pytest\n"
+        "age: greenfield\nsize: small\ncomplexity: simple\nlanguage: single\n"
+        "human_team: solo\nagent_team: single\n"
         + (f"forge: {forge}\n" if forge else "")
-        + "modules:\n  - issue-capture\n"
+        + f"modules:\n  - {module}\n",
+        encoding="utf-8",
     )
-    return s.main(["--config", str(cfg), "--target", str(target),
-                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"])
 
 
-def _tool(target: Path, forge: str) -> Path:
-    return target / "dev" / "tools" / f"bootstrap_{forge}_labels.py"
+def _install(target: Path, forge: str | None, module: str = "issue-capture") -> Path:
+    profile = target / "profile.yml"
+    _profile(profile, forge, module)
+    assert s.main(["--config", str(profile), "--target", str(target),
+                   "--cairn-root", str(ROOT), "--allow-dev"]) == 0
+    return profile
 
 
-def _on_disk(target: Path) -> list[str]:
-    return [f for f in _TOOLS if _tool(target, f).exists()]
-
-
-def _locked(target: Path) -> list[str]:
+def _locked(target: Path) -> dict:
     lock = s.read_lockfile(target)
     assert lock is not None
-    return sorted(f for f in _TOOLS
-                  if any(r["dst"] == f"dev/tools/bootstrap_{f}_labels.py"
-                         for r in lock["files"]))
-
-
-def _set_profile(target: Path, forge: str | None) -> None:
-    path = target / "dev" / ".cairn" / "profile.yml"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_FULL_PROFILE.format(
-        forge=f"forge: {forge}\n" if forge else ""), encoding="utf-8")
+    return {row["dst"]: row for row in lock["files"]}
 
 
 def _upgrade(target: Path, *flags: str) -> int:
-    return s.main(["upgrade", "--target", str(target),
-                   "--cairn-root", str(CAIRN_ROOT), *flags])
+    return s.main(["upgrade", "--target", str(target), "--cairn-root", str(ROOT), *flags])
 
 
-def _upgrade_apply(target: Path) -> None:
-    assert _upgrade(target, "--stage") == 0
-    assert _upgrade(target, "--apply") == 0
+@pytest.mark.parametrize("forge", [*FORGES, None, "bitbucket", "github/../x"])
+def test_fresh_install_keeps_forge_reference_without_owning_label_scripts(
+        tmp_path: Path, forge: str | None, capsys):
+    profile = _install(tmp_path, forge)
+    messages = capsys.readouterr()
+    assert s.main(["--config", str(profile), "--manifest"]) == 0
+    manifest = capsys.readouterr().out
+    lock = _locked(tmp_path)
+    assert GUIDE in lock and GUIDE in manifest
+    assert TOOLS.isdisjoint(lock) and "bootstrap_" not in manifest
+    assert all(not (tmp_path / path).exists() for path in TOOLS)
+    assert not (tmp_path / "install/labels.py").exists()
+    for option in FORGES:
+        source = REFERENCE / f".{option}"
+        expected = [entry for entry in source.rglob("*") if entry.is_file()]
+        assert len(expected) >= 2
+        for entry in expected:
+            rel = f".{option}/{entry.relative_to(source).as_posix()}"
+            target_file = tmp_path / rel
+            if option == forge:
+                assert target_file.read_bytes() == entry.read_bytes()
+            else:
+                assert not target_file.exists()
+            # Forge starter files belong to the project as soon as they are copied.
+            assert rel not in lock
+    if forge and forge not in FORGES:
+        assert "unknown forge" in messages.err
 
 
-# ---------------------------------------------------------------------------
-# The filter and the published catalog
-# ---------------------------------------------------------------------------
-
-
-
-
-
-
-
-
-
-# ---------------------------------------------------------------------------
-# Install
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("forge", ["github", "gitlab"])
-def test_install_writes_and_locks_only_the_configured_tool(
-        tmp_path: Path, forge: str) -> None:
-    assert _install(tmp_path, forge) == 0
-    assert _on_disk(tmp_path) == [forge]
-    assert _locked(tmp_path) == [forge]
-    assert _tool(tmp_path, forge).read_bytes() == (
-        _SRC / f"bootstrap_{forge}_labels.py").read_bytes()
-
-
-@pytest.mark.parametrize("forge", [None, "bitbucket", "github/../x"])
-def test_install_without_a_usable_forge_installs_neither_and_warns(
-        tmp_path: Path, capsys: pytest.CaptureFixture[str],
-        forge: str | None) -> None:
-    assert _install(tmp_path, forge) == 0
-    assert _on_disk(tmp_path) == []
-    assert _locked(tmp_path) == []
-    err = capsys.readouterr().err
-    assert "no usable `forge:`" in err
-    assert "bootstrap_github_labels.py" in err and "bootstrap_gitlab_labels.py" in err
-    if forge:
-        assert "unknown forge" in err
-
-
-@pytest.mark.parametrize("forge", ["github", "gitlab", None, "bitbucket"])
-def test_manifest_command_agrees_with_install(
-        tmp_path: Path, capsys: pytest.CaptureFixture[str],
-        forge: str | None) -> None:
-    cfg = tmp_path / "p.yml"
-    cfg.write_text("project_name: T\ntest_command: pytest\n"
-                   + (f"forge: {forge}\n" if forge else "")
-                   + "modules:\n  - issue-capture\n")
-    assert s.main(["--config", str(cfg), "--manifest"]) == 0
-    out = capsys.readouterr().out
-    listed = [f for f in _TOOLS if f"dev/tools/bootstrap_{f}_labels.py" in out]
-    target = tmp_path / "t"
-    target.mkdir()
-    assert _install(target, forge) == 0
-    assert listed == _on_disk(target) == _locked(target)
-
-
-# ---------------------------------------------------------------------------
-# Upgrade
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("forge", ["github", "gitlab", None])
-def test_upgrade_does_not_readd_the_other_tool_or_report_it_missing(
-        tmp_path: Path, capsys: pytest.CaptureFixture[str],
-        forge: str | None) -> None:
-    assert _install(tmp_path, forge) == 0
-    before = _on_disk(tmp_path)
-    _set_profile(tmp_path, forge)
-    assert _upgrade(tmp_path, "--plan") == 0
-    _upgrade_apply(tmp_path)
-    assert _on_disk(tmp_path) == before == _locked(tmp_path)
-
-
-def test_forge_set_later_installs_the_matching_tool(tmp_path: Path) -> None:
-    assert _install(tmp_path, None) == 0
-    assert _on_disk(tmp_path) == []
-    _set_profile(tmp_path, "gitlab")
-    _upgrade_apply(tmp_path)
-    assert _on_disk(tmp_path) == ["gitlab"] == _locked(tmp_path)
-
-
-def test_tree_locked_with_both_keeps_both(tmp_path: Path) -> None:
-    assert _install(tmp_path, "github") == 0
-    gitlab = _tool(tmp_path, "gitlab")
-    shutil.copy(_SRC / "bootstrap_gitlab_labels.py", gitlab)
-    lock = s.read_lockfile(tmp_path)
+def _former_tool(target: Path, forge: str, *, edited: bool = False) -> tuple[str, bytes]:
+    """Seed the exact script and ownership record from a released source."""
+    destination = f"dev/tools/bootstrap_{forge}_labels.py"
+    source = f"modules/team-gated/issue-capture/bootstrap_{forge}_labels.py"
+    stock = subprocess.check_output(
+        ["git", "-C", str(ROOT), "show", f"{RELEASE}:templates/{source}"], timeout=30,
+    )
+    content = stock + b"\n# Our local label policy.\n" if edited else stock
+    (target / destination).write_bytes(content)
+    lock = s.read_lockfile(target)
     assert lock is not None
-    record = next(dict(r) for r in lock["files"]
-                  if r["dst"].endswith("bootstrap_github_labels.py"))
-    record.update(src=record["src"].replace("github", "gitlab"),
-                  dst=record["dst"].replace("github", "gitlab"),
-                  hash="sha256:" + _sha256_hex(gitlab.read_bytes()))
-    lock["files"].append(record)
-    (tmp_path / "dev/.cairn/cairn-lock.yml").write_text(
-        _emit_lock_yaml(lock), encoding="utf-8")
-    _set_profile(tmp_path, "github")
-    _upgrade_apply(tmp_path)
-    assert _on_disk(tmp_path) == list(_TOOLS) == _locked(tmp_path)
+    digest = "sha256:" + _sha256_hex(stock)
+    lock["files"].append({"src": source, "dst": destination, "verbatim": True,
+                          "hash": digest, "base_hash": digest})
+    (target / "dev/.cairn/cairn-lock.yml").write_text(_emit_lock_yaml(lock), encoding="utf-8")
+    return destination, content
 
 
+@pytest.mark.parametrize("forge", FORGES)
+def test_upgrade_advises_replacement_and_retires_only_stock_copy(tmp_path, forge, capsys):
+    _git(tmp_path, "init", "-q")
+    _install(tmp_path, forge)
+    other = next(option for option in FORGES if option != forge)
+    old, stock = _former_tool(tmp_path, forge)
+    edited, custom_script = _former_tool(tmp_path, other, edited=True)
+    manifest = tmp_path / f".{forge}/labels.yml"
+    custom_manifest = manifest.read_bytes() + b"\n# Local label declarations.\n"
+    manifest.write_bytes(custom_manifest)
+    (tmp_path / "Makefile").write_text(f"labels:\n\tpython {old}\n", encoding="utf-8")
+    _commit(tmp_path, "Legacy label ownership and automation")
+
+    capsys.readouterr()
+    assert _upgrade(tmp_path, "--plan") == 0
+    preview = capsys.readouterr().out
+    assert any("Makefile" in line and old in line
+               and f"install/labels.py --target <project> --forge {forge} --dry-run" in line
+               for line in preview.splitlines())
+    assert (tmp_path / old).read_bytes() == stock
+    assert (tmp_path / edited).read_bytes() == custom_script
+    assert _upgrade(tmp_path, "--stage") == 0
+    assert _upgrade(tmp_path, "--apply") == 0
+    assert _upgrade(tmp_path, "--remove-retired") == 0
+    assert not (tmp_path / old).exists()
+    assert (tmp_path / edited).read_bytes() == custom_script
+    assert manifest.read_bytes() == custom_manifest
+    lock = _locked(tmp_path)
+    assert old not in lock and edited in lock
+    assert GUIDE in lock and f".{forge}/labels.yml" not in lock
 
 
-@pytest.mark.parametrize("forge", ["github", "gitlab"])
-def test_adopting_the_module_adds_only_the_configured_tool(
-        tmp_path: Path, forge: str) -> None:
-    cfg = tmp_path / "p.yml"
-    cfg.write_text("project_name: T\ntest_command: pytest\nmodules:\n  - reflections\n")
-    assert s.main(["--config", str(cfg), "--target", str(tmp_path),
-                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    _set_profile(tmp_path, forge)
+def test_upgrade_without_forge_leaves_reference_starters_unselected(tmp_path):
+    _install(tmp_path, None)
+    assert _upgrade(tmp_path, "--plan") == 0
+    assert _upgrade(tmp_path, "--stage") == 0
+    assert _upgrade(tmp_path, "--apply") == 0
+    assert all(not (tmp_path / f".{forge}/labels.yml").exists() for forge in FORGES)
+    assert TOOLS.isdisjoint(_locked(tmp_path))
+
+
+@pytest.mark.parametrize("forge", FORGES)
+def test_adopting_module_owns_the_guide_without_restoring_legacy_scripts(tmp_path, forge):
+    _install(tmp_path, forge, module="reflections")
     assert _upgrade(tmp_path, "--adopt-module", "issue-capture") == 0
-    assert _on_disk(tmp_path) == [forge] == _locked(tmp_path)
+    lock = _locked(tmp_path)
+    assert GUIDE in lock and TOOLS.isdisjoint(lock)
+    assert all(not (tmp_path / path).exists() for path in TOOLS)
