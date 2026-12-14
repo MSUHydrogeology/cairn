@@ -1,16 +1,16 @@
 # Assign early replies to a plan and estimate the step
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: proposal usual a9350d863 (Codex Reviewer, 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
 
 ## Decision summary
 
-When a verified launch and the helper's first declaration name the same plan or proposal, use the parent's step at launch as the estimate for earlier replies. This would assign 824 more replies in the sample, raising attribution from 79.3% to 82.4%.
+When a verified launch and the helper's first declaration name the same plan or proposal, use the parent's step at launch as the estimate for earlier replies. This would raise attribution from 79.3% to 82.4% in the sample, with a note above the cost table explaining that step totals can include estimates.
 
 ## Context
 
@@ -32,19 +32,28 @@ Keep existing behavior for older links and helpers without declarations. Recompu
 
 ## Rationale
 
-The launch step records the work the parent delegated. The helper's first declaration may describe a later task. Keeping the step name intact also lets [archive](../tools/archive.py) match costs to recorded test time. The risk is overstating one step's cost and understating another's.
+Use the launch step because Meter already uses it for helpers that never declare a step. That keeps the same cost under the same step when a helper later confirms the plan. A wrong estimate can overstate one step's cost and understate another's.
 
-Of the 824 replies, the steps agreed for 113 and differed for 711. Two helpers accounted for 660 disagreements. I have no independent labels for the early work. As a check, I hid the declared step for 130 comparable replies from just two helpers. Both clues matched the declared step for 78. Where they disagreed, the launch step matched 11 of 52 and the later step matched none. Treat step totals as estimates even when the plan is clear.
+Of the 824 replies, the steps agreed for 113 and differed for 711. Two helpers accounted for 660 disagreements. I have no independent labels for the early work.
+
+Separately, I checked 130 replies from two helpers that already had an active declaration. I compared the launch step and the helper's next declaration with the step in force at each reply. Both matched for 78. Where they disagreed, the launch step matched 11 of 52 and the next declaration matched none. This measures agreement with a recorded step during declared work. It cannot tell us which estimate is more accurate before the first declaration.
 
 ## Alternatives considered
 
 * Keeping the current rule loses all 824 assignments. Requiring identical steps recovers only 113.
+* An unknown step would keep the plan totals but separate 711 replies from the steps that prompted the delegation. Counting estimated replies separately would require preserving that distinction through daily aggregation. I recommend a visible qualification and a single total per step. Readers would have no count of the estimated portion.
 * Guessing from nearby commits risks mixing work on concurrent plans. In the earlier study, a single document changing status within ten minutes matched 1,558 of 1,970 known replies and could place only 83 gaps.
 * A ten-minute cutoff would miss at least half this group. The median wait from reply to declaration was about 48 minutes.
 
 ## Documentation / doctrine surface
 
-Explain estimated steps in [the cost guide](../../docs/measuring-costs.md), [agent instructions](../measurement/README.md) and [installed instructions](../../templates/core/dev/measurement/README.md). Keep the decision here in `dev/`. Governing rules and doctrine stay unchanged. Changing the [shipped Python copy](../../templates/skills/_lib/_meter/stages.py) warrants heavy review. Keep both copies identical and refresh the affected lock entries.
+For fresh and saved reports, extend the note that [`plan_costs`](../tools/_meter/scan.py) supplies and [archive](../tools/archive.py) prints above the cost table.
+
+> Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Keep step names intact so recorded test times still match. Leave the report format and plan-only summaries unchanged.
+
+Explain the estimate in [the cost guide](../../docs/measuring-costs.md), [agent instructions](../measurement/README.md) and [installed instructions](../../templates/core/dev/measurement/README.md). Keep the decision here in `dev/`. Governing rules and doctrine stay unchanged. Changes to [installed assignment](../../templates/skills/_lib/_meter/stages.py) and [report notes](../../templates/skills/_lib/_meter/scan.py) warrant heavy review. Keep each copy identical to Cairn's and refresh affected lock entries.
 
 ## Evidence / verification plan
 
@@ -52,7 +61,7 @@ I used Cairn Python 3.13.13 on Mac to replay the local ledger read-only for Dece
 
 Simplify the lookup in `stages.py`. Use Python's `bisect_right` to locate the active step in the existing sorted declarations. Inspect only the interval after launch through the reply or call finish, honoring each check's own endpoint. This avoids scanning the whole history twice. In a temporary comparison, all 17,036 lookups agreed. Median time over three runs fell from 33.6 to 4.1 milliseconds for the lookups alone. I did not time the full report.
 
-At implementation, use the graph for `tests/test_meter_stages.py` and `tests/test_meter.py`. Replay retained replies and compare assignments before and after. In a disposable report, check the example, a different plan, an explicit end and a switch during launch. Verify unchanged overall usage and one charge per reply through daily aggregation.
+At implementation, use the graph for `tests/test_meter_stages.py` and `tests/test_meter.py`. Replay retained replies and compare assignments before and after. In a disposable report, check the example, a different plan, an explicit end and a switch during launch. Verify unchanged overall usage and one charge per reply through daily aggregation. Check the note appears above the table for fresh and saved reports and that recorded test times stay unchanged.
 
 ## Signals the change is wrong
 
@@ -60,21 +69,11 @@ A direct declaration loses priority, a reply crosses an end or a project boundar
 
 ## Scope delta
 
-None in this initial proposal.
+None. The revision adds a qualification to the existing cost note.
 
-## Review -- Codex (Reviewer) -- 2026-12-13
+## Review outcomes
 
-**Tier**: usual
+Review `a9350d863` (Codex Reviewer, 2026-12-13)
 
-The proposal seeks to recover a plan and a useful step estimate for replies that a verified launch and a later declaration connect to the same document. I read the proposal, the prior timing study, the committed assignment code, the cost guide and the archive cost-table path. I did not replay the private ledger or run tests.
-
-1. **The step estimate is not distinguishable in the cost table.** `assign_reply` in `dev/tools/_meter/stages.py` returns the same tied status and step for a direct declaration and an inherited assignment. `_cost_table` in `dev/tools/archive.py` groups those rows by step, model and tier, and joins test time using that step. The proposal preserves the step name and asks for prose explaining estimates, but specifies no way for a reader of an archived table to see how much was estimated. The 711 differing-step replies include 660 from two helpers, and the proposal says there are no independent labels for the early work. A wrong step can therefore be presented beside unrelated test time without a visible qualification. Specify how the report and archived table expose the estimated portion, or retain an unknown step for this case; explain the tradeoff if the Maintainer chooses otherwise.
-
-2. **The comparison does not establish which step describes the early work.** The 130-reply check hides the declared step and scores clues against that declaration, which the proposal itself says may describe a later task. It is a check of prediction of the later declaration, not an independent validation of the earlier replies. The prior study in `dev/plans/archive/2026-12-13-meter-launch-and-reporting.md` likewise says its seven-child plan control is too small to establish accuracy. State this limitation beside the 11-of-52 result and avoid using that result as evidence that launch is the more accurate early step; alternatively provide independently labeled early-work examples and their selection method.
-
-**Foundations**
-
-1. **Should this happen as framed?** Recovering the document can improve coverage; assigning a specific step needs the qualification above.
-2. **How does it fit the project?** It extends verified launch inheritance and affects current reports and future archive cost tables.
-3. **Best alternative.** Recover the document with an unknown step where the two step names differ.
-4. **What would show it wrong.** Independent early-work labels showing material misassignment, or changed totals, direct declarations or end handling.
+1. Taken in part. The cost note flags estimates. Alternatives considered explains why the proposal keeps one step total without a separate count of estimated replies.
+2. Taken. Rationale identifies the active declaration used for comparison and limits the result to work with a recorded step.
