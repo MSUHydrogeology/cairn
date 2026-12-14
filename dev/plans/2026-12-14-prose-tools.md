@@ -2,10 +2,10 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
 **Proposal costs**: omit
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual ef2daa42c (Codex, 2026-12-14); plan security 07a30a7bf (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -55,8 +55,8 @@ Proposed paths:
 - `templates/modules/team-gated/prose.py`
 - `templates/modules/team-gated/_prose/`
 
-1. **Route the commands.** Install the launcher beside `_prose/`. Keep `__init__.py` free of optional imports. Put one implementation each in `claims.py`, `links.py`, `snippets.py`, `diff.py`, `replace.py`, `markdown.py` and `tracked.py`. Use `tool_startup.py` for the checkout and Session's bounded source reader for the selected component and fixed dependencies. Follow Architecture's `load_source` pattern so a module comes from the bytes checked for that invocation. Direct commands retain their arguments, outputs relied on by callers and exit behavior. They need only their own code and dependencies. `snippets --sync`, `links --check-external` and `replace` stay explicit. Bind the replacement's reporting code and verified Git reader before reading edit inputs. Preserve diff's policy-change notice for the old report file in historical comparisons and the new launcher and report file.
-2. **Check one file.** `check <file>` reads selected modules and `tokens.claim_check_command` from `dev/.cairn/cairn-lock.yml`. A missing token on a selected claims module takes the bundled default. The current bundled command is `python dev/tools/prose.py claims`. Treat other configured text as a separate duty. Print it safely as data and report incomplete without running it or substituting the bundled claims check. Take no command text from the lock for dispatch. Run each selected bundled check with only read-only arguments, even if another check fails. Name checks run, disabled choices and unavailable selected checks separately. Return nonzero on any failure, missing selected checker, override, missing or invalid lock, or zero checks run. Show the direct command when the user needs one check.
+1. **Route the commands.** Install the launcher beside `_prose/`. Keep `__init__.py` free of imports. Before running any prose component, capture only the command's fixed source files with Session's bounded reader. Claims and diff need only their own component. Links also needs tracked discovery and the Markdown parser. Snippets also needs tracked discovery. Replace also needs diff. Load checked bytes with `tool_startup.py` and pass those loaded dependencies directly, with no sibling import from disk. Direct commands retain their arguments, outputs relied on by callers and exit behavior. `snippets --sync`, `links --check-external` and `replace` stay explicit. Bind the replacement's reporting code and verified Git reader before reading edit inputs. Preserve diff's policy-change notice for the old report file in historical comparisons and the new launcher and report file.
+2. **Check one file.** `check <file>` reads selected modules and `tokens.claim_check_command` from `dev/.cairn/cairn-lock.yml`. Refuse duplicate JSON keys, an invalid modules list, an invalid tokens object or a present command that is empty or not a string before dispatch. A missing token on a selected claims module takes the bundled default. The current bundled command is `python dev/tools/prose.py claims`. Report any override safely as a separate duty and mark the result incomplete. Dispatch selected bundled checks using fixed read-only arguments and an option delimiter before the path, including when the filename starts with a hyphen. Continue even if a check fails. Name checks run, disabled choices and unavailable selected checks separately. Return nonzero on any failure, missing selected checker, override, missing or invalid lock, or zero checks run. Show the direct command when the user needs one check.
 3. **Move callers together.** Retarget the shipped and Cairn copies of `architecture.py` and Consumer's protected parser path. Keep Architecture's byte checks and protection for the same parser. Migrate `tests/check_cairn.py`, `dev/release/report_boundary.py` and `dev/release/build_release_zip.py` to the new owning APIs. The zip builder imports parser expressions that the link checker no longer exports. Use the shared `targets` function and retain the builder's omitted-path rule. Update the test graph guards, release security candidate path, and live measurement and quality references. Check callable imports and subprocess launch paths separately. Remove the six old scripts with the installer and guide cutover, after the replacements are usable on each selection.
 
 ## Scope check
@@ -65,9 +65,16 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 
 ## Shown working
 
-- Extend `tests/test_doc_drift_tools.py` through the public launcher. A broken local link fails combined check, while an external target is left unprobed and a drifting snippet is left byte-identical. Exercise a missing selected file and a selection with zero checks. Retarget existing coverage in `tests/test_claim_check_module.py` and the claim allowance, link exclusion and deleted tracked Markdown integration tests. Cover the shipped source and an installed copy using the existing fixtures.
+- Extend `tests/test_doc_drift_tools.py` through the public launcher. Plant a broken link and a later snippet failure. Require both results, a nonzero exit and unchanged snippet bytes. Pass a switch-shaped filename after `--` and require that only the named file is checked, with no writes or network calls. Refuse a duplicate modules key even when the other value would leave a valid check selected. Exercise a missing selected file and a selection with zero checks. Link one required sibling in an installed command and plant a valid, unrelated sibling with an execution marker. Require refusal before either file can run. Retarget existing coverage in `tests/test_claim_check_module.py` and the claim allowance, link exclusion and deleted tracked Markdown integration tests. Cover the shipped source and an installed copy using the existing fixtures.
 - Keep `tests/security/test_prose_tools.py` and `tests/security/test_git_read_routes.py` on their existing triggers. Retarget their path, kernel, Git binding and refusal cases to the new launcher. Verify a refused replacement leaves its target byte-identical. Run `test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset` in `tests/release/test_check_release_publication.py` and the candidate security scope and Consumer checks in `tests/release/test_security_check.py` and `tests/test_consumer.py`. Run `python -B -m dev.release.report_boundary` for the release-boundary caller. The paired install plan verifies the Architecture-only install and the failing custom command on fresh installation and upgrade.
 - Run affected test files through the canonical Mac test graph. Preserve existing independent checks. Verify the Cairn and shipped source copies match, read the promise and guard coverage against the implementation commits, and run the standing claim, link, snippet and neutrality gates.
+
+## Review outcomes
+
+1. Taken. Usual 1. Shown working requires both the link finding and the subsequent snippet drift finding in one run.
+2. Taken. Security 1. Step 2 delimits the file argument, and Shown working tests a switch-shaped filename.
+3. Taken. Security 2. Step 2 rejects ambiguous selection data, and Shown working plants duplicate modules keys.
+4. Taken. Security 3. Step 1 captures each command's complete prose source set before it runs, and Shown working links a required sibling and plants an unrelated one.
 
 ## Plan costs
 
@@ -77,16 +84,3 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Codex (independent Reviewer) -- 2026-12-14
-
-I compared the plan with the accepted proposal, the current link and snippet discovery functions, the lock reader and the sibling upgrade plan at `73dde000f`. The two discovery functions are identical in the sections I read, and the shared parser already serves Consumer. I did not run tests or install an adopter project.
-
-1. **The combined check's continuation promise has no distinguishing check.** Step 2 requires every selected bundled check to run even after another fails. The broken-link case in “Shown working” can pass if dispatch returns immediately on that failure, so it cannot establish that a later check ran. Exercise the public command with a failing first selected check and a separately detectable later failure, and require both results and a nonzero exit. This checks that a user receives the full set of findings in one invocation.
-
-## Plan review -- Codex (Security Review) -- 2026-12-14
-
-Findings on `73dde000f`. I read the proposed launcher, the two existing check parsers, the package loaders and the model for reading the lock. The combined launcher and its planted cases await implementation.
-
-1. **A filename can be reinterpreted as an option.** The existing `link_check.py` and `sync_doc_snippets.py` parsers accept variable positional lists and expose opt-ins for network access and writes. If combined check passes a filename to these parsers as a bare argument, the user's accepted positional value can become a switch on the second parse. Closes it by passing a typed path to read-only functions or using an option delimiter when calling each parser. Exercise a switch-shaped filename through public `check` and verify the command checks only that file and performs no writes or network calls.
-2. **The lock reader needs an explicit unambiguous selection contract.** The comparison in `dev/tools/_test_graph/core/release.py` uses plain `json.loads`. Duplicate JSON keys are silently resolved to the last value, which could turn off a selected check while another check still gives the combined command a successful result. Closes it by rejecting duplicate selection keys and malformed `modules`, `tokens` or claim-command values before dispatch. A fixture should contain a duplicate selection key with one valid check remaining and still return an incomplete result.
-3. **A bounded read must cover the whole imported dependency set.** `tool_startup.py` documents that `load_source` runs the supplied bytes for one module. The separate `load_source_package` contract precludes disk fallback for sibling imports. Closes it by defining the allowed dependency set per command, capturing its bytes before any of those components run, and resolving sibling imports only from those bytes. Exercise an installed public command with a linked required sibling and a valid but unrelated sibling present. The linked dependency must refuse before use, and the unrelated file must stay unloaded.
