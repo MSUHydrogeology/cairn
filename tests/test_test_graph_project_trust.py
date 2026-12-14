@@ -509,10 +509,6 @@ def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, 
                               capture_output=True, text=True, timeout=60)
 
     run = graph('run', '--files', test)
-    if sys.platform != 'darwin':
-        assert run.returncode == 4, run.stdout + run.stderr
-        assert 'runs on a Mac only' in run.stderr
-        return
     assert run.returncode == (4 if refusal else 0), run.stdout + run.stderr
     if refusal:
         assert refusal in run.stderr
@@ -523,7 +519,7 @@ def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, 
     assert compiled['additional_inputs'] == [str(outside)]
     assert compiled['files'] == [test]
     assert [(row['role'], row['version']) for row in compiled['compilers']] == [('cc', 'fixture compiler')]
-    assert str(outside) not in (store / 'graph-darwin.json').read_text()
+    assert str(outside) not in (store / f'graph-{sys.platform}.json').read_text()
 
     reused = graph('run', '--files', test)
     assert reused.returncode == 0 and 'ran 0 test file(s)' in reused.stdout, reused.stdout + reused.stderr
