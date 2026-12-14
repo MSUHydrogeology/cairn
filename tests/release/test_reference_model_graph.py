@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Check the reference translations through the installed graph (R when Rscript exists, Julia when CAIRN_JULIA_DEPOT and Rust when CAIRN_CARGO_HOME is set).
+"""Check the reference translations through the installed graph (R when Rscript exists, Fortran when gfortran exists, and Julia, Rust and Java when CAIRN_JULIA_DEPOT, CAIRN_CARGO_HOME and CAIRN_GSON are set).
 
 Guards:
 - tests/verify_reference_graph.py
@@ -28,7 +28,9 @@ def test_reference_model_recorded_graph_pass():
     python = cli.engine.provide(spec, "python", cli.modeling_folder(root), "python")
     languages = ["python", "matlab", "javascript"] + (["julia"] if os.environ.get("CAIRN_JULIA_DEPOT") else [])
     languages += (["r"] if shutil.which("Rscript") or Path("/usr/local/bin/Rscript").exists() else [])
-    languages += (["rust"] if os.environ.get("CAIRN_CARGO_HOME") else [])
+    languages += (["rust"] if os.environ.get("CAIRN_CARGO_HOME") else []) + ["c", "cpp"]
+    languages += (["fortran"] if shutil.which("gfortran") or Path("/opt/homebrew/bin/gfortran").exists() else [])
+    languages += (["java"] if os.environ.get("CAIRN_GSON") else [])
     result = subprocess.run(
         [python, "-B", "tests/verify_reference_graph.py", *languages],
         cwd=root, capture_output=True, text=True, timeout=1800,
