@@ -80,3 +80,13 @@ This plan covers the common launcher, baseline content behavior, offline sweep, 
 3. **The policy assertion stops at the argument.** The direct cut fixture replaces `runner.main` and checks `args.policy`. It would pass if `_run_sweep_inner` still reopened that path after verification. Change the fixture to assert the parsed policy that reaches the sweep and distinguish it from a different policy on disk after capture. Keep the committed-policy size and parse refusals.
 
 I read the cut and worker code and the existing cut guard. I checked the plan’s caller search against `dev/tools/archive.py` and the byte-loader search against `dev/tools/tool_startup.py`. I ran no security or native worker tests.
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-14
+
+I found no additional plan finding. I compared the accepted proposal, the existing scanner's direct callers and the shared startup helper with this plan. I did not run the implementation checks; the implementation does not exist yet. The separate Security Review records three findings on the release and worker evidence.
+
+**Foundations**:
+
+1. **What already exists?** `archive.py`, `_intent/conflict.py` and `tests/check_cairn.py` load the content scanner directly. I checked the plan's caller search against `archive.py` and searched for `load_source`, finding the fixed byte loader in `architecture.py` and `tool_startup.py`. The plan preserves direct callers and reuses that loading pattern rather than routing every scan through a child command.
+2. **Is the arc complete?** The plan covers the scanner and sweep twins, direct callers, installed command, release cut and affected workers. The existing content scanner locates its startup helper relative to its source, so the move must preserve settings and helper resolution for direct callers as well as the launcher; the named caller tests exercise those routes. Installation and migration remain with the companion plans.
+3. **Is there a simpler set of changes, including fewer tests?** Keeping the release runner directly loadable avoids coupling its independent check to ordinary dispatch. The installed content-only case, direct caller cases and release check exercise distinct entry points. I found no safe test cut by reading the plan.
