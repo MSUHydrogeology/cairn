@@ -90,3 +90,19 @@ Findings only; no verdict. I read the plan against `environment.py`, `process.ch
 7. Minor: the name regex in the list (`[A-Z]...`) is stricter than `_validate`'s; keep one source. Test files stay within the "extend existing" aim.
 
 Neutral briefing: the accepted outcome holds. The open choice is item 1, because it sets the size of the runner change and the twin edits. Items 2 and 4 are wording decisions. Item 5 is a small addition. Checks not run: all tests, the claim check, the Node probe.
+
+## Plan review: Security Review (Security Review, 2026-12-14)
+
+Findings only; no verdict. Read at HEAD 5292546bb against `environment.py`, `contained.py`, `process.py`, `python/runner.py`, `javascript/runner.py` and `core/launcher.py`. One throwaway probe, described in finding 1, then discarded. No tests run.
+
+1. **The release run would pass a declared name under its own name.** `execution_environment` (`runner.py:730-736`) copies every settled `settings` entry under its own name. Once `_validate` accepts declared names, a declared `NODE_OPTIONS` or `LD_PRELOAD` reaches the release pytest process unprefixed unless the caller already set it. The probe: I stubbed `session_kernel().read_environment` to return a settled `settings.NODE_OPTIONS` and called `execution_environment`; the result held `NODE_OPTIONS=--require=/tmp/planted.js`. That is the proposal's rejected alternative. The planted Node case would not catch it, because `child_env` starts from `HOST_ENV`. **Fix:** in item 3, have the existing loop copy only `_NAMES['settings']` and take project names only from `project_setting_variables`. Add a release-run case to the planted test: the release environment has no bare `NODE_OPTIONS`, only `CAIRN_SETTING_NODE_OPTIONS`.
+
+2. **Which `child_env` callers get settings.** `child_env` also builds the environment for the launcher (`launcher.py:62,89`, a command run through a remote host) and for the version probes (`build.py`, `launch.py:325`, `runner.py:184`). **Fix:** item 3 names the test-child callers that pass a root and says that the launcher and the probes never get settings.
+
+3. **The JavaScript sandbox.** The Node child runs with `--permission` and can read only the root and its own temporary folder (`javascript/runner.py:63`). A `path` setting, which always lies outside the checkout, arrives as text the test cannot read. **Fix:** add the words "the JavaScript runner's read permissions are not widened for settings" to item 3.
+
+4. **A declared kind changed after a value was recorded.** If a commit changes a declared name's kind from `text` to `path`, `_path` (`environment.py:116-121`) raises on read for the recorded value. One commit would then stop every graph run and `environment check`. **Fix:** read the entry as `stale`, and add a test for it.
+
+5. **Reading the list.** `read_regular_bytes(path, limit, root=root)` (`contained.py:468`) exists and refuses links, special files and files that change during the read. **Fix:** finding 6 of the first review names it, with a byte limit. Pass descriptions through `encode_display` when printing.
+
+Accepted residual risk: the list file can be changed by any commit, and a `text` value is screened only by its shape.
