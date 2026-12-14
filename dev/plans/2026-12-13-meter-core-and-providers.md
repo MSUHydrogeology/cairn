@@ -63,3 +63,16 @@ Same as accepted. One switch keeps the package and both install catalogs consist
 
 1. The accepted proposal requires the core to be free of decisions based on provider names, including settings, and requires a fourth provider to need only its reader, registration and shipping records. The plan says to reuse `config.py`, `stages.py` and `delegation.py` and select rules by evidence, but it does not say how to move their existing provider decisions. For example, `config.py:223` validates Antigravity settings, `stages.py:319` selects providers for corroboration, and `delegation.py:43` takes provider-specific alias sets. Explicitly route settings and corroboration capabilities through the registry, retaining the existing evidence limits, and check these modules for remaining provider-name decisions. This closes the gap without prescribing a new saved format.
 2. The accepted proposal's rationale requires a before-and-after physical line count and an explanation of any growth. The plan's first “Shown working” bullet asks only to measure lines. Add the comparison and explanation of growth to the recorded evidence, using the stated counting boundary.
+
+## Plan review -- Codex (Security Review) -- 2026-12-13
+
+**Foundations**
+
+1. **What already exists?** I checked the graph's fixed lookup, Meter's log dispatcher, and Session's `open_directory` and `read_regular_bytes`. Meter can keep its dispatcher, held-directory reads and bounded ledger reads.
+2. **Is the arc complete?** The installer and launcher move together. The plan needs to specify who opens Antigravity files and how the launcher checks the newly nested packages.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing path checks and check the new package level through the existing launcher refusal test. I read the source at `f822515de` and ran no Meter tests.
+
+**Findings**
+
+1. The plan specifies package-relative imports and promises the linked-package refusal. `dev/tools/tool_startup.py:95` checks only the outer package and its initializer. The refusal test in `tests/test_meter_split.py:138` also covers only the outer package. The new core and provider directories are import locations inside that unchecked boundary. Require the launcher to check the known nested package paths before importing them. Extend the existing launcher check to confirm a linked nested package returns the usual unavailable receipt and runs no code from the linked location.
+2. The Antigravity search currently opens and verifies directories and files itself (`dev/tools/_meter/scan.py:199`, `:257`, `:318`). Moving that whole function would give the provider an opening path of its own despite the accepted requirement that providers request context through core controls. Specify that the core keeps the approved root, held-directory opens and shared byte and entry accounting. The provider can match and rank evidence that those controls supply. Keep the existing incomplete-search refusal when a required read fails or reaches its limit.
