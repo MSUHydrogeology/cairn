@@ -1,7 +1,7 @@
 # Plan: Estimate the step for early delegated replies
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-estimate-early-work.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 05147cb82 (GPT-6.1 Terra, 2026-12-13); plan security 6d74c39a9 (GPT-6.2 Sol, 2026-12-13)
@@ -34,6 +34,16 @@ Same as the accepted proposal. No doctrine surface. Consent, reader limits, exis
 * Exercise fresh and saved notes through the archive table in isolation. Compare recorded test time and step keys. Check both Python pairs and both agent guides, the changed lock rows and the standing prose gates.
 * For the paired call, move a parent switch from exactly 10:05 (call finish, after the 10:03 reply) to just after 10:05. The first must block attribution and the second must allow it. Compare different paths with the same filename. Adding a matching declaration only in another project must change neither the result nor the count.
 * With Cairn Python on Mac run `python -B dev/tools/test_graph.py run --files tests/test_meter_stages.py tests/test_meter.py` on the committed change and inspect `coverage BASE HEAD`. The first file guards `assign_reply` and the second exercises a paired launch. Neither checks the later confirmation. Use the disposable example and ledger comparison for that decision. No new permanent tests or scientific results.
+
+### Implementation evidence
+
+I used Cairn Python 3.13.13 on Mac. The code and guides are in `43ce91f27`. The three lock records are in `12291f154`. Installer integrity matched 171 files. Both Python pairs matched byte for byte. The agent guides have the same new guidance. Claim, link, snippet and neutrality checks passed.
+
+I compared the two versions of `assign_reply` on the same 45,030 retained events in memory. The only changes were 971 new Codex assignments (909 to plans, 62 to proposals). Claude and Antigravity each gained zero. All 1,643 existing daily rows and the full report's per-tier usage and weighted totals across 90,076 replies stayed unchanged. In the proposal's December 11–13 Detroit sample the count rose from 21,164 to 21,988 of 26,684. Of the 824 gains, 711 had different step names. I cannot verify the early step independently.
+
+My temporary public assignment checks passed for call and nested links, direct declarations, matched and differing steps, ends and the intermediary. The 10:05 switch blocked the 10:03 reply and a switch one microsecond later allowed it. The same filename under another path stayed unassigned with or without a matching declaration in another project. I corrected my first probe, which put an intended later end inside the call. The code correctly refused that case. In a disposable project the launch step survived the child's later declaration, both report notes appeared above the table with the same recorded 7 seconds, and daily folding counted the reply once.
+
+The graph command above passed both files (75 cases). The sandbox blocked the first private checkout before any test ran. The permitted retry recorded both results. `coverage b71e95979 12291f154` exited 0. The two local guide pages have no behavioral guard and use the prose checks. I left the other graph results alone.
 
 ## Review outcomes
 
