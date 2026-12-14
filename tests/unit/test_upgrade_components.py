@@ -1537,30 +1537,33 @@ def test_a_documentation_plan_still_at_docs_gets_the_bridge_not_the_steps(
 def test_stock_module_filled_slot_is_reported_without_attribution(
     prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
 ) -> None:
+    from install._scaffold.config import security_axes
     from install._scaffold.install import install_core, install_modules, run_module_merge_pass
 
     target, publisher = prelock_project
     templates = publisher / "templates"
     shipped = repository_root(Path(__file__)) / "templates"
-    for name in ("core/AGENTS.md", "modules/default-on/security-verification.md"):
+    for name in ("core/AGENTS.md", "modules/team-gated/security.md"):
         destination = templates / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(shipped / name, destination)
     guide = target / "AGENTS.md"
     guide.unlink()
     tokens = {"project_name": "Demo", "test_command": "pytest"}
-    modules = ["security-verification"]
-    install_core(templates, target, tokens, axes=_AXES, preset="solo-greenfield")
-    install_modules(templates, target, tokens, modules)
-    run_module_merge_pass(templates, target, modules, non_interactive=True)
+    modules = ["content-security", "security"]
+    security = {"checks": ["security-verification"]}
+    install_core(templates, target, tokens, axes=_AXES | security_axes(modules, security),
+                 preset="solo-greenfield")
+    install_modules(templates, target, tokens, modules, security=security)
+    run_module_merge_pass(templates, target, modules, security=security, non_interactive=True)
     assert write_install_lockfile(
         target, publisher, templates, tokens=tokens, modules=modules, optional=[],
-        profile={"preset": "solo-greenfield", "axes": _AXES},
+        profile={"preset": "solo-greenfield", "axes": _AXES}, security=security,
     ) is not None
     agents = guide.read_text(encoding="utf-8")
     _, start, after_start = agents.partition("<!-- cairn:slot security-verification -->")
     slot, end, _ = after_start.partition("<!-- cairn:end security-verification -->")
-    assert start and end and "dev/tools/security_verification.py" in slot
+    assert start and end and "dev/tools/security.py verify local" in slot
 
     capsys.readouterr()
     assert _upgrade_project(prelock_project, "--plan") == 0
