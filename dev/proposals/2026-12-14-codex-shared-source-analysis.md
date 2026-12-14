@@ -38,7 +38,7 @@ The caller chooses the files and supplies any extra inputs. For example, the gra
 
 ### Resolve uses within the supplied files
 
-Extract direct lookup from `guards.users`, `index.resolve_member` and `index._per_file_reach`. Each caller supplies search roots and the files to consider. Only the graph excludes tests and setup files by default. It keeps its special dispatch and export rules (`dispatch_file`, `dispatch_prefix`, `reexport_module`). Each plugin supplies visibility and search order.
+Extract direct lookup from `guards.users`, `index.resolve_member` and `index._per_file_reach`. Callers supply search roots, package aliases and the files to consider. Only the graph excludes tests and setup files by default. It keeps its special selection rules for dispatch and exports (`dispatch_file`, `dispatch_prefix`, `reexport_module`). Architecture must accept the same project facts without importing the graph. Mark a possible call through a dispatcher as inferred. If the mapping is unknown, report the gap. Each plugin supplies visibility and search order.
 
 Report an import outside the index as a gap, separate from an unreadable required file. For example, missing a project's `src/` search root must not produce a confident “no callers”. Keep known links even when another use is unresolved.
 
@@ -71,7 +71,12 @@ Update the installed Architecture, Consumer and graph guides, installer and upgr
 
 ## Evidence / verification plan
 
-I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I did not run LHM or measure a prototype.
+I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I also tried Cairn's current readers on two local checkouts using Python 3.13.13. I copied settings and saved graphs into temporary directories. I ran neither project's tests or model. These observations give the plan comparison cases.
+
+- **LHM** at `6a25b1bc4`. Mapping `frontend` to `lhm_frontend` found four callers of `resolve_inside`. Using the folder name found none. Enabling MATLAB in memory found 242 tests, including 90 calling `size`. None linked to Python. Keep known links for the 148 tests with unresolved references.
+- **modflow_tools** at `22750170`. Removing dispatch and export settings lost the link from `dispatch_load` to `load_model` and the public export of `Model`. Preserve both without treating every possible branch as a definite call.
+
+Compare against the same graph format. Existing conversion to format 14 retained 281 of 281 file entries in modflow_tools and 345 of 374 in LHM. The 29 lost entries held only records with unnamed skips. Count that separately from any change the reader move causes.
 
 Compare the existing ten reference models and a prose example before and after the move. Check a known caller, ambiguous names, missing required source and an unresolved use. Compare graph selections, keys and saved status on identical inputs. Test cold and warm reads. Stop for a Maintainer Decision on any selection change. Require the three [protected selection checks](../rules/protected-surfaces.md) to pass (`test_each_selection_route_selects_exactly_its_tests`, `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list`, `test_a_calls_edit_changes_its_promise_key`). At plan Security Review, require the release check to refuse a planted shared module from outside the installation.
 
