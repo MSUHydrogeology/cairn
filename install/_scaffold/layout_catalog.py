@@ -33,6 +33,7 @@ LAYOUT_INSTALLS = (
     ('module:web-hosting-security', 'templates/modules/team-gated/web_hosting_policy_stub.json', 'dev/.cairn/web-hosting-policy.json', False, 'templates/modules/team-gated/web_hosting_policy_stub.json', 'dev/.cairn/web-hosting-policy.json'),
     ('core', 'templates/core/dev/PLANNING.md', 'dev/PLANNING.md', False, 'templates/core/dev/PLANNING.md', 'dev/PLANNING.md'),
     ('core', 'templates/core/dev/README.md', 'dev/README.md', False, 'templates/core/dev/README.md', 'dev/README.md'),
+    ('core', 'templates/core/dev/environment_settings.json', 'dev/environment_settings.json', False, 'templates/core/dev/environment_settings.json', 'dev/environment_settings.json'),
     ('core', 'templates/core/dev/agent_collaboration.md', 'dev/agent_collaboration.md', False, 'templates/core/dev/agent_collaboration.md', 'dev/agent_collaboration.md'),
     ('module:architecture-review', 'templates/modules/team-gated/architecture_review_template.md', ARCHITECTURE_REVIEW_OLD, False, 'templates/modules/team-gated/architecture_review_template.md', ARCHITECTURE_REVIEW_NEW),
     ('core', 'templates/core/dev/measurement/README.md', 'dev/measurement/README.md', False, 'templates/core/dev/measurement/README.md', 'dev/measurement/README.md'),

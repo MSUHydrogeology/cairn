@@ -380,7 +380,8 @@ class Build:
         self.build = self.scratch / 'build'
         self.build.mkdir()
         (self.scratch / 'tmp').mkdir()
-        self.env = process.child_env({'TMPDIR': str(self.scratch / 'tmp')})
+        self.env = process.child_env({'TMPDIR': str(self.scratch / 'tmp')}, root=config.get('environment_root', root),
+                                     drop=config.get('release_env_drop', ()))
         self.harness = root.joinpath(*shared.tool_file(config, HARNESS).split('/'))
         copy = PurePosixPath(config['plugins'][language]['setup']).parent.parts
         self.includes = list(dict.fromkeys(

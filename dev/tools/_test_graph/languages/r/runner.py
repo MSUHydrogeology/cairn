@@ -247,7 +247,8 @@ def _observation_stamp(runtime):
 
 def _child(runtime, folder, root, config, driver):
     user = runtime.get('host_library') or str(Path(folder) / 'no-user-library')  # the host folder, else one that is absent
-    env = process.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': user})
+    env = process.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': user}, root=config.get('environment_root', root),
+                            drop=config.get('release_env_drop', ()))
     return [runtime['path'], '--vanilla', driver], env
 
 

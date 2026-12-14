@@ -522,7 +522,7 @@ def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(mo
 
 def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(tmp_path, monkeypatch):
     row = ROWS["javascript"]
-    unit = interpreted.Unit(SimpleNamespace(), [], tmp_path, (), "stop-check")
+    unit = interpreted.Unit(SimpleNamespace(config={}, root=tmp_path), [], tmp_path, (), "stop-check")
     assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == process.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
     assert interpreted.scratch_env(unit, {"TMPDIR": "/given"})["TMPDIR"] == "/given"
     answer, seen = [0, b"child output", b"end\n"], []

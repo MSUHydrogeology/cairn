@@ -1,11 +1,6 @@
-#!/usr/bin/env python3
-"""Compare a Consumer sweep's committed cuts with its record, read-only.
-
-Promises:
-- Check the committed removal record against Git and matched test inventories.
-- Refuse surviving references to removed guards and changed protected controls.
-- Report checks 2 and 3 only, without editing files or running tests.
-"""
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""Compare a Consumer sweep's committed cuts with its record, read-only."""
 
 from __future__ import annotations
 
@@ -21,22 +16,27 @@ import tomllib
 from typing import NamedTuple
 from urllib.parse import unquote, urlsplit
 
-import git_read
-from link_check import _LINK_RE, _REFDEF_RE, file_anchors
-
-
 _RECORD = "dev/measurement/consumer.md"
 _TIERS = "pyproject.toml"
+_MANIFEST = "tests/security_manifest.py"
 _PROTECTED = (
-    "dev/modules/consumer.md", "dev/tools/consumer.py", "tests/security_manifest.py",
+    "dev/modules/consumer.md", "dev/tools/architecture.py",
+    "dev/tools/tool_startup.py", "dev/tools/session.py",
+    "dev/tools/git_read.py", "dev/tools/markdown_links.py",
+    "dev/tools/_architecture/__init__.py", "dev/tools/_architecture/consumer/checks.py",
+    "dev/tools/_session/__init__.py",
 )
+_PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/")
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
-_TEST_PATH = re.compile(r"(?<![\w./-])(?P<path>[\w./-]+\.py)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?")
+_TEST_PATH = re.compile(
+    r"(?<![\w./-])(?P<path>[\w./-]+\.[\w-]+)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?"
+)
 _BARE_TEST = re.compile(r"(?<![\w/-])((?:test_|Test(?=[A-Z]))[\w*?]+(?:\[[^`\]\n]+\])?)(?![\w*?])")
 _INLINE_TEST = re.compile(r"`([^`\n]+)`")
 _GUARD_TEXT = re.compile(r"\b(?:guards?|guarded|safeguards?|pinned by|covered by|validated by|tested by|checked by|nodes of)\b", re.I)
 _RULE_COORDINATE = re.compile(r"(?<![\w./-])([\w./-]+\.(?:md|txt)):(?:L)?(\d+)\b")
 _READ_LIMIT = 8 * 1024 * 1024
+_TEXT_BUDGET = 128 * 1024 * 1024
 
 
 class Blob(NamedTuple):
@@ -87,6 +87,8 @@ def _tree(root, commit):
 
 def _texts(root, entries):
     """Read Git blobs in bounded batches, using their known byte lengths."""
+    if sum(blob.size for blob in entries.values()) > _TEXT_BUDGET:
+        raise ValueError("committed text exceeds the comparison limit")
     batch = []
     total = 0
     for path, blob in entries.items():
@@ -140,41 +142,117 @@ def _security_entry(raw):
     return index, items[index]
 
 
+def _literal_path(value):
+    return (isinstance(value, str) and value.isprintable() and "\\" not in value
+            and all(part not in ("", ".", "..") for part in value.split("/")))
+
+
+def _strings(values, label):
+    if (not isinstance(values, list)
+            or not all(isinstance(value, str) and value.isprintable() and value.strip()
+                       for value in values)):
+        raise ValueError(f"{label} must list nonblank strings")
+    if len(set(values)) != len(values):
+        raise ValueError(f"{label} contains duplicates")
+    return values
+
+
+def _paths(evidence, field, available):
+    values = _strings(evidence[field], field)
+    for path in values:
+        if not _literal_path(path) or path not in available:
+            raise ValueError(f"{field} needs literal paths in the starting tree: {path}")
+    return set(values)
+
+
+def _controls(root, evidence, base, before, after):
+    if evidence["base"] != base:
+        raise ValueError("the independent review evidence does not match the starting commit")
+    protected = _paths(evidence, "protected_paths", before) | set(_PROTECTED)
+    cairn = _MANIFEST in before
+    if cairn:
+        protected.add(_MANIFEST)
+    protected.update(path for path in before.keys() | after.keys()
+                     if path.startswith(_PROTECTED_PACKAGES))
+    for path in sorted(protected):
+        if path not in before or before[path] != after.get(path):
+            raise ValueError(f"protected control changed or is missing: {path}")
+    if cairn:
+        for tree in (before, after):
+            if _TIERS not in tree:
+                raise ValueError(f"protected tier configuration missing: {_TIERS}")
+        start_tier = _security_entry(next(_texts(root, {_TIERS: before[_TIERS]}))[1])
+        end_tier = _security_entry(next(_texts(root, {_TIERS: after[_TIERS]}))[1])
+        if before[_TIERS].mode != after[_TIERS].mode or start_tier != end_tier:
+            raise ValueError("protected security tier changed")
+    return cairn
+
+
 def _test_file(path):
     name = PurePosixPath(path).name
     return path.startswith("tests/") and (fnmatchcase(name, "test_*.py") or fnmatchcase(name, "*_test.py"))
 
 
-def _inventory(side, commit, entries):
-    ids = side["ids"]
-    if side["commit"] != commit or not isinstance(ids, list) or not ids:
+def _test_path(node):
+    return node.partition("::")[0]
+
+
+def _inventory(side, commit, entries, roots):
+    ids = _strings(side["ids"], "collection test IDs")
+    if side["commit"] != commit or not ids:
         raise ValueError("collection is empty or does not match its revision")
     for node in ids:
-        if not isinstance(node, str) or not node.isprintable():
-            raise ValueError("collection contains an invalid test ID")
         path, separator, name = node.partition("::")
-        if not name or not separator or path not in entries or not _test_file(path):
-            raise ValueError("collection contains a test ID outside its committed tree")
-    if len(set(ids)) != len(ids):
-        raise ValueError("collection contains duplicate test IDs")
+        if (not name.strip() or not separator or not _literal_path(path)
+                or path not in entries or not path.startswith(roots)):
+            raise ValueError("collection contains a test ID outside its committed test roots")
     return set(ids)
 
 
-def _collections(evidence, base, head, before, after):
+def _pair_key(pair):
+    host, settings = pair["host"], pair["settings"]
+    if not all(isinstance(item, str) and item.isprintable() and item.strip()
+               for item in (host, settings)):
+        raise ValueError("each collection needs a nonblank host and settings label")
+    return host, settings
+
+
+def _collections(evidence, base, head, before, after, cairn):
+    required = evidence["required_collections"]
     pairs = evidence["collections"]
-    if not isinstance(pairs, list) or not pairs:
-        raise ValueError("supply at least one matched test collection")
+    if not isinstance(required, list) or not required or not isinstance(pairs, list):
+        raise ValueError("supply the required host and recipe pairs and their matched collections")
+    required_keys = {_pair_key(pair) for pair in required}
+    if len(required_keys) != len(required):
+        raise ValueError("required host and recipe pairs contain duplicates")
+    directories = set()
+    for path in before:
+        directory = posixpath.dirname(path)
+        while directory:
+            directories.add(directory)
+            directory = posixpath.dirname(directory)
+    test_roots = _paths(evidence, "test_roots", directories)
+    if not test_roots:
+        raise ValueError("supply the starting test roots")
+    roots = tuple(path + "/" for path in test_roots)
     result = {}
     for pair in pairs:
-        host, settings = pair["host"], pair["settings"]
-        if (host not in ("mac", "linux", "windows") or host in result
-                or not isinstance(settings, str) or not settings.strip() or not settings.isprintable()):
-            raise ValueError("each collection pair needs a distinct host and matched settings label")
-        result[host] = _inventory(pair["before"], base, before), _inventory(pair["after"], head, after)
+        key = _pair_key(pair)
+        if key in result or key not in required_keys:
+            raise ValueError(f"duplicate or unapproved collection pair: {key[0]} / {key[1]}")
+        _strings([pair["method"]], "collection method")
+        result[key] = (_inventory(pair["before"], base, before, roots),
+                       _inventory(pair["after"], head, after, roots))
+    missing_keys = required_keys - result.keys()
+    if missing_keys:
+        host, settings = min(missing_keys)
+        raise ValueError(f"required collection is missing: {host} / {settings}")
+    additional_roots = tuple(path for path in roots if not cairn or path != "tests/")
     for index, tree in enumerate((before, after)):
-        covered = {node.partition("::")[0] for pair in result.values() for node in pair[index]}
-        missing = sorted(path for path in tree if _test_file(path) and path not in covered
-                         and before.get(path) != after.get(path))
+        covered = {_test_path(node) for pair in result.values() for node in pair[index]}
+        missing = sorted(path for path in tree if
+                         (path.startswith(additional_roots) or (cairn and _test_file(path)))
+                         and path not in covered and before.get(path) != after.get(path))
         if missing:
             raise ValueError(f"a changed test lacks an applicable collection: {missing[0]}")
     return result
@@ -208,14 +286,14 @@ def _guard_source(path):
             and path.endswith((".py", ".ps1", ".sh")))))
 
 
-def _removed_rules(root, before, after):
-    changed = {path: blob for path, blob in before.items() if _policy(path) and after.get(path) != blob}
+def _removed_rules(root, before, after, policy_sources):
+    changed = {path: before[path] for path in policy_sources if after.get(path) != before[path]}
     remaining = dict(_texts(root, {path: after[path] for path in changed if path in after}))
     removed = RuleLoss(set(), set(), set())
     for path, original in _texts(root, changed):
         current = remaining.get(path, "")
         kept = Counter(current.splitlines())
-        removed.links.update((path, anchor) for anchor in file_anchors(original) - file_anchors(current))
+        removed.links.update((path, anchor) for anchor in markdown_links.file_anchors(original) - markdown_links.file_anchors(current))
         if path not in remaining:
             removed.links.add((path, ""))
         original_lines = original.splitlines()
@@ -277,9 +355,9 @@ def _recorded_removals(text, base):
 def _aliases(nodes):
     qualified = set()
     for node in nodes:
-        stem = node.split("[", 1)[0]
+        path, _, identity = node.partition("::")
         qualified.add(node)
-        parts = stem.split("::")
+        parts = [path, *identity.split("[", 1)[0].split("::")]
         qualified.update("::".join(parts[:end]) for end in range(1, len(parts) + 1))
     return qualified
 
@@ -291,6 +369,13 @@ def _matches(pattern, names):
 
 def _references(path, line, basenames, known_paths, lost):
     named_paths = set()
+    for snippet in _INLINE_TEST.findall(line):
+        target, sep, identity = snippet.partition("::")
+        relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+        targets = {target, relative, *basenames.get(target, ())} & known_paths
+        named_paths.update(targets)
+        if any(_matches(sep + identity, lost.get(target, ())) for target in targets):
+            return True
     for match in _TEST_PATH.finditer(line):
         name = match["path"]
         relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
@@ -316,8 +401,8 @@ def _rule_reference(path, line, rules):
         if f"{target}:{number}" in rules.lines or f"{resolved}:{number}" in rules.lines:
             return True
     if path.endswith(".md"):
-        targets = _LINK_RE.findall(line)
-        reference = _REFDEF_RE.match(line)
+        targets = markdown_links.LINK_RE.findall(line)
+        reference = markdown_links.REFDEF_RE.match(line)
         if reference:
             targets.append(reference[1])
         for target in targets:
@@ -336,9 +421,9 @@ def _rule_reference(path, line, rules):
                          + r"(?!\w)", line, re.I) for name in rules.names)
 
 
-def _check_references(root, after, collections, rules):
+def _check_references(root, after, collections, rules, policy_sources, cairn):
     losses = {}
-    for host, (before_ids, after_ids) in collections.items():
+    for key, (before_ids, after_ids) in collections.items():
         lost = {}
         before_aliases = _aliases(before_ids)
         for alias in before_aliases - _aliases(after_ids):
@@ -349,36 +434,56 @@ def _check_references(root, after, collections, rules):
             basenames = {}
             for path in known_paths:
                 basenames.setdefault(posixpath.basename(path), set()).add(path)
-            losses[host] = basenames, known_paths, lost
+            losses[key] = basenames, known_paths, lost
     if not losses and not rules.lines:
         return
-    for path, text in _texts(root, {path: blob for path, blob in after.items() if _guard_source(path)}):
+    sources = {path: blob for path, blob in after.items() if path in policy_sources
+               or (_guard_source(path) if cairn else path != _RECORD
+                   and path.endswith((".md", ".txt", ".py", ".ps1", ".sh")))}
+    for path, text in _texts(root, sources):
         for line in text.splitlines():
-            for host, (basenames, known_paths, lost) in losses.items():
+            for (host, settings), (basenames, known_paths, lost) in losses.items():
                 if _references(path, line, basenames, known_paths, lost):
-                    raise ValueError(f"surviving reference to a removed guard on {host}: {path}")
+                    raise ValueError(f"surviving reference to a removed guard on {host}: {path}"
+                                     f" (recipe {settings})")
             if rules.lines and _rule_reference(path, line, rules):
                 raise ValueError(f"surviving reference to a removed rule: {path}")
 
 
 def check(root, base, head, evidence_path):
-    before, after = _sweep_trees(root, base, head)
-    for path in _PROTECTED:
-        if path not in before or before[path] != after.get(path):
-            raise ValueError(f"protected control changed or is missing: {path}")
-    for tree in (before, after):
-        if _TIERS not in tree:
-            raise ValueError(f"protected tier configuration missing: {_TIERS}")
-    start_tier = _security_entry(next(_texts(root, {_TIERS: before[_TIERS]}))[1])
-    end_tier = _security_entry(next(_texts(root, {_TIERS: after[_TIERS]}))[1])
-    if before[_TIERS].mode != after[_TIERS].mode or start_tier != end_tier:
-        raise ValueError("protected security tier changed")
+    """Compare approved test inventories and policy sources against two commits.
 
-    evidence, _, _ = git_read._checked_bytes(str(evidence_path), _READ_LIMIT)
-    collections = _collections(_json(evidence), base, head, before, after)
-    cuts_by_host = {host: sorted(old - new) for host, (old, new) in collections.items()}
-    test_cuts = {node for cuts in cuts_by_host.values() for node in cuts}
-    rule_cuts = _removed_rules(root, before, after)
+    Promises:
+    - Bind the independent review evidence and all required host and recipe pairs
+      to the starting commit. Compare complete test identities and nonblank rule lines.
+    - Refuse changed protected files or package membership, unaccounted cuts,
+      surviving supported references and incomplete coverage.
+    - Report the automated parts of closeout checks 2 and 3 without editing files
+      or running project code.
+    """
+    before, after = _sweep_trees(root, base, head)
+    if _git(root, "rev-parse", "--verify", "HEAD") != (base + "\n").encode("ascii"):
+        raise ValueError("run the checker from the approved starting checkout")
+    if _git(root, "status", "--porcelain=v1", "--untracked-files=all"):
+        raise ValueError("run the checker from a clean starting checkout")
+    raw, _, _ = git_read._checked_bytes(str(evidence_path), _READ_LIMIT)
+    evidence = _json(raw)
+    cairn = _controls(root, evidence, base, before, after)
+    policy_sources = _paths(evidence, "policy_sources", before)
+    if cairn:
+        policy_sources.update(path for path in before if _policy(path))
+    if _RECORD in policy_sources:
+        raise ValueError("the Consumer record is not a policy source")
+    collections = _collections(evidence, base, head, before, after, cairn)
+    gaps = _strings(evidence["coverage_gaps"], "coverage gaps")
+    if gaps:
+        raise ValueError("direct review required for " + "; ".join(gaps))
+    cuts_by_collection = {key: old - new for key, (old, new) in collections.items()}
+    cuts_by_host = {}
+    for (host, _), cuts in cuts_by_collection.items():
+        cuts_by_host.setdefault(host, set()).update(cuts)
+    test_cuts = set().union(*cuts_by_collection.values())
+    rule_cuts = _removed_rules(root, before, after, policy_sources)
     if _RECORD not in after:
         raise ValueError("the candidate needs a committed Consumer record")
     record = next(_texts(root, {_RECORD: after[_RECORD]}))[1]
@@ -386,15 +491,26 @@ def check(root, base, head, evidence_path):
     if actual != recorded:
         raise ValueError(f"removal record mismatch: {len(actual - recorded)} unrecorded, "
                          f"{len(recorded - actual)} unmatched")
-    _check_references(root, after, collections, rule_cuts)
-    return {"checks_passed": [2, 3], "independent_review_required": True, "base": base, "head": head,
-            "removed_test_ids_by_host": cuts_by_host, "removed_test_ids": len(test_cuts),
-            "removed_rule_lines": len(rule_cuts.lines)}
+    _check_references(root, after, collections, rule_cuts, policy_sources, cairn)
+    return {
+        "checks_passed": [2, 3], "independent_review_required": True, "base": base, "head": head,
+        "removed_test_ids_by_host": {host: sorted(cuts) for host, cuts in cuts_by_host.items()},
+        "removed_test_ids_by_collection": [
+            {"host": host, "settings": settings, "ids": sorted(cuts)}
+            for (host, settings), cuts in sorted(cuts_by_collection.items())
+        ],
+        "removed_test_ids": len(test_cuts), "removed_rule_lines": len(rule_cuts.lines),
+    }
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check",))
+    """Run committed comparison for the Architecture Consumer command.
+
+    Promises:
+    - Return success and JSON only when the automated checks pass.
+    - Report why coverage or validation failed and return status 2.
+    """
+    parser = argparse.ArgumentParser(prog="architecture consumer check", description=__doc__)
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--evidence", required=True, type=Path)
@@ -406,11 +522,7 @@ def main(argv=None):
         return 2
     except (ValueError, OSError, git_read.GitReadError) as error:
         reason = str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else "unreadable evidence"
-        print(f"consumer: {reason}", file=sys.stderr)
+        print(f"consumer: incomplete: {reason}", file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True))
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -1,12 +1,14 @@
 """Exercise Cairn's read-only Consumer command against committed sweep evidence.
 
 Guards:
-- dev.tools.link_check.file_anchors
-- dev.tools.link_check._LINK_RE
-- dev/tools/consumer.py
+- dev.tools.markdown_links.LINK_RE
+- dev.tools.markdown_links.file_anchors
+- dev.tools._architecture.consumer.checks.check
+- dev.tools._architecture.consumer.checks.main
+- dev/tools/architecture.py
 
 Whole-file guard reasons:
-dev/tools/consumer.py — program
+dev/tools/architecture.py — program
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -22,7 +25,7 @@ import pytest
 from tests._repo_root import repository_root
 
 
-TOOL = repository_root(Path(__file__)) / "dev/tools/consumer.py"
+TOOLS = repository_root(Path(__file__)) / "dev/tools"
 AGED = "tests/test_sample.py::test_legacy_behavior"
 KEPT = "tests/test_sample.py::test_kept"
 REMOVED_FILE = "tests/test_retired.py::test_retired"
@@ -54,13 +57,21 @@ def _commit(root):
 
 @pytest.fixture
 def sweep(tmp_path):
-    _git(tmp_path, "init", "-q")
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    tools = root / "dev/tools"
+    tools.mkdir(parents=True)
+    for name in ("architecture.py", "git_read.py", "markdown_links.py", "session.py", "tool_startup.py"):
+        shutil.copyfile(TOOLS / name, tools / name)
+    for name in ("_architecture", "_session"):
+        shutil.copytree(TOOLS / name, tools / name, ignore=shutil.ignore_patterns("__pycache__"))
     files = {
+        "AGENTS.md": "# Fixture project\n",
         "SECURITY.md": "# Safety\n\nKeep the root safeguard.\n",
         RECORD: "# Consumer record\n",
         RELEASE_GUIDE: "# Release procedure\n\nKeep the release checks.\n",
         "dev/modules/consumer.md": "# Protected module\n",
-        "dev/tools/consumer.py": TOOL.read_text(encoding="utf-8"),
         "tests/security_manifest.py": "# Protected manifest\n",
         "pyproject.toml": TIERS,
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
@@ -68,12 +79,12 @@ def sweep(tmp_path):
         "dev/rules/example.md": "## Example\n\n### Retired guard\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n",
     }
     for path, text in files.items():
-        _put(tmp_path, path, text)
-    base = _commit(tmp_path)
-    _put(tmp_path, "tests/test_sample.py", "def test_kept(): pass\n")
-    (tmp_path / "tests/test_retired.py").unlink()
-    _put(tmp_path, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n")
-    return tmp_path, base
+        _put(root, path, text)
+    base = _commit(root)
+    _put(root, "tests/test_sample.py", "def test_kept(): pass\n")
+    (root / "tests/test_retired.py").unlink()
+    _put(root, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n")
+    return root, base
 
 
 @pytest.mark.parametrize(("case", "message"), [
@@ -155,15 +166,23 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
     old = [AGED, KEPT, REMOVED_FILE]
 
     def pair(host, new):
-        return {"host": host, "settings": "matched fixture", "before": {"commit": base, "ids": old},
-                "after": {"commit": head, "ids": new}}
+        return {"host": host, "settings": "matched fixture", "method": "fixture IDs",
+                "before": {"commit": base, "ids": old}, "after": {"commit": head, "ids": new}}
 
     collections = [pair("mac", [KEPT])]
     if case == "host-family":
         collections = [pair("mac", [AGED, KEPT]), pair("windows", [KEPT])]
-    _put(root, "collections.json", json.dumps({"collections": collections}))
-    command = [sys.executable, "-B", str(TOOL), "check", "--base", base, "--head", head,
-               "--evidence", "collections.json"]
+    evidence = {
+        "base": base, "test_roots": ["tests"], "protected_paths": [],
+        "policy_sources": [], "coverage_gaps": [],
+        "required_collections": [{"host": row["host"], "settings": row["settings"]}
+                                 for row in collections],
+        "collections": collections,
+    }
+    _put(root.parent, "collections.json", json.dumps(evidence))
+    _git(root, "checkout", "--detach", "-q", base)
+    command = [sys.executable, "-I", "-B", "dev/tools/architecture.py", "consumer", "check",
+               "--base", base, "--head", head, "--evidence", str((root.parent / "collections.json").resolve())]
     status = _git(root, "status", "--porcelain")
     run = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=30)
     assert _git(root, "status", "--porcelain") == status
@@ -176,4 +195,7 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         "base": base, "head": head, "checks_passed": [2, 3], "independent_review_required": True,
         "removed_rule_lines": 2 if case in ("rule-word-fragment", "rule-phrase-fragment") else 1,
         "removed_test_ids": 2, "removed_test_ids_by_host": {"mac": [REMOVED_FILE, AGED]},
+        "removed_test_ids_by_collection": [
+            {"host": "mac", "settings": "matched fixture", "ids": [REMOVED_FILE, AGED]},
+        ],
     }

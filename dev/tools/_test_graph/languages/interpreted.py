@@ -242,9 +242,12 @@ def scratch_env(unit, extra):
     """Return a child's environment: kept host variables, ``TMPDIR`` as the scratch folder, ``extra``.
 
     Promises:
-    - Return ``process.child_env`` of ``TMPDIR`` (the unit's scratch folder) and ``extra``; a name in ``extra`` wins.
+    - Return ``process.child_env`` of ``TMPDIR`` (the unit's scratch folder) and ``extra``, with the project's declared settings;
+      a name in ``extra`` wins.
     """
-    return process.child_env({'TMPDIR': str(unit.folder), **extra})
+    config = unit.launch.config
+    return process.child_env({'TMPDIR': str(unit.folder), **extra}, root=config.get('environment_root', unit.launch.root),
+                             drop=config.get('release_env_drop', ()))
 
 
 def run_unit(row, unit, argv, env, *, report=False, check=True, cwd=None, stdin=b''):

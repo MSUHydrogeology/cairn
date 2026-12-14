@@ -4,7 +4,7 @@
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
-For environment entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to see which entries are settled or stale.
+For environment entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to see which entries are settled or stale. The record also holds a value for each setting the project declares in `dev/environment_settings.json`; `environment check` lists a declared setting with no value as unsettled and a recorded one that is no longer declared as no longer declared.
 
 ## Refuse links in Cairn's own checkout
 

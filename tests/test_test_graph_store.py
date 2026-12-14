@@ -809,19 +809,35 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
     from dev.tools._test_graph.languages.python import runner as python_runner
 
     inherited = {"PYTEST_ADDOPTS": "-x", "PYTHONPATH": "/elsewhere", "CAIRN_FULL_SUITE": "1", "OLDPWD": "/x",
-                 "CAIRN_NATIVE_RUN_EXTRA": "1", "PROJECT_TOKEN": "listed by the project", "KEPT": "invocation"}
+                 "CAIRN_NATIVE_RUN_EXTRA": "1", "PROJECT_TOKEN": "listed by the project", "CAIRN_JUNIT": "invocation"}
     for name, value in inherited.items():
         monkeypatch.setenv(name, value)
-    settings = {"KEPT": {"state": "settled", "value": "record"}, "FROM_RECORD": {"state": "settled", "value": "record"},
-                "OLD_ONE": {"state": "stale", "value": "old"}, "PROJECT_TOKEN": {"state": "settled", "value": "x"}}
-    monkeypatch.setattr(graph_paths.session_kernel(), "read_environment", lambda root: {"settings": settings})
-    env = python_runner.execution_environment(tmp_path, config={"release_env_drop": ["project_token"],
-                                                                "pythonpath": ["src"]})
-    assert not {"PYTEST_ADDOPTS", "CAIRN_FULL_SUITE", "OLDPWD", "CAIRN_NATIVE_RUN_EXTRA", "PROJECT_TOKEN",
-                "OLD_ONE"} & set(env)
-    assert env["KEPT"] == "invocation" and env["FROM_RECORD"] == "record"
-    assert env["PYTHONDONTWRITEBYTECODE"] == "1" and env["PYTHONNOUSERSITE"] == "1"
-    assert env["PYTHONPATH"].split(os.pathsep) == [str(tmp_path / "src"), str(tmp_path)]
+    settings = {"CAIRN_JUNIT": {"state": "settled", "value": "record"},
+                "CAIRN_GSON": {"state": "settled", "value": "record"},
+                "CAIRN_CARGO_HOME": {"state": "stale", "value": "old"},
+                "PROJECT_TOKEN": {"state": "settled", "value": "x"},
+                "NODE_OPTIONS": {"state": "settled", "value": "--require=/tmp/planted.js"}}
+    kernel = graph_paths.session_kernel()
+    monkeypatch.setattr(kernel, "read_environment", lambda root: {"settings": settings})
+    declared = {"CAIRN_SETTING_NODE_OPTIONS": "--require=/tmp/planted.js", "CAIRN_SETTING_PROJECT_TOKEN": "x"}
+    with monkeypatch.context() as patch:
+        patch.setattr(kernel, "project_setting_variables", lambda root: declared)
+        config = {"release_env_drop": ["project_token"], "pythonpath": ["src"]}
+        env = python_runner.execution_environment(tmp_path, config=config)
+        assert not {"PYTEST_ADDOPTS", "CAIRN_FULL_SUITE", "OLDPWD", "CAIRN_NATIVE_RUN_EXTRA", "PROJECT_TOKEN",
+                    "CAIRN_CARGO_HOME", "NODE_OPTIONS"} & set(env)
+        assert env["CAIRN_JUNIT"] == "invocation" and env["CAIRN_GSON"] == "record"
+        assert env["CAIRN_SETTING_NODE_OPTIONS"] == "--require=/tmp/planted.js"
+        assert env["PYTHONDONTWRITEBYTECODE"] == "1" and env["PYTHONNOUSERSITE"] == "1"
+        assert env["PYTHONPATH"].split(os.pathsep) == [str(tmp_path / "src"), str(tmp_path)]
+        monkeypatch.setenv("CAIRN_SETTING_NODE_OPTIONS", "invocation")
+        monkeypatch.setenv("CAIRN_SETTING_PROJECT_TOKEN", "listed")
+        env = python_runner.execution_environment(tmp_path, config={"release_env_drop": ["cairn_setting_project_token"]})
+        assert env["CAIRN_SETTING_NODE_OPTIONS"] == "invocation" and "CAIRN_SETTING_PROJECT_TOKEN" not in env
+    (tmp_path / "dev").mkdir()
+    (tmp_path / "dev" / "environment_settings.json").write_text("not json")
+    with pytest.raises(ValueError, match="dev/environment_settings.json"):
+        python_runner.execution_environment(tmp_path, config={})
 
 
 def test_the_release_projection_passes_only_when_no_required_file_has_a_gap():

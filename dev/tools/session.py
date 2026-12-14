@@ -261,7 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--confirm", action="store_true", help="Write the binding after previewing it.")
     p_init.add_argument("--replace", action="store_true", help="Change the interpreter in an existing record.")
     p_init.set_defaults(func=cmd_environment_init)
-    p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value.")
+    p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value. A project's own settings are named in dev/environment_settings.json.")
     p_set.add_argument("section")
     p_set.add_argument("name")
     p_set.add_argument("value", help=_ENVIRONMENT_VALUE_HINT)

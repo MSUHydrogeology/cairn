@@ -46,13 +46,16 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def child_env(extra=None):
+def child_env(extra=None, *, root=None, drop=()):
     """Build the environment for a native child process.
 
     Promises:
     - Keep inherited names on the current ``HOST_ENV`` list. Compare names without regard to case on Windows and
       match their exact spelling on other hosts. Preserve the spelling and value of every kept entry.
     - Use ``os.defpath`` for ``PATH``, then apply any explicit entries from ``extra``.
+    - With ``root``, add each ``CAIRN_SETTING_<NAME>`` of the project's settled declared settings. A value the caller's own
+      environment already holds for that name wins over the record, and a name in ``drop`` (compared without regard to
+      case) is not passed. Raise ``ValueError`` with the list's one-line refusal when the declared list is malformed.
     """
     if os.name == 'nt':
         allowed = {name.upper() for name in HOST_ENV}
@@ -60,6 +63,19 @@ def child_env(extra=None):
     else:
         env = {key: value for key, value in os.environ.items() if key in HOST_ENV}
     env['PATH'] = os.defpath
+    if root is not None:
+        kernel = paths.session_kernel()
+        try:
+            names = kernel.declared_settings(root)
+            recorded = kernel.project_setting_variables(root)
+        except kernel.LifecycleError as error:
+            raise ValueError(str(error)) from None
+        dropped = {name.upper() for name in drop}
+        for name in names:
+            key = f'CAIRN_SETTING_{name}'
+            value = os.environ.get(key, recorded.get(key))
+            if value is not None and key.upper() not in dropped:
+                env[key] = value
     env.update(extra or {})
     return env
 

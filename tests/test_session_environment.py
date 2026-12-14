@@ -1,6 +1,8 @@
 """The session environment record validates and preserves confirmed entries.
 
 Guards:
+- templates.skills._lib._session.environment.declared_settings
+- templates.skills._lib._session.environment.project_setting_variables
 - templates.skills._lib._session.environment.folder_refusal
 - templates.skills._lib._session.environment.read_environment
 - templates.skills._lib._session.environment.set_environment
@@ -134,6 +136,56 @@ def test_credentials_checked_on_read_and_write_without_echoing_values(tmp_path):
         lifecycle.set_environment(root, 'credentials', name, value)
     with pytest.raises(lifecycle.LifecycleError):
         lifecycle.set_environment(root, 'credentials', 'inside', {'file': str(root / 'secret')})
+
+
+def _declare(root, **entries):
+    folder = root / 'dev'
+    folder.mkdir(exist_ok=True)
+    (folder / 'environment_settings.json').write_text(json.dumps(
+        {name: {'kind': kind, 'description': f'The {name} setting.'} for name, kind in entries.items()}))
+
+
+def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, capsys):
+    root = _plain_repo(tmp_path, 'repo')
+    cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
+    data = tmp_path / 'data'
+    data.mkdir()
+    with pytest.raises(lifecycle.LifecycleError, match='dev/environment_settings.json'):
+        lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
+    _declare(root, DATA_DIR='path', LABEL='text')
+    summary = lifecycle.environment_summary(root)
+    assert lifecycle.project_setting_variables(root) == {}
+    lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
+    lifecycle.set_environment(root, 'settings', 'LABEL', 'run one')
+    assert lifecycle.environment_summary(root) != summary
+    assert lifecycle.project_setting_variables(root) == {
+        'CAIRN_SETTING_DATA_DIR': str(data), 'CAIRN_SETTING_LABEL': 'run one'}
+    lifecycle.set_environment(root, 'settings', 'LABEL', {'not_used': True}, replace=True)
+    assert lifecycle.project_setting_variables(root) == {'CAIRN_SETTING_DATA_DIR': str(data)}
+    for name, value in (('CAIRN_OWN', 'x'), ('OTHER', 'x'), ('LABEL', 'AKIAIOSFODNN7EXAMPLE'),
+                        ('DATA_DIR', 'relative/path'), ('DATA_DIR', str(root / 'inside'))):
+        with pytest.raises(lifecycle.LifecycleError):
+            lifecycle.set_environment(root, 'settings', name, value, replace=True)
+    _declare(root, DATA_DIR='text')
+    cfg_data = json.loads(cfg.read_text())
+    cfg_data['settings']['DATA_DIR'] = 'relative/path'
+    cfg.write_text(json.dumps(cfg_data))
+    assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'settled'
+    _declare(root, DATA_DIR='path')
+    assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'stale'
+    assert lifecycle.project_setting_variables(root) == {}
+    _declare(root)
+    assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'undeclared'
+    assert lifecycle.project_setting_variables(root) == {}
+    lifecycle.check_environment(root)
+    assert 'no longer declared' in capsys.readouterr().out
+    for text in ('not json', '[]', '{"A": {"kind": "path"}}', '{"a": {"kind": "path", "description": "x"}}',
+                 '{"CAIRN_X": {"kind": "path", "description": "x"}}', '{"A": {"kind": "list", "description": "x"}}',
+                 '{"A": {"kind": "text", "description": "x"}, "A": {"kind": "text", "description": "y"}}'):
+        (root / 'dev' / 'environment_settings.json').write_text(text)
+        with pytest.raises(lifecycle.LifecycleError, match='dev/environment_settings.json') as refusal:
+            lifecycle.project_setting_variables(root)
+        assert '\n' not in str(refusal.value)
 
 
 def test_program_links_check_both_path_and_target(tmp_path):

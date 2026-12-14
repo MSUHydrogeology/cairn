@@ -22,7 +22,7 @@ import threading
 import time
 from pathlib import Path
 
-from .contained import path_has_link, write_replacing
+from .contained import path_has_link, read_regular_bytes, write_replacing
 from .encoder import encode_display, encode_display_path
 from .interpreter import check_interpreter_path, is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
@@ -49,6 +49,10 @@ _DESCRIPTIONS = {
         'CAIRN_CARGO_HOME': "Cargo's home used by the Rust tests, such as /home/ana/envs/cargo.",
     },
 }
+_SETTINGS_FILE = 'dev/environment_settings.json'
+_SETTINGS_LIMIT = 64 * 1024
+_SETTING_NAME = r'(?!CAIRN_)[A-Z][A-Z0-9_]{0,63}'
+_SETTING_VARIABLE = 'CAIRN_SETTING_'
 _NO_RECORD = 'No environment record exists. Run python dev/tools/session.py environment init to preview it.'
 _PREFIXES = ('AKIA', 'ASIA', 'ghp_', 'gho_', 'ghs_', 'ghu_', 'github_pat_', 'xox', 'glpat-', 'sk-')
 
@@ -66,6 +70,89 @@ def _credential_text(text, pattern):
         if any(c.isupper() for c in run) and any(c.islower() for c in run) and any(c.isdigit() for c in run):
             return False
     return True
+
+
+def _list_refusal(reason):
+    raise LifecycleError(f'{_SETTINGS_FILE} is not usable: {encode_display(reason)}. Fix the file and try again.')
+
+
+def _no_duplicates(pairs):
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError('a name appears twice')
+        seen[key] = value
+    return seen
+
+
+def declared_settings(root: Path):
+    """Return the project's declared settings as ``{name: (kind, description)}``.
+
+    Promises:
+    - Read ``dev/environment_settings.json`` with ``read_regular_bytes`` (a regular file, no link, no change during
+      the read, at most 64 KiB), as UTF-8 JSON with no duplicate names.
+    - Accept at most 64 names that match one shared rule, none starting ``CAIRN_``; a kind of ``path`` or ``text``;
+      and a one-line printable description of at most 200 characters.
+    - Return no settings for an absent file; raise one ``LifecycleError`` naming the file for a malformed one.
+    """
+    try:
+        raw = read_regular_bytes(Path(root) / _SETTINGS_FILE, _SETTINGS_LIMIT, root=Path(root))
+    except FileNotFoundError:
+        return {}
+    except (OSError, LifecycleError):
+        _list_refusal('it is not a regular file of at most 64 KiB that stayed unchanged while read')
+    try:
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=_no_duplicates)
+    except (ValueError, RecursionError):
+        _list_refusal('it is not UTF-8 JSON without repeated names')
+    if not isinstance(data, dict) or len(data) > 64:
+        _list_refusal('use one object with at most 64 names')
+    result = {}
+    for name, entry in data.items():
+        if not re.fullmatch(_SETTING_NAME, name):
+            _list_refusal('a name must be capital letters, digits and underscores, start with a letter, '
+                          'and not start with CAIRN_')
+        if not isinstance(entry, dict) or set(entry) != {'kind', 'description'}:
+            _list_refusal(f'{name} needs exactly a kind and a description')
+        kind, description = entry['kind'], entry['description']
+        if kind not in ('path', 'text'):
+            _list_refusal(f'{name} kind must be path or text')
+        if not isinstance(description, str) or not 1 <= len(description) <= 200 or not description.isprintable():
+            _list_refusal(f'{name} description must be one printable line of 1 to 200 characters')
+        result[name] = (kind, description)
+    return result
+
+
+def _project_check(root, name, value, kind, *, reading=False):
+    """Validate a declared ``path`` or ``text`` value and return its state (a bad value is stale on reading)."""
+    try:
+        if not _credential_text(value, r'[^\x00-\x1f\x7f]{1,1024}'):
+            _refuse('settings', name, 'give one printable line of at most 1,024 characters that is not shaped like a '
+                    'credential; record credentials under credentials')
+        if kind == 'text':
+            return 'settled'
+        path = _path(value, root, 'settings', name)
+        return 'settled' if path.is_file() or path.is_dir() else 'stale'
+    except LifecycleError:
+        if reading:
+            return 'stale'
+        raise
+
+
+def project_setting_variables(root: Path):
+    """Return ``{'CAIRN_SETTING_<NAME>': value}`` for each settled declared setting.
+
+    Promises:
+    - Include only declared entries that are settled and hold a string; skip ``not_used`` markers, unsettled, stale
+      and undeclared entries without raising for them.
+    - Raise the list's one refusal when the declared list is malformed.
+    """
+    declared = declared_settings(root)
+    if not declared:
+        return {}
+    recorded = read_environment(Path(root)).get('settings', {})
+    return {f'{_SETTING_VARIABLE}{name}': entry['value'] for name, entry in recorded.items()
+            if name in declared and entry['state'] == 'settled' and isinstance(entry['value'], str)}
 
 
 def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name == 'nt') -> str | None:
@@ -140,11 +227,21 @@ def _path(value, root, section, name, *, reading=False):
     return path
 
 
-def _validate(root, section, name, value, *, reading=False):
+def _validate(root, section, name, value, *, reading=False, declared=None):
     if section not in (*_NAMES, 'credentials') or not isinstance(name, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,63}', name):
         _refuse(section, name)
-    if section in _NAMES and name not in _NAMES[section]:
+    project = section == 'settings' and name not in _NAMES['settings']
+    if section in _NAMES and name not in _NAMES[section] and not project:
         _refuse(section, name)
+    if project:
+        declared = declared_settings(root) if declared is None else declared
+        if name not in declared:
+            if reading:
+                return 'undeclared'
+            _refuse(section, name, f'the name is not declared in {_SETTINGS_FILE}. Declare it there first.')
+        if value == {'not_used': True}:
+            return 'settled'
+        return _project_check(root, name, value, declared[name][0], reading=reading)
     if value == {'not_used': True}:
         return 'settled'
     if section in ('interpreters', 'compilers'):
@@ -191,6 +288,7 @@ def read_environment(root: Path):
 def _environment_entries(root, cfg, data):
     validate_local_env_keys(data, encode_display(str(cfg)))
     result = {}
+    declared = None
     for section, entries in data.items():
         if section == 'interpreter':
             continue
@@ -198,7 +296,9 @@ def _environment_entries(root, cfg, data):
             raise LifecycleError(f'Invalid {encode_display(section)} section; expected an object.')
         result[section] = {}
         for name, value in entries.items():
-            status = _validate(root, section, name, value, reading=True)
+            if section == 'settings' and name not in _NAMES['settings'] and declared is None:
+                declared = declared_settings(root)
+            status = _validate(root, section, name, value, reading=True, declared=declared)
             entry = {'value': value, 'state': status}
             if section in ('interpreters', 'compilers') and status == 'stale':
                 entry = {'value': None, 'state': status, 'recorded': value}
@@ -496,13 +596,14 @@ def environment_summary(root: Path) -> str:
         return 'environment: ' + _NO_RECORD
     if state != 'parsed':
         raise LifecycleError('Git interpreter binding is not a regular file.')
-    return _summary_counts(_environment_entries(root, cfg, data))
+    return _summary_counts(root, _environment_entries(root, cfg, data))
 
 
-def _summary_counts(sections) -> str:
+def _summary_counts(root, sections) -> str:
     settled = sum(entry['state'] == 'settled' for values in sections.values() for entry in values.values())
     stale = sum(entry['state'] == 'stale' for values in sections.values() for entry in values.values())
     unsettled = sum(len(names - sections.get(section, {}).keys()) for section, names in _NAMES.items())
+    unsettled += len(declared_settings(root).keys() - sections.get('settings', {}).keys())
     return f'environment: {settled} settled, {stale} stale, {unsettled} unsettled'
 
 
@@ -521,16 +622,22 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
             sections = {}
         elif state == 'parsed':
             sections = _environment_entries(root, cfg, data)
-            print(_summary_counts(sections))
+            print(_summary_counts(root, sections))
         else:
             raise LifecycleError('Git interpreter binding is not a regular file.')
         for section, names in _NAMES.items():
             for name in sorted(names - sections.get(section, {}).keys()):
                 detail = _DESCRIPTIONS.get(section, {}).get(name, '')
                 print(f'{section}.{name}: unsettled' + (f'. {detail}' if detail else ''))
+        declared = declared_settings(root)
+        for name in sorted(declared.keys() - sections.get('settings', {}).keys()):
+            kind, description = declared[name]
+            print(f'settings.{encode_display(name)}: unsettled ({kind}). {encode_display(description)}')
         for section, entries in sections.items():
             for name, entry in sorted(entries.items()):
                 status = entry['state']
+                if status == 'undeclared':
+                    status = f'no longer declared in {_SETTINGS_FILE}'
                 if versions and section in ('interpreters', 'compilers') and status == 'settled' and entry['value'] != {'not_used': True}:
                     args = _VERSION_ARGS.get(name)
                     if args is None:

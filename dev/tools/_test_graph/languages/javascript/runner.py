@@ -61,7 +61,9 @@ def _plan(root, config, tracked, runtime, paths):
 
 def _child(runtime, folder, root, config, driver):
     allow = [f'--allow-fs-read={root}', f'--allow-fs-read={folder}', f'--allow-fs-write={folder}']
-    return [runtime['path'], '--permission', *allow, driver], process.child_env({'TMPDIR': str(folder)})
+    env = process.child_env({'TMPDIR': str(folder)}, root=config.get('environment_root', root),
+                            drop=config.get('release_env_drop', ()))
+    return [runtime['path'], '--permission', *allow, driver], env
 
 
 ROW = interpreted.Row(

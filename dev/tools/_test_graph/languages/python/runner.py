@@ -345,6 +345,10 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
         dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
                    'CAIRN_RELEASE_GATE_ACTIVE')
         env = {key: value for key, value in os.environ.items() if key not in dropped}
+        listed = {key.upper() for key in config.get('release_env_drop', ())}
+        held = {key.upper() for key in env}
+        env.update({key: value for key, value in _project_settings(root, config).items()
+                    if key.upper() not in held and key.upper() not in listed})
         inherited = env.get('PYTHONPATH')
         env['PYTHONPATH'] = os.pathsep.join(
             [*(str(root.joinpath(*entry.split('/'))) for entry in config.get('pythonpath', ())), str(root),
@@ -708,6 +712,15 @@ def validate_settings(entry):
         test_graph_config.config_text(entry.get(key, ''), key, test_graph_config.IDENTIFIER, empty=True)
 
 
+def _project_settings(root, config):
+    """Return the project's settled declared settings as ``CAIRN_SETTING_<NAME>``, or raise ``ValueError``."""
+    kernel = test_graph_paths.session_kernel()
+    try:
+        return kernel.project_setting_variables(config.get('environment_root', root))
+    except kernel.LifecycleError as error:
+        raise ValueError(str(error)) from None
+
+
 def execution_environment(root, *, config):
     """Assemble the pytest environment for a release candidate.
 
@@ -715,6 +728,8 @@ def execution_environment(root, *, config):
     - Drop fixed launch controls and the additional inherited names the project lists.
     - Apply only settled environment settings that survive those drops, and each settled recorded folder as
       ``CAIRN_FOLDER_<NAME>``. Keep invocation overrides.
+    - Pass a project's declared settings only as ``CAIRN_SETTING_<NAME>``, never under their own names; a malformed
+      declared list raises ``ValueError`` with its one-line refusal.
     - Set controlled bytecode, user-site and import-path values for the candidate.
     """
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
@@ -727,13 +742,18 @@ def execution_environment(root, *, config):
         return name not in excluded and not name.startswith(prefixes)
 
     env = {key: value for key, value in os.environ.items() if allowed(key)}
-    recorded = test_graph_paths.session_kernel().read_environment(root)
-    named = {**recorded.get('settings', {}),
+    kernel = test_graph_paths.session_kernel()
+    recorded = kernel.read_environment(root)
+    built_in = recorded.get('settings', {})
+    named = {**{name: entry for name, entry in built_in.items() if name.startswith('CAIRN_')},  # a declared name never does
              **{f'CAIRN_FOLDER_{name.upper()}': entry for name, entry in recorded.get('folders', {}).items()}}
     overrides = {key.upper() for key in env}
     for key, entry in named.items():
         if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
             env[key] = entry['value']
+    for key, value in _project_settings(root, config).items():
+        if allowed(key) and key.upper() not in overrides:
+            env[key] = value
     sources = [str(root / path) for path in config.get('pythonpath', ())]
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=os.pathsep.join([*sources, str(root)]), PYTHONNOUSERSITE='1')
     return env

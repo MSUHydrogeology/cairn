@@ -142,7 +142,8 @@ def _child(runtime, folder, root, config, driver):
     setup_folder = Path(root).joinpath(*filter(None, [shared.folder(config, 'julia')]))
     env = process.child_env({
         'TMPDIR': str(folder), 'JULIA_DEPOT_PATH': depots, 'JULIA_PKG_OFFLINE': 'true',
-        'JULIA_LOAD_PATH': f'@stdlib{os.pathsep}{setup_folder}'})
+        'JULIA_LOAD_PATH': f'@stdlib{os.pathsep}{setup_folder}'},
+        root=config.get('environment_root', root), drop=config.get('release_env_drop', ()))
     return [runtime['path'], '--startup-file=no', '--history-file=no', driver], env
 
 
