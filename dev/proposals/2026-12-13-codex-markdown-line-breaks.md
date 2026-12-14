@@ -45,3 +45,20 @@ Stop on changed wording, hidden fields, changed examples, lost paragraph or nest
 ## Scope delta
 
 None.
+
+## Review -- Codex (Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal aims to make existing Markdown match Cairn's one-line convention while preserving meaning and machine-readable boundaries. I read the proposal, the style and review rules, the board entry, and the installer's merge implementation. I checked a small merge example; I did not inventory all consumers or run an upgrade on an adopter project.
+
+1. **Upgrade cost needs evidence and a disposition.** The rationale names a large diff but not the effect on existing adopters. `install/_scaffold/merge.py:162` uses line-based `git merge-file` outside preserved slots. I called `merge_file` with a two-line base, a local word change on the first line, and the upstream paragraph joined onto one line; it returned `conflict`. Thus a formatting-only source change can require an adopter to resolve a conflict when upgrading a locally edited paragraph. The proposal's clean-byte comparison and local lock refresh do not exercise that path. Close this by describing the expected upgrade burden and checking a representative upgrade with a local edit outside a slot, then specify how an adopter resolves any conflict or explicitly accept the burden. The size of the actual burden is unknown from my one example.
+
+**Foundations**
+
+1. **Should this happen as framed?** A single pass can make future edits easier; the upgrade cost above needs to be visible in the Decision.
+2. **How does it fit the project?** `dev/rules/conventions.md:26` already specifies the style, and board step 30 asks for a line-break-only check. Shipped templates also feed the upgrade merge.
+3. **Best alternative.** Apply the convention as documents are edited; this avoids a repository-wide formatting diff and its immediate upgrade conflicts but leaves mixed formatting for longer.
+4. **What would show it wrong.** A check that finds changed meaning or a broken line-sensitive consumer, or upgrade disruption the Maintainer considers too costly, would challenge the pass.
+
+**Does any rule weaken or disappear?** No rule change is proposed. I did not compare the future edited files, so preservation remains to be established by the proposed checks.
