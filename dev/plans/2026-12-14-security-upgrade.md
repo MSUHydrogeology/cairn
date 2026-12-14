@@ -2,7 +2,7 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 9ce17a719 (Codex, 2026-12-14)
@@ -23,6 +23,10 @@ I read the ordinary upgrade, module adoption, inventory and retirement paths. `_
 | `_security_upgrade_state` | Derive the planned roster, recorded and requested duties, and profile input evidence. New shared computation for preview, stage and apply because a roster alone cannot express earlier choices. |
 | `_security_guide_handoff` | Use the retirement classifier to identify old guides requiring review and prepare the corresponding review in the staged guide. New because the ordinary merge has one ancestor and this handoff has several. |
 | `_security_cutover_complete` | Check that the recorded selection and the replacement files are in place before allowing retirement. New because removal and finalization also run without a stage. |
+| `_recorded_security` | Use the config reader to distinguish legacy data from a current lock and explain a refusal in upgrade terms. |
+| `_security_specs` | Use the existing module manifest iterator to find the required replacement destinations for an installed roster. |
+| `_legacy_security_path` | Find a previous security destination in the existing retirement ledger. |
+| `_security_slots` | Reuse the module directive merger for the verification slot and update the old verifier call inside that slot while keeping local instructions. |
 
 ## The work
 
@@ -49,6 +53,12 @@ For the new refusals, a contributor able to change a project profile, staged sel
 1. Taken, security review 1. Work item 2 binds the guide to the Maintainer's apply argument and publishes the checked bytes. Shown working changes only the authorized guide to check refusal.
 2. Taken, security review 2. Work item 3 checks the installed replacement lock and files before retiring. Shown working covers pre-stage, partial apply and completed retry.
 3. Taken, security review 3. Work item 1 preflights adoption before writes. Shown working covers a differing pre-existing executable and checks the old guide and lock.
+
+## Implementation evidence -- Codex (Implementation) -- 2026-12-14
+
+I exercised `install/scaffold.py upgrade` with Cairn Python 3.13 in disposable projects installed from `v0.11.0`. The omitted, content-only, verifier-only and two-network-tool cases applied and retained their recorded duties through finalization and a second stage. The installed `security.py verify local` in the verifier-only project returned `NOT_APPLICABLE`. An old security executable stayed present before stage and after a simulated interruption, then retired after a successful apply. Explicit adoption refused a differing pre-existing executable and kept a local instruction when adoption succeeded.
+
+I ran `upgrade --apply --security-guide-sha256` with the digest of the reviewed guide after changing the staged guide. It refused, and the previous lock stayed byte-identical. The same authorization applied after I restored the reviewed bytes. Separate probes showed that a changed profile request and current records with missing or unsorted checks refuse. I ran the claim checker and parsed the changed Python files. The permanent graph runs and other hosts are pending in the integrated pass.
 
 ## Plan costs
 
