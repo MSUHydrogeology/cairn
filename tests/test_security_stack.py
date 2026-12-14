@@ -354,7 +354,7 @@ def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
     real audit command proves both tripwires work before its physical
     mutation is applied.
     """
-    helper_rel = "dev/tools/git_read.py"
+    helper_rel = "dev/tools/_git_read/__init__.py"
     runner_rel = "dev/tools/_security/content/__init__.py"
     helper = root / helper_rel
     helper_bytes = helper.read_bytes() + (
@@ -386,7 +386,8 @@ def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
 def _write_cwd_helper_decoy(root: Path, marker: Path) -> None:
     tools = root / "tools"
     tools.mkdir(parents=True, exist_ok=True)
-    helper = tools / "git_read.py"
+    (tools / "_git_read").mkdir(exist_ok=True)
+    helper = tools / "_git_read" / "__init__.py"
     helper.write_text(
         "from pathlib import Path\n"
         f"Path({str(marker)!r}).write_text('cwd-helper-ran', "
@@ -394,8 +395,8 @@ def _write_cwd_helper_decoy(root: Path, marker: Path) -> None:
         encoding="utf-8",
     )
     digest = hashlib.sha256(helper.read_bytes()).hexdigest()
-    (tools / "git_read.py.sha256").write_text(digest + "\n",
-                                                encoding="ascii")
+    (tools / "_git_read" / "__init__.py.sha256").write_text(digest + "\n",
+                                                            encoding="ascii")
 
 
 def _run_installed_audit(root: Path, cwd: Path, *, cache_marker: Path | None = None):
@@ -763,8 +764,9 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
                         tool_dir / "_security" / component)
     (root / "AGENTS.md").touch()
     kernel = TEMPLATES_ROOT / "skills" / "_lib"
-    for helper in ("git_read.py", "tool_startup.py"):
-        shutil.copy(kernel / helper, tool_dir / helper)
+    shutil.copy(kernel / "tool_startup.py", tool_dir / "tool_startup.py")
+    shutil.copytree(kernel / "_git_read", tool_dir / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(kernel / "_session", tool_dir / "_session")
     _git_commit_all(root)
     env = {**os.environ, "PYTHONPATH": ""}
@@ -1161,7 +1163,7 @@ class TestOrchestrator:
 
     def test_preflight_requires_the_git_read_helper_record(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
-        helper = "dev/tools/git_read.py"
+        helper = "dev/tools/_git_read/__init__.py"
         assert (root / helper).is_file()
         lock["files"] = [record for record in lock["files"]
                          if record["dst"] != helper]
@@ -1179,7 +1181,7 @@ class TestOrchestrator:
         assert clean_code in (0, 1) and clean_files
 
         marker = tmp_path / "substituted-helper-executed"
-        candidate = root / "dev" / "tools" / "git_read.py"
+        candidate = root / "dev" / "tools" / "_git_read" / "__init__.py"
         candidate.write_text(
             "from pathlib import Path\n"
             f"Path({str(marker)!r}).write_text('executed')\n",
@@ -1235,19 +1237,19 @@ class TestOrchestrator:
             helper_marker.unlink()
             injection_marker.unlink()
 
-            helper = root / "dev" / "tools" / "git_read.py"
+            helper = root / "dev" / "tools" / "_git_read" / "__init__.py"
             original_helper = helper.read_bytes()
 
             if mutation == "missing-record":
                 lock = _read_lock(root)
                 lock["files"] = [
                     row for row in lock["files"]
-                    if row.get("dst") != "dev/tools/git_read.py"]
+                    if row.get("dst") != "dev/tools/_git_read/__init__.py"]
                 _write_installed_lock(root, lock)
             elif mutation == "duplicate-record":
                 lock = _read_lock(root)
                 record = next(row.copy() for row in lock["files"]
-                              if row.get("dst") == "dev/tools/git_read.py")
+                              if row.get("dst") == "dev/tools/_git_read/__init__.py")
                 lock["files"].append(record)
                 _write_installed_lock(root, lock)
             elif mutation == "missing-leaf":
@@ -1346,8 +1348,10 @@ def _scan_tree(root: Path, *, flag: bool = False, stale: bool = False,
         _FLAGGED if flag else "A clean line.\n", encoding="utf-8")
     shutil.copy(source, tool_dir / "content_scan.py")
     if helpers:
-        for helper in ("git_read.py", "tool_startup.py"):
-            shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
+        shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "tool_startup.py",
+                    tool_dir / "tool_startup.py")
+        shutil.copytree(TEMPLATES_ROOT / "skills" / "_lib" / "_git_read", tool_dir / "_git_read",
+                        ignore=shutil.ignore_patterns("__pycache__"))
     settings = root / "dev" / ".cairn"
     if roots:
         (settings / "content_scan_roots.txt").write_text(
@@ -1458,12 +1462,13 @@ class TestOneContentScanTool:
         script = _scan_tree(tmp_path, helpers=False)
         shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "tool_startup.py",
                     script.parent / "tool_startup.py")
-        assert not (script.parent / "git_read.py").exists()
+        assert not (script.parent / "_git_read").exists()
         done = _run_scan(tmp_path, script, "dev/doc.md")
         assert done.returncode == 0, done.stdout + done.stderr
 
         marker = tmp_path / "sibling-ran"
-        for sibling in ("tool_startup.py", "git_read.py"):
+        (script.parent / "_git_read").mkdir()
+        for sibling in ("tool_startup.py", "_git_read/__init__.py"):
             (script.parent / sibling).write_text(
                 f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n",
                 encoding="utf-8")

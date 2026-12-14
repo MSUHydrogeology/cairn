@@ -169,7 +169,7 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     dest = dest_dir / "sweep_fixture.py"
     dest.write_text(text, encoding="utf-8")
     shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", dest_dir / "_git_read",
-                    ignore=shutil.ignore_patterns("__pycache__"))
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     (tmp_path / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
     (tmp_path / "dev" / ".cairn" / POLICY_SRC.name).write_text(
         POLICY_SRC.read_text(encoding="utf-8"), encoding="utf-8"

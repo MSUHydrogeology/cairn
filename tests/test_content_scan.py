@@ -26,7 +26,7 @@ Guards:
 - templates/modules/team-gated/_security/content/__init__.py::check_commit_text
 - templates/modules/team-gated/_security/content/__init__.py::load_url_allowlist
 - templates/modules/team-gated/_security/content/__init__.py::scan_text
-- templates/skills/_lib/git_read.py
+- templates/skills/_lib/tool_startup.py::load_source_package
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/content/__init__.py — computed-load
@@ -37,7 +37,6 @@ templates/modules/team-gated/content_scan_roots.txt — copy
 templates/modules/team-gated/content_scan_residuals.txt — copy
 templates/modules/team-gated/content_scan_allowlist.txt — copy
 tests/fixtures/redteam/malicious.txt — document
-templates/skills/_lib/git_read.py — document
 """
 
 from __future__ import annotations
@@ -1119,11 +1118,13 @@ class TestExternalReviewerRowIsolation:
 def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import py_compile
+    import shutil
     import types
 
-    helper = tmp_path / "git_read.py"
-    helper.write_bytes((CAIRN_ROOT / "templates" / "skills" / "_lib"
-                        / "git_read.py").read_bytes())
+    lib = CAIRN_ROOT / "templates" / "skills" / "_lib"
+    folder = tmp_path / "_git_read"
+    shutil.copytree(lib / "_git_read", folder, ignore=shutil.ignore_patterns("__pycache__"))
+    helper = folder / "__init__.py"
     marker = tmp_path / "planted-ran"
     planted = tmp_path / "planted.py"
     planted.write_text(f"import pathlib\npathlib.Path({str(marker)!r}).write_text('ran')\n",
@@ -1133,12 +1134,13 @@ def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
     py_compile.compile(str(planted), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
     monkeypatch.setattr(_content_scan, "_AUDIT_PATHS",
-                        types.SimpleNamespace(git_path=helper))
+                        types.SimpleNamespace(git_folder=folder,
+                                              startup_path=lib / "tool_startup.py"))
 
     module = _content_scan._load_verified_git_read()
 
     assert not marker.exists(), "a cached copy ran instead of the hashed source"
-    assert hasattr(module, "_VERSION_CACHE")
+    assert hasattr(module.reads, "_VERSION_CACHE")
 
 
 _MARK = ('<!-- cairn-accept: home-path reason="quoted on purpose" '
