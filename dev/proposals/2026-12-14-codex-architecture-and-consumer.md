@@ -1,8 +1,8 @@
 # Ship Code Map and the Consumer together as Architecture
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 53d8dbafe (Codex, 2026-12-14)
@@ -75,3 +75,11 @@ An adopter needs another optional module to run the Consumer, a missing reader m
 
 1. Taken. “One checker for every project” specifies how the independent reviewer establishes the starting controls and handles an incomplete inventory.
 2. Taken. “Find work that has lost its purpose” and the installation checks distinguish available readers from missing evidence in both installations.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> Okay! Go for it. I accept this under heavy tier
