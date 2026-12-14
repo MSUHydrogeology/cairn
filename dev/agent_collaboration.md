@@ -8,6 +8,8 @@ Developers read `AGENTS.md`, the project run rules in `OPERATOR.md`, this guide,
 
 At developer session start or after context loss, read the project run rules in `OPERATOR.md`, orient on `dev/`, inspect commits since the last handoff, confirm your role, and run `python dev/tools/session.py session-start` where installed.
 
+When choosing work or closing a milestone, check the next Architecture review in `dev/PLANNING.md`. Follow the [Architecture guide](../templates/modules/team-gated/architecture-review.md#when-to-review-the-project) if the review is due or missing. Orientation is read-only. A board row grants no authority.
+
 ### Team roles
 
 Roles are frames, not people: Human Maintainer, Strategy, Implementation, Reviewer, Security Review and User Agent. Model capability floors are in `dev/.cairn/model-selection-mapping.yml`.
@@ -112,7 +114,7 @@ Edit functional prose (tracked text under the base-revision union of content-sca
 
 For each documentation change, judge agent-directed instructions and procedures without a person-level decision in context. Preserve applicable agent duties and route them to their installed authoritative home.
 
-Search and reuse before building. Coordinate shared-tree overlaps and claim exact files before editing where claims are used. Commit explicit paths, never bare `git commit`; add and commit a new file in one invocation, unstaging it if that fails. Serialize commits with other writers. Inspect staged and unstaged candidate changes against `HEAD` with `git status --short` and `git diff <paths>`, never the shared cached index; stop if another writer's work appears. Without that agreement use a fresh worktree for writing checks. In a checkout or branch other writers use, never move the branch or touch others' uncommitted work: no `git commit --amend`, `rebase`, `reset` to another commit, or `stash`. Fix a mistake with a new commit; unstaging your own path is fine. A shared-tree reviewer commits only their own review by explicit path; no `restore`, `checkout`, `stash`, `reset` or `clean` there.
+Search and reuse before building. Follow the [Architecture guide](../templates/modules/team-gated/architecture-review.md#find-a-design-problem-before-someone-names-it) to compare the affected workflow with related work, even without a plan. Coordinate shared-tree overlaps and claim exact files before editing where claims are used. Commit explicit paths, never bare `git commit`; add and commit a new file in one invocation, unstaging it if that fails. Serialize commits with other writers. Inspect staged and unstaged candidate changes against `HEAD` with `git status --short` and `git diff <paths>`, never the shared cached index; stop if another writer's work appears. Without that agreement use a fresh worktree for writing checks. In a checkout or branch other writers use, never move the branch or touch others' uncommitted work: no `git commit --amend`, `rebase`, `reset` to another commit, or `stash`. Fix a mistake with a new commit; unstaging your own path is fine. A shared-tree reviewer commits only their own review by explicit path; no `restore`, `checkout`, `stash`, `reset` or `clean` there.
 
 Reviewers read a commit, never a shared working tree. Run other writing checks on a separate copy of that commit, and count a figure only if measured on its bytes. A noncooperating writer can defeat shared-file inspection; coordinate that risk.
 

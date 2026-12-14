@@ -70,6 +70,8 @@ Use `dev/PLANNING.md` as a short work list. Keep one row per item with its next 
 
 Keep a next step only the Maintainer can take as a separate bullet under "Waiting on you", beginning `**Waiting on Maintainer**: `. At plan disposition, resolve each leftover as fixed, rejected, a short board row, or an issue. Record the Maintainer's disposition for a deferral. Close an issue when its plan completes the work, with evidence of closure.
 
+If `architecture-review` is installed, check the next review in `dev/PLANNING.md` when choosing work or closing a milestone. If due or missing, follow the installed `architecture-review` guide in `dev/modules/`. Orientation is read-only. A board row grants no authority.
+
 ### Team roles
 
 Roles are frames, not people: Human Maintainer, Strategy, Implementation, Reviewer, Security Review and User Agent. When the optional model-selection module is installed, its mapping records the model capability floors.
@@ -184,7 +186,7 @@ Edit functional prose (tracked text under the base-revision union of content-sca
 
 For each documentation change, judge agent-directed instructions and procedures without a person-level decision in context. Preserve applicable agent duties and route them to their installed authoritative home.
 
-Search and reuse before building. Coordinate shared-tree overlaps and claim exact files before editing where claims are used. Commit explicit paths, never bare `git commit`; add and commit a new file in one invocation, unstaging it if that fails. Serialize commits with other writers. Inspect staged and unstaged candidate changes against `HEAD` with `git status --short` and `git diff <paths>`, never the shared cached index; stop if another writer's work appears. Without that agreement use a fresh worktree for writing checks. In a checkout or branch other writers use, never move the branch or touch others' uncommitted work: no `git commit --amend`, `rebase`, `reset` to another commit, or `stash`. Fix a mistake with a new commit; unstaging your own path is fine. A shared-tree reviewer commits only their own review by explicit path; no `restore`, `checkout`, `stash`, `reset` or `clean` there.
+Search and reuse before building. If `architecture-review` is installed, use its guide to compare the affected workflow with related work, even without a plan. Coordinate shared-tree overlaps and claim exact files before editing where claims are used. Commit explicit paths, never bare `git commit`; add and commit a new file in one invocation, unstaging it if that fails. Serialize commits with other writers. Inspect staged and unstaged candidate changes against `HEAD` with `git status --short` and `git diff <paths>`, never the shared cached index; stop if another writer's work appears. Without that agreement use a fresh worktree for writing checks. In a checkout or branch other writers use, never move the branch or touch others' uncommitted work: no `git commit --amend`, `rebase`, `reset` to another commit, or `stash`. Fix a mistake with a new commit; unstaging your own path is fine. A shared-tree reviewer commits only their own review by explicit path; no `restore`, `checkout`, `stash`, `reset` or `clean` there.
 
 Reviewers read a commit, never a shared working tree. Run other writing checks on a separate copy of that commit, and count a figure only if measured on its bytes. A noncooperating writer can defeat shared-file inspection; coordinate that risk.
 
