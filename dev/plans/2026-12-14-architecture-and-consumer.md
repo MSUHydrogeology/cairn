@@ -1,7 +1,7 @@
 # Plan: Ship Architecture with Code Map and the Consumer
 
 **Source proposal**: [Architecture and Consumer](../proposals/archive/2026-12-14-codex-architecture-and-consumer.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dba0e750c (Codex, 2026-12-14), plan security f7758674c (Codex, 2026-12-14); code usual 77442ae5f (Codex, 2026-12-14)
@@ -73,6 +73,12 @@ All Step 31 outcomes apply. No test selection change, automatic removal, live Co
 4. Security 2 taken. Step 2 checks the starting inventory of required host and recipe pairs. The negative case omits one.
 5. Code 1 taken. Step 1 distinguishes ordinary documentation from unsupported source in discovery.
 6. Code 2 taken. Step 2 uses the independent starting inventory to distinguish fixture data from changed test sources.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+Architecture now ships Code Map and the Consumer. In disposable public command checks after `7590bd5ba`, a README left the Python lead intact and MATLAB still produced an explicit gap. A changed CSV identified by the reviewer passed. An uncollected changed source and an attempted exemption of a collected test both stopped the comparison.
+
+I ran `python -B dev/tools/test_graph.py run --new-environment -n 3 --files tests/test_inventory_digest_contract.py tests/test_consumer.py tests/security/test_code_map.py` with Cairn Python 3.13.13 on Mac. The graph ran 456 environment cases, then 59 passed and four skipped. It declined to store results when another environment input changed. The comparison through `7590bd5ba` reported no missing Promises or incomplete inspection. Two package markers have existing shipped-copy checks. I added narrow Guards for heading conversion to the two tests already checking anchors in `f57021494`. Only declarations changed. The [batch refresh rule](../rules/testing.md#refresh-graph-evidence-in-batches) covers saving results. I did not run a live Consumer pass or other hosts.
 
 ## Plan costs
 
