@@ -10,8 +10,8 @@ citation.
 Guards:
 - tests.check_cairn.check_tree
 - tests.check_cairn.main
-- dev.tools.link_check.load_scanner_config
-- dev.tools.link_check.report_scanner_entries
+- dev.tools._prose.links.load_scanner_config
+- dev.tools._prose.links.report_scanner_entries
 - tests.check_cairn._check_dangling_internal_refs
 - tests.check_cairn._parse_allow_spec
 """

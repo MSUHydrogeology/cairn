@@ -60,12 +60,12 @@ def main(argv: list[str] | None = None) -> int:
         script = Path(__file__).absolute()
         if script != expected or script.resolve() != expected:
             raise ValueError("run from the Cairn checkout that contains this command")
-        checker = root / "dev/tools/link_check.py"
+        checker = root / "dev/tools/prose.py"
         if checker.resolve() != checker:
             raise ValueError("release checker does not bind to this checkout")
         installed_sources = _published_destinations(root)
-        release_boundary = runpy.run_path(str(checker))["release_boundary"]
-        return release_boundary(
+        links = runpy.run_path(str(checker))["load_command"]("links")
+        return links.release_boundary(
             root, Path("dev/release/keep.json"),
             installed_sources=installed_sources, details=args.details,
         )

@@ -288,7 +288,7 @@ def test_scan_targets_are_explicit_files_and_name_the_expected_executables() -> 
     # Cairn's own bootstrap security tooling is itself scanned.
     assert "dev/release/security_check.py" in targets
     assert "install/verify_integrity.py" in targets
-    assert "templates/modules/team-gated/link_check.py" in targets
+    assert "templates/modules/team-gated/_prose/links.py" in targets
     # content_scan is single-sourced as the content-security module script.
     assert "templates/modules/team-gated/_security/content/__init__.py" in targets
     # The session kernel: shipped verbatim to EVERY adoption via

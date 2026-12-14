@@ -32,6 +32,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from dev.release.check_release_publication import CheckError, _git_child_env, _resolve_git
+from dev.tools._prose.markdown import targets
 
 _KEEP_PATHS = ("release/keep.json", "dev/release/keep.json")
 _ZIP_LIMIT = 64 << 20
@@ -166,15 +167,10 @@ def _release_inputs(root: Path, tag: str, expected: str) -> tuple[list[str], dic
 
 
 def _check_references(path: str, raw: bytes, kept: set[str]) -> None:
-    from dev.tools.link_check import _LINK_RE, _REFDEF_RE
-
     for line in raw.decode("utf-8").splitlines():
         if re.search(r"`cairn[\\/]dev(?:[\\/]|`)", line, re.IGNORECASE):
             raise CheckError(f"{path!r} refers to Cairn's omitted development workspace")
-        targets = [match[1] for match in _LINK_RE.finditer(line)]
-        if reference := _REFDEF_RE.match(line):
-            targets.append(reference[1])
-        for target in targets:
+        for target in targets(line):
             url = urlsplit(target)
             if not url.path or url.scheme or url.netloc:
                 continue

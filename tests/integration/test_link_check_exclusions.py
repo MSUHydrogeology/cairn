@@ -25,12 +25,12 @@ Both exclusions are **root-anchored**: a ``modules/`` dir nested elsewhere
 * **(e) Fenced code blocks remain skipped; heading anchors unaffected.**
 
 Guards:
-- templates/modules/team-gated/link_check.py::check_links
-- templates/modules/team-gated/link_check.py::filter_sources
-- templates/modules/team-gated/link_check.py::load_scanner_config
-- templates/modules/team-gated/link_check.py::main
-- templates/modules/team-gated/link_check.py::parse_link_allow_directives
-- templates/modules/team-gated/link_check.py::scannable_lines
+- templates/modules/team-gated/_prose/links.py::check_links
+- templates/modules/team-gated/_prose/links.py::filter_sources
+- templates/modules/team-gated/_prose/links.py::load_scanner_config
+- templates/modules/team-gated/_prose/links.py::main
+- templates/modules/team-gated/_prose/links.py::parse_link_allow_directives
+- templates/modules/team-gated/_prose/links.py::scannable_lines
 - tests.check_cairn.main
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
@@ -42,7 +42,7 @@ templates/modules/default-on/scanner-check-allow.json — document
 """
 from __future__ import annotations
 
-import importlib.util
+import runpy
 import json
 import subprocess
 import sys
@@ -54,7 +54,7 @@ import pytest
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
-MODULE_PATH = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "link_check.py"
+MODULE_PATH = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "prose.py"
 sys.path.insert(0, str(CAIRN_ROOT))
 sys.path.insert(0, str(CAIRN_ROOT / 'tests'))
 
@@ -62,19 +62,8 @@ from install.scaffold import main as scaffold_main  # noqa: E402
 import check_cairn  # noqa: E402
 from tests._windows_programs import make_symlink
 
-pytestmark = pytest.mark.skipif(
-    not MODULE_PATH.exists(), reason="link_check.py template not available"
-)
-
-
 def _load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("cairn_link_check_uut", MODULE_PATH)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    # Register before exec so @dataclass can resolve cls.__module__.
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    return runpy.run_path(str(MODULE_PATH))["load_command"]("links")
 
 
 lk = _load()
@@ -221,9 +210,9 @@ def test_configured_link_entry_point_preserves_other_findings(tmp_path, capsys):
         ['--config', str(cfg), '--target', str(root),
          '--cairn-root', str(CAIRN_ROOT), '--allow-dev']
     ) == 0
-    installed = root / 'dev' / 'tools' / 'link_check.py'
+    installed = root / 'dev' / 'tools' / 'prose.py'
     result = subprocess.run(
-        [sys.executable, str(installed), '--root', str(root), str(doc)],
+        [sys.executable, str(installed), 'links', '--root', str(root), str(doc)],
         cwd=root, text=True, capture_output=True, check=False,
     )
     assert result.returncode == 1

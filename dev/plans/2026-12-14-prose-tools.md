@@ -14,7 +14,7 @@ Give Cairn and its adopters one prose command that runs installed checks and kee
 
 ## What exists
 
-I found identical Git index discovery in `dev/tools/link_check.py` and `dev/tools/sync_doc_snippets.py` by searching for `_tracked_index_paths` and `tracked_markdown`. Both read through the verified `_git_read/` package. Keep one copy of that discovery. `dev/tools/markdown_links.py` already provides targets and anchors to links and Architecture's Consumer. Keep that parser independent of check selection. Claims, links and snippets differ in what they read, skip and report. Keep those decisions in each check.
+I found identical Git index discovery by searching for `_tracked_index_paths` and `tracked_markdown` in the former link and snippet commands. Read those versions with `git show b83e3a2f8:dev/tools/link_check.py` and `git show b83e3a2f8:dev/tools/sync_doc_snippets.py`. Both use the verified `_git_read/` package. Keep one copy of that discovery. The parser at `git show b83e3a2f8:dev/tools/markdown_links.py` already provides targets and anchors to links and Architecture's Consumer. Keep that parser independent of check selection. Claims, links and snippets differ in what they read, skip and report. Keep those decisions in each check.
 
 I searched for existing lock readers using `rg -n 'cairn-lock\.yml|load_lockfile' dev/tools install`. The installer and Security readers serve their own install or audit paths. Follow the graph's bounded read of the JSON body in `_test_graph/core/release.py` using the shared Session reader, without importing the graph or enabling Security audit. The Cairn lock already records `modules` and `tokens`. Only `claim_check_command` has an existing checker override.
 
@@ -24,6 +24,9 @@ I searched for existing lock readers using `rg -n 'cairn-lock\.yml|load_lockfile
 | --- | --- |
 | `prose.main` | New entry. Route one named command and report status. `check` runs the selected built-in checks without edits or link probes. |
 | `prose.load_command` | New shared binding for CLI dispatch and direct Python callers. Load only a named built-in and its required sources from the fixed tool location. Refuse missing, unreadable or redirected sources. |
+| `prose._runtime` | Bind the existing startup and Session helpers to the selected delivery. |
+| `prose._load_command` | Capture the fixed source set before running its components. |
+| `prose._unique_keys` | Refuse duplicate keys while reading the installed selection. |
 | `prose._check_selection` | New. Read the installed module choices and claim command from the lock. |
 | `prose._check` | New. Dispatch read-only checks for one file and report the outcome of each selection. |
 | `claims.main` | Move. Report path and line claims for one document under the existing archive and exception rules. |
@@ -40,7 +43,7 @@ I searched for existing lock readers using `rg -n 'cairn-lock\.yml|load_lockfile
 | `links.release_boundary` | Move. Check release references against an explicit boundary and report incomplete evidence. |
 | `links.exact_review_source`, `boundary_index` | Promote the existing functions used by `tests/check_cairn.py`. Classify an exact review source and read the release-boundary index. |
 | `snippets.main`, `SnippetError`, `Directive`, `DocResult` | Move. Check or explicitly sync fenced examples. Preserve source checks, drift results and refusal. |
-| `tracked.tracked_index_paths`, `tracked_markdown` | Reuse one shared copy. Refuse incomplete or malformed index output. Return present tracked Markdown and report missing entries. |
+| `tracked.repo_root`, `tracked_index_paths`, `tracked_markdown` | Reuse one shared copy. Find the Git top level, refuse incomplete or malformed index output, return present tracked Markdown and report missing entries. |
 | `markdown.targets`, `github_slug`, `file_anchors` | Move. Return Markdown targets and heading anchors using the existing syntax. |
 | `diff.main`, `report_text_change`, `Incomplete` | Move. Report committed prose changes and validated in-memory edits with the existing limits and incomplete status. |
 | `replace.main`, `atomic_replace`, `Refused` | Move. Apply bounded exact edits atomically. Report an ambiguous or unsafe edit before any write. |
@@ -48,12 +51,6 @@ I searched for existing lock readers using `rg -n 'cairn-lock\.yml|load_lockfile
 ## The work
 
 The installed paths are `dev/tools/prose.py` and `dev/tools/_prose/`. Their shipped copies are `templates/modules/team-gated/prose.py` and `templates/modules/team-gated/_prose/`.
-
-Proposed paths:
-- `dev/tools/prose.py`
-- `dev/tools/_prose/`
-- `templates/modules/team-gated/prose.py`
-- `templates/modules/team-gated/_prose/`
 
 1. **Route the commands.** Install the launcher beside `_prose/`. Keep `__init__.py` free of imports. Before running any prose component, capture only the command's fixed source files with Session's bounded reader. Claims and diff need only their own component. Links also needs tracked discovery and the Markdown parser. Snippets also needs tracked discovery. Replace also needs diff. Load checked bytes with `tool_startup.py` and pass those loaded dependencies directly, with no sibling import from disk. Direct commands retain their arguments, outputs relied on by callers and exit behavior. `snippets --sync`, `links --check-external` and `replace` stay explicit. Bind the replacement's reporting code and verified Git reader before reading edit inputs. Preserve diff's policy-change notice for the old report file in historical comparisons and the new launcher and report file.
 2. **Check one file.** `check <file>` reads selected modules and `tokens.claim_check_command` from `dev/.cairn/cairn-lock.yml`. Refuse duplicate JSON keys, an invalid modules list, an invalid tokens object or a present command that is empty or not a string before dispatch. A missing token on a selected claims module takes the bundled default. The current bundled command is `python dev/tools/prose.py claims`. Report any override safely as a separate duty and mark the result incomplete. Dispatch selected bundled checks using fixed read-only arguments and an option delimiter before the path, including when the filename starts with a hyphen. Continue even if a check fails. Name checks run, disabled choices and unavailable selected checks separately. Return nonzero on any failure, missing selected checker, override, missing or invalid lock, or zero checks run. Show the direct command when the user needs one check.

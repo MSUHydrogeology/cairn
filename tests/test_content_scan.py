@@ -15,8 +15,8 @@ Guards:
 - templates/modules/team-gated/_security/core/__init__.py::dispatch
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/_security/content/__init__.py
-- templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/_prose/diff.py
+- templates/modules/team-gated/_prose/replace.py
 - templates/modules/team-gated/prose_roots.txt
 - templates/modules/team-gated/content_scan_roots.txt
 - templates/modules/team-gated/content_scan_residuals.txt
@@ -30,8 +30,8 @@ Guards:
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/content/__init__.py — computed-load
-templates/modules/team-gated/prose_diff.py — copy
-templates/modules/team-gated/exact_replace.py — copy
+templates/modules/team-gated/_prose/diff.py — copy
+templates/modules/team-gated/_prose/replace.py — copy
 templates/modules/team-gated/prose_roots.txt — copy
 templates/modules/team-gated/content_scan_roots.txt — copy
 templates/modules/team-gated/content_scan_residuals.txt — copy
@@ -202,7 +202,8 @@ def test_content_security_module_installs_scanner_verbatim(tmp_path: Path) -> No
     audit = subprocess.run([sys.executable, "-I", str(launcher), "content", "--audit"],
                            cwd=tmp_path, text=True, capture_output=True)
     assert audit.returncode == 0, audit.stdout + audit.stderr
-    for name, folder in (("prose_diff.py", "tools"), ("exact_replace.py", "tools"),
+    for name, folder in (("prose.py", "tools"), ("_prose/__init__.py", "tools"),
+                         ("_prose/diff.py", "tools"), ("_prose/replace.py", "tools"),
                          ("prose_roots.txt", ".cairn"), ("content_scan_roots.txt", ".cairn"),
                          ("content_scan_residuals.txt", ".cairn"),
                          ("content_scan_allowlist.txt", ".cairn")):

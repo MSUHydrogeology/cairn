@@ -264,14 +264,14 @@ def measure(invariant: Invariant) -> int:
 #: doc annotates with ``<!-- verify: <key> -->``.
 #:
 #: ``claim_check_watch_file_lines`` is the canonical drift case: the
-#: complexity-debt audit tracks ``claim_check.py`` as a watch file and its
+#: complexity-debt audit tracks ``claims.py`` as a watch file and its
 #: size is re-quoted across docs as it changes (the count-soft-flag
 #: retirement just shrank it ~876 -> ~786).
 REGISTRY: dict[str, Invariant | Snapshot] = {
     'claim_check_watch_file_lines': Invariant(
         root=_CAIRN_ROOT,
         fn='count_lines',
-        target='templates/modules/default-on/claim_check.py',
+        target='templates/modules/team-gated/_prose/claims.py',
     ),
     # The `solo-greenfield` module count the quickstart states. Guards the
     # adopter-entry drift the 2026-06-12 audit found (its module half) under

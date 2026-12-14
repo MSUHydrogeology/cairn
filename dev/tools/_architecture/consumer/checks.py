@@ -22,7 +22,7 @@ _MANIFEST = "tests/security_manifest.py"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/architecture.py",
     "dev/tools/tool_startup.py", "dev/tools/session.py",
-    "dev/tools/markdown_links.py",
+    "dev/tools/_prose/markdown.py",
     "dev/tools/_architecture/__init__.py", "dev/tools/_architecture/consumer/checks.py",
     "dev/tools/_session/__init__.py",
 )

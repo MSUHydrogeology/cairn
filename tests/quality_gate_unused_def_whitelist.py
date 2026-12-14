@@ -90,7 +90,7 @@ WHITELIST: frozenset[str] = frozenset({
     # tree, not Cairn.
     "iter_log",  # templates/modules/team-gated/intent.py -- public
                  # iterator over the intent log for adopter tooling.
-    "check_text",  # templates/modules/default-on/claim_check.py --
+    "check_text",  # templates/modules/team-gated/_prose/claims.py --
                    # public API for adopters wanting to scan
                    # pre-loaded text without a file path; Cairn's own
                    # callers prefer check_file (which delegates to

@@ -5,7 +5,7 @@ Runs ``python -m bandit`` over the scaffold + Cairn's scripts and fails
 on any HIGH/MEDIUM finding not in a small, rationale'd allowlist.  This
 is a **Cairn development dependency only** -- it is never installed into,
 or required of, an adopter's repository, so it does not collide with the
-stdlib-only invariant the *shipped* scripts (claim_check.py /
+stdlib-only invariant the *shipped* scripts (prose.py /
 lifecycle_metrics.py) hold.
 
 Environment behavior: a missing ``bandit`` ``pytest.skip``s with install

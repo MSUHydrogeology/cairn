@@ -1,15 +1,12 @@
 """The default whole-tree Markdown scans survive tracked files that are not on disk.
 
 Guards:
-- dev/tools/link_check.py
-- dev/tools/sync_doc_snippets.py
+- dev/tools/prose.py
 - tests/check_cairn.py
-- dev.tools.link_check.tracked_markdown
-- dev.tools.sync_doc_snippets.tracked_markdown
+- dev.tools._prose.tracked.tracked_markdown
 
 Whole-file guard reasons:
-dev/tools/link_check.py — program
-dev/tools/sync_doc_snippets.py — program
+dev/tools/prose.py — program
 tests/check_cairn.py — program
 
 ``git ls-files '*.md'`` keeps listing a file whose deletion is not yet
@@ -38,10 +35,10 @@ CAIRN_ROOT = repository_root(Path(__file__))
 INSTALLED_TOOLS = CAIRN_ROOT / "dev" / "tools"
 CAIRN_TOOLS = CAIRN_ROOT / "tests"
 
-_SCANS = ["link_check", "sync_doc_snippets", "check_cairn"]
+_SCANS = ["links", "snippets", "check_cairn"]
 # sync_doc_snippets reports snippet drift, not links, so it has no
 # "link to a deleted file" finding to keep.
-_LINK_REPORTING_SCANS = ["link_check", "check_cairn"]
+_LINK_REPORTING_SCANS = ["links", "check_cairn"]
 _SKIP_LINE = "tracked Markdown file(s) not present on disk"
 
 
@@ -72,8 +69,9 @@ def _make_repo(tmp_path: Path, *, with_dangling_symlink: bool) -> Path:
 
 
 def _run(script: str, repo: Path, *extra: str) -> subprocess.CompletedProcess:
-    argv = [sys.executable, "-B", str((CAIRN_TOOLS if script == "check_cairn" else INSTALLED_TOOLS) / f"{script}.py"),
-            "--root", str(repo), *extra]
+    entry = ([str(CAIRN_TOOLS / "check_cairn.py")] if script == "check_cairn"
+             else [str(INSTALLED_TOOLS / "prose.py"), script])
+    argv = [sys.executable, "-B", *entry, "--root", str(repo), *extra]
     if script == "check_cairn":
         # The repo is a fixture, not a Cairn tree; the layout check is not under test.
         argv.append("--no-layout-check")
@@ -113,7 +111,7 @@ def test_skipped_paths_are_counted_on_stderr_and_a_clean_tree_says_nothing(
     assert "skipped" not in quiet.stderr + quiet.stdout, quiet.stderr
 
 
-@pytest.mark.parametrize("script", ["link_check", "sync_doc_snippets"])
+@pytest.mark.parametrize("script", ["links", "snippets"])
 def test_an_explicitly_named_missing_file_still_fails_loudly(tmp_path, script):
     """Only the default tracked-tree scan tolerates absent files; a path the
     user typed that does not exist is a mistake worth a traceback."""

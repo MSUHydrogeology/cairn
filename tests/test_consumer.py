@@ -1,9 +1,9 @@
 """Exercise Cairn's read-only Consumer command against committed sweep evidence.
 
 Guards:
-- dev.tools.markdown_links.targets
-- dev.tools.markdown_links.file_anchors
-- dev.tools.markdown_links.github_slug
+- dev.tools._prose.markdown.targets
+- dev.tools._prose.markdown.file_anchors
+- dev.tools._prose.markdown.github_slug
 - dev.tools._architecture.consumer.checks.check
 - dev.tools._architecture.consumer.checks.main
 - dev/tools/architecture.py
@@ -63,10 +63,12 @@ def sweep(tmp_path):
     _git(root, "init", "-q")
     tools = root / "dev/tools"
     tools.mkdir(parents=True)
-    for name in ("architecture.py", "markdown_links.py", "session.py", "tool_startup.py"):
+    for name in ("architecture.py", "session.py", "tool_startup.py"):
         shutil.copyfile(TOOLS / name, tools / name)
     for name in ("_architecture", "_session", "_git_read"):
         shutil.copytree(TOOLS / name, tools / name, ignore=shutil.ignore_patterns("__pycache__"))
+    (tools / "_prose").mkdir()
+    shutil.copyfile(TOOLS / "_prose/markdown.py", tools / "_prose/markdown.py")
     files = {
         "AGENTS.md": "# Fixture project\n",
         "SECURITY.md": "# Safety\n\nKeep the root safeguard.\n",
@@ -105,6 +107,7 @@ def sweep(tmp_path):
     ("complete-rule-line", "removed rule: install/SAFETY.md"),
     ("safety-rule", "2 unrecorded"),
     ("control", "protected control changed"),
+    ("parser", "protected control changed or is missing: dev/tools/_prose/markdown.py"),
     ("bad-tier", "protected tier configuration is not valid TOML"),
     ("no-tier-table", "missing or duplicate security tier"),
     ("tiers-not-tables", "missing or duplicate security tier"),
@@ -153,6 +156,9 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         (root / "SECURITY.md").unlink()
     if case == "control":
         _put(root, "tests/security_manifest.py", "# Changed manifest\n")
+    if case == "parser":
+        parser = root / "dev/tools/_prose/markdown.py"
+        parser.write_bytes(parser.read_bytes() + b"\n# changed parser\n")
     if case == "bad-tier":
         _put(root, "pyproject.toml", TIERS + 'name = "other"\n')
     if case == "tier-changed":

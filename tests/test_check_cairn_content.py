@@ -12,14 +12,16 @@ Guards:
 - tests/check_cairn.py
 - tests/check_cairn.py::check_layout
 - tests/check_cairn.py::check_tree
-- templates/modules/team-gated/link_check.py
-- templates/modules/default-on/claim_check.py
+- templates/modules/team-gated/prose.py
+- templates/modules/team-gated/_prose/links.py
+- templates/modules/team-gated/_prose/claims.py
 - templates/modules/team-gated/_security/content/__init__.py
 
 Whole-file guard reasons:
 tests/check_cairn.py — program
-templates/modules/team-gated/link_check.py — computed-load
-templates/modules/default-on/claim_check.py — document
+templates/modules/team-gated/prose.py — computed-load
+templates/modules/team-gated/_prose/links.py — computed-load
+templates/modules/team-gated/_prose/claims.py — document
 templates/modules/team-gated/_security/content/__init__.py — document
 """
 
@@ -73,10 +75,13 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
     files = (
         "tests/check_cairn.py", "tests/measurements.py",
         "tests/verify_counts.py",
-        "templates/modules/default-on/claim_check.py",
+        "templates/modules/team-gated/_prose/claims.py",
         "templates/modules/team-gated/_security/content/__init__.py",
-        "templates/modules/team-gated/link_check.py",
-        "templates/modules/team-gated/markdown_links.py",
+        "templates/modules/team-gated/prose.py",
+        "templates/modules/team-gated/_prose/__init__.py",
+        "templates/modules/team-gated/_prose/links.py",
+        "templates/modules/team-gated/_prose/markdown.py",
+        "templates/modules/team-gated/_prose/tracked.py",
         "dev/tools/tool_startup.py",
         "templates/skills/_lib/tool_startup.py",
     )
@@ -99,7 +104,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         source, count = source.replace(old, new), source.count(old)
         assert count == 1, "the blanket-literal argv mutation must have one target"
         reads.write_text(source, encoding="utf-8")
-        link = root / "templates/modules/team-gated/link_check.py"
+        link = root / "templates/modules/team-gated/_prose/tracked.py"
         source = link.read_text(encoding="utf-8")
         old = '("ls-files", "-z", "--cached", "--stage")'
         new = '("ls-files", "-z", "--cached", "--stage", "*.md")'
@@ -226,7 +231,7 @@ class TestContentComposition:
         _commit_tree(tmp_path)
         monkeypatch.setenv("GIT_LITERAL_PATHSPECS", "1")
         calls = []
-        reader = check_cairn.link_check._GIT_READ
+        reader = check_cairn.link_check.git_reader
         original = reader.run_git
 
         def observed(target, args, **kwargs):

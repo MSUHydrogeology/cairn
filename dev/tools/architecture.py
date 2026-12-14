@@ -158,7 +158,7 @@ def _load(members: tuple[str, ...] = _MEMBERS, *, consumer: str | None = None):
     check_attrs = {"session": session}
     if consumer == "checks":
         check_attrs["git_read"] = session.load_git_read_helper()
-        path = _TOOL_DIR / "markdown_links.py"
+        path = _TOOL_DIR / "_prose" / "markdown.py"
         source = session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
         check_attrs["markdown_links"] = load_source(namespace + "_markdown_links", path, source)
     attrs = {

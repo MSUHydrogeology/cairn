@@ -1,19 +1,21 @@
 """CLI contracts for the prose report and exact replacer.
 
 Guards:
-- templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/prose.py
+- templates/modules/team-gated/_prose/diff.py
+- templates/modules/team-gated/_prose/replace.py
 - dev/tools/_git_read/
 
 Whole-file guard reasons:
-templates/modules/team-gated/prose_diff.py — program
-templates/modules/team-gated/exact_replace.py — program
+templates/modules/team-gated/prose.py — program
+templates/modules/team-gated/_prose/diff.py — program
+templates/modules/team-gated/_prose/replace.py — program
 dev/tools/_git_read/ — folder
 """
 from __future__ import annotations
 
 import hashlib
-import importlib.util
+import runpy
 import json
 import os
 import re
@@ -49,14 +51,16 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     _git(repo, "config", "user.name", "Cairn test")
     scripts = repo / "dev" / "tools"
     scripts.mkdir(parents=True)
-    for name in ("prose_diff.py", "exact_replace.py"):
-        shutil.copyfile(TEMPLATE / name, scripts / name)
+    shutil.copyfile(TEMPLATE / "prose.py", scripts / "prose.py")
+    (scripts / "_prose").mkdir()
+    for name in ("__init__.py", "diff.py", "replace.py"):
+        shutil.copyfile(TEMPLATE / "_prose" / name, scripts / "_prose" / name)
     (repo / "dev" / ".cairn").mkdir(parents=True)
     shutil.copyfile(TEMPLATE / "prose_roots.txt", repo / "dev" / ".cairn" / "prose_roots.txt")
     source_tools = repo / "templates" / "modules" / "team-gated"
     source_tools.mkdir(parents=True)
-    for name in ("prose_diff.py", "exact_replace.py"):
-        shutil.copyfile(TEMPLATE / name, source_tools / name)
+    shutil.copyfile(scripts / "prose.py", source_tools / "prose.py")
+    shutil.copytree(scripts / "_prose", source_tools / "_prose")
     source_helper = repo / "templates" / "skills" / "_lib"
     source_helper.mkdir(parents=True)
     for folder in (source_helper, scripts):
@@ -73,52 +77,39 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     (repo / "dev" / ".cairn" / "cairn-lock.yml").write_text(
         "# generated fixture\n" + json.dumps({"files": [
             *({"dst": dst, "verbatim": True, "hash": "sha256:" + sha} for dst, sha in GIT_SHA.items()),
-            {"dst": "dev/tools/prose_diff.py", "verbatim": True,
-             "hash": "sha256:" + hashlib.sha256((scripts / "prose_diff.py").read_bytes()).hexdigest()},
+            {"dst": "dev/tools/_prose/diff.py", "verbatim": True,
+             "hash": "sha256:" + hashlib.sha256((scripts / "_prose/diff.py").read_bytes()).hexdigest()},
         ]}), encoding="utf-8")
     _git(repo, "add", ".")
     _git(repo, "commit", "-m", "fixture base")
     return repo, _git(repo, "rev-parse", "HEAD")
 
 
-def _run(repo: Path, script: str, *args: str, timeout: float = 20,
+def _run(repo: Path, command: str, *args: str, timeout: float = 20,
          folder: str = "dev/tools") -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(repo / folder / script), *args],
+    return subprocess.run([sys.executable, str(repo / folder / "prose.py"), command, *args],
                           cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           text=True, timeout=timeout)
 
 
-def _entrypoint(repo: Path, script: str, layout: str) -> Path:
-    if layout == "source":
-        return repo / "templates" / "modules" / "team-gated" / script
-    return repo / "dev" / "tools" / script
+def _tool_folder(repo: Path, layout: str) -> Path:
+    return repo / ("templates/modules/team-gated" if layout == "source" else "dev/tools")
 
 
-def _run_layout(repo: Path, script: str, layout: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(_entrypoint(repo, script, layout)), *args],
-                          cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          text=True, timeout=20)
+def _run_layout(repo: Path, command: str, layout: str, *args: str) -> subprocess.CompletedProcess:
+    return _run(repo, command, *args, folder=str(_tool_folder(repo, layout)))
 
 
 def _run_stdin(repo: Path, *args: str, input_text: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(repo / "dev" / "tools" / "exact_replace.py"), *args],
+    return subprocess.run([sys.executable, str(repo / "dev/tools/prose.py"), "replace", *args],
                           cwd=repo, input=input_text, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, timeout=20)
-
-
-def _load_entrypoint(path: Path) -> types.ModuleType:
-    name = "_cairn_prose_binding_test_" + str(abs(hash(path)))
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _replace_report_lock_hash(repo: Path, digest: str) -> None:
     lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
     lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
-    matches = [row for row in lock["files"] if row.get("dst") == "dev/tools/prose_diff.py"]
+    matches = [row for row in lock["files"] if row.get("dst") == "dev/tools/_prose/diff.py"]
     assert len(matches) == 1
     matches[0]["hash"] = "sha256:" + digest.removeprefix("sha256:")
     lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
@@ -128,7 +119,7 @@ def test_report_cli_uses_committed_base_roots_and_shows_rule_change(tmp_path: Pa
     repo, base = _repo(tmp_path)
     (repo / "AGENTS.md").write_text("Keep every tool output available.\n", encoding="utf-8")
     _git(repo, "add", "AGENTS.md"); _git(repo, "commit", "-m", "change rule")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "CHANGED AGENTS.md" in result.stdout
     assert "bounded" in result.stdout and "available" in result.stdout
@@ -147,7 +138,7 @@ def test_report_cli_marks_a_heading_move_by_unit_position(
     target.write_text(after, encoding="utf-8")
     _git(repo, "add", "AGENTS.md"); _git(repo, "commit", "-m", "move heading")
 
-    result = _run_layout(repo, "prose_diff.py", layout, base, "HEAD")
+    result = _run_layout(repo, "diff", layout, base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "INCOMPLETE" not in result.stdout
     removed = re.search(
@@ -184,7 +175,7 @@ def test_replacer_report_marks_a_list_item_swap_by_unit_position(
                    encoding="utf-8")
 
     result = _run_layout(
-        repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
+        repo, "replace", layout, "AGENTS.md", "--old-file", str(old),
         "--new-file", str(new),
     )
     assert result.returncode == 0, (result.stdout, result.stderr)
@@ -213,7 +204,7 @@ def test_report_uses_base_roots_and_places_list_notice_first(tmp_path: Path) -> 
     _git(repo, "add", "dev/.cairn/prose_roots.txt", "new.md", "AGENTS.md")
     _git(repo, "commit", "-m", "change roots and rule")
 
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines()[0].startswith("NOTICE first: dev/.cairn/prose_roots.txt")
     assert "CHANGED AGENTS.md" in result.stdout
@@ -222,12 +213,12 @@ def test_report_uses_base_roots_and_places_list_notice_first(tmp_path: Path) -> 
 
 def test_report_places_tool_policy_notice_first(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    tool = repo / "dev" / "tools" / "prose_diff.py"
+    tool = repo / "dev/tools/_prose/diff.py"
     tool.write_text(tool.read_text(encoding="utf-8") + "\n# harmless tool policy change\n", encoding="utf-8")
-    _git(repo, "add", "dev/tools/prose_diff.py"); _git(repo, "commit", "-m", "change report tool")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    _git(repo, "add", "dev/tools/_prose/diff.py"); _git(repo, "commit", "-m", "change report tool")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines()[0].startswith("NOTICE first: dev/tools/prose_diff.py")
+    assert result.stdout.splitlines()[0].startswith("NOTICE first: dev/tools/_prose/diff.py")
 
 
 def test_report_refuses_a_negated_prose_root_in_base_manifest(tmp_path: Path) -> None:
@@ -235,7 +226,7 @@ def test_report_refuses_a_negated_prose_root_in_base_manifest(tmp_path: Path) ->
     manifest = repo / "dev" / ".cairn" / "prose_roots.txt"
     manifest.write_text("# prose-roots v1\n!AGENTS.md\n", encoding="utf-8")
     _git(repo, "add", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "invalid prose roots")
-    result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
+    result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "negated prose root is invalid" in result.stderr
 
@@ -248,7 +239,7 @@ def test_report_refuses_malformed_prose_root_manifests(tmp_path: Path, manifest:
     path = repo / "dev" / ".cairn" / "prose_roots.txt"
     path.write_text(manifest, encoding="utf-8")
     _git(repo, "add", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "malformed roots")
-    result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
+    result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in result.stderr
 
@@ -257,7 +248,7 @@ def test_report_refuses_a_missing_base_prose_roots_list(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     (repo / "dev" / ".cairn" / "prose_roots.txt").unlink()
     _git(repo, "add", "-u", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "remove roots list")
-    result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
+    result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "missing or linked base manifest: dev/.cairn/prose_roots.txt" in result.stderr
 
@@ -276,7 +267,7 @@ def test_report_reads_a_tree_from_before_the_manifests_moved(tmp_path: Path, old
         (repo / old_place / name).rename(repo / "dev" / ".cairn" / name)
     (repo / "AGENTS.md").write_text("Keep every tool output available.\n", encoding="utf-8")
     _git(repo, "add", "-A"); _git(repo, "commit", "-m", "move the manifests")
-    result = _run(repo, "prose_diff.py", before_move, "HEAD")
+    result = _run(repo, "diff", before_move, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "CHANGED AGENTS.md" in result.stdout
     assert f"NOTICE first: {old_place}/prose_roots.txt changed" in result.stdout
@@ -287,11 +278,11 @@ def test_report_uses_explicit_default_branch_and_refuses_missing_metadata(tmp_pa
     _git(repo, "branch", "stable-base", base)
     (repo / "AGENTS.md").write_text("Keep all tool output bounded. This protects the user.\n", encoding="utf-8")
     _git(repo, "add", "AGENTS.md"); _git(repo, "commit", "-m", "change from default branch")
-    explicit = _run(repo, "prose_diff.py", "--default-branch", "stable-base")
+    explicit = _run(repo, "diff", "--default-branch", "stable-base")
     assert explicit.returncode == 0, explicit.stderr
     assert "CHANGED AGENTS.md" in explicit.stdout
 
-    missing = _run(repo, "prose_diff.py")
+    missing = _run(repo, "diff")
     assert missing.returncode == 2
     assert "default branch metadata unavailable" in missing.stderr
 
@@ -313,7 +304,7 @@ def test_report_refuses_an_ambiguous_merge_base(tmp_path: Path) -> None:
 
     # Independent merge commits from the original tips have two best common ancestors.
     _git(repo, "checkout", "left-merge")
-    result = _run(repo, "prose_diff.py", "--default-branch", "right-merge")
+    result = _run(repo, "diff", "--default-branch", "right-merge")
     assert result.returncode == 2
     assert "merge base is unavailable or ambiguous" in result.stderr
 
@@ -330,7 +321,7 @@ def test_report_escapes_hidden_characters_in_repository_paths(tmp_path: Path) ->
     base = _git(repo, "rev-parse", "HEAD")
     path.write_text("Keep the changed wording.\n", encoding="utf-8")
     _git(repo, "add", "rules"); _git(repo, "commit", "-m", "change hidden-name prose")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "rule\\u202e.md" in result.stdout
     assert chr(0x202E) not in result.stdout
@@ -341,7 +332,7 @@ def test_report_refuses_an_oversized_base_manifest(tmp_path: Path) -> None:
     manifest = repo / "dev" / ".cairn" / "prose_roots.txt"
     manifest.write_text("# prose-roots v1\n" + "x" * (64 * 1024), encoding="utf-8")
     _git(repo, "add", "dev/.cairn/prose_roots.txt"); _git(repo, "commit", "-m", "oversized roots")
-    result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
+    result = _run(repo, "diff", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in result.stderr
 
@@ -357,7 +348,7 @@ def test_report_refuses_an_oversized_changed_file(tmp_path: Path) -> None:
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text("x" * (8 * 1024 * 1024 + 1), encoding="utf-8")
     _git(repo, "add", "rules/large.md"); _git(repo, "commit", "-m", "oversized prose")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in (result.stdout + result.stderr)
 
@@ -375,11 +366,11 @@ def test_report_enforces_aggregate_read_cap(tmp_path: Path) -> None:
     (rules / "a.md").write_text("new rule a\n", encoding="utf-8")
     (rules / "b.md").write_text("new rule b\n", encoding="utf-8")
     _git(repo, "add", "rules"); _git(repo, "commit", "-m", "change aggregate fixtures")
-    script = repo / "dev" / "tools" / "prose_diff.py"
+    script = repo / "dev/tools/_prose/diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_TOTAL_CAP = 128 * 1024 * 1024") == 1
     script.write_text(source.replace("_TOTAL_CAP = 128 * 1024 * 1024", "_TOTAL_CAP = 24"), encoding="utf-8")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2
     assert "aggregate blob cap exceeded" in result.stderr
 
@@ -393,12 +384,12 @@ def test_report_marks_raw_evidence_missing_when_output_cap_is_reached(tmp_path: 
     _git(repo, "add", "dev/.cairn/prose_roots.txt", "rules.yml"); _git(repo, "commit", "-m", "raw output fixture")
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text("y" * 4000, encoding="utf-8")
-    script = repo / "dev" / "tools" / "prose_diff.py"
+    script = repo / "dev/tools/_prose/diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_OUT_CAP = 8 * 1024 * 1024") == 1
     script.write_text(source.replace("_OUT_CAP = 8 * 1024 * 1024", "_OUT_CAP = 1024"), encoding="utf-8")
-    _git(repo, "add", "rules.yml", "dev/tools/prose_diff.py"); _git(repo, "commit", "-m", "exceed rendered cap")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    _git(repo, "add", "rules.yml", "dev/tools/_prose/diff.py"); _git(repo, "commit", "-m", "exceed rendered cap")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2
     assert "RAW EVIDENCE INCOMPLETE" in result.stdout
 
@@ -424,7 +415,7 @@ def test_report_shows_bounded_raw_evidence_for_yaml_svg_and_python_gaps(tmp_path
     _git(repo, "add", "rules.yml", "asset.svg", "checks.py")
     _git(repo, "commit", "-m", "change raw evidence fixtures")
 
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "NOT COMPARED rules.yml: unsupported suffix '.yml'; structured prose extraction unavailable" in result.stdout
     assert 'RAW ADDED rules.yml [before lines 3, after lines 3]' in result.stdout
@@ -450,7 +441,7 @@ def test_report_marks_raw_span_cap_and_invalid_utf8_incomplete(tmp_path: Path) -
     (repo / "invalid.svg").write_bytes(b"<svg>\xff</svg>\n")
     _git(repo, "add", "large.yml", "invalid.svg"); _git(repo, "commit", "-m", "break raw evidence")
 
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2, result.stderr
     assert "RAW EVIDENCE INCOMPLETE large.yml: differing span exceeds 64 KiB per side" in result.stdout
     assert "RAW EVIDENCE INCOMPLETE invalid.svg: blob is not valid UTF-8" in result.stdout
@@ -486,7 +477,7 @@ def test_report_exit_status_tracks_generated_coverage_lines(
     _git(repo, "add", name)
     _git(repo, "commit", "-m", "change status fixture")
 
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     if expected in {"invalid-utf8", "parse", "linked"}:
         assert result.returncode == 2, result.stdout
         assert "INCOMPLETE " in result.stdout
@@ -508,16 +499,16 @@ def test_report_output_deadline_refuses_an_unread_full_pipe(tmp_path: Path) -> N
     _git(repo, "commit", "-m", "add pipe fixture")
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text(after, encoding="utf-8")
-    script = repo / "dev" / "tools" / "prose_diff.py"
+    script = repo / "dev/tools/_prose/diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_RUN_CAP = 120.0") == 1
     script.write_text(source.replace("_RUN_CAP = 120.0", "_RUN_CAP = 5.0"), encoding="utf-8")
     _replace_report_lock_hash(repo, hashlib.sha256(script.read_bytes()).hexdigest())
-    _git(repo, "add", "AGENTS.md", "dev/tools/prose_diff.py", "dev/.cairn/cairn-lock.yml")
+    _git(repo, "add", "AGENTS.md", "dev/tools/_prose/diff.py", "dev/.cairn/cairn-lock.yml")
     _git(repo, "commit", "-m", "shorten output deadline")
 
     started = time.monotonic()
-    proc = subprocess.Popen([sys.executable, str(script), base, "HEAD"], cwd=repo,
+    proc = subprocess.Popen([sys.executable, str(repo / "dev/tools/prose.py"), "diff", base, "HEAD"], cwd=repo,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         code = proc.wait(timeout=8)
@@ -552,7 +543,7 @@ def test_exact_replacer_uses_raw_report_for_unsupported_target(tmp_path: Path) -
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_text("forbidden", encoding="utf-8")
     new.write_text("allowed", encoding="utf-8")
-    result = _run(repo, "exact_replace.py", "rules.yml", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "rules.yml", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert target.read_text(encoding="utf-8") == "guard: allowed\n"
     assert "NOT COMPARED rules.yml: unsupported suffix '.yml'; structured prose extraction unavailable" in result.stdout
@@ -593,7 +584,7 @@ def test_replacer_reads_rewritten_windows_fragment_after_creation(tmp_path: Path
         "descriptor ctime must expose the rewritten file change time")
     assert new.read_bytes() == b"available"
 
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old),
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old),
                   "--new-file", str(new))
     assert result.returncode == 0, result.stdout + result.stderr
     assert target.read_bytes() == b"available"
@@ -620,7 +611,7 @@ def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp
         '          "when the literals join.")\n'
         'FSTRING = f"Always push now {value}"\n', encoding="utf-8")
     _git(repo, "add", "rules.py"); _git(repo, "commit", "-m", "change Python prose")
-    result = _run(repo, "prose_diff.py", old, "HEAD")
+    result = _run(repo, "diff", old, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "CHANGED rules.py" in result.stdout
     assert "docstring now" in result.stdout
@@ -632,7 +623,7 @@ def test_report_cli_refuses_a_substituted_git_helper(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
     helper = repo / "dev" / "tools" / "_git_read" / "__init__.py"
     helper.write_text("raise RuntimeError('must not execute')\n", encoding="utf-8")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
+    result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in result.stderr
 
@@ -664,7 +655,7 @@ def test_fresh_scaffold_install_runs_both_public_prose_clis_with_real_lock(
     lock = json.loads("\n".join(line for line in lock_text.splitlines()
                                if not line.lstrip().startswith("#")))
     records = {row["dst"]: row for row in lock["files"]}
-    for destination in (*GIT_SHA, "dev/tools/prose_diff.py"):
+    for destination in (*GIT_SHA, "dev/tools/_prose/diff.py"):
         data = (repo / destination).read_bytes()
         assert records[destination]["verbatim"] is True
         assert records[destination]["hash"] == "sha256:" + hashlib.sha256(data).hexdigest()
@@ -685,7 +676,7 @@ def test_fresh_scaffold_install_runs_both_public_prose_clis_with_real_lock(
     old, new = tmp_path / "old.txt", tmp_path / "new.txt"
     old.write_bytes(old_line)
     new.write_bytes(new_line)
-    replaced = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old),
+    replaced = _run(repo, "replace", "AGENTS.md", "--old-file", str(old),
                     "--new-file", str(new), folder="dev/tools")
     assert replaced.returncode == 0, replaced.stdout + replaced.stderr
     assert "CHANGED AGENTS.md" in replaced.stdout
@@ -693,24 +684,25 @@ def test_fresh_scaffold_install_runs_both_public_prose_clis_with_real_lock(
     _git(repo, "add", "AGENTS.md")
     _git(repo, "commit", "-m", "edit through installed replacer")
 
-    report = _run(repo, "prose_diff.py", installed_revision, "HEAD", folder="dev/tools")
+    report = _run(repo, "diff", installed_revision, "HEAD", folder="dev/tools")
     assert report.returncode == 0, report.stderr
     assert "CHANGED AGENTS.md" in report.stdout
     assert "CLI fixture" in report.stdout
 
 
-# Declared exception (internal hook): Hook: monkeypatch.setitem(sys.modules) plants a poisoned module under the report import name; test calls private _report_binding. A public CLI cannot .
+# Declared exception (internal hook): A planted module under the ordinary package name
+# must not substitute for the captured report source used by the replacer.
 @pytest.mark.parametrize("layout", ["installed", "source"])
 def test_report_binding_ignores_poisoned_module_cache(tmp_path: Path, layout: str,
                                                       monkeypatch: pytest.MonkeyPatch) -> None:
     repo, _base = _repo(tmp_path)
-    caller = _load_entrypoint(_entrypoint(repo, "exact_replace.py", layout))
-    name = "_cairn_verified_prose_diff"
+    load = runpy.run_path(str(_tool_folder(repo, layout) / "prose.py"))["load_command"]
+    name = "_prose.diff"
     poisoned = types.ModuleType(name)
     poisoned.POISONED = True
     monkeypatch.setitem(sys.modules, name, poisoned)
 
-    bound = caller._report_binding()
+    bound = load("replace")._report_binding()
     assert bound is not poisoned
     assert not hasattr(bound, "POISONED")
 
@@ -719,10 +711,7 @@ def test_template_source_cli_uses_its_fixed_helper_layout(tmp_path: Path) -> Non
     repo, base = _repo(tmp_path)
     (repo / "AGENTS.md").write_text("Keep all tool output bounded. This protects the user.\n", encoding="utf-8")
     _git(repo, "add", "AGENTS.md"); _git(repo, "commit", "-m", "change rule")
-    script = repo / "templates" / "modules" / "team-gated" / "prose_diff.py"
-    result = subprocess.run([sys.executable, str(script), base, "HEAD"], cwd=repo,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, timeout=20)
+    result = _run_layout(repo, "diff", "source", base, "HEAD")
     assert result.returncode == 0, result.stderr
     assert "CHANGED AGENTS.md" in result.stdout
 
@@ -735,7 +724,7 @@ def test_exact_replacer_preserves_raw_crlf_and_reports_the_edit(tmp_path: Path, 
     new.write_bytes(b"available.\r\n")
     (repo / "AGENTS.md").write_bytes(
         b"Keep every tool output bounded.\r\nThis protects the user.\r\n")
-    result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
+    result = _run_layout(repo, "replace", layout, "AGENTS.md", "--old-file", str(old),
                          "--new-file", str(new))
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert (repo / "AGENTS.md").read_bytes() == b"Keep every tool output available.\r\nThis protects the user.\r\n"
@@ -750,14 +739,14 @@ def test_overlapping_match_failure_and_batch_failure_leave_target_unchanged(tmp_
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"aba"); new.write_bytes(b"x")
     before = target.read_bytes()
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 1 and "match count 2" in result.stdout
     assert target.read_bytes() == before
     target.write_bytes(b"ab\nother\n")
     before = target.read_bytes()
     batch = tmp_path / "batch.json"
     batch.write_text(json.dumps([{"old": "ab", "new": "xy"}, {"old": "missing", "new": "q"}]), encoding="utf-8")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+    result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 1
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
@@ -773,7 +762,7 @@ def test_replacer_refuses_unsafe_target_components(tmp_path: Path, target_name: 
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
     target = repo / "AGENTS.md"
     before = target.read_bytes()
-    result = _run(repo, "exact_replace.py", target_name, "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", target_name, "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
@@ -790,7 +779,7 @@ def test_replacer_refuses_hard_link_targets(tmp_path: Path) -> None:
     before = target.read_bytes()
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before and peer.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
@@ -806,7 +795,7 @@ def test_replacer_preserves_target_mode(tmp_path: Path) -> None:
     before = target.read_bytes()
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert target.read_bytes() == before.replace(b"bounded", b"available")
     assert target.stat().st_mode & 0o777 == expected_mode
@@ -826,7 +815,7 @@ def test_replacer_refuses_each_oversized_single_file_input(tmp_path: Path, overs
         result = _run_stdin(repo, "AGENTS.md", "--old-file", "-", "--new-file", str(new),
                             input_text="x" * (8 * 1024 * 1024 + 1))
     else:
-        result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+        result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
@@ -838,12 +827,12 @@ def test_replacer_refuses_oversized_json_batch_and_decoded_pair(tmp_path: Path) 
     before = target.read_bytes()
     batch = tmp_path / "batch.json"
     batch.write_bytes(b" " * (16 * 1024 * 1024 + 1))
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+    result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2 and target.read_bytes() == before
 
     batch.write_text(json.dumps([{"old": "bounded", "new": "x" * (8 * 1024 * 1024 + 1)}]),
                      encoding="utf-8")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+    result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
     assert "decoded pair exceeds 8 MiB" in result.stdout
     assert target.read_bytes() == before
@@ -856,7 +845,7 @@ def test_replacer_refuses_more_than_256_batch_pairs(tmp_path: Path) -> None:
     before = target.read_bytes()
     batch = tmp_path / "batch.json"
     batch.write_text(json.dumps([{"old": "x", "new": "y"} for _ in range(257)]), encoding="utf-8")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+    result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
     assert "batch must contain 1 to 256 pairs" in result.stdout
     assert target.read_bytes() == before
@@ -871,18 +860,18 @@ def test_replacer_refuses_empty_or_malformed_sources(tmp_path: Path, bad_input: 
     if bad_input == "empty-old":
         old, new = tmp_path / "old", tmp_path / "new"
         old.write_bytes(b""); new.write_bytes(b"replacement")
-        result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+        result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     elif bad_input == "invalid-utf8":
         old, new = tmp_path / "old", tmp_path / "new"
         old.write_bytes(b"\xff"); new.write_bytes(b"replacement")
-        result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+        result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     else:
         batch = tmp_path / "batch.json"
         raw = '[{"old":"bounded","old":"bounded","new":"changed"}]'
         if bad_input == "extra-json-key":
             raw = '[{"old":"bounded","new":"changed","extra":true}]'
         batch.write_text(raw, encoding="utf-8")
-        result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+        result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
     assert target.read_bytes() == before
     assert list(repo.glob(".cairn-write-*")) == []
@@ -910,7 +899,7 @@ def test_replacer_refuses_oversized_result_before_write(tmp_path: Path) -> None:
     before = target.read_bytes()
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"zz"); new.write_bytes(b"x" * (8 * 1024 * 1024))
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert "replacement result exceeds 8 MiB" in result.stdout
     assert target.read_bytes() == before
@@ -928,7 +917,7 @@ def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> Non
     batch = tmp_path / "batch.json"
     batch.write_text(json.dumps(pairs), encoding="utf-8")
 
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
+    result = _run(repo, "replace", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
     assert "matching work limit exceeded" in result.stdout
     assert target.read_bytes() == before
@@ -938,7 +927,7 @@ def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> Non
 def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"
-    script = repo / "dev" / "tools" / "exact_replace.py"
+    script = repo / "dev/tools/_prose/replace.py"
     source = script.read_text(encoding="utf-8")
     call = "    atomic_replace(full, old_target, result)"
     mutation = (
@@ -950,7 +939,7 @@ def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path)
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
 
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == b"external concurrent content\n"
     assert list(repo.glob(".cairn-write-*")) == []
@@ -958,7 +947,7 @@ def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path)
 
 def _inject_after_temporary_write(repo: Path, body: str) -> None:
     """Run *body* (statements) inside the replacer's last check, after the temporary file is written."""
-    script = repo / "dev" / "tools" / "exact_replace.py"
+    script = repo / "dev/tools/_prose/replace.py"
     source = script.read_text(encoding="utf-8")
     anchor = "    def unchanged():\n        _deadline()\n"
     assert source.count(anchor) == 1
@@ -974,7 +963,7 @@ def test_replacer_refuses_changed_bytes_in_the_same_file_after_the_temporary_fil
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
     inode = target.stat().st_ino
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2 and "changed before replacement" in result.stdout
     assert target.read_bytes().startswith(b"External") and target.stat().st_ino == inode
     assert list(repo.glob(".cairn-write-*")) == []
@@ -994,7 +983,7 @@ def test_replacer_refuses_a_folder_swapped_for_a_link_after_the_temporary_file_i
               f"        os.symlink({str(outside)!r}, os.path.join(_ROOT, 'docs'))\n")
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run(repo, "exact_replace.py", "docs/note.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "docs/note.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2, (result.stdout, result.stderr)
     assert (outside / "note.md").read_bytes() == original
     assert (repo / "docs-real" / "note.md").read_bytes() == original
@@ -1009,7 +998,7 @@ def test_replacer_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path
     before = (repo / "AGENTS.md").read_bytes()
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2 and "_session" in result.stdout
     assert (repo / "AGENTS.md").read_bytes() == before
 
@@ -1018,7 +1007,7 @@ def test_replacer_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path
 def test_replacer_returns_three_after_a_postwrite_report_failure(tmp_path: Path, layout: str) -> None:
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"
-    report = _entrypoint(repo, "prose_diff.py", layout)
+    report = _tool_folder(repo, layout) / "_prose/diff.py"
     failed_report = (
         "def report_text_change(*args):\n"
         "    raise RuntimeError('report failed after write')\n"
@@ -1027,7 +1016,7 @@ def test_replacer_returns_three_after_a_postwrite_report_failure(tmp_path: Path,
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
 
-    result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
+    result = _run_layout(repo, "replace", layout, "AGENTS.md", "--old-file", str(old),
                          "--new-file", str(new))
     assert result.returncode == 3
     expected = b"Keep every tool output available. This protects the user.\n"
@@ -1048,16 +1037,16 @@ def test_replacer_rejects_link_and_retained_open_stdin_times_out(tmp_path: Path)
     except (OSError, NotImplementedError):
         pytest.skip("symlinks unavailable")
     before = (repo / "AGENTS.md").read_bytes()
-    linked = _run(repo, "exact_replace.py", "linked.md", "--old-file", str(old), "--new-file", str(new))
+    linked = _run(repo, "replace", "linked.md", "--old-file", str(old), "--new-file", str(new))
     assert linked.returncode == 2
     assert (repo / "AGENTS.md").read_bytes() == before
 
     # A separate copy shortens only the internal deadline so this real CLI
     # subprocess exercises an input pipe deliberately kept open by its parent.
-    script = repo / "dev" / "tools" / "exact_replace.py"
+    script = repo / "dev/tools/_prose/replace.py"
     script.write_text(script.read_text(encoding="utf-8").replace(
         "_DEADLINE_SECONDS = 120.0", "_DEADLINE_SECONDS = 0.4"), encoding="utf-8")
-    proc = subprocess.Popen([sys.executable, str(script), "AGENTS.md", "--old-file", "-",
+    proc = subprocess.Popen([sys.executable, str(repo / "dev/tools/prose.py"), "replace", "AGENTS.md", "--old-file", "-",
                              "--new-file", str(new)], cwd=repo, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
@@ -1077,7 +1066,7 @@ def test_replacer_report_step_is_not_redirected_by_lock_src_or_cwd(
     A decoy report named in the lock record's ``src`` and sitting in the
     working directory is never run, and the edit still lands and is reported."""
     repo, _base = _repo(tmp_path)
-    decoy = repo / "decoy" / "prose_diff.py"
+    decoy = repo / "decoy" / "diff.py"
     decoy.parent.mkdir()
     marker = tmp_path / "decoy-executed"
     decoy.write_text(
@@ -1087,14 +1076,14 @@ def test_replacer_report_step_is_not_redirected_by_lock_src_or_cwd(
         lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
         lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
         for row in lock["files"]:
-            if row.get("dst") == "dev/tools/prose_diff.py":
-                row["src"] = "decoy/prose_diff.py"
+            if row.get("dst") == "dev/tools/_prose/diff.py":
+                row["src"] = "decoy/diff.py"
         lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
     old, new = tmp_path / "old.txt", tmp_path / "new.txt"
     old.write_text("bounded.", encoding="utf-8")
     new.write_text("available.", encoding="utf-8")
     result = subprocess.run(
-        [sys.executable, str(_entrypoint(repo, "exact_replace.py", layout)),
+        [sys.executable, str(_tool_folder(repo, layout) / "prose.py"), "replace",
          "AGENTS.md", "--old-file", str(old), "--new-file", str(new)],
         cwd=decoy.parent, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, timeout=20)

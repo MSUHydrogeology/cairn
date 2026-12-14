@@ -18,8 +18,9 @@ Guards:
 - dev.tools._intent.cli.main
 - install._scaffold.cli.main
 - templates/modules/team-gated/_security/content/__init__.py
-- templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/prose.py
+- templates/modules/team-gated/_prose/diff.py
+- templates/modules/team-gated/_prose/replace.py
 - templates/modules/team-gated/_security/sweep/__init__.py
 - install/scaffold.py
 - dev/tools/intent.py
@@ -33,8 +34,9 @@ Guards:
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/content/__init__.py — program
-templates/modules/team-gated/prose_diff.py — program
-templates/modules/team-gated/exact_replace.py — program
+templates/modules/team-gated/prose.py — program
+templates/modules/team-gated/_prose/diff.py — program
+templates/modules/team-gated/_prose/replace.py — program
 templates/modules/team-gated/_security/sweep/__init__.py — program
 install/scaffold.py — program
 dev/tools/intent.py — program
@@ -290,14 +292,14 @@ def _prose_repo(lab: Lab) -> tuple[Path, str]:
         files.update(_kernel_files(layout))
         files.update(_helper(layout))
     files["dev/.cairn/prose_roots.txt"] = (TEAM / "prose_roots.txt").read_bytes()
-    for name in ("prose_diff.py", "exact_replace.py"):
+    for name in ("prose.py", "_prose/__init__.py", "_prose/diff.py", "_prose/replace.py"):
         files[f"dev/tools/{name}"] = (TEAM / name).read_bytes()
         files[f"templates/modules/team-gated/{name}"] = (TEAM / name).read_bytes()
     files["dev/.cairn/cairn-lock.yml"] = "# fixture\n" + json.dumps({"files": [
         *({"dst": rel, "verbatim": True, "hash": "sha256:" + hashlib.sha256(data).hexdigest()}
           for rel, data in _helper("installed").items()),
-        {"dst": "dev/tools/prose_diff.py", "verbatim": True,
-         "hash": "sha256:" + hashlib.sha256((TEAM / "prose_diff.py").read_bytes()).hexdigest()},
+        {"dst": "dev/tools/_prose/diff.py", "verbatim": True,
+         "hash": "sha256:" + hashlib.sha256((TEAM / "_prose/diff.py").read_bytes()).hexdigest()},
     ]})
     repo = lab.repo("repo", files)
     base = lab.git(repo, "rev-parse", "HEAD")
@@ -316,7 +318,7 @@ def test_prose_report_refuses_a_git_inside_the_repository(
     repo, base = _prose_repo(lab)
     hostile_bin = lab.arm(repo)
     entry = repo / ("dev/tools" if layout == "installed" else "templates/modules/team-gated")
-    command = [sys.executable, str(entry / "prose_diff.py"), base, "HEAD"]
+    command = [sys.executable, str(entry / "prose.py"), "diff", base, "HEAD"]
 
     safe = lab.run(command, repo)
     assert safe.returncode == 0, safe.stdout + safe.stderr
@@ -343,7 +345,7 @@ def test_exact_replacer_reports_an_unreadable_repository_as_a_failed_report(
     def replace(old: str, new: str, hostile: bool) -> subprocess.CompletedProcess:
         (sources / "old.txt").write_text(old, encoding="utf-8")
         (sources / "new.txt").write_text(new, encoding="utf-8")
-        return lab.run([sys.executable, str(entry / "exact_replace.py"), "AGENTS.md",
+        return lab.run([sys.executable, str(entry / "prose.py"), "replace", "AGENTS.md",
                         "--old-file", str(sources / "old.txt"),
                         "--new-file", str(sources / "new.txt")],
                        repo, hostile_bin=hostile_bin if hostile else None)
@@ -365,25 +367,26 @@ def test_exact_replacer_reports_an_unreadable_repository_as_a_failed_report(
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize("tool,finding", [
-    ("link_check.py", "broken link"), ("sync_doc_snippets.py", "snippet(s) drifted")])
+    ("links", "broken link"), ("snippets", "snippet(s) drifted")])
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_markdown_checks_refuse_a_git_inside_the_repository_and_never_read_clean(
         tmp_path: Path, layout: str, tool: str, finding: str) -> None:
     # Positive control for: root discovery or file discovery running a repository-supplied `git`, or an unreadable repository reading as "no files, clean".
     lab = Lab(tmp_path)
-    tool_rel, tool_bytes = _source(layout, tool)
+    tool_rel, tool_bytes = _source(layout, "prose.py")
     files = {tool_rel: tool_bytes, **_helper(layout), **_kernel_files(layout)}
-    if tool == "link_check.py":
-        parser_rel, parser_bytes = _source(layout, "markdown_links.py")
-        files[parser_rel] = parser_bytes
+    members = ["__init__", "tracked", tool]
+    if tool == "links":
+        members.append("markdown")
+    files.update(_source(layout, f"_prose/{member}.py") for member in members)
     repo = lab.repo("repo", {
         "src.py": "# snippet-start: demo\nnew body\n# snippet-end: demo\n",
         "broken.md": ("# Broken\n\n[missing](missing.md)\n\n"
                       "<!-- snippet: src.py#demo -->\n```python\nstale body\n```\n"),
         **files})
     hostile_bin = lab.arm(repo)
-    command = [sys.executable, str(repo / tool_rel)]
-    if tool == "sync_doc_snippets.py":
+    command = [sys.executable, str(repo / tool_rel), tool]
+    if tool == "snippets":
         command.append("--check")
 
     safe = lab.run(command, repo)
@@ -837,11 +840,11 @@ _DEV_TOOLS = ROOT / "dev" / "tools"
 
 
 @pytest.mark.parametrize("tool,extras,argv", [
-    (TEAM / "link_check.py", (_DEV_TOOLS / "_session",), ("--help",)),
-    (TEAM / "sync_doc_snippets.py", (_DEV_TOOLS / "_session",), ("--help",)),
+    (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("links", "--help")),
+    (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("snippets", "--help")),
     (TEAM / "security.py", (_DEV_TOOLS / "_session",), ("sweep", "--help")),
     (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (_DEV_TOOLS / "_session",), ("--help",)),
-    (TEAM / "prose_diff.py", (_DEV_TOOLS / "_session",), ("HEAD", "HEAD")),
+    (TEAM / "prose.py", (_DEV_TOOLS / "_session", TEAM / "_prose"), ("diff", "HEAD", "HEAD")),
     (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
 ], ids=lambda value: value.stem if isinstance(value, Path) and value.suffix else None)
 def test_a_cached_copy_of_the_git_reader_never_runs(
@@ -863,8 +866,6 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     shutil.copy(INSTALLED_HELPER.parent / "tool_startup.py", tools / "tool_startup.py")
     shutil.copytree(INSTALLED_HELPER, tools / "_git_read", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(tool, tools / tool.name)
-    if tool.name == "link_check.py":
-        shutil.copy(tool.with_name("markdown_links.py"), tools)
     if tool.name == "security.py":
         for name in ("core", "sweep"):
             rel = Path("_security") / name / "__init__.py"
@@ -889,7 +890,7 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
         assert "usage:" in done.stdout
     elif tool.name == "session.py":
         assert "session-start gather complete" in done.stdout
-    elif tool.name == "prose_diff.py":
+    elif tool.name == "prose.py" and argv[0] == "diff":
         assert "INCOMPLETE" not in done.stderr
     else:
         assert done.stdout == ""

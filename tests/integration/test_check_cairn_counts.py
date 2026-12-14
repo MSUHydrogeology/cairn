@@ -9,7 +9,7 @@ re-measured on every Cairn self-check -- a drifted number or an
 unregistered key becomes a check_cairn flag, while a current number and
 an un-annotated file pass clean.  The "current" value is computed from
 the live registry (not hard-coded) so the test does not drift when
-``claim_check.py`` legitimately changes size.
+``_prose/claims.py`` legitimately changes size.
 """
 
 from __future__ import annotations

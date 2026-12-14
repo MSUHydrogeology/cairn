@@ -1,33 +1,35 @@
 """Tests for the doc-drift-prevention tooling (Cairn v0.2 foldback).
 
-Component D ships two stack-neutral, stdlib-only scripts under the
-team-gated ``doc-drift-prevention`` module: ``link_check.py`` (the link /
-anchor half) and ``sync_doc_snippets.py`` (the snippet half). The claim
-half is intentionally *not* shipped here -- the default-on ``claim-check``
-module already installs ``claim_check.py`` and the doc-drift gate composes
-with it.
+The ``doc-drift-prevention`` module supplies the links and snippets checks
+under ``prose.py``. The separate ``claim-check`` module supplies claims.
 
 Guards:
+- templates/modules/team-gated/prose.py
+- dev/tools/prose.py
+- dev/tools/_prose/tracked.py
 - dev/release/report_boundary.py::main
-- templates/modules/team-gated/link_check.py
-- templates/modules/team-gated/sync_doc_snippets.py
-- dev/tools/link_check.py
-- dev/tools/sync_doc_snippets.py
+- templates/modules/team-gated/_prose/links.py
+- templates/modules/team-gated/_prose/snippets.py
+- dev/tools/_prose/links.py
+- dev/tools/_prose/snippets.py
 - dev/tools/_git_read/reads.py
 - install._scaffold.config._MODULE_MAPPINGS
-- templates/modules/team-gated/markdown_links.py
-- templates/modules/team-gated/markdown_links.py::file_anchors
-- templates/modules/team-gated/markdown_links.py::github_slug
-- templates/modules/team-gated/markdown_links.py::targets
-- templates/modules/team-gated/link_check.py::filter_sources
-- templates/modules/team-gated/link_check.py::release_boundary
+- templates/modules/team-gated/_prose/markdown.py
+- templates/modules/team-gated/_prose/markdown.py::file_anchors
+- templates/modules/team-gated/_prose/markdown.py::github_slug
+- templates/modules/team-gated/_prose/markdown.py::targets
+- templates/modules/team-gated/_prose/links.py::filter_sources
+- templates/modules/team-gated/_prose/links.py::release_boundary
 
 Whole-file guard reasons:
-templates/modules/team-gated/link_check.py — program
-templates/modules/team-gated/markdown_links.py — copy
-templates/modules/team-gated/sync_doc_snippets.py — program
-dev/tools/link_check.py — program
-dev/tools/sync_doc_snippets.py — program
+templates/modules/team-gated/prose.py — program
+dev/tools/prose.py — program
+dev/tools/_prose/tracked.py — program
+templates/modules/team-gated/_prose/links.py — program
+templates/modules/team-gated/_prose/markdown.py — copy
+templates/modules/team-gated/_prose/snippets.py — program
+dev/tools/_prose/links.py — program
+dev/tools/_prose/snippets.py — program
 dev/tools/_git_read/reads.py — copy
 
 Covered:
@@ -46,14 +48,15 @@ Covered:
 from __future__ import annotations
 
 import http.server
-import importlib.util
+import json
+import runpy
 import os
 import shutil
 import subprocess
 import sys
 import threading
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 
 import pytest
 
@@ -73,17 +76,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-link_check = _load("dd_link_check", _TEAM_GATED / "link_check.py")
-snippets = _load("dd_sync_doc_snippets", _TEAM_GATED / "sync_doc_snippets.py")
+_load_command = runpy.run_path(str(_TEAM_GATED / "prose.py"))["load_command"]
+link_check = _load_command("links")
+snippets = _load_command("snippets")
 
 
 def _scaffold(target: Path, modules: list[str]) -> int:
@@ -118,10 +113,10 @@ def _commit_tree(root: Path) -> None:
 
 
 _BOUND_CALLERS = (
-    "dev/tools/link_check.py",
-    "templates/modules/team-gated/link_check.py",
-    "dev/tools/sync_doc_snippets.py",
-    "templates/modules/team-gated/sync_doc_snippets.py",
+    "dev/tools/_prose/links.py",
+    "templates/modules/team-gated/_prose/links.py",
+    "dev/tools/_prose/snippets.py",
+    "templates/modules/team-gated/_prose/snippets.py",
 )
 
 
@@ -148,12 +143,17 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
                     literal_wildcard: bool = False) -> tuple[Path, Path]:
     """Make one delivery-shaped copy and plant a positively observable helper."""
     delivery = base / "delivery"
-    caller = delivery / rel
-    caller.parent.mkdir(parents=True)
-    shutil.copyfile(CAIRN_ROOT / rel, caller)
-    if caller.name == "link_check.py":
-        shutil.copyfile((CAIRN_ROOT / rel).with_name("markdown_links.py"),
-                        caller.with_name("markdown_links.py"))
+    folder, _, component = rel.partition("/_prose/")
+    tools = delivery / folder
+    package = tools / "_prose"
+    package.mkdir(parents=True)
+    caller = tools / "prose.py"
+    shutil.copyfile(CAIRN_ROOT / folder / "prose.py", caller)
+    members = ["__init__.py", "tracked.py", component]
+    if component == "links.py":
+        members.append("markdown.py")
+    for member in members:
+        shutil.copyfile(CAIRN_ROOT / folder / "_prose" / member, package / member)
     if rel.startswith("templates/modules/team-gated/"):
         lib_rel = Path("templates") / "skills" / "_lib"
     elif rel.startswith("dev/tools/"):
@@ -177,23 +177,23 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
     if rel.startswith("dev/tools/"):
         shutil.copyfile(CAIRN_ROOT / "dev" / "tools" / "tool_startup.py", caller.parent / "tool_startup.py")
     if literal_wildcard:
-        _mutate_markdown_discovery(caller)
+        _mutate_markdown_discovery(caller.with_name("_prose") / "tracked.py")
     return caller, helper
 
 
-def _run_bound_cli(caller: Path, cwd: Path, marker: Path, *, cached=False):
+def _run_bound_cli(caller: Path, command: str, cwd: Path, marker: Path, *, cached=False):
     env = {key: value for key, value in os.environ.items()
            if not key.startswith("GIT_") and key != "PYTHONPATH"}
     env["CAIRN_TEST_HELPER_MARKER"] = str(marker)
     if not cached:
         return subprocess.run(
-            [sys.executable, str(caller), "--help"], cwd=cwd, env=env,
+            [sys.executable, str(caller), command, "--help"], cwd=cwd, env=env,
             text=True, capture_output=True, timeout=30,
         )
     script = (
         "import runpy,sys,types; "
         "sys.modules['_cairn_verified_git_read']=types.ModuleType('decoy'); "
-        f"sys.argv=[{str(caller)!r},'--help']; "
+        f"sys.argv=[{str(caller)!r},{command!r},'--help']; "
         f"runpy.run_path({str(caller)!r},run_name='__main__')"
     )
     return subprocess.run(
@@ -222,7 +222,8 @@ class TestInstallPath:
 
     def test_tools_installed_verbatim(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path, ["doc-drift-prevention"]) == 0
-        for name in ("link_check.py", "markdown_links.py", "sync_doc_snippets.py"):
+        for name in ("prose.py", "_prose/__init__.py", "_prose/links.py",
+                     "_prose/markdown.py", "_prose/snippets.py", "_prose/tracked.py"):
             installed = tmp_path / "dev" / "tools" / name
             assert installed.is_file(), f"{name} not installed"
             assert installed.read_bytes() == (_TEAM_GATED / name).read_bytes(), (
@@ -230,6 +231,86 @@ class TestInstallPath:
             )
         assert (tmp_path / "dev" / "modules"
                 / "doc-drift-prevention.md").is_file()
+
+
+def _installed_prose(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, "-B", str(root / "dev/tools/prose.py"), *args],
+                          cwd=root, text=True, capture_output=True, timeout=30)
+
+
+@pytest.mark.parametrize("switch", ["--check-external", "--sync"])
+def test_combined_check_uses_its_one_file_and_runs_later_checks(tmp_path, local_site, switch):
+    assert _scaffold(tmp_path, ["doc-drift-prevention"]) == 0
+    (tmp_path / "src.py").write_text(
+        "# snippet-start: demo\nnew body\n# snippet-end: demo\n", encoding="utf-8")
+    doc = tmp_path / switch
+    doc.write_text(f"[local](http://127.0.0.1:{local_site.port}/)\n[bad](missing.md)\n\n"
+                   "<!-- snippet: src.py#demo -->\n```python\nstale body\n```\n",
+                   encoding="utf-8")
+    (tmp_path / "unrelated.md").write_text("[bad](unrelated-missing.md)\n", encoding="utf-8")
+    _commit_tree(tmp_path)
+    before = doc.read_bytes()
+
+    result = _installed_prose(tmp_path, "check", "--", switch)
+
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "broken link" in result.stderr and "missing.md" in result.stderr
+    assert "snippet(s) drifted" in result.stderr
+    assert "external link(s) not probed" in result.stderr
+    assert "unrelated-missing.md" not in result.stdout + result.stderr
+    assert "SSRF guard" not in result.stdout + result.stderr
+    assert local_site.hits == [] and doc.read_bytes() == before
+
+
+@pytest.mark.parametrize("condition", ["duplicate", "missing-check", "zero-checks"])
+def test_combined_check_reports_an_incomplete_selection(tmp_path, condition):
+    assert _scaffold(tmp_path, ["doc-drift-prevention"]) == 0
+    lock = tmp_path / "dev/.cairn/cairn-lock.yml"
+    (tmp_path / "clean.md").write_text("# Clean\n", encoding="utf-8")
+    if condition == "duplicate":
+        lock.write_text('{"modules": [], "modules": ["doc-drift-prevention"], "tokens": {}}',
+                        encoding="utf-8")
+    elif condition == "missing-check":
+        (tmp_path / "dev/tools/_prose/snippets.py").unlink()
+    else:
+        lock.write_text(json.dumps({"modules": [], "tokens": {}}), encoding="utf-8")
+
+    result = _installed_prose(tmp_path, "check", "clean.md")
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    if condition == "missing-check":
+        assert "running links" in result.stdout
+        assert "snippets unavailable" in result.stderr
+    else:
+        assert "running" not in result.stdout
+        expected = "duplicate key" if condition == "duplicate" else "no bundled check"
+        assert expected in result.stderr
+
+
+def test_prose_binds_only_checked_command_sources(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    assert _scaffold(project, ["doc-drift-prevention"]) == 0
+    package = project / "dev/tools/_prose"
+    marker = tmp_path / "unexpected-source-ran"
+    planted = f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n"
+    (package / "snippets.py").write_text(planted, encoding="utf-8")
+    parser = package / "markdown.py"
+    original = parser.read_bytes()
+    parser.unlink()
+    outside = tmp_path / "redirected-parser.py"
+    outside.write_text(planted, encoding="utf-8")
+    make_symlink(parser, outside)
+
+    refused = _installed_prose(project, "links", "--help")
+    assert refused.returncode == 2 and "markdown.py" in refused.stderr
+    assert not marker.exists()
+
+    parser.unlink()
+    parser.write_bytes(original)
+    allowed = _installed_prose(project, "links", "--help")
+    assert allowed.returncode == 0, allowed.stdout + allowed.stderr
+    assert not marker.exists()
 
 
 class TestGitReadPhysicalBindings:
@@ -247,7 +328,7 @@ class TestGitReadPhysicalBindings:
             encoding="utf-8",
         )
         marker = tmp_path / "helper-marker"
-        result = _run_bound_cli(caller, cwd, marker)
+        result = _run_bound_cli(caller, Path(rel).stem, cwd, marker)
         assert result.returncode == 0, result.stderr
         assert marker.read_text(encoding="utf-8") == "trusted-helper-ran"
         assert not (tmp_path / "cwd-marker").exists()
@@ -272,7 +353,7 @@ class TestGitReadPhysicalBindings:
             encoding="utf-8",
         )
         result = _run_bound_cli(
-            caller, cwd, marker, cached=(mutation == "cached-module"),
+            caller, Path(rel).stem, cwd, marker, cached=(mutation == "cached-module"),
         )
         if mutation == "missing":
             assert result.returncode != 0, result.stdout
@@ -326,10 +407,10 @@ def _run_discovery_cli(base: Path, rel: str, root: Path, *,
     if env_overrides:
         env.update(env_overrides)
     if args is None:
-        args = (["--root", str(root)] if rel.endswith("link_check.py") else
+        args = (["--root", str(root)] if rel.endswith("links.py") else
                 ["--root", str(root), "--check"])
     result = subprocess.run(
-        [sys.executable, str(caller), *args], cwd=cwd, env=env,
+        [sys.executable, str(caller), Path(rel).stem, *args], cwd=cwd, env=env,
         text=True, capture_output=True, timeout=30,
     )
     return result, caller
@@ -358,9 +439,8 @@ def _hostile_git_path(base: Path) -> tuple[Path, Path]:
 def _mutate_owner_to_path_git(caller: Path) -> None:
     source = caller.read_text(encoding="utf-8")
     source, import_count = source.replace(
-        "import importlib.util\n",
-        "import importlib.util\nimport subprocess\nimport types\n", 1,
-    ), source.count("import importlib.util\n")
+        "import os\n", "import os\nimport subprocess\nimport types\n", 1,
+    ), source.count("import os\n")
     assert import_count == 1, "the isolated route mutant needs subprocess"
     old = ('    result = _GIT_READ.run_git(\n'
            '        str(root), ("ls-files", "-z", "--cached", "--stage"))')
@@ -390,10 +470,10 @@ def _assert_discovery_finding(result: subprocess.CompletedProcess[str], kind: st
 @pytest.mark.native(
     "posix",
     variants=(
-        "dev/tools/link_check.py",
-        "dev/tools/sync_doc_snippets.py",
-        "templates/modules/team-gated/link_check.py",
-        "templates/modules/team-gated/sync_doc_snippets.py",
+        "dev/tools/_prose/links.py",
+        "dev/tools/_prose/snippets.py",
+        "templates/modules/team-gated/_prose/links.py",
+        "templates/modules/team-gated/_prose/snippets.py",
     ),
 )
 def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
@@ -405,7 +485,7 @@ def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
     hostile_env = {
         "PATH": str(hostile_bin) + os.pathsep + os.environ.get("PATH", ""),
     }
-    kind = "link" if rel.endswith("link_check.py") else "snippet"
+    kind = "link" if rel.endswith("links.py") else "snippet"
 
     clean, _ = _run_discovery_cli(tmp_path / "clean", rel, root)
     _assert_discovery_finding(clean, kind)
@@ -418,11 +498,11 @@ def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
     assert not marker.exists(), "safe discovery executed hostile PATH Git"
 
     _, caller = _run_discovery_cli(tmp_path / "mutant", rel, root)
-    _mutate_owner_to_path_git(caller)
+    _mutate_owner_to_path_git(caller.with_name("_prose") / "tracked.py")
     mutant_env = _discovery_cli_env(tmp_path / "mutant")
     mutant_env["PATH"] = hostile_env["PATH"]
     mutant = subprocess.run(
-        [sys.executable, str(caller), "--root", str(root)]
+        [sys.executable, str(caller), Path(rel).stem, "--root", str(root)]
         + ([] if kind == "link" else ["--check"]),
         cwd=tmp_path / "mutant" / "outside-cwd", env=mutant_env,
         text=True, capture_output=True, timeout=30,
@@ -433,8 +513,8 @@ def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
 
 @pytest.mark.parametrize(
     "kind,rel",
-    [("link", "dev/tools/link_check.py"),
-     ("snippet", "dev/tools/sync_doc_snippets.py")],
+    [("link", "dev/tools/_prose/links.py"),
+     ("snippet", "dev/tools/_prose/snippets.py")],
 )
 def test_real_discovery_cli_finds_planted_issue_without_decoy(
     tmp_path: Path, kind: str, rel: str,
@@ -447,14 +527,14 @@ def test_real_discovery_cli_finds_planted_issue_without_decoy(
     else:
         assert "1 snippet(s) drifted" in result.stderr
         synced = subprocess.run(
-            [sys.executable, str(caller), "--root", str(root), "--sync",
+            [sys.executable, str(caller), "snippets", "--root", str(root), "--sync",
              str(root / "broken.md")],
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
         assert synced.returncode == 0, synced.stderr
         clean = subprocess.run(
-            [sys.executable, str(caller), "--root", str(root), "--check"],
+            [sys.executable, str(caller), "snippets", "--root", str(root), "--check"],
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
@@ -467,14 +547,14 @@ def test_real_discovery_cli_finds_planted_issue_without_decoy(
 )
 @pytest.mark.parametrize(
     "kind,rel",
-    [("link", "dev/tools/link_check.py"),
-     ("snippet", "dev/tools/sync_doc_snippets.py")],
+    [("link", "dev/tools/_prose/links.py"),
+     ("snippet", "dev/tools/_prose/snippets.py")],
 )
 @pytest.mark.native(
     "posix",
     variants=(
-        "link-dev/tools/link_check.py",
-        "snippet-dev/tools/sync_doc_snippets.py",
+        "link-dev/tools/_prose/links.py",
+        "snippet-dev/tools/_prose/snippets.py",
     ),
 )
 def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant(
@@ -504,9 +584,9 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
         installed_root = tmp_path / "installed"
         installed_root.mkdir()
         assert _scaffold(installed_root, ["doc-drift-prevention"]) == 0
-        installed_snippets = installed_root / "dev" / "tools" / "sync_doc_snippets.py"
+        installed_snippets = installed_root / "dev/tools/prose.py"
         installed_check = subprocess.run(
-            [sys.executable, str(installed_snippets), "--root", str(root),
+            [sys.executable, str(installed_snippets), "snippets", "--root", str(root),
              "--check"],
             cwd=tmp_path, env=_discovery_cli_env(tmp_path / "installed-env"),
             text=True, capture_output=True, timeout=30,
@@ -514,14 +594,14 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
         assert installed_check.returncode == 1, installed_check.stdout + installed_check.stderr
         assert "1 snippet(s) drifted" in installed_check.stderr
         synced = subprocess.run(
-            [sys.executable, str(caller), "--root", str(root), "--sync",
+            [sys.executable, str(caller), "snippets", "--root", str(root), "--sync",
              str(root / "broken.md")],
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
         assert synced.returncode == 0, synced.stderr
         clean = subprocess.run(
-            [sys.executable, str(caller), "--root", str(root), "--check"],
+            [sys.executable, str(caller), "snippets", "--root", str(root), "--check"],
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
@@ -529,7 +609,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
     else:
         (root / "missing.md").write_text("# Now present\n", encoding="utf-8")
         clean = subprocess.run(
-            [sys.executable, str(caller), "--root", str(root)],
+            [sys.executable, str(caller), "links", "--root", str(root)],
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
@@ -682,14 +762,14 @@ class TestExplicitAnchor:
     def test_explicit_anchor_registered(self) -> None:
         """The literal id from {#custom-id} is in the anchor set."""
         text = "# Top\n\n## Section {#my-anchor}\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         assert "my-anchor" in anchors, f"expected 'my-anchor' in {anchors}"
 
     def test_auto_slug_without_attr_also_registered(self) -> None:
         """The auto-slug of the heading text WITHOUT the {#...} attr is also
         registered so both reference forms resolve."""
         text = "# Top\n\n## Section {#custom}\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         # 'section' is the slug of 'Section' (without the attr)
         assert "section" in anchors, f"auto-slug 'section' missing from {anchors}"
         assert "custom" in anchors, f"explicit id 'custom' missing from {anchors}"
@@ -697,7 +777,7 @@ class TestExplicitAnchor:
     def test_no_double_slug_bug(self) -> None:
         """### T {#t} must NOT produce the doubled 't-t' slug."""
         text = "### T {#t}\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         assert "t-t" not in anchors, f"double-slug 't-t' must not appear in {anchors}"
         assert "t" in anchors, f"explicit id 't' must appear in {anchors}"
 
@@ -718,7 +798,7 @@ class TestExplicitAnchor:
         """The {# id } form with spaces inside the braces is handled --
         the id is stripped and registered as 'id', not ' id '."""
         text = "## Title {#  spaced-id  }\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         assert "spaced-id" in anchors, (
             f"id with surrounding spaces should be stripped; anchors={anchors}"
         )
@@ -727,7 +807,7 @@ class TestExplicitAnchor:
     def test_whitespace_before_brace(self) -> None:
         """The pattern handles extra spaces between heading text and '{'."""
         text = "## Title   {#whitespace-before}\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         assert "whitespace-before" in anchors, (
             f"whitespace before brace should be handled; anchors={anchors}"
         )
@@ -735,7 +815,7 @@ class TestExplicitAnchor:
     def test_no_attr_unchanged(self) -> None:
         """A heading without {#...} still produces the normal github slug."""
         text = "## Normal Heading\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         assert "normal-heading" in anchors, (
             f"standard slug should still work; anchors={anchors}"
         )
@@ -745,7 +825,7 @@ class TestExplicitAnchor:
         explicit anchors -- e.g. ``## Title {not-an-id}`` or empty ``{#}``."""
         # No leading '#' inside braces -> not an explicit anchor
         text_no_hash = "## Title {not-an-id}\n"
-        anchors_no_hash = link_check.file_anchors(text_no_hash)
+        anchors_no_hash = link_check.markdown.file_anchors(text_no_hash)
         # Should slug normally (no explicit anchor extracted)
         assert "title-not-an-id" in anchors_no_hash or "title" in anchors_no_hash, (
             f"garbage brace should not strip content; got {anchors_no_hash}"
@@ -754,7 +834,7 @@ class TestExplicitAnchor:
     def test_empty_explicit_id_skipped(self) -> None:
         """An empty {#} attribute contributes no anchor (empty id skipped)."""
         text = "## Title {#}\n"
-        anchors = link_check.file_anchors(text)
+        anchors = link_check.markdown.file_anchors(text)
         # The empty id must not be registered; the auto-slug of 'Title' should be
         assert "" not in anchors, f"empty string must not be in anchors: {anchors}"
 
@@ -925,7 +1005,7 @@ def test_the_external_probe_refuses_unsafe_hosts_schemes_and_redirects(
     tmp_path: Path, capsys, local_site, link: str, allow_local: bool,
     redirect_to: str | None, expected: tuple,
 ) -> None:
-    """``link_check.py --check-external`` contacts only public hosts and
+    """``prose.py links --check-external`` contacts only public hosts and
     ``--allow-host`` hosts, speaks only http(s), and checks every redirect
     hop the same way."""
     local_site.redirect_to = redirect_to
@@ -950,14 +1030,14 @@ def test_installed_release_boundary_report(tmp_path: Path):
     root = tmp_path / 'project'
     root.mkdir()
     assert _scaffold(root, ['doc-drift-prevention']) == 0
-    checker = root / 'dev/tools/link_check.py'
+    checker = root / 'dev/tools/prose.py'
     # A tiny indexed fixture distinguishes tracked content from untracked files.
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     def write(path, text):
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)
-    write('AGENTS.md', 'Development: dev/tools/link_check.py\n')
+    write('AGENTS.md', 'Development: dev/tools/prose.py\n')
     write('dev/README.md', '## The tree\n\n| Path | Purpose |\n|---|---|\n| `tools/` | Tools |\n')
     write('dev/tools/README.md', 'Tools.\n')
     write('kept.md', 'A kept document.\n')
@@ -965,7 +1045,7 @@ def test_installed_release_boundary_report(tmp_path: Path):
     scope.write_text(json.dumps({'kept': ['AGENTS.md', 'kept.md'], 'development': ['scope.json']}))
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'kept.md', 'scope.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
     def run():
-        return subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
+        return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
     clean = run()
     assert clean.returncode == 0 and 'CLEAN' in clean.stdout and '1 AGENTS.md pointer' in clean.stdout
     write('kept.md', '<!-- link-check-allow: dev/tools/README.md -->\n[development](dev/tools/README.md)\n')
@@ -1018,7 +1098,7 @@ def test_installed_release_boundary_report(tmp_path: Path):
         assert 'missing folder README: dev/literal' not in exact.stdout
     helper = root / 'dev/tools/_git_read/reads.py'
     helper.write_bytes(helper.read_bytes() + b'\n# altered\n')
-    bound = subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary=scope.json'], cwd=tmp_path, text=True, capture_output=True)
+    bound = subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary=scope.json'], cwd=tmp_path, text=True, capture_output=True)
     assert bound.returncode == 2 and 'INCOMPLETE' in bound.stdout
 
 
@@ -1028,13 +1108,13 @@ def test_release_boundary_accepts_flat_keep_list(tmp_path: Path):
     root = tmp_path / 'project'
     root.mkdir()
     assert _scaffold(root, ['doc-drift-prevention']) == 0
-    checker = root / 'dev/tools/link_check.py'
+    checker = root / 'dev/tools/prose.py'
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     def write(path, text):
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)
-    write('AGENTS.md', 'Development: dev/tools/link_check.py\n')
+    write('AGENTS.md', 'Development: dev/tools/prose.py\n')
     write('dev/README.md', '## The tree\n\n| Path | Purpose |\n|---|---|\n| `tools/` | Tools |\n')
     write('dev/tools/README.md', 'Tools.\n')
     write('kept.md', 'A kept document.\n')
@@ -1043,7 +1123,7 @@ def test_release_boundary_accepts_flat_keep_list(tmp_path: Path):
     keep.write_text(json.dumps(['AGENTS.md', 'kept.md']))
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'kept.md', 'private.md', 'keep.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
     def run():
-        return subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'keep.json'], cwd=tmp_path, text=True, capture_output=True)
+        return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'keep.json'], cwd=tmp_path, text=True, capture_output=True)
     clean = run()
     assert clean.returncode == 0 and 'CLEAN' in clean.stdout
     assert '2 kept file(s), 2 development file(s) outside dev/' in clean.stdout
@@ -1162,7 +1242,7 @@ def test_release_boundary_native_windows_containment(tmp_path: Path):
     root = tmp_path / 'project'
     root.mkdir()
     assert _scaffold(root, ['doc-drift-prevention']) == 0
-    checker = root / 'dev/tools/link_check.py'
+    checker = root / 'dev/tools/prose.py'
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     (root / 'nested').mkdir()
     (root / 'nested/kept.md').write_text('safe\n')
@@ -1173,7 +1253,7 @@ def test_release_boundary_native_windows_containment(tmp_path: Path):
     scope.write_text(json.dumps({'kept': ['AGENTS.md', 'nested/kept.md'], 'development': ['scope.json']}))
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'nested/kept.md', 'scope.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
     def run():
-        return subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
+        return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
     assert run().returncode == 0
     outside = tmp_path / 'outside'
     outside.mkdir()
@@ -1182,7 +1262,7 @@ def test_release_boundary_native_windows_containment(tmp_path: Path):
     subprocess.run(['cmd', '/c', 'mklink', '/J', str(root / 'nested'), str(outside)], check=True, capture_output=True)
     result = run()
     assert result.returncode == 2 and 'dev reference: nested/kept.md' not in result.stdout
-    invalid = subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'nested/C:bad'], cwd=tmp_path, text=True, capture_output=True)
+    invalid = subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'nested/C:bad'], cwd=tmp_path, text=True, capture_output=True)
     assert invalid.returncode == 2 and 'unsafe path component' in invalid.stdout
 
 
@@ -1194,7 +1274,7 @@ def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
     root = tmp_path / 'project'
     root.mkdir()
     assert _scaffold(root, ['doc-drift-prevention']) == 0
-    checker = root / 'dev/tools/link_check.py'
+    checker = root / 'dev/tools/prose.py'
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     (root / 'nested').mkdir()
     kept = root / 'nested/kept.md'
@@ -1205,7 +1285,7 @@ def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
     (root / 'scope.json').write_text(json.dumps({'kept': ['AGENTS.md', 'nested/kept.md'], 'development': ['scope.json']}))
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'nested/kept.md', 'scope.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
     def run():
-        return subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
+        return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
     assert 'dev reference: nested/kept.md' in run().stdout
     kept.write_text('safe\n')
     outside = tmp_path / 'outside'

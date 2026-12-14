@@ -6,7 +6,7 @@
 
 The token-efficiency doctrine's governing rule (principle 6): you cannot hold a
 token gain you do not measure. This is the sibling of ``check_cairn`` /
-``claim_check`` for that rule — it measures the **always-on load manifest** (the
+``prose.py claims`` for that rule — it measures the **always-on load manifest** (the
 files an agent's harness auto-loads on *every* turn) and flags growth against a
 soft cap.
 

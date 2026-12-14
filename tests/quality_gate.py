@@ -327,7 +327,7 @@ def _scan_neutrality_file(
     # to be a directive-only HTML comment.  A vendor-ok-begin shown
     # mid-prose (inside backticks in a how-to doc) is documentation of
     # the syntax, not a live marker -- consistent with the
-    # "shown-in-prose-not-parsed" rule the existing claim_check.py
+    # "shown-in-prose-not-parsed" rule the existing prose claims checker
     # directive surfaces apply.
     block_active = False
     block_reason = ""

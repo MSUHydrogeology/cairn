@@ -3,24 +3,24 @@
 """One loader for every private package folder, and the refusal each caller gives.
 
 ``repo_root.load_package`` loads ``_session/``, ``_meter/`` and ``_intent/`` for
-their launchers, and ``_session/`` for the test graph and ``prose_diff.py``.
+their launchers, and ``_session/`` for the test graph and ``prose.py diff``.
 These tests check the loader's refusals once (a missing folder, a linked
 folder, an unknown place, a failed load that leaves no module behind) and the
 named refusal of the two callers that had no loader before: the graph and
-``prose_diff.py``. The three launchers' refusals are tested in
+``prose.py diff``. The launchers' refusals are tested in
 ``test_session_split.py``, ``test_meter_split.py`` and ``test_intents.py``.
 
 Guards:
 - dev.tools.tool_startup.load_package
 - dev.tools.tool_startup.load_source_package
 - dev.tools._test_graph.core.paths.display
-- dev/tools/prose_diff.py
+- dev/tools/prose.py
 - dev.tools._test_graph.core.paths.session_kernel
-- dev/tools/prose_diff.py::_escape
+- dev/tools/_prose/diff.py::_escape
 - dev/tools/test_graph.py
 
 Whole-file guard reasons:
-dev/tools/prose_diff.py — program
+dev/tools/prose.py — program
 dev/tools/test_graph.py — program
 """
 
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import runpy
 import shutil
 import subprocess
 import sys
@@ -187,15 +188,16 @@ def test_the_graph_stops_with_one_named_line_without_its_session_kernel(tmp_path
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])
 def test_prose_diff_exits_2_with_an_incomplete_line_without_its_session_kernel(tmp_path, damage):
-    tools = _tools(tmp_path / "project", "prose_diff.py", "tool_startup.py", "_git_read")
+    tools = _tools(tmp_path / "project", "prose.py", "tool_startup.py", "_git_read", "_prose")
     if damage == "linked":
         outside = tmp_path / "outside"
         shutil.copytree(TOOLS / "_session", outside, ignore=shutil.ignore_patterns("__pycache__"))
         make_symlink(tools / "_session", outside)
-    done = subprocess.run([sys.executable, str(tools / "prose_diff.py"), "HEAD", "HEAD"],
+    done = subprocess.run([sys.executable, str(tools / "prose.py"), "diff", "HEAD", "HEAD"],
                           cwd=tmp_path / "project", capture_output=True, text=True, check=False)
     assert done.returncode == 2
-    assert done.stderr.startswith("INCOMPLETE: the session kernel (_session/ beside the tools) is missing or linked")
+    assert "INCOMPLETE:" in done.stderr and "_session" in done.stderr
+    assert "Traceback" not in done.stderr
 
 
 PLANTED = "a\\b|c\td\u200be\x1b[31m"
@@ -209,7 +211,5 @@ def test_the_graph_shows_a_planted_name_through_the_one_session_encoder():
 
 
 def test_prose_diff_shows_a_planted_name_through_the_one_session_encoder():
-    spec = importlib.util.spec_from_file_location("loader_test_prose_diff", TOOLS / "prose_diff.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = runpy.run_path(str(TOOLS / "prose.py"))["load_command"]("diff")
     assert module._escape(PLANTED) == "a\\x5cb\\x7cc\\x09d\\u200be\\x1b[31m"

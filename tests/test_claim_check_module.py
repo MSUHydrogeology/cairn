@@ -1,4 +1,4 @@
-"""Direct unit coverage for the ``claim_check.py`` module's
+"""Direct unit coverage for the prose claims check's
 document-scoped exemption directives.
 
 Originally ported from the adopter-side tests in modflow_tools.
@@ -16,33 +16,33 @@ Covers:
   soft-flag, the directive parser is gone, and a stray directive is
   silently ignored.
 
-The tests load the source module via the same ``_load_script`` import
+The tests load the source module through the shipped prose launcher
 helper the install-side tests use (see ``test_reference_scripts.py``);
 that keeps the unit tests honest about the *shipped* file, not a
 re-implementation.
 
 Guards:
-- templates/modules/default-on/claim_check.py::allow_glob_error
-- templates/modules/default-on/claim_check.py::check_file
-- templates/modules/default-on/claim_check.py::check_text
-- templates/modules/default-on/claim_check.py::main
-- templates/modules/default-on/claim_check.py::parse_allow_directives
-- templates/modules/default-on/claim_check.py
+- templates/modules/team-gated/_prose/claims.py::allow_glob_error
+- templates/modules/team-gated/_prose/claims.py::check_file
+- templates/modules/team-gated/_prose/claims.py::check_text
+- templates/modules/team-gated/_prose/claims.py::main
+- templates/modules/team-gated/_prose/claims.py::parse_allow_directives
+- templates/modules/team-gated/_prose/claims.py
 - install._scaffold.config._MODULE_MAPPINGS
 - install/scaffold.py
-- templates/modules/default-on/claim_check.py::_lifecycle_archive_resolve
-- templates/modules/default-on/claim_check.py::check_path_token
-- templates/modules/default-on/claim_check.py::liveness_scope
-- templates/modules/default-on/claim_check.py::parse_typed_declarations
-- templates/modules/default-on/claim_check.py::scannable_lines
+- templates/modules/team-gated/_prose/claims.py::_lifecycle_archive_resolve
+- templates/modules/team-gated/_prose/claims.py::check_path_token
+- templates/modules/team-gated/_prose/claims.py::liveness_scope
+- templates/modules/team-gated/_prose/claims.py::parse_typed_declarations
+- templates/modules/team-gated/_prose/claims.py::scannable_lines
 
 Whole-file guard reasons:
-templates/modules/default-on/claim_check.py — computed-load
+templates/modules/team-gated/_prose/claims.py — computed-load
 install/scaffold.py — program
 """
 from __future__ import annotations
 
-import importlib.util
+import runpy
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -53,29 +53,11 @@ from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
 CLAIM_CHECK_SRC = (
-    CAIRN_ROOT / "templates" / "modules" / "default-on" / "claim_check.py"
+    CAIRN_ROOT / "templates" / "modules" / "team-gated" / "prose.py"
 )
 
-pytestmark = pytest.mark.skipif(
-    not CLAIM_CHECK_SRC.exists(),
-    reason="Cairn claim_check template not available",
-)
-
-
-def _load_claim_check(name: str = "_cairn_claim_check_under_test") -> ModuleType:
-    """Import the source ``claim_check.py`` template by file path.
-
-    Registers the module in ``sys.modules`` before ``exec_module`` so its
-    ``@dataclass`` definitions resolve (the documented
-    spec_from_file_location gotcha).  See the parallel helper in
-    ``test_reference_scripts.py``.
-    """
-    spec = importlib.util.spec_from_file_location(name, CLAIM_CHECK_SRC)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+def _load_claim_check() -> ModuleType:
+    return runpy.run_path(str(CLAIM_CHECK_SRC))["load_command"]("claims")
 
 
 @pytest.fixture(scope="module")
@@ -1102,7 +1084,7 @@ class TestInstalledModuleDocuments:
         failures = []
         for doc in docs:
             result = subprocess.run(
-                [sys.executable, str(target / "dev" / "tools" / "claim_check.py"),
+                [sys.executable, str(target / "dev" / "tools" / "prose.py"), "claims",
                  doc.relative_to(target).as_posix()],
                 cwd=target, capture_output=True, text=True,
             )

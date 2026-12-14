@@ -13,8 +13,8 @@ trust that the exemptions are really declared there. The second says no
 document has quietly grown its own directive again.
 
 Guards:
-- dev.tools.claim_check.check_file
-- dev.tools.claim_check.load_allow_config
+- dev.tools._prose.claims.check_file
+- dev.tools._prose.claims.load_allow_config
 - dev/.cairn/claim-check-allow.json
 
 Whole-file guard reasons:
@@ -22,10 +22,9 @@ dev/.cairn/claim-check-allow.json — document
 """
 from __future__ import annotations
 
-import importlib.util
+import runpy
 import json
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
@@ -37,12 +36,7 @@ CONFIG = REPO / 'dev' / '.cairn' / 'claim-check-allow.json'
 
 
 def _claim_check():
-    spec = importlib.util.spec_from_file_location(
-        'cairn_claim_check_cfg', REPO / 'dev' / 'tools' / 'claim_check.py')
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules['cairn_claim_check_cfg'] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    return runpy.run_path(str(REPO / 'dev/tools/prose.py'))['load_command']('claims')
 
 
 class TestTheConfigIsWhereExemptionsLive:

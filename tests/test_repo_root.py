@@ -11,7 +11,7 @@ Guards:
 - tests.check_cairn.root_count_errors
 - dev/tools/tool_startup.py
 - templates/skills/_lib/tool_startup.py
-- templates/modules/default-on/claim_check.py
+- templates/modules/team-gated/prose.py
 - dev.tools.tool_startup.load_source
 - dev.tools.tool_startup.repo_root
 - dev.tools.tool_startup.tool_dir
@@ -21,7 +21,7 @@ Guards:
 Whole-file guard reasons:
 dev/tools/tool_startup.py — computed-load
 templates/skills/_lib/tool_startup.py — copy
-templates/modules/default-on/claim_check.py — computed-load
+templates/modules/team-gated/prose.py — computed-load
 """
 
 from __future__ import annotations
@@ -165,12 +165,12 @@ def test_tool_dir_refuses_an_unknown_place_and_a_root_without_agents(
 @pytest.mark.parametrize(
     "copy",
     [
-        "templates/modules/default-on/claim_check.py",
+        "templates/modules/team-gated/prose.py",
     ],
 )
 def test_template_folder_copy_finds_the_checkout_root(copy: str) -> None:
     namespace = runpy.run_path(str(REPO / copy), run_name="template_copy_check")
-    assert namespace["_REPO_ROOT"] == REPO
+    assert namespace["load_command"]("claims")._REPO_ROOT == REPO
 
 
 def test_known_positive_shows_all_four_parent_counting_shapes(tmp_path: Path) -> None:

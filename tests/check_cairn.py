@@ -28,7 +28,7 @@ Three checks, all deterministic and offline by default:
    ``http(s)`` links are NOT fetched unless ``--check-external``.
 2. **Claim-path check.**  Cairn *runs the exact tool it ships*: this
    script imports the claim-path checker from the packaged reference
-   script (``templates/modules/default-on/claim_check.py``) -- the same
+   script (``templates/modules/team-gated/_prose/claims.py``) -- the same
    file the scaffold installs into an adopter's ``scripts/`` -- rather
    than carrying a second, drift-prone copy.  A backticked token whose
    first ``/``-segment is a real top-level entry of the Cairn repo is
@@ -95,9 +95,9 @@ _CAIRN_SOURCE = Path(__file__).resolve().parents[1]
 # module registered in sys.modules *before* exec, or its @dataclass
 # definitions fail their cls.__module__ lookup.
 
-_CLAIM_CHECK_SRC = (
+_PROSE_SRC = (
     _CAIRN_SOURCE
-    / 'templates' / 'modules' / 'default-on' / 'claim_check.py'
+    / 'templates' / 'modules' / 'team-gated' / 'prose.py'
 )
 
 
@@ -105,15 +105,6 @@ _CLAIM_CHECK_SRC = (
 _CONTENT_SCAN_SRC = (
     _CAIRN_SOURCE
     / 'templates' / 'modules' / 'team-gated' / '_security' / 'content' / '__init__.py'
-)
-
-#: The shipped generic link-checker (the doc-drift-prevention module's
-#: link half).  Imported from the packaged tool the scaffold installs --
-#: the same dogfood discipline used for claim_check below -- so Cairn runs
-#: the exact link-checker it hands an adopter and there is no second copy.
-_LINK_CHECK_SRC = (
-    _CAIRN_SOURCE
-    / 'templates' / 'modules' / 'team-gated' / 'link_check.py'
 )
 
 #: The live-invariant count verifier + its registry (Cairn-maintainer-only
@@ -145,15 +136,12 @@ def _load_module(name: str, path: Path, what: str):
 
 # Compose the shipped claim-path checker and the content-integrity
 # scanner -- check_cairn runs the exact tools, no copies.
-claim_check = _load_module(
-    'cairn_claim_check', _CLAIM_CHECK_SRC, 'claim-checker')
+_prose = _load_module('cairn_prose', _PROSE_SRC, 'prose tool')
+claim_check = _prose.load_command('claims')
 content_scan = _load_module(
     'cairn_content_scan', _CONTENT_SCAN_SRC, 'content scanner')
-link_check = _load_module(
-    'cairn_link_check', _LINK_CHECK_SRC, 'link-checker')
-markdown_links = _load_module(
-    'cairn_markdown_links', _LINK_CHECK_SRC.with_name('markdown_links.py'),
-    'Markdown parser')
+link_check = _prose.load_command('links')
+markdown_links = link_check.markdown
 # Loaded as a pair: verify_counts.verify_text does isinstance() against
 # measurements.Snapshot, so the registry and the verifier must share one
 # measurements module object.
@@ -184,7 +172,7 @@ _CAIRN_INTERNAL_PREFIXES: tuple[str, ...] = (
 
 def repo_root() -> Path:
     try:
-        result = link_check._GIT_READ.run_git(
+        result = link_check.git_reader.run_git(
             str(Path(__file__).resolve().parent),
             ("rev-parse", "--show-toplevel"))
         if result.state == "completed" and result.returncode == 0:
@@ -365,7 +353,7 @@ def _review_id_sources(root: Path, selected_files: list[Path] | None = None
                        ) -> list[Path]:
     """Select files allowed by the same exact predicate as scanner config."""
     if selected_files is None:
-        result = link_check._GIT_READ.run_git(
+        result = link_check.git_reader.run_git(
             str(root), ("ls-files", "-z", "--", "CHANGELOG.md", "docs",
                         "templates/modules"),
         )
@@ -384,7 +372,7 @@ def _review_id_sources(root: Path, selected_files: list[Path] | None = None
             rel = path.resolve().relative_to(root.resolve()).as_posix()
         except ValueError:
             continue
-        if link_check._exact_review_source(rel):
+        if link_check.exact_review_source(rel):
             selected.append(path)
     return sorted(set(selected), key=lambda p: p.as_posix())
 
@@ -543,7 +531,7 @@ def _check_home_paths(root: Path, named: list[Path] | None):
             except ValueError:
                 rels.append(str(path))
     else:
-        rels = link_check._tracked_index_paths(root)
+        rels = link_check.tracked.tracked_index_paths(root)
     hits: list[tuple[str, int]] = []
     for rel in rels:
         path = root / rel
@@ -814,7 +802,7 @@ def _checkout_entry_errors(root: Path) -> list[str]:
 
 def _tracked_link_errors(root: Path) -> list[str]:
     """Read guarded index stages and reject tracked symbolic-link entries."""
-    entries = link_check._boundary_index(root)
+    entries = link_check.boundary_index(root)
     return [f"tracked symlink: {path!r} (stage {os.fsdecode(stage)})"
             for path, stages in sorted(entries.items())
             for mode, stage in stages if mode == b"120000"]
@@ -969,7 +957,7 @@ def check_layout(root: Path) -> list[str]:
         path = (source_root / source).resolve()
         if source_root not in path.parents or not path.is_file():
             errors.append(f"invalid template source: {source}")
-    tracked = link_check._tracked_index_paths(root)
+    tracked = link_check.tracked.tracked_index_paths(root)
     for path in tracked:
         if path.startswith("templates/") and path.removeprefix("templates/") not in sources:
             errors.append(f"unused template: {path}")
@@ -1046,7 +1034,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             selected = None
             files = link_check.filter_sources(
-                link_check.tracked_markdown(root), root,
+                link_check.tracked.tracked_markdown(root), root,
                 include_archives=args.include_archives,
             )
         review_sources = _review_id_sources(root, selected)
