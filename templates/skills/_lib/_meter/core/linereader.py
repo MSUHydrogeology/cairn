@@ -175,7 +175,10 @@ class _LineCutter:
         self.pending = b""
 
     def feed(self, block):
-        """Return the complete lines in `block` and a refusal reason or None."""
+        """Promises:
+        - Return complete lines across byte blocks and keep the unfinished tail.
+        - Report source_budget_exceeded if a line or the tail exceeds MAX_LINE.
+        """
         data = self.pending + block
         lines, start, reason = [], 0, None
         while True:

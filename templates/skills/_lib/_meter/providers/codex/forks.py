@@ -155,5 +155,3 @@ def verify_copied_forks(batches):
             "child_event_keys": sorted(child_keys),
         })
     return verified, conflicts
-
-

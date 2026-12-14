@@ -1295,5 +1295,3 @@ def plan_costs(root, refresh, archive_paths=None):
     except (Unavailable, ValueError, OSError, KeyError, TypeError, session_kernel().LifecycleError):
         reason = "Meter report could not be built"
         return None, reason, reason
-
-
