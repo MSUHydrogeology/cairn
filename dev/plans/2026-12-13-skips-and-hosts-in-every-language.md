@@ -1,7 +1,7 @@
 # Plan: Skips with reasons and platform-only tests in every language
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -91,3 +91,22 @@ Plan review `8b6389e47` (Claude (Reviewer), 2026-12-14):
 2. Taken: `unmatched` leaves path keys out (planned symbols table, The work item 5).
 3. Taken: Shown working names the own-host refusal for a non-Python file with the same statement, and a planted release case whose platform no roster host runs, run once with command and result recorded in the closeout.
 4. Taken: the `declared_skip` row and Scope check say a Julia approval binds the statement alone.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-14
+
+Items 1 to 7 landed in `2ab6b8fde`, with lock rows in `0bf4775d2` and the verifier fixes in `0bb06e36f`. Three implementation choices the plan left open: every reader names its cases through one helper, `scan.case_pattern` (not only JavaScript, R and Julia); a `Test host:` comment directly above a case marks that case even when it also sits in the opening comments; MATLAB's main function is no case.
+
+One finding for the code review: in a project with a roster table, `roster.release_files` gives Linux and Windows only `.py` files (`core/roster.py` line 447). So a non-Python file or case marked `Test host: nt` is always refused by `native_roster_problems`, and only a `posix` mark can pass, through the Mac. This plan does not change roster membership.
+
+Checks run on this Mac (Python 3.12), all by temporary scripts deleted after use, and no plain `pytest` on a permanent test file:
+- Each driver run on a small sample printed the expected `skip` lines: JavaScript (node 26.14), Julia 1.13.4, R 4.4.3 (testthat 3.2.3), the C harness (clang) and the Fortran harness (gfortran 16.2), and MATLAB R2026a's diagnostics (reason and line of `assumeFail`). Rust's `parse_run` read a real `cargo test` output with `ignored, <reason>`. Java was checked only through the reference verifier.
+- The new and changed test bodies (the four refused skip lines, the saved skips through `fold` and a progress line, the Rust rows, the nine-language `Test host:` test and the non-Python release cases) passed when called outside pytest.
+- `tests/verify_reference_graph.py` passed for python, matlab, javascript, r, c, cpp, fortran and java: each saved its planted skip with case, kind, reason and source, and a whole-file mark for the other platform lowered `run --preview`'s applicable count by one, while one for this platform did not. Julia and Rust were not run: `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are unset here, as `tests/release/test_reference_model_graph.py` also requires. A defect fix in the same file: `verify()` read R's toolchain through `cli.native`, which no longer exists.
+- Planted release case, once: a scratch copy of the JavaScript reference project at `0bf4775d2`, with `// Test host: nt` above `test('demo tables', ...)`, an unconditional `t.skip('requires native nt test host')`, a roster table that runs `public.test` on the Mac only and one Python test. `python -B dev/tools/test_graph.py run --release` exited 2 with `refused: the nt native mark on tests/public.test.js::demo tables names a host whose roster does not run its file`. Not kept.
+- `install/verify_integrity.py --target .`: 194 recorded files match. Shipped copies match byte for byte (28 files). `tests/check_cairn.py`: OK. `claim_check` on this plan: no flags.
+
+`coverage 2413330fb 0bb06e36f` exits 1 on five rows: the module promise blocks of `languages/interpreted.py`, `languages/launch.py`, `languages/matlab/runner.py` and `languages/rust/runner.py`, and `launch.plain_reason`. Disposition: `accept`. The blocks gain one line each about skip lines, and each behavior is guarded on its function: `validate_report`, `fold`, `skip_details`, `with_skips` and `progress_check` by `tests/test_native_runners.py`, MATLAB's `_rows` and `_shape` by `tests/test_test_graph_store.py`, Rust's `parse_run` by `tests/test_native_runners.py`. `plain_reason` runs only in a real Rust or verifier run.
+
+Not run: every permanent test file. `select 2413330fb 0bb06e36f` names 15 files: `tests/contract/test_cairn_prefix_links.py`, `tests/test_compiled_runners.py`, `tests/test_interpreted_rows.py`, `tests/test_module_roster.py`, `tests/test_native_marks_collection.py`, `tests/test_native_runners.py`, `tests/test_reference_graph_components.py`, `tests/test_release_members_components.py`, `tests/test_security_lint.py`, `tests/test_test_graph_coupling.py`, `tests/test_test_graph_git_reads.py`, `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_project_trust.py`, `tests/test_test_graph_store.py` and `tests/unit/test_test_graph_select.py`. No run over ten files was launched here.
+
+Remaining: the graph run of those files and of `tests/release/test_reference_model_graph.py` (the reference verifier), with Julia and Rust once their settings are recorded. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches").
