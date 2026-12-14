@@ -328,7 +328,7 @@ _real_open_candidate = open_candidate
 def open_candidate(root):
     from dataclasses import replace
     candidate = _real_open_candidate(root)
-    marks = _candidate_marks(candidate.exact_tree, {list(marked)!r}, 'native')
+    marks = _candidate_marks(candidate.exact_tree, {list(marked)!r}, candidate.config)
     return replace(candidate, files=frozenset({list(files)!r}), marks=marks, batch_limit={limit})
 """)
 
@@ -1189,7 +1189,7 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
 
         monkeypatch.setattr(runner, "merge_run", refuse)
         from types import SimpleNamespace
-        candidate = SimpleNamespace(verify=lambda: None, origin=lambda fingerprint: "fixture", host="mac",
+        candidate = SimpleNamespace(identities={}, verify=lambda: None, origin=lambda fingerprint: "fixture", host="mac",
                                     files=frozenset({CANARY, TARGET}), batch_limit=10)
         with pytest.raises(ValueError, match="simulated merge failure"):
             runner.run_command(graph_root, io.StringIO(), io.StringIO(), config=config, named=[CANARY, TARGET],
