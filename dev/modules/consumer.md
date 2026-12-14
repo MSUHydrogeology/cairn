@@ -1,4 +1,4 @@
-# Module: Consumer prototype
+# Module: Consumer
 
 <!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, a hand-back report of changes left outside the pass worktree, optional rule trial, and progress record. It also gives a first-pass date, a removal question for every test, rule and file in scope, and an adopter section. -->
 
@@ -17,6 +17,14 @@ For a first pass on a project, ask the Maintainer for a date before the pass sta
 For a project with release tags and a previous pass, record the first release tag of the older of the last two minor release lines. For the v0.9.1 pass, the boundary is `v0.8.0`. Verify that the tag is an ancestor of the starting commit. Before considering removal, combination or a move of a feature, test or rule, use Git history to establish when the item was introduced. Follow renames and moves where needed. Keep an item introduced after the boundary or date, or when the boundary, date or history is uncertain. Age alone gives no authority to cut. Apply the existing eligibility rules and required decisions. Archived plans use the separate eligibility check below.
 
 **Output:** the starting commit and the boundary tag or first-pass date in the Consumer record.
+
+### Find work that may have lost its purpose
+
+Run `python -I dev/tools/architecture.py consumer discover --root PATH` with trusted Python. It reads code without running it or writing the map cache. It reports private Python definitions with no apparent reference, where to look and what it could not check. Other languages and indirect calls need direct inspection. A missing reference proves nothing on its own.
+
+Follow recent replacements back through their old helpers, options, tests and instructions, including items kept last time. Ask who would lose what if the whole responsibility disappeared. For example, a converter might have lost its last caller after a file format changed. Check old input support, public promises, external users, names registered as callbacks and recovery commands. A test can still pass after the need has gone.
+
+For prose, ask whether today's agents still need an instruction such as copying a list by hand after a tool began creating it. Use the optional rule trial below when evidence is uncertain. Take proposed software retirements and rule changes to the Maintainer with evidence, affected users and a way to restore them. Keep uncertain items. Discovery makes no cuts and sets no quota.
 
 ## 2. Retire archived plans {#retire-archived-plans}
 
@@ -77,21 +85,33 @@ Close only when all four are verified. Missing, conflicting or inapplicable evid
 
 ### Run the checker for checks 2 and 3
 
-The independent reviewer fixes the start and candidate commits and verifies complete pytest collections under matched settings on every applicable host for the affected tests. Reuse independently verified collections when they apply. Otherwise collect IDs in the corresponding disposable checkout with `python -B -m pytest --collect-only -q`, using the same roster and collection options for both revisions. Collection lists tests without running the cases. An import or collection failure is missing evidence.
+Before any cut, the independent reviewer checks the starting rules, test files and markers, release commands and selection, tier and skip settings. Fix the inventory from that revision. Store the following JSON fields in a private file outside the checkout or in ignored storage. Use literal paths relative to the repository root.
 
-Save the verified collection pairs as a JSON object with a `collections` array in ignored `dev/measurement/`. Each pair has a `host` (`mac`, `linux` or `windows`), a nonempty `settings` label for the matched recipe, and `before` and `after` objects each with the full `commit` and a nonempty `ids` array of unique pytest node IDs. Use one matched pair per applicable host. The verifier checks the commit labels and tracked files, and the reviewer checks the provenance and completeness of the inventories.
+- `base` is the full starting commit ID.
+- `test_roots` lists existing test directories. Choose precise roots. The checker expects collection evidence for changed test sources.
+- `protected_paths` lists files that must stay unchanged, including project controls. The checker also protects this guide, the launcher, Architecture and session packages, startup, Git and Markdown readers.
+- `policy_sources` lists every starting file containing rules to compare. Exclude the Consumer record.
+- `required_collections` lists each required pair of `host` and `settings`. Give each collection recipe its own settings label, even on the same host.
+- `collections` contains one object for each required pair. Include the same `host` and `settings`, a `method` describing how the lists were obtained and `before` and `after` objects. Each has a full `commit` and a nonempty `ids` list of unique `path::identity` strings. Keep every parameter case distinct.
+- `coverage_gaps` lists unresolved questions, including implicit controls and indirect references. Compare them directly across both commits. Record the evidence before clearing each gap. Use `[]` when none remain.
 
-In the candidate commit’s Consumer record, start a `## Sweep <full starting commit>` section. Use one `- YYYY-MM-DD | remove | identifier | evidence | restore if` line for each removed test ID or nonblank rule line. Use the full pytest node ID for a test or the starting `path:line` for a rule. The final comparison row may follow in a separate commit so it can name the candidate commit. From a clean checkout of the approved starting revision with access to both commit objects, run its checker and local readers with actual values in place of the placeholders below.
+Verify each inventory's source and completeness independently. Collect with the project's own method in separate disposable copies under matched settings. Reuse verified lists when they apply. A failed collection leaves a gap. Never drop a required pair because another pair covers the same files.
+
+In the candidate's committed `dev/measurement/consumer.md`, start one `## Sweep <full starting commit>` section. Write one `- YYYY-MM-DD | remove | identifier | evidence | restore if` line per distinct removed test ID or nonblank rule line. Use the full test ID or the starting `path:line`. Record other findings and restorations separately. The final comparison row may follow in a separate commit.
+
+From the root of a clean checkout of the approved starting commit, use its trusted Python, launcher and readers. Both full commit IDs must be available. Replace the placeholders with those IDs and the evidence file's resolved path.
 
 ```sh
-python -B dev/tools/consumer.py check --base START --head CANDIDATE --evidence FILE
+python -I dev/tools/architecture.py consumer check --base START --head CANDIDATE --evidence FILE
 ```
 
-The command checks paths and names in surviving guidance and maintained source, including bare test names, named test families, and links to removed rule sections. It compares rule lines in the root agent and security guides, collaboration guidance, and the live instructions under `dev/rules/`, `dev/modules/`, `docs/`, `install/`, `release/`, `templates/`, and `tests/`. Its output lists removed test IDs by host and covers the automated part of checks 2 and 3. The independent reviewer checks indirect guard references and decides whether all four checks passed. The command reads the Git objects and named evidence without editing the tree or executing tests.
+Read the JSON counts and removals by host and settings. Success covers the automated parts of checks 2 and 3. Exit 2 means the comparison is incomplete. Resolve the reported problem before closeout. The checker reads committed files and evidence without executing tests. Review indirect names, unsupported file types and any selection behavior the tool cannot see.
+
+For Cairn, compare complete pytest collections under the approved collection settings. The checker adds the security manifest, security tier and maintained rule sources to the project evidence. Keep the graph checks in steps 3, 4 and 6.
 
 ### On an adopter
 
-The checker runs only on Cairn. The record stays in the project, and only counts and findings come into Cairn. The reviewer makes checks 2 and 3 by direct comparison: for Python, the `pytest --collect-only` lists of both commits; for other languages, the test functions at both commits; and their own search for surviving references to removed tests and rules. The reviewer also runs `python dev/tools/test_graph.py coverage BASE HEAD`; confirms that the security tests from the start commit are still there, still marked and still collected at the candidate; and confirms that the configuration that marks, selects, skips or tiers tests (`guard_marker`, `skip_marker`, `skip_folder`, pytest `addopts` and deselect settings, and the security tier entry) is unchanged, or that each change is named in the record and treated as a cut. Where the project's guards are not Python markers, the record states that it has none.
+Follow the installed Consumer guide. Keep evidence in the project and bring only counts and findings back to Cairn. The reviewer verifies that protected tests remain marked and collected, and compares all settings that mark, select, tier or skip tests. Record how the project identifies its guards. Check each public promise against its surviving tests.
 
 ### Progress
 
