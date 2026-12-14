@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-security-toolset.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14); code usual b7e39d11f (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -16,7 +16,7 @@ Cairn runs content scanning and optional offline sweeps through one command whil
 
 Before this change, content scanning and sweeps lived in separate tool scripts. The archive tool, staged-content hook and prose gate called scanner functions directly. The sweep owned executable admission, Git mediation, policy and results. The cut checker compared the committed runner and startup helper with the checkout. The runner opened the Git reader by path, and the Windows sweep and Git reader workers reopened source when preparing their child code.
 
-I found the direct scanner callers with `rg -n 'content_scan\.py' dev/tools tests` and checked the search against `dev/tools/archive.py`. [Architecture](../tools/architecture.py) already reads a fixed list of source files and loads their bytes through `load_source` in [tool_startup.py](../tools/tool_startup.py). Reuse that pattern and the existing session reader's bounded, nonlinked file reads for ordinary checkout use. Keep protected calls on their own digest or committed-object authority. The session package, startup helper and Git reader are already core installation files.
+I found the direct scanner callers with `rg -n 'content_scan\.py' dev/tools tests` and checked the search against `dev/tools/archive.py`. [Architecture](../../tools/architecture.py) already reads a fixed list of source files and loads their bytes through `load_source` in [tool_startup.py](../../tools/tool_startup.py). Reuse that pattern and the existing session reader's bounded, nonlinked file reads for ordinary checkout use. Keep protected calls on their own digest or committed-object authority. The session package, startup helper and Git reader are already core installation files.
 
 **Planned symbols.** The following moves carry their existing contract sections and add a `Promises:` block where a public declaration lacks one. The table groups related declarations by the promise they serve.
 
@@ -80,6 +80,27 @@ The relay fixture had left the Git worker reading its replaced source. A Windows
 
 ## Plan costs
 
+Project attribution on 2026-12-14 UTC was 80.7% (7,187 of 8,902 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 1 | 69171.2 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 8 | 482152 | 161.8 s | unknown | none |
+| Retarget sweep fixture Git reader probe | gpt-6.1-terra | medium | 5 | 32095.8 | none | unknown | none |
+| Diagnose Windows relay compiler failure | gpt-6.1-terra | medium | 6 | 48609 | none | unknown | none |
+| Diagnose Windows launcher dispatch | gpt-6.1-terra | medium | 15 | 102445 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 64 | 5392224 | none | unknown | none |
+| Resolve Windows sweep and Git reader graph failures | gpt-6.1-terra | medium | 28 | 163056.8 | none | unknown | none |
+| revision | gpt-6.1-terra | medium | 12 | 72370 | none | unknown | none |
+| Resolve graph failures in starter and sweep fixtures | gpt-6.1-terra | medium | 20 | 110584.2 | none | unknown | none |
+| Resolve test guard targets | gpt-6.1-terra | medium | 7 | 32564 | none | unknown | none |
+| Address Windows relay code review finding | gpt-6.1-terra | medium | 19 | 84971.4 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 27 | 153335.2 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 2 | 196761.6 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 71 | 1708242.4 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 9 | 163798 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 14 | 64843.4 | none | unknown | none |
+| internal plan security review | gpt-6.2-sol | high | 16 | 214581.2 | none | unknown | none |
+| plan-authoring | gpt-6.2-sol | high | 20 | 303975.2 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).

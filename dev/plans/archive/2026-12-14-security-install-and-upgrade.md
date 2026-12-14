@@ -1,11 +1,11 @@
 # Plan: Install content scanning everywhere and offer one security toolset
 
-**Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
-**Status**: ready-to-archive
+**Source proposal**: [Security toolset](../../proposals/archive/2026-12-14-codex-security-toolset.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 1a9d24c30 (Codex, 2026-12-14); code usual 30356e074 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -13,7 +13,7 @@ Install basic content scanning for every project and separate which other tools 
 
 ## What exists
 
-I expanded all six presets in [config](../../install/_scaffold/config.py). The three scientific profiles already include content. The compatibility presets also include local verification. One includes independent review. A literal list or removal can leave out content. The [fresh CLI](../../install/_scaffold/cli.py) already shares selection with previews. The [installer](../../install/_scaffold/install.py) records expected files and renders onboarding, merge slots and the installed inventory. Architecture and doc drift share one Markdown parser through the existing module mapping. Security can use separate sets of destinations with one owner per file. The existing conditional prose renderer can keep optional guide sections off a basic install.
+I expanded all six presets in [config](../../../install/_scaffold/config.py). The three scientific profiles already include content. The compatibility presets also include local verification. One includes independent review. A literal list or removal can leave out content. The [fresh CLI](../../../install/_scaffold/cli.py) already shares selection with previews. The [installer](../../../install/_scaffold/install.py) records expected files and renders onboarding, merge slots and the installed inventory. Architecture and doc drift share one Markdown parser through the existing module mapping. Security can use separate sets of destinations with one owner per file. The existing conditional prose renderer can keep optional guide sections off a basic install.
 
 **Planned symbols.**
 
@@ -38,7 +38,7 @@ Together the four plans deliver the accepted proposal. This plan owns installati
 ## Shown working
 
 - Compare the six preset summaries, no selection, literal empty list, an obsolete content removal, explicit full selection and old module combinations. Use disposable targets, the real installer, its selected manifest and integrity check. Verify the basic guide has no extra tasks and that a full non-Python project needs no package. Check existing declarations, trigger text and slots in both. A missing required Python target on an old explicit request still stops before writing. Check malformed profiles and the existing collision refusals.
-- Run existing graph checks for default security stance, capability installation, modules, scientific starter, notice, upgrade, inventory and integrity as applicable. Run protected checks named in [installer safety](../../install/SAFETY.md). Coordinate one focused batch across plans. Compare copied tools, run layout, board and prose checks and inspect coverage for missing declarations. Use the companions' independent loader, offline and upgrade evidence. No live service checks or scientific runs.
+- Run existing graph checks for default security stance, capability installation, modules, scientific starter, notice, upgrade, inventory and integrity as applicable. Run protected checks named in [installer safety](../../../install/SAFETY.md). Coordinate one focused batch across plans. Compare copied tools, run layout, board and prose checks and inspect coverage for missing declarations. Use the companions' independent loader, offline and upgrade evidence. No live service checks or scientific runs.
 
 Keep the release scan of every shipped Python file. Compare API-only and full selections, including each guide ancestor and both required verifier designations under Safety Rule 7.
 
@@ -75,9 +75,27 @@ I checked the API-only and full guide selections, their recorded ancestors and t
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.7% (7,187 of 8,902 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 60193.6 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 6 | 406552 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 130 | 9566387.2 | 822.8 s | unknown | 28 |
+| Resolve onboarding baseline failure | gpt-6.1-terra | medium | 8 | 62626.8 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 23 | 1594028.8 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 25 | 1328832 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 25 | 149680.2 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 194 | 17350300.8 | 812.5 s | unknown | 13 |
+| plan-review | gpt-6.3-astra | frontier | 43 | 3785049.6 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 9 | 41595.8 | none | unknown | none |
+| security-review | gpt-6.2-sol | high | 19 | 243002 | none | unknown | none |
+| planning | gpt-6.2-sol | high | 9 | 128305.2 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 41 | 3950014.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-security-toolset.md&#58; decision | gpt-6.3-astra | frontier | 3 | 286339.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-security-toolset.md&#58; proposal | gpt-6.3-astra | frontier | 14 | 1191686.4 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-14
 

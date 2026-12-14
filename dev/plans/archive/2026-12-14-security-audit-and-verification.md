@@ -1,12 +1,12 @@
 # Plan: Move audit, network and local verification under the security command
 
-**Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
+**Source proposal**: [Security toolset](../../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14); code usual de6af6456 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -14,9 +14,9 @@ Move the Python audit, local verifier, API and website checks behind the shared 
 
 ## What exists
 
-The [Python audit](../tools/_security/audit/__init__.py) runs integrity preflight, then content, Bandit, installed Python source integrity and pip-audit in that order. The [local verifier](../tools/_security/verify/__init__.py) owns a fixed list of permitted child checks. Its bounded wait and output-size count match the audit's except for who stops the process. [Session handoff](../tools/_session/handoff.py) stops its own Meter child. [Git read](../tools/git_read.py) has its own bounded Git process, environment and executable binding. Reuse neither process wrapper. Use [startup](../tools/tool_startup.py) for trusted root and source loading through the shared command. The [test graph language table](../tools/_test_graph/languages/__init__.py) shows fixed selection by identifier. Reuse its shape. Keep audit independent of the test graph and of Architecture's source outlines, which cannot establish scan coverage.
+The [Python audit](../../tools/_security/audit/__init__.py) runs integrity preflight, then content, Bandit, installed Python source integrity and pip-audit in that order. The [local verifier](../../tools/_security/verify/__init__.py) owns a fixed list of permitted child checks. Its bounded wait and output-size count match the audit's except for who stops the process. [Session handoff](../../tools/_session/handoff.py) stops its own Meter child. [Git read](../../tools/git_read.py) has its own bounded Git process, environment and executable binding. Reuse neither process wrapper. Use [startup](../../tools/tool_startup.py) for trusted root and source loading through the shared command. The [test graph language table](../../tools/_test_graph/languages/__init__.py) shows fixed selection by identifier. Reuse its shape. Keep audit independent of the test graph and of Architecture's source outlines, which cannot establish scan coverage.
 
-The [network engine](../tools/_security/network/__init__.py) shares policy parsing, transport and reporting. The previous packaging installed a separate copy per command. Use the plan for shared commands and release wiring for launcher closure and verified loading. The installation plan owns mappings, guide edits and migration.
+The [network engine](../../tools/_security/network/__init__.py) shares policy parsing, transport and reporting. The previous packaging installed a separate copy per command. Use the plan for shared commands and release wiring for launcher closure and verified loading. The installation plan owns mappings, guide edits and migration.
 
 **Planned symbols.** Move existing Promises with their owners. Group moved names from the same source below. Give public network class methods their existing or class-level Promises.
 
@@ -92,6 +92,23 @@ I used local fixtures and loopback services only. I ran no live service checks o
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 80.7% (7,187 of 8,902 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.3-astra | frontier | 14 | 945828.8 | none | unknown | none |
+| Integrate verifier fixture with Git reader split | gpt-6.1-terra | medium | 6 | 54582.2 | none | unknown | none |
+| Resolve verifier argv failure | gpt-6.1-terra | medium | 5 | 36207.6 | none | unknown | none |
+| Resolve verifier graph failures | gpt-6.1-terra | medium | 33 | 229918 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 2 | 186280 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 10 | 859227.2 | none | unknown | none |
+| Resolve network fixture failures | gpt-6.1-terra | medium | 15 | 92042.4 | none | unknown | none |
+| Resolve verification comparison | gpt-6.1-terra | medium | 16 | 92871.6 | none | unknown | none |
+| Address code review verification evidence | gpt-6.1-terra | medium | 8 | 31770 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 10 | 49054.6 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 82 | 2073337.2 | none | unknown | none |
+| internal plan security review | gpt-6.2-sol | high | 14 | 210189.6 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 8 | 31717.8 | none | unknown | none |
+| plan | gpt-6.2-sol | high | 17 | 259236 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).

@@ -1,12 +1,12 @@
 # Plan: Upgrade existing projects to the security toolset
 
-**Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
+**Source proposal**: [Security toolset](../../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 9ce17a719 (Codex, 2026-12-14); code usual 39d71a0e4 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -69,9 +69,21 @@ The first run exposed an upgrade reporting error and fixtures that still named r
 
 ## Plan costs
 
+Project attribution on 2026-12-14 UTC was 80.7% (7,187 of 8,902 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 3 | 173897.6 | none | unknown | none |
+| code-revision | gpt-6.2-sol | high | 57 | 4045445 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 4 | 248491.2 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 13 | 59297.6 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 88 | 2524511.2 | none | unknown | none |
+| plan-revision | gpt-6.2-sol | high | 10 | 181646 | none | unknown | none |
+| plan | gpt-6.2-sol | high | 26 | 672037.6 | none | unknown | none |
+| security-review | gpt-6.2-sol | high | 17 | 251815.2 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 7 | 31223 | none | unknown | none |
+
+Commits: 15 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-14
 
