@@ -77,25 +77,18 @@ def enumerate_jsonl(root):
     return files, entries
 
 
-def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor-ok: walk the one folder shape the tool writes
-    """List one conversation root's logs by fixed names: `brain/<uuid>/.system_generated/logs/<log_filename>`.
-
-    Every path is built from those fixed names and listed conversation ids,
-    never from record text; links are skipped at every level and a linked root
-    is refused. Returns `(files, entries, waiting)`: the files as
-    `enumerate_jsonl` lists them (linked logs carry no file metadata), the entries listed, and whether a cap or an
-    error inside one conversation left something for the next refresh. A
-    missing `brain/`, `logs/`, or target log gives no files. Only a root that
-    is missing, linked or not a folder raises Unavailable.
+def enumerate_conversations(root, *, provider, log_filename=None):
+    """Enumerate a provider's fixed conversation log layout under an approved root.
 
     Promises:
-    - Return ``(files, entries, waiting)`` for one root, listing only the log at
-      its fixed ``brain/<uuid>/.system_generated/logs/<log_filename>`` path.
-    - Build paths from fixed names and listed conversation ids only, and skip
-      links at every level.
-    - Raise ``Unavailable`` only for a root that is missing, linked or not a
-      folder; a missing ``brain/``, ``logs/`` or log gives no files.
+    - Return ``(files, entries, waiting)`` for the provider's fixed log path.
+    - Build paths from provider layout names and listed conversation IDs only,
+      and skip links at every level.
+    - Raise ``Unavailable`` for a missing, linked or non-directory source root;
+      a missing conversation folder, log directory or log gives no files.
     """
+    if log_filename is None:
+        log_filename = provider.CONVERSATION_LOG_FILENAME
     try:
         info = os.lstat(root)
     except (OSError, ValueError, TypeError):
@@ -103,7 +96,7 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
     if session_kernel().linked(info) or not stat.S_ISDIR(info.st_mode):
         raise Unavailable
     files, entries, waiting = [], 0, False
-    brain = os.path.join(root, "brain")
+    brain = os.path.join(root, provider.CONVERSATION_ROOT)
     try:
         info = os.lstat(brain)
     except FileNotFoundError:
@@ -137,18 +130,22 @@ def enumerate_conversations(root, *, log_filename="transcript.jsonl"):  # vendor
         del conversations[MAX_CONVERSATIONS:]
         waiting = True
     for conversation in conversations:
-        system = os.path.join(brain, conversation, ".system_generated")
-        logs = os.path.join(system, "logs")
+        folders = []
+        logs = os.path.join(brain, conversation)
+        for component in provider.CONVERSATION_LOG_DIRS:
+            logs = os.path.join(logs, component)
+            folders.append(logs)
         found = []
         try:
             if any(session_kernel().linked(info) or not stat.S_ISDIR(info.st_mode)
-                   for info in (os.lstat(system), os.lstat(logs))):
+                   for info in (os.lstat(folder) for folder in folders)):
                 continue
             entries += 1
             if entries > MAX_ATTRIBUTION_RUN_ENTRIES:
                 found = None          # this conversation, and the rest, wait
             else:
-                relative = f"brain/{conversation}/.system_generated/logs/{log_filename}"
+                relative = "/".join((provider.CONVERSATION_ROOT, conversation,
+                                     *provider.CONVERSATION_LOG_DIRS, log_filename))
                 info = os.lstat(os.path.join(logs, log_filename))
                 if session_kernel().linked(info):
                     found.append((relative, None))
@@ -371,7 +368,7 @@ class ApprovedLineStream:
         """Keep metadata within the same checked file and the existing read budget."""
         from ..providers import provider_for
         self.resume_window = window if offset == len(window) else window.partition(b"\n")[2]
-        if provider_for(self.context).LAUNCH == "nested" or offset == 0:
+        if not provider_for(self.context).RESUME_HEADER or offset == 0:
             return 0
         os.lseek(descriptor, 0, os.SEEK_SET)
         cap = min(offset, remaining, MAX_LINE + 1)
@@ -473,7 +470,7 @@ class ApprovedLineStream:
                                 total += self._remember_context(file_fd, window, resume["offset"],
                                                                 self.budget - total)
                                 self.bytes_read = total
-                                if provider_for(self.context).LAUNCH != "nested" and self.resume_header is None:
+                                if provider_for(self.context).RESUME_HEADER and self.resume_header is None:
                                     self.resume_failure = "context_unavailable"
                     if (self.resume_failure is None and not stopped
                             and not self.reread):

@@ -10,5 +10,6 @@ Promises:
 NAME = "claude"  # vendor-ok: registered input format
 LAUNCH = "nested"
 COPIED_HISTORY = False
+RESUME_HEADER = False
 CONVERSATIONS = False
 WORKDIR_MAPS = False

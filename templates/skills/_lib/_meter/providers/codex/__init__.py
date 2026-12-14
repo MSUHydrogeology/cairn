@@ -10,5 +10,6 @@ Promises:
 NAME = "codex"  # vendor-ok: registered input format
 LAUNCH = "call"
 COPIED_HISTORY = True
+RESUME_HEADER = True
 CONVERSATIONS = False
 WORKDIR_MAPS = True

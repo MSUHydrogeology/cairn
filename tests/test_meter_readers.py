@@ -55,9 +55,10 @@ def _antigravity_log(root, conversation, data=b'{"input_tokens": 1}\n'):
 def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_path):
     namespace = runpy.run_path(str(METER), run_name="meter_walk_test")
     walk, unavailable = namespace["enumerate_conversations"], namespace["Unavailable"]
+    provider = namespace["providers"].provider_for("antigravity")
     root = tmp_path / "antigravity-logs"
     root.mkdir()
-    assert walk(root) == ([], 0, False)                                    # no brain/ folder: no files
+    assert walk(root, provider=provider) == ([], 0, False)                                    # no brain/ folder: no files
     plain, linked_log, linked_folder = (AG_CONVERSATION, AG_CONVERSATION[:-1] + "e",
                                         AG_CONVERSATION[:-1] + "f")
     _antigravity_log(root, plain)
@@ -68,7 +69,7 @@ def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_
     (root / "brain" / linked_folder).symlink_to(tmp_path / "elsewhere" / "brain" / plain,
                                                 target_is_directory=True)
     (root / "brain" / "not-a-conversation").mkdir()
-    files, _entries, waiting = walk(root)
+    files, _entries, waiting = walk(root, provider=provider)
     assert [name for name, _ in files] == [
         f"brain/{plain}/.system_generated/logs/transcript.jsonl",
         f"brain/{linked_log}/.system_generated/logs/transcript.jsonl"]
@@ -76,7 +77,8 @@ def test_the_antigravity_walk_lists_only_the_fixed_log_path_and_skips_links(tmp_
     (tmp_path / "linked-root").symlink_to(root, target_is_directory=True)
     for refused in (tmp_path / "missing-root", tmp_path / "linked-root", target):
         with pytest.raises(unavailable):
-            walk(refused)
+            walk(refused, provider=provider)
+
 
 
 @pytest.mark.parametrize("case", ["whole", "torn-tail", "over-budget", "linked", "linked-folder", "piece"])
