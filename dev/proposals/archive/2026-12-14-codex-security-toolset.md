@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 4ea7f9a52 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -24,11 +24,11 @@ Proposed paths:
 
 ## Context
 
-An adopter deciding which security command to run sees a different set of tools from Cairn itself. The [installer](../../install/_scaffold/config.py) registers six executable capabilities plus the [Security Review protocol](../modules/security-review.md). Cairn's checkout has the content scanner and portable sweeps. The other implementations are in templates. A search limited to local scripts misses most of the design.
+An adopter deciding which security command to run sees a different set of tools from Cairn itself. The [installer](../../../install/_scaffold/config.py) registers six executable capabilities plus the [Security Review protocol](../../modules/security-review.md). Cairn's checkout has the content scanner and portable sweeps. The other implementations are in templates. A search limited to local scripts misses most of the design.
 
-At `3e90bbc85` I compared the sources and their callers. The [Python audit](../../templates/modules/team-gated/security_audit.py) and [local verifier](../../templates/modules/default-on/security_verification.py) both count captured output and wait for a child within time and size limits. They differ in who stops the child and cleans up. The [API and website engine](../../templates/modules/team-gated/_security_net/__init__.py) already has one source. Selecting both installs two copies because the manifest rejects duplicate destinations. [Cairn's release checker](../release/security_check.py) has its own job of verifying the committed inputs before running its checks.
+At `3e90bbc85` I compared the sources and their callers. The [Python audit](../../../templates/modules/team-gated/security_audit.py) and [local verifier](../../../templates/modules/default-on/security_verification.py) both count captured output and wait for a child within time and size limits. They differ in who stops the child and cleans up. The [API and website engine](../../../templates/modules/team-gated/_security_net/__init__.py) already has one source. Selecting both installs two copies because the manifest rejects duplicate destinations. [Cairn's release checker](../../release/security_check.py) has its own job of verifying the committed inputs before running its checks.
 
-At `f57021494` I expanded all six presets with the installer. All six include content scanning. The three scientific profiles already get it as their only security tool by default. A literal module list or a removal override can still omit it today. The [content guide](../../templates/modules/team-gated/content-security.md) describes the opt-out. Remove it. I counted 3,046 Python lines for content and 9,904 distinct lines for the other tools in the install mappings. The network engine accounts for 2,274 lines now installed twice when both callers are present. These counts describe the current sources.
+At `f57021494` I expanded all six presets with the installer. All six include content scanning. The three scientific profiles already get it as their only security tool by default. A literal module list or a removal override can still omit it today. The [content guide](../../../templates/modules/team-gated/content-security.md) describes the opt-out. Remove it. I counted 3,046 Python lines for content and 9,904 distinct lines for the other tools in the install mappings. The network engine accounts for 2,274 lines now installed twice when both callers are present. These counts describe the current sources.
 
 ## Proposal
 
@@ -47,7 +47,7 @@ Keep each tool's arguments after its command, output formats, exit meanings, net
 
 ### How the tools fit together
 
-Follow [Architecture](../tools/architecture.py) for related commands that share work. Code Map and Consumer discovery share the source walk. Only the map uses its cache. Follow the [test graph](../tools/_test_graph/languages/__init__.py) for language-specific work. One lookup finds the implementation. The core applies the common rules.
+Follow [Architecture](../../tools/architecture.py) for related commands that share work. Code Map and Consumer discovery share the source walk. Only the map uses its cache. Follow the [test graph](../../tools/_test_graph/languages/__init__.py) for language-specific work. One lookup finds the implementation. The core applies the common rules.
 
 | Location under `_security/` | Responsibility |
 |---|---|
@@ -60,7 +60,7 @@ Follow [Architecture](../tools/architecture.py) for related commands that share 
 
 **A language plugs into the audit.** Give each language one entry that accepts its approved targets and settings, identifies the checks it can run and returns a result and evidence for each check. The core supplies the permitted execution environment and enforces limits. A plugin cannot enable a network call or add a check to local verification. Keep existing `security.py audit` behavior for Python. For a future second language, add its own entry and register it in the fixed list. The coordinator never branches on a language name, package layout or scanner output. Report unsupported or missing required checks explicitly.
 
-For example, a future JavaScript plugin could interpret a package lock without adding JavaScript rules to the Python auditor. A project using both needs to know which check completed and which could not run. Walk that case on paper. Ship only Python now. No empty language folders, runtime discovery or requirement to install Architecture or the test graph. Consider [shared source analysis](../strategy/2026-12-14-codex-shared-source-analysis.md) only if a check needs the same facts. A code outline cannot establish what a security scanner checked.
+For example, a future JavaScript plugin could interpret a package lock without adding JavaScript rules to the Python auditor. A project using both needs to know which check completed and which could not run. Walk that case on paper. Ship only Python now. No empty language folders, runtime discovery or requirement to install Architecture or the test graph. Consider [shared source analysis](../../strategy/2026-12-14-codex-shared-source-analysis.md) only if a check needs the same facts. A code outline cannot establish what a security scanner checked.
 
 **Share work where the contracts agree.** Put the API and website transport, policy parsing and reporting in one installed network package. Keep their policies, credential handling and findings separate. Share the audit and verifier's output accounting and bounded wait where they agree. Each still owns its limits, child environment, termination and cleanup. Compare the existing session, startup and Git helpers before introducing a helper. Keep release-specific and scanner-specific checks with the code that understands them.
 
@@ -76,7 +76,7 @@ Selecting `security` adds the other commands, their helpers and guide sections o
 
 ## Rationale
 
-A content-only installation stays small. Separate installations for each scanner would force a project to manage several choices and shared files. One optional bundle costs more disk space for a project using only one extra check. The installer, protected execution paths and [selection rules](../../install/BOOTSTRAP.md) require heavy review. Plan the common installation, language audit and migration in reviewable pieces.
+A content-only installation stays small. Separate installations for each scanner would force a project to manage several choices and shared files. One optional bundle costs more disk space for a project using only one extra check. The installer, protected execution paths and [selection rules](../../../install/BOOTSTRAP.md) require heavy review. Plan the common installation, language audit and migration in reviewable pieces.
 
 ## Alternatives considered
 
@@ -84,7 +84,7 @@ Keeping seven choices reduces installed files for some projects and repeats owne
 
 ## Documentation / doctrine surface
 
-Update the guide, preset and module tables, content scanning instructions and legacy opt-out wording, role and verification instructions, upgrade mapping, [safety guide](../../install/SAFETY.md), [release procedure](../release/RELEASE_PROCESS.md) and changelog. Preserve all independent review requirements.
+Update the guide, preset and module tables, content scanning instructions and legacy opt-out wording, role and verification instructions, upgrade mapping, [safety guide](../../../install/SAFETY.md), [release procedure](../../release/RELEASE_PROCESS.md) and changelog. Preserve all independent review requirements.
 
 ## Evidence / verification plan
 
