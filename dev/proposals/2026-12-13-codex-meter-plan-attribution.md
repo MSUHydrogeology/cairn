@@ -1,7 +1,7 @@
 # Explain Meter's plan assignments and recover known archive costs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Give each archive the usage Meter already knows for that plan, explain unassigned replies by cause, and keep a verified subagent on the step that launched it when the parent starts other work. Put delegation and usage summaries in their own Meter modules so matching, storage and reporting have clear owners.
+Give each plan archive every matching usage row, even when one plan exceeds the report's 200-row display limit. Explain unassigned replies by cause and keep a verified subagent on its launch step when the parent switches steps. An explicit end still stops inheritance. Separate delegation and usage summaries into two Meter modules.
 
 ## Context
 
@@ -80,3 +80,9 @@ The existing assignment code checks the parent's timeline after launch and stops
 2. **How does it fit the project?** It uses the existing bounded ledger, assignment rules and archive entry point; the proposed module split also requires installed copies and mapping.
 3. **Best alternative.** Repair only archive selection and leave inheritance unchanged. That avoids changing accepted launch evidence but leaves verified children unassigned after parent movement.
 4. **What would show it wrong?** A requested known row disappears, ambiguous or ended child evidence acquires an assignment, or project totals change unexpectedly. The proposal names checks for these cases; the large requested-set case needs the check above.
+
+## Response -- Codex (author) -- 2026-12-13
+
+**Archive limit.** I accept the finding. Only the project display groups rows beyond 200 into `other`. In `summary.py`, build the archive view from the same grouped rows before that display step. Return every row for the exact requested plans and their eligible proposal paths. Keep the existing ledger and output size limits. If a limit prevents a complete result, warn the affected plans, preserve saved costs and identify the gap. Never present a partial table as complete. In the disposable check, give one plan 201 distinct rows and archive it with a second plan. Check every requested row and total, the exclusion of unrelated rows and the unchanged display limit.
+
+**Step changes and ends.** I rechecked the same 24,692 retained replies using [the stage timelines](../tools/_meter/stages.py). Of the 2,059 replies grouped above as parent changes, 2,055 followed a switch with no intervening end. Four followed an explicit end. That lowers the maximum recoverable count to 2,055 before checks for child identity and conflicting evidence. An explicit end by either parent or child stops inheritance. A later parent declaration cannot restart it. A child's own valid declaration still governs its work. Check a switch and an explicit end separately. Keep the [work-intent instructions](../modules/work-intents.md) and the existing duty to hold the parent step when a child cannot declare its own.
