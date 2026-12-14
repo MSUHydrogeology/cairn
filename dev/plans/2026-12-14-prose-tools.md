@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual ef2daa42c (Codex, 2026-12-14); plan security 07a30a7bf (Codex, 2026-12-14)
@@ -66,6 +66,12 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 - Keep `tests/security/test_prose_tools.py` and `tests/security/test_git_read_routes.py` on their existing triggers. Retarget their path, kernel, Git binding and refusal cases to the new launcher. Verify a refused replacement leaves its target byte-identical. Run `test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset` in `tests/release/test_check_release_publication.py` and the candidate security scope and Consumer checks in `tests/release/test_security_check.py` and `tests/test_consumer.py`. Run `python -B -m dev.release.report_boundary` for the release-boundary caller. The paired install plan verifies the Architecture-only install and the failing custom command on fresh installation and upgrade.
 - Run affected test files through the canonical Mac test graph. Preserve existing independent checks. Verify the Cairn and shipped source copies match, read the promise and guard coverage against the implementation commits, and run the standing claim, link, snippet and neutrality gates.
 
+## Implementation handoff -- Codex -- 2026-12-14
+
+I checked 594a9a291 and f43681e32 with the integrated cutover at 452e49abd against aa9085625. The Mac batch in the [installation plan](2026-12-14-consolidate-project-tools.md) used Cairn Python 3.13.13. Both protected files, the drift, Consumer, security scope and release tool checks passed. The installed-document check caught the guide’s reference to a Cairn-only policy. The installer plan corrected the guide. That check passed on the six-file rerun at c657b17eb. I ran the approved public ZIP check in test_release_tool_components. A disposable probe passed both inline and reference links to the kept README and refused both forms pointing into omitted development notes. I omitted test_check_release_publication from the original approval list. I requested a substitution and have not run that file.
+
+I checked a switch-shaped path, a duplicate selection key, continuation after failure, an unavailable selected check and a custom command. A refused replacement left its file untouched. The Architecture-only Consumer detected a changed parser. The boundary report completed with 57 advisory findings and no incomplete checks. The graph coverage comparison listed 24 uncovered entries on installed copies and no new missing Promises or unresolved guards. The notice check compared the copies with the tested sources.
+
 ## Review outcomes
 
 1. Taken. Usual 1. Shown working requires both the link finding and the subsequent snippet drift finding in one run.
@@ -80,4 +86,3 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
