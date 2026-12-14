@@ -1,10 +1,10 @@
 # Plan: Separate Meter's provider readers from its accounting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-core-and-providers.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: plan usual c5ddd2bef (GPT-6.1 Terra, 2026-12-13); plan security 82689ee3a (GPT-6.2 Sol, 2026-12-13)
+**Reviews**: plan usual c5ddd2bef (GPT-6.1 Terra, 2026-12-13); plan security 82689ee3a (GPT-6.2 Sol, 2026-12-13); code usual 5cfe98a1c (GPT-6 Codex, 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
 
 ## Build summary
@@ -63,9 +63,13 @@ Nine temporary old and new refresh comparisons agreed on receipts, ledger bytes,
 
 Fresh and upgraded installations matched all 26 package files. The unedited v0.11.0 upgrade removed its eight old modules. The scientific starter excluded Meter. All 27 local and installed source pairs matched, and installer integrity matched 193 recorded files.
 
-`test_graph.py coverage 4c4bf3364 5b66289a6` reported uncovered symbols and uncertain moves. I traced the old ledger’s aggregation, validation and recovery to `aggregation.py`, `validation.py` and `ledger.py` in both copies. The other moves were graph helpers now in `paths.py`. All 52 Meter symbol guards resolved. The current inventory found public constructors and iteration missing promises. After I corrected those, `coverage --current` reported no missing, private or shared Meter promises. I left unguarded internal work under the public checks.
+`test_graph.py coverage 4c4bf3364 21b83148e` completed with exit 1 for uncovered symbols and uncertain moves. It reported no incomplete comparison or unresolved Meter guard. I traced the old ledger’s aggregation, validation and recovery to `aggregation.py`, `validation.py` and `ledger.py` in both copies. The other moves were graph helpers now in `paths.py`. All 52 Meter symbol guards resolved. The current inventory found public constructors and iteration missing promises. After I corrected those, `coverage --current` reported no missing, private or shared Meter promises. I left unguarded internal work under the public checks.
 
 I used `python -B dev/tools/test_graph.py run --new-environment --retry -n 2 --files` in a clean linked checkout after concurrent edits interrupted a run. I included the six admission files and `tests/test_meter.py`, `tests/test_meter_readers.py`, `tests/test_meter_split.py` and `tests/release/test_security_check.py`. At `0ff3b9b03` the admission run found 55 fixture failures. I updated the stale selection fixture calls without changing any assertion. At `c825a7f1a` all 454 admission cases passed. The next batch passed 182 cases including Bandit. One native-mark fixture lacked the graph’s startup helper. I supplied the helper and root marker, keeping all variants and checks. At `7a0c05d48` the retry of that file passed all 86 cases with six warnings. I checked remaining caller guards directly and left the wider refresh to the usual batch. I did not run other hosts.
+
+I checked the saved graph by file. The command, reader and installation tests passed at `c825a7f1a`, and the release security file passed at `7a0c05d48`, all with zero skips. The six admission files used the rest of the ten-file allowance. For the other edited callers I used the [direct check rule](../agent_collaboration.md#verification). I compared consent, stage capture, lock contention, report names, all three intent fingerprints and all 19 model entries with the old Meter. I checked the starter in a real installation. I did not run the separate config, ledger, report, stages, intent, model selection or scientific starter files.
+
+The claim, link, snippet, neutrality and whitespace gates passed. Code Map’s `--recommend` pointed back to the shared stage key, usage values and dispatcher. The readers use those owners. It found no private symbol shared between Meter modules.
 
 ## Review outcomes
 
@@ -78,6 +82,11 @@ Security Review `82689ee3a`
 
 1. Taken. Delivery checks nested package paths before imports and exercises a linked package.
 2. Taken. Collection keeps approved folders, reads, limits and incomplete search handling in the core.
+
+Code review `5cfe98a1c`
+
+1. Taken. Implementation evidence records the saved passes, standing gates and direct caller checks. I kept the graph run within the ten-file limit.
+2. Taken. I repeated the comparison through the submitted commit and resolved the ten move warnings by checking the destinations in both copies.
 
 ## Plan change -- Maintainer -- 2026-12-13
 
@@ -95,12 +104,6 @@ The release test failed at three local dictionary lookups in the readers. Step 5
 
 I removed the assumption that the first provider with copied history or conversation settings handles all such sources. Each provider supplies its layout and tells the core whether a resumed read needs the header. The [cost guide](../../docs/measuring-costs.md) now shows the three readers, shared accounting and reports.
 
-## Code review -- GPT-6 Codex -- 2026-12-13
+## Implementation closeout -- Codex -- 2026-12-13
 
-1. The required verification is not yet traceable to all affected Meter and caller tests. The implementation evidence names three Meter files in the passing batch but does not identify the files behind its 182 cases, and explicitly leaves the wider refresh to a later batch. For example, `tests/test_meter_ledger.py` and `tests/test_meter_stages.py` changed their guards while their production owners moved. Run the affected files through the graph as the plan requires, or record the existing graph results by file and commit if they already cover them. Record the standing prose-gate results too; the plan requires them but the evidence does not state their results.
-2. The final comparison needs to cover the submitted code. The recorded `coverage 4c4bf3364 5b66289a6` predates provider dispatch changes at `5bd8c26bf` and the protocol promises at `9878ba0cf`. Run coverage for the committed change through the review head and resolve incomplete comparisons, as `dev/rules/testing.md` requires.
-
-**Foundations**:
-1. **What already exists?** I checked the planned symbols against the dispatcher, Session reads, fixed graph registry and moved Meter functions. Planned symbols checked: `provider_for`, `read_records`, `decode`, `finish`, `read_ledger_bytes`, `merge_usage`, `verify_forks`, `copied_history`, `session_block`, `_read_increment`, `_read_context_log`. The new `copied_history` selects a handler by saved format; the old ledger held the corresponding validation inline.
-2. **Is the arc complete?** I read the launcher boundary checks, recursive install guard and nested-link refusal test, and the recorded old/new and installation comparisons. I did not independently rerun those tests or compare all reports. The evidence gaps above limit my assessment of the final handoff.
-3. **Is there a simpler set of changes, including fewer tests?** The fixed registry and existing Session operations fit the stated boundary. I found no smaller replacement that preserves the accepted outcomes. The current inventory reports no missing Meter symbol promises; I did not establish every cross-module private call or independently compare every unplanned symbol with Code Map leads. Windows behavior remains unchecked.
+The three readers now use one accounting core. I found no change in the measured reports, bookmarks or upgrade results. The graph recorded the repaired security check and the selection fixture. The archive refresh follows this move so it includes this plan.
