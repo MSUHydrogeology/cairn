@@ -185,7 +185,7 @@ def source_syntax(startup):
     from .contained import read_regular_bytes
 
     root, folder = _source_location(startup)
-    path = folder / "python_syntax.py"
+    path = folder / "languages" / "python_syntax.py"
     data = read_regular_bytes(path, 1024 * 1024, root=root)
     return startup["load_source"]("_cairn_python_syntax", path, data)
 
@@ -197,6 +197,8 @@ def source_package(startup):
     - Build the package from bounded regular files read under this delivery only.
     - Keep its namespace separate from other installations. Refuse a missing,
       redirected or substituted member before using the package.
+    - Verify the registered members, package bindings and root reader aliases
+      on each call.
     """
     global _SOURCE_PACKAGE
     from .contained import read_regular_bytes
@@ -206,18 +208,31 @@ def source_package(startup):
         try:
             package = startup["load_source_package"](
                 "_cairn_source_analysis", folder,
-                lambda name: read_regular_bytes(folder / name, 1024 * 1024, root=root))
+                lambda name: read_regular_bytes(folder / name, 1024 * 1024, root=root),
+                child_package="languages")
         except (OSError, ImportError, SyntaxError, RuntimeError, ValueError) as exc:
             raise LifecycleError("source readers are unavailable. Check the _source_analysis installation.") from exc
-        modules = {name: package if name == "__init__.py" else getattr(package, name[:-3])
-                   for name in package.__cairn_sources__}
-        _SOURCE_PACKAGE = package, modules
-    package, modules = _SOURCE_PACKAGE
-    for name, module in modules.items():
-        key = package.__name__ if module is package else package.__name__ + "." + name[:-3]
-        if (sys.modules.get(key) is not module or getattr(module, "__file__", None) != str(folder / name)
-                or (module is not package and getattr(package, name[:-3], None) is not module)):
-            raise LifecycleError("the loaded source readers changed. Restart with the installed tools.")
+        modules = package.__cairn_modules__
+        bindings = tuple((path, module.__name__, module) for path, module in modules.items())
+        _SOURCE_PACKAGE = package, package.__cairn_sources__, modules, bindings
+    package, sources, modules, bindings = _SOURCE_PACKAGE
+    changed = "the loaded source readers changed. Restart with the installed tools."
+    if (getattr(package, "__cairn_sources__", None) is not sources
+            or getattr(package, "__cairn_modules__", None) is not modules):
+        raise LifecycleError(changed)
+    for path, key, module in bindings:
+        if (sys.modules.get(key) is not module or getattr(module, "__name__", None) != key
+                or getattr(module, "__file__", None) != str(folder / path)):
+            raise LifecycleError(changed)
+        if (path.rsplit("/", 1)[-1] == "__init__.py"
+                and (getattr(module, "__path__", None) != []
+                     or getattr(getattr(module, "__spec__", None), "submodule_search_locations", None) != [])):
+            raise LifecycleError(changed)
+        if module is not package:
+            parent, _, leaf = key.rpartition(".")
+            if (getattr(sys.modules.get(parent), leaf, None) is not module
+                    or (parent != package.__name__ and getattr(package, leaf, None) is not module)):
+                raise LifecycleError(changed)
     return package
 
 

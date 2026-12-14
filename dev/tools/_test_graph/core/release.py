@@ -98,10 +98,9 @@ def lock_report(root, entries):
     if package is not languages.source_package():
         raise ValueError('the graph loaded a foreign source package')
     namespace = package.__name__
-    members = {}
-    for filename, source in package.__cairn_sources__.items():
-        name = namespace if filename == '__init__.py' else namespace + '.' + filename[:-3]
-        module = package if name == namespace else getattr(package, filename[:-3], None)
+    members = set()
+    for filename, module in package.__cairn_modules__.items():
+        name = module.__name__
         path = 'dev/tools/_source_analysis/' + filename
         if path not in entries:
             raise ValueError(f'the graph loaded an uncommitted module: {name}')
@@ -109,13 +108,14 @@ def lock_report(root, entries):
         if (not origin or sys.modules.get(name) is not module or Path(origin).absolute() != root / path
                 or Path(origin).resolve() != root / path):
             raise ValueError(f'the graph loaded a foreign module: {name}')
-        if test_graph_paths.session_kernel().read_regular_bytes(root / path, 1024 * 1024, root=root) != source:
+        source = test_graph_paths.session_kernel().read_regular_bytes(root / path, 1024 * 1024, root=root)
+        if source != package.__cairn_sources__[filename]:
             raise ValueError(f'the loaded source differs from the candidate: {path}')
-        members[name] = path
+        members.add(name)
+        loaded.add(path)
     for name in list(sys.modules):
         if name.startswith(namespace + '.') and name not in members:
             raise ValueError(f'the graph loaded an uncommitted module: {name}')
-    loaded.update(members.values())
     lock = 'dev/.cairn/cairn-lock.yml'
     if lock not in entries:
         return {'present': False, 'missing': []}
