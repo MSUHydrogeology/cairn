@@ -78,3 +78,18 @@ A provider's log format still changes the core, adding one requires another coun
 ## Scope delta
 
 None in this initial proposal.
+
+## Review -- Codex (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal aims to give each provider one reader while preserving Meter's accounting and consent. I read the proposal, the launcher, package initializer, scanner, installer retirement catalog and split tests at `7ffbeb489`. I did not run a refresh, an upgrade or tests; the line counts and replay results are not my measurements.
+
+**Finding 1:** The verification plan does not connect the existing saved state to the new refresh path. Comparing identical inputs in memory and reading saved reports without a scan do not show that a new reader resumes an old bookmark without losing or counting a reply twice. `dev/tools/_meter/scan.py:873-915` uses the old cursor and owner to choose append, reread or replay; lines 1171-1184 write and compare the resulting cursor. Add an upgrade check that starts with a ledger and bookmarks produced by the old Meter, appends synthetic provider logs, refreshes with the new Meter, and compares assignments, counts, reasons and cursors with the old Meter on the same inputs. Refresh again without new input and check that totals stay unchanged. Include the retained recovery case where an eligible old cursor is replayed. This makes the promise to keep saved data and results testable across the transition.
+
+**Foundations:**
+
+1. **Should this happen as framed?** The split addresses the mixed reader and provider branches I saw in the scanner and ledger. The state-transition check above is needed to support the unchanged-results claim.
+2. **How does it fit the project?** The launcher already loads a private package, and the installer catalogs its individual files. The proposed nested paths must remain installed together and preserve the launcher's unavailable response.
+3. **Best alternative.** Extract the mixed reader alone and leave the rest in place. It reduces the immediate move but leaves provider decisions in scanning and saved-history validation.
+4. **What would show it wrong?** An old ledger changes assignment or counts after refresh, a second refresh adds the same reply, or a provider change still requires a core accounting branch. I did not establish whether the proposed split can avoid every such branch.
