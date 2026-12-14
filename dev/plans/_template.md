@@ -39,7 +39,7 @@ One plain sentence on what this plan delivers.
 
 What the code already has that this work touches or resembles: its style and architecture, and what could be reused. Reuse is weighed, not assumed; a new piece is fine when reuse fits worse.
 
-**Planned symbols.** List each new public function or class with its `Promises:` text, and each new private helper with one plain job line. Without the test graph, give each public symbol one sentence describing what it does; that sentence becomes the first line of its docstring. Use a Markdown table with `Symbol` and `Job` headers, at most 200 rows and 400 characters per line. For each symbol, state whether it reuses an entry, extends an entry with an option, or is new, with a reason. Where the architecture-review module is installed, `python -I dev/tools/architecture.py map --planned` supplies five outline leads per line. A plan with no new symbol writes "none".
+**Planned symbols.** List each new public function or class, and each name made public or moved into a new file, with its `Promises:` text, and each new private helper with one plain job line. Without the test graph, give each public symbol one sentence describing what it does; that sentence becomes the first line of its docstring. Use a Markdown table with `Symbol` and `Job` headers, at most 200 rows and 400 characters per line. For each symbol, state whether it reuses an entry, extends an entry with an option, or is new, with a reason. Where the architecture-review module is installed, `python -I dev/tools/architecture.py map --planned` supplies five outline leads per line. A plan with no new symbol writes "none".
 
 ## The work
 
