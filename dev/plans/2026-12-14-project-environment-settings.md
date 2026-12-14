@@ -1,7 +1,7 @@
 # Plan: Let a project record its own environment settings
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-project-environment-settings.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 5292546bb (Reviewer, 2026-12-14); plan security f233e0059 (Security Review, 2026-12-14)
@@ -54,6 +54,13 @@ Through the test graph only, never plain `pytest`; the graph decides which perma
 - The runner tests that already cover `execution_environment` and `child_env` (existing files, extended): a settled project setting reaches a Python test in an ordinary and a release run, and a native test child, as `CAIRN_SETTING_<NAME>`; for Python, an invocation override still wins and `release_env_drop` drops a `CAIRN_SETTING_` name; for a native child, a caller's own `CAIRN_SETTING_<NAME>` wins over the record, a name in `release_env_drop` is not passed, and a probe or launcher call gets none.
 - **Security Review's planted case**: declare `NODE_OPTIONS`, record `--require=/tmp/planted.js`, and run a JavaScript test child. The child's `NODE_OPTIONS` is unchanged and only `CAIRN_SETTING_NODE_OPTIONS` carries the value. A second case calls `execution_environment` with the same record: it holds no bare `NODE_OPTIONS`, only `CAIRN_SETTING_NODE_OPTIONS`. This is a disposable probe through the graph's JavaScript runner; record the command and result in the closeout. It is run on the Mac, where Node is available; I have not checked that Node is installed on this machine.
 - Twins match byte for byte; run `python tests/check_cairn.py` and `python dev/tools/claim_check.py` on this plan and the changed prose. Release-run coverage is not claimed beyond the files the graph selects.
+
+**Results** (Mac, Python 3.13.13, `python -B dev/tools/test_graph.py run --files …` from a clean worktree):
+- Implemented in `e5eb2bbb6` (lock `2a2af9a26`), with `0c7d2d3d6` (the installer listed `dev/environment_settings.json` twice after a shared-tree commit picked up the line; 219 installer test errors) and `98c50c8f2` (two runner tests updated for the graph-runs-in-one-try change).
+- At `cd39f0654`, 12 files with the canaries: failed on the duplicate mapping. At `0c7d2d3d6`: 8 of 9 passed; the canary `tests/unit/test_test_graph_select.py` failed on another writer's file, so nothing was recorded.
+- At `6db65dab5`: `tests/test_session_environment.py`, `tests/test_compiled_runners.py`, `tests/test_native_runners.py`, `tests/test_session_kernel.py` passed; `tests/test_test_graph_store.py` was already green there. `tests/test_interpreted_rows.py` passed at `98c50c8f2`.
+- The planted `NODE_OPTIONS` case was run by the implementer with a disposable script and a real Node v26.14.0 child: no bare `NODE_OPTIONS` reached the child or the release environment; only `CAIRN_SETTING_NODE_OPTIONS` carried the value.
+- Not run: Linux and Windows; they wait for the next grouped refresh.
 
 <!-- cairn:slot verification-commands -->
 Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
