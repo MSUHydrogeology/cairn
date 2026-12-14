@@ -1,11 +1,11 @@
 # Show how many recorded replies Meter assigned
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual b8fa7d5a8 (Codex, 2026-12-14)
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
 
 ## Decision summary
@@ -23,6 +23,8 @@ Calculate the assigned count divided by all recorded replies for the same projec
 For each new archive table, use only the UTC days on which that table’s plan or eligible proposal recorded work. Count project replies assigned to any plan or proposal on those days. Label the scope explicitly. A batch shares one read, each plan gets its own days. When no dated activity matches, omit the percentage. Do not rewrite past records.
 
 Treat incomplete attribution as diagnostic information. Retain the reason in the ledger. It alone should no longer yield a partial collection status or a warning. Keep real interruptions, failed refreshes and refusal paths visible. The change needs no new collection, configuration, stored data, consent or pruning behavior. Light fits because the distinction affects reporting only. The receipt vocabulary and validation stay in place.
+
+Distinguish a replay stopped by a changed log during this refresh from incomplete historical evidence before combining ledger reasons. Keep the existing partial receipt for an interrupted replay and warn in that refresh’s report. Check the public recovery command with an updated source. A subsequent daily display should use its own recorded replies.
 
 ## Rationale
 
@@ -48,8 +50,6 @@ A different day changes the daily figure. A project-wide rate appears as one pla
 
 None.
 
-## Proposal review — Codex (Reviewer) — 2026-12-14
+## Review outcomes
 
-1. **Preserve a warning for an interrupted recovery.** The proposal says incomplete attribution alone should not produce a partial status or warning, while real interruptions remain visible. The existing `retained_recovery_partial` reason combines an unassigned daily total (`dev/tools/_meter/core/ledger.py`, `recover_retained`) with a changed source or rejected replay during recovery (`dev/tools/_meter/core/scan.py`, `_scan_approved_sources`). Suppressing that reason wholesale would hide a recovery that did not complete. Specify how the current recovery distinguishes these cases without treating an inherited reason as a fresh failure, and check a changed source or rejected replay through the public recovery command. Preserve the existing receipt vocabulary as proposed.
-
-I read the proposal at `e0b64f5a0`, the report and recovery paths, and the archive entry point. I did not run the Meter or its tests. The proposed ratios describe assignment among recorded replies; they cannot establish collection completeness. I found no other issue that needs a change before the Maintainer decides.
+1. Taken. The proposal separates a current replay interruption from missing historical evidence and checks it at the command line.
