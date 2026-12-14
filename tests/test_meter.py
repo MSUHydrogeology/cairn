@@ -15,6 +15,8 @@ Guards:
 - dev.tools._meter.readers.read_records
 - dev.tools._meter.launches.claude_delegation
 - dev.tools._meter.launches.codex_delegation
+- dev.tools._meter.launches.spawn_call
+- dev.tools._meter.launches.child_header
 - dev.tools._meter.report.build_report
 - dev.tools._meter.config.load_config
 - dev.tools._meter.pricing.load_project_models
@@ -476,17 +478,28 @@ CHILD_THREAD = "019a0000-0000-7000-8000-000000000002"
 OTHER_LABEL = "D:\\Other\\Work\\sample"
 
 
-def _delegation_logs(setup, parent_cwd, child_cwd):
+def _delegation_logs(setup, parent_cwd, child_cwd, *, paired=False):
     """A parent thread that spawns a child, and the child's reply, written as two Codex logs."""
     row = lambda stamp, kind, payload: {"type": kind, "timestamp": stamp, "payload": payload}
     usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
              "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
+    launch = [
+        row(WHEN, "event_msg", {"type": "collab_agent_spawn_end", "sender_thread_id": CODEX_THREAD,
+                                "new_agent_thread_id": CHILD_THREAD, "turn_id": "turn-a"}),
+    ]
+    creation = {}
+    if paired:
+        launch = [
+            row(WHEN, "response_item", {"type": "function_call", "name": "spawn_agent", "call_id": "a"}),
+            row("2026-11-05T12:00:02Z", "response_item", {
+                "type": "function_call_output", "call_id": "a", "output": '{"task_name":"/review"}'}),
+        ]
+        creation = {"agent_path": "/review", "timestamp": "2026-11-05T12:00:01Z"}
     parent = lines(
         row(WHEN, "session_meta", {"id": CODEX_THREAD, "session_id": CODEX_THREAD, "source": "cli",
                                    "thread_source": "user", "history_mode": "legacy"}),
         row(WHEN, "turn_context", {"turn_id": "turn-a", "cwd": parent_cwd}),
-        row(WHEN, "event_msg", {"type": "collab_agent_spawn_end", "sender_thread_id": CODEX_THREAD,
-                                "new_agent_thread_id": CHILD_THREAD, "turn_id": "turn-a"}),
+        *launch,
         row(WHEN, "event_msg", {"type": "item_completed", "thread_id": CODEX_THREAD,
                                 "turn_id": "turn-a", "started_at_ms": 1793880000000,
                                 "completed_at_ms": 1793880001000,
@@ -495,7 +508,7 @@ def _delegation_logs(setup, parent_cwd, child_cwd):
     reply = "2026-11-05T12:00:30Z"
     child = lines(
         row(reply, "session_meta", {
-            "id": CHILD_THREAD, "session_id": CODEX_THREAD, "parent_thread_id": CODEX_THREAD,
+            **creation, "id": CHILD_THREAD, "session_id": CODEX_THREAD, "parent_thread_id": CODEX_THREAD,
             "source": {"subagent": {"thread_spawn": {"parent_thread_id": CODEX_THREAD, "depth": 1}}},
             "thread_source": "subagent", "history_mode": "paginated"}),
         row(reply, "turn_context", {"turn_id": "turn-c", "cwd": child_cwd}),
@@ -1174,7 +1187,7 @@ def test_codex_subagent_counts_in_day_session_and_plan_across_refresh_orders(
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
     assert code == 0, out
 
-    _delegation_logs(setup, LABEL, LABEL)
+    _delegation_logs(setup, LABEL, LABEL, paired=order == "same_refresh")
     row = lambda stamp, kind, payload: {"type": kind, "timestamp": stamp, "payload": payload}
     usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
              "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
@@ -1366,4 +1379,3 @@ def test_codex_child_first_header_read_respects_small_reread_limit(tmp_path, mon
     assert [(g["plan"], g["replies"]) for g in report["day_by_plan"]] == [("sample-plan", 1)]
     assert report["session_named"] is False and report["session_by_tool"] == []
     assert [(r["step"], r["events"]) for r in export["by_plan_step"] if r["events"]] == [("C1", 1)]
-

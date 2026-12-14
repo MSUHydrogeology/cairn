@@ -673,6 +673,8 @@ def _read_delegation_context(source, config, files, previous, source_batches,
         | {batch["file_key"] for batch in source_contexts if "file_key" in batch}
     )
     all_seen = source_batches + source_contexts
+    paired = {(batch["source_owner_key"], path)
+              for batch in all_seen for _p, _pr, path, *_ in batch.get("spawn_calls", ())}
     seen_spawns = (
         {child for batch in all_seen for child, _p, _pr, _s in batch.get("native_spawns", ())}
         | {row["run_scope"] for row in retained
@@ -699,7 +701,8 @@ def _read_delegation_context(source, config, files, previous, source_batches,
     ):
         short = False
         for child_scope, parent_owner_key in sorted(child_batch["native_parent_owners"].items()):
-            if child_scope in seen_spawns:
+            header = child_batch.get("child_header")
+            if child_scope in seen_spawns or (header and (parent_owner_key, header[0]) in paired):
                 continue
             wanted = sorted(
                 (cursor for cursor in previous.values()
@@ -725,6 +728,8 @@ def _read_delegation_context(source, config, files, previous, source_batches,
                 read_keys.add(cursor["file_key"])
                 if status == "ok":
                     contexts.append(parent)
+                    paired.update((parent["source_owner_key"], path)
+                                  for _p, _pr, path, *_ in parent.get("spawn_calls", ()))
                     seen_spawns.update(
                         child for child, _p, _pr, _s in parent.get("native_spawns", ()))
                     seen_parents.update(parent.get("native_parents", ()))
@@ -865,13 +870,13 @@ def _read_antigravity_piece(source, relative, config, budget, *, resume=None,
     return stream, batch
 
 
-def _read_codex_piece(source, relative, config, old, replay, size, left, reasons):
+def _read_codex_piece(source, relative, config, old, replay, size, left, reasons, *, history=False):
     """Prefer a checked append. Copied history still needs the whole-log proof."""
     used = 0
     resumed = old is not None and not replay
     resume = ({name: old[name] for name in ("dev", "ino", "offset", "digest")}
               if resumed else None)
-    if resumed and old["offset"] and old["owner_key"]:
+    if resumed and old["offset"] and old["owner_key"] and not history:
         stream, batch = _read_codex_log(
             source, relative, config, min(MAX_BATCH_BYTES, left), resume=resume, append=True)
         used += stream.bytes_read
@@ -1020,6 +1025,19 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             total_files += len(files)
             if total_entries > MAX_REFRESH_ENTRIES or total_files > MAX_SOURCE_FILES:
                 raise Unavailable("source_budget_exceeded")
+        # During explicit recovery give retained, unlinked children and
+        # their parents first use of the existing allowance. A growing
+        # parent may have launched them before the append window.
+        history_owners = set()
+        if recovery is not None and source["tool"] == "codex":
+            for row in retained:
+                if (row["run_kind"] == "subagent" and row["delegation"] is None
+                        and row["ownership"] == "proven" and source["alias"] in row["source_aliases"]
+                        and row["event_key"] in recovery["event_keys"]):
+                    history_owners.update((row["session_key"], row["thread_key"]))
+            history_owners.discard(None)
+            files = sorted(files, key=lambda item: previous.get(
+                _digest("cursor", source["alias"], item[0]), {}).get("owner_key") not in history_owners)
         first_batch = len(batches)
         for relative, enumerated in files:
             _beat()
@@ -1038,6 +1056,10 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             replay = (recovery is not None and old is not None and old["line"] > 0
                       and old.get("event_anchor") in recovery["event_keys"]
                       and enumerated["mtime_ns"] >= recovery_since)
+            history = (replay and not unchanged and old["owner_key"] in history_owners
+                       and old["dev"] == enumerated["dev"] and old["ino"] == enumerated["ino"]
+                       and old["size"] <= enumerated["size"] <= min(
+                           MAX_REREAD_BYTES, MAX_RUN_READ_BYTES - total_bytes))
             if replay and not unchanged:
                 # Use the ordinary updater for an append, replacement or unfinished log.
                 reasons.add("retained_recovery_partial")
@@ -1122,7 +1144,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 continue
             if source["tool"] == "codex":
                 stream, batch, resumed, used = _read_codex_piece(
-                    source, relative, config, old, replay, enumerated["size"], remaining, reasons)
+                    source, relative, config, old, replay, enumerated["size"], remaining, reasons,
+                    history=history)
             else:
                 attribution = None
                 if source["tool"] == "antigravity":  # vendor-ok: one search per conversation
