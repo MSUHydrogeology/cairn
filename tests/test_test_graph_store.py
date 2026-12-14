@@ -20,6 +20,7 @@ Guards:
 - dev/tools/_test_graph/languages/matlab/runner.py::_rows
 - dev.tools._test_graph.core.store.read_json
 - dev.tools._test_graph.core.store._convert_format
+- dev.tools._test_graph.core.store.canary_parts
 - dev.tools._test_graph.core.store.test_paths
 - dev.tools._test_graph.core.store.release_project_python_stamp
 - dev.tools._test_graph.languages.python.runner.execution_environment
@@ -642,6 +643,21 @@ def test_skipping_disabled_by_addopts_keeps_the_test_listed(project):
     assert not _leave_out(project, _skip_module())
 
 
+def test_a_changed_runner_identity_runs_the_general_canary_even_beside_a_marked_part(project):
+    config = {**select.load_config(project / "dev/tools"), "programs": [{"name": "fixture-program", "marker": "slow"}]}
+    tree, _ = select.read_worktree(project, config)
+    tree = {**tree, TARGET: b"import pytest\npytestmark = pytest.mark.slow\n"}
+    accepted = {"seq": 1, "deps": "d", "python": "3.13", "config": "c" * 64,
+                "programs": json.dumps({"fixture-program": "1", "@runner:python": "a"})}
+    general, marked = runner.mark_expr(config), runner.mark_expr(config, "slow")
+    for changed, expected in (({"@runner:python": "b"}, [general]),
+                              ({"fixture-program": "2", "@runner:python": "b"}, [marked, general]),
+                              ({"fixture-program": "2"}, [marked])):
+        current = {**accepted, "programs": json.dumps({**json.loads(accepted["programs"]), **changed})}
+        parts = runner.canary_parts(accepted, current, tree, config=config, backend="python")
+        assert [mark for mark, _ in parts] == expected, changed
+
+
 def test_a_canary_part_with_every_file_left_out_falls_back(project):
     config = select.load_config(project / "dev/tools")
     (project / "tests" / config["plugins"]["python"]["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
@@ -830,16 +846,18 @@ def test_a_format_13_graph_converts_keeping_file_records_and_python_results(proj
     config = select.load_config(project / "dev/tools")
     folder = project / ".git" / "test-graph-fixture"
     folder.mkdir()
-    result = {"key": {"test:" + TARGET: "digest"}, "commit": "", "seq": 1, "skipped": 0, "seconds": 0,
-              "worktree": "old"}
+    skips = {TARGET + "::test_it": {"outcome": "skipped", "phase": "setup", "reason": "host", "source": None}}
+    result = {"key": {"test:" + TARGET: "digest"}, "commit": "", "seq": 1, "skipped": 1, "skips": skips,
+              "seconds": 0, "worktree": "old"}
     old = {"format": 13, "seq": 1, "generation": "a" * 32, "pytestIni": "f" * 64,
            "fingerprints": [{"seq": 1, "deps": "d", "python": "3.13", "config": "c" * 64,
                              "programs": json.dumps({"@runner:pytest": "x", "@runner:no-pytest": "y"},
                                                     sort_keys=True, separators=(",", ":"))}],
            "files": {TARGET: {"pass": [result]}}}
-    (folder / runner._GRAPH_NAME).write_text(json.dumps(old), encoding="utf-8")
+    (folder / runner._GRAPH_NAME).write_text(json.dumps(runner._compact_board(old)), encoding="utf-8")
     runner._translate_stored_graph(folder, config=config, err=io.StringIO())
     board = runner.read_board(folder, config=config)
     assert board["format"] == runner.FORMAT == 14 and "pytestIni" not in board
     assert board["files"][TARGET]["pass"][0]["key"] == {"test:" + TARGET: "digest"}
+    assert board["files"][TARGET]["pass"][0]["skips"] == skips
     assert list(json.loads(board["fingerprints"][0]["programs"])) == ["@runner:python"]

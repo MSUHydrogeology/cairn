@@ -88,7 +88,7 @@ def _build_parser():
     parserRun.add_argument('--maintainer-approved', type=int, default=None, metavar='N',
                            help='the number of test files in the Maintainer\'s approval of this host and exact list '
                                 '(over the routine limit, the whole graph, or --full)')
-    parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
+    parserRun.add_argument('-n', dest='workers', type=int, default=None, help='parallel workers, for a runner that offers them, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='repeat a spot check using its recorded seed')
     parserRun.add_argument('--cross-platform', action='store_true',
@@ -358,7 +358,7 @@ def main(argv=None, out=None, err=None, start=None):
       diagnoses gaps in explicit guards. An incomplete comparison exits 2.
     - ``lookup`` explains each candidate test's explicit guard, resolved import
       or direct caller relationship. An ambiguous owner lists its candidates.
-    - Both commands read source without starting pytest or writing evidence.
+    - Both commands read source without starting a test or writing evidence.
     - The handoff report identifies shared setup edits for a decision about
       which named tests to run.
     """

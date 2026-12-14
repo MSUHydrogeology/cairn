@@ -48,11 +48,13 @@ language that wants the same work later (Julia's manifest, R's installed package
   It returns the identity the record still stands for, or None; ``record`` is None when nothing is saved. The core hands
   the result back as ``config['identities']`` so ``identity`` replays it instead of observing again.
 - ``launch_refusal(root, *, config, workers)`` returns ``''`` or one reason this runner refuses the launch (settings that could
-  redirect it, a missing worker package), before the graph's store is changed.
+  redirect it, a missing worker package). An ordinary run asks before it converts or reads the graph's store; a preview,
+  which changes nothing, asks after reading the saved identities; a resumed run asks again with its saved worker count.
 - ``applies_marks`` (flag): the runner honors ``mark``, so the core may split its canaries by program marker.
 - ``clerical_keys`` (set), ``program_keys``, ``moved_keys``, ``requires_settings``, ``validate_settings(entry)``: which keys of the
   language's table entry change no result (``settings_hash`` leaves them out), which it accepts, which an older table kept at
-  the top level, and the check of them.
+  the top level, and the check of them. ``root_file_keys`` (set) names the entry keys whose value is a settings file in
+  the checkout root; the core checks that the file exists, and keeps it apart from ``root_files`` and plugin setup files.
 
 A reader module may offer ``file_marks(path, raw, *, config)``, which says from the source alone whether this host
 leaves the file out (``left_out``), whether it carries the guard mark (``guarded``) and each case's host (``marks``: ``nt``

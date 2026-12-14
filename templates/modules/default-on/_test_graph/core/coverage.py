@@ -286,7 +286,7 @@ def _show(candidates, out):
 
 
 def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
-    """Offer possible requests for the handoff only. Pytest resolves the actual fixtures."""
+    """Offer possible requests for the handoff only. The test framework resolves the actual fixtures."""
     for path, name in owners:
         summary = index['modules'].get(select._dotted_name(path, index['config']))
         if summary is None or name not in summary.get('fixtureArgs', {}):

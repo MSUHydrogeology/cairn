@@ -659,6 +659,7 @@ program_keys = frozenset({'pytest_config', 'python_interpreter', 'watched_distri
                           'guard_marker', 'host_marker'})
 moved_keys = program_keys | {'canary', 'canary_folders'}  # the keys an older table kept at its top level
 clerical_keys = frozenset({'canaries', 'canary_folders', 'host_marker', 'python_interpreter', 'watched_distributions'})
+root_file_keys = frozenset({'pytest_config'})  # entry keys that name a settings file in the checkout root
 _PARSE_LIMIT = 1024 * 1024
 _FRESH = {}  # project Python binding -> the watched measurement just observed, for a stamp that cannot be replayed
 
@@ -889,8 +890,8 @@ def _replay_project_python(project, config, stamp):
 
 
 def _identity(root, config, stamp, measured):
-    """Build Python's identity from the project observation (``stamp``) and the watched measurement."""
-    found = dict(interpreted.project_facts(interpreted.selected_python(config, root)))
+    """Build Python's identity on the shared row identity, the project observation (``stamp``) and the watched measurement."""
+    found = dict(interpreted.identity(ROW, root, config=config))
     found['settings'] = _settings_hash(root, config)
     try:
         found['pytest'] = metadata.version('pytest')

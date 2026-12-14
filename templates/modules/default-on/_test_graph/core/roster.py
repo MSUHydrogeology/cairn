@@ -191,9 +191,9 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
     """Discover the test modules of each enabled language that has its own name rule, and independently targeted native files.
 
-    pytest collects ``test_*.py`` and ``*_test.py`` in subfolders too, so a
-    file the check skipped would be a test with no tier. A ``*_test.py`` name
-    matches no ``test_*`` pattern, so the check stops it until one is added.
+    A language's name rule matches files in subfolders too, so a file the
+    check skipped would be a test with no tier. A name that no tier pattern
+    matches stops the check until one is added.
     A project whose table names no plugin uses Python's rule."""
     parsed = select.read_pyproject(test_dir.parent) or {}
     tool = parsed.get("tool", {})
@@ -380,7 +380,7 @@ def release_files(files: list[Path], *, host: str = "linux",
                         require_tracked: bool = False) -> list[str]:
     """Select the independent release roster from already discovered files.
 
-    Callers running the release check supply the exact candidate pytest paths from
+    Callers running the release check supply the exact candidate test paths from
     their independently verified candidate. Requiring them checks both for
     discovered extras and for candidate test files missing from discovery.
     """

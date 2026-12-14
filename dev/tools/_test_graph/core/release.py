@@ -139,8 +139,8 @@ class Candidate:
 
         Promises:
         - Bind the commit, tree, host, selected Python and environment so a release run can refuse a change
-          between its checks. The environment holds each runner's identity, so a changed installed pytest version
-          (Python's identity records the tools' version) or project Python observation changes the result.
+          between its checks. The environment holds each runner's identity, so a changed installed test-framework
+          version (Python's identity records the tools' one) or project Python observation changes the result.
         """
         environment = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode('utf-8')).hexdigest()
         return {'head': self.head, 'tree': self.tree, 'host': self.host,

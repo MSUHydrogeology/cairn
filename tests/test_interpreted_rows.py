@@ -1022,7 +1022,8 @@ def _python_row(**more):
 def test_python_is_a_row_with_the_shared_identity_and_its_own_run(stub_repo):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     assert interpreted.rows()["python"] is python.ROW
-    assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {"settings", "pytest", "stamp"}
+    assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {
+        "launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256", "settings", "pytest", "stamp"}
     root, _, _ = stub_repo
     seen = {}
 

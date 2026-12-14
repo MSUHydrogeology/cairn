@@ -31,15 +31,15 @@ Promises:
   require approval in the current invocation that states their exact file
   count; a later batch past that count stops for a new approval.
   Resume validates its saved evidence and any original named file list.
-- Python's runner (``languages/python/runner.py``, ``start_pytest``) uses an argument list, the configured settings, a scrubbed
+- Python's runner (``languages/python/runner.py``) uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
   unchanged acquisition. Ordinary runs use a private checkout of the committed
   inputs. Edits in the caller leave results for still-applicable tests intact.
   A deselected, absent or wholly skipped test is not a pass.
   The table's ``pythonpath`` folders go before the root on the child's
-  ``PYTHONPATH``; pytest settings may name only those folders or the root.
-- A managed VM run gives each pytest launch its own verified temporary base
+  ``PYTHONPATH``; its settings file may name only those folders or the root.
+- A managed VM run gives each Python test launch its own verified temporary base
   and refuses a conflicting base before collection.
 - A result stays green while its stored key matches today's, however many runs
   pass between. A failure at a different key does not block a later pass, and a
@@ -54,13 +54,13 @@ Promises:
 - The plug-in and imported code come from the configured checkout. A package-free
   run checks the controller and every worker, with each reported module confined
   to its own code folder. Missing evidence or another folder's path is refused.
-- An invalid repository table exits before Git, store creation or pytest.
+- An invalid repository table exits before Git, store creation or any test.
 - A guard-list edit needs a fresh result. A newer applicable failure still
   blocks an older pass, skip or disposition through concurrent publication
   in ordinary and native runs.
 - Run one seeded, shuffled 10 percent sample of this host's green
   release files, rounded up, with complete outcomes and no store writes.
-- While pytest runs, an admitted ordinary run saves each general-batch file
+- While the tests run, an admitted ordinary run saves each general-batch file
   whose collected tests all passed, once the plug-in's origin, worker,
   environment and option evidence and the unchanged tree are checked, so a
   killed run keeps them. Failures, canaries and the resume recipe wait for
@@ -479,7 +479,8 @@ def _without_unnamed_skips(board, config):
         backend = select.test_plugin(path, config)
         files[path] = entry if backend != 'python' else {
             outcome: kept for outcome, records in entry.items()
-            if (kept := [record for record in records if not (isinstance(record, dict) and record.get('skipped'))])}
+            if (kept := [record for record in records
+                         if not (isinstance(record, dict) and record.get('skipped') and not record.get('skips'))])}
     return {**board, 'files': {path: entry for path, entry in files.items() if entry}}
 
 
@@ -524,7 +525,7 @@ def _convert_format(pathStore, *, config, err):
         original = pathBoard.read_bytes()
         translated = {key: value for key, value in board.items() if key != _OLD_RECEIPTS}
         translated['format'] = FORMAT
-        if version == 12:
+        if version in (12, 13):  # both index their keys in one table
             translated = _expand_board(translated)
         translated = _runner_names_of_old_graph(deepcopy(translated))
         translated = _without_unnamed_skips(translated, config)
@@ -1058,7 +1059,7 @@ def _is_listed(path, *, config):
     """Return True for a path of the worktree listing that a graph command may name.
 
     A test file, printable, with no ``::`` and not under the table's skip folder (those tests are
-    outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
+    outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to a runner.
     """
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     return (select.is_test_file(path, config) and '::' not in path and path.isprintable()
@@ -1230,7 +1231,7 @@ def find_misses(report, tree, ids, results, worktreeName, *, config):
     link); a definition no test guards is flagged. A pass whose commit is unknown or unreadable lists none.
     Every string is made printable and capped here, so the record passes ``_valid_board``; a list over 50
     keeps the first 50 and counts the rest in ``more``. The result is display data: nothing in it is ever
-    opened or handed to pytest.
+    opened or handed to a runner.
 
     Returns
     -------
@@ -1338,7 +1339,7 @@ def environment_fingerprint(root, *, config):
     test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
     Each runner in ``runPlugins`` adds its own identity to ``programs`` as ``@runner:<name>``: a hash, or for a runner
     that keeps its identity (``keeps_identity``) the hash and its stamp whole. Python's identity covers its settings
-    file, the tools' pytest version and the project Python with its watched distributions, so an edit to any of
+    file, the tools' installed test-framework version and the project Python with its watched distributions, so an edit to any of
     them changes the fingerprint and so runs the canary, instead of emptying the graph.
 
     Promises:
@@ -1434,9 +1435,10 @@ def canary_parts(accepted, current, tree, *, config, backend):
 
     Each part is ``(markExpr, wanted)``: the ``-m`` text and the set of test paths in ``tree``. A runner that does
     not honor marks always gets one part, the general text over its canary files. For one that does, that general
-    part (G) comes when ``deps``, ``python`` or ``config`` changed, when a changed program has no marker or no test file
-    names its marker, when a home file changed, and when the stored ``programs`` cannot be read. A changed program with
-    a marker gets ``'<marker> and not <skip_marker>'`` over the test files whose source names the marker. A marked
+    part (G) comes when ``deps``, ``python`` or ``config`` changed, when the runner's own identity changed, when a
+    changed program has no marker or no test file names its marker, when a home file changed, and when the stored
+    ``programs`` cannot be read. A changed program with a marker gets ``'<marker> and not <skip_marker>'`` over the
+    test files whose source names the marker. A marked
     part that collects nothing at run time (status 5) is replaced by part G in ``run_command``.
     """
     partG = [(mark_expr(config), _canary_files(tree, backend, config=config))]
@@ -1452,7 +1454,8 @@ def canary_parts(accepted, current, tree, *, config, backend):
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return partG
     parts = []
-    general = any(old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
+    general = old.get(_runner_identity_key(backend)) != new.get(_runner_identity_key(backend)) or any(
+        old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
     testFiles = {path for path in tree
                  if _is_listed(path, config=config) and select.test_plugin(path, config) == backend}
     for name, marker in ((program['name'], program.get('marker')) for program in config['programs']):
@@ -1601,7 +1604,7 @@ def environment_gate(board, full, err, *, explicit=False):
 
 
 def test_paths(root, tree, wanted=None, *, config):
-    """Return the test files that may reach pytest: the listing in ``tree``, filtered.
+    """Return the test files that may reach a runner: the listing in ``tree``, filtered.
 
     The list is built by going through ``tree`` (the current worktree listing)
     and never through the store. A path is kept only if it is a test file, has no
@@ -1893,12 +1896,12 @@ def run_command(root, out, err, *, config, named, candidate):
             markExpr, wantedPart = queue[index]
             index += 1
             marked = markExpr != general
-            pytestPart = _marks_apply(wantedPart, config)
+            marksApply = _marks_apply(wantedPart, config)
             wantedPart = wantedPart & tracked
             if canaryFiles is not None:
                 wantedPart = wantedPart & canaryFiles
             paths = test_paths(root, tree, wantedPart, config=config)
-            if not paths and canaryFiles is not None and not marked and pytestPart:
+            if not paths and canaryFiles is not None and not marked and marksApply:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
                 choices = {path for path in chosenFiles if _marks_apply((path,), config)}
                 if choices:
@@ -2224,6 +2227,14 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
     if pathStore is None:
         print('nothing recorded: no usable store for this repository', file=err)
         return None, 4
+    pluginInputs = select.read_worktree(root, config, err, commit=commit)
+    config = _with_skip_mark_leftout(pluginInputs[0], config)
+    eligible = _ordinary_paths(root, pluginInputs[0], config, named)
+    config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
+    why = '' if preview else _launch_refusal(root, config, options['workers'])  # before the store is converted
+    if why:
+        print(f'nothing recorded: {why}', file=err)
+        return None, 4
     try:
         if not preview:
             _translate_stored_graph(pathStore, config=config, err=err)
@@ -2235,16 +2246,12 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         status = environment_gate(board, full, err)
         if status is not None:
             return None, status
-    pluginInputs = select.read_worktree(root, config, err, commit=commit)
-    config = _with_skip_mark_leftout(pluginInputs[0], config)
-    eligible = _ordinary_paths(root, pluginInputs[0], config, named)
-    config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
     if preview:
-        config = _with_rechecked_identities(root, config, board)  # a preview starts no program
-    why = _launch_refusal(root, config, options['workers'])
-    if why:
-        print(f'nothing recorded: {why}', file=err)
-        return None, 4
+        config = _with_rechecked_identities(root, config, board)  # a preview starts no program and writes nothing
+        why = _launch_refusal(root, config, options['workers'])
+        if why:
+            print(f'nothing recorded: {why}', file=err)
+            return None, 4
     try:
         fingerprint = environment_fingerprint(root, config=config)
         config = _with_identities_of(config, fingerprint)
@@ -2576,7 +2583,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
               acquisition, commit, partial=False):
     """Commit ordinary outcomes without changing a concurrent verdict.
 
-    ``partial`` is a per-file save made while pytest runs: ``results`` holds passes only, no miss is
+    ``partial`` is a per-file save made while the tests run: ``results`` holds passes only, no miss is
     logged, a pass blocked by newer evidence or an unverified promise is left out silently (the end of
     the run reports it), and the resume recipe is neither checked against the plan nor changed.
     """

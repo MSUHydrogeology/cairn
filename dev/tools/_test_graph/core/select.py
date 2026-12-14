@@ -3089,6 +3089,13 @@ def entry_setting(config, name, key, default=None):
     return config.get('plugins', {}).get(name, {}).get(key, default)
 
 
+def _root_settings_files(plugins):
+    """Return ``{(language, key): file name}``: the settings files the registered languages' entries name in the root."""
+    return {(name, key): entry[key] for name, entry in plugins.items()
+            if name in languages.BACKENDS and isinstance(entry, dict)
+            for key in getattr(languages.runner_for(name), 'root_file_keys', ()) if key in entry}
+
+
 def _python_input(config):
     path = entry_setting(config, 'python', 'python_interpreter', '')
     return path if '/' in path and not os.path.isabs(path) else None
@@ -3204,8 +3211,7 @@ def _validate_plugins(table, testsPath):
         scopes.append((prefix.casefold(), suffix))
         if plugin.declaration_extension:
             setup = '/'.join(_config_path(entry['setup'], label + '.setup'))
-            reserved = set(table.get('unread_files', ())) | {
-                settings['pytest_config'] for settings in plugins.values() if 'pytest_config' in settings}
+            reserved = set(table.get('unread_files', ())) | set(_root_settings_files(plugins).values())
             if (not setup.endswith(plugin.declaration_extension) or plugin.test_name(setup.rsplit('/', 1)[-1])
                     or setup in reserved or any(setup.startswith(folder + '/') for folder in table.get('unread_folders', ()))):
                 raise ValueError(f'{label}.setup: use a readable plugin source file outside test discovery')
@@ -3332,14 +3338,15 @@ def _validate_table(table):
     if len({key.upper() for key in drop}) != len(drop):
         raise ValueError('release_env_drop: use distinct variable names')
     taken = {entry['path'].split('/')[0].casefold() for entry in roots}
-    for settings in (table.get('plugins') or {}).values():
-        if isinstance(settings, dict) and 'pytest_config' in settings:
-            if len(_config_path(settings['pytest_config'], 'pytest_config')) != 1:
-                raise ValueError('pytest_config: must be a file name in the root')
-            taken.add(settings['pytest_config'].casefold())
+    plugins = table.get('plugins')
+    for (_, key), value in _root_settings_files(plugins if isinstance(plugins, dict) else {}).items():
+        if len(_config_path(value, key)) != 1:
+            raise ValueError(f'{key}: must be a file name in the root')
+        taken.add(value.casefold())
     for name in table['root_files']:
         if len(_config_path(name, 'root_files')) != 1 or name.casefold() in taken:
-            raise ValueError('root_files: use distinct file names in the root that do not match other roots or pytest_config')
+            raise ValueError('root_files: use distinct file names in the root that do not match other roots or a '
+                             "language's settings file")
         taken.add(name.casefold())
     testsPath = next(entry['path'] for entry in roots if entry['kind'] == 'tests')
     _validate_plugins(table, testsPath)
@@ -3510,8 +3517,8 @@ def load_config(start):
             _exact_entry(folder, path.split('/'), label + '.canaries', isFile=True)
         for name in entry.get('canary_folders', ()):
             _exact_entry(folder.joinpath(*entry['tests'].split('/')), name.split('/'), label + '.canary_folders')
-        if 'pytest_config' in entry:
-            _exact_entry(folder, [entry['pytest_config']], label + '.pytest_config', isFile=True)
+    for (name, key), value in _root_settings_files(plugins).items():
+        _exact_entry(folder, [value], f'plugins.{name}.{key}', isFile=True)
     if config['packagePrefix']:
         _exact_entry(folder, [*config['packagePrefix'].split('/')[:-1], '__init__.py'], 'roots', isFile=True)
     config['codeRootNames'] = {
