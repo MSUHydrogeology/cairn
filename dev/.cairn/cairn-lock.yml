@@ -152,7 +152,7 @@
     },
     {
       "dst": "dev/measurement/architecture_review.md",
-      "hash": "sha256:93769c4e2a536f27968a5b46ec68a2a77d379fbec7008dd9d48977f69c951d8e",
+      "hash": "sha256:59dded707aae5bb1b6eb7a9b63a920ad59b450ccf622936c93633c52f5df1038",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false
