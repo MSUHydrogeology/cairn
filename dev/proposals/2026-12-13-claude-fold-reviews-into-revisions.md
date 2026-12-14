@@ -1,15 +1,16 @@
 # Fold each review into the revision that answers it
 
 **Author**: Claude (coordinator, claude-e4f56026)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
+**Reviews**: proposal usual 86316c22e (Claude Reviewer, 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Proposals, plans and strategy notes follow one rule: a review is committed into the file, and the revision that answers it rewrites the file fresh, removes the review, and keeps three things: a header line with the review's commit ID, one outcome line per finding, and the Maintainer's Decision quoted word for word.
+Proposals, plans and strategy notes follow one rule: a review is committed into the file, and the revision that answers it rewrites the file fresh, removes the review, and keeps three things: a header entry naming the review's stage, tier, commit, reviewer and date; one outcome line per finding; and the Maintainer's Decisions quoted word for word. This proposal is already written that way.
 
 ## Context
 
@@ -45,9 +46,9 @@ One rule for all three document types:
 
 1. **The reviewer appends its review and commits it**, as today. That commit is the review's attribution and permanent record.
 2. **The author's revision rewrites the document to be current.** It removes the review section, edits each fix into the text where it belongs, and in the same commit adds:
-   - the review's commit ID to a header line, `**Reviews**: plan <id>, code <id>`;
+   - an entry on the header line `**Reviews**:`, in the form `<stage> <tier> <commit> (<reviewer>, <date>)`, with entries separated by semicolons. Stage is `proposal`, `plan` or `code`; tier is `usual` or `security`. For example: `**Reviews**: plan usual 9903fc387 (Claude Reviewer, 2026-12-13); plan security 1a2b3c4d5 (Codex Reviewer, 2026-12-14)`. The reviewer's name is the record of who reviewed, because the git author name is shared across sessions, and the rule that the reviewer is not the author applies to that name;
    - one line per finding under `## Review outcomes`, such as "2. Taken." or "1. Declined: the proposal assigns this step to plan 2." These lines are added, never edited, so a disagreement stays on record in the file.
-3. **Decisions stay in the file, quoted word for word.** A later Decision, such as on an amendment, adds a dated quote beside the earlier ones. A Decision is the authority for the work, and a reader should not need git to find it.
+3. **Decisions stay in the file, quoted word for word.** Each Decision is still its own Decision-only commit that appends a `## Decision` section, as `lifecycle-contract.md` requires. A later Decision, such as on an amendment, appends another. A revision never edits or removes a Decision section. A Decision is the authority for the work, and a reader should not need git to find it.
 4. **There is no separate Response section.** The revised text is the response, and the outcome lines are its record.
 5. **A strategy note gains only the header line.** It authorizes no work, so it needs no outcome lines.
 
@@ -62,13 +63,13 @@ What it touches:
 - **Doctrine:** `docs/methodology/lifecycle.md`, `lifecycle-contract.md`, `dual-review.md`, `proposals.md` and `plans.md`. Each says reviews "append and are never edited". `lifecycle.md` opens with "the deliberation is append-only", which needs rewording.
 - **Rules:** `dev/agent_collaboration.md` "Strategies", "Proposals", "Plans" and "Review and revise". `AGENTS.md` line 21 ("a reviewer its review appended to the artifact"). Each has a shipped copy under `templates/core/`.
 - **Templates:** the proposal, plan and strategy templates and the two `_example.md` files. The examples are rewritten to the new form, so they show it.
-- **The board:** `dev/tools/board.py` and its shipped copy `templates/skills/_lib/board.py` count review sections for `--next`. They must read the `**Reviews**:` line as well as a review section that is still in the file, because between the reviewer's commit and the author's revision the review is still there. Reading both is the rule itself, not a compatibility layer. `tests/test_board.py` changes with them.
+- **The board:** `dev/tools/board.py` and its shipped copy `templates/skills/_lib/board.py` count review sections for `--next`. They must read the `**Reviews**:` line as well as a review section that is still in the file, because between the reviewer's commit and the author's revision the review is still there. Reading both is the rule itself, not a compatibility layer. They parse the entry grammar above and count usual and security reviews per stage as they do today. An entry whose commit does not exist, or did not change that file, counts as no review. `tests/test_board.py` changes with them and gains one heavy case with a security entry.
 - **Active documents:** every active proposal, plan and strategy note is converted in the implementation, so no document is left in the old form. Another writer's active document is converted only with that writer's claim released or their agreement.
 - **The changelog:** adopters' documents change form.
 
 Costs:
 
-- **Reading a review needs git.** Someone with an export, a ZIP or a shallow clone sees the outcome of each finding but not the reviewer's reasoning. Cairn's history is not rewritten, so the commit IDs stay valid.
+- **Reading a review needs git.** Someone with an export, a ZIP or a shallow clone sees the outcome of each finding but not the reviewer's reasoning. Cairn's history is not rewritten: shared checkouts take no amend, rebase or reset, and the Maintainer's merges keep the branch's commits. The commit IDs therefore stay valid. A squash merge would break this and is ruled out for these files.
 - **The Maintainer's Decision view changes.** Today the review and Response sit side by side in the proposal. Under this rule the Maintainer reads the revised proposal and the outcome lines, and reads the review with `git show <id>` when they want it.
 - **The goalposts argument moves to git.** `lifecycle.md` argues that a verification plan in "an append-only commit that predates the work" cannot be quietly moved. Operative text is already revised in place, so that protection already rests on git history. This proposal states that plainly instead of claiming the file is append-only.
 
@@ -102,24 +103,11 @@ This changes governing doctrine in `docs/methodology/`, which is protected (`AGE
 - Outcome lines start carrying reasoning and grow into Responses again.
 - A review is lost because its commit was not recorded before the revision removed it.
 
-## Review -- Claude (Reviewer) -- 2026-12-13
+## Review outcomes
 
-**Tier**: usual
+Review `86316c22e` (Claude Reviewer, 2026-12-13):
 
-The proposal wants one editing rule for three document types, so a reader finds the current text without wading through spent deliberation. The aim is sound and the measurement is right (I counted 331 archived proposals and 104 plans). The rule as written has three gaps that would break the board or lose attribution.
-
-**Foundations**:
-
-1. **Should this happen as framed?** Yes. The `**Reviews**:` line plus a retained Decision is a workable record, and strategy notes already work this way (`dev/agent_collaboration.md` "Strategies").
-2. **How does it fit the project?** It reverses the append-only contract in `lifecycle-contract.md` lines 99-100 and 115, which the proposal lists. It also reverses the rule that an author's revision appends a `## Response` (line 100). The proposal names this.
-3. **Best alternative.** Doing nothing, or applying it to plans only. Both are answered in the proposal.
-4. **What would show it wrong.** See the signals section, plus finding 2.
-
-**Findings**
-
-1. **The header line cannot say which review is which.** `dev/tools/board.py` counts ordinary and Security reviews separately and per stage (`_next_review_state`, lines 196-215; a second ordinary review at one stage stops with "duplicate review authority"). `**Reviews**: plan <id>, code <id>` does not mark a Security Review, and a proposal's own review has no slot. The board would read the line as ordinary reviews and misjudge a heavy artifact. Closed by: define the line's grammar (stage, tier and ID for every review, the proposal review included) in the rule, and have `board.py` and its shipped copy parse that grammar and test one heavy case.
-2. **Attribution leaves the file.** Today the reviewer's name sits in the section heading, and `lifecycle-contract.md` line 99 requires that it differ from the author's. After this change the file holds only an ID, and the git author name is shared across sessions (memory note "Codex is primary this cycle"), so the commit cannot prove who reviewed. The proposal's claim that "every review stays permanent and attributed" holds for the text, not for who wrote it. Closed by: each `**Reviews**:` entry carries the reviewer's name and date beside the ID, and the rule keeps the reviewer-differs-from-author condition on that name.
-3. **Nothing checks the recorded ID.** `board.py` would accept any string, so an author could satisfy `_proposal_reviewed` (line 218) without a review. A rebase or squash of the dev branch would also orphan every ID, and the Maintainer executes merges. Closed by: `check_cairn.py` (or the board) confirms each ID resolves and that its commit touched that file, and the plan states that the merge path keeps these commits reachable.
-4. **The Decision rule is in tension with the "Decision-only commit" requirement** (`lifecycle-contract.md` line 101). A revision that rewrites the file and quotes an earlier Decision, as in rule 3, is not Decision-only, yet a Decision on an amendment is. Closed by: say that the quoting is by the author's revision commit and the Decision commit itself still touches only its own section.
-
-**What I did not check**: the tests, the active documents listed for conversion, or whether any adopter tool parses `## Response`.
+1. Taken: the header entry grammar names stage and tier; the board parses it; one heavy test case.
+2. Taken: each entry names the reviewer and date; the reviewer-not-author rule applies to that name.
+3. Taken in part: the board treats an entry whose commit does not exist or did not change the file as no review, and the text says why the IDs stay valid. No new check in `check_cairn.py`, because the board already reads review evidence and the rules add no new gates.
+4. Taken: Decisions stay Decision-only commits that append their own section; revisions never touch them.
