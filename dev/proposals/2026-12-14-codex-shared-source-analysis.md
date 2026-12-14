@@ -38,7 +38,7 @@ The caller chooses the files and supplies any extra inputs. For example, the gra
 
 ### Resolve uses within the supplied files
 
-Extract direct lookup from `guards.users`, `index.resolve_member` and `index._per_file_reach`. Callers supply search roots, package aliases and the files to consider. Only the graph excludes tests and setup files by default. It keeps its special selection rules for dispatch and exports (`dispatch_file`, `dispatch_prefix`, `reexport_module`). Architecture must accept the same project facts without importing the graph. Mark a possible call through a dispatcher as inferred. If the mapping is unknown, report the gap. Each plugin supplies visibility and search order.
+Extract direct lookup from `guards.users`, `index.resolve_member` and `index._per_file_reach`. Callers supply search roots, package aliases and the files to consider. For example, Assai puts `src` on Python’s search path, so its CLI module is `assai.cli`. Only the graph excludes tests and setup files by default. It keeps its special selection rules for dispatch and exports (`dispatch_file`, `dispatch_prefix`, `reexport_module`). Architecture must accept the same project facts without importing the graph. Mark a possible call through a dispatcher as inferred. If the mapping is unknown, report the gap. Each plugin supplies visibility and search order.
 
 Report an import outside the index as a gap, separate from an unreadable required file. For example, missing a project's `src/` search root must not produce a confident “no callers”. Keep known links even when another use is unresolved.
 
@@ -71,10 +71,11 @@ Update the installed Architecture, Consumer and graph guides, installer and upgr
 
 ## Evidence / verification plan
 
-I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I also tried Cairn's current readers on two local checkouts using Python 3.13.13. I copied settings and saved graphs into temporary directories. I ran neither project's tests or model. These observations give the plan comparison cases.
+I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I tried Cairn’s current readers on three local checkouts using Python 3.13.13. I converted copies of their settings and the two available saved graphs in temporary directories. I ran no adopter tests or models.
 
 - **LHM** at `6a25b1bc4`. Mapping `frontend` to `lhm_frontend` found four callers of `resolve_inside`. Using the folder name found none. Enabling MATLAB in memory found 242 tests, including 90 calling `size`. None linked to Python. Keep known links for the 148 tests with unresolved references.
 - **modflow_tools** at `22750170`. Removing dispatch and export settings lost the link from `dispatch_load` to `load_model` and the public export of `Model`. Preserve both without treating every possible branch as a definite call.
+- **Assai** at `19c96c98b` has the test graph without Architecture. The reader parsed all 116 Python files under the configured roots. Of 55 test files, 35 use default links. Removing `src` from `pythonpath` in memory lost all 339 import links from 28 of those files to 223 source definitions. For example, the daily cycle test lost its link to `assai.cli.main`. Preserve the links when moving the reader. I found no saved Mac graph to compare.
 
 Compare against the same graph format. Existing conversion to format 14 retained 281 of 281 file entries in modflow_tools and 345 of 374 in LHM. The 29 lost entries held only records with unnamed skips. Count that separately from any change the reader move causes.
 
