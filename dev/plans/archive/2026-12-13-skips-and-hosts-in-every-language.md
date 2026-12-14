@@ -1,12 +1,12 @@
 # Plan: Skips with reasons and platform-only tests in every language
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
 **Reviews**: plan usual 8b6389e47 (Claude (Reviewer), 2026-12-14); code usual 63d8d87d2 (Claude (Reviewer), 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -132,3 +132,18 @@ The reference CLI drops its `~/Modeling/Cairn/reference-runs` default: `modeling
 The Maintainer, in chat: "There are no non-python files in Cairn aside from the reference models, right? The reference model tests are only supposed to be run on Mac. That is what we decided--and should be documented." and "This is only because we did not set up those environments. Document that so we don't run into this again".
 
 Finding 3 needs no roster change. Cairn's only non-Python test files are the reference model's, which run on the Mac only; the Linux and Windows release check takes Python files only because those hosts have no other language environments set up. Then: "It's not some cairn thing, it's just that I didn't set those up. So a note somewhere in our development environment rules". The note is in `dev/rules/development-environment.md`; `reference-model/README.md` points to it.
+
+## Plan costs
+
+Project attribution on 2026-12-14 UTC was 80.5% (4,243 of 5,271 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-opus-5-5 | high | 5 | 391520.6 | none | unknown | none |
+| implement | claude-opus-5-5 | high | 239 | 18382933.4 | none | unknown | none |
+| implementing | claude-opus-5-5 | high | 21 | 1211114.4 | 38.9 s | unknown | 1 |
+| code-review | claude-opus-5-5 | high | 32 | 1926221.4 | none | unknown | none |
+| plan-response | claude-opus-5-5 | high | 8 | 558313.4 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 48 | 3152568.4 | none | unknown | none |
+
+Commits: 16 before the archive commit (changed the plan or name it).
