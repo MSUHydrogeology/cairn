@@ -46,9 +46,11 @@ Keep the release scan of every shipped Python file. Compare API-only and full se
 
 The Maintainer wrote “Approve the listed 40 files on Mac” on 2026-12-14.
 
-Use only the applicable files from this list of 40 for the four Step 32 plans. Run after integration, keeping release-only checks in their existing roster. Count the environment checks as the graph rule directs.
+Use only the applicable files from the following list for the four Step 32 plans. Run after integration, keeping release-only checks in their existing roster. Count the environment checks as the graph rule directs.
 
 `tests/test_default_security_stance.py`, `tests/test_security_capability_install.py`, `tests/test_module_roster.py`, `tests/test_module_merge.py`, `tests/test_module_merge_lockfile.py`, `tests/test_module_board_offers.py`, `tests/test_notice_install.py`, `tests/test_inventory_digest_contract.py`, `tests/test_verify_integrity.py`, `tests/test_security_lint.py`, `tests/test_security_marker.py`, `tests/release/test_scientific_starter.py`, `tests/release/test_upgrade_module_additions.py`, `tests/release/test_upgrade_removes_retired_files.py`, `tests/release/test_upgrade_lists_old_paths.py`, `tests/test_upgrade_lockfile_path_containment.py`, `tests/test_upgrade_refuses_hostile_project_data.py`, `tests/test_security_stack.py`, `tests/test_security_audit_threshold.py`, `tests/test_security_verification.py`, `tests/test_security_net.py`, `tests/test_api_access_security.py`, `tests/test_web_hosting_security.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_content_scan.py`, `tests/test_check_cairn_content.py`, `tests/test_archive.py`, `tests/test_intents.py`, `tests/security/test_git_read.py`, `tests/security/test_git_read_routes.py`, `tests/release/test_portable_security_sweeps.py`, `tests/release/test_security_check.py`, `tests/unit/test_install_components.py`, `tests/unit/test_upgrade_layout_and_modules.py`, `tests/test_reference_scripts.py`, `tests/test_install_report_slots.py`, `tests/test_onboarding_seed_roster.py`, `tests/test_lockfile_provenance.py`, `tests/test_installer_state_checks.py`, `tests/test_installer_advisory_checks.py`.
+
+I asked to add `tests/unit/test_upgrade_components.py` as the 41st Mac file because the slot fixture still copied the deleted guide. The Maintainer wrote “Don't do it if that's a release test please” on 2026-12-14. I checked `test_graph.py roster release-only`. The file is in the development set. The fixture now checks the same slot with the current command.
 
 ## Review outcomes
 
