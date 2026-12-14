@@ -1,11 +1,11 @@
 # Plan: Attribute delegated work and simplify Meter reporting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-launch-and-reporting.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 04814b0df (GPT-6.1 Terra (independent Reviewer), 2026-12-13); plan security 963846918 (GPT-6.2 Sol (independent Security Reviewer), 2026-12-13); code usual 6b0146811 (GPT-6.1 Terra (independent Reviewer), 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Meter consent](../../measurement/README.md#meter-consent)
 
 ## Build summary
 
@@ -97,6 +97,26 @@ The new launch routes recover already counted work. The saved routes validate on
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19869 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 95910.4 | none | unknown | none |
+| closing | gpt-6.3-astra | frontier | 15 | 1519715.2 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 13 | 1181427.2 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 8 | 66510.8 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 88 | 7341880 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 40 | 3288595.2 | none | unknown | none |
+| guides | gpt-6.3-astra | frontier | 14 | 1026499.2 | none | unknown | none |
+| revision | gpt-6.3-astra | frontier | 10 | 537739.2 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 13 | 153217.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 31 | 1685092.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 16 | 81622.2 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 18 | 725625.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-launch-and-reporting.md&#58; decision | gpt-6.3-astra | frontier | 8 | 1029635.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-launch-and-reporting.md&#58; proposal-revision | gpt-6.3-astra | frontier | 4 | 457576 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-launch-and-reporting.md&#58; proposal-review | gpt-6.3-astra | frontier | 16 | 1607705.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-launch-and-reporting.md&#58; proposal-review | gpt-6.1-terra | medium | 20 | 90687.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-launch-and-reporting.md&#58; proposal | gpt-6.3-astra | frontier | 46 | 4487254.4 | none | unknown | none |
+
+Commits: 14 before the archive commit (changed the plan or name it).
