@@ -2,10 +2,10 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: awaiting-plan-review
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -58,6 +58,8 @@ Proposed paths:
 4. In `verify/`, intersect authoritative `security.checks` with the existing declared capability set before looking up the admitted check. A legacy lock without the new record uses the old roster during the transition. A present empty record stays empty. An unreadable or malformed authoritative record degrades. The baseline install and mere presence of optional code confer no authority to dispatch a child. Preserve the fixed content, API and website child argument vectors after the new command name. Preserve policy bindings, local-only credentials, timeout, output caps and strict result and exit-code validation. Preserve the separate not-applicable result.
 5. Give each admitted child a fixed list of executable inputs, including the launcher, its selected command and all shared dependencies. The verifier uses its existing lockfile checks to bind that list and captures the bytes it actually hashed. API credential selection in the parent consumes the same verified engine bytes. Pass only the captured source set through a bounded private handoff to an isolated interpreter with its existing neutral working directory, environment and closed standard input. The bootstrap supplies the captured bytes to the shared command and compiles the launcher from them. A missing, altered or unexpected executable input degrades before child code runs. Keep the protected registry and independent release checks at their existing triggers. The installation plan carries the guide and protected verification language to their active homes.
 
+Before loading the audit command, the launcher binds its entire required source set from the lockfile and executes those bytes. Keep the audit's own apparatus and settings preflight. Reject a current lock with missing or malformed `security.checks`, including duplicate JSON keys. An explicit legacy security module ID with no current bundle ID or launcher record identifies the old format. A current empty check list stays empty. The launcher owns the fixed exit-20 `engine_incomplete` report for a missing or changed API or website engine file. It emits the report before policy or credentials are accessed.
+
 ## Scope check
 
 Same as the accepted proposal for the optional tools. This plan ships only the Python plugin. Walk a future JavaScript plugin on paper: a source-owned registration supplies its own target and lockfile check alongside Python. A project selecting both would see one labeled result from each check, including an explicit missing-tool result, with no branch on JavaScript or Python in the coordinator. The shared command plan owns content and sweep source and the independent release loader. The installation plan owns the handoff of old commands, settings and check selections.
@@ -69,6 +71,15 @@ Same as the accepted proposal for the optional tools. This plan ships only the P
 - Plant a disposable marker in changed shared code in a scratch installation. For an admitted verifier check, confirm the digest refusal and absence of the marker before the child runs. Check the API policy parser's binding too. Replace a source path after capture and confirm isolated startup uses the captured bytes. Coordinate the independent direct-release marker check with the shared command plan. Record commands and results for the new verification checks.
 - Check byte-identical copies, moved Promises and narrow Guards. Run `python -B dev/tools/test_graph.py coverage BASE HEAD` at implementation handoff and the standing prose checks on this plan.
 
+During the existing mixed-tree audit and missing-engine checks, route a changed dependency through the launcher and check that a marker in the source cannot execute. Exercise genuine legacy, missing current and explicitly empty current admission records through `verify local`.
+
+## Review outcomes
+
+1. Usual review found no change to make.
+2. Taken. The launcher binds the audit source set before first execution, with a mixed-tree marker check under Shown working.
+3. Taken. The current and legacy lock rules name positive evidence and the verification cases exercise all three admission states.
+4. Taken. The launcher owns the fixed engine refusal, with the API and website public command paths in Shown working.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -76,23 +87,3 @@ Same as the accepted proposal for the optional tools. This plan ships only the P
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Plan review -- Codex (independent Reviewer) -- 2026-12-14
-
-I found no plan finding. I compared the accepted proposal with this plan and the linked command and installation plans, and read the existing audit preflight, verifier binding and bounded waits. I did not run the proposed implementation checks; the implementation does not exist yet. The security review is separate.
-
-**Foundations**:
-
-1. **What already exists?** Both `security_audit.py` and `security_verification.py` have `_combined_size` and `_wait_bounded`; the plan extracts that shared portion while retaining caller-owned cleanup. I also searched the test graph's process calls and checked its `run_child` positive: it owns launch and termination as well, so its contract is broader than this extraction.
-2. **Is the arc complete?** The plan covers the two package copies, admitted verifier children, API policy loading and audit ordering. The command and installation plans own the launcher, release loader, mappings and guide; their coordination remains necessary before integrated verification. The fixed apparatus set must continue to come from installed requirements rather than surviving records, as `required_apparatus_dsts` does today.
-3. **Is there a simpler set of changes, including fewer tests?** The proposed shared wait loop and single network engine reuse existing contracts without merging the audit and verifier's distinct process ownership. The named existing tests and disposable source-binding probes address different public paths; I found no safe cut by reading the plan.
-
-## Security Review -- Codex (Security Reviewer, plan stage) -- 2026-12-14
-
-**Reviewed commit** `bfc32c9c9`. The shared loader needs an explicit boundary around the audit preflight, and the verifier needs to distinguish an old lock from a damaged current lock.
-
-1. **Audit dependencies can run before preflight.** The command plan loads each command’s fixed source set. Audit step 2 checks that apparatus before running checks but leaves import order open. Today `security_audit.py::_load_runner` executes the content scanner only from hash-matched bytes after preflight. Keep the audit bootstrap small. Bind the content scanner, Git reader and newly separated Python plugin and process helper before their first execution, and load those bytes. Extend the existing mixed-tree audit case in `tests/test_security_stack.py` through the launcher to show degraded preflight and no execution marker in a changed dependency.
-2. **Missing admission data can look like a legacy lock.** `security_verification.py::_selected_capability_ids` follows `modules`. Step 4 falls back to that path when `security.checks` is absent. Name the format or legacy roster evidence that positively identifies an old lock. Require a current lock with a missing or malformed record to degrade, including ambiguous duplicate keys. Add adjacent launcher cases for a genuine legacy record, a current missing record and a current empty list. Only the genuine legacy case may consult the old roster.
-3. **The dispatcher can bypass the network refusal format.** `tests/test_api_access_security.py::test_a10_a_missing_engine_member_exits_twenty_with_no_policy_read` requires exit 20 and `engine_incomplete`. The common loader can refuse an incomplete set before entering API or web code. Assign that refusal to the loader and keep the same fixed output and exit for both commands, before policy reads or credential lookup. Exercise the existing missing-member case through the launcher.
-
-I traced the audit and verifier loaders, admission and cleanup. I confirmed the two wait loops and compared them with the test graph runner’s process ownership. I ran no audit, verifier or network tests.
