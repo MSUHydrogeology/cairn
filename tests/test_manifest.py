@@ -89,9 +89,7 @@ class TestInstallManifest:
         destinations -- the no-drift guarantee."""
         all_modules = sorted(_MODULE_MAPPINGS)
         cfg = tmp_path / "profile.yml"
-        # python-security declares a required token (python_package); installing
-        # the full module set must supply it or the selected-module required-token
-        # preflight fails the install closed before any write.
+        # Exercise the Python check alongside the other installed commands.
         cfg.write_text(
             "project_name: ManifestTest\ntest_command: pytest\n"
             "python_package: manifest_pkg\nforge: github\nmodules:\n"

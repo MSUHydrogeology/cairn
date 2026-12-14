@@ -72,7 +72,7 @@ The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/me
 |-----|--------|---------------|
 | default-on | `claim-check` | project, team and compatibility presets |
 | default-on | `reflections` | project, team and compatibility presets |
-| required | `content-security` | every installation, including an empty list |
+| required | Content scanning | every installation, including an empty list. The inventory calls this part of the security guide `content-security`. |
 | optional | `security` | one toolset for review, verification, offline sweeps, Python audits and network checks. Check the selected duties in the installation record. |
 | default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
 | default-on | `test-graph` | compatibility presets or explicit choice for Python or MATLAB projects with `tests/` |

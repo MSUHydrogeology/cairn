@@ -98,6 +98,7 @@ from install._scaffold.install import (
 )
 from install.scaffold import (
     _DEFAULT_ON_MODULES,
+    _MODULE_MAPPINGS,
     create_dev_tree,
     find_block_slots,
     find_unfilled_tokens,
@@ -384,7 +385,9 @@ class TestInstallModules:
         results = install_modules(
             templates_root, tmp_path, {}, ["nonexistent-module"]
         )
-        assert results == []
+        assert {item[0].relative_to(tmp_path).as_posix() for item in results} == {
+            spec.dst for spec in _MODULE_MAPPINGS["content-security"]
+        }
         captured = capsys.readouterr()
         assert "warn" in captured.err.lower() or "warn" in captured.out.lower()
 
@@ -393,7 +396,7 @@ class TestNewTeamGatedModules:
     """Explicitly selected team-gated modules are installed."""
 
     @pytest.mark.parametrize(
-        "module_name", ["security-review", "issue-capture", "model-selection"])
+        "module_name", ["security", "issue-capture", "model-selection"])
     def test_new_module_installs_when_selected(
         self, tmp_path: Path, module_name: str
     ) -> None:

@@ -644,7 +644,8 @@ def test_adoptions_still_run_over_a_regular_or_absent_profile(world, action, pro
     if action == "adopt-module" and profile == "regular":
         assert proc.returncode == 0, said[-600:]
         lock = read_lock(world.project)
-        assert "python-security" in lock["modules"]
+        assert "security" in lock["modules"]
+        assert "python-security" in lock["security"]["checks"]
         assert lock["tokens"]["python_package"] == _LINKED_PACKAGE
     elif action == "adopt-module":
         assert proc.returncode == 2, said[-600:]

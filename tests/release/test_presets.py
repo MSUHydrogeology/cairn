@@ -205,7 +205,7 @@ class TestBackwardCompat:
             tmp_path / "dev" / "modules" / "lifecycle-metrics.md"
         ).is_file()
 
-    def test_modules_empty_installs_none(self, tmp_path: Path) -> None:
+    def test_empty_list_installs_only_the_content_guide(self, tmp_path: Path) -> None:
         cfg = self._write(tmp_path, "project_name: T\nmodules: []\n")
         rc = main([
             "--config", str(cfg), "--target", str(tmp_path),
@@ -213,8 +213,8 @@ class TestBackwardCompat:
         ])
         assert rc == 0
         mdir = tmp_path / "dev" / "modules"
-        assert [p.name for p in mdir.glob("*.md")] == ["README.md"]
-        assert "<!-- cairn:module id=" not in (mdir / "README.md").read_text()
+        assert {p.name for p in mdir.glob("*.md")} == {"README.md", "security.md"}
+        assert "<!-- cairn:module id=content-security -->" in (mdir / "README.md").read_text()
 
 
     def test_preset_install_writes_roster(self, tmp_path: Path) -> None:

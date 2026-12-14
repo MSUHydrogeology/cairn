@@ -227,6 +227,9 @@ def test_a_preset_with_overrides_resolves_the_module_set(
                      for ln in capsys.readouterr().out.splitlines())
         if dest.startswith("dev/modules/") and dest.endswith(".md")
     }
+    # Both scopes use one guide. A starter gets only the baseline in it.
+    if "security" in shipped:
+        shipped.add("content-security")
     _rc, base, _w, _o = _run_summary(tmp_path / "base", capsys, "solo-greenfield")
     _rc, bare, _w, _o = _run_summary(tmp_path / "bare", capsys, case["preset"])
     add, drop = set(case["add"]), set(case["drop"])
@@ -238,12 +241,18 @@ def test_a_preset_with_overrides_resolves_the_module_set(
         assert bare == levels[case["preset"]]
     else:
         assert "reflections" in base and base <= bare
+    # The review duty can be removed without removing the bundled files.
+    drop_review = "security-review" in drop
+    drop.discard("security-review")
     assert drop <= bare and not add & bare
 
     rc, roster, warnings, other = _run_summary(
         tmp_path / "got", capsys, case["preset"], case["extra"],
         no_yaml=case["no_yaml"])
     outside = "\n".join(other)
+    if drop_review:
+        assert "security-review" not in next(
+            line for line in other if line.startswith("Selected checks:"))
 
     assert {
         "rc": rc,

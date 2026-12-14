@@ -7,13 +7,13 @@ deletion sweep would otherwise remove a live surface unnoticed.
 Guards:
 - dev.tools._session.encoder._display_unsafe_code_point
 - dev.tools._session.encoder.encode_display
-- dev.tools.content_scan._ZERO_WIDTH
-- dev.tools.content_scan._BIDI
-- dev.tools.content_scan._LINE_SEPARATORS
-- dev.tools.content_scan._IGNORABLE_RANGES
-- dev.tools.content_scan._NONCHARACTER_RANGES
-- dev.tools.content_scan._TAG_RANGE
-- dev.tools.content_scan._ASCII_GUARD
+- dev/tools/_security/content/__init__.py::_ZERO_WIDTH
+- dev/tools/_security/content/__init__.py::_BIDI
+- dev/tools/_security/content/__init__.py::_LINE_SEPARATORS
+- dev/tools/_security/content/__init__.py::_IGNORABLE_RANGES
+- dev/tools/_security/content/__init__.py::_NONCHARACTER_RANGES
+- dev/tools/_security/content/__init__.py::_TAG_RANGE
+- dev/tools/_security/content/__init__.py::_ASCII_GUARD
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - dev/tools/_session/
@@ -47,7 +47,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 KERNEL = CAIRN_ROOT / "dev" / "tools" / "session.py"
 
 
-_CONTENT_SCAN = CAIRN_ROOT / "dev" / "tools" / "content_scan.py"
+_CONTENT_SCAN = CAIRN_ROOT / "dev" / "tools" / "_security" / "content" / "__init__.py"
 
 
 TWIN = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"

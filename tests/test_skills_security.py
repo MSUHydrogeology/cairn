@@ -18,7 +18,7 @@ trusted activation `description`), so security is a first-class acceptance gate:
   no local path, IP, token, or maintainer alias.
 
 Guards:
-- templates/modules/team-gated/content_scan.py::scan_file
+- templates/modules/team-gated/_security/content/__init__.py::scan_file
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.end.cmd_session_end
 - templates.skills._lib._session.end._do_reflection
@@ -74,7 +74,7 @@ from install.scaffold import main, read_lockfile  # noqa: E402
 
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 LIFECYCLE_SRC = TEMPLATES_ROOT / "skills" / "_lib" / "session.py"
-CONTENT_SCAN_SRC = TEMPLATES_ROOT / "modules" / "team-gated" / "content_scan.py"
+CONTENT_SCAN_SRC = TEMPLATES_ROOT / "modules" / "team-gated" / "_security" / "content" / "__init__.py"
 SKILL_SOURCES = sorted((TEMPLATES_ROOT / "skills").glob("*/*.md"))
 
 pytestmark = pytest.mark.skipif(
