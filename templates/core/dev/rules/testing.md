@@ -34,10 +34,12 @@ More than the routine limit (`routine_run_file_threshold`, 10 by default) of tes
 Maintainer's approval of the host, the file list and the expected time; then
 pass `--maintainer-approved <count>`. An approval covers that run only.
 
-In graph projects, keep direct checks (such as plain `pytest`) for temporary
-development checks you delete before committing; commit permanent tests on the
-graph and run them through `test_graph.py run` so green results are recorded
-once. Refresh the graph files affected by the change on applicable hosts. Group
+In graph projects, never run a direct check (such as plain `pytest`) on a
+permanent test file, before or after committing: it records nothing, so the
+graph runs the file again. Direct checks are only for temporary test code you
+write and delete before committing. Commit permanent tests and code, then run
+them once through `test_graph.py run`. When the graph run is deferred, commit
+and wait for it. Refresh the graph files affected by the change on applicable hosts. Group
 refreshes when several related plans finish.
 
 If the graph is installed, `python dev/tools/test_graph.py coverage --current` inspects missing
