@@ -70,3 +70,11 @@ The v0.11.0 cases exercise a filled mapping, custom checker, edited legacy tool 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+I found no additional findings at `120683e84`. I compared the accepted upgrade outcomes with the classifier, token migration, finalization, and old-path and hook reporting. The classifier checks the selected replacement and its recorded bytes before retirement; the pending branch keeps the row during finalization. The claim token uses the old value for the merge ancestor and the verified replacement for the incoming side. I repeated the plan's reuse search and searched for cutover and retirement helpers; the existing security cutover and advisory helpers are the relevant matches.
+
+I read the new public upgrade cases and their assertions. The missing and linked replacement cases supply the Security Review's requested deletion probe, including scoped and forced finalization. The handoff records their passing graph run on macOS with Cairn Python 3.13.13. The override, collision, review-only guide, edited script and historical advisory cases cover the other named paths. The changed upgrade tests add assertions without removing an existing refusal or guard. The recorded coverage comparison found no new missing promises or unresolved guards.
+
+I did not run permanent tests or contact a forge. I did not independently inventory every released blob or run the upgrade on Windows. The release catalog inventory and cross-platform behavior remain dependent on the implementation evidence and later host checks.
