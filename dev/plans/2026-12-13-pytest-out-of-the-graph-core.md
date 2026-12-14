@@ -1,7 +1,7 @@
 # Plan: pytest leaves the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -70,12 +70,12 @@ Plan 2's scope as the proposal lists it. The backend rename and key move deliver
 - **Selection unchanged.** `tests/unit/test_test_graph_select.py::test_each_selection_route_selects_exactly_its_tests`, `tests/unit/test_test_graph_select.py::test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` and `tests/test_test_graph_matlab_reader.py::test_a_calls_edit_changes_its_promise_key` pass with their expected selections unedited.
 - **Scopes.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups` (`tests/unit/test_test_graph_select.py`) gains one case: two plugin scopes that overlap on the same suffix are refused.
 - **Release origin.** A store test changes the tools' reported pytest version and finds that `origin` changes.
-- **Results survive.** A store test converts a format-13 graph with Python and native results and keeps the same file records and Python result keys. A copy of Cairn's own store converts with every file record unchanged.
+- **Results survive.** A store test converts a format-13 graph with Python and native results and keeps the same file records and Python result keys. A copy of Cairn's own store converts with every file record unchanged. Not yet met: at `5a4582e4e` the graph refuses Cairn's own store. `test_graph.py run` prints "nothing recorded: the format 13 graph was not converted (the format 13 graph did not pass its own checks)", and `status` reports the graph empty. The store file is unchanged (format 13, last written 21:17). No graph run can record until this is fixed.
 - **Tables convert.** `init --convert` converts copies of Cairn's and the Python reference model's tables; a multi-line key with a comment leaves the file unchanged. An unconverted table gets the one-line fix.
 - **Checks no weaker.** Every refusal case in `tests/test_test_graph_store.py`, `tests/release/test_test_graph_port.py` and `tests/test_test_graph_project_trust.py` stays; only its call path changes. The code review answers what could now pass that failed before.
 - **Release-only port file.** `tests/release/test_test_graph_port.py` builds its fixtures from committed files, so it checks the work only after the commit. The Implementer runs the fast tests before the commit and only the port tests that touch changed paths after it, never the whole file (the Maintainer, 2026-12-13).
 - **Every plugin still runs.** This joins plan 1's deferred graph run ("wait until the plans are done"), adding `tests/test_interpreted_rows.py` and `tests/release/test_portable_security_sweeps.py`. The count goes to the Maintainer first.
-- **The boundary.** Search 1 falls from 239 to about 54 lines, all in plan 3's functions. Search 2 falls from 4 to 0, and search 3 stays 0.
+- **The boundary.** Search 1 falls from 239 to about 54 lines, all in plan 3's functions. Search 2 falls from 4 to 0, and search 3 stays 0. Not yet met: at `26f26f17e` search 1 finds 88 core lines. 54 are plan 3's (conftest, `pytest_plugins` and fixture reading in `select.py`, `init`'s pytest settings reading, `replay --junit`). 7 translate format-13 files and must name the old keys. The other 27 are this plan's: `select.py` still checks Python's `pytest_config` itself (lines 3208, 3336 to 3342, 3513 and 3514), `cli.py` line 91 calls `-n` xdist workers, `store.py` lines 1896 and 1901 name a `pytestPart`, and docstrings in `store.py`, `roster.py` (line 194 states pytest's naming rule), `release.py` and `coverage.py` describe pytest launching.
 - **Prose and copies.** Run `claim_check`, `tests/check_cairn.py`, `prose_diff.py` on the rule file and byte equality of each shipped copy.
 
 ## Plan review -- Claude (Reviewer) -- 2026-12-13
