@@ -1,10 +1,10 @@
 # Plan: Group the source readers and move the graph scanner to core
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-source-reader-folder.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan security 396204583 (Codex GPT-6, 2026-12-14)
+**Reviews**: plan security 396204583 (Codex GPT-6, 2026-12-14); code usual 55a7fb1bb (Codex GPT-6, 2026-12-14); code usual 89bc51308 (Codex GPT-6, 2026-12-14, same review, symbol check)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -32,7 +32,7 @@ I ran `architecture.py map --planned` against the source at `f674d5b44`. The lea
 
 ## The work
 
-1. **Loader.** Update tool_startup, Session shared and graph core release with their shipped twins. Only Session’s source load opts into the literal child name `languages`. Accept only direct Python files there and require its initializer. Reject competing module names, traversal, other separators and deeper paths before reading members. Keep exact source and pin sets. Use empty search paths for both packages. Keep the actual origins and identity of every module by relative filename, including both initializers. Session checks registered identities and bindings. Release checks committed paths, bytes and lock records at both checks. Keep other callers flat. Probe the loader in isolation.
+1. **Loader.** Update tool_startup, Session shared and graph core release with their shipped twins. Only Session’s source load opts into the literal child name `languages`. Accept only direct Python files there and require its initializer. Reject competing module names, traversal, other separators and deeper paths before reading members. A child reader takes a name at the root as well, so reserve that name before loading either copy. Keep exact source and pin sets. Use empty search paths for both packages. Keep the actual origins and identity of every module by relative filename, including both initializers. Session checks registered identities and bindings. Release checks committed paths, bytes and lock records at both checks. Keep other callers flat. Probe the loader in isolation.
 2. **Readers.** Move ten languages, Markdown and the Python syntax helper to `dev/tools/_source_analysis/languages/` and `templates/modules/default-on/_source_analysis/languages/`. Add a minimal child initializer. Retain only the initializer, facts, scan and resolver at the root. Update relative imports, the literal inventory and root aliases. Move the graph scanner to `dev/tools/_test_graph/core/scan.py` and `templates/modules/default-on/_test_graph/core/scan.py`. Update the adapters, callers and their twins. Retarget existing native runner, MATLAB, coupling, selection and outline guards and fixtures without changing expectations.
 3. **Installer.** Update config and upgrade under `install/_scaffold/`, their existing inventory checks and any required catalog. Preserve one shared installation with either or both tools and none without them. Use the released scanner’s exact tagged evidence. Apply the readiness check only to the exact “modules/default-on/_test_graph/languages/scan.py” and “dev/tools/_test_graph/languages/scan.py” pair. Require the installed core scanner and every shipped importer to have current bytes and matching ownership before removal. Reuse the existing pending state on a partial upgrade. Leave Meter’s retirement unchanged. Keep local edits and report occupied destinations using existing checks. Identify obsolete development members without automatic deletion. No new upgrade refusal class. Exercise both layouts in temporary targets.
 4. **Integration.** Update live descriptions and examples, check reference copies and Consumer protection, regenerate affected lock records with the installer and compare twins. Keep the two caches and formats. No doctrine surface changes. The coordinator runs the graph after commits, records evidence, obtains one ordinary code review and closes the board and changelog at archive.
@@ -74,6 +74,13 @@ I checked `605f417a0` through `43c290275` on Mac with Cairn Python 3.13.13.
 
 1. Taken. Step 3 requires the new scanner and its importers before removal. The direct removal probe checks both sides of a partial upgrade.
 2. Taken. Step 3 identifies the scanner by both exact paths. A separate check covers the Meter row.
+3. Taken. Both loaders now reject collisions between root names, the child package and its reader aliases in the literal inventory before member reads.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The four shared files stay at the package root. Each tool can use the ten language readers independently. The graph keeps its scanner in core. The shipped migration preserves local edits and reports obsolete development files. The checks above cover this move. I did not run a full graph, another host or a release cut.
+
+After code review I checked `33719616b` and the scoped lock update `a2edf6af2`. In a disposable call to `load_source_package` on each copy, the source callback recorded only the initializer read when a reader and root module shared a name, in either order. The child package name was also reserved. Distinct names loaded. The release probes and integrity check passed again. Coverage for `43c290275` through `a2edf6af2` returned 0. Of the same eight files, only `tests/test_package_loader.py` needed a refresh. All 16 cases passed through the Mac graph with Cairn Python 3.13.13.
 
 ## Plan costs
 
@@ -88,11 +95,3 @@ I checked `605f417a0` through `43c290275` on Mac with Cairn Python 3.13.13.
 I found no plan-level finding. The accepted proposal calls for the same reader and scanner moves, preserved direct reader access, checked loading and upgrade protection. The plan assigns those changes and checks to the loader, Session, release check and installer. Its comparison of selections and keys addresses the promise that parsing and test selection stay unchanged.
 
 **Coverage:** I read the plan and accepted proposal at `605f417a0`, the loader and Session source, release-check references, installer mappings, and applicable review, testing and protected-surface rules. I repeated the reuse search for the checked loader and retired-file classifier and searched for existing callers and guards; both searches returned known uses. I checked the proposed scope against the accepted proposal. I did not execute the loader, installation, upgrade, reference-model comparison or tests. The nested import behavior, actual upgrade outcomes and preservation of selections remain to be demonstrated during implementation.
-
-## Code review -- Codex GPT-6 (ordinary Reviewer) -- 2026-12-14
-
-1. **Competing reader names pass inventory validation.** The plan requires the loader to reject competing module names before reading members. In `dev/tools/tool_startup.py`, `_package_files` rejects `languages.py` alongside the child package, but accepts a root `x.py` alongside `languages/x.py`. I called `load_source_package` with a logging source callback and this inventory; it read both files and returned both modules. Session's subsequent root-alias check cannot reconcile both bindings, so a source package using those names fails only after the member code has run. Reject overlapping root and child member names in the literal inventory before calling the member reader; check the same behavior in the shipped twin.
-
-**Coverage:** I read the committed implementation and handoff at `bbf3dc0f8`, including loader, Session, release and installer retirement changes, the changed test assertions and the graph coverage report summarized above. I repeated the loader and retired-file classifier reuse searches; each returned known callers. I ran the isolated inventory probe described above. I did not rerun permanent tests, the release suite, installation or reference comparisons, or check a Windows or Linux host. The handoff reports those Mac checks; cross-host behavior remains unverified here.
-
-**Planned symbols checked:** `load_source_package`, `_package_files`, `member_import`, `build`, `run`, `source_package`, `source_syntax`, `reader_for`, `SourceLayout`, `code_unit_key`, `Reader`, `Cases`, `case_pattern` and `_classify_retired_records`. The public entries retain Promises blocks; the handoff coverage report found no missing Promises, incomplete comparisons or newly unresolved Guards. The changed tests retarget existing Guards and preserve their assertions, except that the install inventory assertion now checks nested paths too. I found no newly introduced private function called from outside its module.
