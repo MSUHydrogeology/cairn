@@ -392,6 +392,8 @@ def scan_worker(*, discovery=None) -> int:
       paths, and emit one JSON document.
     - Report incomplete analysis when the source walk cannot finish within its
       limits, and return 0 only for a complete scan.
+    - In discovery mode, report unavailable reference evidence without
+      consulting a cache or optional language readers.
     - Return a nonzero status, with a diagnostic in the result and no walk, when
       secure traversal is unavailable or the root cannot be opened.
     """

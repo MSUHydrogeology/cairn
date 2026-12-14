@@ -6,17 +6,20 @@ Guards:
 - dev.tools._architecture.code_map.analysis.parse_file
 - dev.tools._architecture.code_map.analysis.parse_source_worker
 - dev.tools._architecture.code_map.cli._supervise_scan
+- dev.tools._architecture.code_map.cli.main
 - dev.tools._architecture.code_map.filesystem.WindowsAPI.admit_root
 - dev.tools._architecture.code_map.filesystem.WindowsAPI.install_worker_job
 - dev.tools._architecture.code_map.filesystem.WindowsAPI.open_child
 - dev.tools._architecture.code_map.filesystem._decode_windows_entries
 - dev.tools._architecture.code_map.scan._walk
+- dev.tools._architecture.code_map.scan._escape_field
 - dev.tools._architecture.code_map.scan.scan_worker
 - dev/tools/architecture.py
 - templates/modules/team-gated/architecture.py
 - templates/modules/team-gated/architecture_review_template.md
 - dev.tools._architecture.code_map.filesystem.WindowsAPI.enumerate
 - dev/tools/_session/contained.py::read_regular_bytes
+- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.install.install_modules
 
 Whole-file guard reasons:

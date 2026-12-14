@@ -10,6 +10,7 @@ Guards:
 - dev.tools._architecture.code_map.cli.main
 - dev.tools._architecture.code_map.cli.run_discovery
 - dev.tools._architecture.code_map.scan._escape_field
+- dev.tools._architecture.code_map.scan._walk
 - dev.tools._architecture.code_map.scan.scan_worker
 - dev.tools._architecture.consumer.discovery.discover
 

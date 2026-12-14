@@ -85,7 +85,8 @@ def _changed_paths(paths: list[str]) -> tuple[list[str], list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     """Promises:
-    - Dispatch a Code Map command or worker under its existing limits.
+    - Run a bounded map of the named root in the requested mode.
+    - Refuse changed paths starting with a slash or containing a parent step (`..`).
     """
     parser = argparse.ArgumentParser(
         prog="architecture map", description="Bounded filesystem map and reuse leads.")

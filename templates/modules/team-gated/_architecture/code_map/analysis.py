@@ -184,7 +184,8 @@ def parse_file(data: bytes, node_limit: int, symbol_limit: int,
                timeout: float, outline: bool = False,
                discover: bool = False) -> tuple[dict[str, Any], float]:
     """Promises:
-    - Run the isolated parser with the caller’s deadline and return facts or a named failure.
+    - Return the requested map, outline or discovery facts from the isolated
+      parser, or an error result. Raise a timeout when the caller's deadline expires.
     """
     request = json.dumps({"node_limit": node_limit, "symbol_limit": symbol_limit,
                           "outline": outline, "discover": discover}, separators=(",", ":"))

@@ -12,8 +12,9 @@ def discover(result: dict[str, Any], sources: dict[str, dict[str, Any]]) -> None
     - Identify private module-level functions and classes without an exact
       name, attribute or import match in the scanned Python.
     - Flag string matches and decorators for inspection as possible indirect uses.
-    - Identify unavailable reference evidence by path and report incomplete
-      coverage when files could not be analyzed or wildcard imports were found.
+    - Identify evidence gaps by path and report incomplete coverage when a
+      file lacks analysis, a separate tree is omitted or a wildcard import
+      leaves names unresolved.
     """
     references = {name for source in sources.values() for name in source["references"]}
     indirect = {name for source in sources.values() for name in source["indirect"]}
