@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual ef2daa42c (Codex, 2026-12-14); plan security 07a30a7bf (Codex, 2026-12-14); code usual 3dfae825c (Codex independent Reviewer, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -68,7 +68,7 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 
 ## Implementation handoff -- Codex -- 2026-12-14
 
-I checked 594a9a291 and f43681e32 with the integrated cutover at 452e49abd against aa9085625. The Mac batch in the [installation plan](archive/2026-12-14-consolidate-project-tools.md) used Cairn Python 3.13.13. Both protected files, the drift, Consumer, security scope and release tool checks passed. The installed-document check caught the guide’s reference to a Cairn-only policy. The installer plan corrected the guide. That check passed on the six-file rerun at c657b17eb. I ran the approved public ZIP check in test_release_tool_components. A disposable probe passed both inline and reference links to the kept README and refused both forms pointing into omitted development notes. The Maintainer approved substituting the release publication file for the unused board test on Mac. I ran `python -B dev/tools/test_graph.py run --retry -n 5 --files tests/release/test_check_release_publication.py` at ad65e9eda with Cairn Python 3.13.13. All 16 cases passed, including the named ZIP check. This brought the run to 35 distinct files.
+I checked 594a9a291 and f43681e32 with the integrated cutover at 452e49abd against aa9085625. The Mac batch in the [installation plan](2026-12-14-consolidate-project-tools.md) used Cairn Python 3.13.13. Both protected files, the drift, Consumer, security scope and release tool checks passed. The installed-document check caught the guide’s reference to a Cairn-only policy. The installer plan corrected the guide. That check passed on the six-file rerun at c657b17eb. I ran the approved public ZIP check in test_release_tool_components. A disposable probe passed both inline and reference links to the kept README and refused both forms pointing into omitted development notes. The Maintainer approved substituting the release publication file for the unused board test on Mac. I ran `python -B dev/tools/test_graph.py run --retry -n 5 --files tests/release/test_check_release_publication.py` at ad65e9eda with Cairn Python 3.13.13. All 16 cases passed, including the named ZIP check. This brought the run to 35 distinct files.
 
 I checked a switch-shaped path, a duplicate selection key, continuation after failure, an unavailable selected check and a custom command. A refused replacement left its file untouched. The Architecture-only Consumer detected a changed parser. The boundary report completed with 57 advisory findings and no incomplete checks. The graph coverage comparison listed 24 uncovered entries on installed copies and no new missing Promises or unresolved guards. The notice check compared the copies with the tested sources.
 
@@ -88,6 +88,23 @@ The grouped command runs the selected checks and leaves edits to explicit comman
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 79.4% (8,257 of 10,396 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 63047.2 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 1 | 72522.4 | none | unknown | none |
+| release-zip | gpt-6.3-astra | frontier | 5 | 364080.8 | 35.1 s | unknown | 1 |
+| resolve-review | gpt-6.3-astra | frontier | 2 | 120776 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 8 | 31187.25 | none | unknown | none |
+| handoff | gpt-6.1-terra | medium | 7 | 50225.45 | none | unknown | none |
+| handoff | gpt-6.3-astra | frontier | 3 | 167532.8 | none | unknown | none |
+| verify-zip | gpt-6.3-astra | frontier | 6 | 333630 | none | unknown | none |
+| prose-promise-follow-through | gpt-6.2-sol | high | 14 | 387586.3 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 43 | 1321686.5 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 12 | 272323.7 | none | unknown | none |
+| plan-security | gpt-6.2-sol | high | 14 | 262647.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 7 | 26418.75 | none | unknown | none |
+| plan | gpt-6.2-sol | high | 22 | 396835.4 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
