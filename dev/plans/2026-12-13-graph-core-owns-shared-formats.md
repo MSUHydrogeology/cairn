@@ -93,3 +93,23 @@ Findings 2 to 6 accepted, each checked against `9903fc387`. Finding 1 is not tak
 4. **Merged-check strength.** Stated in the `progress_file_line` row.
 5. **Retired row.** Item 6 takes the digest from `git show v0.11.0:` of the shipped template path. v0.11.0 is the only release that shipped the file, at blob `4d44d70d`.
 6. **Drift.** Item 5 adds `reference-model/README.md` line 45.
+
+## Code review -- Claude (independent Reviewer) -- 2026-12-13
+
+I read commit `14649b74b` against this plan. I probed the moved checks; I did not run the graph tests, because the plan holds that run for Maintainer approval.
+
+**Finding 1 (open):** The plan's "Shown working" checks that would show nothing regressed are not run. The commit message says so. Missing: the three selection tests, `tests/release/test_reference_model_graph.py` (ten languages), `tests/release/test_upgrade_lists_old_paths.py`, `tests/release/test_test_graph_port.py` and `test_graph.py coverage BASE HEAD`. The 324 passing tests cover interpreted rows, native runners, compiled runners and the store, but not selection or the retired-install row. The routine limit of 10 files applies, so the Maintainer must approve the roughly 20-file run first. That run closes this finding.
+
+**Finding 2 (open, drift):** `dev/measurement/architecture_review.md` line 199 now says `launch.py` has `_unique_pairs` and `_constant`; the commit deleted them. Line 220 still says `native.file_sha256`. Closed by wording: mark item 2 as done in `core/formats.py`, and write `process.file_sha256` at line 220.
+
+**What I checked and found sound:**
+- Moved code: an AST comparison with the old `native.py` shows every function in `core/process.py` and `launch.py` identical, except the intended `select.` renames, `process.` prefixes, identity keys and flag.
+- Probe on `14649b74b` (discarded): `load_json` refused a repeated key, `NaN`, invalid UTF-8, 100,000 nested brackets and input over its limit. `ProgressReader` refused a file line before the header and a second header. `progress_file_line` refused infinite seconds and boolean seconds.
+- Checks no weaker: Python keeps its node-id and collection hook, and interpreted rows only gain the finite-seconds check.
+- Run log: `note_launch()` sits after Python's refusal and before the child starts, so a refused launch writes no line. `reports_runtime` runners still mark after `run` returns.
+- Naming rules: all ten `TEST_FILES` match the old `PLUGINS` table, including Python's case-sensitive test.
+- Retired row: the sha256 and blob `4d44d70d` match `git show v0.11.0:`; no earlier tag shipped the file.
+- Shipped copies are byte-equal to their sources.
+- Boundary searches over `core/`: search 1 gives 239, search 2 gives 4 and search 3 gives 0.
+
+Foundations: (1) The reuse search found no remaining duplicate JSON or progress reader. (2) Open: finding 1. (3) Nothing simpler.
