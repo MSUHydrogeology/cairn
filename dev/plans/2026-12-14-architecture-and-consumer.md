@@ -79,3 +79,12 @@ All Step 31 outcomes apply. No test selection change, automatic removal, live Co
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex GPT-6 (Independent Code Reviewer) -- 2026-12-14
+
+Reviewed `ceb9fce40` and exercised both Consumer commands on a disposable copy with Cairn Python 3.13.13. Two ordinary project inputs prevent the commands from completing.
+
+1. **Discovery treats documentation as unavailable code.** A single Python file containing an unreferenced private function returned exit 0. Adding an empty README returned exit 1 with a gap for Markdown, just as adding a MATLAB source file did. Scanning an adopter root with the required agent guide produces the same gap. Limit unsupported-language gaps to source that could contribute references. Keep the same Python lead when a README is present and the explicit gap when a MATLAB file is present. [Discovery gap classification](../tools/_architecture/consumer/discovery.py#L23-L28).
+2. **The portable checker requires a collected test ID for fixture data.** With identical matched inventories under an adopter's test root, a candidate that added a zero-cut ledger returned 0. A descendant that also changed a CSV fixture returned 2, reporting that the CSV lacked a collection. Use the approved project's test-source scope to distinguish collected sources from supporting files. Demonstrate that a fixture change can complete the comparison while a changed test source missing from an applicable collection still stops it. [Changed-file coverage check](../tools/_architecture/consumer/checks.py#L250-L257).
+
+planned symbols checked: `architecture.main`, `analysis.parse_source_worker`, `_consumer`, `_discovery_facts`, `cli.run_discovery`, `discovery.discover`, `checks.check`, `_controls`, `_literal_path`, `_strings`, `_paths`, `_test_path`, `_pair_key`, `_inventory`, `markdown_links.targets`, `markdown_links.file_anchors`, `markdown_links.github_slug`, `module_specs`. Compared the moves and shared owners with the diff and the completed `--planned` and `--recommend` scans. The Architecture and Markdown callable inventory had Promise blocks. The changed security cases retain their prior assertions and native marks. I ran no permanent test files.
