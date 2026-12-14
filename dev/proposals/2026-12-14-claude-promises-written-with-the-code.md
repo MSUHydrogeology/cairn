@@ -68,3 +68,16 @@ Shown working, through the graph's existing coverage tests:
 - Exit status is unchanged when rows are printed.
 
 Prose: claim, link and neutrality gates on each changed Markdown file; twins byte-identical where they are twins.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-14
+
+Read the proposal against `coverage.py`, `dev/rules/testing.md`, the plan template and their shipped twins. I measured nothing: I re-checked that `Blob` and `RuleLoss` exist in `checks.py` at `2a2af9a26`, and I did not reproduce the 840, 379 or 87 counts.
+
+1. **Timing is not moved (claims, placement).** The Rationale says the report moves the reminder "before the commit". But `coverage BASE HEAD` runs on the committed change at handoff, the same point as the code review the proposal calls too late. Only the one prose sentence acts before the commit, and the plan template's sentence already does that for planned work. Satisfier: reword the Rationale to say the rows cut a miss to a correction commit at handoff, or let the rows be requested on the uncommitted tree.
+2. **Output stream and exit status are unspecified (production path).** `report` sends candidate tests to stdout and `new`/`advisory`/`incomplete` rows to stderr, and returns 1 when `new` is nonempty. Rows added to stdout could break whatever reads the test list. Rows added as `new` would change the exit status. Satisfier: say they print on stderr at the `advisory` level and stay out of `new`, and name a test for the stream.
+3. **Adopters never meet the report (consistency).** `templates/core/dev/rules/testing.md` has no handoff sentence and no `coverage BASE HEAD`; line 21 names only `--current`. Item 5 says "where they carry the passage", so the adopter edit is empty as worded. Satisfier: name the shipped sentence that gains `BASE HEAD` and the missing-promise rows.
+4. **A shipped file is missing from the surface list (consistency).** `templates/core/dev/agent_collaboration.md` line 161 holds the "Implementers run existing tests" passage, so item 3 ships. Add it to "What it touches" and the doctrine list.
+5. **Overlapping uncommitted edits (placement).** `dev/modules/test-graph.md` and its twin already have uncommitted changes from another writer. Satisfier: claim them and read first.
+6. **Evidence is not reproducible (claims).** The measuring script is not kept. Satisfier: record its command, or label the counts "read by hand".
+
+Not checked: a graph run of the new rows; the Markdown gates.
