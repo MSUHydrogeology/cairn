@@ -61,3 +61,16 @@ None yet.
 > "I need more information on the CAIRN_REFERENCE_RUNS parameter, why isn't it an obvious place? Won't adopters also have their own custom environment parameters? We don't have to ship ours. But, this is a subfolder of our general runs location"
 
 > "Yes, do A, and write up B as a proposal."
+
+## Review -- Reviewer (Claude) -- 2026-12-14 -- proposal, usual
+
+Role: Reviewer. Read `AGENTS.md`, this proposal and the code it cites. I ran no tests.
+
+1. **"Tests see them as today" holds for Python tests only.** `execution_environment` (`dev/tools/_test_graph/languages/python/runner.py`) is the only reader of `settings`. The Rust runner passes cargo only `CARGO_HOME`, `CARGO_NET_OFFLINE`, `CARGO_TARGET_DIR` and `RUSTC` (its header, line 18); the Java and build code read the named jars through `build.py` (lines 189, 265). Satisfier: change item 5 and the Decision summary to say "a Python test", or say how each other language receives a project setting.
+2. **A text value has no defined state.** `_validate` sends every `settings` value through `_path`/`folder_refusal` and marks it `settled` only if the path exists (`environment.py`, lines 156-158). Item 3 adds plain text with no path, so `settled`/`stale` is undefined for it, as is how the writer knows which shape a name takes. Satisfier: the list records each name's kind (path or text), and text counts as `settled` when valid.
+3. **The refused-name list is a denylist with no stated attacker.** Review rules require attacker, input and harm. The writer-side list covers `PATH`, `HOME`, `LD_`, `DYLD_`, `PYTHON`, `PYTEST_`, yet the runner already drops `PYTHON*` and `PYTEST_` (`allowed`, runner.py ~line 705), so those two prefixes protect nothing new. Uncovered, and passed to Java, Node, Rust or shell tests: `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `RUSTFLAGS`, `BASH_ENV`, `PERL5OPT`, `CLASSPATH`, `GIT_*`. Whoever commits the list can already commit test code that runs anything, so the real case is a value recorded without review. Satisfier: name that case, then either take an allowlist of shapes or record the residual risk for the Maintainer's disposition. The planted case should also use an uncovered name such as `NODE_OPTIONS` to show the limit.
+4. **Read side is unspecified.** `_validate` refuses any name outside `_NAMES` even on read (line 146). If a project removes a name from its list, a record that still holds it may fail to load for every reader. Satisfier: say whether that is a loud failure or an ignored entry, and add the removed-name case to the verification plan.
+5. **`environment check` counts unsettled names from `_NAMES`** (lines 505, 527), so every declared name shows as unsettled in each fresh worktree. Satisfier: state that this is intended, or that declared names are listed only.
+6. Item 4's clear refusal fixes the misleading message noted in Context; I found nothing else to change.
+
+Not checked: the template twin and CHANGELOG surfaces.
