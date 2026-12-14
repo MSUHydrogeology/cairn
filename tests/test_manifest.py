@@ -16,8 +16,8 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._CORE_MAPPINGS
-- templates.skills._lib.git_read._checked_bytes
-- templates.skills._lib.git_read.run_git
+- templates.skills._lib._git_read.paths.checked_bytes
+- templates.skills._lib._git_read.reads.run_git
 
 """
 
@@ -268,7 +268,7 @@ class TestProvenanceWarning:
         def invalid_listing(target, args, **kwargs):
             if args[0] == "ls-tree":
                 seen.append(True)
-                monkeypatch.setattr(helper, "_checked_bytes", refuse_read)
+                monkeypatch.setattr(helper, "checked_bytes", refuse_read)
                 return types.SimpleNamespace(state="completed", returncode=0,
                     stdout=b"100644 blob " + b"a" * 40 + b"\t" + name + b"\0")
             return original(target, args, **kwargs)

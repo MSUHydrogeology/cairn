@@ -34,7 +34,7 @@ Guards:
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._writeset_dirty_collisions
 - install/profiles/scientific-starter.yml
-- templates.skills._lib.git_read.run_git
+- templates.skills._lib._git_read.reads.run_git
 
 Whole-file guard reasons:
 install/UPGRADE.md — document
@@ -162,7 +162,7 @@ def test_committed_copy_matches_runs_git_with_fixed_overrides_and_environment(
             if "=" in line
         )
         git_vars = {k: v for k, v in env.items() if k.upper().startswith("GIT_")}
-        helper_env = U._git_read_helper()._base_environment()
+        helper_env = U._git_read_helper().base_environment()
         expected_git_vars = {
             k: v for k, v in helper_env.items() if k.upper().startswith("GIT_")
         }

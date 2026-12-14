@@ -72,10 +72,10 @@ def _set_routine_limit(root, limit):
 
 def _copy_graph_tools(root):
     """Copy the one command, its package, the session kernel, the Git reader, the pytest plugin and the root helper into a fixture's dev/tools."""
-    for name in ("test_graph.py", "tool_startup.py", "git_read.py"):
+    for name in ("test_graph.py", "tool_startup.py"):
         shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
     (root / "AGENTS.md").touch()  # the tool folder is a known Cairn place only under a project root
-    for package in ("_test_graph", "_session"):
+    for package in ("_test_graph", "_session", "_git_read"):
         shutil.copytree(ROOT / "dev/tools" / package, root / "dev/tools" / package,
                         ignore=shutil.ignore_patterns("__pycache__"))
 

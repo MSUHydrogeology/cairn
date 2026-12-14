@@ -819,7 +819,7 @@ def test_the_launcher_is_shared_with_the_committed_copy_check(
     assert cat_file[0][1] == prefix + [
         "cat-file", "blob", "HEAD:./a.txt",
     ]
-    helper_env = U._git_read_helper()._base_environment()
+    helper_env = U._git_read_helper().base_environment()
     wanted = {k: v for k, v in helper_env.items() if k.upper().startswith("GIT_")}
     for n, call in [cat_file[0], *prelude]:
         assert call[:len(prefix)] == prefix, call
@@ -856,9 +856,11 @@ def _mutated_scaffold_root(tmp_path: Path) -> Path:
     installer.mkdir(parents=True)
     shutil.copyfile(ROOT / "install" / "scaffold.py", installer / "scaffold.py")
     shutil.copytree(ROOT / "install" / "_scaffold", installer / "_scaffold")
-    helper = copied / "templates" / "skills" / "_lib" / "git_read.py"
-    helper.parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / "templates" / "skills" / "_lib" / "git_read.py", helper)
+    lib = copied / "templates" / "skills" / "_lib"
+    lib.mkdir(parents=True)
+    shutil.copyfile(ROOT / "templates" / "skills" / "_lib" / "tool_startup.py", lib / "tool_startup.py")
+    shutil.copytree(ROOT / "templates" / "skills" / "_lib" / "_git_read", lib / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     source = installer / "_scaffold" / "upgrade.py"
     text = source.read_text(encoding="utf-8")
     old = 'os.path.lexists(folder / ".git")'

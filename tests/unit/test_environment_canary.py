@@ -7,8 +7,8 @@ first. These tests touch Git, the selector, the installer, the file system and t
 library, in a few seconds. They are a useful smoke check, not a complete one.
 
 Guards:
-- templates.skills._lib.git_read.read_version
-- templates.skills._lib.git_read.run_git
+- templates.skills._lib._git_read.reads.read_version
+- templates.skills._lib._git_read.reads.run_git
 - dev.tools._test_graph.core.select.select_tests
 - install.verify_integrity.verify
 - pyproject.toml
@@ -31,14 +31,12 @@ import pytest
 
 from install import scaffold as s  # noqa: E402
 from install import verify_integrity  # noqa: E402
+from install._scaffold.lockfile import _git_read_helper  # noqa: E402
 
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-_SPEC = importlib.util.spec_from_file_location(
-    "_cairn_canary_git_read", ROOT / "templates/skills/_lib/git_read.py")
-git_read = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(git_read)
+git_read = _git_read_helper()
 
 
 def _git(root, *args):

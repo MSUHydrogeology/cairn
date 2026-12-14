@@ -63,9 +63,9 @@ def sweep(tmp_path):
     _git(root, "init", "-q")
     tools = root / "dev/tools"
     tools.mkdir(parents=True)
-    for name in ("architecture.py", "git_read.py", "markdown_links.py", "session.py", "tool_startup.py"):
+    for name in ("architecture.py", "markdown_links.py", "session.py", "tool_startup.py"):
         shutil.copyfile(TOOLS / name, tools / name)
-    for name in ("_architecture", "_session"):
+    for name in ("_architecture", "_session", "_git_read"):
         shutil.copytree(TOOLS / name, tools / name, ignore=shutil.ignore_patterns("__pycache__"))
     files = {
         "AGENTS.md": "# Fixture project\n",

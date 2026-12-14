@@ -20,8 +20,9 @@ def install_session(project: Path, *, lib: Path = _LIB) -> Path:
     tools = project / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    for name in ("session.py", "git_read.py", "tool_startup.py"):
+    for name in ("session.py", "tool_startup.py"):
         shutil.copy2(lib / name, tools / name)
-    shutil.copytree(lib / "_session", tools / "_session",
-                    ignore=shutil.ignore_patterns("__pycache__"))
+    for package in ("_session", "_git_read"):
+        shutil.copytree(lib / package, tools / package,
+                        ignore=shutil.ignore_patterns("__pycache__"))
     return tools

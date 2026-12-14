@@ -261,22 +261,22 @@ def test_heal_layout_leaves_a_custom_token_value_alone(layout, capsys):
 
 
 GIT_READ_CRLF = (
-    "Cairn's copy of templates/skills/_lib/git_read.py has Windows line endings, "
+    "Cairn's copy of templates/skills/_lib/_git_read/ has Windows line endings, "
     "so the installer cannot trust it. Git did this when it cloned Cairn with "
     "core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf "
-    "false`, delete that file, and run `git checkout -- "
-    "templates/skills/_lib/git_read.py`. Then run this command again. A new clone "
+    "false`, delete that folder, and run `git checkout -- "
+    "templates/skills/_lib/_git_read`. Then run this command again. A new clone "
     "made with `git clone -c core.autocrlf=false` also works."
 )
 GIT_READ_OTHER = (
-    "Cairn's copy of templates/skills/_lib/git_read.py could not be loaded "
+    "Cairn's copy of templates/skills/_lib/_git_read/ could not be loaded "
     "(it was edited, is a link, or is damaged). Restore it from the Cairn "
     "release you are installing from, then run this command again."
 )
 
 
 def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path):
-    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/_git_read/reads.py"
     raw = helper.read_bytes().replace(b"\n", b"\r\n")
     copy = tmp_path / "git_read.py"
     copy.write_bytes(raw)
@@ -285,14 +285,14 @@ def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_pat
         raise RuntimeError("Git read helper binding failed")
 
     monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
-    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
     assert GIT_READ_CRLF in error
 
 
 def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_path):
-    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/_git_read/reads.py"
     copy = tmp_path / "git_read.py"
     copy.write_bytes(helper.read_bytes())
 
@@ -300,7 +300,7 @@ def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_
         raise RuntimeError("Git read helper binding failed")
 
     monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
-    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
     assert GIT_READ_CRLF not in error
@@ -310,7 +310,7 @@ def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_
 @pytest.mark.parametrize("case", ("oversize", "missing", "linked"))
 def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
         layout, capsys, monkeypatch, tmp_path, case):
-    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/_git_read/reads.py"
     crlf = helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     copy = tmp_path / "git_read.py"
     if case == "oversize":
@@ -327,7 +327,7 @@ def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
         raise RuntimeError("Git read helper binding failed")
 
     monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
-    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
     assert GIT_READ_CRLF not in error
@@ -335,7 +335,7 @@ def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
 
 
 def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, monkeypatch, tmp_path):
-    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/_git_read/reads.py"
     copy = tmp_path / "git_read.py"
     copy.write_bytes(helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 
@@ -343,7 +343,7 @@ def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, mon
         raise RuntimeError("Git read helper binding failed")
 
     monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
-    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     code = _upgrade(layout, "--plan", "--to", "HEAD")
     error = capsys.readouterr().err
     assert GIT_READ_CRLF in error

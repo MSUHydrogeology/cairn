@@ -53,10 +53,11 @@ class Tree:
         (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
         tools = root / "dev/tools"
         tools.mkdir(parents=True)
-        for name in ("board.py", "session.py", "git_read.py", "intent.py", "tool_startup.py"):
+        for name in ("board.py", "session.py", "intent.py", "tool_startup.py"):
             shutil.copy2(TOOLS / name, tools / name)
-        shutil.copytree(TOOLS / "_intent", tools / "_intent",
-                        ignore=shutil.ignore_patterns("__pycache__"))
+        for package in ("_intent", "_git_read"):
+            shutil.copytree(TOOLS / package, tools / package,
+                            ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(TOOLS / "_session", tools / "_session",
                         ignore=shutil.ignore_patterns("__pycache__"))
         for folder in ("dev/proposals/archive", "dev/plans/archive"):

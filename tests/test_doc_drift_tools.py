@@ -13,7 +13,7 @@ Guards:
 - templates/modules/team-gated/sync_doc_snippets.py
 - dev/tools/link_check.py
 - dev/tools/sync_doc_snippets.py
-- dev/tools/git_read.py
+- dev/tools/_git_read/reads.py
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/markdown_links.py
 - templates/modules/team-gated/markdown_links.py::file_anchors
@@ -28,7 +28,7 @@ templates/modules/team-gated/markdown_links.py — copy
 templates/modules/team-gated/sync_doc_snippets.py — program
 dev/tools/link_check.py — program
 dev/tools/sync_doc_snippets.py — program
-dev/tools/git_read.py — copy
+dev/tools/_git_read/reads.py — copy
 
 Covered:
 
@@ -155,19 +155,21 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
         shutil.copyfile((CAIRN_ROOT / rel).with_name("markdown_links.py"),
                         caller.with_name("markdown_links.py"))
     if rel.startswith("templates/modules/team-gated/"):
-        helper_rel = Path("templates") / "skills" / "_lib" / "git_read.py"
+        lib_rel = Path("templates") / "skills" / "_lib"
     elif rel.startswith("dev/tools/"):
-        helper_rel = Path("dev") / "tools" / "git_read.py"
+        lib_rel = Path("dev") / "tools"
     else:
-        helper_rel = Path("tools") / "git_read.py"
-    helper = delivery / helper_rel
-    helper.parent.mkdir(parents=True, exist_ok=True)
-    if literal_wildcard:
-        helper_bytes = _literal_wildcard_helper(helper_bytes)
+        lib_rel = Path("tools")
+    source = CAIRN_ROOT / (lib_rel if lib_rel.parts[0] != "tools" else Path("dev") / "tools")
+    lib = delivery / lib_rel
+    for package in ("_session", "_git_read"):
+        shutil.copytree(source / package, lib / package,
+                        ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    helper = lib / "_git_read" / "__init__.py"
     helper.write_bytes(helper_bytes)
-    if caller.name == "link_check.py":
-        shutil.copytree((CAIRN_ROOT / helper_rel).parent / "_session", helper.parent / "_session",
-                        ignore=shutil.ignore_patterns("__pycache__"))
+    if literal_wildcard:
+        reads = lib / "_git_read" / "reads.py"
+        reads.write_bytes(_literal_wildcard_helper(reads.read_bytes()))
     (delivery / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     shared = delivery / "templates" / "skills" / "_lib"
     shared.mkdir(parents=True, exist_ok=True)
@@ -201,7 +203,7 @@ def _run_bound_cli(caller: Path, cwd: Path, marker: Path, *, cached=False):
 
 
 def _marked_helper() -> bytes:
-    helper = (CAIRN_ROOT / "dev" / "tools" / "git_read.py").read_bytes()
+    helper = (CAIRN_ROOT / "dev" / "tools" / "_git_read" / "__init__.py").read_bytes()
     return helper + (
         b"\nimport os as _cairn_test_os\n"
         b"from pathlib import Path as _cairn_test_Path\n"
@@ -237,8 +239,8 @@ class TestGitReadPhysicalBindings:
         caller, _helper = _bound_cli_tree(tmp_path, rel, _marked_helper())
         cwd = tmp_path / "outside-cwd"
         cwd.mkdir()
-        decoy = cwd / "tools" / "git_read.py"
-        decoy.parent.mkdir()
+        decoy = cwd / "tools" / "_git_read" / "__init__.py"
+        decoy.parent.mkdir(parents=True)
         decoy.write_text(
             "from pathlib import Path\n"
             f"Path({str(tmp_path / 'cwd-marker')!r}).write_text('decoy')\n",
@@ -262,8 +264,8 @@ class TestGitReadPhysicalBindings:
             helper.unlink()
         cwd = outside / "cwd"
         cwd.mkdir()
-        cwd_decoy = cwd / "tools" / "git_read.py"
-        cwd_decoy.parent.mkdir()
+        cwd_decoy = cwd / "tools" / "_git_read" / "__init__.py"
+        cwd_decoy.parent.mkdir(parents=True)
         cwd_decoy.write_text(
             "from pathlib import Path\n"
             f"Path({str(tmp_path / 'cwd-marker')!r}).write_text('decoy')\n",
@@ -1014,7 +1016,7 @@ def test_installed_release_boundary_report(tmp_path: Path):
         subprocess.run(['git', '-C', str(root), 'add', '-f', r'dev/literal\name'], check=True)
         exact = run()
         assert 'missing folder README: dev/literal' not in exact.stdout
-    helper = root / 'dev/tools/git_read.py'
+    helper = root / 'dev/tools/_git_read/reads.py'
     helper.write_bytes(helper.read_bytes() + b'\n# altered\n')
     bound = subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary=scope.json'], cwd=tmp_path, text=True, capture_output=True)
     assert bound.returncode == 2 and 'INCOMPLETE' in bound.stdout

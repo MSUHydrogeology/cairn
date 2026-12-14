@@ -8,7 +8,7 @@ confirms a planted injection surfaces as a 'content' flag, and
 --no-content-scan / the content_scan_enabled switch turns it off.
 
 Guards:
-- dev.tools.git_read.run_git
+- dev.tools._git_read.reads.run_git
 - tests/check_cairn.py
 - tests/check_cairn.py::check_layout
 - tests/check_cairn.py::check_tree
@@ -77,28 +77,28 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/modules/team-gated/_security/content/__init__.py",
         "templates/modules/team-gated/link_check.py",
         "templates/modules/team-gated/markdown_links.py",
-        "dev/tools/git_read.py",
         "dev/tools/tool_startup.py",
-        "templates/skills/_lib/git_read.py",
         "templates/skills/_lib/tool_startup.py",
     )
-    kernel = Path("templates/skills/_lib/_session")
-    shutil.copytree(CAIRN_ROOT / kernel, root / kernel,
-                    ignore=shutil.ignore_patterns("__pycache__"))
+    for lib in ("dev/tools", "templates/skills/_lib"):
+        for package in ("_session", "_git_read"):
+            shutil.copytree(CAIRN_ROOT / lib / package, root / lib / package,
+                            ignore=shutil.ignore_patterns("__pycache__"))
     for rel in files:
         dst = root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CAIRN_ROOT / rel, dst)
     (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    helper = root / "dev/tools/git_read.py"
+    helper = root / "dev/tools/_git_read/__init__.py"
+    reads = root / "dev/tools/_git_read/reads.py"
     if literal_wildcard:
-        source = helper.read_text(encoding="utf-8")
+        source = reads.read_text(encoding="utf-8")
         old = 'result = [snapshot.resolved, "--no-pager", "-C", target, *overrides]'
         new = ('result = [snapshot.resolved, "--literal-pathspecs", "--no-pager", '
                '"-C", target, *overrides]')
         source, count = source.replace(old, new), source.count(old)
         assert count == 1, "the blanket-literal argv mutation must have one target"
-        helper.write_text(source, encoding="utf-8")
+        reads.write_text(source, encoding="utf-8")
         link = root / "templates/modules/team-gated/link_check.py"
         source = link.read_text(encoding="utf-8")
         old = '("ls-files", "-z", "--cached", "--stage")'
@@ -114,8 +114,8 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         b".open('a', encoding='utf-8') as _cairn_test_marker:\n"
         b"        _cairn_test_marker.write('helper-ran\\n')\n"
     ))
-    template_helper = root / "templates/skills/_lib/git_read.py"
-    template_helper.write_bytes(helper.read_bytes())
+    for member in (helper, reads):
+        (root / "templates/skills/_lib/_git_read" / member.name).write_bytes(member.read_bytes())
     (root / "docs").mkdir()
     (root / "docs" / "broken.md").write_text(
         "# Binding tripwire\n\n[missing](missing.md)\n", encoding="utf-8",
@@ -184,9 +184,9 @@ class TestContentComposition:
             self, tmp_path: Path) -> None:
         root = _check_cairn_delivery(tmp_path)
         cwd = tmp_path / "outside-cwd"
-        (cwd / "dev" / "tools").mkdir(parents=True)
+        (cwd / "dev" / "tools" / "_git_read").mkdir(parents=True)
         decoy_marker = tmp_path / "cwd-marker"
-        (cwd / "dev" / "tools" / "git_read.py").write_text(
+        (cwd / "dev" / "tools" / "_git_read" / "__init__.py").write_text(
             "from pathlib import Path\n"
             f"Path({str(decoy_marker)!r}).write_text('decoy')\n",
             encoding="utf-8",

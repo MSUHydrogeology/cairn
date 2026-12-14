@@ -27,7 +27,7 @@ Whole-file guard reasons:
 dev/tools/session.py — copy
 dev/tools/intent.py — program
 
-dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
+dev/tools/session.py, the dev/tools/_git_read/ package, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
 
 Checks:
 - Session end is reflection-only by default; a handoff without its marker refuses without writing.
@@ -346,7 +346,6 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
     intent_log = repo / "dev" / "intents.jsonl"
     session_cli = CAIRN_ROOT / "dev" / "tools" / "session.py"
     intent_cli = CAIRN_ROOT / "dev" / "tools" / "intent.py"
-    git_read_cli = CAIRN_ROOT / "dev" / "tools" / "git_read.py"
     # Install real sibling tools into this disposable repository so their
     # file-relative ledgers are confined here rather than to Cairn's checkout.
     tools = install_session(repo, lib=CAIRN_ROOT / "dev" / "tools")
