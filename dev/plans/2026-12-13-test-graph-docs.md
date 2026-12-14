@@ -1,8 +1,7 @@
 # Plan: Bring the test-graph documentation up to date
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
-**Waiting on**: plan 4 archived
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -15,7 +14,7 @@ The test graph's user page, glossary, module page and interface docstring say wh
 
 New path: `docs/assets/test-graph-layers.svg`.
 
-Plan 5 of five, the last. It is ready to implement but waits: implementation starts only after plan 4 is archived, because the skip and platform-only text depends on plan 4's final code. Line numbers are at `fa22b1be9`; the implementer rereads each cited statement against the code at the implementation commit. Paths are under `dev/tools/_test_graph/` unless written out.
+Plan 5 of five, the last. It was written to wait for plan 4's final code, and plan 4 is archived. Line numbers are at `fa22b1be9`; the implementer rereads each cited statement against the code at the implementation commit. Paths are under `dev/tools/_test_graph/` unless written out.
 
 ## What exists
 
@@ -66,6 +65,12 @@ Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc too
 <!-- cairn:slot verification-commands -->
 Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 <!-- cairn:end verification-commands -->
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-14
+
+Items 1 to 6 landed in `73a2496fb`; the CHANGELOG line (item 7) is for the archive commit. The docs describe the code as it stands after plan 4. The statement list and checks (`check_cairn`, `link_check`, `claim_check`, twins, `verify_integrity`, the core boundary search) are in that commit message. Not run: any test, and plain `pytest` was not used. `run --preview` selects 117 files, and the same 117 remain with my docstring edit reverted.
+
+Remaining: the 117 stale files need a graph refresh, which is batched into the coordinator's end-of-board run, and my docstring edit adds none to that selection. Home: `dev/rules/testing.md`, "Refresh graph evidence in batches".
 
 ## Plan costs
 
