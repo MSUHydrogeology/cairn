@@ -50,6 +50,7 @@ from pathlib import Path
 import pytest
 
 from tests._graph_fixture import _commit_fixture, _git
+from tests._graph_started import graph_started_args
 from tests._repo_root import repository_root
 
 
@@ -284,14 +285,15 @@ def test_parallel_graph_refuses_when_pytest_does_not_load_xdist(graph_root, monk
 
 
 @pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
-def test_strict_release_refuses_parallel_start_before_collection(mode):
+def test_strict_release_refuses_parallel_start_before_collection(mode, tmp_path):
     pytest.importorskip("xdist")
     if mode == ("--looponfail",):
         pytest.importorskip("xdist.looponfail")
     env = dict(os.environ)
     env["CAIRN_RELEASE_GATE_ACTIVE"] = "1"
+    env["PYTHONPATH"] = os.pathsep.join([str(tmp_path), *filter(None, [env.get("PYTHONPATH")])])
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", *mode,
+        [sys.executable, "-m", "pytest", "-q", *mode, *graph_started_args(tmp_path),
          f"{Path(__file__).relative_to(ROOT).as_posix()}"
          "::test_named_runs_reuse_passes_and_leave_gaps_not_green"],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
