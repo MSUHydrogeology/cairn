@@ -1,7 +1,7 @@
 # Plan: Group the source readers and move the graph scanner to core
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-source-reader-folder.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 396204583 (Codex GPT-6, 2026-12-14)
