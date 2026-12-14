@@ -1,7 +1,7 @@
 # Plan: split the graph core's two largest files by job
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 43307c10e (Claude (Reviewer), 2026-12-13)
@@ -65,3 +65,12 @@ Plan review `43307c10e` (Claude (Reviewer), 2026-12-13):
 2. Taken: the language-layer callers are listed under What exists and in step 5, and the leftover search covers every import form with a known positive (Shown working).
 3. Taken: step 1 says where a private helper called across files goes, and that guards naming it follow.
 4. Taken: the direct check's ranges end at or before the base commit, and `roster` is in the import order.
+
+## Plan change -- Maintainer -- 2026-12-13
+
+Relayed to the Implementer by the coordinating session, the Maintainer wrote: "Please add items 1 an 2". The two items:
+
+1. The direct file reads in the core (about eight: the `pyproject.toml` read in `select.py` near line 3418, `pytest.ini` near 3579, the `init` and `init --convert` targets near 3633 and 3777, the saved-graph read in `store.py` near 525, and any like them) use the session kernel's checked reader (`read_regular_bytes` or `open_regular`) where they lack its link and size checks. The writer lock and the backup writes stay as they are. Each read is read before it changes; the plan says which changed and why any did not.
+2. The session kernel's `_load_git_read_helper`, which the graph calls across packages, becomes public (no underscore) in `dev/tools/_session/` and its shipped copy, with every caller, guard and lock row following.
+
+The Maintainer also said the planned core `environment.py` name stays as it is.
