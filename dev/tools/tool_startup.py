@@ -204,8 +204,15 @@ def _package_files(init_source, child_package):
                 or not _PACKAGE_FILE.fullmatch(child_package + ".py")):
             raise RuntimeError("package child name is malformed")
         prefix = child_package + "/"
-        if prefix + "__init__.py" not in files or child_package + ".py" in files:
-            raise RuntimeError("package PACKAGE_FILES must name an unambiguous child initializer")
+        initializer = prefix + "__init__.py"
+        if initializer not in files:
+            raise RuntimeError("package PACKAGE_FILES must name the child initializer")
+        package_file = child_package + ".py"
+        root_names = {item for item in files if not item.startswith(prefix)}
+        aliases = {item.removeprefix(prefix) for item in files
+                   if item.startswith(prefix) and item != initializer}
+        if package_file in root_names or not aliases.isdisjoint(root_names | {package_file}):
+            raise RuntimeError("package PACKAGE_FILES has competing module names")
     if any(not _PACKAGE_FILE.fullmatch(item.removeprefix(prefix)) for item in files):
         raise RuntimeError("package PACKAGE_FILES is malformed")
     return files
@@ -227,7 +234,8 @@ def load_source_package(name, folder, sources, *, pins=None, startup_source=None
       ``__init__.py`` first.
     - Allow only direct Python files at the root and, if *child_package* is
       given, directly under that name. Require its initializer and refuse
-      malformed paths or a competing root module before reading members.
+      malformed paths or competing root names, including child module aliases,
+      before reading members.
     - Give the package a name unique to this load, built from *name*, and never
       read or fill ``sys.modules`` under *name* itself.
     - Set each package's ``__path__`` to ``[]`` and register each file under the
