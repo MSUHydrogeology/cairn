@@ -90,6 +90,7 @@ Focus (Maintainer, 2026-12-07): unattended operation, moved from v0.11. The Dash
 | 3 | Retire modules, or make them useful. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)). | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." | [Module roster](../docs/templates.md) |
 | 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
 | 5 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
+| 6 | Consolidate the security functions in `dev/tools/` into one `security` toolset. | Propose how to group the existing tools and share common work while preserving each independent check and when it runs. | [Protected surfaces](rules/protected-surfaces.md) · [Current tools](tools/) |
 
 ## Deferred follow-ups
 
