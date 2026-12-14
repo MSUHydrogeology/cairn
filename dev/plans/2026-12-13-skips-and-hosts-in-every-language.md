@@ -119,3 +119,9 @@ Not run: every permanent test file. `select 2413330fb 0bb06e36f` names 15 files:
 Review fixes: findings 1 and 2 landed in `53d100e54`, lock rows in `1668e6258`, checked with Python 3.13.13 from the bound environment. Scratch probes refused a `Test host:` comment directly above `describe(...)`, an interpolated Julia testset and a repeated JavaScript name, and kept file marks followed by an import or a blank line. The Java driver, built with the JUnit 1.13.4 console jar, gave `requires native nt test host` for `@DisabledOnOs(value = OS.MAC, disabledReason = ...)`. A graph run at `1668e6258`, from a clean detached worktree, with `--new-environment` (Cairn's Python runner files changed): `tests/test_native_runners.py` and `tests/test_test_graph_store.py` (166 passed) and the six general canary files (455 passed), 8 of 8 green; environment accepted.
 
 Remaining: the graph run of the other selected files and of `tests/release/test_reference_model_graph.py` (the reference verifier), with Julia and Rust once their settings are recorded. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches").
+
+## Plan change -- Maintainer -- 2026-12-14
+
+The Maintainer, in chat: "Take that out of the reference model's default, and set it as a parameter please. It should have no default. Set the other ones as subfolders of the root, please." and "The reference models header docstring should say that the CAIRN_REFERENCE_RUNS must be set in order to run them".
+
+The reference CLI drops its `~/Modeling/Cairn/reference-runs` default: `modeling_folder` refuses an unset `CAIRN_REFERENCE_RUNS`, and the module docstring and `reference-model/README.md` say it must be set. `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are recorded in this Mac's environment record as `<root>/packages/julia` and `<root>/packages/rust`, so the reference verifier runs Julia and Rust.

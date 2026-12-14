@@ -212,6 +212,9 @@ def test_tool_inside_the_checkout_is_refused(tmp_path, monkeypatch):
 
 
 def test_missing_or_inside_modeling_folder_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv(cli.FOLDER_ENV, raising=False)
+    with pytest.raises(ValueError, match="unset"):
+        cli.modeling_folder(tmp_path)
     monkeypatch.setenv(cli.FOLDER_ENV, str(tmp_path / "absent"))
     with pytest.raises(ValueError):
         cli.modeling_folder(tmp_path)
