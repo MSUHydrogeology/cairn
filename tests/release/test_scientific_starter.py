@@ -168,6 +168,10 @@ def test_installed_history_route_has_an_incomplete_outcome_without_adapter(tmp_p
                     "dev/reflections/example.md"], check=True)
     guide = (project / GUIDE).read_text(encoding="utf-8")
     assert "--adopt-module security" in guide
+    _profile(project, "solo-greenfield")
+    assert _upgrade(project, "--plan") == 0
+    assert _upgrade(project, "--stage") == 0
+    assert _upgrade(project, "--apply") == 0
     assert _upgrade(project, "--adopt-module", "security") == 0
     result = subprocess.run(
         [sys.executable, "-B", str(project / "dev/tools/security.py"), "sweep",
