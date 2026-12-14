@@ -125,6 +125,12 @@ def _query(*argv):
     return output.decode("utf-8", "replace").strip()
 
 
+def refuse_host():
+    """Refuse a host other than the Mac, the one host with the reference model's language environments set up."""
+    if sys.platform != "darwin":
+        raise ValueError("the reference model runs on the Mac only: no other host has its languages set up")
+
+
 def modeling_folder(root=ROOT):
     """Resolve the modeling folder used by all reference runs.
 
@@ -614,7 +620,7 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
-    launch.refuse_host()
+    refuse_host()
     if language not in LANGUAGES or action not in ACTIONS:
         raise ValueError(f"unknown language or action: {language} {action}")
     if (approved is not None or new_environment) and action != "test":
@@ -701,7 +707,7 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
     action = words[-1]
     languages = LANGUAGES if arguments.all else (words[0],)
     try:
-        launch.refuse_host()
+        refuse_host()
         commands = commands if commands is not None else load_commands()
         folder = Path(folder) if folder else modeling_folder()
     except (ValueError, OSError) as error:
