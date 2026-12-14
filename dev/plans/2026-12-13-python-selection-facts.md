@@ -95,3 +95,21 @@ Plan 3 as the proposal lists it, plus three items in the proposal's scope that e
 - **The boundary.** At the last commit, search 1 finds 0 core lines (62 at `5bd8c26bf`), searches 2 and 3 stay 0, `git grep -i fixture` finds 0 (28), and the Python plugin names fall from 11 lines to the 2 named above.
 - **Graph run.** The changed test files join plans 1 and 2's deferred graph run; the count goes to the Maintainer first. Plain `pytest` is never run on them.
 - **Copies and prose.** Shipped copies match byte for byte; `install/verify_integrity.py`, `claim_check` and `tests/check_cairn.py` pass.
+
+## Plan review -- Claude (independent Reviewer) -- 2026-12-13
+
+I read the plan against `56b838141` and ran read-only searches. I ran no test. Checked and matching: search 1 finds 62 core lines, `git grep -i fixture` 28, the Python plugin names 11 lines, and every named test and commit exists. `replay --junit` has no test or document use.
+
+**Finding 1 (claim).** "Nothing else differs" for `replay` is wrong. `select.replay` prints `seconds X of Y` with `Y = sum(seconds.values())` of one full JUnit run (`select.py` lines 627 and 691 to 736). Saved seconds are per file, from mixed runs, with up to three records per outcome (`store.py` lines 59 and 655); files never run add nothing to `Y`, and a quick skip or fail record could be "newest". Also an unreadable graph now prints nothing, where a bad JUnit file refused with status 2. Closed by: the plan states which record `_saved_seconds` takes (newest pass, else none), that `of Y` covers only files with one, and what the silent case does (or a one-line stderr note); the direct run is compared with one hand-computed number.
+
+**Finding 2 (fail-open).** Change 7 drops the `("python",)` fallback at `roster.py` line 202. `validate_table` always requires a language, so the fallback is reached only with no table; there the tier check now finds no tests and flags no unplaced file. Closed by: naming that case and either keeping a registry default or refusing with fixed text, shown once with a project that has no table.
+
+**Finding 3 (design).** `init_defaults` has no return shape. Core `initialize.py` lines 224 to 250 create `tests/canary` before the replace and delete it if the write fails, and say how two runners both given `required` combine. Closed by: the field list in Planned symbols, which side owns the rollback, and the `required` rule.
+
+**Finding 4 (reuse).** `convert_table`'s six-key tuple (line 266) equals the Python runner's `program_keys` (`runner.py` line 660), and `moved_keys` is already a hook. Only `canary` becomes `canaries`. Closed by: the core using `program_keys`, with the new hook (or `marker_keys`) justified where it differs.
+
+**Finding 5 (consistency).** `FORMAT_13_NAMES` moves the strings `pytestIni` and `@runner:pytest` into `languages/__init__.py`, which meets search 1 by relocation. Closed by: saying so, tying its removal to the `_CONVERTED_FROM` rule, or the Maintainer's word.
+
+**Finding 6 (arc).** `FACTS_FORMAT` is read by `templates/modules/team-gated/_code_map/analysis.py` line 184, so the raise resets Code Map facts; and `setupProviders` is never tied to `index['fixtureModules']` (`index.py` line 369). Closed by: naming both.
+
+Foundations: (1) Finding 4. (2) Findings 3 and 6. (3) None.
