@@ -127,3 +127,14 @@ Two test edits beyond the plan: the roster fixture also needed `test_a_missing_r
 Not run: every permanent test file. `select 4eea2d221 2ba58c061` names 31 files for the coordinator's graph run, plus `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py`.
 
 Remaining: the graph run of those files, count to the Maintainer first. Home: the Maintainer's quoted word in plan 2's "Every plugin still runs".
+
+## Code review -- Claude (Reviewer) -- 2026-12-14
+
+1. Two port tests run the rewritten `init` and `replay` through the command line, and the graph-run list in Remaining leaves both out. `test_named_runs_reuse_passes_and_leave_gaps_not_green` (`tests/release/test_test_graph_port.py` line 540) is the only permanent check that runs `replay` over a saved graph (line 592). "Shown working" places the replay case in `tests/test_test_graph_git_reads.py`, but that file has none. `test_a_package_imported_under_another_name_records_from_its_own_folder` (line 196) runs `init` and edits the canary text it writes. Plan 2 records the Maintainer's rule for this file: run the port tests that touch changed paths. Closes it: add both tests to Remaining beside `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green`, and name the port file in the replay bullet.
+2. The handoff coverage run exits 1, and the closeout gives no disposition. I reran `coverage 4eea2d221 2ba58c061` and got the same result: three `new uncovered` rows, the reworded top-of-file promise blocks of `core/guards.py`, `core/initialize.py` and `core/select.py`. Closes it: add one closeout line that records `accept` (the edits change wording only) or names a home.
+
+What I checked. I read the full diff of `346a5d0bb` for the core, the Python reader, runner and initialize, `scan.py` and the two tests. All 19 changed tool files match their shipped twins byte for byte. A search at `62e114495` for the old names (`is_support`, `fixture_kinds`, `fixtureArgs`, `python_input`, `_junit_seconds`, `fixture-request`) finds none in code or tests. Planned symbols checked: all 15 rows. C++ and Fortran share `build.py`'s `project_inputs` (line 767) with C and Java, which the Implementer's probe covered.
+
+What could now pass that failed before? Nothing, from my reading. Every `init` refusal text survives in `languages/python/initialize.py`. The guard-marker set equals the old one for Python. A project with no roster table now fails where it passed before. The `input:` filter in `_edited_owner_tests` selects a superset of the old tests. The three edited tests keep their assertions.
+
+Still uncertain: no permanent test has run. I rely on the Implementer's deleted scripts for the claim that selection is unchanged. A native input that cannot be verified now selects its tests on every run (`keys.key_mismatch`, lines 415 to 425). I confirmed this by reading the code, not by running it.
