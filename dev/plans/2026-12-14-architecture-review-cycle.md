@@ -40,3 +40,9 @@ Same as the accepted proposal. The installer rule requires plan-stage Security R
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Reviewer) -- 2026-12-14
+
+I found one gap in the first-review timing. I compared the plan with the accepted proposal, the existing module guide, assessment frame, installer configuration and Cairn's assessment and board. I ran no test file and did not perform an installation or upgrade.
+
+1. **A project with code has no explicit first-review trigger.** The accepted proposal's “At adoption” requires a project with working code to review it at the first planning opportunity. Plan step 2 instead says to schedule a first review “on adoption or at the first end-to-end workflow,” and its walkthrough covers an empty project but not a newly adopting project with working code. The guide could therefore defer that project's review until another workflow arrives, leaving the accepted outcome unmet. Add the first planning opportunity for working code to step 2, and walk that case from onboarding to the board and assessment in “Shown working.” This also makes the empty-project exception distinguishable.
