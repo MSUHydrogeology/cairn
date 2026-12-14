@@ -1207,6 +1207,6 @@
   "source_repository": "https://github.com/MSUHydrogeology/cairn",
   "tokens": {
     "project_name": "Cairn",
-    "test_command": "python -m pytest tests"
+    "test_command": "python -B dev/tools/test_graph.py run --files <paths>"
   }
 }
