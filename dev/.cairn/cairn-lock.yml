@@ -145,7 +145,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:0c93b6cd696afdb9b24530d4a6f2da3d9422a0fff4e1c02c43f8afb95db91d90",
+      "hash": "sha256:ae6e2c3ca9e35a5e6a6372bdbbadf29a4ab124a5389867f855521f5afc8b1aa1",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -504,13 +504,14 @@
     {
       "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:c10c194f284c5cc9f2da258e7f2d91bd11931e4fe3549a279e9b99a61f2d248c",
+      "hash": "sha256:c3f0397f245214e464387062b9cc8e4c9360991336b8b382c9ab34aefb2dbe42",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },
     {
+      "base_hash": "sha256:dc8d3e0452c929c7bfde5b10101a3e899c36d7bd9ec419c1713de642178dc007",
       "dst": "dev/tools/_meter/stages.py",
-      "hash": "sha256:dc8d3e0452c929c7bfde5b10101a3e899c36d7bd9ec419c1713de642178dc007",
+      "hash": "sha256:3d0609e918b2b3fe28dab2b1d6dddf71e03e1f427fb16d5ebe0c0bb1989212bc",
       "src": "skills/_lib/_meter/stages.py",
       "verbatim": true
     },
