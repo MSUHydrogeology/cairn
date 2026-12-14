@@ -2,7 +2,7 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14); code usual de6af6456 (Codex, 2026-12-14)
@@ -69,7 +69,7 @@ Same as the accepted proposal for the optional tools. This plan ships only the P
 
 During the existing mixed-tree audit and missing-engine checks, route a changed dependency through the launcher and check that a marker in the source cannot execute. Exercise genuine legacy, missing current and explicitly empty current admission records through `verify local`.
 
-**Implementation evidence.** Cairn Python 3.13.13 compiled the changed sources and test files. On macOS, the installed launcher returned 5 for an inactive API policy and 0 for a bound disposable website child that printed a valid report. Removing an engine member made the API command return 20 with `engine_incomplete` before policy processing. Editing the installed Python plugin to write a marker made the audit return 20 at preflight. The marker stayed absent. The coordinated graph batch owns permanent test execution and graph coverage.
+**Implementation evidence.** Cairn Python 3.13.13 compiled the changed sources and test files. On macOS, the installed launcher returned 5 for an inactive API policy and 0 for a bound disposable website child that printed a valid report. Removing an engine member made the API command return 20 with `engine_incomplete` before policy processing. Editing the installed Python plugin to write a marker made the audit return 20 at preflight. The marker stayed absent.
 
 ## Review outcomes
 
@@ -79,6 +79,14 @@ During the existing mixed-tree audit and missing-engine checks, route a changed 
 4. Taken. The launcher owns the fixed engine refusal, with the API and website public command paths in Shown working.
 5. Taken, code review 1. The verifier fixture in `eca8cdaf7` selects a real legacy website check and then requires an explicitly empty current record to suppress it.
 6. Taken, code review 2. The same fixture replaces the policy parser after capture. Closeout records the marker evidence and the coordinated graph and coverage commands.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+I used the [approved Mac batch](2026-12-14-security-install-and-upgrade.md#approved-mac-graph-files) with Cairn Python 3.13.13. The audit, threshold, network, API, website and confidentiality files passed. The shared network fixtures now supply the project root the launcher requires. A missing required tool gave a degraded result. Offline dependency cases kept an incomplete check distinct from a pass. In the mixed-tree audit, changing the scanner after installation gave exit 20 and its marker did not run. Only the Python plugin ships. A second language would supply its own checks and results, so a Python pass could not stand in for an incomplete check in that language.
+
+After the argument correction, five verifier cases still targeted the old Git reader. I retargeted the marker and refusal cases to the package. A parallel Mac graph run at `52f009e7e` passed the verifier, content and audit files. I confirmed `python -B dev/tools/test_graph.py run --preview --retry --files tests/test_security_verification.py tests/test_content_scan.py tests/test_security_stack.py` needed zero launches. Replacing the child source at process launch or the policy parser after capture left both markers absent. An altered API engine member stopped dispatch before child launch or credential access. A legacy website selection without a recorded launcher stopped with exit 20. After the staged upgrade the child ran and reported incomplete evidence (5). An explicit empty selection returned not applicable (0).
+
+I used local fixtures and loopback services only. I ran no live service checks or second-host audit. `python -B dev/tools/test_graph.py coverage bfc32c9c9 1d4e4fd1a` flagged two possible moves. I checked the Promises on `load_lockfile` and `required_apparatus_dsts` in the audit package and their guards in `tests/test_lockfile_provenance.py`.
 
 ## Plan costs
 
