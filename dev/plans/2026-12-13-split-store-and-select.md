@@ -1,7 +1,7 @@
 # Plan: split the graph core's two largest files by job
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 43307c10e (Claude (Reviewer), 2026-12-13); code usual 56b838141 (Claude (independent Reviewer), 2026-12-13)
@@ -85,7 +85,7 @@ The Maintainer also said the planned core `environment.py` name stays as it is.
 
 ## Implementation closeout -- Claude (Implementer) -- 2026-12-13
 
-The split works: `store.py` keeps the saved graph and its format conversion, `select.py` keeps selection, replay and failure spread, and every other job sits in a file named for it. The code landed in `1d1bb4843` (the split), `cee694671` (Plan change item 2) and `01c8e10e3` (Plan change item 1). The graph run of the changed test files has not happened; see Remaining.
+The split works: `store.py` keeps the saved graph and its format conversion, `select.py` keeps selection, replay and failure spread, and every other job sits in a file named for it. The code landed in `1d1bb4843` (the split), `cee694671` (Plan change item 2) and `01c8e10e3` (Plan change item 1). The code review fixes, the second Plan change and the port test fix landed in `921cbe57b` and `3a064fc46`. Every check the plan names has run; the results are under Shown working above and below.
 
 **Import map (step 1).** The final layout, lowest first: `formats`, `facts`, `paths`, `process`, `config`, `trees`, `roster`, `index`, `guards`, `keys`, `select`, `store`, `environment`, `status`, `run`, `release`, `initialize`, `coverage`, `coupling`, `launcher`, `cli`. At `01c8e10e3` a parse of every import statement, function-level ones included, finds 21 modules, 81 edges and no cycle. The same check finds 3 cycles at the base `60a1a8e8b` (select and coverage, release and store, store and status), so it can see one. Placed differently from the plan's grouping:
 
@@ -154,7 +154,7 @@ Not changed, by reason:
   - `tests/test_native_runners.py::test_a_test_file_is_named_by_its_path_and_settings_without_reading_it`: predates the split. Its configuration enables only MATLAB. Since `d553f908c`, a `.py` file is a test file only when `python` is enabled. `paths.test_plugin` behaves exactly as the base's `plugins.test_plugin` behind `select.test_plugin` did.
 - The Implementer reran the two failing files at `3a064fc46`, on darwin with the conda `cairn` Python 3.13, from a clean detached worktree: `run --files tests/release/test_test_graph_port.py tests/test_native_runners.py --new-environment --retry -n 2`. It started at 00:14:30 and ended at 00:26:28 EST on 2026-12-14, with 169 passed and 4 failed (pytest time 688.6 s), exit 1. The split's failure now passes. The four that remain are the four that predate the split, listed above.
 
-Remaining: the four failures that predate the split come from `d553f908c` and `0e078f3d4`, not from this plan. Home: the coordinating session, to route to the plans that made those commits.
+Remaining: none from this plan. The four failures that predate the split come from `d553f908c` and `0e078f3d4`. The coordinating session routed them on 2026-12-14 to plan 2's Implementer, who fixes the three from `d553f908c` and the defect behind the plain-pytest refusal. Home: [plan 2](2026-12-13-pytest-out-of-the-graph-core.md).
 
 ## Plan change -- Maintainer -- 2026-12-13
 
