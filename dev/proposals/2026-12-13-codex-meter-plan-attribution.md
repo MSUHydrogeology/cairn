@@ -1,0 +1,65 @@
+# Explain Meter's plan assignments and recover known archive costs
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-13
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent and plan costs](../measurement/README.md)
+
+## Decision summary
+
+Give each archive the usage Meter already knows for that plan, explain unassigned replies by cause, and keep a verified subagent on the step that launched it when the parent starts other work. Put delegation and usage summaries in their own Meter modules so matching, storage and reporting have clear owners.
+
+## Context
+
+All 36 v0.11.1 plan archives had measured usage. In a read-only audit on December 13, 2026, I used the existing bounded ledger reader and assignment rules to count retained replies with a known time and a verified Cairn project association. For December 11–13 in Cairn's local time, 15,313 of 24,692 replies had an assignment. Meter had recorded the other 9,379, or 38%, without a plan step. The ledger can distinguish these cases even though today's report gives most of them one explanation. [Assignment rules](../tools/_meter/stages.py) · [Current report](../tools/_meter/report.py)
+
+| Why a recorded reply had no plan step | Replies |
+|---|---:|
+| Subagent had neither a captured declaration nor a verified launch link | 3,354 |
+| Verified launch, then the parent changed steps | 2,059 |
+| Verified launch, with no proven parent step at launch | 1,451 |
+| Reply followed an explicit end to its own step | 1,348 |
+| Reply preceded its run's first captured declaration | 1,167 |
+
+The archive has a separate gap. Its input view selects the newest 200 combinations of plan, step and model across the project. In the saved report I checked, 10,955 replies were assigned to the 36 archived plans. Only 3,726 of those replies appeared in the detailed rows that the archiver reads. The comparison uses one saved report. It shows what the archive path can miss today, independently of replies added after any individual plan closed. [Summary grouping](../tools/_meter/ledger.py) · [Archive table input](../tools/archive.py)
+
+Pricing is a separate check. In the same retained sample, all observed model identifiers resolved to table entries. Cache counts were absent for 362 Antigravity replies that Meter could not price. A December 13 spot check also found GPT-6.3 Astra in OpenAI's catalog and absent from Cairn's table. OpenAI publishes cache-write rates for GPT-6.2 Sol, which the table marks `unbilled`. Sweep H should check which rates apply to the recorded usage before changing the table. [Sweep H](../release/RELEASE_PROCESS.md#125-sweep-h-meter) · [Cairn's price table](../.cairn/meter-models.json) · [OpenAI model catalog](https://developers.openai.com/api/docs/models) · [GPT-6.2 Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing)
+
+## Proposal
+
+1. **Give the archive the rows for the plans it requests.** Apply its existing exact plan and proposal selection before the display cap. Use the same aggregation as the project report and keep the full report bounded. An archive batch reads the ledger once. An unavailable or limited result stays visible. Keep the existing choice of which plan carries a shared proposal's costs.
+2. **Show why an assignment was unavailable.** Return a reason from the same decision that assigns the reply. Report aggregate counts for cases such as missing launch evidence, no stage at launch, and a reply after a stage ended. Count older folded usage with no detailed evidence as unclassified. Use these counts in the existing Meter report so Sweep H can tell which gaps are repairable.
+3. **Keep a verified assignment across a parent's step change.** When the provider records one unambiguous child launch in the approved project, bind that child instance to the parent's step at launch. The child's own verified declaration or end takes precedence. Stop inheritance at a verified end or reassignment. If the provider cannot distinguish reuse of a child identity from the original launch, leave that evidence unassigned. Keep time, project, source, ownership and conflict checks. Use the existing recovery path for eligible retained replies. The 2,059 observed replies are an upper bound on this repair. Missing launch evidence and replies outside an open step still need separate evidence.
+4. **Give each change a clear code home.** Keep assignment policy in `stages.py`. Move the existing join of normalized launch evidence out of `readers.py` into `dev/tools/_meter/delegation.py`. Provider log parsing stays in `readers.py`, and bounded reads and refresh stay in `scan.py`. Move project and archive usage summaries out of `ledger.py` into `dev/tools/_meter/summary.py`. It builds both views from the same checked ledger data. Keep ledger validation, persistence and folding in `ledger.py` and display in `report.py`. The new modules take responsibilities from existing files. Use the current launcher and module installation layout.
+
+Proposed paths:
+- `dev/tools/_meter/delegation.py`
+- `dev/tools/_meter/summary.py`
+- `templates/skills/_lib/_meter/delegation.py`
+- `templates/skills/_lib/_meter/summary.py`
+
+## Rationale
+
+The cap explains a lost table row even when attribution works. The launch rule explains a separate loss when a coordinator moves on while a verified subagent is still working. At `0c38ff3a1`, `_meter` had 7,026 lines, up from 6,389 at v0.11.0. `ledger.py`, `scan.py` and `readers.py` held 4,902 of those lines. The proposed moves put the two responsibilities this work changes in code that can be read and checked independently. Heavy tier covers the change to accepted attribution evidence and the two installed Python entries.
+
+## Alternatives considered
+
+Raising the global cap delays the same loss as the ledger grows. Extending each parent's stage until all children return constrains parallel work, and manual child declarations remain useful when available. Leaving the current tool in place keeps the missing archive rows and the generic explanation.
+
+## Documentation / doctrine surface
+
+Update [Meter's instructions](../measurement/README.md) and the [shipped instructions](../../templates/core/dev/measurement/README.md) for launch inheritance and what the report can explain. Include `templates/skills/_lib/_meter/delegation.py` and `templates/skills/_lib/_meter/summary.py` in the existing [installer mapping](../../install/_scaffold/config.py) and update the applicable install records. Preserve consent, retention, provider-read limits, existing CLI entry points and archived tables. Sweep H owns price-table maintenance.
+
+## Evidence / verification plan
+
+Use a disposable ledger with more than 200 step and model rows. Show that an older requested plan reaches its archive, unrelated rows stay out, and the displayed project report keeps its cap. Exercise verified launch attribution across parent movement, explicit child end or reassignment, ambiguous identity, conflicting proof, and refresh order. Compare already assigned replies and folded totals before and after. Run the focused existing Meter and archive checks through the normal entry points, compare shipped copies and verify their install layout. Measure the before and after counts against one retained set of replies under existing consent. I ran the saved-ledger audit and read the implementation, with no provider refresh or test run for this draft.
+
+## Signals the change is wrong
+
+An archive omits a known row because another plan used the display budget. A child follows the parent's later work, survives its own explicit end or gains an assignment from ambiguous evidence. The report reveals run identifiers or source contents, or the split creates a second way to calculate the same usage.
+
+## Scope delta
+
+None proposed.
