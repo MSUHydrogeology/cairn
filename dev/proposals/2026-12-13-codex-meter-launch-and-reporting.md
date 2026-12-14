@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Recognize Codex launches and nested Claude launches when provider records connect a specific call to its child, separate launch parsing from assignment and validate saved reports once. In the December 11–13 replay, 2,322 Codex replies could gain assignments, raising the share assigned from 70.4% to 79.5% if all qualify. The 695 Claude replies lack an independent link to the call and would stay unassigned. Accuracy for the new assignments remains unmeasured. I propose heavy review because the shipped reader would accept new provider evidence.
+Recognize Codex launches and nested Claude launches, separate launch parsing from assignment and validate saved reports once. The December 11–13 sample has 2,322 candidate Codex replies and 695 candidate Claude replies. If all qualify, the share assigned rises from 70.4% to 82.2%. Accuracy remains unmeasured. The Maintainer accepted option B at heavy tier, including the risk described in the Decision.
 
 ## Context
 
@@ -21,7 +21,7 @@ The current [reader](../tools/_meter/readers.py) handles three providers in one 
 ## Proposal
 
 1. **Recognize the Codex call and result.** Pair a native `spawn_agent` call with its successful structured result by call ID in a verified parent thread and project. Require the child's recorded parent, an exact match between the returned `task_name` and child `agent_path`, and the creation time inside the child header to fall within the call. Reject ambiguous reuse, conflicting records or a step change during launch. Keep the existing native launch route.
-2. **Follow one more Claude generation with a verified link.** Pair a nested Agent request and successful result by tool call ID and source message ID in the launching agent's transcript. Require the provider's structured result for that call to name the child in `toolUseResult.agentId`. Match that ID to one independently counted child in the same approved source, session and project, with its work inside the call. Reject duplicate identifiers, conflicting launchers and ambiguous matches. Ignore closing blocks in reply text even if they name a real child whose timing fits. Never add the summary's tokens.
+2. **Follow one more Claude generation.** Pair a nested Agent request and successful result by tool call ID and source message ID in the launching agent's transcript. Use the structured child ID when present. Otherwise accept the standardized closing block at the end of the result. Match its ID to one independently counted child in the same approved source, session and project, with its work inside the call. Reject duplicate identifiers, conflicting launchers and ambiguous matches. Never add the summary's tokens.
 3. **Keep one assignment rule.** The child's own declaration wins. For new evidence, leave replies before a known first declaration unassigned. Otherwise require an active step at launch. A nested child may inherit through one verified intermediate agent. Honor explicit ends at each contributing level and reject cycles. Preserve existing verified assignments across ordinary parent switches. Never fill a gap from time alone or restart inheritance after an end.
 4. **Make refresh order irrelevant when evidence is available.** Join evidence in either arrival order, including when a retained child still lacks its launch. Reuse bounded context reads and recent recovery. Leave unverifiable work unassigned and report partial recovery where applicable. Keep existing consent, read limits, retention, daily totals and archive selection. Save no raw IDs, task names, log text or new side files. No automatic rewrite of archives.
 5. **Separate the code by responsibility.** Move both providers' launch decoding into `dev/tools/_meter/launches.py` with no filesystem access. Keep matching in [delegation.py](../tools/_meter/delegation.py) and plan decisions in [stages.py](../tools/_meter/stages.py). Extract provider reads from the scan loop while keeping budgets and bookmarks under one owner. Give [summary.py](../tools/_meter/summary.py) a path for already validated input so saved day and archive reads avoid encoding and validating the ledger twice. Preserve public input validation, remote checks and output limits.
@@ -48,7 +48,7 @@ Update the [human guide](../../docs/measuring-costs.md), [agent instructions](..
 
 ## Evidence / verification plan
 
-Run the existing Meter, stage, report and package tests through the graph. Exercise both formats through refresh with disposable records split across reads. Include a successful nested call with a structured child ID. Then omit that field and forge a closing block naming a different, independently counted child in the same project and session whose timing fits. Keep its true launcher outside the read. The child must remain unassigned. Check a reused path and an ended ancestor too. Compare saved and fresh assignments, archive rows, reply counts and weighted totals. Confirm the installed package loads and the scientific starter still omits Meter.
+Run the existing Meter, stage, report and package tests through the graph. Exercise both formats through refresh with disposable records split across reads. Check both forms of nested launch, a forged block without a matching child, conflicting launchers, a reused path and an ended ancestor. Demonstrate the accepted risk when a different real child fits and its true launcher is unseen. Compare saved and fresh assignments, archive rows, reply counts and weighted totals. Confirm the installed package loads and the scientific starter still omits Meter.
 
 Replay available retained evidence read-only. Report new assignments, changed prior assignments and unresolved causes separately. For each provider give the number of replies with independent plan and step labels, exact matches, step disagreements and plan disagreements. Include zero counts. Where no comparable labels exist, say accuracy is unmeasured. Time the same saved report and check it still refuses malformed data.
 
@@ -58,7 +58,7 @@ A suggested match displaces a direct assignment, an ended step gains work, a quo
 
 ## Scope delta
 
-**Scope delta**: degraded for the Claude text fallback. Proposed **disposition**: accept. Require a structured link even though this leaves all 695 observed nested replies unassigned. The Maintainer decides this tradeoff.
+**Scope delta**: none after the Decision. Option B restores the text fallback with corroboration and supersedes the restriction recorded in review outcome 1.
 
 ## Review outcomes
 
