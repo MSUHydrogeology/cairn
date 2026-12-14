@@ -1,12 +1,12 @@
 # Plan: Python's selection facts leave the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13); code usual 56dabd53d (Claude (Reviewer), 2026-12-14)
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -132,3 +132,18 @@ Two test edits beyond the plan: the roster fixture also needed `test_a_missing_r
 Not run: every permanent test file. `select 4eea2d221 2ba58c061` names 31 files, plus three cases of `tests/release/test_test_graph_port.py`: `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green`, `test_a_package_imported_under_another_name_records_from_its_own_folder` and `test_named_runs_reuse_passes_and_leave_gaps_not_green`. No run over ten files was launched here.
 
 Remaining: the graph run of those files. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches"), which refreshes the saved results for every file plans 1 to 3 changed; this archive does not wait for it.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19342 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-opus-5-5 | high | 1 | 27564.2 | none | unknown | none |
+| revise | claude-opus-5-5 | high | 10 | 358994.4 | none | unknown | none |
+| code review | claude-opus-5-5 | high | 47 | 2482668.2 | none | unknown | none |
+| implement | claude-opus-5-5 | high | 167 | 12000784.6 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 66 | 4254080.4 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 51946.9 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
