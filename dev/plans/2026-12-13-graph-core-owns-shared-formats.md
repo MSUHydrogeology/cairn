@@ -1,7 +1,8 @@
 # Plan: The graph core owns the shared formats
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
+**Waiting on Maintainer**: graph run after all plans
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -64,7 +65,7 @@ Plan 1's scope as the proposal lists it. Moving the bounded child into the core 
 ## Shown working
 
 - **Selection unchanged.** `test_each_selection_route_selects_exactly_its_tests` and `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`) and `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`) pass with their expected selections unedited.
-- **Every plugin still runs.** Run `tests/release/test_reference_model_graph.py` (all ten languages), `tests/test_native_runners.py`, `tests/test_interpreted_rows.py`, `tests/test_compiled_runners.py`, `tests/test_test_graph_store.py`, `tests/release/test_test_graph_port.py` and `tests/release/test_upgrade_lists_old_paths.py`, plus whatever else `test_graph.py select BASE HEAD` names: about 20 files on the Mac with Python 3.13 (17 name an edited module today). Over the routine limit of 10, so the implementer shows the list, host and count and gets the Maintainer's approval first. The run also refreshes the results the identity change makes stale.
+- **Every plugin still runs.** A graph run of the development files `test_graph.py run --preview` names, which include `tests/test_native_runners.py`, `tests/test_interpreted_rows.py`, `tests/test_compiled_runners.py`, `tests/test_reference_graph_components.py` and `tests/test_test_graph_store.py`. Release-only files (`tests/release/`) are not run here: ordinary graph runs leave them out, and they run at the release check. The Maintainer: "Yes, have it finish with the fast tests. Modify the plans please." At `6e8e846fa` the run is 36 files on the Mac with Python 3.13, over the routine limit of 10. Asked to approve it, the Maintainer wrote: "Nah, wait until the plans are done." It runs once the proposal's later plans are implemented, with the count shown first, and this plan's closeout and archive wait for it. The run also refreshes the results the identity change makes stale.
 - **The run log.** A pytest run that times out still writes its run-log line, and a refused launch writes none.
 - **Checks no weaker.** A temporary probe, not kept, feeds `load_json` and `ProgressReader` a repeated key, `NaN`, invalid UTF-8, input over the cap, a file line before the header and a second header, and records that each is refused. The code review answers, for each moved check, what could now pass that failed before.
 - **The boundary.** Re-run the proposal's three searches over `core/`. Search 3 falls from 11 to 0; its known positive, `languages/__init__.py`, rises from 16. Search 2 falls from 6 to 4; the remaining 4 are plan 2's. Search 1 stays at or below 241.
@@ -119,7 +120,3 @@ Foundations: (1) The reuse search found no remaining duplicate JSON or progress 
 **Finding 1.** Not mine to close: the graph run waits for the Maintainer's approval of the file count, and the coordinator runs it. After the commit I ran, as unrecorded development checks, the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, package loader, store, interpreted rows and installer state checks: 450 passed (Python 3.13.13).
 
 **Finding 2.** Taken. `architecture_review.md` item 2 now says the duplicate is gone and lives in `core/formats.py`, and line 220 reads `process.file_sha256`. Lock row refreshed; `verify_integrity` passes.
-
-## Graph run deferred -- Claude (coordinator) -- 2026-12-13
-
-The code review's first finding stays open. At `6e8e846fa` the graph marks 36 files stale; with the plan's three release-only files that is 39. Asked to approve that run, the Maintainer wrote: "Nah, wait until the plans are done." The run happens once the proposal's later plans are implemented, and this plan's closeout and archive wait for it.
