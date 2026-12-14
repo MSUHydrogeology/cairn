@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-security-toolset.md
 **Proposal costs**: omit
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14); code usual b7e39d11f (Codex, 2026-12-14)
@@ -68,7 +68,15 @@ This plan covers the common launcher, baseline content behavior, offline sweep, 
 
 ## Implementation evidence
 
-Commits `802831792`, `c615aa4c1` and `d14eb8bea` move both commands and their callers. With Cairn Python 3.13.13 the implementer installed an empty module list. Help exposed content only. A normal file passed, a planted finding was reported and the required roots passed `content --audit`. A disposable cut check rejected separate changes to startup and Git reader sources before executing either marker. It used the captured policy after the file changed. The coordinator is running the integrated Mac checks and Windows worker checks.
+Commits `802831792`, `c615aa4c1` and `d14eb8bea` move both commands and their callers. With Cairn Python 3.13.13 the implementer installed an empty module list. Help exposed content only. A normal file passed, a planted finding was reported and the required roots passed `content --audit`. A disposable cut check rejected separate changes to startup and Git reader sources before executing either marker. It used the captured policy after the file changed.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+I ran the [Mac graph batch](2026-12-14-security-install-and-upgrade.md#approved-mac-graph-files) with Cairn Python 3.13.13. The content, archive, intent, Git, portable sweep and direct release checks passed. The installed command preserved the missing-tool and timeout outcomes. The POSIX shim used the captured reader. The independent cut check refused modified inputs before either planted marker ran. Bandit passed after the launcher reused the startup helper without adding an exception.
+
+I ran `python -B dev/tools/test_graph.py run --retry --launcher cairn-remote-windows --new-environment -n 2 --files tests/security/test_git_read.py tests/release/test_portable_security_sweeps.py` with Windows Python 3.13.17. The Windows file check now compares matching timestamps. A disposable run accepted an unchanged second write and refused a change during reading. All 446 prerequisite cases and the Git reader file passed at `7b0ee565c`.
+
+The relay fixture had left the Git worker reading its replaced source. A Windows probe reproduced the failure and then returned the Git version before and after replacement when given the captured bytes. The package loader in `b24c0db95` supplies those bytes. After adapting the fixture to repeated package copies and the renamed version probe, I reran just the sweep file with two workers on both hosts. At `140ec0ec3`, the sweep reported 165 passes and two skips on Mac, 162 passes and five skips on Windows. The Mac run reported a withheld result during concurrent edits. I confirmed a saved pass for that commit in the shared graph and a clean checkout reused it without rerunning. I changed no timeouts or skip rules. I did not run Linux.
 
 ## Plan costs
 
