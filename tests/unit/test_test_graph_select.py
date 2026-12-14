@@ -357,6 +357,34 @@ def test_coverage_compares_two_commits_across_a_committed_rename(project):
     assert "tests/test_renamed_neighbor.py" in out
 
 
+def test_coverage_between_commits_lists_the_changes_own_missing_promises(project):
+    block = '    """Promises:\n    - Return one.\n    """\n'
+    old = "dev/old_owner.py"
+    _write(project, old, f"def kept():\n{block}    return 1\n\ndef _was_private():\n    return 2\n".encode())
+    _write(project, "dev/untouched.py", b"def left_alone():\n    return 1\n")
+    _commit_fixture(project, "dev")
+    _write(project, old, f"def kept():\n{block}    return 1\n\ndef was_private():\n    return 2\n".encode())
+    _write(project, "dev/added.py", f"def fresh():\n    return 1\n\ndef documented():\n{block}    return 1\n".encode())
+    _write(project, "dev/bare.py", b"VALUE = 1\n")
+    _commit_fixture(project, "dev")
+    out, err = _command(project, "coverage", "HEAD~1", "HEAD")
+    assert "missing-symbol-promise\tdev/added.py:fresh\n" in err
+    assert "missing-symbol-promise\tdev/old_owner.py:was_private\n" in err
+    assert "missing-file-promise\tdev/bare.py\n" in err
+    assert "documented" not in err and "kept" not in err
+    assert "left_alone" not in err and "untouched" not in err
+    assert "missing-" not in out and not any(line.startswith("new\t") for line in err.splitlines())
+    # A moved function counts as new where it lands; a block there clears it.
+    _git(project, "mv", "dev/added.py", "dev/moved.py")
+    _commit_fixture(project, "dev")
+    _, err = _command(project, "coverage", "HEAD~1", "HEAD")
+    assert "missing-symbol-promise\tdev/moved.py:fresh\n" in err and "dev/added.py" not in err
+    _write(project, "dev/moved.py", f"def fresh():\n{block}    return 1\n".encode())
+    _commit_fixture(project, "dev")
+    _, err = _command(project, "coverage", "HEAD~1", "HEAD")
+    assert "missing-" not in err
+
+
 def test_lost_public_promise_and_changed_test_helper_select_their_readers(config):
     facade = "dev/fixture_api.py"
     helper = "tests/fixture_inputs.py"

@@ -190,23 +190,39 @@ def _deliberation(path):
                for part in parts[:-1])
 
 
-def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
-    """Report missing declarations and how each declared contract is guarded."""
+def _is_public(summary, name):
+    """Say whether a top-level or member name is public in a module summary."""
+    return name in summary['public'] or ('.' not in name and name in summary['exports'])
+
+
+def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners, *, since=None):
+    """Report missing declarations and how each declared contract is guarded.
+
+    With ``since`` (the earlier index and listing), print only the missing-promise rows, for code files added
+    since then and for public names that were not public at the same path there.
+    """
     config = index['config']
     for path, raw in listing.items():
         if _deliberation(path) or path.startswith(config['testsPrefix']):
             continue
+        if since is not None:
+            oldIndex, oldListing = since
+            added = path not in oldListing
+            oldSummary = oldIndex['modules'].get(test_graph_index.dotted_name(path, config))
+        else:
+            added = True
         kind = test_graph_paths.kind(path, config)
         if test_graph_paths.is_code_path(path, config):
             summary = index['modules'].get(test_graph_index.dotted_name(path, config))
             if summary is None:
-                print(f'unclassified-input\t{test_graph_paths.display(path)}\tunreadable Python', file=out)
+                if since is None:
+                    print(f'unclassified-input\t{test_graph_paths.display(path)}\tunreadable Python', file=out)
                 continue
             # Empty package markers carry no behavior to declare.
             if test_graph_paths.code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
             # A file with functions or classes keeps its promises on them; only one without needs a file block.
-            if (path, '') not in declarations and not summary['kinds']:
+            if (path, '') not in declarations and not summary['kinds'] and added:
                 print(f'missing-file-promise\t{test_graph_paths.display(path)}', file=out)
             for name, definitionKind in sorted(summary['kinds'].items()):
                 parents = name.split('.')[:-1]
@@ -221,8 +237,13 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     continue
                 if len(parents) == 0 and definitionKind not in ('function', 'class'):
                     continue
-                public = name in summary['public'] or ('.' not in name and name in summary['exports'])
+                public = _is_public(summary, name)
                 key = (path, name)
+                if since is not None:
+                    if public and key not in declarations and (path, '') not in declarations and not (
+                            oldSummary is not None and name in oldSummary['kinds'] and _is_public(oldSummary, name)):
+                        print(f'missing-symbol-promise\t{_describe(key)}', file=out)
+                    continue
                 if not public:
                     if key not in declarations:
                         continue
@@ -236,6 +257,11 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     else:
                         print(f'missing-symbol-promise\t{_describe(key)}', file=out)
                 print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}', file=out)
+        elif since is not None:
+            if added and (path, '') not in declarations and (
+                    test_graph_paths.source_plugin(path, config) is not None
+                    or path.lower().endswith('.md') and test_graph_paths.is_declaration_document(path, config)):
+                print(f'missing-file-promise\t{test_graph_paths.display(path)}', file=out)
         elif test_graph_paths.source_plugin(path, config) is not None:
             if (path, '') not in declarations:
                 print(f'missing-file-promise\t{test_graph_paths.display(path)}', file=out)
@@ -347,6 +373,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     Promises:
     - Current coverage reports public-symbol gaps, file gaps (in a code file only when it has no functions or classes), private-symbol promises and guard coverage without launching tests or writing graph state.
     - Current coverage also prints two advisory drift rows: ``promise-caller-reach``, the test files a promise change reaches only through a direct caller, and ``most-guarded``, the owners the most tests guard.
+    - A comparison of two commits also prints, to the error stream beside the ``advisory`` rows, ``missing-file-promise`` rows for files added in the range and ``missing-symbol-promise`` rows for public names that are new or newly public in it; these rows change neither the exit status nor selection.
     - Incomplete inspection retains the existing nonzero exit result.
     """
     cache, documents = {}, {}
@@ -467,6 +494,8 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
             print(f'setup-review\t{_describe(key)}', file=err)
         incomplete |= oldIncomplete
     issues.update(('uncovered', *key) for key in gaps)
+    if not current:
+        _inventory(index, listing, declarations, edges, err, tokens, tokenOwners, since=(oldIndex, oldListings))
     for kind, path, label in sorted(issues | new):
         level = 'new' if (kind, path, label) in new else 'advisory'
         print(f'{level}\t{kind}\t{_describe((path, label))}', file=err)
