@@ -1,8 +1,8 @@
 # Have agents find and propose improvements to a system’s structure
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: light
+**Status**: accepted
+**Tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 1cff70d6c (Codex, 2026-12-14)
@@ -69,3 +69,11 @@ The instructions wait for the Maintainer to suggest a split, stop at similar fun
 ## Review outcomes
 
 1. Taken. The method applies with or without a plan. The evidence step checks both cases.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer wrote
+
+> Accept the revised Step 33 at light tier
