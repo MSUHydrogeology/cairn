@@ -2,7 +2,6 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
 **Status**: implementing
-**Waiting on Maintainer**: finding 3: roster for non-Python nt marks
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -125,3 +124,9 @@ Remaining: the graph run of the other selected files and of `tests/release/test_
 The Maintainer, in chat: "Take that out of the reference model's default, and set it as a parameter please. It should have no default. Set the other ones as subfolders of the root, please." and "The reference models header docstring should say that the CAIRN_REFERENCE_RUNS must be set in order to run them".
 
 The reference CLI drops its `~/Modeling/Cairn/reference-runs` default: `modeling_folder` refuses an unset `CAIRN_REFERENCE_RUNS`, and the module docstring and `reference-model/README.md` say it must be set. `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are recorded in this Mac's environment record as `<root>/packages/julia` and `<root>/packages/rust`, so the reference verifier runs Julia and Rust.
+
+## Plan change -- Maintainer -- 2026-12-14 (finding 3)
+
+The Maintainer, in chat: "There are no non-python files in Cairn aside from the reference models, right? The reference model tests are only supposed to be run on Mac. That is what we decided--and should be documented." and "This is only because we did not set up those environments. Document that so we don't run into this again".
+
+Finding 3 needs no roster change. Cairn's only non-Python test files are the reference model's, which run on the Mac only; the Linux and Windows release check takes Python files only because those hosts have no other language environments set up. `reference-model/README.md` says so, and plan 5 adds the same to the test-graph module page.
