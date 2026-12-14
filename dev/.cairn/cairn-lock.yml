@@ -1573,8 +1573,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:9d014c3c0e0eebef001a0081285c06174918bbe3ccc3cb22c2368fa64774707f",
       "dst": "dev/tools/tool_startup.py",
-      "hash": "sha256:9d014c3c0e0eebef001a0081285c06174918bbe3ccc3cb22c2368fa64774707f",
+      "hash": "sha256:9b9bc271b2b963c1af58e786b51da341ba6c20a3982ba873a22e4005f3b30aa2",
       "src": "skills/_lib/tool_startup.py",
       "verbatim": true
     },
