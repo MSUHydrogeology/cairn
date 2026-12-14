@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-security-toolset.md
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14)
@@ -64,6 +64,10 @@ This plan covers the common launcher, baseline content behavior, offline sweep, 
 1. Taken, Security Review 1. Shown working adds separate Git reader and startup cases that reach the cut source check and require the corresponding diagnostic.
 2. Taken, Security Review 2. Step 3 names the captured buffers and missing-buffer refusal. Shown working follows replacement through each affected worker on its native host.
 3. Taken, Security Review 3. Shown working checks the policy used by the sweep after replacing the disk file and preserves the policy size and parse refusals.
+
+## Implementation evidence
+
+Commits `802831792`, `c615aa4c1` and `d14eb8bea` move both commands and their callers. With Cairn Python 3.13.13 the implementer installed an empty module list. Help exposed content only. A normal file passed, a planted finding was reported and the required roots passed `content --audit`. A disposable cut check rejected separate changes to startup and Git reader sources before executing either marker. It used the captured policy after the file changed. The coordinator is running the integrated Mac checks and Windows worker checks.
 
 ## Plan costs
 
