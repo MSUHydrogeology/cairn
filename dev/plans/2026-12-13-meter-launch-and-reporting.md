@@ -1,10 +1,10 @@
 # Plan: Attribute delegated work and simplify Meter reporting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-launch-and-reporting.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: plan usual 04814b0df (GPT-6.1 Terra (independent Reviewer), 2026-12-13); plan security 963846918 (GPT-6.2 Sol (independent Security Reviewer), 2026-12-13)
+**Reviews**: plan usual 04814b0df (GPT-6.1 Terra (independent Reviewer), 2026-12-13); plan security 963846918 (GPT-6.2 Sol (independent Security Reviewer), 2026-12-13); code usual 6b0146811 (GPT-6.1 Terra (independent Reviewer), 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
 
 ## Build summary
@@ -49,7 +49,7 @@ I used Cairn Python 3.13.13 on Mac. The code and guides are in `275348f12` and `
 
 I ran `python -B dev/tools/test_graph.py run --files tests/test_meter.py tests/test_meter_stages.py tests/test_meter_report.py tests/test_meter_split.py`. The shared format 13 conversion stopped before collection. In a local clone at `275348f12` I included the six required environment files. All 93 Meter checks and 454 environment checks passed. The split checks exercised the installed package and scientific starter omission. The conversion work belongs to the separate graph plan.
 
-The initial coverage comparison reported two new unguarded public promises and no incomplete comparisons. At `f52587271` I used the paired task format in the existing same-refresh case and added both exact guards. The other two orders, the direct same-refresh check and negative controls still use the typed launch. Coverage (`5c1b58893` to `f52587271`) reported no new Meter gaps or incomplete comparisons. Its only new advisory is the graph store in the parallel graph plan. The clone needed a new environment check after that runner changed. One environment test failed during the recheck. The final rerun result belongs in closeout. I also checked both providers with request and result split across refreshes.
+The initial coverage comparison reported two new unguarded public promises and no incomplete comparisons. At `f52587271` I used the paired task format in the existing same-refresh case and added both exact guards. The other two orders, the direct same-refresh check and negative controls still use the typed launch. Coverage (`5c1b58893` to `f52587271`) reported no new Meter gaps or incomplete comparisons. Its only new advisory is the graph store in the parallel graph plan. The clone needed a new environment check after that runner changed. The environment check failed in `tests/unit/test_test_graph_select.py` because the new runner looked for native inputs under a fixture without tools. The graph author addressed that in `8cfe78db9`. I verified the final Meter files separately with the previously accepted runner. The disposable clone at `6f7931d51` had the same Meter package and workflow test as `f52587271`. Its `python -B dev/tools/test_graph.py run --files tests/test_meter.py` recorded all 72 cases passing. These records are in the clone. I did not replace the shared graph. I also checked both providers with request and result split across refreshes.
 
 I adjusted explicit recovery after a disposable replay spent the remaining allowance looking for parents it had already read. It now reads unlinked children and their parents first, including earlier context from a growing parent. With the new links removed in memory from a later 26,492-reply sample, the production scan recovered 2,358 Codex and 695 Claude assignments within the existing 1 GiB. It still reported partial coverage for other records. I made no live ledger edits during these replays.
 
@@ -67,13 +67,11 @@ Accuracy for the gains is unknown. As a separate control I hid direct Codex decl
 
 I also compared surrounding Git commits. One plan or proposal file changed within ten minutes either side of 1,086 still unassigned replies. Of those, 595 preceded a first declaration and 439 followed an end. Only 52 lacked a launch step. Of 3,275 plan or proposal assignments with one nearby file, 2,610 matched that file. This counts file changes, including edits between status changes. I did not add time-only inference.
 
-## Plan costs
+## Timing evidence for a future decision
 
-<!-- The archive command fills this table from saved measurements. -->
+I checked 452 plan or proposal status changes against the later December 11–13 sample. I excluded explicit ends, including a parent end before launch. For known directly declared work I hid the active label and compared the prediction to it. Within ten minutes either side, a single document changing status matched 1,558 of 1,970 comparable replies (79%) and could place 83 gaps. Looking ten minutes ahead, the parent's next declaration matched 870 of 1,377 (63%) and could place 580. The child's next declaration matched 651 of 688 (95%) and could place 267. The three comparisons cover different replies.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
-|---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+Within those three days, the parent plan at launch and the child's first later plan agreed for 820 unassigned replies from 17 children. Both named the same step for 109. For the other 711 I would show the plan and mark the step unknown. In the separate control, those two clues agreed on the correct plan for 626 replies from only seven children. That is too few independent runs to establish accuracy. This study changes no assignment rule.
 
 ## Review outcomes
 
@@ -87,8 +85,18 @@ Plan security `963846918`
 2. Taken. Check reopened file identity and refuse conflicting child creation or path evidence.
 3. Taken. Both saved routes keep the bounded serializer and an over-limit refusal check.
 
-## Code review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-13
+Code usual `6b0146811`
 
-1. **The final recovery change lacks the required graph result.** The 93 passing Meter checks in “Shown working” ran at `275348f12`, before `f52587271` changed the recovery order and the permanent same-refresh test. The plan also records a failed environment check during the later recheck, with its final rerun left for closeout. `dev/rules/testing.md` requires permanent tests to run through the graph after the code and tests are committed. Run the affected Meter checks through the graph at the final implementation, resolve or explain the environment failure, and record the command, revision and results before closeout.
+1. Taken. The final workflow passed all 72 cases through the graph. Shown working records the clone revision, the runner failure and its separate fix.
 
-I read the accepted proposal, the matching and assignment code, the saved-report boundary and the changed permanent test. I compared the old and new test: the same-refresh case now covers paired calls while the other arrival orders retain typed launches. I read the implementer's disposable refresh probes and replay results; I did not independently rerun those probes or permanent tests. I did not independently measure the accuracy of the 3,017 new assignments. The accepted closing-block ambiguity remains, as the plan states.
+## Implementation closeout -- Codex -- 2026-12-13
+
+The new launch routes recover already counted work. The saved routes validate once and preserve the output cap. I verified both installation mappings, byte-identical Python copies and Meter lock rows. I ran no second host. Recovery can still be partial, and the approved estimate can assign a real child to the wrong plan. No automatic archive rewrite or inference from commit times.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
