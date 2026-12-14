@@ -2,8 +2,9 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph run after all plans
+**Waiting on Maintainer**: none; its graph refresh is batched into the coordinator's end-of-board run (dev/rules/testing.md, "Group graph refreshes across related changes")
 **Plan review**: required(Internal)
+**Proposal costs**: omit
 **Opened**: 2026-12-13
 **Reviews**: plan usual 22f21cb7d (Claude (Reviewer), 2026-12-13); code usual cbe0f1880 (Claude (Reviewer), 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -104,3 +105,16 @@ Not run: `tests/release/test_test_graph_port.py` (release-only; its one case tha
 
 Remaining: the graph run over every plugin, count to the Maintainer first. Home: the Maintainer's quoted word in "Every plugin still runs".
 Remaining: `select.entry_setting(table, 'python', 'guard_marker', '')` still names Python in the core. Home: plan 3 of `dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md`.
+
+## Repairs after closeout -- Claude (Implementer) -- 2026-12-14
+
+The graph run of the split plan found four test failures that came from this plan's `d553f908c` and the plain-pytest refusal `0e078f3d4`, not from the split. All four are repaired and committed in `a8bb81b84` and `149c860b3`; no code changed, only tests:
+
+- `tests/test_native_runners.py::test_python_identity_hashes_its_runner_and_the_layer` now expects Python's wider identity (settings hash, installed pytest version and project-Python stamp, beside the four file hashes).
+- `tests/test_native_runners.py::test_a_test_file_is_named_by_its_path_and_settings_without_reading_it` now enables `python` in its table, and checks a `.py` file is not a test file when only MATLAB is enabled.
+- `tests/release/test_test_graph_port.py::test_a_passing_pytest_file_cannot_publish_with_an_unreadable_whole_file_guard` drops its assertion that the fixture enables no language, which Python's default enabling made false.
+- `tests/release/test_test_graph_port.py::test_strict_release_refuses_parallel_start_before_collection[workers]` loads the `--graph-results` stub (`tests/_graph_started.py`) in its child pytest so the child reaches the xdist check it asserts.
+
+Graph run on the Mac (Python 3.13.13, `run --files tests/release/test_test_graph_port.py tests/test_native_runners.py --new-environment --retry -n 2`, after both commits): 173 passed in 690 s. Nothing was saved, because another session committed during the run ("the test environment changed during the run"). The saved results come from the coordinator's end-of-board refresh; no rerun.
+
+Remaining: the graph run over every plugin, count to the Maintainer first. Home: the coordinator's end-of-board run, which refreshes the saved results for every file this plan changed.

@@ -2,6 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
 **Status**: archived
+**Proposal costs**: omit
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 43307c10e (Claude (Reviewer), 2026-12-13); code usual 56b838141 (Claude (independent Reviewer), 2026-12-13)
@@ -175,14 +176,5 @@ Overall coverage is unknown. Step costs can include estimates for delegated repl
 | revise | claude-opus-5-5 | high | 49 | 3456798.8 | none | unknown | none |
 | review | claude-sonnet-5-5 | medium | 3 | 45555.3 | none | unknown | none |
 | plan | claude-opus-5-5 | high | 1 | 101871 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-opus-5-5 | high | 9 | 789819.8 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-sonnet-5-5 | medium | 9 | 262871 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-opus-5-5 | high | 16 | 1243891.8 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-sonnet-5-5 | medium | 12 | 375544.5 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment | claude-opus-5-5 | high | 11 | 847621 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; decision | claude-opus-5-5 | high | 3 | 257478.8 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; response | claude-opus-5-5 | high | 15 | 1184597.2 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal | claude-opus-5-5 | high | 20 | 1676582.8 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal-review | claude-opus-5-5 | high | 18 | 610406.4 | none | unknown | none |
 
 Commits: 15 before the archive commit (changed the plan or name it).
