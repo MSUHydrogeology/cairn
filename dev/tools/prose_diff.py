@@ -36,10 +36,9 @@ if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared hel
         next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "tool_startup.py")
 _ROOT_API = runpy.run_path(_ROOT_HELPER)
 _ROOT = str(_ROOT_API["repo_root"]())
-_GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
 try:  # the session kernel: the tree's one display escape
     _SESSION = _ROOT_API["load_package"](
-        _ROOT_API["tool_dir"](), "_session", "_cairn_prose_diff_session_" + str(abs(hash(_GIT_PATH))))
+        _ROOT_API["tool_dir"](), "_session", "_cairn_prose_diff_session_" + str(abs(hash(str(_ROOT_API["tool_dir"]())))))
 except (RuntimeError, OSError):
     _SESSION = None
 _FILE_CAP = 8 * 1024 * 1024
@@ -93,14 +92,10 @@ class Incomplete(Exception):
 
 
 def _load_git():
-    path = _GIT_PATH
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        mod = _ROOT_API["load_source"]("_cairn_prose_git_read", path, source)
+        return _SESSION.load_git_read_helper()
     except Exception:
         raise Incomplete("Git helper failed to load") from None
-    return mod
 
 
 def _git(helper, root: str, args: tuple[str, ...], cap: int = _TOTAL_CAP) -> bytes:

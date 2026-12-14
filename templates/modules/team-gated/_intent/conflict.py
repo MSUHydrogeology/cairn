@@ -38,6 +38,7 @@ from typing import Dict, List, Optional, Sequence
 from .shared import (
     INTENTS_LOG_PATH,
     _REPO_ROOT,
+    _kernel,
     _read_nul_delimited_paths,
     claim_covers,
     normalize_path,
@@ -210,36 +211,13 @@ def _git_path(*args: str) -> Optional[str]:
     return value or None
 
 
-_GIT_READ_MODULE = None
-
-
 def _git_read():
-    """Load the Git reader beside this delivered tools tree by its file path."""
-    global _GIT_READ_MODULE
-    if _GIT_READ_MODULE is not None:
-        return _GIT_READ_MODULE
-    caller_dir = os.path.abspath(os.path.dirname(__file__))
-    source_suffix = os.path.join(
-        "templates", "modules", "team-gated", "_intent")
-    if caller_dir.endswith(source_suffix):
-        source_root = os.path.abspath(os.path.join(
-            caller_dir, os.pardir, os.pardir, os.pardir, os.pardir))
-        helper = os.path.join(
-            source_root, "templates", "skills", "_lib", "git_read.py")
-    else:
-        helper = os.path.abspath(os.path.join(
-            caller_dir, os.pardir, "git_read.py"))
-    spec = importlib.util.spec_from_file_location(
-        "_cairn_verified_intent_git_read", helper)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("intent: Git read helper binding failed")
-    module = importlib.util.module_from_spec(spec)
+    """The Git reader beside this delivered tools tree, loaded once by the
+    session kernel from its files' checked bytes."""
     try:
-        spec.loader.exec_module(module)
+        return _kernel().load_git_read_helper()
     except Exception:
         raise RuntimeError("intent: Git read helper binding failed") from None
-    _GIT_READ_MODULE = module
-    return module
 
 
 def _git_toplevel() -> Optional[Path]:

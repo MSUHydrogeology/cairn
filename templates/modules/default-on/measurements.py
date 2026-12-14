@@ -30,18 +30,18 @@ _REPO_ROOT = _CAIRN_ROOT
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader by its file path.
+    """Load this delivery's sibling Git reader package.
 
     Promises:
-    - Loads ``dev/tools/git_read.py`` by file path with no stored digest.
+    - Loads the ``_git_read/`` package beside ``tool_startup.py`` through the
+      session kernel, from its files' checked bytes, with no stored digest.
     - Refuses a helper that is missing or fails to load.
     - Compiles the helper's source bytes and never reads its bytecode cache.
     """
-    path = os.path.abspath(os.path.join(_REPO_ROOT, "dev", "tools", "git_read.py"))
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        module = _ROOT_API["load_source"]("_cairn_verified_git_read", path, source)
+        session = _ROOT_API["load_package"](
+            Path(_ROOT_API["tool_dir"]()), "_session", "_cairn_measurements_session")
+        module = session.load_git_read_helper()
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

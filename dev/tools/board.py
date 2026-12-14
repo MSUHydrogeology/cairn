@@ -200,12 +200,10 @@ _GIT_READ = None
 
 
 def _git_read():
-    """Load the Git reader that sits beside this file, as the session tools do."""
+    """Load the Git reader that sits beside this file through the session kernel."""
     global _GIT_READ
     if _GIT_READ is None:
-        path = Path(__file__).resolve().with_name("git_read.py")
-        _GIT_READ = runpy.run_path(str(_ROOT_HELPER))["load_source"](
-            "_cairn_board_git_read", str(path), path.read_bytes())
+        _GIT_READ = _session_kernel().load_git_read_helper()
     return _GIT_READ
 
 

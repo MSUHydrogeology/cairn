@@ -36,7 +36,17 @@ def _sibling(name):
     return module
 
 
-git_read = _sibling("git_read")
+def _load_git_read():
+    """Load the Git reader beside this file through the session kernel."""
+    helper = _HERE / "tool_startup.py"
+    if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
+        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
+    startup = runpy.run_path(str(helper))
+    session = startup["load_package"](helper.parent, "_session", "_cairn_archive_session")
+    return session.load_git_read_helper()
+
+
+git_read = _load_git_read()
 
 KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
@@ -151,7 +161,7 @@ def _records(lines):
 
 
 def _checked_records(path):
-    raw, _, _ = git_read._checked_bytes(str(path), FILE_LIMIT)
+    raw, _, _ = git_read.checked_bytes(str(path), FILE_LIMIT)
     return _records(raw.decode("utf-8").split("\n")[:-1])
 
 
@@ -191,17 +201,17 @@ def _record_turnaround(root, receipt):
     if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
         raise ValueError("turnaround recording needs no-follow directory-relative open")
 
-    git_read._lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+    git_read.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
     intent = _sibling("_intent/shared")
     if intent._REPO_ROOT != root or not any(stage == other for other in _checked_records(intent.INTENTS_LOG_PATH)):
         raise ValueError("captured stage is absent from the current intent log")
     destination = root / TURNAROUND_LOG
-    parent = git_read._lstat_chain(str(destination.parent))[-1]
+    parent = git_read.lstat_chain(str(destination.parent))[-1]
     snapshot = git_read.select_git(root)
     if snapshot is None:
         raise ValueError("no usable Git executable")
     ignored = subprocess.run([snapshot.resolved, "-C", str(root), "check-ignore", "-q", "--", TURNAROUND_LOG],
-                             capture_output=True, timeout=10, env=git_read._base_environment())
+                             capture_output=True, timeout=10, env=git_read.base_environment())
     if ignored.returncode != 0:
         raise ValueError("turnaround file must be ignored and untracked")
 
@@ -213,7 +223,7 @@ def _record_turnaround(root, receipt):
         fd = os.open(destination.name, flags, 0o600, dir_fd=directory_fd)
         try:
             opened = os.fstat(fd)
-            named = git_read._lstat_chain(str(destination), leaf_regular=True)[-1]
+            named = git_read.lstat_chain(str(destination), leaf_regular=True)[-1]
             if (not os.path.samestat(opened, named) or not stat.S_ISREG(opened.st_mode)
                     or opened.st_nlink != 1 or opened.st_size + len(data) > FILE_LIMIT):
                 raise ValueError("turnaround file is replaced, linked or too large")
@@ -251,7 +261,7 @@ def _stage_logs(root):
     """Locate the checkout's local stages and its verified shared intent log."""
     local = root / "dev" / "intents.jsonl"
     try:
-        git_read._lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+        git_read.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
         intent = _sibling("_intent/shared")
         if intent._REPO_ROOT == root and intent.INTENTS_LOG_PATH != local:
             return local, intent.INTENTS_LOG_PATH
@@ -609,7 +619,7 @@ def _check_destination(root, target):
     for parent in target.parents:
         destination = root / parent
         if os.path.lexists(destination):
-            info = git_read._lstat_chain(str(destination))[-1]
+            info = git_read.lstat_chain(str(destination))[-1]
             if not stat.S_ISDIR(info.st_mode):
                 raise ValueError(f"archive destination is not a directory: {parent}")
             break

@@ -61,14 +61,14 @@ _REPO_ROOT = _CAIRN_ROOT
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader by its file path."""
-    path = os.path.abspath(os.path.join(_REPO_ROOT, "dev", "tools", "git_read.py"))
-    if not os.path.exists(path):
-        path = os.path.abspath(os.path.join(_REPO_ROOT, "tools", "git_read.py"))
+    """Load this delivery's sibling Git reader package through the session kernel."""
+    folder = _REPO_ROOT / "dev" / "tools"
+    if not folder.exists():
+        folder = _REPO_ROOT / "tools"
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        module = runpy.run_path(str(Path(path).with_name("tool_startup.py")))["load_source"]("_cairn_verified_git_read", path, source)
+        startup = runpy.run_path(str(folder / "tool_startup.py"))
+        session = startup["load_package"](folder, "_session", "_cairn_measurements_session")
+        module = session.load_git_read_helper()
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

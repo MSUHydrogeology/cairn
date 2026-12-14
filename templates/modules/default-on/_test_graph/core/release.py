@@ -78,7 +78,7 @@ def lock_report(root, entries):
             if parts[-1] == '__init__':
                 parts.pop()
             known['.'.join([prefix, *parts])] = path
-    loaded = {'dev/tools/git_read.py'}
+    loaded = {'dev/tools/_git_read/' + name for name in trees.git_reader().PACKAGE_FILES}
     for name, module in list(sys.modules.items()):
         if name != prefix and not name.startswith(prefix + '.'):
             continue

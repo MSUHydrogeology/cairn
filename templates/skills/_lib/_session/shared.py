@@ -165,16 +165,33 @@ def _tool_rel() -> str:
 _GIT_READ_MODULE = None
 
 
+_GIT_READ_SOURCE_MAX = 1024 * 1024
+
+
 def load_git_read_helper():
-    """Load this delivery's sibling Git reader by its file path."""
+    """Load this delivery's sibling Git reader package once and return it.
+
+    Promises:
+    - Read ``tool_startup.py`` and each file of ``_git_read/`` beside it with
+      ``read_regular_bytes`` and build the package from those bytes with
+      ``load_source_package``, passing the startup bytes for the Windows worker.
+    - Raise ``LifecycleError`` when a file is missing, linked, oversized or
+      fails to load.
+    """
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    path = os.path.abspath(os.path.join(str(tool_folder()), "git_read.py"))
+    from .contained import read_regular_bytes
+
+    folder = tool_folder()
+    package = folder / "_git_read"
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        module = runpy.run_path(str(tool_folder() / "tool_startup.py"))["load_source"]("_cairn_verified_session_git_read", path, source)
+        startup_source = read_regular_bytes(
+            folder / "tool_startup.py", _GIT_READ_SOURCE_MAX, root=folder)
+        module = runpy.run_path(str(folder / "tool_startup.py"))["load_source_package"](
+            "_cairn_verified_session_git_read", package,
+            lambda name: read_regular_bytes(package / name, _GIT_READ_SOURCE_MAX, root=folder),
+            startup_source=startup_source)
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module

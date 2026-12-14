@@ -37,7 +37,6 @@ if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared hel
         next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "tool_startup.py")
 _ROOT_API = runpy.run_path(_ROOT_HELPER)
 _ROOT = str(_ROOT_API["repo_root"]())
-_GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
 _REPORT_PATH = os.path.join(_HERE, "prose_diff.py")
 _HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
@@ -156,7 +155,10 @@ def _load_module(path, name):
 
 
 def _git_binding():
-    return _load_module(_GIT_PATH, "_cairn_verified_git_read")
+    try:
+        return _kernel().load_git_read_helper()
+    except Exception:
+        raise Refused("trusted module failed to load") from None
 
 
 def _report_binding():

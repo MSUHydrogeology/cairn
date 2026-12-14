@@ -128,6 +128,8 @@ from .lockfile import (
     _cairn_version,
     _GIT_READ_MAX_BYTES,
     _git_read_helper,
+    _git_read_lib,
+    _git_read_plain_bytes,
     _git_read_version,
     _resolve_commit_oid,
     _emit_lock_yaml,
@@ -230,52 +232,28 @@ def _cairn_git_is_shallow(root: Path) -> bool:
 
 
 _GIT_READ_CRLF_TEXT = (
-    "Cairn's copy of templates/skills/_lib/git_read.py has Windows line endings, "
+    "Cairn's copy of templates/skills/_lib/_git_read/ has Windows line endings, "
     "so the installer cannot trust it. Git did this when it cloned Cairn with "
     "core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf "
-    "false`, delete that file, and run `git checkout -- "
-    "templates/skills/_lib/git_read.py`. Then run this command again. A new clone "
+    "false`, delete that folder, and run `git checkout -- "
+    "templates/skills/_lib/_git_read`. Then run this command again. A new clone "
     "made with `git clone -c core.autocrlf=false` also works."
 )
 _GIT_READ_OTHER_TEXT = (
-    "Cairn's copy of templates/skills/_lib/git_read.py could not be loaded "
+    "Cairn's copy of templates/skills/_lib/_git_read/ could not be loaded "
     "(it was edited, is a link, or is damaged). Restore it from the Cairn "
     "release you are installing from, then run this command again."
 )
 
 
-def _git_read_helper_path() -> str:
-    """The Git reader's path, built as ``lockfile._git_read_helper`` builds it."""
-    return os.path.abspath(os.path.join(
-        os.path.dirname(_lockfile.__file__), "..", "..", "templates", "skills",
-        "_lib", "git_read.py"))
-
-
-def _git_read_plain_bytes(path: str) -> bytes | None:
-    """The file's bytes when no part of *path* is a link and the file is a
-    regular file of at most ``_GIT_READ_MAX_BYTES``; otherwise ``None``, read
-    nothing. A missing file counts as not regular."""
-    current = os.path.splitdrive(path)[0] + os.sep
-    info = None
+def _git_read_helper_paths() -> tuple[str, ...]:
+    """The Git reader's files, in the folder ``lockfile._git_read_helper`` reads."""
+    folder = os.path.join(_git_read_lib(), "_git_read")
     try:
-        for part in path[len(current):].split(os.sep):
-            if not part:
-                continue
-            current = os.path.join(current, part)
-            info = os.lstat(current)
-            attrs = getattr(info, "st_file_attributes", 0)
-            if (stat.S_ISLNK(info.st_mode)
-                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
-                return None
-        if info is None or not stat.S_ISREG(info.st_mode):
-            return None
-        if info.st_size > _GIT_READ_MAX_BYTES:
-            return None
-        with open(path, "rb") as handle:
-            raw = handle.read(_GIT_READ_MAX_BYTES + 1)
+        names = sorted(os.listdir(folder))
     except OSError:
-        return None
-    return None if len(raw) > _GIT_READ_MAX_BYTES else raw
+        return ()
+    return tuple(os.path.join(folder, name) for name in names if name.endswith(".py"))
 
 
 def _git_read_binding_refusal() -> str | None:
@@ -287,9 +265,10 @@ def _git_read_binding_refusal() -> str | None:
         pass
     else:
         return None
-    raw = _git_read_plain_bytes(_git_read_helper_path())
-    if raw is not None and b"\r\n" in raw:
-        return _GIT_READ_CRLF_TEXT
+    for path in _git_read_helper_paths():
+        raw = _git_read_plain_bytes(path)
+        if raw is not None and b"\r\n" in raw:
+            return _GIT_READ_CRLF_TEXT
     return _GIT_READ_OTHER_TEXT
 
 

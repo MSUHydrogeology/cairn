@@ -37,7 +37,9 @@ Promises:
 """
 from __future__ import annotations
 
+import os
 import re
+import stat
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -59,24 +61,69 @@ _GIT_READ_MAX_BYTES = 256 * 1024
 _GIT_READ_MODULE = None
 
 
+def _git_read_plain_bytes(path: str) -> bytes | None:
+    """The file's bytes when no part of *path* is a link and the file is a
+    regular file of at most ``_GIT_READ_MAX_BYTES``; otherwise ``None``, read
+    nothing. A missing file counts as not regular."""
+    current = os.path.splitdrive(path)[0] + os.sep
+    info = None
+    try:
+        for part in path[len(current):].split(os.sep):
+            if not part:
+                continue
+            current = os.path.join(current, part)
+            info = os.lstat(current)
+            attrs = getattr(info, "st_file_attributes", 0)
+            if (stat.S_ISLNK(info.st_mode)
+                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                return None
+        if info is None or not stat.S_ISREG(info.st_mode):
+            return None
+        if info.st_size > _GIT_READ_MAX_BYTES:
+            return None
+        with open(path, "rb") as handle:
+            raw = handle.read(_GIT_READ_MAX_BYTES + 1)
+    except OSError:
+        return None
+    return None if len(raw) > _GIT_READ_MAX_BYTES else raw
+
+
+def _git_read_lib() -> str:
+    """The shipped kernel folder that holds ``tool_startup.py`` and ``_git_read/``."""
+    return os.path.abspath(os.path.join(
+        os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib"))
+
+
 def _git_read_helper():
-    """Load the source-layout Git reader by its file path."""
+    """Load the source-layout Git reader package from its files' checked bytes.
+
+    Promises:
+    - Read ``tool_startup.py`` and each ``_git_read/`` file of the shipped kernel
+      with ``_git_read_plain_bytes`` and build the package from those bytes.
+    - Raise ``RuntimeError`` when a file is missing, linked, oversized or fails
+      to load.
+    """
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    import importlib.util
-    import os
+    import runpy
 
-    path = os.path.abspath(os.path.join(
-        os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib",
-        "git_read.py"))
-    spec = importlib.util.spec_from_file_location(
-        "_cairn_verified_engine_git_read", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Git read helper binding failed")
-    module = importlib.util.module_from_spec(spec)
+    lib = _git_read_lib()
+
+    def read(path: str) -> bytes:
+        raw = _git_read_plain_bytes(path)
+        if raw is None:
+            raise RuntimeError("Git read helper binding failed")
+        return raw
+
     try:
-        spec.loader.exec_module(module)
+        startup_path = os.path.join(lib, "tool_startup.py")
+        startup_source = read(startup_path)
+        folder = os.path.join(lib, "_git_read")
+        module = runpy.run_path(startup_path)["load_source_package"](
+            "_cairn_verified_engine_git_read", folder,
+            lambda name: read(os.path.join(folder, name)),
+            startup_source=startup_source)
     except Exception:
         raise RuntimeError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module
@@ -89,7 +136,7 @@ def _git_read_version(target: str, timeout: float = 10.0):
     snapshot = helper.select_git(target)
     if snapshot is None:
         return helper.ReadResult("absent", None, b"", "git-not-found")
-    return helper._version_probe(snapshot, target, timeout=timeout)
+    return helper.version_probe(snapshot, target, timeout=timeout)
 
 
 #: An additive optional top-level lockfile field does NOT bump this --

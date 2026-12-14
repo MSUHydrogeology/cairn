@@ -80,7 +80,7 @@ FOLDER_NAME = "reference-runs"  # the modeling folder inside the run folder
 # repository: the graph's ``host_folder`` refuses a folder inside the checkout it runs in.
 PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
 # The graph files a run repository carries, written from the same Cairn revision as its inputs.
-GRAPH = ("dev/tools/test_graph.py", "dev/tools/tool_startup.py", "dev/tools/git_read.py", "dev/tools/_test_graph",
+GRAPH = ("dev/tools/test_graph.py", "dev/tools/tool_startup.py", "dev/tools/_git_read", "dev/tools/_test_graph",
          "dev/tools/_session")
 LIMITS = {"seconds": 3600, "output": 64 << 20}
 RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Cairn revision its inputs came from

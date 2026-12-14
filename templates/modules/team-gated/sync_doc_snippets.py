@@ -92,19 +92,14 @@ if not _ROOT_HELPER.is_file():  # a team-gated source copy: the shared helper in
     _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
 _ROOT_API = runpy.run_path(str(_ROOT_HELPER))
 _REPO_ROOT = Path(_ROOT_API["repo_root"]())
-_GIT_PATH = Path(_ROOT_API["tool_dir"]()) / "git_read.py"
-
-
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader by its file path."""
-    path = os.path.abspath(_GIT_PATH)
+    """Load this delivery's sibling Git reader through the session kernel."""
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        module = _ROOT_API["load_source"]("_cairn_verified_git_read", path, source)
+        session = _ROOT_API["load_package"](
+            _ROOT_API["tool_dir"](), "_session", "_cairn_snippets_session")
+        return session.load_git_read_helper()
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
-    return module
 
 
 _GIT_READ = _load_verified_git_read()

@@ -557,7 +557,7 @@ def write_local_env(
     package = _session_package()
     try:
         tool_folder = package.tool_folder()
-        for path in (tool_folder / "git_read.py", tool_folder / "tool_startup.py"):
+        for path in (tool_folder / "_git_read" / "__init__.py", tool_folder / "tool_startup.py"):
             if _is_link_or_reparse(path) or not path.is_file():
                 raise ScaffoldSecurityError(f"refusing a missing, linked or non-regular session tool: {path.name}")
             verify_within_root(path, tool_folder)
@@ -2210,7 +2210,7 @@ def _provenance_bytes_match(git_read: Any, root: Path, oid: str) -> bool | None:
         remaining = 128 << 20
         matches = True
         for path, blob in paths:
-            data, _, _ = git_read._checked_bytes(str(path), min(16 << 20, remaining))
+            data, _, _ = git_read.checked_bytes(str(path), min(16 << 20, remaining))
             remaining -= len(data)
             # Git object identity for the advisory warning, separate from signature verification.
             digest = hashlib.sha1(usedforsecurity=False) if len(oid) == 40 else hashlib.sha256()

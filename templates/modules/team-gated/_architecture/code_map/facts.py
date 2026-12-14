@@ -26,11 +26,7 @@ def default_cache_directory(root: Path) -> Path | None:
     try:
         if not any((folder / ".git").exists() for folder in (root, *root.parents)):
             return None
-        kernel = session
-        tools = kernel.tool_folder()
-        path = tools / "git_read.py"
-        loader = startup["load_source"]
-        git = loader("_cairn_code_map_git_read", str(path), kernel.read_regular_bytes(path, launcher.MAX_SOURCE))
+        git = session.load_git_read_helper()
         result = git.run_git(root, ("rev-parse", "--path-format=absolute", "--git-common-dir"),
                              timeout=3.0, output_limit=16_384)
         lines = result.stdout.decode("utf-8").splitlines() if result.ok else []

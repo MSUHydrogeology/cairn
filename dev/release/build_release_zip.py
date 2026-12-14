@@ -271,12 +271,17 @@ def verified_digest(root: Path, tag: str, expected: str, archive: Path) -> str:
     - Return the SHA-256 of the same bounded ZIP snapshot checked against the tag.
     - Refuse wrong identity, unsafe or missing members, or unreadable input.
     """
-    from dev.tools.git_read import GitReadError, _checked_bytes
+    import runpy
+
+    tools = Path(__file__).resolve().parents[2] / "dev" / "tools"
+    startup = runpy.run_path(str(tools / "tool_startup.py"))
+    git_read = startup["load_package"](
+        tools, "_session", "_cairn_release_zip_session").load_git_read_helper()
 
     _, entries = _release_inputs(root, tag, expected)
     try:
-        data, _, _ = _checked_bytes(str(archive.absolute()), _ZIP_LIMIT)
-    except (OSError, GitReadError) as exc:
+        data, _, _ = git_read.checked_bytes(str(archive.absolute()), _ZIP_LIMIT)
+    except (OSError, git_read.GitReadError) as exc:
         raise CheckError("could not read the exact regular ZIP file") from exc
     _verify_zip(data, tag, entries)
     return hashlib.sha256(data).hexdigest()
