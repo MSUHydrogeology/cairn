@@ -9,7 +9,7 @@
 
 ## Build summary
 
-Cairn's Git reader becomes a package of six files split by job, loaded by every caller from bytes it has already checked, with the old single file removed.
+Cairn's Git reader becomes a package of files split by job, loaded by every caller from bytes it has already checked, with the old single file removed.
 
 Proposed paths:
 - dev/tools/_git_read/__init__.py
@@ -18,12 +18,14 @@ Proposed paths:
 - dev/tools/_git_read/windows.py
 - dev/tools/_git_read/reads.py
 - dev/tools/_git_read/hook_index.py
+- `dev/tools/_git_read/assemble.py`
 - templates/skills/_lib/_git_read/__init__.py
 - templates/skills/_lib/_git_read/paths.py
 - templates/skills/_lib/_git_read/posix.py
 - templates/skills/_lib/_git_read/windows.py
 - templates/skills/_lib/_git_read/reads.py
 - templates/skills/_lib/_git_read/hook_index.py
+- `templates/skills/_lib/_git_read/assemble.py`
 
 ## What exists
 
@@ -87,6 +89,21 @@ The same as the accepted proposal and its Decision (heavy tier, whole split, old
 10. Taken, Security Review 4: step 5 names each caller's reader.
 11. Taken, Security Review 5: step 4 keeps the `sys.modules` promise by the unique-name load.
 12. Taken, Security Review 6: step 6 adds the folder to `_PROTECTED_PACKAGES`.
+
+## Maintainer addition -- 2026-12-14
+
+> "I definitely don't want a copy called windows.py that contains a bunch of other things that are separate. That's a nightmare. There has to be a different way"
+
+## Plan change -- Claude (coordinator) -- 2026-12-14
+
+The package assembler is defined once, as a file of the package (proposed: `dev/tools/_git_read/assemble.py` and its twin), not as fixed text in three places. It checks each file's SHA-256 against the pin it is given, sets `__path__` to `[]`, runs each file into one package tree under a load-unique name, and refuses a missing, extra or changed file, with the refusals Planned symbols gives `load_source_package`.
+
+- `tool_startup.load_source_package` loads `assemble.py` from its caller-checked bytes with the existing `load_source` and calls it.
+- The Windows child bootstrap and the offline sweep shim keep only the step each has today: check one buffer against its SHA-256 pin and run it. That buffer is `assemble.py`; it then builds the package from the other checked files sent with it.
+- `windows.py` holds only the Windows capture code moved out of `git_read.py`; nothing is copied into it, and every check the child re-runs stays defined once in the file that owns it.
+- `assemble.py` imports only the standard library and nothing from the package, so it runs before the package exists.
+
+Planned symbols and steps 3 and 4 follow this change; the plan's review outcomes stand.
 
 ## Plan costs
 
