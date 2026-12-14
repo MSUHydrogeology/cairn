@@ -1,7 +1,7 @@
 # Plan: Make Architecture reviews visible at planning time
 
 **Source proposal**: [Architecture review cycle](../proposals/archive/2026-12-14-codex-architecture-review-cycle.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 70a5de8d9 (Codex, 2026-12-14); plan security d90944058 (Codex, 2026-12-14)
