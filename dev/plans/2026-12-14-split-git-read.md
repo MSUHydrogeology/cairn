@@ -117,7 +117,13 @@ Evidence, Mac, Python 3.13.13:
 
 Not run: Linux and Windows graph runs; the native Windows worker tests (they skip on the Mac); the release-only files `tests/release/test_portable_security_sweeps.py`, `tests/release/test_security_check.py`, `tests/release/test_upgrade_layout_migration.py` and `tests/release/test_upgrade_removes_retired_files.py` after `ad861d6fb`; about 75 other stale files, left for the coordinator's batch, which also takes code review 2's runs. No plain `pytest` was used.
 
-Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" at `ecd60310c`, before this plan's first commit, as it does now; it is not part of this plan and has no owner yet.
+Coordinator graph batches (from a clean worktree; Mac Python 3.13.13, Linux and Windows through the `cairn-remote-*` launchers):
+
+- Mac: at `a1247dbdf`, 65 files, 62 passed; the two failures from this plan (Bandit B102, `reads.py` without a promise block) were fixed in `dac268b6c`. The third, `tests/test_claim_check_module.py`, is the shipped security guide citing `dev/release/portable_security_policy.json` (`b8dcdc67e`), not this plan. At `b4dcf6643` the 20 files the fixes made stale passed.
+- Linux: at `b4dcf6643`, new environment accepted, 81 files with the 5 canaries and the four release-only files: 80 passed; the one failure is the file under Remaining.
+- Windows: at `a1247dbdf`, 88 files: 75 passed, 7 skipped, 6 failed. Three were the failures `dac268b6c` fixed; `tests/test_security_verification.py` (a `read_text()` without an encoding, `463cd098c`) and `tests/test_upgrade_refuses_hostile_project_data.py` (a doubled-backslash path in the message, `b6c9d07d5`) are not this plan; the sixth is the file under Remaining. At `b4dcf6643` the 22 stale files passed, `tests/security/test_git_read.py` with its native Windows worker tests among them. The graph kept `tests/release/test_security_check.py`'s Windows failure at unchanged content; its cause was the same Bandit finding, which the Mac run of `tests/test_security_lint.py` shows fixed.
+
+Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" at `ecd60310c`, before this plan's first commit, as it does now; it is not part of this plan. Home: board row 34 in `dev/PLANNING.md` (upgrade test failing on Mac, Linux and Windows).
 
 ## Plan costs
 
