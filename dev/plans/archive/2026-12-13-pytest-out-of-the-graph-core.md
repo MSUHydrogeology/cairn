@@ -1,13 +1,13 @@
 # Plan: pytest leaves the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Waiting on Maintainer**: none; its graph refresh is batched into the coordinator's end-of-board run (dev/rules/testing.md, "Group graph refreshes across related changes")
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-13
 **Reviews**: plan usual 22f21cb7d (Claude (Reviewer), 2026-12-13); code usual cbe0f1880 (Claude (Reviewer), 2026-12-13)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -118,3 +118,18 @@ The graph run of the split plan found four test failures that came from this pla
 Graph run on the Mac (Python 3.13.13, `run --files tests/release/test_test_graph_port.py tests/test_native_runners.py --new-environment --retry -n 2`, after both commits): 173 passed in 690 s. Nothing was saved, because another session committed during the run ("the test environment changed during the run"). The saved results come from the coordinator's end-of-board refresh; no rerun.
 
 Remaining: the graph run over every plugin, count to the Maintainer first. Home: the coordinator's end-of-board run, which refreshes the saved results for every file this plan changed.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19274 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-sonnet-5-5 | medium | 1 | 18330.6 | none | unknown | none |
+| Repair the test failures left by d553f908c and 0e078f3d4 | claude-sonnet-5-5 | medium | 21 | 364873.6 | none | unknown | none |
+| revise-code | claude-opus-5-5 | high | 157 | 9071424.2 | none | unknown | none |
+| implement | claude-sonnet-5-5 | medium | 263 | 8946956.3 | none | unknown | none |
+| plan-response | claude-opus-5-5 | high | 6 | 371162.6 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 52 | 3320340.4 | none | unknown | none |
+
+Commits: 14 before the archive commit (changed the plan or name it).
