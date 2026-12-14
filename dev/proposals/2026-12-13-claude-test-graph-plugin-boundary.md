@@ -9,11 +9,11 @@
 
 ## Decision summary
 
-Accepted at standard tier, with the Response and Correction governing. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response adds the core's direct imports of plugin modules, moves Python's package check onto the runner identity Julia and R already use (the Correction below), the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
+Accepted at standard tier, with the Response and Correction governing. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response adds the core's direct imports of plugin modules, moves Python's package check onto the runner identity Julia and R already use (the Correction below), the run-file limits as graph settings (a rule-text change), and the exact boundary searches. The accepted Amendment adds skips with reasons and platform-only files and cases for every test language, as a fifth plan before the docs.
 
-The work is split into four plans, in order, so each is one reviewable change as the Maintainer asked: the core owns the shared formats (progress file, strict JSON, naming rules, imports and public names, the `launch.py` rename); pytest leaves the core (graph format 14, pre-launch check, skip marks, Python's package check, no default language, run-file limits, release names); Python's selection facts (`conftest.py`, `pytest_plugins` and fixtures as reader facts, `init`, the replay tool); and the documentation.
+The work is split into plans, in order, so each is one reviewable change as the Maintainer asked: the core owns the shared formats (progress file, strict JSON, naming rules, imports and public names, the `launch.py` rename); pytest leaves the core (graph format 14, pre-launch check, skip marks, Python's package check, no default language, run-file limits, release names); Python's selection facts (`conftest.py`, `pytest_plugins` and fixtures as reader facts, `init`, the replay tool); skips and platform-only tests in every language (the Amendment); and the documentation.
 
-Proposed paths: `dev/plans/2026-12-13-graph-core-owns-shared-formats.md`, `dev/plans/2026-12-13-pytest-out-of-the-graph-core.md`, `dev/plans/2026-12-13-python-selection-facts.md` and `dev/plans/2026-12-13-test-graph-docs.md`.
+Proposed paths: `dev/plans/2026-12-13-graph-core-owns-shared-formats.md`, `dev/plans/2026-12-13-pytest-out-of-the-graph-core.md`, `dev/plans/2026-12-13-python-selection-facts.md`, `dev/plans/2026-12-13-skips-and-hosts-in-every-language.md` and `dev/plans/2026-12-13-test-graph-docs.md`.
 
 ## Context
 
@@ -161,3 +161,9 @@ The declaration's exact form, and whether readers also recognize a language's ow
 **Placement.** A fifth plan, after the pytest plan (which creates the skip-mark hook) and before the docs plan. It changes the drivers, readers and runners of nine languages and the reference model's tests only where a check needs a real skip. The tier stays standard.
 
 Proposed paths: `dev/plans/2026-12-13-skips-and-hosts-in-every-language.md`.
+
+## Decision on the Amendment -- Maintainer -- 2026-12-13
+
+**ACCEPTED.** The Maintainer wrote:
+
+> "Yes, I accept the skips amendment."
