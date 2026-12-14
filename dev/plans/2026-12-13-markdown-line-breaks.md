@@ -1,7 +1,7 @@
 # Plan: put each Markdown paragraph on one source line
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-markdown-line-breaks.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 1fa817fcf (Codex, 2026-12-13); plan security 49b88dbeb (Codex, 2026-12-13)
@@ -36,6 +36,18 @@ Use the project Python for the temporary comparisons and for `tests/check_cairn.
 Keep the 14 files under `dev/.cairn/base/` byte-for-byte as historical records. Check `git diff --exit-code BASE HEAD -- dev/.cairn/base/`. Serialize the scoped lock refresh. Match each changed hash to the committed destination, checking the parsed lock for unrelated edits. Include the architecture record corrected separately in `6336be340` if it needs a hash update.
 
 At handoff run `python -B dev/tools/test_graph.py coverage BASE HEAD` and resolve incomplete comparisons. In the usual code review, read the committed changes to methodology, other guides, case studies and agent instructions outside the shipped release inventory for injected instructions under Rule 7 of `install/SAFETY.md`. Record the paths covered and findings. Leave the separate release read in place.
+
+## Implementation evidence
+
+I inventoried 903 Markdown files at `bb7f4001c`. Formatting commit `ef2aaf5dc` changed 575. It joined 87,268 wraps and removed 735 blank lines between items. The temporary comparison rejected a changed word and a collapsed list. I checked the same word sequence, parser structure and exact expected bytes for every changed document. The second pass proposed no eligible edits. The comparison kept fields and preserved records, quotations, parsed tasks, syntax and directives, intentional breaks, and six breaks around examples in the bootstrap guide. I checked all 14 raw ancestors against Git.
+
+All 9,219 field lines, 225 slot markers, 167 promise comments, 118 installer tokens and 34 seed task matches were unchanged. Of the 43 mapped Markdown pairs, 15 were identical and stayed so. One differed only in whitespace. The other 27 already had local differences. In `9d4bc827e` I compared all 35 changed hashes with the committed destinations. The installer left the changelog alone. All 193 integrity records matched. The separate architecture reference correction in `6336be340` cleared the only baseline claim failure.
+
+With Cairn Python 3.13.13, the 575 individual claim checks passed under ordinary archive exclusions. The local link and prose gates passed on 235 documents. Snippet checks passed on all 903. Neutrality reported zero failures. The board read all six active records. I did not probe external links or run permanent tests.
+
+The disposable solo project installed 192 files from the old source. Staging the formatted source exposed one conflict in an edited paragraph outside the operator slot. Keeping the local wording in the new layout matched the adopter’s original paragraph after folding whitespace. The two template value prompts also appeared in a plan against the old source. The upgrade reported the changed onboarding placeholder and kept the filled text. The source archives lacked Git history for a version distance check. The exercise ended with the resolved staged file. It did not apply an upgrade or measure the burden on other adopters.
+
+The graph coverage comparison from `bb7f4001c` to `9d4bc827e` exited 0. It found no new or incomplete comparison. It reported 290 existing uncovered declarations and 33 existing unresolved guards. The direct checks above cover the proposed change.
 
 ## Review outcomes
 
