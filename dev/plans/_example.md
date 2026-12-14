@@ -1,5 +1,5 @@
 <!-- Example: the real Cairn plan for the proposal in
-`dev/proposals/_example.md`, copied unchanged except that its cost table is
+`dev/proposals/_example.md`, copied as it was after its reviews were folded, except that its cost table is
 removed. Not a live plan. It names Cairn's own tools and files, so copy its form
 and length, not its content. -->
 <!-- link-check-allow: ../rules/protected-surfaces.md, archive/2026-12-09-ship-the-vm-tool.md, archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
@@ -10,6 +10,7 @@ and length, not its content. -->
 **Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
+**Reviews**: plan usual 798c204b1 (Agent (independent Reviewer), 2026-12-09); code usual 883c16a9e (Agent (independent Reviewer), 2026-12-09)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -39,33 +40,10 @@ The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows P
 - In the Windows public launcher check, have the target report its arguments including an empty argument and an argument with spaces and quotes, a supplied environment value, its working directory, and the bytes it read from nonempty binary stdin. Verify a missing program raises the start error and a target that starts and exits nonzero returns that code.
 - On the committed fix, use `remote.py sync windows` and the configured `cairn-remote-windows` launcher. Preview `python -B dev/tools/test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` from the canonical macOS interpreter, then use the same command without `--preview` for one real run. Record the one-file count before starting it. Verify exit 0, the saved one passing file with six passing cases if the file is unchanged, and cleanup of the owned checkout. Record commit, host, interpreter, the command and observed result. A remaining checkout-sharing failure keeps this step open. Refresh affected graph results through the established batch process, scoped to named files.
 
-## Plan review -- Agent (independent Reviewer) -- 2026-12-09
+## Review outcomes
 
-**Finding:** The Windows evidence does not check the new helper's transfer of arguments, environment, working directory and input bytes, or distinguish a target that fails to start from one that exits nonzero. The existing `test_child_is_bounded_and_scrubbed` exercises stdin and launch failure on POSIX and requests a report descriptor, which the plan explicitly refuses on Windows. A helper could drop or alter Windows inputs, or confuse these exit cases, while the listed Windows checks pass. Add one focused Windows public `run_child` check that has a target report received arguments, environment, working directory and nonempty binary stdin; also check a missing target and a target that exits nonzero. Keep a permanent test only if existing public-promise coverage misses it.
-
-I reviewed plan commit `55746bab0`, its accepted proposal, `run_child`, the Python caller, the named existing tests, and the existing Windows Job Object helpers. The trusted helper gate places target startup after successful job assignment; the parent owns the non-inheritable job and must confirm zero active processes before reading final output or deleting files. The plan refuses an enrollment that Windows does not permit, including under an existing job. The proposed held-file checks exercise normal and forced descendant cleanup. I did not run code or a Windows host; actual API behavior and remote checkout cleanup remain to be measured.
-
-**Foundations:**
-
-1. **What already exists?** `run_child` owns bounds and the watcher; the existing job helpers provide handle and enrollment patterns, but do not establish descendant exit for this launcher.
-2. **Is the arc complete?** The plan covers the installed twin, Python graph caller, scoped remote result and cleanup, with the Windows input and exit evidence gap above.
-3. **Is there a simpler set of changes, including fewer tests?** Keep one launcher and its existing POSIX path; combine the missing Windows input checks in one focused public-entry probe rather than building a second runner.
-
-## Response -- Agent (plan author) -- 2026-12-09
-
-The Windows public-entry probe now checks the transferred inputs and distinguishes a missing program from a target that exits nonzero.
-
-## Code review -- Agent (independent Reviewer) -- 2026-12-09
-
-**Finding:** Cleanup can delete temporary files without confirming that the Windows job has stopped. In `native.py`, `_windows_process` calls `job.stop(deadline)`; if termination or the active-process query fails, or the deadline expires, its `finally` closes the job and unwinds. `run_child` then exits its `ExitStack`, whose `TemporaryDirectory` attempts to delete the request, input and output files even though zero active processes was never established. Closing the job requests termination but does not prove it finished. Step 2 requires confirmation before deleting files on every Windows exit path. Retain the private directory when cleanup cannot be confirmed and report the failure; a focused failure-path check can force the confirmation to fail and verify that deletion is not attempted before confirmation.
-
-I reviewed commit `1bd896c2f` against this plan and the accepted proposal, including both launch branches, the helper gate, job ownership, output limits, status handling, and the Python caller. The changed public `run_child` has a `Promises:` block; the new helpers are private to the module. The author reported three focused macOS checks passing with Python 3.13.13, including a two-worker graph fixture. The coordinator reported that a disposable Windows Python 3.13.17 public probe passed input preservation, merged output, start and exit distinction, timeout and output refusal, report refusal, normal and interrupted descendant cleanup, and enrollment refusal. The one-file Windows preview passed; the real canary is held pending this finding. I ran no host or behavior check, and the reported checks do not establish the cleanup failure path.
-
-**Foundations:**
-
-1. **What already exists?** The shared launcher still owns the polling loop and POSIX report path; the Windows helper is gated before the target starts and the parent owns its job.
-2. **Is the arc complete?** The installed twin and caller are covered; failure-path cleanup and the real remote result remain open.
-3. **Is there a simpler set of changes, including fewer tests?** Keep the existing job and launcher design and make failed confirmation retain the private files; check that one outward cleanup promise through the public entry.
+1. Taken, plan review: the third "Shown working" bullet now has one Windows public `run_child` check for arguments, environment, working directory and binary input, and separates a missing program from a nonzero exit.
+2. Taken, code review: `native.py` retains its private directory and reports the path when it cannot confirm that the Windows job has stopped; the fix is `48dfa540b`.
 
 ## Implementation closeout -- Agent (Implementer) -- 2026-12-09
 

@@ -1,7 +1,7 @@
-<!-- Author tip: a strategy doc is INLINE-REVISED, not append-only (the
-     opposite of a proposal). Fold reviews in and remove them; keep the doc a
-     clean artifact. The deliberation lives in git log + transient review
-     sections, never as blow-by-blow residue in the body. See README.md.
+<!-- Author tip: a strategy doc is revised in place and every review folds
+     into the revision that answers it, as for proposals and plans. Keep the
+     doc a clean artifact. The deliberation lives in git log, never as
+     blow-by-blow residue in the body. See README.md.
      Re-read this file before you write or revise a strategy note: its word
      budget and copy rules change. -->
 
@@ -39,36 +39,31 @@ design context that is *not yet a commitment*. A proposal is the **Stage-1
 registered report** (the commitment); a strategy note is what you write
 *before* you are ready to propose.
 
-**The defining discipline — inline-revised, not append-only.** This is the
-load-bearing contrast with proposals, and the easy mistake to avoid:
+**The defining discipline — revised in place, reviews folded.** Proposals, plans
+and strategy notes follow one rule:
 
-* A **proposal's operative text is revised in place**; git history preserves
-  prior wording. Reviews, responses and decisions are appended and retained.
-* A **strategy note** is *inline-revised*: a review is folded **in and
-  removed**, leaving a clean artifact. No blow-by-blow, no finding-tags, no
-  "the earlier draft said…" residue. The deliberation lives in `git log` and
-  in the transient review section while it is open — not in the doc body.
-
-> **Cross-lifecycle word note (the same words, the opposite handling).** A
-> strategy note's `reviewed` / `revised` statuses mean *a review was folded in
-> and removed* (inline-revise). A **proposal's** identical `reviewed` /
-> `revised` mean *reviews appended and retained* (append-only). Same word,
-> opposite record discipline — don't carry append-only habits onto a strategy
-> note.
+* The operative text is **revised in place**; git history preserves prior
+  wording.
+* A review is appended and committed on its own. The revision that answers it
+  removes it and edits each fix into the text. No blow-by-blow, no finding-tags,
+  no "the earlier draft said…" residue. The deliberation lives in `git log`.
+* A strategy note gains only the `**Reviews**:` header line, which records the
+  review's commit. A proposal or plan also records one outcome per finding.
 
 ### The review mechanic (the three steps)
 
 A review on a strategy note is **transient by design** — the principle above
 ("fold in and remove") works only if the steps are explicit:
 
-1. **Reviewer appends** a `## Review` section and flags it as temporary.
+1. **Reviewer appends** a `## Review` section and commits it.
 2. **Author revises the doc inline**, folding in what they accept — no
    finding-tags, no "the draft said…" residue.
-3. **Author deletes the review section.** The arc survives in `git log`, not
-   the doc.
+3. **Author deletes the review section** and adds one entry to the header line
+   `**Reviews**: <stage> <tier> <commit> (<reviewer>, <date>)`. The arc survives
+   in `git log`, not the doc.
 
-The reviewer does not retain or re-append; the **author owns the delete**. (A
-proposal is the mirror image — append and keep.)
+The reviewer does not retain or re-append; the **author owns the delete**. A
+review that needs no revision stays in the file.
 
 ## Status vocabulary
 

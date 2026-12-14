@@ -166,7 +166,7 @@
     },
     {
       "dst": "dev/modules/claim-check.md",
-      "hash": "sha256:74d197025c72e392a82c39034b05d41edc0f0cd5ab0d5d9cbc3e8f3faff9b7ac",
+      "hash": "sha256:797eef9710d0040f210a73210eb77cac9cc5a64809d46ebbb76c82fdc7ea8552",
       "src": "modules/default-on/claim-check.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -271,14 +271,14 @@
     },
     {
       "dst": "dev/plans/_example.md",
-      "hash": "sha256:0826f428085455fc72824e204c14458943e48f1a104dd8490bb552a9595716af",
+      "hash": "sha256:2d9f850120f127e6bd7140b5eeb1eeceea1b8db0cf21ab4d7cde8ebc6fad8753",
       "src": "core/dev/plans/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:c73df32035b7d504537e8416284d6203ad38cb632f3463ea6a81732280759de9",
+      "hash": "sha256:b10150ba4572dcb22a1072d3e1515124f6ae25d71356b81858cc95b4b53da409",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -292,14 +292,14 @@
     },
     {
       "dst": "dev/proposals/_example.md",
-      "hash": "sha256:3c4a205125c9e4cca360cc33505df59293af64310e7916c0a73b023a70b02eaa",
+      "hash": "sha256:2dee9d211cc5f11ec56dea5efe53e2b58fcf86d54131f23863ded03abf4cc93e",
       "src": "core/dev/proposals/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:49e1a2707188821751e35fc7f0680680a3dc51a5df74fbce9525c19896b49266",
+      "hash": "sha256:3bd2ad7724b2fa1cf41b814b490ce0b67de341383a610bf4d8f97fc9ba4e5186",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -341,14 +341,14 @@
     },
     {
       "dst": "dev/strategy/README.md",
-      "hash": "sha256:9510c5c84552872df454f95f0bcd3c6d1aa08ec673724aaa2e31aa82b626a46b",
+      "hash": "sha256:624fa5682d274738b3b9488f5a93948f2402212bccdb441335a3744f031209e4",
       "src": "core/dev/strategy/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/strategy/_template.md",
-      "hash": "sha256:f9699299602cd19e02f7b5da541b65839aa82c0c145f9da51df314022b64f84a",
+      "hash": "sha256:17a722372d7ee8ecb137844a73cf362dd04ea10fe81601563e8b2ff4b2301800",
       "src": "core/dev/strategy/_template.md",
       "unrecoverable_base": true,
       "verbatim": false

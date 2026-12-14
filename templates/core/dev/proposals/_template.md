@@ -8,7 +8,7 @@ Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 Someone, an agent or a scientist, proposes something. The author says what
 should change and why, and considers its feasibility, checking only enough to
-show it can work; how to build it belongs in the plan. A reviewer gives feedback and the author revises.
+show it can work; how to build it belongs in the plan. A reviewer gives feedback in a section of its own, and the author's revision folds it in.
 Sometimes the Maintainer adds things, which sometimes
 need review; then the Maintainer decides. A proposal is about 1,000 words.
 `_example.md` beside this template is a real one, with its plan in
@@ -42,11 +42,12 @@ line.
 **Proposed tier**: {{light | standard | heavy}}
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
+**Reviews**: {{none yet | proposal usual <commit> (<reviewer>, <YYYY-MM-DD>)}}
 **Rules that apply**: {{rule file paths listed in dev/rules/README.md | bright lines only}}
 
 ## Decision summary
 
-What changes, in a sentence or two. The header and this summary are rewritten whenever the proposal changes, so the top always states the current proposal. Everything below is appended.
+What changes, in a sentence or two. The header and this summary are rewritten whenever the proposal changes, so the top always states the current proposal. A review is appended, then removed by the revision that answers it; a Decision and a Maintainer addition are appended and kept.
 
 ## Context
 
@@ -120,6 +121,8 @@ with its `**disposition**: <accept | guard | wontfix | defer>`.
 
 ## Review -- <reviewer> -- <YYYY-MM-DD>
 
+This section is appended and committed on its own. The next revision removes it.
+
 **Tier**: {{usual | Security Review}}
 
 Lead with the strongest version of what the proposal is trying to do. Then say
@@ -136,7 +139,12 @@ Maintainer decides. A review is about 300 words of the reviewer's own text.
 
 When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
 
-## Response -- <author> -- <YYYY-MM-DD>
+## Review outcomes
+
+Written by the revision that removes a review, one line per finding, and never edited afterwards. Name the review's commit on the `**Reviews**:` header line.
+
+1. Taken: {{what changed and where}}.
+2. Not taken: {{why}}.
 
 ## Maintainer addition -- <YYYY-MM-DD>
 

@@ -17,20 +17,17 @@ commitment, design-and-evidence locked for review (see
 strategy note is **promotion** (it becomes / feeds a proposal or plan); the
 closed end is [`archive/`](archive/).
 
-## The defining discipline — inline-revised, not append-only
+## The defining discipline — revised in place, reviews folded
 
-The load-bearing distinction, and the easy mistake:
+Proposals, plans and strategy notes follow one rule:
 
-* A **strategy note is inline-revised**: a review is folded **in and removed**,
-  leaving a clean artifact. No blow-by-blow, no finding-tags, no
-  "earlier-draft-said" residue. The deliberation lives in `git log` and in the
-  transient review section while open — not in the body.
-* A **proposal's operative text is revised in place**; reviews and responses
-  are appended and retained.
-
-**Cross-lifecycle word note:** a strategy note's `reviewed` / `revised` mean
-*folded-and-removed* reviews; a proposal's identical words mean
-*appended-and-retained*. Same word, opposite handling.
+* The operative text is **revised in place**; git history preserves prior
+  wording.
+* A review is appended and committed on its own. The revision that answers it
+  removes it, leaving a clean artifact. No blow-by-blow, no finding-tags, no
+  "earlier-draft-said" residue. The deliberation lives in `git log`.
+* A strategy note gains only the `**Reviews**:` header line, which records the
+  review's commit; a proposal or plan also records one outcome per finding.
 
 ## Kinds (`Type:`)
 

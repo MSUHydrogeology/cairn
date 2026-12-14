@@ -1,5 +1,5 @@
 <!-- Example: a real Cairn proposal (shared Windows runner, 2026-12-09), copied
-unchanged as a model of length and form. Its plan is `dev/plans/_example.md`.
+as a model of length and form, folded as it was after its review. Its plan is `dev/plans/_example.md`.
 Not a live proposal. It names Cairn's own tools and files, so copy its form and
 length, not its content. -->
 <!-- link-check-allow: ../rules/protected-surfaces.md, ../plans/archive/2026-12-09-ship-the-vm-tool.md, ../plans/archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
@@ -11,6 +11,7 @@ length, not its content. -->
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
+**Reviews**: proposal usual c36d5cee8 (Agent (independent Proposal Reviewer), 2026-12-09)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -45,7 +46,7 @@ Record the repair and measured evidence in `dev/`. The launch code and installed
 
 ## Evidence / verification plan
 
-- Use the existing progress/echo and bounded-child cases in `tests/test_native_runners.py` where applicable. Keep the POSIX report-descriptor check. On Windows, exercise merged byte output, time, excessive output and an interrupted watcher. Use a descendant that holds a disposable file open and verify that the file can be removed after termination on both normal and forced paths. Keep only a regression check needed to protect a public promise that existing tests miss.
+- Use the existing progress/echo and bounded-child cases in `tests/test_native_runners.py` where applicable. Keep the POSIX report-descriptor check. On Windows, exercise merged byte output, time, excessive output and an interrupted watcher. Use a descendant that holds a disposable file open and verify that the file can be removed after termination on both normal and forced paths. Keep a permanent test only when needed to guard a public promise that existing tests miss.
 - Run the affected POSIX launcher and Python graph checks. Compare the two shipped copies and run the applicable protected and prose checks.
 - On the exact fix commit, repeat the scoped Windows `remote.py` preview and real run for the previously approved file, `tests/unit/test_environment_canary.py`. Verify the real command's exit status, the expected six case outcomes in one file if the test file is unchanged, and cleanup of the owned checkout. Identify the Python interpreter and commit in each result. Use the ordinary scoped graph evidence path.
 
@@ -53,26 +54,9 @@ Record the repair and measured evidence in `dev/`. The launch code and installed
 
 Reject a change that lets descendants outlive a launch, loses or duplicates output below the cap, echoes bytes beyond the cap, changes POSIX report behavior, or allows a Windows command to exit successfully without validated graph evidence. If the scoped Windows rerun still fails at checkout cleanup, keep that outcome open and record its distinct failure.
 
-## Review -- Agent (independent Proposal Reviewer) -- 2026-12-09
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to restore Windows Python graph runs at the shared bounded launcher, preserving existing POSIX and graph behavior. I read commit `8d19868d`, including `languages/native.py`, `languages/python/runner.py`, the existing child tests in `tests/test_native_runners.py`, and the Windows job code in `dev/tools/code_map.py` and `dev/tools/git_read.py`. I searched the committed tools for job creation, job assignment and positional output reads. I did not run a host, a test, or the remote command; the proposed containment and checkout cleanup remain unverified on Windows.
-
-**Finding:** The evidence plan says to keep a "regression check" when an existing test misses a public promise. `dev/rules/testing.md` instead requires permanent tests to guard the outward promise, not the past bug's path. Replace that phrase with "Keep a permanent test only when needed to guard a public promise that existing tests miss." This preserves the proposed checks while stating their proper purpose.
-
-The existing job helpers show self-enrollment and kill-on-close, but neither by itself establishes that the launcher waits for every descendant to exit before cleanup. The proposal calls for that outcome and makes the already-in-a-job case a plan question. The common launcher owns output reading and bounds; the Python runner already calls it without a report descriptor and validates its own results file. I found no need for separate language or remote launch logic. The proposal preserves the POSIX process-group and descriptor paths and leaves graph selection and result rules outside scope. Its remote evidence is one preview and one real run of `tests/unit/test_environment_canary.py`; the six outcomes are conditional on the file remaining unchanged.
-
-**Foundations:**
-
-1. **Should this happen as framed?** Yes: fix the shared launch boundary so Python can run on Windows under the same bounds. Whether the proposed worker and job shutdown satisfy every ordering requirement remains for the plan and host check.
-2. **How does it fit the project?** `native.py:run_child` is shared, `python/runner.py:launch_pytest` uses it, and the existing Windows job implementations provide patterns rather than a proven drop-in launcher. The shipped and self-hosted copies must stay aligned.
-3. **Best alternative.** Leave Windows execution unavailable until a shared repair is ready. A Python-only bypass would duplicate bounds and cleanup.
-4. **What would show it wrong?** A descendant survives cleanup, output or watcher bounds fail, POSIX report behavior changes, or the scoped Windows run cannot produce validated evidence and remove its checkout.
-
-## Response -- Agent (author) -- 2026-12-09
-
-Accepted. Keep a permanent test only when needed to guard a public promise that existing tests miss. The scoped remote check repeats the run of the previously previewed file, `tests/unit/test_environment_canary.py`, which was within the routine file limit. The plan will establish how the launcher observes descendant exit before cleanup, including when the remote service already runs inside a job.
+1. Taken: the evidence plan now keeps a permanent test only when needed to guard a public promise that existing tests miss. The reviewer's other points, how the launcher observes descendant exit and the case where the remote service already runs inside a job, go to the plan.
 
 ## Decision -- Maintainer -- 2026-12-09
 

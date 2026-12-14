@@ -6,7 +6,7 @@
 
 <!-- Promise owner: `templates/core/dev/plans/_template.md` owns the installed template's summary and record contract. -->
 
-A plan is a working document: revise it in place as the work goes. A plan is
+A plan is a working document: revise it in place as the work goes. A review is appended and committed on its own; the revision that answers it removes it, names its commit on the `**Reviews**:` line and records one outcome per finding under `## Review outcomes`. A plan is
 about 1,000 words: name the files and what changes in each, and leave final
 wording to the implementation unless the exact words are the decision.
 `_example.md` beside this template is a real one, from review to closeout. It is
@@ -43,6 +43,7 @@ line, and drop it once it exists.
 **Status**: awaiting-plan-review
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
+**Reviews**: {{none yet | plan usual <commit> (<reviewer>, <YYYY-MM-DD>); code usual <commit> (<reviewer>, <YYYY-MM-DD>)}}
 **Rules that apply**: {{rule file paths from the developer rule index | bright lines only}}
 
 ## Build summary
@@ -123,7 +124,7 @@ existing homes.
 
 ## Plan review -- <reviewer> -- <YYYY-MM-DD>
 
-One review of the plan. Say what you did, what did not work, and what would fix
+This section is appended and committed on its own; the next revision removes it. One review of the plan. Say what you did, what did not work, and what would fix
 it. The review is its findings and gives no verdict; the author answers each
 finding and moves the plan on. A review is about 300 words of the reviewer's own
 text.
@@ -138,12 +139,19 @@ A plan review does not reopen whether the idea should happen.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+Appended and folded like the plan review. One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
 
 Compare the symbols actually added with the planned symbols list. For each
 unplanned symbol, make the same comparison using shared words and, where the
 architecture-review module is installed, code-shape leads from `--recommend`.
 Record "planned symbols checked:" followed by the entries found, or "none".
+
+## Review outcomes
+
+Written by the revision that removes a review, one line per finding, never edited afterwards.
+
+1. Taken: {{what changed and where}}.
+2. Not taken: {{why}}.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 

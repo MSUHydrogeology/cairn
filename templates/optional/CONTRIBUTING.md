@@ -35,9 +35,9 @@ non-trivial work) is in `dev/proposals/_template.md` and
 `dev/plans/_template.md`. A small fix can skip the ceremony per the
 triage rule there.
 
-Two bright-line rules: **deliberation artifacts are append-only** (you
-revise by appending, never by editing a prior section), and **one
-commit per lifecycle transition**.
+Two bright-line rules: **a review is committed on its own and the revision
+that answers it folds it in** (outcome lines and decisions are never edited
+afterwards), and **one commit per lifecycle transition**.
 
 ## Working norms
 
@@ -56,8 +56,8 @@ Every substantive change is reviewed by a fresh reviewer who did not write
 it: they question its foundations and answer in writing
 (`dev/agent_collaboration.md`). The Maintainer may ask for more distance on
 one named piece of work. Reviews are asynchronous and commit-mediated: a
-review is a dated, attributed section appended to the artifact, not a
-conversation that leaves no record. Engage as a **collaborative skeptic** — steelman a position
+review is a dated, attributed section appended to the artifact and committed, not a
+conversation that leaves no record; the author's next revision folds it in. Engage as a **collaborative skeptic** — steelman a position
 before critiquing it, and treat disagreement as a way to improve the
 change.
 

@@ -23,11 +23,12 @@ says who moves next:
 `awaiting-review` → `revising` → `awaiting-decision` → `accepted`,
 `rejected` or `superseded`.
 
-A fresh reviewer who did not write the proposal appends a `## Review`.
-The author appends a `## Response` with one disposition per finding and revises
-the operative proposal text in place. The Maintainer appends a `## Decision`.
-Git preserves earlier operative versions; reviews, responses and decisions are
-never edited. A rejected or superseded proposal moves to
+A fresh reviewer who did not write the proposal appends a `## Review` and
+commits it. The author's revision folds it in: it removes the review, names its
+commit on a `**Reviews**:` header line, records one outcome per finding and
+revises the operative proposal text in place. The Maintainer appends a
+`## Decision`. Git preserves earlier operative versions and the removed review;
+decisions are never edited. A rejected or superseded proposal moves to
 `dev/proposals/archive/` with its Decision; an accepted one moves when
 its plan opens or its change ships. `dev/proposals/_template.md` is the
 starting point.
