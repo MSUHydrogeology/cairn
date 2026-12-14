@@ -97,4 +97,4 @@ Read commit `73a2496fb` and `ee7c038c7`; ran no test. I checked the core's `lang
 
 3. **"Python is the default" in the same sentence contradicts the module page.** Module line 60 says Python "is enabled like any other language, by a `[tool.test_graph.plugins.python]` entry". Closes it: drop "Python is the default" or say that `init` writes Python's entry when it finds a `tests/` folder (confirm against `core/initialize.py` first).
 
-Not a finding: the core boundary holds (every `languages` use in `core/` names the package, the `languages/` files in `core/*.py` names are `languages.<function>` calls), the core file list matches `ls core/`, and the docstring change matches the hooks found in `languages/`.
+Not a finding: the core boundary holds (every `languages` use in `core/*.py` is a call on the package, such as `languages.runner_for`), the core file list matches `ls core/`, and the docstring change matches the hooks found in `languages/`.
