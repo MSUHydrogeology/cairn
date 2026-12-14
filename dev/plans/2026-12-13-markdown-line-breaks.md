@@ -1,10 +1,10 @@
 # Plan: put each Markdown paragraph on one source line
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-markdown-line-breaks.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: plan usual 1fa817fcf (Codex, 2026-12-13); plan security 49b88dbeb (Codex, 2026-12-13)
+**Reviews**: plan usual 1fa817fcf (Codex, 2026-12-13); plan security 49b88dbeb (Codex, 2026-12-13); code usual ecbeab17e (Codex, 2026-12-14)
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
 
 ## Build summary
@@ -56,6 +56,17 @@ The graph coverage comparison from `bb7f4001c` to `9d4bc827e` exited 0. It found
 3. Taken. The code reviewer will check the changed instructions under Rule 7 and record the read.
 4. Taken. Shown working binds each refreshed lock hash to committed content and checks the full lock difference.
 
+Code review `ecbeab17e`
+
+1. Taken. Commit `a30a21122` restores the five physical fence lines around the bootstrap commands.
+2. Taken. The same commit keeps both archived examples with tabs at their original columns.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The final pass joins 87,259 wraps and removes 735 blank lines. It preserves eleven breaks around literal delimiters and four around tabbed examples. I repeated the exact comparison against all 575 delivered documents. Pandoc’s GitHub Markdown reader matched all 2,087 code and raw elements in the three corrected files against the original. The reviewer compared 510 paths outside the templates and read the agent instructions under Rule 7. The review found no injected instruction or change to authority. The release read remains a release duty.
+
+The advisory prose report reached its 120-second limit. Reading verified Git blobs in batches let me inspect its units. One archived proposal exceeded the report’s unit cap. I checked it with the same direct word and Markdown comparison as the rest. The apparent heading and table differences in seven archives were issue numbers and a shell pipe. I checked the lock as structured data separately. No checks required for the formatting remain open.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -63,12 +74,3 @@ The graph coverage comparison from `bb7f4001c` to `9d4bc827e` exited 0. It found
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Codex (Reviewer) -- 2026-12-14
-
-1. Preserve the bootstrap command examples. Comparing the physical fence lines in `install/BOOTSTRAP.md` at `bb7f4001c` and `ef2aaf5dc` found changes in three Phase II verification items. The token, slot and vendor-neutrality checks gained opening fences on prose lines. Two closing fences gained prose on the same line. Keep each affected fence on its original line and compare the full command examples with the base.
-2. Preserve the printed columns in two archived examples. Pandoc 3.9 with `-f gfm -t json` expands the unchanged tabs to different spaces after reflow shifts the code spans to new columns. I found this in the `R091` output in `dev/proposals/archive/2026-07-22-claude-transition-lint.md` and the manifest row in `dev/proposals/archive/2026-08-03-claude-release-authenticity.md`. Keep the original lines with those tab-separated literals and compare the rendered code with the base.
-
-I checked all 575 changed Markdown blobs for unchanged words, punctuation, HTML comments and the allowed whitespace changes. I confirmed all 14 upgrade ancestor blobs and the 35 new lock digests against Git. My Pandoc comparison found the two differences above after allowing soft breaks and tighter lists. Planned symbols checked: none. I read the implementation's graph and upgrade evidence. I did not rerun the graph, install or upgrade.
-
-For Rule 7, I compared all 510 Markdown paths changed outside `templates/` in `bb7f4001c..ef2aaf5dc`. I read the agent-facing changes in `docs/methodology/`, `docs/case-studies/`, the other `docs/` guides, `.agents/skills/`, `AGENTS.md`, `OPERATOR.md`, `dev/rules/`, `dev/modules/`, `dev/release/` and `install/` in context. I found no injected instructions or change of authority. The separate candidate-bound release read remains due.
