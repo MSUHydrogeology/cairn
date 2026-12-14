@@ -11,6 +11,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
+- **Waiting on Maintainer**: Decide the [Architecture and Consumer proposal](proposals/2026-12-14-codex-architecture-and-consumer.md).
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
@@ -76,7 +77,9 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 28 | ~~Two record-format gaps the plain-pytest refusal showed: (1) a Decision scribe also sets the Status line and the Decision summary, but the lifecycle contract says the Decision commit "touches nothing but this section"; (2) the proposal template's `**Plan review**` line offers only `required(...)` values, so a light proposal, which gets no plan, has no true value.~~ | Done. `879cb4a05`; the Decision commit may set the Status line, the Decision summary no longer opens with the tier, and the proposal template offers `not required(no plan: light tier)` for a light proposal. Claim checks pass; no test names these files. | [Proposal](proposals/archive/2026-12-13-claude-record-format-gaps.md) |
 | 29 | ~~Separate Meter’s three log readers from the shared code that assigns work to plans and calculates costs.~~ | Done. | [Plan](plans/archive/2026-12-13-meter-core-and-providers.md) · [Proposal](proposals/archive/2026-12-13-codex-meter-core-and-providers.md) |
 | 30 | ~~Convert Cairn's Markdown to one line per paragraph and list item, with no blank line between list items.~~ | Done. | [Plan](plans/archive/2026-12-13-markdown-line-breaks.md) · [Style guide](../docs/style_guide.md) |
-| 31 | Ship Code Map and the Consumer under `architecture.py` with `architecture-review`. | Review the proposal. | [Proposal](proposals/2026-12-14-codex-architecture-and-consumer.md) |
+| 31 | Ship Code Map and the Consumer under `architecture.py`. | Await decision. | [Proposal](proposals/2026-12-14-codex-architecture-and-consumer.md) |
+| 32 | Combine the security modules into one `security` toolset. | Review the proposal. | [Proposal](proposals/2026-12-14-codex-security-toolset.md) |
+| 33 | Teach when to split, share or keep code together using this release’s examples. | Review the proposal. Apply after Step 31. | [Proposal](proposals/2026-12-14-codex-architecture-guidance.md) |
 
 ## v0.12
 
@@ -91,8 +94,6 @@ Focus (Maintainer, 2026-12-07): unattended operation, moved from v0.11. The Dash
 | 3 | Retire modules, or make them useful. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)). | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." | [Module roster](../docs/templates.md) |
 | 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
 | 5 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
-| 6 | Consolidate the security functions in `dev/tools/` into one `security` toolset. | Propose how to group the existing tools and share common work while preserving each independent check and when it runs. | [Protected surfaces](rules/protected-surfaces.md) · [Current tools](tools/) |
-| 7 | Improve the architecture module’s guidance on organizing code. | Use the Test Graph, Code Map and Meter changes to show when to split a large file, share helpers and keep language or provider details in plugins. Needs a proposal. | [Architecture module](../templates/modules/team-gated/architecture-review.md) · [Cairn examples](measurement/architecture_review.md) |
 
 ## Deferred follow-ups
 
