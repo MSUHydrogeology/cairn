@@ -74,3 +74,21 @@ Plan 2's scope as the proposal lists it. The backend rename and key move deliver
 - **Every plugin still runs.** This joins plan 1's deferred graph run ("wait until the plans are done"), adding `tests/test_interpreted_rows.py` and `tests/release/test_portable_security_sweeps.py`. The count goes to the Maintainer first.
 - **The boundary.** Search 1 falls from 239 to about 54 lines, all in plan 3's functions. Search 2 falls from 4 to 0, and search 3 stays 0.
 - **Prose and copies.** Run `claim_check`, `tests/check_cairn.py`, `prose_diff.py` on the rule file and byte equality of each shipped copy.
+
+## Plan review -- Claude (Reviewer) -- 2026-12-13
+
+**Finding 1 (size of the Python identity).** Step 3's `identity` covers the settings hash, the pytest version, the project Python and its watched distributions, "stored whole (4,096-byte cap, as today's stamp)". The cap is on the whole `programs` field, shared by every runner (`core/store.py` lines 315 and 2118), not per identity. Today the watched distributions enter as a hash in `config` and only the stamp enters `programs`. Satisfier: add words saying that the settings hash and watched-distribution identity enter as hashes, and only the stamp is stored whole. The plan should also say the cap is checked across all runners.
+
+**Finding 2 (a promise leaves `Candidate.origin`).** Step 6 drops the pytest version from `origin`, whose `Promises:` block (`core/release.py` lines 165 to 173) says the tools' installed pytest version is compared. The plan says Python's identity now carries it, but not that this is the tools' version rather than the project Python's, nor that it reaches `origin` through `fingerprint`. Satisfier: name the version recorded, and keep one check that a changed pytest version still changes `origin` (or approve the loss in words).
+
+**Finding 3 (evidence named loosely).** "The three protected selection tests" and the `_validate_plugins` overlap rule have no named tests. Satisfier: list the three tests by path and node, and add one refusal case for two scopes that overlap on the same suffix.
+
+**Finding 4 (size).** Format 14, the table converter, the canary rewrite, five hooks and the limit settings are a lot for one read. Satisfier: either accept as is, or move step 7 (limits, independent of the rest) to plan 3. I leave this to the Maintainer.
+
+**Checked and holding:** the boundary searches (239 core lines; the four imports at `store.py` 93, 94 and 2283 and `release.py` 246); `_uses_pytest` at line 2400 (the plan says 2401); the default-Python rule at `core/plugins.py` line 33; the eight Python keys at `core/select.py` 3059 to 3065; the limit reads at `store.py` 3188 and `release.py` 299. I did not check the "about 54" lines in plan 3's functions. I ran no tests and no code.
+
+**Foundations:**
+
+1. **What already exists?** Reuse of Julia's and R's identity channel matches the accepted Correction. `languages/python/runner.py` line 650 already delegates `identity` to `interpreted`.
+2. **Is the arc complete?** Yes against the accepted proposal and Amendment, apart from Findings 1 and 2.
+3. **Simpler set of changes?** No hook looks removable; the new hooks are optional and each has a current caller.
