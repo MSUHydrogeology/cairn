@@ -1,7 +1,7 @@
 <!-- claim-check-allow: docs/developer/ -->
 <!-- `docs/developer/` below is an illustrative example doc-tier (where an
      adopter might fold style guidance), not a claim about this tree —
-     exempted from claim_check path resolution. -->
+     exempted from claim checking. -->
 <!-- The AGENTS.md block links from the project root. The plan and proposal
      blocks give the path from the project root in text. -->
 # Module: documentation-plan

@@ -163,7 +163,7 @@ The Maintainer's acceptance is the gate. Record the accepted profile somewhere d
 
 ### II-2 Scaffold
 
-First settle which forge hosts the project's issues. Ask the Maintainer, or read it from `git remote -v` and have them confirm it, then write `forge: github` or `forge: gitlab` into the profile. If you cannot tell, stop and ask. The scaffold reads this value to choose the label tool the `issue-capture` module installs: only `dev/tools/bootstrap_<forge>_labels.py` for that forge. With no `forge:`, neither tool installs and the scaffold warns; copy the one you need from the Cairn release by hand.
+First settle which forge hosts the project's issues. Ask the Maintainer, or identify the host from the remote and have them confirm it. Write `forge: github` or `forge: gitlab` into the profile. If you cannot tell, stop and ask. The scaffold uses this value for the issue forms and label manifest. With no forge, copy the matching starters from the release by hand. The installed issue-capture guide explains how to preview labels with the release's `install/labels.py`. A preview reads the remote project and requires permission.
 
 Run the mechanical scaffold script from the Cairn repo:
 
@@ -386,7 +386,7 @@ All items below must pass before declaring the installation complete.
       `quality_gate.py` sub-gate is the durable pre-cut gate.
 
 **Model-selection mapping** (only if `model-selection` was installed)
-- [ ] `python dev/tools/check_model_selection.py` exits 0. If not, ask the Maintainer which model family fills each tier (high, medium, low). Record one row per assigned family using the existing mapping schema, naming the family and never a version; add rows when several families fill a tier. Record the Maintainer assignment and date. The check validates shape and placeholders, not the assignment or benchmark evidence. A person runs this check when filling the mapping; it is not automatic.
+- [ ] `python dev/tools/session.py check-models` exits 0. If not, ask the Maintainer which model family fills each tier (high, medium, low). Record one row per assigned family using the existing mapping schema, naming the family and never a version; add rows when several families fill a tier. Record the Maintainer assignment and date. The check validates shape and placeholders, not the assignment or benchmark evidence. A person runs this check when filling the mapping; it is not automatic.
 
 **Dogfood gate (see Step II-6)**
 - [ ] At least one real change has gone through the installed lifecycle — a proposal was written, reviewed, and a Decision recorded.

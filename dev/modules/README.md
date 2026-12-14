@@ -7,14 +7,14 @@ This inventory reflects the modules selected for this project. It is a guide; it
 
 <!-- cairn:generated-modules:start -->
 <!-- cairn:module id=claim-check -->
-- **claim-check** — Check repository paths and line citations in durable records. Entry point: `dev/tools/claim_check.py`. First use: Run the installed checker on one existing document. Result: A report of checked path and line claims.
+- **claim-check** — Check repository paths and line citations in durable records. Entry point: `dev/tools/prose.py`. First use: Run the configured claim check on one document. The default is python dev/tools/prose.py claims <file>. Result: A report of checked path and line claims.
 <!-- cairn:module-end id=claim-check -->
 <!-- cairn:module id=content-security -->
 - **content-security** — Scan untrusted text before an agent reads it.
   Entry point: `dev/modules/security.md`. First use: Check the content roots and reviewed baseline. Result: Content scanning ready for project inputs.
 <!-- cairn:module-end id=content-security -->
 <!-- cairn:module id=doc-drift-prevention -->
-- **doc-drift-prevention** — Check links and synchronized documentation snippets. Entry point: `dev/tools/link_check.py`. First use: Run the installed link checker according to its help. Result: A link report for the installed documentation.
+- **doc-drift-prevention** — Check links and synchronized documentation snippets. Entry point: `dev/tools/prose.py`. First use: Run python dev/tools/prose.py links <file>. Result: A link report for the installed documentation.
 <!-- cairn:module-end id=doc-drift-prevention -->
 <!-- cairn:module id=documentation-plan -->
 - **documentation-plan** — Route project documentation to the right home. Entry point: `dev/DOCUMENTATION_PLAN.md`. First use: Tailor the installed placement plan to this project. Result: A project-specific documentation map.
@@ -29,7 +29,7 @@ This inventory reflects the modules selected for this project. It is a guide; it
 - **issue-capture** — Choose a route for capturing friction or gaps. Entry point: `dev/modules/issue-capture.md`. First use: Choose how to record one gap; do not create an external issue without authorization. Result: A capture route.
 <!-- cairn:module-end id=issue-capture -->
 <!-- cairn:module id=model-selection -->
-- **model-selection** — Record the team's actual model assignments. Entry point: `dev/.cairn/model-selection-mapping.yml`. First use: Fill the mapping and run python dev/tools/check_model_selection.py. Result: A checked model assignment map.
+- **model-selection** — Record the team's actual model assignments. Entry point: `dev/.cairn/model-selection-mapping.yml`. First use: Fill the mapping and run python dev/tools/session.py check-models. Result: A checked model assignment map.
 <!-- cairn:module-end id=model-selection -->
 <!-- cairn:module id=reflections -->
 - **reflections** — Keep a short record of what changed and what the next session needs. Entry point: `dev/reflections/README.md`. First use: Read the module and reflection guide; write one session reflection. Result: A local reflection in dev/reflections/.

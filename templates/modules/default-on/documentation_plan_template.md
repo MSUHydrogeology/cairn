@@ -1,6 +1,6 @@
 <!-- The docs/* paths above are illustrative Diátaxis doc-tier examples in the
      structure table below — the dirs an *adopter* creates, not claims about
-     this tree — so they are exempted from claim_check path resolution (they
+     this tree — so they are exempted from claim checking (they
      never resolve in Cairn's own tree; this keeps `check_cairn` clean). -->
 
 # Documentation Plan

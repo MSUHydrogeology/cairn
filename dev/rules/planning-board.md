@@ -9,7 +9,7 @@
 - **One line or one table row per item:** the item, its next step, and its record (a plan, a proposal, an issue or a measurement file). Evidence, measurements, history and quotes go in the record, never on the board.
 - **Order:** the current release's items in one step-ordered table (`| Step | Item | Next | Record |`) in the order they will be done (never hard-code version names in tools); then later releases; then deferred items, each with the trigger that brings it back.
 - **Size:** keep the board under 2,000 words.
-- **Editing:** claim it, edit by exact replacement, run `python dev/tools/claim_check.py` and `python dev/tools/board.py`, and commit by path.
+- **Editing:** claim it, edit by exact replacement, run `python dev/tools/prose.py claims` and `python dev/tools/board.py`, and commit by path.
 - **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are shown as notices.
 - **Reading another release:** `python dev/tools/board.py --roadmap --release NAME` prints one section as a read-only list; no row there is a drain move.
 - **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on), `deferred` (name its trigger), `partial`, or `done`.

@@ -1,7 +1,7 @@
 # Issue-label manifest — Cairn issue-capture reference starter (GitHub).
 #
-# Same standing set as the .gitlab/ sibling. Apply via `gh label create`
-# or a label-sync GitHub Action. GitHub ISSUE_TEMPLATE/*.md forms carry
+# For a preview, follow the issue-capture guide and use install/labels.py
+# from a Cairn release with --forge github --dry-run. GitHub issue forms carry
 # their labels in YAML frontmatter (labels: [...]), so the templates
 # self-apply on issue creation; this manifest defines the labels those
 # frontmatter entries reference. Extend with project-specific routing.

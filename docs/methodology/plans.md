@@ -45,7 +45,7 @@ A plan reaches `ready-to-archive` when accepted agent-owned scope, required revi
 
 Do not move a defect, failed check, missing functional or scientific evidence, required review, or unexplained integrity failure to a human wait. A reviewed baseline awaiting a specifically named human operation remains unpassed, not failed or green. Decision, scope and unexpected-boundary stops remain with the Maintainer. Archiving does not authorize activation or release. An issue closes at its fixing commit, not at a later release.
 
-A plan is an *execution* artifact: its status, progress markers, and commit hashes are updated in place. A review is committed on its own and folds into the revision that answers it; the archive record is append-only. *(One bounded exception to a review section still in the file or the append-only archive record: inserting a `claim_check` marker line — `Proposed/Untracked/External-repo paths:` — adjacent to a path token is **mechanical maintenance, not authoring a review** (additive-only, its own labeled `claim-marker maintenance:` commit, typo-guarded). A task-checkbox / status update is ordinary mutable workflow, not this carve-out. See the Mutability rule below and `docs/methodology/lifecycle.md` > "The proposal lifecycle".)*
+A plan is an *execution* artifact: its status, progress markers, and commit hashes are updated in place. A review is committed on its own and folds into the revision that answers it; the archive record is append-only. *(One bounded exception to a review section still in the file or the append-only archive record: inserting a `prose.py claims` marker line — `Proposed/Untracked/External-repo paths:` — adjacent to a path token is **mechanical maintenance, not authoring a review** (additive-only, its own labeled `claim-marker maintenance:` commit, typo-guarded). A task-checkbox / status update is ordinary mutable workflow, not this carve-out. See the Mutability rule below and `docs/methodology/lifecycle.md` > "The proposal lifecycle".)*
 
 **The plan is the Stage 2 of the Registered Report.** Where the proposal pre-registered the design and the verification plan (Stage 1; see `docs/methodology/proposals.md`), the plan and its code review check the implementation and the evidence it produced against that locked plan. This is the defense against metric p-hacking the proposal's Stage 1 named: judged against a prior commitment, not chosen after the fact.
 
@@ -240,7 +240,7 @@ A defect fix made under `AGENTS.md` > "Working tree and commits" is not new scop
 
 ## Forward-reference paths — `Proposed paths:` marker doctrine
 
-A plan typically cites paths it *plans to create* during chunk execution (new modules, new test files, new docs). At plan-open time those paths do not resolve, so `claim_check` hard-flags them. The escape hatch is `claim_check`'s marker-line mechanism: a line that begins with `Proposed paths:` (case-insensitive; optional list-item prefix) exempts path and line-bounds tokens on that line from the hard checks. Each literal path declared on the marker line may also recur anywhere else in the document when it does not resolve locally.
+A plan typically cites paths it *plans to create* during chunk execution (new modules, new test files, new docs). At plan-open time those paths do not resolve, so `prose.py claims` hard-flags them. The escape hatch is `prose.py claims`'s marker-line mechanism: a line that begins with `Proposed paths:` (case-insensitive; optional list-item prefix) exempts path and line-bounds tokens on that line from the hard checks. Each literal path declared on the marker line may also recur anywhere else in the document when it does not resolve locally.
 
 Use the marker when:
 
@@ -268,7 +268,7 @@ Chunk A creates `path/to/new_tool.py` in `path/to/new_dir/` and documents it in 
 * `Untracked paths:` — for git-ignored paths a fresh checkout will not carry.
 * `External-repo paths:` — for paths that resolve in a sibling repository this project depends on, or an upstream framework checkout, rather than in this tree.
 
-All three marker keywords use the same exact document-wide rules. See `claim_check`'s module docstring (the "Typed-declaration registry" subsection) for the full mechanism and provenance rules.
+All three marker keywords use the same exact document-wide rules. See the module docstring of `dev/tools/_prose/claims.py` (the "Typed-declaration registry" subsection) for the full mechanism and provenance rules.
 
 **Applies to a plan's finding sections while they stay in the file.** Under the `AGENTS.md` claim-marker-maintenance exception, inserting a marker line to clear a forward-reference / sibling-repo path flag is permitted even inside a `## Plan review` / `## Code review` section still in the file (and a reviewer's findings) — additive marker line only, in its own `claim-marker maintenance:` commit, with no change to the finding's text. A plan's **task checkboxes / status** are ordinary mutable workflow, distinct from these finding sections. Before marking, confirm the flagged path is not a typo of a real local path.
 **Placement safety**: a marker block exempts its contiguous structured
@@ -286,7 +286,7 @@ A count is not one thing.  Before writing a number into a durable artifact, deci
 
 "The safest stale count is the one prose did not need."  Most numbers are decision-irrelevant; approximating them is the cheapest and most durable fix.  Reserve exact counts for snapshots (dated) and invariants (registered).
 
-The write-time count soft-flag and its `claim-check-allow-count` directive were **retired 2026-06-05** (0 catches across the verify-before-asserting instance log; the nag generated header bloat). `claim_check` no longer flags counts — a stray `claim-check-allow-count` comment in an archived artifact is silently ignored.
+The write-time count soft-flag and its `claim-check-allow-count` directive were **retired 2026-06-05** (0 catches across the verify-before-asserting instance log; the nag generated header bloat). `prose.py claims` no longer flags counts — a stray `claim-check-allow-count` comment in an archived artifact is silently ignored.
 
 ---
 

@@ -113,7 +113,7 @@ The `high-rigor-legacy` preset assumes the heaviest shape: 5+ humans + multiple 
   family fills each tier (high, medium, low). Record one row per assigned family using
   the existing schema, naming the family and never a version; add rows for additional
   families assigned to a tier, and record the Maintainer assignment and date. This is an
-  assignment, not a benchmark claim. Run `python dev/tools/check_model_selection.py` when
+  assignment, not a benchmark claim. Run `python dev/tools/session.py check-models` when
   filling the mapping; it checks shape and placeholders, not the assignment. Delete the
   Waiting line when it passes.
 <!-- cairn:endif -->

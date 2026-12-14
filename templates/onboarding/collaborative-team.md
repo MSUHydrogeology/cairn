@@ -97,7 +97,7 @@ The `collaborative-team` preset assumes a richer shape than solo-greenfield: 2-4
   family fills each tier (high, medium, low). Record one row per assigned family using
   the existing schema, naming the family and never a version; add rows for additional
   families assigned to a tier, and record the Maintainer assignment and date. This is an
-  assignment, not a benchmark claim. Run `python dev/tools/check_model_selection.py` when
+  assignment, not a benchmark claim. Run `python dev/tools/session.py check-models` when
   filling the mapping; it checks shape and placeholders, not the assignment. Delete the
   Waiting line when it passes.
 <!-- cairn:endif -->

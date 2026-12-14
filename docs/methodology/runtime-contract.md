@@ -85,8 +85,8 @@ The following tools improve Cairn's quality assurance surface but are **degradab
 
 | Tool | Module | No-tool mode | Assurance forfeited |
 |------|--------|--------------|---------------------|
-| `claim_check.py` | `default-on` | Weaker-but-supported | Broken doc paths, stale line citations, wrong count claims pass undetected until human review |
-| `link_check` | `default-on` | Weaker-but-supported | Broken cross-references in docs pass undetected; doc rot accumulates silently |
+| `prose.py claims` | `default-on` | Weaker-but-supported | Broken doc paths and stale line citations pass undetected until human review |
+| `prose.py links` | `doc-drift-prevention` | Weaker-but-supported | Broken cross-references in docs pass undetected; doc rot accumulates silently |
 | `python-security` (`bandit` + `pip-audit`) | `security` (Python audit only) | Equivalent (for non-Python adopters); weaker for Python adopters | Python static-analysis + CVE scan missing for Python adopters; non-Python adopters need neither executable |
 | `doc-drift-prevention` | team-gated | Equivalent | Drift gate for generated/reference docs absent; docs can silently diverge from source of truth |
 
@@ -95,7 +95,7 @@ The following tools improve Cairn's quality assurance surface but are **degradab
 When an adopter runs below the full aid set, this condition must be **visible and recorded** — not a silent green check implying full coverage. The rule:
 
 * **Per disabled aid**: the quality/fidelity surface (e.g., the project's quality gate output or the `check_cairn` surface) must report the disabled aid as **DEGRADED** or **UNAVAILABLE** — not PASS. A missing tool that returns a silent green is a false-pass and is prohibited.
-* **Named forfeitures**: the degraded report names exactly which assurances are forfeited (from the table above) — e.g., "claim_check UNAVAILABLE: broken doc paths and stale citations will not be detected mechanically."
+* **Named forfeitures**: the degraded report names exactly which assurances are forfeited (from the table above) — e.g., "prose.py claims UNAVAILABLE: broken doc paths and stale citations will not be detected mechanically."
 * **Kernel absence is unsupported**: running without the minimum mechanized kernel (lockfile / upgrade / integrity check) is not a declared supported degradation tier — it is an unsupported configuration.
 
 This "degraded assurance" state is the formal answer to an adopter who asks: "I am below the full aid set — what exactly am I missing?" It is explicit, named, and visible — not inferred.

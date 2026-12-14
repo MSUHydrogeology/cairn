@@ -6,7 +6,7 @@
 
 # Module: claim-check
 
-**Selected when:** default-on. **Adds to:** a note in `AGENTS.md` documenting the verify-before-asserting discipline, **plus a runnable checker** the scaffold installs as `claim_check.py` in the target's `dev/tools/` directory (see "Reference implementation" below).
+**Selected when:** default-on. **Adds to:** a note in `AGENTS.md` about checking claims and a `claims` command in `dev/tools/prose.py`.
 
 The claim-check module operationalizes **verify-before-asserting**: before a load-bearing claim about the repository — a file path, a line citation — an author checks it rather than asserting it from memory. The checker does the mechanically-checkable subset: it scans a Markdown proposal / plan / doc and hard-flags broken repository paths and out-of-bounds line citations.
 
@@ -54,17 +54,17 @@ Merged into `AGENTS.md`:
 > snapshot, register a live invariant — rather than a write-time count
 > flag (retired 2026-06-05).
 
-The `{{claim_check_command}}` token is filled from the adopter's profile YAML with whatever invocation runs their checker (e.g. `python dev/tools/claim_check.py`).
+The installer takes the command from the project profile when supplied. Otherwise it uses `python dev/tools/prose.py claims`.
 
 The checker is a **discipline aid, not a gate** — the verify-before-asserting habit is the doctrine; the tool only shifts its cheap, mechanical part left, ahead of review.
 
 ## Reference implementation
 
-**The scaffold installs a runnable checker.** Enabling this module writes `claim_check.py` into the target's `dev/tools/` directory (copied verbatim -- no token substitution over the code) and fills `{{claim_check_command}}` to point at it. The script is vendor-neutral and **standard-library only**: it hard-flags broken repo paths and out-of-bounds line citations. Run it via the command the module installs:
+The default command is `python dev/tools/prose.py claims FILE`. It checks repository paths and line citations using only the Python standard library. If the profile supplies a different command, use that command for this duty. The installed command is
 
 > `{{claim_check_command}}`
 
-Nothing to clone, port, or reimplement -- the default is a working tool.
+Use `python dev/tools/prose.py check FILE` to run the installed read-only checks together. It reports a custom command without running it and returns a nonzero status. Run that command separately and resolve any findings before committing.
 
 **Adapting for project-specific conventions.** The checker derives its top-level path set by listing the repo root (so it tracks your tree as it grows) and recognizes the marker grammar (`Proposed path:` / `Untracked path:` / `External-repo path:`) plus a `--root` override. Three knobs cover most local needs:
 
@@ -89,6 +89,6 @@ A **git `pre-commit` hook wrapping `{{claim_check_command}}`** was floated durin
 
 If a future adopter wants the hook anyway, an opt-in version running with `--fail-on-soft` only when the user installs a project-side `.git/hooks/pre-commit` is the right shape; we have not specified the exemption protocol it would need, and the specification is a Cairn follow-up rather than a bootstrap-time choice.
 
-**Not to be confused with the work-intent pre-commit check.** The deferred hook above is the **Markdown content gate** — a `pre-commit` wrapping *this* checker (`{{claim_check_command}}`), which scans proposals / plans / docs for broken path claims and out-of-bounds line citations. It is **distinct** from the **work-intent pre-commit check** shipped (opt-in) by the default-on `work-intents` module, which warns when an about-to-be-committed edit touches a collision-prone path with no active work-intent claim. Different surface (Markdown content vs. coordination claims), different tool (`claim_check` vs. the intent tool); one being deferred here does not contradict the other being shipped there.
+**Not to be confused with the work-intent pre-commit check.** The deferred hook above is the **Markdown content gate** — a `pre-commit` wrapping *this* checker (`{{claim_check_command}}`), which scans proposals / plans / docs for broken path claims and out-of-bounds line citations. It is **distinct** from the **work-intent pre-commit check** shipped (opt-in) by the default-on `work-intents` module, which warns when an about-to-be-committed edit touches a collision-prone path with no active work-intent claim. Different surface (Markdown content vs. coordination claims), different tool (`prose.py claims` vs. the intent tool); one being deferred here does not contradict the other being shipped there.
 
-**Clearing the flags this checker raises.** A `claim_check` hard flag on a genuine forward-reference or sibling-repo path is cleared by inserting a marker line (`Proposed/Untracked/External-repo paths:`) adjacent to the token. Doing so inside a proposal/plan review section still in the file is the sanctioned **claim-marker maintenance** carve-out (mechanical, additive-only, its own labeled commit, typo-guarded) — see the lifecycle doctrine.
+**Clearing the flags this checker raises.** A `prose.py claims` hard flag on a genuine forward-reference or sibling-repo path is cleared by inserting a marker line (`Proposed/Untracked/External-repo paths:`) adjacent to the token. Doing so inside a proposal/plan review section still in the file is the sanctioned **claim-marker maintenance** carve-out (mechanical, additive-only, its own labeled commit, typo-guarded) — see the lifecycle doctrine.

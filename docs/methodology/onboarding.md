@@ -51,5 +51,5 @@ The apparatus assumes you can hand a *fresh* agent session the context it needs 
 * `docs/methodology/roles.md` -- the role roster + the "When to dispatch which role" heuristics a fresh session is framed by.
 * `docs/methodology/coordination.md` -- the work-intent mechanism the multi-agent presets exercise from day one.
 * the retired fold-back doctrine -- the 6-step protocol the walk-foldback-protocol seed task invokes.
-* `docs/tool-usage.md` -- worked invocations of the shipped tools (`claim_check`, `intent.py`, `lifecycle_metrics`, `link_check`).
+* `docs/tool-usage.md` -- worked invocations of the shipped tools (`prose.py claims`, `intent.py`, `lifecycle_metrics`, `prose.py links`).
 * `on-ramp/README.md` -- the two ways to adopt Cairn: read the doctrine, or install it with the scaffold and a profile.

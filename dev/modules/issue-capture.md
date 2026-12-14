@@ -6,7 +6,14 @@ The User Agent "captures friction as issues," but without a capture surface that
 
 **Forge-specific reference starters.** The doctrine below stays tracker-agnostic, but the module ships concrete starters for the two common forges under `issue-capture/reference/` — `reference/.gitlab/` (issue templates GitLab's web UI auto-discovers, plus a `labels.yml` manifest) and `reference/.github/` (`ISSUE_TEMPLATE/` forms whose YAML frontmatter carries the labels, plus a `labels.yml`). Each ships the Bug / Gap / Friction / Wish forms and the standing label set. When the profile names a `forge:` (`gitlab` / `github`), the scaffold **auto-copies** that forge's reference tree into the adopter's repo root (non-clobber — a re-scaffold preserves any customizations you've made). Without a `forge:`, copy the tree for your forge in by hand. Either way, extend `labels.yml` with project-specific routing (e.g. a `domain::<area>` set). See `cairn/docs/templates.md` > "issue-capture — forge-specific reference starters".
 
-The install puts in only the label tool for the forge named by `forge:` in the profile: `dev/tools/bootstrap_github_labels.py` for `github` or `dev/tools/bootstrap_gitlab_labels.py` for `gitlab`. It applies the label manifest. Use `--help` for options, including a dry run, before accessing the tracker. With no `forge:`, neither tool installs; copy the one for your forge by hand from the Cairn release, as you do the issue templates.
+Run label setup from the project root using a Cairn release. Replace `<cairn>` with its path. The command needs PyYAML and credentials for the project's host. With permission to read the tracker, run the line for your forge.
+
+```text
+python <cairn>/install/labels.py --target . --forge github --dry-run
+python <cairn>/install/labels.py --target . --forge gitlab --dry-run
+```
+
+Check that the printed host and project match the target checkout's `origin`. The preview reads remote labels and shows proposed changes. If it cannot identify the project, check the remote and host credentials before retrying. With permission to write, replace `--dry-run` with `--apply` to create missing labels. Add `--force-update` only to change existing colors and descriptions. Use `--manifest PATH` to select a different file relative to your working directory. Installation and upgrade never contact the tracker.
 
 ## Template content
 

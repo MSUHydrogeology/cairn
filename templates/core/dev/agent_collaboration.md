@@ -182,7 +182,7 @@ For each proposed new refusal in the upgrade path, identify the attacker, the in
 
 Implement an accepted plan and commit your work; no per-commit approval is needed. A push or remote handoff cleanup follows the chat-request rule in `dev/agent_collaboration.md` > "Ordered remote actions". Ask the Maintainer before making a Decision, deviating from an accepted plan (removing accepted scope included), or crossing an explicit plan fence. A lighter mechanism that still delivers every outcome is fine; otherwise see the scope-reduction trap.
 
-Edit functional prose (tracked text under the base-revision union of content-scanner roots and `dev/.cairn/prose_roots.txt`) by exact replacement or patch (a harness's exact-replacement tool, or `dev/tools/exact_replace.py`, makes the exact replacement); never regenerate it, list deliberate rule changes in commit bodies, and in a trivial-lane commit body show that no rule was removed or changed: include `dev/tools/prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and otherwise one sentence naming the lines edited. Any removed or changed rule makes the edit non-trivial.
+Edit functional prose (tracked text under the base-revision union of content-scanner roots and `dev/.cairn/prose_roots.txt`) by exact replacement or patch (a harness's exact-replacement tool, or `dev/tools/prose.py replace`, makes the exact replacement); never regenerate it, list deliberate rule changes in commit bodies, and in a trivial-lane commit body show that no rule was removed or changed: include `dev/tools/prose.py diff` output where the edit touches `AGENTS.md` or a rule file, and otherwise one sentence naming the lines edited. Any removed or changed rule makes the edit non-trivial.
 
 For each documentation change, judge agent-directed instructions and procedures without a person-level decision in context. Preserve applicable agent duties and route them to their installed authoritative home.
 
@@ -218,7 +218,7 @@ An agent pushes only when the Maintainer asks for it in chat, in the session the
 
 Run the fewest tests that show a change is right, once; prose takes the prose gates. The whole suite runs at the release check. A whole suite runs only when a project requirement calls for it.
 
-Before committing a proposal, plan or document, run `python dev/tools/claim_check.py` on it. Count a named check as real only if you can follow its trigger to the human or machine that runs it. Test a negative search against a known-positive case.
+Before committing a proposal, plan or document, run the configured claim check on it. The default is `python dev/tools/prose.py claims FILE`. Count a named check as real only if you can follow its trigger to the human or machine that runs it. Test a negative search against a known-positive case.
 
 A scoped check names the tested commit, the components, checks, results and omissions in the work record. It covers only those behaviors; reopen it if a later failure contradicts it. A whole suite runs only when a project requirement calls for it, and a reviewer never runs one.
 

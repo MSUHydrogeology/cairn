@@ -4,18 +4,18 @@
 # capability tier (high / medium / low / frontier).  Complete the placeholder rows
 # below with your actual model assignments, then verify with:
 #
-#   python dev/tools/check_model_selection.py
+#   python dev/tools/session.py check-models
 #
 # Schema: each row carries model, tier, date_verified, task_family,
 # source (see dev/modules/model-selection.md for the full record schema).
 #
-# The check_model_selection.py fidelity gate **fails non-zero while this
+# The session.py check-models fidelity gate **fails non-zero while this
 # file still carries the seeded ``FILL ME`` placeholder** — so a fresh
 # adopter is forced to record their actual tier-to-model mapping before
 # the gate passes (it is forced, not silent: the silent-empty install is
 # the exact failure this module exists to prevent).  The scaffold install
 # itself succeeds (the tree is not blocked); the gate is a standalone
-# adopter fidelity check (`python dev/tools/check_model_selection.py`, or
+# adopter fidelity check (`python dev/tools/session.py check-models`, or
 # wired into your CI) that stays red until you replace the placeholder.
 #
 # Replace the placeholder row below with your real assignments. Name the model

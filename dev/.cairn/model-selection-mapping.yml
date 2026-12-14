@@ -5,7 +5,7 @@
 # 2026-11-22 (Carbon reconfirmed frontier on 2026-11-24).
 # These dated assignments are by family name, not benchmarks. Re-verify with:
 #
-#   python dev/tools/check_model_selection.py
+#   python dev/tools/session.py check-models
 #
 # Record schema: dev/modules/model-selection.md > "Mapping-record schema".
 # Models are named by family, never by version. Each row binds a tier by

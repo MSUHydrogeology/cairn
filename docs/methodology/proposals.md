@@ -39,7 +39,7 @@ Before the body or code, the reviewer reads the title, one-line summary and Deci
 
 Revise the operative proposal sections in place while the artifact is active. They are the current contract. Git history preserves what was believed at each earlier commit. A review is committed on its own and folds into the revision that answers it; decisions append and are never edited. The Maintainer's Decision is made on the proposal text at that commit. The outcome lines list one disposition and reason per finding, and the revision updates the `Withdrawn / superseded commitments` ledger; it does not repeat the design.
 
-*One bounded exception for a review section still in the file: inserting a `claim_check` marker line — `Proposed/Untracked/External-repo paths:` — adjacent to a path token is **mechanical maintenance, not authoring a review** (additive-only, mechanical, its own labeled `claim-marker maintenance:` commit, typo-guarded). See the claim-marker maintenance doctrine in `docs/methodology/lifecycle.md` > "The proposal lifecycle", and the marker doctrine below.*
+*One bounded exception for a review section still in the file: inserting a `prose.py claims` marker line — `Proposed/Untracked/External-repo paths:` — adjacent to a path token is **mechanical maintenance, not authoring a review** (additive-only, mechanical, its own labeled `claim-marker maintenance:` commit, typo-guarded). See the claim-marker maintenance doctrine in `docs/methodology/lifecycle.md` > "The proposal lifecycle", and the marker doctrine below.*
 
 **Link-target maintenance in appended records**: when a referenced
 file moves on disk, you may update the path inside the link target part `](url)` so the link still resolves. The display text and the surrounding prose stay as written. Never use this exception as cover for content edits.
@@ -76,7 +76,7 @@ For standard/heavy proposals, the implementation is **trivial** (a single commit
 
 ## Forward-reference paths — `Proposed paths:` marker doctrine
 
-A proposal often cites paths it *plans to create* at implementation time (new test files, new directories, new docs). At proposal-open time those paths do not resolve, so `claim_check` hard-flags them. The escape hatch is `claim_check`'s marker-line mechanism: a line that begins with `Proposed paths:` (or `Proposed path:` for a single token; case-insensitive; optional list-item prefix) exempts path and line-bounds tokens on that line from the hard checks. Each literal path declared on the marker line may also recur anywhere else in the document when it does not resolve locally.
+A proposal often cites paths it *plans to create* at implementation time (new test files, new directories, new docs). At proposal-open time those paths do not resolve, so `prose.py claims` hard-flags them. The escape hatch is `prose.py claims`'s marker-line mechanism: a line that begins with `Proposed paths:` (or `Proposed path:` for a single token; case-insensitive; optional list-item prefix) exempts path and line-bounds tokens on that line from the hard checks. Each literal path declared on the marker line may also recur anywhere else in the document when it does not resolve locally.
 
 Use the marker when:
 
@@ -104,9 +104,9 @@ The reference page will live at `path/to/new/reference.md`.
 * `Untracked paths:` — for git-ignored paths a fresh checkout will not carry (e.g. local run-output or scratch directories).
 * `External-repo paths:` — for paths that resolve in a sibling repository this project depends on, or an upstream framework checkout, rather than in this tree.
 
-All three marker keywords use the same exact document-wide rules. See `claim_check`'s module docstring (the "Typed-declaration registry" subsection) for the full mechanism and provenance rules.
+All three marker keywords use the same exact document-wide rules. See the module docstring of `dev/tools/_prose/claims.py` (the "Typed-declaration registry" subsection) for the full mechanism and provenance rules.
 
-**The convention applies to Review sections too.** Forward-reference and sibling-repo paths land most often in *reviewer* sections — and an external-tool reviewer will not have run `claim_check` at its source. The agent **committing** a review section runs `claim_check` and marks any flagged path; under the `AGENTS.md` claim-marker-maintenance exception, inserting the marker is permitted even inside another agent's appended review section (additive marker line only, in its own `claim-marker maintenance:` commit). **Typo guard**: before marking, confirm the flagged path is not a typo of a real local path — fix or surface it rather than silencing. **Placement safety**: a marker block exempts its contiguous structured rows and lets each row's first path become an exact document-wide declaration. A marker line's paths also declare exact paths document-wide, even without continuation rows. Put only intentional declarations in the block, then leave a blank line after its rows. For a document with *many* such paths (e.g. a cross-repo proposal whose reviewer sections cite sibling-repo paths), prefer a document-scoped entry in `dev/.cairn/claim-check-allow.json` (narrow globs only; it reports each exempted token) over scattering per-line markers. Cairn's own prose carries no in-body `claim-check-allow` comment.
+**The convention applies to Review sections too.** Forward-reference and sibling-repo paths land most often in *reviewer* sections — and an external-tool reviewer will not have run `prose.py claims` at its source. The agent **committing** a review section runs `prose.py claims` and marks any flagged path; under the `AGENTS.md` claim-marker-maintenance exception, inserting the marker is permitted even inside another agent's appended review section (additive marker line only, in its own `claim-marker maintenance:` commit). **Typo guard**: before marking, confirm the flagged path is not a typo of a real local path — fix or surface it rather than silencing. **Placement safety**: a marker block exempts its contiguous structured rows and lets each row's first path become an exact document-wide declaration. A marker line's paths also declare exact paths document-wide, even without continuation rows. Put only intentional declarations in the block, then leave a blank line after its rows. For a document with *many* such paths (e.g. a cross-repo proposal whose reviewer sections cite sibling-repo paths), prefer a document-scoped entry in `dev/.cairn/claim-check-allow.json` (narrow globs only; it reports each exempted token) over scattering per-line markers. Cairn's own prose carries no in-body `claim-check-allow` comment.
 
 ---
 
@@ -173,7 +173,7 @@ A count is not one thing.  Before writing a number into a durable artifact, deci
 
 "The safest stale count is the one prose did not need."  Most numbers are decision-irrelevant; approximating them is the cheapest and most durable fix.  Reserve exact counts for snapshots (dated) and invariants (registered).
 
-The write-time count soft-flag and its `claim-check-allow-count` directive were **retired 2026-06-05** (0 catches across the verify-before-asserting instance log; the nag generated header bloat). `claim_check` no longer flags counts — a stray `claim-check-allow-count` comment in an archived artifact is silently ignored.
+The write-time count soft-flag and its `claim-check-allow-count` directive were **retired 2026-06-05** (0 catches across the verify-before-asserting instance log; the nag generated header bloat). `prose.py claims` no longer flags counts — a stray `claim-check-allow-count` comment in an archived artifact is silently ignored.
 
 ---
 

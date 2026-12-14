@@ -2,7 +2,7 @@
 
 <!-- promises: Provides worked invocations for common Cairn operations and explains their results. -->
 
-Cairn ships Python tools and scripts that use only the standard library. `dev/tools/` contains installed files: the selected profile, modules and installer mapping determine what reaches a project. Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`, `dev/tools/intent.py`) report repository state without blocking your work. Verification and security scripts return a non-zero exit code when their own check fails: `claim_check.py` for broken paths, `link_check.py` for broken links, and `security.py sweep` for security findings. This page shows how to run each tool and read its output. `check_cairn.py` also reports advisory review-ID warnings; those warnings do not change its exit status.
+Cairn ships Python tools and scripts that use only the standard library. `dev/tools/` contains installed files: the selected profile, modules and installer mapping determine what reaches a project. Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`, `dev/tools/intent.py`) report repository state without blocking your work. Verification and security scripts return a non-zero exit code when their own check fails: `prose.py claims` for broken paths, `prose.py links` for broken links, and `security.py sweep` for security findings. This page shows how to run each tool and read its output. `check_cairn.py` also reports advisory review-ID warnings; those warnings do not change its exit status.
 
 Install paths below are the defaults; substitute your own if your profile placed them elsewhere. Tools marked *(team-gated)* install only when their module is selected.
 
@@ -22,12 +22,18 @@ To stop, ask: “Use session-end to reflect on this session.” The default is r
 
 The session skills use this tool to collect orientation and prepare a reflection. Full-handoff preparation is separate from the guarded handoff; the installed skills describe when each applies.
 
-## dev/tools/claim_check.py — verify path and line claims *(default-on: claim-check)*
+## Check one document
+
+Run `python dev/tools/prose.py check docs/guide.md` to run the installed claim, link and snippet checks together. It reads local files without changing them or probing external links. It names omitted checks and returns a nonzero status if any check fails, none can run or a custom checker needs a separate run. Run the printed custom command separately.
+
+Use `python dev/tools/prose.py snippets --check docs/guide.md` to check snippets alone. Replace `--check` with `--sync` only when you want to update the document. For exact edits and comparisons see `python dev/tools/prose.py replace --help` and `python dev/tools/prose.py diff --help`.
+
+## dev/tools/prose.py claims — verify path and line claims *(default-on: claim-check)*
 
 **What it does.** Reads a Markdown proposal, plan or doc and flags file paths that do not exist and line numbers that are out of range. Run it while you write and before you commit a proposal or plan.
 
 ```bash
-python dev/tools/claim_check.py dev/proposals/2026-06-01-me-new-thing.md
+python dev/tools/prose.py claims dev/proposals/2026-06-01-me-new-thing.md
 ```
 
 A clean file:
@@ -84,17 +90,17 @@ python dev/tools/board.py --json
 
 **What to do.** Run it instead of maintaining a hand-written "currently active" list. It builds the list from proposal and plan files each time, so archived work does not stay listed as active. If a row looks wrong, fix the artifact's header block — not this output.
 
-## dev/tools/link_check.py — check cross-references resolve *(team-gated: doc-drift-prevention)*
+## dev/tools/prose.py links — check cross-references resolve *(team-gated: doc-drift-prevention)*
 
 **What it does.** Resolves the Markdown links across your tracked docs and reports the ones that do not. A tracked file that is deleted from disk but not yet committed is skipped, and the run prints how many it skipped.
 
 ```bash
-python dev/tools/link_check.py                 # whole tracked tree
-python dev/tools/link_check.py docs/guide.md   # specific files
-python dev/tools/link_check.py --check-external # also probe http(s) links
+python dev/tools/prose.py links                 # whole tracked tree
+python dev/tools/prose.py links docs/guide.md   # specific files
+python dev/tools/prose.py links --check-external # also probe http(s) links
 ```
 
-**What to do.** Fix a broken internal link before committing the doc change that introduced it; treat it as the link sibling of a `claim_check` path flag. External-link probing is opt-in (slower, network-dependent) — run it at release-prep, not every edit.
+**What to do.** Fix a broken internal link before committing the doc change that introduced it; treat it as the link sibling of a `prose.py claims` path flag. External-link probing is opt-in (slower, network-dependent) — run it at release-prep, not every edit.
 
 Deliberate missing targets can be recorded as exact source/target pairs with reasons in `dev/.cairn/scanner-check-allow.json`. Selecting `documentation-plan` installs the editable seed for its copy-at-root example. The doc-drift-prevention module describes the schema, legacy comment behavior and diagnostics. These entries do not suppress bad anchors or links to existing files outside the repository.
 

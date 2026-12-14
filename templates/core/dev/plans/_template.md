@@ -20,7 +20,7 @@ awaiting-plan-review -> revising-plan -> ready-to-implement
 
 Each status names who holds it next. When the next move is the Maintainer's, add the header line `**Waiting on Maintainer**: <what>` (colon outside the bold, under 48 characters) beside Status and delete it when they answer. `python dev/tools/board.py --maintainer` lists them.
 
-**The summary.** Begin `Build summary` with one plain sentence on its own line; the board displays it. A path that does not exist yet trips `claim_check`: list it under a literal `Proposed paths:` line, one bullet per line, and drop it once it exists.
+**The summary.** Begin `Build summary` with one plain sentence on its own line; the board displays it. A path that does not exist yet trips `prose.py claims`: list it under a literal `Proposed paths:` line, one bullet per line, and drop it once it exists.
 
 ---
 

@@ -1,9 +1,9 @@
 # Issue-label manifest — Cairn issue-capture reference starter (GitLab).
 #
 # The standing label set the issue-capture triage doctrine assumes.
-# Copy into your repo's .gitlab/ and apply via a bootstrap script
-# (idempotent). The sibling issue_templates/ dir IS auto-discovered by
-# GitLab's web UI; this manifest is NOT — it is applied by the script.
+# GitLab discovers issue_templates/ automatically. To preview these labels,
+# follow the issue-capture guide and use install/labels.py from a Cairn
+# release with --forge gitlab --dry-run.
 # Extend with project-specific routing labels (e.g. domain::<area>).
 
 # --- Standing set (kind / triage / priority / meta) ---
