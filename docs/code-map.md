@@ -2,7 +2,7 @@
 
 <!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
 
-`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The installer includes the ten language readers in `dev/tools/_source_analysis/` with Architecture, even without the test graph. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
+`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The installer includes the ten language readers in `dev/tools/_source_analysis/` with Architecture, even without the test graph. Both tools use the same parser for each language. For example, the Python parser builds a syntax tree. Code Map uses it to describe functions, and the graph uses it to link tests to definitions. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
 
 The command writes one JSON object to standard output:
 
@@ -30,7 +30,7 @@ For an approved pass, the [Consumer guide](../dev/modules/consumer.md) explains 
 
 ## Finding code to reuse
 
-Look in `caller_evidence` for direct callers, exports and gaps. For example, a resolved call names the definition, the file that uses it and the line when known. An inferred link depends on a convention such as a dispatch function’s name. Check it in the source. A gap can hide a caller.
+Look in `caller_evidence` for direct callers, exports and gaps. For example, a resolved call names the definition, the file that uses it and the line when known. An inferred link depends on a convention such as a dispatch function’s name. Check it in the source. A gap can hide a caller. If `caller-link-limit` appears, narrow `--root` to the files involved. A name computed at runtime can escape detection even without a reported gap.
 
 For Python, Code Map reads optional package mappings, `pythonpath`, `dispatch_file`, `dispatch_prefix` and `reexport_module` from `[tool.test_graph]` in the project’s `pyproject.toml`. These settings help resolve names within the scan. They cannot add files outside it. Without that table, Code Map follows ordinary imports.
 
@@ -46,7 +46,7 @@ Suppose a plotting notebook and a batch report each match observations to model 
 
 ## Reuse analysis across runs
 
-In a Git checkout, Code Map automatically saves per-file analysis in `code-map/facts.json` under the common Git directory. Linked worktrees share this cache. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.
+In a Git checkout, Code Map automatically saves per-file analysis in `code-map/facts.json` under the common Git directory. Linked worktrees share this cache. Code Map still reads the source and checks its contents. It reuses matching outline and comparison data. To resolve callers it still parses the current sources, since a change in another file can change which definition a name refers to. Code Map does not read the graph’s `test-graph/facts.json` or its test results. A scan that reaches its time limit can leave the facts it completed for the next run.
 
 Use `--cache-dir DIR` to override the Git default or to cache a scan of a standalone folder. Choose an existing directory outside the scanned files. Code Map falls back to an uncached scan when it has no usable cache location. The scanned sources stay read-only. You can delete the cache to reclaim space.
 
@@ -76,4 +76,4 @@ Both backends refuse symbolic links or reparse points, special files and inacces
 
 Filesystem mode uses Git only to find the default cache. It scans the current files and reports `revision` as `null`. The command reports JSON on standard output and writes saved facts when the cache directory is usable. Use the map as evidence for investigation.
 
-Run the single-file command with the trusted Python runtime in isolated mode (`-I`). The script checks this before importing ordinary standard-library modules, and parser workers also use `-I`; this prevents the inspected project or the installed `tools/` directory from supplying modules such as `ast` or `json` during tool startup. Python startup code that runs before the script entry point remains part of the trusted runtime; this is not host containment.
+Run `dev/tools/architecture.py` with the trusted Python runtime in isolated mode (`-I`). The script checks this before importing ordinary standard-library modules, and parser workers also use `-I`; this prevents the inspected project or the installed `tools/` directory from supplying modules such as `ast` or `json` during tool startup. Python startup code that runs before the script entry point remains part of the trusted runtime; this is not host containment.
