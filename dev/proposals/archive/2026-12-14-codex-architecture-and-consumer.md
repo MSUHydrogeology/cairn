@@ -21,7 +21,7 @@ Proposed paths:
 
 ## Context
 
-[Step 22](../../plans/archive/2026-12-12-code-map-package.md) kept the Code Map name when it was the architecture module's only executable. The [Consumer](../../modules/consumer.md) already prunes tests, rules and development records. Its [checker](../../tools/consumer.py) compares committed changes with the removal record. The [first adopter pass](../../measurement/consumer.md) needed a manual comparison. The Maintainer now wants to ship the Consumer and have it examine obsolete machinery and prose as well.
+[Step 22](../../plans/archive/2026-12-12-code-map-package.md) kept the Code Map name when it was the architecture module's only executable. The [Consumer](../../modules/consumer.md) already prunes tests, rules and development records. Its checker (`git show v0.11.0:dev/tools/consumer.py`) compares committed changes with the removal record. The [first adopter pass](../../measurement/consumer.md) needed a manual comparison. The Maintainer now wants to ship the Consumer and have it examine obsolete machinery and prose as well.
 
 The distinction matters. Commit `4602d9f03` removed both direct calls to `_vendor_path_parts`. At `67f612c44` I found its definition in the [skill-copy code](../../tools/_session/skill_copies.py), its shipped twin and a historical plan. Session also exposes names dynamically. This merits investigation before anyone cuts it.
 
@@ -47,7 +47,7 @@ Keep discovery read-only. Send proposed software retirements and rule changes to
 
 Protect the launcher, checker package, procedure and applicable project controls against changes during a pass. Preserve Cairn's security manifest and tier checks. A candidate cannot opt out by deleting a marker or changing its configuration. Replace mandatory graph commands in the portable guide with the evidence they supply. Keep Cairn's own graph and protected checks in its local verification instructions. Use project-owned records and rules only. Ship an empty record format in the guide.
 
-**Install together.** Ship `templates/modules/team-gated/architecture.py` and `templates/modules/team-gated/_architecture/` byte for byte with Cairn's copies. Install `templates/modules/team-gated/consumer.md` beside the architecture guide. Reuse the [link checker's](../../tools/link_check.py) Markdown link and anchor handling. Install the shared parsing functions once when either module needs them. Architecture must work without selecting `doc-drift-prevention`. Keep module selection, the existing assessment and adopter records intact. Move the [layout check](../../../tests/check_cairn.py) from its local Consumer exception to installed ownership.
+**Install together.** Ship `templates/modules/team-gated/architecture.py` and `templates/modules/team-gated/_architecture/` byte for byte with Cairn's copies. Install `templates/modules/team-gated/consumer.md` beside the architecture guide. Reuse the link checker's (`git show b83e3a2f8:dev/tools/link_check.py`) Markdown link and anchor handling. Install the shared parsing functions once when either module needs them. Architecture must work without selecting `doc-drift-prevention`. Keep module selection, the existing assessment and adopter records intact. Move the [layout check](../../../tests/check_cairn.py) from its local Consumer exception to installed ownership.
 
 ## Rationale
 
