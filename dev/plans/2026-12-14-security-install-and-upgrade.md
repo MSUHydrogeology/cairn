@@ -1,7 +1,7 @@
 # Plan: Install content scanning everywhere and offer one security toolset
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 1a9d24c30 (Codex, 2026-12-14)
@@ -55,6 +55,12 @@ Use only the applicable files from this list of 40 for the four Step 32 plans. R
 - Security 1. Taken. Item 3 preserves verbatim release coverage for the baseline.
 - Security 2. Taken. Item 3 and the guide comparison distinguish installed files from applicable duties.
 - Security 3. Taken. Item 2 defines the record and what happens when it is invalid.
+
+## Implementation evidence
+
+I installed the six presets and checked explicit empty and removal selections. Each kept content. A legacy Python request without its required settings stopped before writing. I compared all 18 new security files with a fresh profile install. They matched, and integrity verified 210 files. Cairn still records its four existing duties. The cutover at `c3a2847ca` removes the separate guides and commands.
+
+The authorized Mac batch and the native Windows checks are in progress. Layout identified a test path in the upgrade plan. I will record the results and the missing-promise report at closeout.
 
 ## Plan costs
 
