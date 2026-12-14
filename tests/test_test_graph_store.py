@@ -728,17 +728,17 @@ def test_a_canary_part_with_every_file_left_out_falls_back(project):
 def _accept_with(root, **changed):
     """Record the environment this project has now as accepted, except for the parts in ``changed``.
 
-    A key such as ``deps`` replaces that part; a key such as ``@files:python`` replaces that entry of ``programs``.
+    A key such as ``deps`` replaces that part; any other key replaces that entry of ``programs``.
     """
     folder, config = _record_passes(root, NEIGHBOR)
     config = graph_environment.scope_plugins(config, {TARGET})
     entry = graph_environment.environment_fingerprint(root, config=config)
     programs = json.loads(entry["programs"])
     for key, value in changed.items():
-        if key.startswith("@"):
-            programs[key] = value
-        else:
+        if key in entry:
             entry[key] = value
+        else:
+            programs[key] = value
     entry["programs"] = json.dumps(programs, sort_keys=True, separators=(",", ":"))
     assert runner.write_board(folder, lambda board: board.update(fingerprints=[{**entry, "seq": board["seq"]}]),
                               config=config)
