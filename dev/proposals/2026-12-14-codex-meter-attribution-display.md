@@ -1,7 +1,7 @@
 # Show how many recorded replies Meter assigned
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
