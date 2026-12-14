@@ -10,6 +10,8 @@ confirms a planted injection surfaces as a 'content' flag, and
 Guards:
 - dev.tools.git_read.run_git
 - tests/check_cairn.py
+- tests/check_cairn.py::check_layout
+- tests/check_cairn.py::check_tree
 - templates/modules/team-gated/link_check.py
 - templates/modules/default-on/claim_check.py
 - templates/modules/team-gated/content_scan.py
@@ -80,6 +82,9 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/skills/_lib/git_read.py",
         "templates/skills/_lib/tool_startup.py",
     )
+    kernel = Path("templates/skills/_lib/_session")
+    shutil.copytree(CAIRN_ROOT / kernel, root / kernel,
+                    ignore=shutil.ignore_patterns("__pycache__"))
     for rel in files:
         dst = root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

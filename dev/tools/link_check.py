@@ -120,18 +120,17 @@ except RuntimeError:
 
 _MARKDOWN_PATH = _HERE / "markdown_links.py"
 try:
+    _SESSION = _ROOT_API["load_package"](_GIT_PATH.parent, "_session", "_cairn_link_session")
     _MARKDOWN = _ROOT_API["load_source"](
         "_cairn_markdown_links", _MARKDOWN_PATH,
-        _GIT_READ._checked_bytes(str(_MARKDOWN_PATH), 128 * 1024)[0],
+        _SESSION.read_regular_bytes(_MARKDOWN_PATH, 128 * 1024, root=_HERE),
     )
-except (OSError, _GIT_READ.GitReadError, ImportError, SyntaxError) as exc:
+except (OSError, RuntimeError, ImportError, SyntaxError) as exc:
     if __name__ == "__main__":
-        print("link_check: cannot load markdown_links.py. Repair the installed tools.", file=sys.stderr)
+        print("link_check: cannot load the Markdown reader. Repair the installed tools.", file=sys.stderr)
         raise SystemExit(2) from None
     raise RuntimeError("Markdown parser unavailable") from exc
 
-_LINK_RE = _MARKDOWN.LINK_RE
-_REFDEF_RE = _MARKDOWN.REFDEF_RE
 github_slug = _MARKDOWN.github_slug
 file_anchors = _MARKDOWN.file_anchors
 
@@ -583,11 +582,7 @@ def check_links(
     _link_allow: set[str] = link_allow or set()
     targets: list[tuple[int, str]] = []
     for lineno, line in scannable:
-        for m in _LINK_RE.finditer(line):
-            targets.append((lineno, m.group(1)))
-        rd = _REFDEF_RE.match(line)
-        if rd:
-            targets.append((lineno, rd.group(1)))
+        targets.extend((lineno, target) for target in _MARKDOWN.targets(line))
 
     for lineno, target in targets:
         target = target.strip()
@@ -1385,10 +1380,7 @@ def release_boundary(
                         findings.append(f'{context}: {path}:{number}')
                     references.setdefault(context, []).append((path, number, tokens))
                 continue
-            targets = [m.group(1) for m in _LINK_RE.finditer(line)]
-            ref = _REFDEF_RE.match(line)
-            if ref:
-                targets.append(ref.group(1))
+            targets = _MARKDOWN.targets(line)
             hit = bool(_BOUNDARY_LITERAL.search(line))
             for target in targets:
                 try:

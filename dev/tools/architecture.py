@@ -155,7 +155,7 @@ def _load(members: tuple[str, ...] = _MEMBERS, *, consumer: str | None = None):
     sources = {name: session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
                for name, path in components.items()}
     load_source = startup["load_source"]
-    check_attrs = {}
+    check_attrs = {"session": session}
     if consumer == "checks":
         for name, directory in (("git_read", kernel_dir), ("markdown_links", _TOOL_DIR)):
             path = directory / (name + ".py")

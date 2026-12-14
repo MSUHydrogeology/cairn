@@ -17,6 +17,7 @@ Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/markdown_links.py
 - templates/modules/team-gated/markdown_links.py::file_anchors
+- templates/modules/team-gated/markdown_links.py::targets
 - templates/modules/team-gated/link_check.py::filter_sources
 - templates/modules/team-gated/link_check.py::release_boundary
 
@@ -163,6 +164,9 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
     if literal_wildcard:
         helper_bytes = _literal_wildcard_helper(helper_bytes)
     helper.write_bytes(helper_bytes)
+    if caller.name == "link_check.py":
+        shutil.copytree((CAIRN_ROOT / helper_rel).parent / "_session", helper.parent / "_session",
+                        ignore=shutil.ignore_patterns("__pycache__"))
     (delivery / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     shared = delivery / "templates" / "skills" / "_lib"
     shared.mkdir(parents=True, exist_ok=True)

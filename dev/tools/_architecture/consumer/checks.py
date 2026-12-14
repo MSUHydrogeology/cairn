@@ -39,13 +39,13 @@ _READ_LIMIT = 8 * 1024 * 1024
 _TEXT_BUDGET = 128 * 1024 * 1024
 
 
-class Blob(NamedTuple):
+class _Blob(NamedTuple):
     mode: bytes
     oid: str
     size: int
 
 
-class RuleLoss(NamedTuple):
+class _RuleLoss(NamedTuple):
     lines: set[str]
     links: set[tuple[str, str]]
     names: set[str]
@@ -81,7 +81,7 @@ def _tree(root, commit):
         if (path in entries or not path.isprintable() or kind != b"blob"
                 or mode not in (b"100644", b"100755")):
             raise ValueError("a committed path is ambiguous or is not a regular file")
-        entries[path] = Blob(mode, oid.decode("ascii"), int(size))
+        entries[path] = _Blob(mode, oid.decode("ascii"), int(size))
     return entries
 
 
@@ -289,7 +289,7 @@ def _guard_source(path):
 def _removed_rules(root, before, after, policy_sources):
     changed = {path: before[path] for path in policy_sources if after.get(path) != before[path]}
     remaining = dict(_texts(root, {path: after[path] for path in changed if path in after}))
-    removed = RuleLoss(set(), set(), set())
+    removed = _RuleLoss(set(), set(), set())
     for path, original in _texts(root, changed):
         current = remaining.get(path, "")
         kept = Counter(current.splitlines())
@@ -401,11 +401,7 @@ def _rule_reference(path, line, rules):
         if f"{target}:{number}" in rules.lines or f"{resolved}:{number}" in rules.lines:
             return True
     if path.endswith(".md"):
-        targets = markdown_links.LINK_RE.findall(line)
-        reference = markdown_links.REFDEF_RE.match(line)
-        if reference:
-            targets.append(reference[1])
-        for target in targets:
+        for target in markdown_links.targets(line):
             link = urlsplit(target)
             if link.scheme or link.netloc:
                 continue
@@ -466,7 +462,7 @@ def check(root, base, head, evidence_path):
         raise ValueError("run the checker from the approved starting checkout")
     if _git(root, "status", "--porcelain=v1", "--untracked-files=all"):
         raise ValueError("run the checker from a clean starting checkout")
-    raw, _, _ = git_read._checked_bytes(str(evidence_path), _READ_LIMIT)
+    raw = session.read_regular_bytes(evidence_path, _READ_LIMIT)
     evidence = _json(raw)
     cairn = _controls(root, evidence, base, before, after)
     policy_sources = _paths(evidence, "policy_sources", before)
@@ -520,7 +516,7 @@ def main(argv=None):
     except (KeyError, TypeError, AttributeError, IndexError, RecursionError, UnicodeError):
         print("consumer: incomplete or invalid evidence", file=sys.stderr)
         return 2
-    except (ValueError, OSError, git_read.GitReadError) as error:
+    except (ValueError, OSError, session.LifecycleError, git_read.GitReadError) as error:
         reason = str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else "unreadable evidence"
         print(f"consumer: incomplete: {reason}", file=sys.stderr)
         return 2

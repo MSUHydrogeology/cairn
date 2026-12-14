@@ -2,11 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Shared Markdown targets and heading anchors for links and removal checks.
-
-Promises:
-- LINK_RE and REFDEF_RE capture the target of an inline link or reference definition.
-"""
+"""Shared Markdown targets and heading anchors for links and removal checks."""
 from __future__ import annotations
 
 import re
@@ -23,6 +19,19 @@ _HEADING_RE = re.compile(r'^(#{1,6})\s+(.*?)\s*#*\s*$')
 # allows arbitrary whitespace before the ``{`` so ``### Title {#id}`` and
 # ``### Title{#id}`` both match.
 _EXPLICIT_ANCHOR_RE = re.compile(r'\s*\{#([^}]+)\}\s*$')
+
+
+def targets(line: str) -> list[str]:
+    """Extract the targets from one Markdown line.
+
+    Promises:
+    - Return inline link and image destinations in order, followed by the
+      destination of a reference definition when the line starts with one.
+    """
+    found = LINK_RE.findall(line)
+    if definition := REFDEF_RE.match(line):
+        found.append(definition[1])
+    return found
 
 
 def github_slug(heading_text: str) -> str:

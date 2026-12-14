@@ -1,7 +1,7 @@
 """Exercise Cairn's read-only Consumer command against committed sweep evidence.
 
 Guards:
-- dev.tools.markdown_links.LINK_RE
+- dev.tools.markdown_links.targets
 - dev.tools.markdown_links.file_anchors
 - dev.tools._architecture.consumer.checks.check
 - dev.tools._architecture.consumer.checks.main

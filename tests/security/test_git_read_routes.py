@@ -368,6 +368,7 @@ def test_markdown_checks_refuse_a_git_inside_the_repository_and_never_read_clean
     if tool == "link_check.py":
         parser_rel, parser_bytes = _source(layout, "markdown_links.py")
         files[parser_rel] = parser_bytes
+        files.update(_kernel_files(layout))
     repo = lab.repo("repo", {
         "src.py": "# snippet-start: demo\nnew body\n# snippet-end: demo\n",
         "broken.md": ("# Broken\n\n[missing](missing.md)\n\n"
@@ -832,7 +833,7 @@ _DEV_TOOLS = ROOT / "dev" / "tools"
 
 
 @pytest.mark.parametrize("tool,extras,argv", [
-    (TEAM / "link_check.py", (), ("--help",)),
+    (TEAM / "link_check.py", (_DEV_TOOLS / "_session",), ("--help",)),
     (TEAM / "sync_doc_snippets.py", (), ("--help",)),
     (TEAM / "portable_security_sweeps.py", (), ("--help",)),
     (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (), ("--help",)),
