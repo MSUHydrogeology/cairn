@@ -1,7 +1,7 @@
 # Plan: Upgrade to the consolidated project tools
 
 **Source proposal**: [Consolidate project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
