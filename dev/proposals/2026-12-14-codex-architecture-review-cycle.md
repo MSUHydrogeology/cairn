@@ -1,8 +1,8 @@
 # Give a project that adopts Architecture a first review and a next one
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual cd16b6041 (Codex, 2026-12-14)
@@ -59,3 +59,11 @@ The review still waits for the Maintainer to recognize a design problem, the age
 ## Review outcomes
 
 1. Taken. At adoption replaces the conflicting onboarding words. Verification follows the rendered task and checks that existing project edits survive.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy under the installer rule. The guidance proposal remains light.
+
+**ACCEPTED.** The Maintainer wrote
+
+> Okay, I accept the Step 33 proposal as written. Proceed. I also give you my acceptance of the companion proposal, following the intent outlined in this discussion and our general project rules to make any decisions that you need to.
