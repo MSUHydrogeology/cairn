@@ -2979,6 +2979,41 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
     assert leg(summary, "history")["status"] == "INCOMPLETE", proc.stdout
 
     module = load_runner(runner)
+    startup = Path(module._ROOT_API["__file__"])
+    reader = Path(module._GIT_READ.__file__)
+    sources = (startup, reader, runner)
+    captured = tuple(path.read_bytes() for path in sources)
+    git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
+    with monkeypatch.context() as bound:
+        bound.setattr(module, "_BOUND_SOURCE", True)
+        for name, raw in zip(("__cairn_startup_source__", "__cairn_git_source__",
+                              "__cairn_sweep_source__"), captured):
+            bound.setattr(module, name, raw, raising=False)
+        with module._private_sweep_workspace(sweep_target) as workdir:
+            private = module._WindowsInvocation(sweep_target, Path(workdir))
+            for replaced in (False, True):
+                if replaced:
+                    for path in sources:
+                        path.write_text("raise SystemExit(42)\n", encoding="utf-8")
+                record = str(Path(workdir) / f"relay-{replaced}.jsonl")
+                module._create_invocation_log(record, private)
+                with module._windows_git_relay(
+                    private, git, record, "fixture", False, None,
+                ) as relay:
+                    result = module._windows_job_process(
+                        [relay.executable.resolved, "--version"], relay.executable,
+                        sweep_target, module._GIT_READ._base_environment(), 60,
+                        stdout_limit=65536, stderr_limit=65536,
+                    )
+                assert result.returncode == 0, result.stderr
+                assert b"git version" in result.stdout.lower()
+                rows = [json.loads(line) for line in
+                        module._invocation_bytes(record, private).splitlines()]
+                assert any(row["operation"] == "version" and row["phase"] == "outcome"
+                           and row["state"] == "completed" for row in rows)
+    for path, raw in zip(sources, captured):
+        path.write_bytes(raw)
+
     captured_runner = runner.read_bytes() + b'\nprint("captured sweep source")\nraise SystemExit(0)\n'
     runner.write_text("raise SystemExit(42)\n", encoding="utf-8")
     monkeypatch.setattr(module, "_BOUND_SOURCE", True)
