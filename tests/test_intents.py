@@ -17,8 +17,8 @@ Guards:
 - dev.tools._intent.conflict.lock_row_warnings
 - dev.tools._intent.conflict._staged_content_refusal
 - dev.tools._intent.shared.shared_intents_path
-- dev.tools.content_scan.check_commit_text
-- dev.tools.content_scan.home_path_pattern
+- dev/tools/_security/content/__init__.py::check_commit_text
+- dev/tools/_security/content/__init__.py::home_path_pattern
 - dev.tools._intent.record_io.write_claim
 - dev.tools._intent.record_io.append_record
 - dev.tools._intent.record_io.write_release

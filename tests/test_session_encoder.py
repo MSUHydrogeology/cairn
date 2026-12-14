@@ -7,19 +7,14 @@ deletion sweep would otherwise remove a live surface unnoticed.
 Guards:
 - dev.tools._session.encoder._display_unsafe_code_point
 - dev.tools._session.encoder.encode_display
-- dev/tools/_security/content/__init__.py::_ZERO_WIDTH
-- dev/tools/_security/content/__init__.py::_BIDI
-- dev/tools/_security/content/__init__.py::_LINE_SEPARATORS
-- dev/tools/_security/content/__init__.py::_IGNORABLE_RANGES
-- dev/tools/_security/content/__init__.py::_NONCHARACTER_RANGES
-- dev/tools/_security/content/__init__.py::_TAG_RANGE
-- dev/tools/_security/content/__init__.py::_ASCII_GUARD
+- dev/tools/_security/content/__init__.py
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - dev/tools/_session/
 - templates/skills/_lib/_session/
 
 Whole-file guard reasons:
+dev/tools/_security/content/__init__.py — computed-load
 dev/tools/session.py — copy
 templates/skills/_lib/session.py — document
 dev/tools/_session/ — folder
