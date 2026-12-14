@@ -6,6 +6,7 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.install._install_one
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.module_specs
 - install._scaffold.config._REFERENCE_SCRIPT_TOKEN
 - install._scaffold.config.reference_script_token_defaults
 - install._scaffold.upgrade.cmd_upgrade
@@ -23,6 +24,7 @@ Guards:
 - templates/modules/team-gated/_intent/record_io.py
 - templates/modules/team-gated/_intent/shared.py
 - templates/modules/team-gated/link_check.py
+- templates/modules/team-gated/markdown_links.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/prose_diff.py
@@ -35,7 +37,7 @@ Guards:
 - templates/modules/team-gated/web_hosting_security.py
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
-- templates/modules/team-gated/code_map.py
+- templates/modules/team-gated/architecture.py
 - templates/modules/default-on/scanner-check-allow.json
 - templates/modules/default-on/claim_check.py::check_file
 
@@ -50,6 +52,7 @@ templates/modules/team-gated/_intent/identity.py — copy
 templates/modules/team-gated/_intent/record_io.py — copy
 templates/modules/team-gated/_intent/shared.py — copy
 templates/modules/team-gated/link_check.py — copy
+templates/modules/team-gated/markdown_links.py — copy
 templates/modules/team-gated/sync_doc_snippets.py — copy
 templates/modules/team-gated/content_scan.py — copy
 templates/modules/team-gated/prose_diff.py — copy
@@ -62,7 +65,7 @@ templates/modules/team-gated/_security_net/report.py — copy
 templates/modules/team-gated/web_hosting_security.py — copy
 templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — copy
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy
-templates/modules/team-gated/code_map.py — copy
+templates/modules/team-gated/architecture.py — copy
 templates/modules/default-on/scanner-check-allow.json — copy
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
@@ -141,6 +144,7 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
     ],
     "doc-drift-prevention": [
         ("team-gated/link_check.py", "dev/tools/link_check.py"),
+        ("team-gated/markdown_links.py", "dev/tools/markdown_links.py"),
         ("team-gated/sync_doc_snippets.py", "dev/tools/sync_doc_snippets.py"),
     ],
     "content-security": [
@@ -173,7 +177,8 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
          "dev/tools/bootstrap_github_labels.py"),
     ],
     "architecture-review": [
-        ("team-gated/code_map.py", "dev/tools/code_map.py"),
+        ("team-gated/architecture.py", "dev/tools/architecture.py"),
+        ("team-gated/markdown_links.py", "dev/tools/markdown_links.py"),
     ],
 }
 

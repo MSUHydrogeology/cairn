@@ -73,6 +73,9 @@ _REQUIRED_TWINS = (
     "dev/tools/_intent/hooks.py",
     "dev/tools/session.py",
     "dev/tools/git_read.py",
+    "dev/tools/architecture.py",
+    "dev/tools/markdown_links.py",
+    "dev/tools/_architecture/consumer/checks.py",
 )
 
 

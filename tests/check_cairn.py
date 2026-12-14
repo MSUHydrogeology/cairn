@@ -151,6 +151,9 @@ content_scan = _load_module(
     'cairn_content_scan', _CONTENT_SCAN_SRC, 'content scanner')
 link_check = _load_module(
     'cairn_link_check', _LINK_CHECK_SRC, 'link-checker')
+markdown_links = _load_module(
+    'cairn_markdown_links', _LINK_CHECK_SRC.with_name('markdown_links.py'),
+    'Markdown parser')
 # Loaded as a pair: verify_counts.verify_text does isinstance() against
 # measurements.Snapshot, so the registry and the verifier must share one
 # measurements module object.
@@ -468,8 +471,8 @@ def _check_dangling_internal_refs(md: Path, root: Path, result: Result,
     a retired ``doctrine/*`` path that would dangle once installed in an
     adopter tree (neither path is in the install set).
 
-    Scans BOTH backticked path tokens and raw Markdown link targets (a
-    relative ``[x](docs/methodology/..)`` link resolves in the Cairn source so
+    Scans backticked path tokens, inline link targets and Markdown reference
+    definitions (a relative ``[x](docs/methodology/..)`` link resolves in the Cairn source so
     ``link_check`` passes it, then breaks on adoption). Fail-closed. Exempt a
     deliberate deeper-why citation with a ``cairn-internal-ref-allow:
     <paths…> reason=…`` directive (parallel to ``claim-check-allow``) or a
@@ -487,25 +490,28 @@ def _check_dangling_internal_refs(md: Path, root: Path, result: Result,
                 allowed |= _parse_allow_spec(m.group(1))
     configured = link_check.scanner_targets(config, md, root, internal=True)
     for i, line in enumerate(text.splitlines(), start=1):
-        for rx in (_BACKTICK_PATH_RE, _MD_LINK_TARGET_RE):
-            for m in rx.finditer(line):
-                path = _ref_is_internal(m.group(1))
-                if path is None:
-                    continue
-                if path in configured:
-                    used.add(path)
-                    continue
-                if any(path == a or path.startswith(a) for a in allowed):
-                    continue
-                result.flags.append(Flag(
-                    md, i, 'path',
-                    f'[loop-fidelity] adopter-facing surface references '
-                    f'Cairn-internal-only path `{path}` -- it dangles once '
-                    f'installed (not in the adopter install set). Transplant '
-                    f'the content into the install set, or mark a deliberate '
-                    f'citation: file-level `cairn-internal-ref-allow: {path} '
-                    f'reason=…` or inline `cairn-internal-ref: {path} '
-                    f'reason=…`.'))
+        targets = [m.group(1) for rx in (_BACKTICK_PATH_RE, _MD_LINK_TARGET_RE)
+                   for m in rx.finditer(line)]
+        if definition := markdown_links.REFDEF_RE.match(line):
+            targets.append(definition.group(1))
+        for target in targets:
+            path = _ref_is_internal(target)
+            if path is None:
+                continue
+            if path in configured:
+                used.add(path)
+                continue
+            if any(path == a or path.startswith(a) for a in allowed):
+                continue
+            result.flags.append(Flag(
+                md, i, 'path',
+                f'[loop-fidelity] adopter-facing surface references '
+                f'Cairn-internal-only path `{path}` -- it dangles once '
+                f'installed (not in the adopter install set). Transplant '
+                f'the content into the install set, or mark a deliberate '
+                f'citation: file-level `cairn-internal-ref-allow: {path} '
+                f'reason=…` or inline `cairn-internal-ref: {path} '
+                f'reason=…`.'))
 
 
 # --------------------------------------------------------------------------
@@ -961,8 +967,6 @@ def check_layout(root: Path) -> list[str]:
             errors.append(f"unused template: {path}")
     owned = {destination for _source, destination, _verbatim in manifest
              if destination.startswith("dev/tools/")}
-    # Cairn's Consumer tool has no install twin.
-    owned.add("dev/tools/consumer.py")
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:
             errors.append(f"unowned installed tool: {path}")

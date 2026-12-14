@@ -43,6 +43,7 @@ from .config import (
     SCIENTIFIC_STARTER,
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
+    module_specs,
     _MODULE_DISCOVERY,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
@@ -1702,33 +1703,31 @@ def install_modules(
     modules_root = templates_root / "modules"
     results: list[InstallResult] = []
     known = set(_MODULE_MAPPINGS)
-    for name in succeed_retired_modules(list(module_names)):
+    names = succeed_retired_modules(list(module_names))
+    for name in names:
         if name not in known:
             print(
                 f"  [warn] unknown module '{_display_name(name)}' — skipped. "
                 f"Known modules: {', '.join(sorted(known))}",
                 file=sys.stderr,
             )
+    for _, spec in module_specs(names, _MODULE_MAPPINGS):
+        if not spec_applies(spec, forge):
             continue
-        # 1:many -- a module installs its doctrine .md and (for the two
-        # default-on discipline modules) its reference script verbatim.
-        for spec in _MODULE_MAPPINGS[name]:
-            if not spec_applies(spec, forge):
-                continue
-            src = modules_root / spec.src
-            if not src.exists():
-                print(
-                    f"  [warn] module template missing: {spec.src}",
-                    file=sys.stderr,
-                )
-                continue
-            dst = target / spec.dst
-            results.append(
-                _install_one(
-                    src, dst, tokens, target,
-                    dry_run=dry_run, force=force, verbatim=spec.verbatim,
-                )
+        src = modules_root / spec.src
+        if not src.exists():
+            print(
+                f"  [warn] module template missing: {spec.src}",
+                file=sys.stderr,
             )
+            continue
+        dst = target / spec.dst
+        results.append(
+            _install_one(
+                src, dst, tokens, target,
+                dry_run=dry_run, force=force, verbatim=spec.verbatim,
+            )
+        )
     return results
 
 
@@ -2054,6 +2053,7 @@ def install_manifest(
     Promises:
     - returns the sorted source/destination/verbatim rows derived from
     installer mappings and refuses duplicate destinations.
+    - includes one shared Markdown parser row when either consuming module is selected.
     - filters forge-specific rows only when a module list and a *forge* are
     given; ``modules=None`` is always the whole published catalog.
     """
@@ -2065,11 +2065,10 @@ def install_manifest(
     names = sorted(_MODULE_MAPPINGS) if modules is None else modules
     if modules is None:
         forge = ANY_FORGE
-    for name in names:
-        for spec in _MODULE_MAPPINGS.get(name, []):
-            if not spec_applies(spec, forge):
-                continue
-            entries.append((f"modules/{spec.src}", spec.dst, spec.verbatim))
+    for _, spec in module_specs(names, _MODULE_MAPPINGS):
+        if not spec_applies(spec, forge):
+            continue
+        entries.append((f"modules/{spec.src}", spec.dst, spec.verbatim))
     # Destination-ownership refusal: the published
     # manifest -- and the lockfile derived from it -- must not emit two rows for
     # one destination (one source would silently shadow another). Refuse a

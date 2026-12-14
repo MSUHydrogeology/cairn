@@ -33,6 +33,7 @@ Promises:
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -541,6 +542,8 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/VENDOR.md",                              "VENDOR.md"),
     # dev/ tree
     ("core/dev/README.md",                          "dev/README.md"),
+    # Project-owned list of the project's own environment settings; ships as {}.
+    ("core/dev/environment_settings.json",          "dev/environment_settings.json"),
     ("core/dev/method-background.md",               "dev/method-background.md"),
     ("core/dev/modules/README.md",                  "dev/modules/README.md"),
     ("core/dev/PLANNING.md",                        "dev/PLANNING.md"),
@@ -598,6 +601,29 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
 _RETIRED_INSTALLS: tuple[
     tuple[str, str, bool, tuple[tuple[str, str, str], ...], str | None], ...
 ] = (
+    ('modules/team-gated/code_map.py', 'tools/code_map.py', True,
+     (
+         ('4a13615751ccf4e7f234b37a63bbf18abd497d51318dfc43dddbdcf1c9a0284e',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          'a6c597921b0ec19884201ca15706b30f1784361d'),
+     ),
+     'dev/tools/architecture.py map'),
+    ('modules/team-gated/code_map.py', 'dev/tools/code_map.py', True,
+     (
+         ('4a13615751ccf4e7f234b37a63bbf18abd497d51318dfc43dddbdcf1c9a0284e',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'a6c597921b0ec19884201ca15706b30f1784361d'),
+         ('9e2f19416133423bcede1d7fa9f5cb706c5f6198ef1a9f80ba6f429df2de9651',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          'f16ddb803949984a77e9426696b0584c0b1bacae'),
+         ('be0fa747229307ba84daf6c7c724be11acff6fc8748db6649835976d64866bc8',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          'bb906b4c6e6b83d1c69a7ecf6acff26efc828bb2'),
+         ('619bac6e4724ae8cc45e6fee5d12704beae32edc8ae80113899a99471e8835e8',
+          'ec567b59ee9cfbb21e552cb0f785f2b1200978fb',
+          '6b5c2161877a8cd4c961ba174c9eea9bc518b220'),
+     ),
+     'dev/tools/architecture.py map'),
     ('core/RULES.md', 'RULES.md', False,
      (
          ('4cbb2907677aa4f74a7706dc69181e356f7ad5274d896c6be247711f7a7830e8',
@@ -2101,6 +2127,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         # stack-neutrally.
         InstallSpec("team-gated/link_check.py",
                     "dev/tools/link_check.py", verbatim=True),
+        InstallSpec("team-gated/markdown_links.py",
+                    "dev/tools/markdown_links.py", verbatim=True),
         InstallSpec("team-gated/sync_doc_snippets.py",
                     "dev/tools/sync_doc_snippets.py", verbatim=True),
     ],
@@ -2281,20 +2309,29 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/modules/architecture-review.md"),
         InstallSpec("team-gated/architecture_review_template.md",
                     "dev/measurement/architecture_review.md"),
-        InstallSpec("team-gated/code_map.py",
-                    "dev/tools/code_map.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/__init__.py",
-                    "dev/tools/_code_map/__init__.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/analysis.py",
-                    "dev/tools/_code_map/analysis.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/cli.py",
-                    "dev/tools/_code_map/cli.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/facts.py",
-                    "dev/tools/_code_map/facts.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/filesystem.py",
-                    "dev/tools/_code_map/filesystem.py", verbatim=True),
-        InstallSpec("team-gated/_code_map/scan.py",
-                    "dev/tools/_code_map/scan.py", verbatim=True),
+        InstallSpec("team-gated/architecture.py",
+                    "dev/tools/architecture.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/__init__.py",
+                    "dev/tools/_architecture/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/__init__.py",
+                    "dev/tools/_architecture/code_map/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/analysis.py",
+                    "dev/tools/_architecture/code_map/analysis.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/cli.py",
+                    "dev/tools/_architecture/code_map/cli.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/facts.py",
+                    "dev/tools/_architecture/code_map/facts.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/filesystem.py",
+                    "dev/tools/_architecture/code_map/filesystem.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/code_map/scan.py",
+                    "dev/tools/_architecture/code_map/scan.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/consumer/__init__.py",
+                    "dev/tools/_architecture/consumer/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/consumer/checks.py",
+                    "dev/tools/_architecture/consumer/checks.py", verbatim=True),
+        InstallSpec("team-gated/_architecture/consumer/discovery.py",
+                    "dev/tools/_architecture/consumer/discovery.py", verbatim=True),
+        InstallSpec("team-gated/consumer.md", "dev/modules/consumer.md"),
     ],
     # The default-on dispatcher installs the module guide and verbatim
     # executable. The registry controls which capabilities it can run.
@@ -2305,6 +2342,27 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/security_verification.py", verbatim=True),
     ],
 }
+
+
+def module_specs(
+    names: list[str], mappings: dict[str, list[InstallSpec]],
+) -> Iterator[tuple[str, InstallSpec]]:
+    """Resolve module names into ordered install rows.
+
+    Promises:
+    - yields one Markdown parser row if Architecture or doc drift is selected,
+      with the same source and destination in either case.
+    - leaves other competing destination claims visible to the caller.
+    """
+    parser_dst = "dev/tools/markdown_links.py"
+    for name in names:
+        for spec in mappings.get(name, []):
+            yield name, spec
+        if name == "architecture-review" and "doc-drift-prevention" not in names:
+            for spec in mappings.get("doc-drift-prevention", []):
+                if spec.dst == parser_dst:
+                    yield name, spec
+
 
 # Module → the inline command-token whose value should default to the
 # module's installed reference script.  The default value is derived

@@ -29,11 +29,11 @@ Guards:
 - install._scaffold.upgrade._write_stage
 - install.verify_integrity.verify
 - templates/core/AGENTS.md
-- templates/modules/team-gated/code_map.py
+- templates/modules/team-gated/architecture.py
 
 Whole-file guard reasons:
 templates/core/AGENTS.md — document
-templates/modules/team-gated/code_map.py — copy
+templates/modules/team-gated/architecture.py — copy
 """
 
 from __future__ import annotations
@@ -1670,6 +1670,7 @@ class TestAdoptModule:
         # UNTOUCHED -- still byte-identical to what adoption would install.
         lock = s.read_lockfile(target)
         dsts = {sp.dst for sp in s._MODULE_MAPPINGS[self.NAME]}
+        dsts.add("dev/tools/markdown_links.py")
         lock["modules"] = [m for m in lock["modules"] if m != self.NAME]
         lock["files"] = [r for r in lock["files"] if r["dst"] not in dsts]
         (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
@@ -1719,14 +1720,16 @@ class TestAdoptModule:
         out = capsys.readouterr()
         assert "dev/modules/architecture-review.md" in out.err
         assert "already tracked under another roster entry" in out.err
-        recorded = len(_MODULE_MAPPINGS[self.NAME]) - 1
+        expected_dsts = {spec.dst for spec in _MODULE_MAPPINGS[self.NAME]}
+        expected_dsts.add("dev/tools/markdown_links.py")
+        recorded = len(expected_dsts - {"dev/modules/architecture-review.md"})
         assert f"recorded {recorded} file(s)" in out.out
         assert "1 already tracked under another roster entry" in out.out
         lock2 = s.read_lockfile(target)
         assert "dev/measurement/architecture_review.md" in {r["dst"] for r in lock2["files"]}
-        assert "dev/tools/code_map.py" in {r["dst"] for r in lock2["files"]}
-        assert (target / "dev/tools/code_map.py").read_bytes() == (
-            CAIRN_ROOT / "templates/modules/team-gated/code_map.py").read_bytes()
+        assert "dev/tools/architecture.py" in {r["dst"] for r in lock2["files"]}
+        assert (target / "dev/tools/architecture.py").read_bytes() == (
+            CAIRN_ROOT / "templates/modules/team-gated/architecture.py").read_bytes()
         # the pre-existing record for the skipped destination is untouched
         pre = next(r for r in lock2["files"]
                    if r["dst"] == "dev/modules/architecture-review.md")

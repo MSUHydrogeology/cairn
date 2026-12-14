@@ -52,6 +52,7 @@ from .config import (
     _GITIGNORE_SEEDS,
     _KNOWN_VENDOR_WRAPPERS,
     _MODULE_MAPPINGS,
+    module_specs,
     _MODULE_DISCOVERY,
     _MODULE_SUCCESSORS,
     _MODULE_REQUIRED_TOKENS,
@@ -805,8 +806,7 @@ def _assert_mapping_ownership(lock_modules: set[str]) -> None:
         [(f"core:{src}", dst) for src, dst in _CORE_MAPPINGS]
         + [(f"skills:{src}", dst) for src, dst, _v in _SKILLS_MAPPINGS]
         + [(f"module[{mod}]:{spec.src}", spec.dst)
-           for mod in sorted(lock_modules)
-           for spec in _MODULE_MAPPINGS.get(mod, [])]
+           for mod, spec in module_specs(sorted(lock_modules), _MODULE_MAPPINGS)]
     )
     dupes = duplicate_destinations(entries)
     if dupes:
@@ -1297,98 +1297,97 @@ def _compute_upgrade(
     # forge.  A row already in the lockfile keeps updating through the ordinary
     # tracked-file path; this loop only decides what is NEW.
     profile_forge = _profile_forge(target)
-    for mod in sorted(lock_modules):
-        for spec in _MODULE_MAPPINGS.get(mod, []):
-            if not spec_applies(spec, profile_forge):
-                continue
-            # Canonical lockfile source key (matches install's
-            # ``f"modules/{spec.src}"`` -- the lockfile namespace, NOT the
-            # module-relative ``InstallSpec.src``): used for BOTH the
-            # new-upstream test and the recorded lockfile entry.
-            canonical_src = f"modules/{spec.src}"
-            if canonical_src in lock_srcs:
-                continue  # already tracked -> not a new-upstream addition
-            dst_rel = spec.dst
-            if (dst_rel == ARCHITECTURE_REVIEW_NEW
-                    and os.path.lexists(target / ARCHITECTURE_REVIEW_OLD)):
-                continue  # the owner must reconcile the hand-created rubric first
-            theirs_b = _theirs_bytes(
-                cairn_root, templates_root, canonical_src, to_ref)
-            if theirs_b is None:
-                continue
-            seen_new.add(dst_rel)
-            # Under an explicit ``--to <ref>``,
-            # structural additions are enumerated from the *running* engine's
-            # registry, which need not match ``to_ref``. A pending addition is a
-            # HARD BLOCK, never a silent skip -- otherwise an explicit-ref upgrade
-            # could advance an already-tracked facade while omitting the package
-            # it imports (the exact broken state this change exists to close).
-            # Run scaffold from the target tree (``to_ref is None``) to carry them.
-            if to_ref is not None:
-                plans.append(FilePlan(
-                    dst_rel, "new-module-blocked", None,
-                    f"module-internal addition for {mod!r} cannot be carried "
-                    f"under --to {to_ref!r}; run scaffold from the target tree",
-                    None, None))
-                continue
-            # Text-only contract: a non-UTF-8 module InstallSpec fails crisply
-            # rather than being decoded with U+FFFD replacement characters
-            # (binary module files are out of scope).
-            try:
-                theirs_text = theirs_b.decode("utf-8")
-            except UnicodeDecodeError:
-                plans.append(FilePlan(
-                    dst_rel, "error", None,
-                    "module-internal addition is not UTF-8 text "
-                    "(binary module files are out of scope)", None, None))
-                continue
-            # A genuinely-new spec whose
-            # destination already exists OUTSIDE the lockfile is a HARD BLOCK in
-            # its own kind that the generic ``--ack-review-only`` switch CANNOT
-            # bypass. A plain review-only item would let apply advance the lock +
-            # install the siblings while leaving this file importable but
-            # unattested. Two distinct provenance states, not the same:
-            # a destination already tracked under ANOTHER lockfile source is an
-            # ownership conflict adoption never clears (its own kind); an
-            # occupied-UNLOCKED regular file is an adoptable fork
-            # (`upgrade --adopt-collisions`) -- it carries src+verbatim so the
-            # adopt path can record it (and re-verifies regular+contained).
-            dst_abs_collide = target / dst_rel
-            if dst_rel in lock_dsts:
-                plans.append(FilePlan(
-                    dst_rel, "new-module-lockconflict", None,
-                    "module-internal addition's destination is already tracked "
-                    "under another lockfile source (provenance conflict); resolve "
-                    "by hand", theirs_text, None))
-                continue
-            if dst_abs_collide.exists():
-                adoptable = (dst_abs_collide.is_file()
-                             and not dst_abs_collide.is_symlink())
-                plans.append(FilePlan(
-                    dst_rel, "new-module-blocked", None,
-                    "module-internal addition collides with an existing unlocked "
-                    "destination; keep it as a tracked fork "
-                    "(`upgrade --adopt-collisions`) or reconcile by hand, then "
-                    "re-stage", theirs_text, None,
-                    src=(canonical_src if adoptable else None),
-                    verbatim=spec.verbatim))
-                continue
-            # Absent destination -> a clean module-internal add. Verbatim vs
-            # mergeable mirrors the new-core branch above.
-            if spec.verbatim:
-                plans.append(FilePlan(
-                    dst_rel, "new-module", theirs_text,
-                    "new module-internal file (added)", None, None,
-                    src=canonical_src, verbatim=True))
-            else:
-                applied = substitute_tokens(theirs_text, tokens)
-                if new_axes:
-                    applied = strip_conditional_regions(applied, new_axes)
-                plans.append(FilePlan(
-                    dst_rel, "new-module", applied,
-                    "new module-internal file (added)", theirs_text,
-                    f"{_BASE_CACHE_REL}/{dst_rel}",
-                    src=canonical_src, verbatim=False))
+    for mod, spec in module_specs(sorted(lock_modules), _MODULE_MAPPINGS):
+        if not spec_applies(spec, profile_forge):
+            continue
+        # Canonical lockfile source key (matches install's
+        # ``f"modules/{spec.src}"`` -- the lockfile namespace, NOT the
+        # module-relative ``InstallSpec.src``): used for BOTH the
+        # new-upstream test and the recorded lockfile entry.
+        canonical_src = f"modules/{spec.src}"
+        if canonical_src in lock_srcs:
+            continue  # already tracked -> not a new-upstream addition
+        dst_rel = spec.dst
+        if (dst_rel == ARCHITECTURE_REVIEW_NEW
+                and os.path.lexists(target / ARCHITECTURE_REVIEW_OLD)):
+            continue  # the owner must reconcile the hand-created rubric first
+        theirs_b = _theirs_bytes(
+            cairn_root, templates_root, canonical_src, to_ref)
+        if theirs_b is None:
+            continue
+        seen_new.add(dst_rel)
+        # Under an explicit ``--to <ref>``,
+        # structural additions are enumerated from the *running* engine's
+        # registry, which need not match ``to_ref``. A pending addition is a
+        # HARD BLOCK, never a silent skip -- otherwise an explicit-ref upgrade
+        # could advance an already-tracked facade while omitting the package
+        # it imports (the exact broken state this change exists to close).
+        # Run scaffold from the target tree (``to_ref is None``) to carry them.
+        if to_ref is not None:
+            plans.append(FilePlan(
+                dst_rel, "new-module-blocked", None,
+                f"module-internal addition for {mod!r} cannot be carried "
+                f"under --to {to_ref!r}; run scaffold from the target tree",
+                None, None))
+            continue
+        # Text-only contract: a non-UTF-8 module InstallSpec fails crisply
+        # rather than being decoded with U+FFFD replacement characters
+        # (binary module files are out of scope).
+        try:
+            theirs_text = theirs_b.decode("utf-8")
+        except UnicodeDecodeError:
+            plans.append(FilePlan(
+                dst_rel, "error", None,
+                "module-internal addition is not UTF-8 text "
+                "(binary module files are out of scope)", None, None))
+            continue
+        # A genuinely-new spec whose
+        # destination already exists OUTSIDE the lockfile is a HARD BLOCK in
+        # its own kind that the generic ``--ack-review-only`` switch CANNOT
+        # bypass. A plain review-only item would let apply advance the lock +
+        # install the siblings while leaving this file importable but
+        # unattested. Two distinct provenance states, not the same:
+        # a destination already tracked under ANOTHER lockfile source is an
+        # ownership conflict adoption never clears (its own kind); an
+        # occupied-UNLOCKED regular file is an adoptable fork
+        # (`upgrade --adopt-collisions`) -- it carries src+verbatim so the
+        # adopt path can record it (and re-verifies regular+contained).
+        dst_abs_collide = target / dst_rel
+        if dst_rel in lock_dsts:
+            plans.append(FilePlan(
+                dst_rel, "new-module-lockconflict", None,
+                "module-internal addition's destination is already tracked "
+                "under another lockfile source (provenance conflict); resolve "
+                "by hand", theirs_text, None))
+            continue
+        if dst_abs_collide.exists():
+            adoptable = (dst_abs_collide.is_file()
+                         and not dst_abs_collide.is_symlink())
+            plans.append(FilePlan(
+                dst_rel, "new-module-blocked", None,
+                "module-internal addition collides with an existing unlocked "
+                "destination; keep it as a tracked fork "
+                "(`upgrade --adopt-collisions`) or reconcile by hand, then "
+                "re-stage", theirs_text, None,
+                src=(canonical_src if adoptable else None),
+                verbatim=spec.verbatim))
+            continue
+        # Absent destination -> a clean module-internal add. Verbatim vs
+        # mergeable mirrors the new-core branch above.
+        if spec.verbatim:
+            plans.append(FilePlan(
+                dst_rel, "new-module", theirs_text,
+                "new module-internal file (added)", None, None,
+                src=canonical_src, verbatim=True))
+        else:
+            applied = substitute_tokens(theirs_text, tokens)
+            if new_axes:
+                applied = strip_conditional_regions(applied, new_axes)
+            plans.append(FilePlan(
+                dst_rel, "new-module", applied,
+                "new module-internal file (added)", theirs_text,
+                f"{_BASE_CACHE_REL}/{dst_rel}",
+                src=canonical_src, verbatim=False))
 
     # Structural reconciliation.
     current_modules = set(_MODULE_MAPPINGS)
@@ -2933,13 +2932,14 @@ def _cmd_adopt_module(
 
     # D1 step 4 -- ONLY THEN the spec loop, which creates destination files.
     lock_dsts = {rec["dst"] for rec in lock.get("files", [])}
-    spec_dsts = {sp.dst for sp in _MODULE_MAPPINGS[name]}
+    specs = [spec for _, spec in module_specs([name], _MODULE_MAPPINGS)]
+    spec_dsts = {spec.dst for spec in specs}
     new_files = [dict(rec) for rec in lock.get("files", [])]
     cache_writes: list[tuple[Path, bytes]] = []
     added: list[str] = []
     skipped: list[str] = []
     profile_forge = _profile_forge(target)
-    for spec in _MODULE_MAPPINGS[name]:
+    for spec in specs:
         if not spec_applies(spec, profile_forge):
             continue  # another forge's tool: not adopted, not reported
         src_rel = f"modules/{spec.src}"        # lockfile src convention
@@ -4734,6 +4734,7 @@ _LAYOUT_MOVES = tuple(
 _RETIRED_LAYOUT_MOVES = frozenset(
     row for row in _LAYOUT_MOVES
     if row[0].removeprefix("module:") in _RETIRED_WITHOUT_SUCCESSOR
+    or row[5] == "dev/tools/code_map.py"
 )
 # Keys the layout move used to leave on moved records; the security verification
 # refuses them, so the final stage no longer writes them.

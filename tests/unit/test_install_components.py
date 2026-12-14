@@ -34,16 +34,22 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
-- templates/modules/team-gated/code_map.py
-- templates/modules/team-gated/_code_map/__init__.py
-- templates/modules/team-gated/_code_map/analysis.py
-- templates/modules/team-gated/_code_map/cli.py
-- templates/modules/team-gated/_code_map/facts.py
-- templates/modules/team-gated/_code_map/filesystem.py
-- templates/modules/team-gated/_code_map/scan.py
+- templates/modules/team-gated/architecture.py
+- templates/modules/team-gated/markdown_links.py
+- templates/modules/team-gated/_architecture/__init__.py
+- templates/modules/team-gated/_architecture/consumer/__init__.py
+- templates/modules/team-gated/_architecture/consumer/discovery.py
+- templates/modules/team-gated/_architecture/consumer/checks.py
+- templates/modules/team-gated/_architecture/code_map/__init__.py
+- templates/modules/team-gated/_architecture/code_map/analysis.py
+- templates/modules/team-gated/_architecture/code_map/cli.py
+- templates/modules/team-gated/_architecture/code_map/facts.py
+- templates/modules/team-gated/_architecture/code_map/filesystem.py
+- templates/modules/team-gated/_architecture/code_map/scan.py
 - install._scaffold.cli._fresh_selection
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.module_specs
 - install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
@@ -51,13 +57,18 @@ install/profiles/solo-greenfield.yml — document
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 templates/core/OPERATOR.md — copy
-templates/modules/team-gated/code_map.py — copy
-templates/modules/team-gated/_code_map/__init__.py — copy
-templates/modules/team-gated/_code_map/analysis.py — copy
-templates/modules/team-gated/_code_map/cli.py — copy
-templates/modules/team-gated/_code_map/facts.py — copy
-templates/modules/team-gated/_code_map/filesystem.py — copy
-templates/modules/team-gated/_code_map/scan.py — copy
+templates/modules/team-gated/architecture.py — copy
+templates/modules/team-gated/markdown_links.py — copy
+templates/modules/team-gated/_architecture/__init__.py — copy
+templates/modules/team-gated/_architecture/consumer/__init__.py — copy
+templates/modules/team-gated/_architecture/consumer/discovery.py — copy
+templates/modules/team-gated/_architecture/consumer/checks.py — copy
+templates/modules/team-gated/_architecture/code_map/__init__.py — copy
+templates/modules/team-gated/_architecture/code_map/analysis.py — copy
+templates/modules/team-gated/_architecture/code_map/cli.py — copy
+templates/modules/team-gated/_architecture/code_map/facts.py — copy
+templates/modules/team-gated/_architecture/code_map/filesystem.py — copy
+templates/modules/team-gated/_architecture/code_map/scan.py — copy
 """
 
 from __future__ import annotations
@@ -400,9 +411,9 @@ class TestNewTeamGatedModules:
 
 
 class TestArchitectureReviewModule:
-    """Architecture review ships its guide, rubric, and Code Map package."""
+    """Architecture review ships its guides, rubric, and tools."""
 
-    def test_installs_both_files_when_selected(self, tmp_path: Path) -> None:
+    def test_installs_guide_and_tools_when_selected(self, tmp_path: Path) -> None:
         templates_root = TEMPLATES
         if not templates_root.exists():
             pytest.skip("Cairn templates not available")
@@ -411,16 +422,22 @@ class TestArchitectureReviewModule:
             templates_root, tmp_path, {}, ["architecture-review"]
         )
         installed_files = [r[0] for r in results]
-        for rel in ("dev/modules/architecture-review.md",
-                    "dev/measurement/architecture_review.md", "dev/tools/code_map.py"):
+        for rel in ("dev/modules/architecture-review.md", "dev/modules/consumer.md",
+                    "dev/measurement/architecture_review.md"):
             expected = tmp_path / rel
             assert expected in installed_files, f"{rel} not installed"
             assert expected.exists()
-        assert (tmp_path / "dev/tools/code_map.py").read_bytes() == (
-            templates_root / "modules/team-gated/code_map.py").read_bytes()
-        for name in ("__init__.py", "analysis.py", "cli.py", "facts.py", "filesystem.py", "scan.py"):
-            member = tmp_path / "dev" / "tools" / "_code_map" / name
-            template = templates_root / "modules" / "team-gated" / "_code_map" / name
+
+        for rel in (
+            "architecture.py", "markdown_links.py", "_architecture/__init__.py",
+            "_architecture/code_map/__init__.py", "_architecture/code_map/analysis.py",
+            "_architecture/code_map/cli.py", "_architecture/code_map/facts.py",
+            "_architecture/code_map/filesystem.py", "_architecture/code_map/scan.py",
+            "_architecture/consumer/__init__.py", "_architecture/consumer/checks.py",
+            "_architecture/consumer/discovery.py",
+        ):
+            member = tmp_path / "dev/tools" / rel
+            template = templates_root / "modules/team-gated" / rel
             assert member in installed_files
             assert member.read_bytes() == template.read_bytes()
 
