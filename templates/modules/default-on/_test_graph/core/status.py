@@ -536,7 +536,8 @@ def environment_scope(fingerprint, backends):
     """Leave out the runner identities of runners outside ``backends``.
 
     Promises:
-    - Return the fingerprint with its runner identities kept only for runners in ``backends``; other programs stay.
+    - Return the fingerprint with its runner identities and runner-file digests kept only for runners in ``backends``;
+      other programs stay.
     - Return the fingerprint unchanged when it holds no runner identity.
     """
     value = fingerprint.get('programs', '')
@@ -544,7 +545,23 @@ def environment_scope(fingerprint, backends):
         return fingerprint
     programs = test_graph_environment.fingerprint_programs(fingerprint)
     kept = {key: identity for key, identity in programs.items()
-            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends}
+            if not key.startswith(_RUNNER_PREFIXES) or key.split(':', 1)[1] in backends}
+    return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True, separators=(',', ':'))}
+
+
+_RUNNER_PREFIXES = ('@runner:', '@files:')
+
+
+def without_runner_files(fingerprint):
+    """Return ``fingerprint`` without the digests of Cairn's runner files.
+
+    Promises:
+    - Return the fingerprint with every ``@files:`` entry of ``programs`` removed; the rest is unchanged.
+    """
+    programs = test_graph_environment.fingerprint_programs(fingerprint)
+    if not any(key.startswith('@files:') for key in programs):
+        return fingerprint
+    kept = {key: identity for key, identity in programs.items() if not key.startswith('@files:')}
     return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True, separators=(',', ':'))}
 
 
@@ -559,18 +576,23 @@ def _on_host(report, config):
                                if (hostFiles is None or path in hostFiles) and path not in leftOut})
 
 
-def is_admitted(board, fingerprint):
+def is_admitted(board, fingerprint, *, ignore_runner_files=False):
     """Use the existing acceptance stamps for only the runners the fingerprint names.
 
     Promises:
     - Admit the environment only when, for each runner identity in the fingerprint, an accepted environment
-      matches it and the shared parts (``deps``, ``python``, ``config``, the table's programs) exactly; with no runner
-      identity, when an accepted environment matches the shared parts.
+      matches it, its runner-file digest and the shared parts (``deps``, ``python``, ``config``, the table's programs)
+      exactly; with no runner identity, when an accepted environment matches the shared parts.
+    - With ``ignore_runner_files``, leave the runner-file digests out of the comparison.
     """
     if board.get('format', test_graph_store.FORMAT) < 8:
         return False
+    if ignore_runner_files:
+        fingerprint = without_runner_files(fingerprint)
     backends = {key.removeprefix('@runner:') for key in test_graph_environment.fingerprint_programs(fingerprint) if key.startswith('@runner:')}
     entries = [{key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints']]
+    if ignore_runner_files:
+        entries = [without_runner_files(entry) for entry in entries]
     if not backends:
         return any(environment_scope(entry, ()) == environment_scope(fingerprint, ()) for entry in entries)
     return all(any(environment_scope(entry, (backend,)) == environment_scope(fingerprint, (backend,))

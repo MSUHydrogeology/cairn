@@ -104,6 +104,11 @@ _READERS = []  # the readers, loaded on the first lookup
 _RUNNER_FOLDERS = {'python': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
                    'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
 BACKENDS = tuple(_RUNNER_FOLDERS)  # the registered test backends
+# The keys of a runner's identity that hold the digest of one of Cairn's own runner files (written by
+# ``launch.source_hashes``). The core keeps them apart from the rest of the identity, so a committed edit to the
+# runner files is told from a change of interpreter, packages or settings. A tool file newly bound there is named here too.
+RUNNER_FILE_KEYS = frozenset(f'{name}_sha256' for name in (
+    'launch', 'process', 'interpreted', 'bridge', 'driver', 'build', 'wrapper', 'header', 'fortran'))
 # The names a format-13 graph used, which ``core/store.py``'s format-13 conversion drops or renames: Python's
 # settings-file hash, its runner record and the record of a project without it. Remove these with that conversion
 # (the rule beside ``_CONVERTED_FROM`` in ``core/store.py``).

@@ -15,7 +15,12 @@ Promises:
 - Preview and execution use the same preparation. Preview writes no evidence.
   Ordinary whole-graph launches, and named launches over the routine limit,
   require approval in the current invocation that states their exact file
-  count; a later batch past that count stops for a new approval.
+  count; a later batch past that count stops for a new approval. The count is
+  the files the caller asked for; the canary files the graph adds to accept an
+  environment are counted apart, under a ceiling of their own equal to the limit.
+- When the only difference from the accepted environment is Cairn's own runner
+  files, committed at HEAD, the graph runs the canaries first and goes on with
+  no flag. Any other difference stops, with every condition in one message.
   Resume validates its saved evidence and any original named file list.
 - Python's runner (``languages/python/runner.py``) uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
@@ -278,7 +283,7 @@ def launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fing
     if runner.reports_runtime:
         note_launch()
         if (fingerprint is not None and environment.fingerprint_programs(fingerprint).get(environment.runner_identity_key(backend))
-                != environment.binding(raw['runtime'])):
+                != environment.core_binding(raw['runtime'])):
             raise ValueError('the runner runtime did not match the approved launch environment')
         if 'build' in raw or raw.get('additional_inputs'):
             _note_compiled_run(backend, raw)
@@ -635,6 +640,8 @@ class RunPreparation:
     saved: dict | None = None
     selections: dict = dataclasses.field(default_factory=dict)  # board_report's selector answers for this tree
     config: dict = dataclasses.field(default_factory=dict)  # with ordinaryLeftOut; every later call uses it
+    notice: str = ''  # why the run stops until --new-environment, or ''
+    added: set = dataclasses.field(default_factory=set)  # canary files the graph added; counted apart from the caller's
 
 
 def _refresh_selection(files, options, spotPaths=None):
@@ -681,9 +688,12 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
+    """Return the batch of canary ``paths`` this host can run, whether or not the caller named them.
+
+    Only the stand-in for a canary this host leaves out (one requested file) comes from the caller's ``named`` list.
+    """
     if paths and not _marks_apply(paths, config):
-        scoped = applicable if named is None else applicable.intersection(named)
-        return RunBatch(label, mark, sorted(paths & roster & scoped), dict.fromkeys(paths, label))
+        return RunBatch(label, mark, sorted(paths & roster & applicable), dict.fromkeys(paths, label))
     paths = paths & roster
     if not paths and mark == environment.mark_expr(config) and (
             config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
@@ -691,8 +701,6 @@ def _canary_batch(label, mark, paths, applicable, roster, named, config):
         scoped = {path for path in scoped if _marks_apply((path,), config)}
         if scoped:
             paths = {min(scoped)}
-    if named is not None:
-        applicable = applicable.intersection(named)
     return RunBatch(label, mark, sorted(paths & applicable), dict.fromkeys(paths, label))
 
 
@@ -711,7 +719,10 @@ def _program_change_labels(accepted, current):
     for name in names:
         if name.startswith('@runner:'):
             runner = test_graph_paths.display(name.removeprefix('@runner:'))
-            labels.append(f"the {runner} runner (its installed program or Cairn's runner files)")
+            labels.append(f'the {runner} runner (its installed program, settings or packages)')
+        elif name.startswith('@files:'):
+            runner = test_graph_paths.display(name.removeprefix('@files:'))
+            labels.append(f"Cairn's {runner} runner files")
         else:
             labels.append(_ENVIRONMENT_LABELS['programs'])
     return list(dict.fromkeys(labels)) or [_ENVIRONMENT_LABELS['programs']]
@@ -734,8 +745,39 @@ def _environment_change_notice(board, fingerprint):
     return ('stopped: this environment differs from the one the graph last accepted: '
             + '; '.join(changed or ['an older record'])
             + f'.\n  running: {test_graph_paths.display(running)}'
-            + '\n  Nothing was run. If the change is intended, run again with --new-environment; '
-              'the canary files run first.')
+            + '\n  Nothing was run. If the change is intended, run again with --new-environment.')
+
+
+def _runner_files_committed(root, config, commit):
+    """Return True when the graph's runner files under the tool folder have the bytes of ``commit``.
+
+    Promises:
+    - Return True only when Git reports no difference from ``commit`` under the graph's folder in the tool folder.
+    - Return False when that cannot be checked.
+    """
+    folder = '/'.join(part for part in (config['toolFolder'], '_test_graph') if part)
+    try:
+        commit = commit or trees.verify_revision(root, 'HEAD')
+        git = trees.git_reader()
+        diffed = git.run_git(
+            str(root), ('diff', '--ignore-cr-at-eol', '--no-renames', '--name-only', '-z', commit, '--', folder),
+            executable=trees.git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    except (OSError, RuntimeError, ValueError):
+        return False
+    return bool(diffed.ok and not diffed.stdout.strip(b'\0'))
+
+
+def _stop_message(plan, launches, limit):
+    """Return every reason the run stops, at once: the environment change, the canaries, the count and any approval."""
+    added = launches & plan.added
+    lines = [plan.notice]
+    if added:
+        lines.append(f'  With --new-environment the graph first runs {len(added)} canary (environment-check) file(s) '
+                     f'it adds itself, counted apart from your {len(launches - added)}; none is a file to list.')
+    reason = _scope_refusal(plan, launches, limit, None)
+    if reason:
+        lines.append(f'  Approval: {reason}')
+    return '\n'.join(lines)
 
 
 def _launch_refusal(root, config, workers):
@@ -786,10 +828,16 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         print(f'environment not accepted: {test_graph_paths.display(str(error))}', file=err)
         return None, 4
     admitted = test_graph_status.is_admitted(board, fingerprint)
+    notice = ''
     if (not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment')
-            and not (preview and None in config.get('identities', {}).values())):
-        print(_environment_change_notice(board, fingerprint), file=err)
-        return None, 3
+            and not (preview and None in config.get('identities', {}).values())
+            # A committed edit to only Cairn's runner files is accepted here, behind the canaries, with no flag.
+            and not (test_graph_status.is_admitted(board, fingerprint, ignore_runner_files=True)
+                     and _runner_files_committed(root, config, commit))):
+        notice = _environment_change_notice(board, fingerprint)
+        if resume:
+            print(notice, file=err)
+            return None, 3
     tree, ids = pluginInputs
     config = test_graph_status.with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
@@ -861,12 +909,13 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         if not admitted and (named is None or applicable):
             for mark, paths in _canary_plan(board, fingerprint, tree, config=config):
                 label = 'general canary' if mark == general else f'marked canary ({mark})'
-                canaries.append(_canary_batch(label, mark, paths, eligible, roster, named, config))
+                canaries.append(_canary_batch(label, mark, paths, eligible, roster, named, config))  # the graph adds them
         whole = {path for batch in canaries if batch.mark == general for path in batch.paths}
         initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
+    added = {path for batch in canaries for path in batch.paths} - set(named or ())
     return RunPreparation(pathStore, board, tree, ids, fingerprint, report, eligible,
                           admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved,
-                          selections, config), 0
+                          selections, config, notice, added), 0
 
 
 def _prior_launches(plan):
@@ -877,12 +926,18 @@ def _whole_graph(plan, launches):
     return bool(plan.applicable) and plan.applicable <= launches
 
 
+def _approval_count(plan, launches, limit):
+    """Return the file count an approval states: the caller's files, with the canaries only when they alone pass the limit."""
+    added = launches & plan.added
+    return len(launches) if len(added) > limit else len(launches - added)
+
+
 def _needs_approval(plan, launches, limit):
-    return len(launches) > limit
+    return _approval_count(plan, launches, limit) > limit
 
 
-def _scope_approval_step(plan, launches):
-    approval = f'--maintainer-approved {len(launches)}'
+def _scope_approval_step(plan, launches, limit):
+    approval = f'--maintainer-approved {_approval_count(plan, launches, limit)}'
     if plan.named or _whole_graph(plan, launches):
         return f'use {approval}'
     return (f'add --files <the paths listed below> {approval} to the same command. '
@@ -896,18 +951,23 @@ def _scope_refusal(plan, launches, limit, approved, *, exact=True):
     must equal the run's count; a later batch (spread, fallback) may not take a run that needs approval
     past it.
     """
-    count = len(launches)
+    count = _approval_count(plan, launches, limit)
     whole_graph = _whole_graph(plan, launches)
     ask = (f'Ask the Maintainer to approve this host and these {count} files, '
-           f'then {_scope_approval_step(plan, launches)}')
+           f'then {_scope_approval_step(plan, launches, limit)}')
     if approved is not None and exact and approved != count:
         return f'--maintainer-approved {approved} does not match this run of {count} test files. {ask}'
     if approved is not None and not exact and count > approved and _needs_approval(plan, launches, limit):
         return f'this run would grow to {count} test files, past the approved {approved}. {ask}'
     if count > limit and not (approved is not None and (plan.named or whole_graph)):
-        return (f'{count} test files exceed the routine limit of {limit}. '
+        return (f'{count} test files exceed the routine limit of {limit}{_added_note(plan, launches)}. '
                 f'{ask}{" with the named --files" if plan.named else ""}')
     return ''
+
+
+def _added_note(plan, launches):
+    added = launches & plan.added
+    return f' ({len(added)} of them are environment-check files the graph adds, counted apart)' if added else ''
 
 
 def _print_scope_refusal(plan, launches, limit, approved, out, *, exact=True):
@@ -916,7 +976,8 @@ def _print_scope_refusal(plan, launches, limit, approved, out, *, exact=True):
         print(f'refused before launch: {reason}', file=out)
         print(f'  host: {sys.platform}', file=out)
         for path in sorted(launches):
-            print(f'  {test_graph_paths.display(path)}', file=out)
+            print(f'  {test_graph_paths.display(path)}{"  (canary added by the graph)" if path in plan.added else ""}',
+                  file=out)
     return bool(reason)
 
 
@@ -925,15 +986,20 @@ def _print_preview(plan, approved, out, config, limit):
     initial = {path for batch in plan.initial for path in batch.paths}
     counted = initial | _prior_launches(plan)
     print(f'preview: {len(initial)} initial test file(s) of {len(plan.applicable)} applicable', file=out)
+    added = initial & plan.added
+    if added:
+        print(f'  {len(added)} of them are canary (environment-check) files the graph adds; '
+              f'they are counted apart from the {len(initial - added)} you asked for', file=out)
     if plan.pending:
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _needs_approval(plan, counted, limit):
+        count = _approval_count(plan, counted, limit)
         if plan.named or _whole_graph(plan, counted):
-            print(f'initial launches require --maintainer-approved {len(counted)}: '
-                  f'{len(counted)} test files on {sys.platform}', file=out)
+            print(f'initial launches require --maintainer-approved {count}: '
+                  f'{count} test files on {sys.platform}', file=out)
         else:
-            print(f'initial launches require approval for {len(counted)} test files on {sys.platform}. '
-                  f'Then {_scope_approval_step(plan, counted)}.', file=out)
+            print(f'initial launches require approval for {count} test files on {sys.platform}. '
+                  f'Then {_scope_approval_step(plan, counted, limit)}.', file=out)
     _print_scope_refusal(plan, counted, limit, approved, out)
     for batch in plan.initial:
         print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
@@ -945,14 +1011,14 @@ def _print_preview(plan, approved, out, config, limit):
             print(f'    {test_graph_paths.display(path)}  {batch.wanted[path]}{duration}', file=out)
         refused = len(set(batch.wanted) - set(batch.paths))
         if refused:
-            if plan.named is not None and batch in plan.canaries:
+            if batch in plan.canaries:
                 _print_missing_canary(batch, out)
             else:
                 print(f'    {refused} file(s) failed the path checks', file=out)
     if any(batch.label.startswith('marked canary') for batch in plan.canaries):
         print('conditional: general canary fallback after verified empty marked collection; '
               'standing skips may join the refresh after admission', file=out)
-        if plan.named is not None and not any(
+        if not any(
                 batch.mark == environment.mark_expr(config) and _marks_apply(batch.wanted, config)
                 for batch in plan.canaries):
             fallback = _canary_batch('conditional general canary', environment.mark_expr(plan.config),
@@ -1227,8 +1293,8 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
                 bound = {
                     'phase': phase, 'tree': environment.binding(plan.ids), 'environment': environment.binding(plan.fingerprint),
                     'options': plan.options, 'seq': board['seq'], 'generation': board['generation'],
-                    'launched': {path: plan.ids[path] for path in launched},
-                    'whole': {path: plan.ids[path] for path in whole},
+                    'launched': {path: plan.ids[path] for path in launched if plan.named is None or path in plan.named},
+                    'whole': {path: plan.ids[path] for path in whole if plan.named is None or path in plan.named},
                     'spot': {path: plan.ids[path] for path in plan.spotPaths & plan.applicable},
                     'wanted': {path: plan.ids[path] for path in (plan.wanted.keys() | triggers.keys())
                                & plan.applicable if plan.named is None or path in plan.named},
@@ -1335,8 +1401,13 @@ def run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=Non
     Promises:
     - Return 2 for ``--files`` with ``--full`` or ``--spot``; with ``preview``, print the planned launches and
       return 0 without running anything.
-    - Return 4, recording nothing, when a required canary file is missing, the run is outside its approved scope,
-      the tests are not committed, or the private checkout fails.
+    - Add the canary files an environment change needs without the caller listing them, and count them apart from
+      the caller's files.
+    - Return 3, running nothing, for an environment that differs in more than committed runner files and was not
+      confirmed with ``--new-environment``; the message names the environment change, the canaries it will add and
+      the count and approval at once.
+    - Return 4, recording nothing, when a required canary file is missing on this host, the run is outside its
+      approved scope, the tests are not committed, or the private checkout fails.
     - Otherwise run the plan in a private checkout of HEAD and return the run's status after publishing the evidence
       it admits.
     """
@@ -1355,13 +1426,18 @@ def run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=Non
         print(f"spot check: {len(plan.spotPaths)} green file(s), seed {plan.options['seed']}", file=out)
     if preview:
         _print_preview(plan, approved, out, config, limit)
+        if plan.notice:
+            print(_stop_message(plan, initial, limit), file=err)
+            return 3
         return 0
+    if plan.notice:
+        print(_stop_message(plan, initial, limit), file=err)
+        return 3
     incompleteCanaries = [batch for batch in plan.canaries if set(batch.paths) != batch.wanted.keys()]
     if incompleteCanaries:
         for batch in incompleteCanaries:
             _print_missing_canary(batch, err)
-        print('environment not accepted; include all required canary files or run the usual admission check',
-              file=err)
+        print('environment not accepted; a required canary file is not available to this host', file=err)
         return 4
     if _print_scope_refusal(plan, initial, limit, approved, err):
         return 4
@@ -1470,7 +1546,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         if not batch.paths:
             print(f'nothing recorded: no eligible file for {batch.label}', file=err)
             return None, None
-        if (not set(batch.paths) <= scope
+        if (not set(batch.paths) <= scope | plan.added
                 or not set(batch.paths) <= _tracked_tests(root, config)
                 or batch.paths != test_paths(root, plan.tree, set(batch.paths), config=config)):
             print(f'nothing recorded: path checks changed before {batch.label}', file=err)
@@ -1580,8 +1656,9 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                                       _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
                 if set(batch.paths) != batch.wanted.keys():
                     _print_missing_canary(batch, err)
-                    print('environment not accepted: fallback exceeds the safe named scope', file=err)
+                    print('environment not accepted: a required canary file is not available to this host', file=err)
                     return 4
+                plan.added.update(set(batch.paths) - set(plan.named or ()))
                 queue.append(batch)
             continue
         kept = {path: outcome for path, outcome in folded.items() if not marked or outcome['outcome'] == 'fail'}
@@ -1590,10 +1667,10 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         if code == 0 and not failed and any(outcome['outcome'] == 'pass' for outcome in folded.values()):
             if marked:
                 skipAdditions.update({path: plan.report['files'][path]['record'] for path in batch.paths
-                                      if plan.report['files'][path]['state'] == 'skipped'})
+                                      if path in scope and plan.report['files'][path]['state'] == 'skipped'})
             if batch.label == 'general canary fallback':
                 fallbackPasses.update({path: ('pass', None) for path, outcome in kept.items()
-                                       if outcome['outcome'] == 'pass'})
+                                       if path in scope and outcome['outcome'] == 'pass'})
             continue
         batchSpread = spread(failed)
         if batchSpread.paths:

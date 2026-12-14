@@ -361,8 +361,8 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
     stamp = row.observation_stamp(launch.runtime) if row.observation_stamp is not None else None
     live = None
     if progress is not None and not row.one_child:
-        from ..core.environment import binding  # noqa: PLC0415 (the core imports the runners lazily)
-        if approved is None or binding(launch.runtime) != approved:
+        from ..core.environment import core_binding  # noqa: PLC0415 (the core imports the runners lazily)
+        if approved is None or core_binding(launch.runtime) != approved:
             raise ValueError('the runner runtime did not match the approved launch environment')
         live = tempfile.TemporaryDirectory(prefix=f'cairn-{row.plugin}-progress-')
         folder = Path(live.name).resolve()

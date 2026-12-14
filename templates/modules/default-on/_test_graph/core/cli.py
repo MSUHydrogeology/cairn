@@ -98,7 +98,7 @@ def _build_parser():
                            help='run the whole graph through the named launcher (listed in [tool.test_graph] '
                                 'launchers, named by the host setting CAIRN_LAUNCHER_<NAME>); nothing is saved here')
     parserRun.add_argument('--new-environment', action='store_true',
-                           help='run although the environment differs from the accepted one; the canary runs first')
+                           help='run although the environment differs from the accepted one; the graph adds the canary files and runs them first')
     return parser
 
 

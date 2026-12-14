@@ -17,7 +17,7 @@ import tomllib
 from pathlib import Path
 
 from . import paths as test_graph_paths, store
-from ..languages import runner_for
+from ..languages import RUNNER_FILE_KEYS, runner_for
 
 
 def is_listed(path, *, config):
@@ -100,7 +100,8 @@ def environment_fingerprint(root, *, config):
     ``config`` is ``config.settings_hash`` of the validated table: an edit of a key that can change a
     test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
     Each runner in ``runPlugins`` adds its own identity to ``programs`` as ``@runner:<name>``: a hash, or for a runner
-    that keeps its identity (``keeps_identity``) the hash and its stamp whole. Python's identity covers its settings
+    that keeps its identity (``keeps_identity``) the hash and its stamp whole. The digest of Cairn's runner files is
+    its own entry, ``@files:<name>``, and is left out of ``@runner:<name>``. Python's identity covers its settings
     file, the tools' installed test-framework version and the project Python with its watched distributions, so an edit to any of
     them changes the fingerprint and so runs the canary, instead of emptying the graph.
 
@@ -110,6 +111,8 @@ def environment_fingerprint(root, *, config):
     - Change the fingerprint when a package the project depends on, the Python
       major.minor, a table program, a result-affecting table key or a selected runner's identity changes,
       so the canary runs again.
+    - Keep a runner's own files in a separate ``@files:<name>`` entry, so a change of only those files changes only that
+      entry.
     - Give a fixed value for an unparseable ``pyproject.toml`` or
       ``environment.yml``, never an exception.
     """
@@ -148,13 +151,15 @@ def environment_fingerprint(root, *, config):
         measured = runner.identity(root, config=config)
         if measured is None:
             continue
+        programs[runner_files_key(backend)] = binding({key: value for key, value in measured.items()
+                                                       if key in RUNNER_FILE_KEYS})
         if getattr(runner, 'keeps_identity', False):
             stamp = measured.get('stamp')
             programs[runner_identity_key(backend)] = {
-                'sha256': binding({key: value for key, value in measured.items() if key != 'stamp'}), 'stamp': stamp}
+                'sha256': core_binding({key: value for key, value in measured.items() if key != 'stamp'}), 'stamp': stamp}
             kept = kept or stamp is not None
         else:
-            programs[runner_identity_key(backend)] = binding(measured)
+            programs[runner_identity_key(backend)] = core_binding(measured)
     text = json.dumps(programs, sort_keys=True, separators=(',', ':'))
     if kept and len(text) > 4096:
         raise ValueError('a kept runner identity exceeds the environment record limit')
@@ -225,7 +230,7 @@ def canary_parts(accepted, current, tree, *, config, backend):
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return partG
     parts = []
-    general = old.get(runner_identity_key(backend)) != new.get(runner_identity_key(backend)) or any(
+    general = any(old.get(key(backend)) != new.get(key(backend)) for key in (runner_identity_key, runner_files_key)) or any(
         old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
     testFiles = {path for path in tree
                  if is_listed(path, config=config) and test_graph_paths.test_plugin(path, config) == backend}
@@ -258,6 +263,24 @@ def runner_identity_key(backend):
     - Return ``@runner:<backend>``, a key outside the configured program and home-file names.
     """
     return '@runner:' + backend  # outside the configured program and home-file namespaces
+
+
+def runner_files_key(backend):
+    """Return the fingerprint's programs key for the digest of a runner's own files.
+
+    Promises:
+    - Return ``@files:<backend>``, a key outside the configured program, home-file and runner-identity names.
+    """
+    return '@files:' + backend
+
+
+def core_binding(measured):
+    """Return the binding of a runner's measured identity without the digests of Cairn's runner files.
+
+    Promises:
+    - Return the same value for two identities that differ only in runner-file digests.
+    """
+    return binding({key: value for key, value in measured.items() if key not in RUNNER_FILE_KEYS})
 
 
 def fingerprint_programs(fingerprint):
@@ -293,7 +316,7 @@ def with_rechecked_identities(root, config, board):
         for record in [*records, None]:  # the last try has no record: a runner with nothing to replay measures itself
             if (record is None or isinstance(record, dict)) and (
                     again := runner.recheck_identity(root, record, config=config)) is not None:
-                found[backend] = {'sha256': binding({key: value for key, value in again.items() if key != 'stamp'}),
+                found[backend] = {'sha256': core_binding({key: value for key, value in again.items() if key != 'stamp'}),
                                   'stamp': again.get('stamp')}
                 break
     return {**config, 'identities': found}
