@@ -67,6 +67,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 22 | ~~Keep `code_map.py` as the launcher and split its implementation into `_code_map/`. Reuse existing shared functions.~~ | Done. | [Package plan](plans/archive/2026-12-12-code-map-package.md) |
 | 22 | ~~Focus the release sweep on chances to share code between changed files and the rest of the project.~~ | Done. | [Sweep F plan](plans/archive/2026-12-13-code-map-release-shortlist.md) |
 | 22 | ~~Write tests for the reference-model functions no test guards (the `Remaining:` list in the plan: C, C++, Fortran, Java, JavaScript, Julia, MATLAB, Python, R and Rust entry points and case-reader functions).~~ | Done. `ca52fad7a`: five readers' refusals tested; every promised source function guarded; `app/` entries left to the reference CLI. | [Proposal](proposals/archive/2026-12-13-claude-reference-case-reader-tests.md) · [Plan, Remaining lines](plans/archive/2026-12-13-reference-model-function-promises.md) |
+| 23 | ~~Archive all matching Meter costs, explain unassigned replies and keep verified subagents on their launch step.~~ | Done. | [Meter plan](plans/archive/2026-12-13-meter-plan-attribution.md) |
 
 ## v0.12
 
