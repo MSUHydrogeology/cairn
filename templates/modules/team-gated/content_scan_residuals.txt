@@ -2,7 +2,7 @@
 # content_scan reviewed-residual baseline (shipped template -- starts empty).
 #
 # The reviewed trust anchor that separates a NEW finding from a known,
-# human-reviewed one. `content_scan.py --audit` requires this file to be
+# human-reviewed one. `security.py content --audit` requires this file to be
 # present and to OPEN with the exact canonical sentinel line above (matched by
 # exact equality); a missing, zero-byte, whitespace-only, or sentinel-less
 # file FAILS the scan (exit 2) -- a truncated trust anchor must never degrade
@@ -20,4 +20,4 @@
 # rationale tag, e.g. [multi-tenant-url] [editorial-url] [security-example]
 # [sci-unit] [doctrine-comment]. Review EVERY NEW finding regardless of class.
 #
-# See dev/modules/content-security.md > Reviewed-residual baseline.
+# See dev/modules/security.md > Reviewed-residual baseline.

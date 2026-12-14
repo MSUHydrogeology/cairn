@@ -78,21 +78,23 @@
       "verbatim": false
     },
     {
+      "base_hash": "sha256:0b7dbb33a5bf3271bb4c0883c5c20d5f343aae649ffe95abcf07af8958194afd",
       "dst": "dev/.cairn/content_scan_allowlist.txt",
-      "hash": "sha256:0b7dbb33a5bf3271bb4c0883c5c20d5f343aae649ffe95abcf07af8958194afd",
+      "hash": "sha256:8a2603c5b2712b628804095230b9057f61c0205a22d3af521a095db477d5c563",
       "src": "modules/team-gated/content_scan_allowlist.txt",
       "verbatim": true
     },
     {
+      "base_hash": "sha256:d8319d4462f59121aebcd0aa39c8c962f1e6e17d2553e1988b087060fe0f27de",
       "dst": "dev/.cairn/content_scan_residuals.txt",
-      "hash": "sha256:d8319d4462f59121aebcd0aa39c8c962f1e6e17d2553e1988b087060fe0f27de",
+      "hash": "sha256:2124dd8837d3b60c0e99f43c0576fd61f7be31a36bab8be89a1f63d4eebaf110",
       "src": "modules/team-gated/content_scan_residuals.txt",
       "verbatim": true
     },
     {
       "base_hash": "sha256:a56d932d5552a6335f375c25e54a25f38d00d8f9b5ecb18b8b4df5493a1884b7",
       "dst": "dev/.cairn/content_scan_roots.txt",
-      "hash": "sha256:a6f5ffce2e647d61286e990dfafefd5eaddb910ec93884d30633d8e3dea569e8",
+      "hash": "sha256:315ba39a751deda60696d55c5f324e3f2b55b1baa2560f0c781540386e57b31b",
       "src": "modules/team-gated/content_scan_roots.txt",
       "verbatim": true
     },
@@ -254,9 +256,9 @@
     },
     {
       "base_cache": "dev/.cairn/base/dev/modules/security.md",
-      "base_hash": "sha256:16da8454a35a0bbf7a5189a5cbf63de89894db4c228704aa94c245bdf1fbf1b5",
+      "base_hash": "sha256:da488c4ef8ae895813958a03b9895c37611761c5f09af62a740bc505aa9cd901",
       "dst": "dev/modules/security.md",
-      "hash": "sha256:b70ad39a7125c57b9892a1d43d506f67f7303d3ea1ff57d0275b87bb48b33b45",
+      "hash": "sha256:1edc682f7769b0afaa8243ab6c70b529ae02c95d0882de9960f934157b8c14ca",
       "src": "modules/team-gated/security.md",
       "verbatim": false
     },

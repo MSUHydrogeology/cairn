@@ -1,6 +1,6 @@
 # Security
 
-<!-- promises: Describes the required scan before an agent reads untrusted text. Separates installed tools from project duties and preserves review triggers and limits on external access. -->
+<!-- promises: Describes the required scan before an agent reads untrusted text. Separates installed tools from project duties and preserves review triggers and limits on external access. For projects with offline sweeps, documents the empty initial exception list, retained policy on upgrade and conditions for a clean result. -->
 
 Before an agent reads a contribution, scan the untrusted text from a trusted checkout with `python -I dev/tools/security.py content <files>`. Ask a person to review any finding before proceeding.
 
@@ -306,8 +306,6 @@ The verifier uses the standard library. It can start only registered offline or 
 <!-- cairn:merge-content-end -->
 
 ## Offline secret checks
-
-<!-- promises: Describes an opt-in offline sweep for exposed credentials, its policy, and the conditions for a clean result. New installs start with an empty exception list and ordinary upgrades preserve the project's policy. -->
 
 **Selected when:** the project wants a **cross-language** secret-exposure tripwire over its own checkout — the current working tree and the committed history — that runs **offline**, installs no scanner, and never reports a clean result for a scan that did not happen. Team-gated and **opt-in**: no preset selects it, and selecting it is how a project takes on the external tool.
 

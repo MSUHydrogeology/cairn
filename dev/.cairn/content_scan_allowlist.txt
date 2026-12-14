@@ -2,7 +2,7 @@
 #
 # One domain per line (`#` comments + blanks ignored, case-insensitive,
 # subdomain-aware: `acm.org` also clears `dl.acm.org`). Read by
-# content_scan.py's `suspicious-url` detector to clear benign citation links
+# The content scanner's `suspicious-url` detector to clear benign citation links
 # in agent-loaded prose.
 #
 # POLICY (RV4 -- this is a NOISE policy, NOT a trust boundary). Allowlist
