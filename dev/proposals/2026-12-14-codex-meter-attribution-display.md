@@ -1,7 +1,7 @@
 # Show how many recorded replies Meter assigned
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
@@ -53,3 +53,11 @@ None.
 ## Review outcomes
 
 1. Taken. The proposal separates a current replay interruption from missing historical evidence and checks it at the command line.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Go ahead and remove the partial warning and replace it with the attribution percentage. Keep warnings for actual collection failures. Also, the attribution percentage should be meaningful, like within the duration of time examined, or the plans, or whatever."
