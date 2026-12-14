@@ -10,12 +10,12 @@
 
 ## Decision summary
 
-Let a project declare its own environment setting names in a committed list, so each worktree's environment record can hold their values and the test graph passes them to the project's tests in every language, each as `CAIRN_SETTING_<NAME>`.
+Let a project declare its own environment setting names in a committed list, so each worktree's environment record can hold their values and the test graph passes them to the project's tests in every language and in every run, ordinary and release, each as `CAIRN_SETTING_<NAME>`.
 
 ## Context
 
 - The environment record's `settings` section accepts four names only: `CAIRN_JUNIT`, `CAIRN_GSON`, `CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` (`_NAMES` in `dev/tools/_session/environment.py:31`). `session.py environment set settings <other name> ...` is refused with "the value has an invalid shape", which does not say the name is the problem.
-- The test graph passes every settled `settings` entry into a Python test's environment (`execution_environment`, `dev/tools/_test_graph/languages/python/runner.py:711`), and since `585d1ea6d` each settled recorded folder as `CAIRN_FOLDER_<NAME>`. Other languages' children get a fixed environment (`process.child_env`, `core/process.py`), with only the specific names each runner adds.
+- In a release run (`run --release`), the test graph passes every settled `settings` entry into a Python test's environment (`execution_environment`, `dev/tools/_test_graph/languages/python/runner.py:711`), and since `585d1ea6d` each settled recorded folder as `CAIRN_FOLDER_<NAME>`. An ordinary run passes only the caller's own environment (the `else` branch at `runner.py:344`), so a recorded value does not reach it. Other languages' children get a fixed environment (`process.child_env`, `core/process.py`), with only the specific names each runner adds.
 - On 2026-12-14 Cairn's own reference-model folder had no place in the record. It moved under the recorded run folder (`585d1ea6d`). The Maintainer asked: "Won't adopters also have their own custom environment parameters? We don't have to ship ours."
 - An adopter's tests may need a data folder, a licence server or a solver path. Today such a value lives only in someone's shell: it is not recorded with the worktree, and a fresh session does not know it.
 - The record's writer is a high-risk surface (`dev/rules/protected-surfaces.md`: "the per-worktree interpreter binding and its shipped/self-hosted readers and writer"). A value passed under its own name would reach every test the graph runs, so a name like `LD_PRELOAD`, `PATH` or `NODE_OPTIONS` would change how test programs start; no list of such names is complete.
@@ -26,7 +26,7 @@ Let a project declare its own environment setting names in a committed list, so 
 2. **A name rule.** A declared name is upper case, `[A-Z][A-Z0-9_]{0,63}`, and does not start with `CAIRN_`; Cairn's own names stay built in.
 3. **Recording a value.** `session.py environment set settings <NAME> <value>` accepts a declared name. A `path` value is checked as folder settings are today and is settled while the path exists. A `text` value is at most 1,024 characters without control characters and is settled once recorded. The existing credential check (`_PREFIXES`) applies to both; credentials stay in the `credentials` section.
 4. **Clear refusals and leftovers.** An undeclared name is refused with a message that names the file where the project declares it. A recorded name the project has since removed from its list is reported by `environment check` as no longer declared and is ignored by every reader; it never stops the record from loading. A declared name with no value shows as unsettled in a fresh worktree, which tells the person what the project needs.
-5. **Every language's tests receive them, under their own prefix.** Each settled project setting reaches the test's environment as `CAIRN_SETTING_<NAME>`: through `execution_environment` for Python, and through `process.child_env` for every other runner's test child. The caller's own environment and the drop list still win. Because no tool reads the `CAIRN_SETTING_` prefix, a declared name can never change how a program starts, so the writer keeps no list of refused names. A project's test code reads `CAIRN_SETTING_DATA_DIR`, not `DATA_DIR`.
+5. **Every language's tests receive them in every run, under their own prefix.** Each settled project setting reaches the test's environment as `CAIRN_SETTING_<NAME>`, in ordinary and release runs alike: for Python in both branches of the environment set-up in `languages/python/runner.py`, and through `process.child_env` for every other runner's test child. The caller's own environment and the drop list still win. Because no tool reads the `CAIRN_SETTING_` prefix, a declared name can never change how a program starts, so the writer keeps no list of refused names. A project's test code reads `CAIRN_SETTING_DATA_DIR`, not `DATA_DIR`.
 
 ## Rationale
 
@@ -46,7 +46,7 @@ The test-graph module page and its twin (the settings paragraph), the session to
 ## Evidence / verification plan
 
 - The writer's tests through the graph: a declared `path` and a declared `text` name are recorded and read back with their states; an undeclared name and a `CAIRN_` name are refused with their messages; a credential-shaped value is refused; a recorded name later removed from the list is reported and ignored, and the record still loads.
-- The runners' tests through the graph: a settled project setting reaches a Python test and a native test child as `CAIRN_SETTING_<NAME>`, and an invocation override still wins.
+- The runners' tests through the graph: a settled project setting reaches a Python test in an ordinary and a release run, and a native test child, as `CAIRN_SETTING_<NAME>`; an invocation override still wins.
 - The Security Review's planted case: a project declares `NODE_OPTIONS` and records `--require=/tmp/planted.js`; the JavaScript test child's `NODE_OPTIONS` is unchanged and only `CAIRN_SETTING_NODE_OPTIONS` carries the value, with the command and result recorded.
 
 ## Signals the change is wrong
