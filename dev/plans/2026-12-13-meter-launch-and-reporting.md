@@ -86,3 +86,9 @@ Plan security `963846918`
 1. Taken. Bind each new link to one source and check a copied reply across two roots.
 2. Taken. Check reopened file identity and refuse conflicting child creation or path evidence.
 3. Taken. Both saved routes keep the bounded serializer and an over-limit refusal check.
+
+## Code review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-13
+
+1. **The final recovery change lacks the required graph result.** The 93 passing Meter checks in “Shown working” ran at `275348f12`, before `f52587271` changed the recovery order and the permanent same-refresh test. The plan also records a failed environment check during the later recheck, with its final rerun left for closeout. `dev/rules/testing.md` requires permanent tests to run through the graph after the code and tests are committed. Run the affected Meter checks through the graph at the final implementation, resolve or explain the environment failure, and record the command, revision and results before closeout.
+
+I read the accepted proposal, the matching and assignment code, the saved-report boundary and the changed permanent test. I compared the old and new test: the same-refresh case now covers paired calls while the other arrival orders retain typed launches. I read the implementer's disposable refresh probes and replay results; I did not independently rerun those probes or permanent tests. I did not independently measure the accuracy of the 3,017 new assignments. The accepted closing-block ambiguity remains, as the plan states.
