@@ -389,7 +389,7 @@ def test_a_tracked_legacy_file_does_not_replace_the_git_admin_binding(tmp_path, 
 )
 def test_when_git_cannot_answer_the_binding_is_not_trusted(tmp_path, monkeypatch, capsys, failure):
     clone, _program = _clone_with_untracked_binding(tmp_path)
-    real_reader = lifecycle._load_git_read_helper()
+    real_reader = lifecycle.load_git_read_helper()
 
     class BrokenReader:
         def __getattr__(self, name):
@@ -401,7 +401,7 @@ def test_when_git_cannot_answer_the_binding_is_not_trusted(tmp_path, monkeypatch
                 return SimpleNamespace(state=state, returncode=128, stdout=b"")
             return real_reader.run_git(target, args, **kwargs)
 
-    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: BrokenReader())
+    monkeypatch.setattr(lifecycle, "load_git_read_helper", lambda: BrokenReader())
     with pytest.raises(lifecycle.LifecycleError, match="could not verify"):
         lifecycle.resolve_interpreter(clone)
     assert "could not ask git" not in capsys.readouterr().err
@@ -415,7 +415,7 @@ def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path
         # (the lower-case spelling is a different variable on POSIX and the same one
         # on Windows, where names are not case-sensitive; it is stripped either way)
     seen = []
-    real_reader = lifecycle._load_git_read_helper()
+    real_reader = lifecycle.load_git_read_helper()
 
     class SpyReader:
         def __getattr__(self, name):
@@ -426,7 +426,7 @@ def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path
                 seen.append((target, args, kwargs))
             return real_reader.run_git(target, args, **kwargs)
 
-    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: SpyReader())
+    monkeypatch.setattr(lifecycle, "load_git_read_helper", lambda: SpyReader())
     lifecycle.resolve_interpreter(clone)
     assert len(seen) == 1
     target, args, kwargs = seen[0]
@@ -537,7 +537,7 @@ def test_git_cannot_verify_a_selected_interpreter_so_resolution_refuses(tmp_path
     program, _marker = _stand_in(tmp_path)
     root = _plain_repo(tmp_path, "project")
     _binding_at(root, BINDING, program)
-    real_reader = lifecycle._load_git_read_helper()
+    real_reader = lifecycle.load_git_read_helper()
 
     class BrokenReader:
         def __getattr__(self, name):
@@ -552,7 +552,7 @@ def test_git_cannot_verify_a_selected_interpreter_so_resolution_refuses(tmp_path
                 return SimpleNamespace(state="failed", returncode=128, stdout=b"")
             return real_reader.run_git(target, args, **kwargs)
 
-    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: BrokenReader())
+    monkeypatch.setattr(lifecycle, "load_git_read_helper", lambda: BrokenReader())
     with pytest.raises(lifecycle.LifecycleError, match="could not verify"):
         lifecycle.resolve_interpreter(root)
 
@@ -574,7 +574,7 @@ def test_git_index_answer_is_parsed_or_refused(tmp_path, monkeypatch, body):
     program, _marker = _stand_in(tmp_path)
     root = _plain_repo(tmp_path, "project")
     _binding_at(root, BINDING, program)
-    real_reader = lifecycle._load_git_read_helper()
+    real_reader = lifecycle.load_git_read_helper()
 
     class BrokenReader:
         def __getattr__(self, name):
@@ -590,7 +590,7 @@ def test_git_index_answer_is_parsed_or_refused(tmp_path, monkeypatch, body):
                 return SimpleNamespace(state="failed", returncode=128, stdout=b"")
             return real_reader.run_git(target, args, **kwargs)
 
-    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: BrokenReader())
+    monkeypatch.setattr(lifecycle, "load_git_read_helper", lambda: BrokenReader())
     if body == "exit 0\n":
         _assert_trusted(root, program)
     else:
@@ -753,7 +753,7 @@ def _stub_listing(monkeypatch, *entries: str) -> None:
     """Make the helper's `ls-files` answer contain these entries."""
     body = b"".join(f"{mode} {'0' * 40} 0\t{path}".encode("utf-8") + b"\0"
                     for mode, path in (e.split(" ", 1) for e in entries))
-    real = lifecycle._load_git_read_helper()
+    real = lifecycle.load_git_read_helper()
 
     class Stub:
         def __getattr__(self, name):
@@ -764,7 +764,7 @@ def _stub_listing(monkeypatch, *entries: str) -> None:
                 return SimpleNamespace(state="completed", returncode=0, stdout=body)
             return real.run_git(target, args, **kwargs)
 
-    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: Stub())
+    monkeypatch.setattr(lifecycle, "load_git_read_helper", lambda: Stub())
 
 
 def _disk_ignores_letter_case(tmp_path: Path) -> bool:

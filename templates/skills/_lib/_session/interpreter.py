@@ -198,7 +198,7 @@ def _binding_untrusted(root: Path, cfg: Path,
                        interpreter: Optional[Path] = None) -> Optional[str]:
     """Refuse a binding that depends on a path Git tracks in the project."""
     try:
-        git = _load_git_read_helper()
+        git = load_git_read_helper()
         locations = tuple(_program_locations(Path(interpreter).absolute())) if interpreter is not None else ()
         program_folders = {
             folder for location, check_environment in locations
@@ -423,7 +423,7 @@ def _git_binding_path(root: Path) -> Path:
             pointer_admin = _read_git_pointer(root, dotgit)
         elif not stat.S_ISDIR(mode):
             raise LifecycleError(".git is not a directory or regular Git pointer file")
-    git_read = _load_git_read_helper()
+    git_read = load_git_read_helper()
     version = git_read.read_version(str(root))
     if version.state == "absent" and not (dotgit.exists() or dotgit.is_symlink()) \
             and not git_read.worktree_exclusions(str(root)):
@@ -488,7 +488,7 @@ from .contained import linked, path_has_link  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
-    _load_git_read_helper,
+    load_git_read_helper,
     _warn,
     _warn_stale_once,
 )

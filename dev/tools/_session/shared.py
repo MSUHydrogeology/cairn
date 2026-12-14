@@ -165,7 +165,7 @@ def _tool_rel() -> str:
 _GIT_READ_MODULE = None
 
 
-def _load_git_read_helper():
+def load_git_read_helper():
     """Load this delivery's sibling Git reader by its file path."""
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
@@ -188,7 +188,7 @@ def _repo_root(start: Optional[Path] = None) -> Path:
     installed `tools/session.py` sits relative to the working directory.
     """
     cwd = start if start is not None else Path.cwd()
-    git_read = _load_git_read_helper()
+    git_read = load_git_read_helper()
     result = git_read.run_git(str(cwd), ("rev-parse", "--show-toplevel"))
     if result.state == "absent":
         raise LifecycleError(
@@ -223,7 +223,7 @@ def _git(args: List[str], root: Path) -> str:
 
     Raises `LifecycleError` (actionable) rather than leaking a traceback.
     """
-    result = _load_git_read_helper().run_git(str(root), tuple(args),
+    result = load_git_read_helper().run_git(str(root), tuple(args),
                                              output_limit=64 * 1024 * 1024)
     if result.state != "completed" or result.returncode != 0:
         raise LifecycleError("Git read failed; session state is unavailable")

@@ -792,7 +792,7 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
         )
 
     def git_read(args: tuple[str, ...]):
-        return _load_git_read_helper().run_git(str(root), args)
+        return load_git_read_helper().run_git(str(root), args)
 
     canonical = root / ".agents" / "skills"
     try:
@@ -865,6 +865,6 @@ from .encoder import encode_display  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _CAIRN_STATE_DIR,
-    _load_git_read_helper,
+    load_git_read_helper,
     _warn,
 )

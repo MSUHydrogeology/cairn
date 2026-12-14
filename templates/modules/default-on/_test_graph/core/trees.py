@@ -45,7 +45,7 @@ def git_reader():
     Promises:
     - Load the verified Git reader through the session kernel.
     """
-    return test_graph_paths.session_kernel()._load_git_read_helper()
+    return test_graph_paths.session_kernel().load_git_read_helper()
 
 
 def git_snapshot(root):
