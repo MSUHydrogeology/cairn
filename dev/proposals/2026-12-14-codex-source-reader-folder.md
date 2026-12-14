@@ -1,7 +1,7 @@
 # Group the language readers and move the graph scanner to core
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
@@ -63,3 +63,11 @@ I found no proposal-level finding. The proposed heavy tier fits the installer an
 ## Maintainer addition -- 2026-12-14
 
 > "test_facts doesn't really tell me what it does. I don't mind scan, I was just curious. But yeah, if it's a core it belongs in core"
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> "Okay, I accept the revised proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival."
