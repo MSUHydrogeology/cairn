@@ -11,6 +11,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
+- **Waiting on Maintainer**: Decide the [record-format gaps proposal](proposals/2026-12-13-claude-record-format-gaps.md) (light proposed; standard is your call).
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
@@ -73,7 +74,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 25 | ~~Refuse plain pytest on Cairn's permanent tests.~~ | Done. `0e078f3d4`; a plain pytest run of Cairn's tests stops with the graph command; 5 of 6 graph files green, the sixth fails on Meter Bandit false positives. | [Proposal](proposals/archive/2026-12-13-claude-refuse-plain-pytest.md) |
 | 26 | Fold each review into the revision that answers it. | Implementing: items 1 to 7 are done; item 8 converts the other current plans after plan 2. | [Plan](plans/2026-12-13-fold-reviews-into-revisions.md) · [Proposal](proposals/archive/2026-12-13-claude-fold-reviews-into-revisions.md) |
 | 27 | ~~Meter launch and reporting, including early replies when a helper confirms the plan.~~ | Done. | [Launch plan](plans/archive/2026-12-13-meter-launch-and-reporting.md) · [Early replies](plans/archive/2026-12-13-meter-estimate-early-work.md) |
-| 28 | Two record-format gaps the plain-pytest refusal showed: (1) a Decision scribe also sets the Status line and the Decision summary, but the lifecycle contract says the Decision commit "touches nothing but this section"; (2) the proposal template's `**Plan review**` line offers only `required(...)` values, so a light proposal, which gets no plan, has no true value. | blocked: after the fold-reviews plan closes. Then settle who updates Status at a Decision, and give the template a value for light. | [Refusal proposal](proposals/archive/2026-12-13-claude-refuse-plain-pytest.md) · [Lifecycle contract](../docs/methodology/lifecycle-contract.md) · [Fold-reviews plan](plans/2026-12-13-fold-reviews-into-revisions.md) |
+| 28 | Two record-format gaps the plain-pytest refusal showed: (1) a Decision scribe also sets the Status line and the Decision summary, but the lifecycle contract says the Decision commit "touches nothing but this section"; (2) the proposal template's `**Plan review**` line offers only `required(...)` values, so a light proposal, which gets no plan, has no true value. | Proposal reviewed and revised; awaiting the Maintainer's Decision. | [Proposal](proposals/2026-12-13-claude-record-format-gaps.md) |
 | 29 | Separate Meter’s three log readers from the shared code that assigns work to plans and calculates costs. | Implementing. | [Plan](plans/2026-12-13-meter-core-and-providers.md) · [Proposal](proposals/archive/2026-12-13-codex-meter-core-and-providers.md) |
 | 30 | Convert Cairn's Markdown to one line per paragraph and list item, with no blank line between list items. | Needs a proposal, with a check that only line breaks changed. About 570 of 834 tracked Markdown files have a break inside a paragraph (rough count, 2026-12-11). | [Style guide](../docs/style_guide.md) |
 
