@@ -1,18 +1,18 @@
 # Share source readers between Architecture and the test graph
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual 3d029e818 (Claude Opus 5.5, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
 
 Give Architecture and the test graph one set of language readers and one way to connect a use to its possible definitions.
 
-An Architecture-only project gets outlines for all ten supported languages. A graph-only project keeps its current selections and saved passes. Install the shared Python package once when either tool needs it. Keep each tool's decisions, commands and storage separate.
+An Architecture-only project gets outlines for all ten supported languages. A graph-only project keeps its current selections and saved passes. Install the package once when either tool needs it. Keep their commands, decisions and storage separate. Keep runner files unchanged so the move alone triggers no environment check.
 
 Proposed paths:
 - `dev/tools/_source_analysis/`
@@ -38,20 +38,24 @@ The caller chooses the files and supplies any extra inputs. For example, the gra
 
 ### Resolve uses within the supplied files
 
-Use one resolver for direct relationships. Each plugin supplies candidate names, visibility, search order and any work that needs several files. Preserve the distinction between finding the first valid import in search order and finding several possible owners. Keep all legitimate alternatives. Preserve a known link even when a different reference is unresolved. Report gaps separately from unreadable required inputs.
+Extract direct lookup from `guards.users`, `index.resolve_member` and `index._per_file_reach`. Each caller supplies search roots and the files to consider. Only the graph excludes tests and setup files by default. It keeps its special dispatch and export rules (`dispatch_file`, `dispatch_prefix`, `reexport_module`). Each plugin supplies visibility and search order.
+
+Report an import outside the index as a gap, separate from an unreadable required file. For example, missing a project's `src/` search root must not produce a confident “no callers”. Keep known links even when another use is unresolved.
 
 For example, if two visible MATLAB helpers share a name, return both candidates. Exclude a helper local to another file. A computed call with no known target remains unresolved. Either tool can explain this result without guessing or walking every caller's callers.
 
 ### Keep decisions in the tools
 
-- **Architecture** chooses scope, compares code and ranks reuse leads. Code Map uses the shared Python parse for its own shape and name analysis and the shared readers for outlines. Make direct caller evidence available through Code Map. The Consumer continues to ask Code Map for Python discovery evidence, including possible indirect uses and omissions. Keep its existing safeguards, fresh reads and human judgment about removal. No dependency on Meter or the graph.
-- **The test graph** owns test discovery, marks, harnesses, execution, interpretation of Promises and Guards, the one-call rule, result keys, environment checks and release behavior. Readers can extract declarations without deciding what test to run. Keep today's per-test-file results and runner identities. A file move alone must not make existing passes stale.
+- **Architecture** chooses scope, compares code and ranks reuse leads. Code Map uses the shared Python parse for its own shape and name analysis and the shared readers for outlines. Make direct caller evidence available through Code Map. The Consumer continues to ask Code Map for Python discovery evidence, including possible indirect uses and omissions. Resolved callers may add possible uses. Never discard an exact name match because resolution missed it. Keep its existing safeguards, fresh reads and human judgment about removal. No dependency on Meter or the graph.
+- **The test graph** owns test discovery, marks, harnesses, execution, interpretation of Promises and Guards, the one-call rule, result keys, environment checks and release behavior. Readers can extract declarations without deciding what test to run. Keep today's per-test-file results and runner identities. Keep `TEST_FILES`, `file_marks`, `declared_skip`, `guard_declaration`, `test_hash` and release imports in graph plugins. Keep every file hashed under `RUNNER_FILE_KEYS` byte-identical. For example, keep MATLAB's reader entry for its runner and have it import the shared declaration reader.
 
 Reuse matching parse work within a run. Keep each tool's existing disk cache. Rebuild derived facts when inputs or their meaning change. Never use a cached outline as complete graph evidence. Keep saved passes separate from disposable facts.
 
 ### Install and upgrade once
 
-Give the shared files one owner in the installer, using the same selection rule for the manifest, installation, adoption, upgrade and lock. Install neither copy when neither tool is selected. Keep the package while either needs it. Update both launchers, shipped copies, release inventory and protected tool paths together. Retire released reader copies only after the replacement works. Preserve local edits. Ship one implementation of each reader.
+Use `module_specs` like the shared Markdown parser. Install one package while either tool needs it. Use that choice for the manifest, installation, adoption, upgrade and lock. Extend `lock_report` to check the origins and locked bytes of loaded shared modules as it does for the Git reader.
+
+Move source-only files through `_LAYOUT_MOVES`. Split mixed readers by leaving test behavior in the graph and moving source analysis. Use `_RETIRED_INSTALLS` for obsolete copies only once replacements work. Preserve local edits and tell adopters which edits will no longer run. Update both launchers, shipped copies, release inventory and protected paths together.
 
 ## Rationale
 
@@ -69,35 +73,20 @@ Update the installed Architecture, Consumer and graph guides, installer and upgr
 
 I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I did not run LHM or measure a prototype.
 
-Compare the existing ten reference models and a prose example before and after the move. Check a known caller, ambiguous names, missing required source and an unresolved use. Compare graph selections, keys and saved status on identical inputs. Test cold and warm reads. Investigate any changed decision or unexplained loss of green before proceeding. Use the existing graph and reference checks. No scientific output changes.
+Compare the existing ten reference models and a prose example before and after the move. Check a known caller, ambiguous names, missing required source and an unresolved use. Compare graph selections, keys and saved status on identical inputs. Test cold and warm reads. Stop for a Maintainer Decision on any selection change. Require the three [protected selection checks](../rules/protected-surfaces.md) to pass (`test_each_selection_route_selects_exactly_its_tests`, `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list`, `test_a_calls_edit_changes_its_promise_key`). At plan Security Review, require the release check to refuse a planted shared module from outside the installation.
 
 Try each tool alone, both and neither in disposable projects. Add them in both orders. Check one installed copy, upgrade with a local edit, host-independent source reading, and an Architecture outline with the graph and Meter absent. Check that inspected source with an observable side effect never runs.
 
 ## Signals the change is wrong
 
-A reader imports a runner, either tool needs the other, a partial result hides a known caller, a package move forces a test rerun, or installing a second tool replaces the first tool's working reader.
+A `_source_analysis` module imports `_test_graph`, either tool needs the other, a partial result hides a known caller, a package move forces a test rerun, or installing a second tool replaces the first tool's working reader.
 
-## Review -- Claude Opus 5.5 (Reviewer) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to let one reader or resolver fix reach both tools, with neither tool installing the other. I read it at `cbfa91bb4` with the registry, readers, `core/index.py`, `core/guards.py`, `core/release.py`, `core/environment.py`, Code Map, the Consumer and the installer tables. I ran nothing.
-
-**Foundations**:
-
-1. **Should this happen as framed?** Yes. Code Map loads the whole graph package to read nine languages (`code_map/analysis.py:214`).
-2. **How does it fit the project?** It overlaps installer mechanisms it does not name: `module_specs` already installs `markdown_links.py` for either of two modules (`install/_scaffold/config.py:2647`), and `_LAYOUT_MOVES` and `_RETIRED_INSTALLS` handle moved and retired files.
-3. **Best alternative.** Share the readers first and leave caller resolution in the graph until Code Map needs it.
-4. **What would show it wrong.** A graph selection change that the move cannot avoid.
-
-Findings:
-
-1. **The resolver is not named, and it drops misses silently.** Direct callers come from `guards.users` (`core/guards.py:513`), with `index.resolve_member` and `_per_file_reach`. `users` skips test files (line 539) and reads graph settings (`dispatch_file`, `dispatch_prefix`, `reexport_module`). It also skips an import of an unindexed module without recording a gap (line 551). With Code Map's empty `pythonpath`, a `src/` layout could show no callers and no gap. Closes it: name these functions, mark each setting as caller input or graph policy, and report an unresolved import module as a gap.
-2. **Readers hold graph-only parts.** The reader modules define `TEST_FILES`, `file_marks`, `declared_skip`, `guard_declaration` and `test_hash`. `scan.py:589` and `python/marks.py:25` import `core.release`. The signal "a reader imports a runner" misses all of these. Closes it: list what stays in `_test_graph`, and change the signal to "a `_source_analysis` module imports `_test_graph`".
-3. **The release check would stop covering readers.** `lock_report` checks only modules under the `_test_graph` prefix, plus `_git_read` (`core/release.py:73`, `:81`). Moved readers would load without a lock check. Closes it: add `_source_analysis` the way `_git_read` is added, and refuse one planted foreign module at the plan's Security Review.
-4. **"No rerun" conflicts with hashed runner files.** `matlab/runner.py` is MATLAB's hashed bridge and imports from its reader (line 33). Editing that import changes `@files:matlab`, and `canary_parts` then runs the canary (`core/environment.py:233`). Closes it: keep every `RUNNER_FILE_KEYS` file byte-identical, or accept one canary run per affected language.
-5. **A changed selection needs a Decision.** "Investigate ... before proceeding" is weaker than `dev/rules/protected-surfaces.md`. Closes it: stop for a Maintainer Decision on any selection change, and name the three pinned selection tests there as must-pass.
-6. **Splitting a reader can strand an adopter's edit.** A split file has no one-to-one layout move. An edited retired copy stays on disk but no longer runs. Closes it: say which files move and which split, and for a split file, report a local edit as no longer running.
-7. **The Consumer's error direction.** Resolved callers must only add possible uses, never remove an exact-name match (`consumer/discovery.py:38`). One sentence closes it.
-
-Not checked: issue #133, LHM, or the installer's lock and adoption paths.
+1. Taken. Direct lookup names the existing functions, caller inputs, graph policy and missing imports.
+2. Taken. Graph plugins keep test behavior. The shared package cannot import the graph.
+3. Taken. The release check covers moved readers and refuses a foreign module.
+4. Taken. Keep hashed runner files unchanged, including the MATLAB bridge.
+5. Taken. Selection changes need a Decision. The three protected checks must pass.
+6. Taken. Installation distinguishes moves from splits and reports inactive edits.
+7. Taken. Consumer keeps every exact name match.
