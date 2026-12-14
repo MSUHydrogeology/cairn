@@ -1,7 +1,7 @@
 # Run every graph language on Linux and Windows
 
 **Author**: Claude (coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
@@ -85,3 +85,11 @@ A Mac reference run that changes result or needs a new setting; a Linux or Windo
 > "I haven't looked at the proposal yet, but I want to make this clear: The only things needed for Windows and Linux to work should be settings paths. We don't need to run tests on those platforms--I explicitly don't want to right now. Just build it for those platforms, don't test it."
 
 > "Cairn should be built and tested for the other platforms, yes. As it is. The test graph should work on the other platforms as well, we just don't need the reference model or other languages to be tested."
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accepted, go ahead and implement it"
