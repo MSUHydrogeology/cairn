@@ -2,7 +2,7 @@
 
 Guards:
 - dev.tools._architecture.code_map.analysis.caller_evidence
-- dev.tools._source_analysis.python_syntax.parse_source
+- dev.tools._source_analysis.languages.python_syntax.parse_source
 - dev.tools._source_analysis.resolver.direct_users
 - dev.tools._architecture.code_map.analysis.outline_entries
 - dev.tools._architecture.code_map.analysis.planned_lines

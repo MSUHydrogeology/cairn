@@ -45,11 +45,11 @@ Guards:
 - dev/tools/_source_analysis/scan.py::table_parser
 - dev/tools/_source_analysis/scan.py::section_lines
 - dev/tools/_source_analysis/scan.py::sections
-- dev.tools._test_graph.languages.scan.Reader.file_marks
-- dev.tools._test_graph.languages.scan.Reader.declared_skip
+- dev.tools._test_graph.core.scan.Reader.file_marks
+- dev.tools._test_graph.core.scan.Reader.declared_skip
 - dev.tools._source_analysis.scan.Language
 - dev.tools._source_analysis.scan.Reader.summarize_parsed
-- dev.tools._test_graph.languages.scan.case_pattern
+- dev.tools._test_graph.core.scan.case_pattern
 - dev.tools._test_graph.languages.matlab.reader._CASES
 - dev.tools._test_graph.languages.test_files
 - dev.tools._test_graph.core.status.classify_file

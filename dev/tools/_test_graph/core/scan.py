@@ -14,7 +14,7 @@ import posixpath
 import re
 import sys
 
-from . import source_package
+from ..languages import source_package
 
 _source = source_package().scan
 SIZE_LIMIT_BYTES = _source.SIZE_LIMIT_BYTES

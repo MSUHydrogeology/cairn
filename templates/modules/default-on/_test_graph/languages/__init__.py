@@ -7,7 +7,7 @@ facts ``core/facts.py`` describes. It sets ``ROLE`` to ``'code'`` for source fil
 that carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. A reader that is
 configured per project (MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran, Java) also sets ``PLUGIN`` to its plugin name; ``reader_for`` stays
 configuration-free and the core skips such a reader unless ``config['plugins']`` holds that name, so a ``.m``, ``.js``,
-``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` file in a project without the plugin stays data. The native readers are rows of the table in ``scan.py``. This module also holds the memo a command shares among its readers.
+``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` file in a project without the plugin stays data. The native readers share the scanner in ``core/scan.py``. This module also holds the memo a command shares among its readers.
 
 A language that runs tests also has a runner, ``languages/<name>/runner.py``. The core asks ``runner_for(backend)`` when
 it runs a batch, never when the core is imported, so a runner may import from ``core/`` and the core never imports a
@@ -73,7 +73,7 @@ whole file (``marks``: ``nt`` or ``posix``, with named variants, keyed ``path::c
 ``declared_skip(raw, node, reason, phase, observed, *, config)``, which returns the conditions under which the source
 declares that skip, or None. Python reads its marks (``python/marks.py``); every other language reads one
 ``Test host: nt`` or ``Test host: posix`` comment, in the file's opening comments for the whole file or directly above
-a case for that case, and returns a skip form's own source text as its one condition (``scan.Reader``).
+a case for that case, and returns a skip form's own source text as its one condition (``core.scan.Reader``).
 ``plugin_module(config)`` (Python only) returns the dotted name of the pytest plug-in and refuses a tool folder that is
 no module path.
 

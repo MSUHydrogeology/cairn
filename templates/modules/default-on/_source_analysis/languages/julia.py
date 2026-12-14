@@ -21,7 +21,7 @@ import posixpath
 import re
 import tomllib
 
-from . import scan
+from .. import scan
 
 ROLE = 'code'
 PLUGIN = 'julia'

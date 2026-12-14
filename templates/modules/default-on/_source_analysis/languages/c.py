@@ -21,7 +21,7 @@ Promises:
 import posixpath
 import re
 
-from . import scan
+from .. import scan
 
 ROLE = 'code'
 PLUGIN = 'c'

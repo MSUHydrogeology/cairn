@@ -6,9 +6,10 @@ from contextvars import ContextVar
 from functools import cache, wraps
 
 PACKAGE_FILES = (
-    '__init__.py', 'facts.py', 'scan.py', 'python_syntax.py', 'python.py', 'matlab.py',
-    'javascript.py', 'julia.py', 'rust.py', 'r.py', 'c.py', 'cpp.py', 'fortran.py',
-    'java.py', 'markdown.py', 'resolver.py',
+    '__init__.py', 'facts.py', 'scan.py', 'resolver.py', 'languages/__init__.py',
+    'languages/c.py', 'languages/cpp.py', 'languages/fortran.py', 'languages/java.py',
+    'languages/javascript.py', 'languages/julia.py', 'languages/markdown.py', 'languages/matlab.py',
+    'languages/python.py', 'languages/python_syntax.py', 'languages/r.py', 'languages/rust.py',
 )
 FACTS_FORMAT = 7
 _SOURCE_ANALYSIS = ContextVar('source_analysis', default=None)
@@ -56,5 +57,5 @@ def reader_for(path):
     return None
 
 
-# The checked loader binds each member on this package before executing it.
-from . import python, matlab, javascript, julia, rust, r, c, cpp, fortran, java, markdown
+# Keep direct reader names on the root package.
+from .languages import c, cpp, fortran, java, javascript, julia, markdown, matlab, python, python_syntax, r, rust

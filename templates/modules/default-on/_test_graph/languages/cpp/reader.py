@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The graph adapter for the C++ source reader."""
 
-from .. import TestFiles, scan, source_package
+from .. import TestFiles, source_package
+from ...core import scan
 from ..c.reader import C_CASES, include_roots
 
 _source = source_package().cpp

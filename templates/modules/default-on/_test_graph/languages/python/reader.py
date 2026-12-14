@@ -9,8 +9,8 @@ import re
 import tokenize
 import warnings
 
-from .. import TestFiles, scan, source_fact as _source_fact, source_package
-from ...core import facts
+from .. import TestFiles, source_fact as _source_fact, source_package
+from ...core import facts, scan
 
 _source = source_package().python
 _OPAQUE_ERRORS = facts.OPAQUE_ERRORS

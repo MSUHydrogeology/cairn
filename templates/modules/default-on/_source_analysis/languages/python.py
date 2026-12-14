@@ -7,7 +7,7 @@ import re
 import warnings
 from dataclasses import dataclass
 
-from . import facts, scan, source_fact
+from .. import facts, scan, source_fact
 from .python_syntax import parse_source
 
 ROLE = 'code'

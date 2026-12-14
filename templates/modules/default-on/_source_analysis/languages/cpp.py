@@ -22,7 +22,7 @@ Promises:
 
 import re
 
-from . import scan
+from .. import scan
 from . import c as c_reader
 
 ROLE = 'code'

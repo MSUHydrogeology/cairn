@@ -4,7 +4,8 @@
 
 import re
 
-from .. import TestFiles, scan, source_package
+from .. import TestFiles, source_package
+from ...core import scan
 
 _source = source_package().matlab
 PLUGIN = _source.PLUGIN

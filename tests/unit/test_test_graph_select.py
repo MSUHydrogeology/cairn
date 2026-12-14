@@ -12,14 +12,14 @@ Guards:
 - dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.persisted_facts
 - dev.tools._test_graph.languages.summarize
-- dev.tools._test_graph.languages.scan.Reader.source_layout
-- dev.tools._test_graph.languages.scan.Reader.line_groups
+- dev.tools._test_graph.core.scan.Reader.source_layout
+- dev.tools._test_graph.core.scan.Reader.line_groups
 - dev.tools._test_graph.core.environment.environment_fingerprint
 - dev.tools._test_graph.core.coverage.report
 - dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.languages.markdown.reader.data_value
-- dev.tools._source_analysis.markdown.read_document
-- dev.tools._test_graph.languages.scan.Reader.definition_digests
+- dev.tools._source_analysis.languages.markdown.read_document
+- dev.tools._test_graph.core.scan.Reader.definition_digests
 - dev.tools._test_graph.core.trees.build_trees
 - dev.tools._test_graph.core.index.resolve_member
 - dev.tools._test_graph.core.index.test_import_entities
@@ -27,7 +27,7 @@ Guards:
 - dev.tools._source_analysis.resolver.direct_users
 - dev.tools._source_analysis.resolver.resolve_member
 - dev.tools._source_analysis.resolver.resolve_references
-- dev.tools._source_analysis.python.summarize_tree
+- dev.tools._source_analysis.languages.python.summarize_tree
 - dev.tools._test_graph.languages.FactCache
 - dev.tools._test_graph.languages.attach_fact_cache
 - dev.tools._test_graph.languages.interpreter_version
@@ -43,7 +43,7 @@ Guards:
 - dev.tools._source_analysis.reader_for
 - dev.tools._source_analysis.reuse_source_analysis
 - dev.tools._test_graph.languages.reuse_source_analysis
-- dev.tools._test_graph.languages.scan.Reader.summarize
+- dev.tools._test_graph.core.scan.Reader.summarize
 - tests/
 - dev.tools._test_graph.core.config.plugin_inputs
 - dev.tools._test_graph.languages.python.runner.project_inputs

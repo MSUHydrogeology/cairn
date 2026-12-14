@@ -2,12 +2,12 @@
 
 Guards:
 - dev.tools._test_graph.languages.matlab.reader.summarize
-- dev/tools/_test_graph/languages/scan.py::Reader.block_digests
-- dev/tools/_test_graph/languages/scan.py::Reader.definition_digests
-- dev/tools/_test_graph/languages/scan.py::Reader.file_digest
-- dev/tools/_test_graph/languages/scan.py::Reader.install
-- dev/tools/_test_graph/languages/scan.py::Reader.owner_hash
-- dev/tools/_test_graph/languages/scan.py::Reader.source_layout
+- dev/tools/_test_graph/core/scan.py::Reader.block_digests
+- dev/tools/_test_graph/core/scan.py::Reader.definition_digests
+- dev/tools/_test_graph/core/scan.py::Reader.file_digest
+- dev/tools/_test_graph/core/scan.py::Reader.install
+- dev/tools/_test_graph/core/scan.py::Reader.owner_hash
+- dev/tools/_test_graph/core/scan.py::Reader.source_layout
 - dev.tools._test_graph.core.paths.is_code_path
 - dev.tools._test_graph.core.keys._stable_hash
 - dev.tools._test_graph.core.index.build_index
@@ -20,8 +20,8 @@ Guards:
 - dev.tools._test_graph.core.guards.index_guards
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.summarize
-- dev.tools._source_analysis.matlab._parsed
-- dev.tools._source_analysis.matlab.complete_snapshot
+- dev.tools._source_analysis.languages.matlab._parsed
+- dev.tools._source_analysis.languages.matlab.complete_snapshot
 
 Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
 """

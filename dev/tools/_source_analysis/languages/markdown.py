@@ -5,7 +5,7 @@
 import json
 import re
 
-from .facts import SIZE_LIMIT_BYTES as _SIZE_LIMIT_BYTES
+from ..facts import SIZE_LIMIT_BYTES as _SIZE_LIMIT_BYTES
 
 ROLE = 'document'
 

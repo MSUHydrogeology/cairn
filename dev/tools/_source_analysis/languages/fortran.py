@@ -24,7 +24,7 @@ import re
 from dataclasses import replace
 from functools import cache
 
-from . import scan
+from .. import scan
 
 ROLE = 'code'
 PLUGIN = 'fortran'

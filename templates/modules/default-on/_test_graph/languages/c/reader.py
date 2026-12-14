@@ -4,7 +4,8 @@
 
 import re
 
-from .. import TestFiles, build, launch, scan, source_package
+from .. import TestFiles, build, launch, source_package
+from ...core import scan
 
 _source = source_package().c
 PLUGIN = _source.PLUGIN

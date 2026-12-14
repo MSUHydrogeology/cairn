@@ -10,7 +10,7 @@ Guards:
 - dev/tools/_test_graph/core/trees.py::read_worktree
 - dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/core/keys.py::result_keys
-- dev/tools/_test_graph/languages/scan.py::Reader.summarize
+- dev/tools/_test_graph/core/scan.py::Reader.summarize
 - dev/tools/_source_analysis/scan.py::source_lines
 - dev/tools/_source_analysis/scan.py::guard_entry
 - dev/tools/_test_graph/languages/python/reader.py
@@ -59,7 +59,7 @@ import pytest
 
 from dev.tools._test_graph.core import cli, select
 from dev.tools._test_graph.core import config as graph_config, index as graph_index, keys as graph_keys, trees
-from dev.tools._test_graph.languages import scan
+from dev.tools._test_graph.core import scan
 from tests._windows_programs import make_symlink
 
 TABLE = """[tool.test_graph]
