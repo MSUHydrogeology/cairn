@@ -2,7 +2,7 @@
 
 <!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
 
-`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The `--outline`, `--planned` and `--recommend` modes can also use installed language readers. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
+`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The installer includes the ten language readers in `dev/tools/_source_analysis/` with Architecture, even without the test graph. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
 
 The command writes one JSON object to standard output:
 
@@ -29,6 +29,10 @@ Use `python -I dev/tools/architecture.py consumer discover --root PATH` to find 
 For an approved pass, the [Consumer guide](../dev/modules/consumer.md) explains how an independent reviewer checks the record against two commits with `architecture.py consumer check`. Neither command removes anything.
 
 ## Finding code to reuse
+
+Look in `caller_evidence` for direct callers, exports and gaps. For example, a resolved call names the definition, the file that uses it and the line when known. An inferred link depends on a convention such as a dispatch function’s name. Check it in the source. A gap can hide a caller.
+
+For Python, Code Map reads optional package mappings, `pythonpath`, `dispatch_file`, `dispatch_prefix` and `reexport_module` from `[tool.test_graph]` in the project’s `pyproject.toml`. These settings help resolve names within the scan. They cannot add files outside it. Without that table, Code Map follows ordinary imports.
 
 Use `--outline` to list public functions and classes, or `--planned PLAN.md` to compare a plan’s proposed symbols with existing code. Use `--recommend` to look for existing private functions that might share an implementation. It weighs rarer shared words in names, summaries and code more heavily. It groups suggestions by folder and compares code structure for up to 20 candidates per function. Read the suggested functions and their Promises before deciding whether they do the same job.
 

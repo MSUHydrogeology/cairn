@@ -11,8 +11,8 @@ Guards:
 - dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/core/keys.py::result_keys
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
-- dev/tools/_test_graph/languages/scan.py::source_lines
-- dev/tools/_test_graph/languages/scan.py::guard_entry
+- dev/tools/_source_analysis/scan.py::source_lines
+- dev/tools/_source_analysis/scan.py::guard_entry
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
