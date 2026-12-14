@@ -94,3 +94,13 @@ Rule-weakening answer taken: the Decision summary says the hand-set approval rou
 **ACCEPTED.** The Maintainer wrote:
 
 > "Yes, I accept the plain-pytest refusal proposal at light"
+
+## Implementation verification -- Claude (claude-e4f56026) -- 2026-12-13
+
+Built in `0e078f3d4` (the refusal, the five tests, 45 test docstrings, `tests/README.md` and the five documents) and `a8c6781f8` (Cairn's `test_command` in `dev/.cairn/profile.yml` and the lockfile now gives the graph command).
+
+- **Direct check.** `python -m pytest tests/test_board.py` exits with the refusal and runs no test (implementer's report).
+- **Graph run,** Mac, Python 3.13.13: the six files in Evidence ran once, 252 passed and 1 failed. The saved graph shows `tests/test_broad_run_guard.py`, `tests/test_native_marks_collection.py`, `tests/release/test_release_members_contract.py` and `tests/test_python_floor.py` green. `tests/unit/test_test_graph_select.py` was green and is now stale because a later plan edited it.
+- **The one failure is not from this change.** `test_run_bandit_clean_with_bandit_present` in `tests/release/test_security_check.py` fails because Bandit reports B113, "requests without timeout", at `templates/skills/_lib/_meter/launches.py` lines 64 and 141 and `readers.py` line 1287. I read those lines: each is a lookup in a Meter dictionary parameter named `requests`, not a web request. The Maintainer said: "Failing tests elsewhere don't prevent that".
+- **Not run.** `tests/run_windows_interpreter_binding.py` is Windows-only.
+- **Left open.** The new helper `tests/_graph_started.py` and `main` in `tests/run_windows_interpreter_binding.py` have no guard entries, so the graph lists them as unguarded.
