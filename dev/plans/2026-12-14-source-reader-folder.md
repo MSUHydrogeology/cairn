@@ -1,7 +1,7 @@
 # Plan: Group the source readers and move the graph scanner to core
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-source-reader-folder.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 396204583 (Codex GPT-6, 2026-12-14)
@@ -10,12 +10,6 @@
 ## Build summary
 
 Group the language readers where both tools can use them and put the test graph’s scanner with its other shared operations.
-
-Proposed paths:
-- `dev/tools/_source_analysis/languages/`
-- `templates/modules/default-on/_source_analysis/languages/`
-- `dev/tools/_test_graph/core/scan.py`
-- `templates/modules/default-on/_test_graph/core/scan.py`
 
 ## What exists
 
@@ -53,6 +47,28 @@ Same as the heavy-tier Decision in `f674d5b44`. No change to commands, test sele
 - Compare installed paths and lock rows for the four tool combinations. Probe upgrades from v0.11.0 and the flat development layout with unchanged, edited and occupied paths. With the new scanner installed, keep one old importer and request removal directly. Verify the file and record remain, then upgrade that importer and verify removal. Check Meter’s separate scanner classification. Run installer integrity.
 - Compare ten reference models’ selections and keys with the saved shared-reader results. Check an Architecture-only caller and outlines. Use the existing graph files for the loader, readers, graph cases, skips, hashes, selection, installer and upgrade as needed within ten files on Mac. No new permanent tests.
 - Run graph coverage for the committed range. Check promises and guards, links, claims, snippets, content and neutrality.
+
+## Implementation handoff -- Codex -- 2026-12-14
+
+I checked `605f417a0` through `43c290275` on Mac with Cairn Python 3.13.13.
+
+- All 13 moves preserved executable bodies apart from imports. Ten adapters kept their behavior and imported the core scanner. The five reader and selection test files changed only guard paths. The install inventory test now compares relative paths recursively. The guide copies and shipped code matched. The installer regenerated the affected lock records. `python install/verify_integrity.py --target .` matched 233 files and excluded six living records.
+- In disposable targets the loader refused malformed inventories, missing files, redirects, foreign bindings and mismatched pins. Flat callers rejected nested names. Two installations had separate readers. The syntax worker parsed without the other readers. The loader agent checked Windows path construction with `ntpath`. I did not run a Windows or Linux host.
+- On an exported candidate I called `test_graph.main(["run", "--release"])` with a stop marker in place of the test run. The clean checkout reached the marker. A substituted reader at startup, a replaced child binding at recheck and a mismatched nested reader hash each returned 2. I ran no release suite.
+- The installer agent upgraded a v0.11.0 target. An occupied destination stopped writes. Direct `--remove-retired` kept the scanner with one old importer or a stale hash, and removed the unrelated Meter scanner independently. After all ten importers switched, the command kept a local edit and removed a restored stock copy. On a development target it reported all twelve flat readers and preserved their bytes and records. Selecting the earlier development revision kept its active scanner. The separate preview targeting v0.11.0 stopped at the existing security ownership check.
+- In ten disposable reference projects, all 30 input removals selected the same tests. All 51 keys and saved green results matched the pre-move comparison. A reference refresh replaced the flat readers. Consumer refused a changed nested reader. Architecture alone resolved a call to `sample` and produced the same outline and caller counts as before across ten languages.
+- `architecture.py map --recommend` on the committed export reported 1,193 outline entries and reached its 20,000 caller limit. The loader records the modules by filename so Session and release can share the mapping. No new public function. The prose gates passed and I parsed the updated diagram as XML.
+- `python -B dev/tools/test_graph.py coverage 605f417a0 43c290275` found no missing Promises, incomplete comparisons or newly unresolved Guards. Status 1 reports 22 entries without direct guards under the reader folder. I checked the moves and public results above. I kept the existing narrow checks.
+- I used `python -B dev/tools/test_graph.py run --cross-platform --retry -n 4 --files` on the following Mac files. All eight passed (523 cases, no skips). The runner reported 99 stale files outside this run. I did not run the full graph. The install checks cover the four module combinations and adoption in both orders.
+
+- `tests/test_package_loader.py`
+- `tests/test_native_runners.py`
+- `tests/test_test_graph_matlab_reader.py`
+- `tests/test_test_graph_coupling.py`
+- `tests/unit/test_test_graph_select.py`
+- `tests/test_code_map_outline.py`
+- `tests/unit/test_install_components.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
 
 ## Review outcomes
 
