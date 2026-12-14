@@ -1063,11 +1063,14 @@ def test_private_cancellation_flag_closes_a_live_git_descendant(
         f"(/bin/sleep 0.5; printf leaked > '{marker}') &\n"
         "wait\n"
     ))
-    monkeypatch.setattr(git_read, "_CANCEL_CHECK", lambda: ready.exists())
-    result = git_read.run_git(
-        str(target), ("rev-parse", "--show-toplevel"),
-        path_value=str(executable.parent), timeout=60,
-    )
+    git_read.set_cancel_check(lambda: ready.exists())
+    try:
+        result = git_read.run_git(
+            str(target), ("rev-parse", "--show-toplevel"),
+            path_value=str(executable.parent), timeout=60,
+        )
+    finally:
+        git_read.set_cancel_check(None)
     assert result.state == "failed"
     time.sleep(0.7)
     assert not marker.exists()
@@ -2052,7 +2055,7 @@ def test_a_git_read_through_the_windows_worker_needs_no_binding(
     assert result.stdout.startswith(b"git version ")
 
 
-# Declared exception (internal hook): Hook: replaces git_read.capture_process with capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route.
+# Declared exception (internal hook): Hook: replaces git_read.capture_process with capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route. It also records the request bytes the parent writes to the worker (windows._StreamWriter), which no public route exposes.
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 def test_hook_index_completes_through_the_windows_route_on_any_os(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2062,11 +2065,28 @@ def test_hook_index_completes_through_the_windows_route_on_any_os(
     if version.state != "completed" or parsed is None or parsed < (2, 45, 0):
         pytest.skip("real Git 2.45 or newer is required for hook index reads")
     monkeypatch.setattr(git_read.reads, "capture_process", git_read.capture_windows_git)
+    sent: list[bytes] = []
+
+    class RecordingWriter(git_read.windows._StreamWriter):
+        def __init__(self, stream, data):
+            sent.append(data)
+            super().__init__(stream, data)
+
+    monkeypatch.setattr(git_read.windows, "_StreamWriter", RecordingWriter)
     git_read.reads._VERSION_CACHE.clear()
     for form in sorted(git_read._HOOK_INDEX_READS):
         result = git_read.read_hook_index(str(repo), form, index_file=str(locator))
         assert (result.state, result.returncode) == ("completed", 0), result.reason
         assert result.stdout == _HOOK_INDEX_EXPECTED[form]
+    # The worker gets exactly the checked bytes of the startup helper and each package file.
+    files = {member: (HELPER_DIR / member).read_bytes() for member in git_read.PACKAGE_FILES}
+    assert sent
+    for raw in sent:
+        request = json.loads(raw)
+        assert base64.b64decode(request["startup"]) == _STARTUP.read_bytes()
+        assert {name: base64.b64decode(data) for name, data in request["files"].items()} == files
+        assert request["pins"] == {name: hashlib.sha256(data).hexdigest()
+                                   for name, data in files.items()}
 
 
 # Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
