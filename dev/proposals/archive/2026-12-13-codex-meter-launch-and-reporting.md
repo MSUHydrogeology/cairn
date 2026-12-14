@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: proposal usual 0c081a369 (GPT-6.1 Terra (independent Proposal Reviewer), 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Meter consent](../../measurement/README.md#meter-consent)
 
 ## Decision summary
 
@@ -14,9 +14,9 @@ Recognize Codex launches and nested Claude launches, separate launch parsing fro
 
 ## Context
 
-I [traced 25,555 retained replies](../strategy/archive/2026-12-13-codex-meter-launch-evidence.md). Meter already counted the usage. It could not connect some replies to a plan. In Codex the parent recorded the launch in a different format. In Claude an agent launched ten children of its own. Meter skips launches inside child transcripts and expects a separate structured child ID that these results lacked.
+I [traced 25,555 retained replies](../../strategy/archive/2026-12-13-codex-meter-launch-evidence.md). Meter already counted the usage. It could not connect some replies to a plan. In Codex the parent recorded the launch in a different format. In Claude an agent launched ten children of its own. Meter skips launches inside child transcripts and expects a separate structured child ID that these results lacked.
 
-The current [reader](../tools/_meter/readers.py) handles three providers in one 758-line function. The [scanner](../tools/_meter/scan.py) combines their read decisions in another 428 lines. Adding more cases there would make it harder to see what evidence each assignment requires.
+The current [reader](../../tools/_meter/readers.py) handles three providers in one 758-line function. The [scanner](../../tools/_meter/scan.py) combines their read decisions in another 428 lines. Adding more cases there would make it harder to see what evidence each assignment requires.
 
 ## Proposal
 
@@ -24,7 +24,7 @@ The current [reader](../tools/_meter/readers.py) handles three providers in one 
 2. **Follow one more Claude generation.** Pair a nested Agent request and successful result by tool call ID and source message ID in the launching agent's transcript. Use the structured child ID when present. Otherwise accept the standardized closing block at the end of the result. Match its ID to one independently counted child in the same approved source, session and project, with its work inside the call. Reject duplicate identifiers, conflicting launchers and ambiguous matches. Never add the summary's tokens.
 3. **Keep one assignment rule.** The child's own declaration wins. For new evidence, leave replies before a known first declaration unassigned. Otherwise require an active step at launch. A nested child may inherit through one verified intermediate agent. Honor explicit ends at each contributing level and reject cycles. Preserve existing verified assignments across ordinary parent switches. Never fill a gap from time alone or restart inheritance after an end.
 4. **Make refresh order irrelevant when evidence is available.** Join evidence in either arrival order, including when a retained child still lacks its launch. Reuse bounded context reads and recent recovery. Leave unverifiable work unassigned and report partial recovery where applicable. Keep existing consent, read limits, retention, daily totals and archive selection. Save no raw IDs, task names, log text or new side files. No automatic rewrite of archives.
-5. **Separate the code by responsibility.** Move both providers' launch decoding into `dev/tools/_meter/launches.py` with no filesystem access. Keep matching in [delegation.py](../tools/_meter/delegation.py) and plan decisions in [stages.py](../tools/_meter/stages.py). Extract provider reads from the scan loop while keeping budgets and bookmarks under one owner. Give [summary.py](../tools/_meter/summary.py) a path for already validated input so saved day and archive reads avoid encoding and validating the ledger twice. Preserve public input validation, remote checks and output limits.
+5. **Separate the code by responsibility.** Move both providers' launch decoding into `dev/tools/_meter/launches.py` with no filesystem access. Keep matching in [delegation.py](../../tools/_meter/delegation.py) and plan decisions in [stages.py](../../tools/_meter/stages.py). Extract provider reads from the scan loop while keeping budgets and bookmarks under one owner. Give [summary.py](../../tools/_meter/summary.py) a path for already validated input so saved day and archive reads avoid encoding and validating the ledger twice. Preserve public input validation, remote checks and output limits.
 
 Proposed paths:
 - `dev/tools/_meter/launches.py`
@@ -44,7 +44,7 @@ Earlier declarations alone help future dispatches but miss children that cannot 
 
 ## Documentation / doctrine surface
 
-Update the [human guide](../../docs/measuring-costs.md), [agent instructions](../measurement/README.md) and [installed instructions](../../templates/core/dev/measurement/README.md). Explain earlier declarations, supported launches and remaining gaps. Keep shipped and local Python identical. Register `templates/skills/_lib/_meter/launches.py` in [installer mappings](../../install/_scaffold/config.py) and the [layout catalog](../../install/_scaffold/layout_catalog.py), update the install lock and preserve the existing module selection. No new agent ceremony or doctrine change.
+Update the [human guide](../../../docs/measuring-costs.md), [agent instructions](../../measurement/README.md) and [installed instructions](../../../templates/core/dev/measurement/README.md). Explain earlier declarations, supported launches and remaining gaps. Keep shipped and local Python identical. Register `templates/skills/_lib/_meter/launches.py` in [installer mappings](../../../install/_scaffold/config.py) and the [layout catalog](../../../install/_scaffold/layout_catalog.py), update the install lock and preserve the existing module selection. No new agent ceremony or doctrine change.
 
 ## Evidence / verification plan
 
