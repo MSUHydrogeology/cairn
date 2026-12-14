@@ -1,11 +1,11 @@
 # Plan: Estimate the step for early delegated replies
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-estimate-early-work.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 05147cb82 (GPT-6.1 Terra, 2026-12-13); plan security 6d74c39a9 (GPT-6.2 Sol, 2026-12-13); code usual ea6ca8ce1 (GPT-6.1 Terra, 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Meter consent](../../measurement/README.md#meter-consent)
 
 ## Build summary
 
@@ -73,3 +73,31 @@ The implementer reports the required graph run, retained-ledger comparison, disp
 ## Implementation closeout -- Codex -- 2026-12-13
 
 Meter now estimates early steps for helpers that confirm their launch document. It keeps direct assignments and recorded test times intact. The independent code review found no actionable defects. The comparison measures additional assignments and leaves the true early step unknown. All accepted work is complete.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 18980 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.3-astra | frontier | 3 | 191123.2 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 2 | 134769.6 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 8 | 580305.6 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 10 | 54391.4 | none | 54.54 s (1 run) | none |
+| verification | gpt-6.3-astra | frontier | 14 | 885518.4 | 31 s | unknown | 2 |
+| install | gpt-6.3-astra | frontier | 3 | 182529.6 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 10 | 644060.8 | none | unknown | none |
+| plan-revision | gpt-6.3-astra | frontier | 4 | 239361.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 21 | 1271273.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 22 | 315988.4 | none | 144.22 s (1 run) | none |
+| plan-review | gpt-6.1-terra | medium | 19 | 77409.6 | none | 62.481 s (1 run) | none |
+| plan | gpt-6.3-astra | frontier | 7 | 442894.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-estimate-early-work.md&#58; decision | gpt-6.3-astra | frontier | 3 | 155315.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-estimate-early-work.md&#58; proposal-revision | gpt-6.3-astra | frontier | 5 | 240857.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-estimate-early-work.md&#58; proposal-review | gpt-6.3-astra | frontier | 10 | 378158.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-estimate-early-work.md&#58; proposal-review | gpt-6.1-terra | medium | 17 | 85723 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-estimate-early-work.md&#58; proposal | gpt-6.3-astra | frontier | 18 | 1652043.2 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
