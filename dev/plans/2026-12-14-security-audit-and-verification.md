@@ -76,3 +76,13 @@ Same as the accepted proposal for the optional tools. This plan ships only the P
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-14
+
+I found no plan finding. I compared the accepted proposal with this plan and the linked command and installation plans, and read the existing audit preflight, verifier binding and bounded waits. I did not run the proposed implementation checks; the implementation does not exist yet. The security review is separate.
+
+**Foundations**:
+
+1. **What already exists?** Both `security_audit.py` and `security_verification.py` have `_combined_size` and `_wait_bounded`; the plan extracts that shared portion while retaining caller-owned cleanup. I also searched the test graph's process calls and checked its `run_child` positive: it owns launch and termination as well, so its contract is broader than this extraction.
+2. **Is the arc complete?** The plan covers the two package copies, admitted verifier children, API policy loading and audit ordering. The command and installation plans own the launcher, release loader, mappings and guide; their coordination remains necessary before integrated verification. The fixed apparatus set must continue to come from installed requirements rather than surviving records, as `required_apparatus_dsts` does today.
+3. **Is there a simpler set of changes, including fewer tests?** The proposed shared wait loop and single network engine reuse existing contracts without merging the audit and verifier's distinct process ownership. The named existing tests and disposable source-binding probes address different public paths; I found no safe cut by reading the plan.
