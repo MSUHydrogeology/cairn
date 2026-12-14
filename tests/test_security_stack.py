@@ -762,8 +762,10 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
         shutil.copytree(_TEAM_GATED / "_security" / component,
                         tool_dir / "_security" / component)
     (root / "AGENTS.md").touch()
+    kernel = TEMPLATES_ROOT / "skills" / "_lib"
     for helper in ("git_read.py", "tool_startup.py"):
-        shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
+        shutil.copy(kernel / helper, tool_dir / helper)
+    shutil.copytree(kernel / "_session", tool_dir / "_session")
     _git_commit_all(root)
     env = {**os.environ, "PYTHONPATH": ""}
 
