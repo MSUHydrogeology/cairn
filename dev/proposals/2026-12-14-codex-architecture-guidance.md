@@ -77,3 +77,9 @@ The instructions wait for the Maintainer to suggest a split, stop at similar fun
 **ACCEPTED.** The Maintainer wrote
 
 > Accept the revised Step 33 at light tier
+
+## Implementation verification -- Codex -- 2026-12-14
+
+I followed the station example from the two outputs through time conversion and matching. Both callers need the same rule for missing hours. Two observations can exercise that rule directly. A daily total still needs a different interpretation from a rate. The existing one-format parser has no second interpretation to manage and can stay a function. The working-tree instruction reaches changes with and without a plan.
+
+I traced the shared source walk to both Code Map and discovery. Only the former opens the cache. I checked the revised guide and five-lens assessment in a disposable installation. Upgrade kept the project's own assessment. The claim, link, snippet, content and neutrality checks passed. I used examples and inspected code. I did not measure an adopter's future maintenance savings or run a live Consumer pass.
