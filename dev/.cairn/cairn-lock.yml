@@ -462,7 +462,7 @@
     },
     {
       "dst": "dev/tools/_git_read/windows.py",
-      "hash": "sha256:57287fe64add37c8feed47f6372af5d0792a2420134008082504acc143afb967",
+      "hash": "sha256:a6255491b5b2dcfba5046fd943c6f423db84a3a008d8febf67fc95757c88bf6d",
       "src": "skills/_lib/_git_read/windows.py",
       "verbatim": true
     },

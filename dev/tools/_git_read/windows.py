@@ -26,6 +26,7 @@ _WORKER_REASONS = frozenset({
     "executable-changed-during-read", "executable-identity-changed",
     "executable-not-executable", "executable-not-regular", "executable-open-failed",
     "executable-path-changed", "executable-size-limit", "executable-unavailable",
+    "worker-source-unavailable",
     "file-changed-during-read", "file-identity-changed", "file-open-failed",
     "file-size-changed", "file-size-limit", "filter-config-unparseable",
     "filter-name-unrepresentable", "forbidden-read-option",
@@ -136,6 +137,10 @@ try:
              for name, data in request["files"].items()}
     stage = "worker-source-mismatch"
     if hashlib.sha256(startup).hexdigest() != request["startup_pin"]:
+        raise ValueError
+    if set(files) != set(request["pins"]) or any(
+            hashlib.sha256(data).hexdigest() != request["pins"][name]
+            for name, data in files.items()):
         raise ValueError
     stage = "worker-load-failed"
     helper = types.ModuleType("_cairn_verified_startup_worker")

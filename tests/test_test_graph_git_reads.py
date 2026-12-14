@@ -217,7 +217,7 @@ def _blob(repo, name):
 
 def _needs_object_reads(repo):
     version = trees.git_reader().read_version(repo)
-    if trees.git_reader()._parse_version(version.stdout) < (2, 45, 0):
+    if trees.git_reader().reads._parse_version(version.stdout) < (2, 45, 0):
         pytest.skip("object reads need Git 2.45")
 
 

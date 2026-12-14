@@ -770,7 +770,8 @@ def test_hook_index_source_drift_discards_read_result(
     _fresh_version_cache()
     # Windows runs Git through its own capture function, so drift the source there.
     seam = "capture_windows_git" if os.name == "nt" else "_capture_posix_git"
-    original = getattr(git_read, seam)
+    owner = git_read.windows if os.name == "nt" else git_read.posix
+    original = getattr(owner, seam)
 
     def mutate_after_read(argv, *args, **kwargs):
         result = original(argv, *args, **kwargs)
@@ -778,7 +779,7 @@ def test_hook_index_source_drift_discards_read_result(
             locator.write_bytes(b"changed after snapshot")
         return result
 
-    monkeypatch.setattr(git_read, seam, mutate_after_read)
+    monkeypatch.setattr(owner, seam, mutate_after_read)
     result = git_read.read_hook_index(
         str(repo), ("diff", "--cached", "--name-only", "-z"),
         index_file=str(locator))
@@ -1823,9 +1824,19 @@ def _run_worker_bootstrap(stdin: bytes) -> "subprocess.CompletedProcess[bytes]":
 
 
 def _worker_payload(source: bytes, pin: str | None = None) -> bytes:
-    pin = hashlib.sha256(source).hexdigest() if pin is None else pin
-    return json.dumps({"source": base64.b64encode(source).decode("ascii"),
-                       "pin": pin}).encode("ascii")
+    """A worker request carrying the real startup helper and a two-file package
+    whose ``windows.py`` is *source*; *pin* replaces that file's pin."""
+    startup = _STARTUP.read_bytes()
+    files = {"__init__.py": b"PACKAGE_FILES = ('__init__.py', 'windows.py')\nfrom . import windows\n",
+             "windows.py": source}
+    pins = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    if pin is not None:
+        pins["windows.py"] = pin
+    return json.dumps({
+        "startup": base64.b64encode(startup).decode("ascii"),
+        "startup_pin": hashlib.sha256(startup).hexdigest(),
+        "files": {name: base64.b64encode(data).decode("ascii") for name, data in files.items()},
+        "pins": pins}).encode("ascii")
 
 
 def _worker_stub(returns: str) -> bytes:
@@ -2084,7 +2095,7 @@ def test_the_worker_hook_index_branch_never_probes_the_git_version(
     for form in sorted(git_read._HOOK_INDEX_READS):
         launches.clear()
         request = _worker_request(
-            tmp_path, operation="hook-index", source="", pin="", args=list(form),
+            tmp_path, operation="hook-index", startup="", startup_pin="", files={}, pins={}, args=list(form),
             hook_index_snapshot=["l", "r", [1, 2], 3, 4, 5, 6, "0" * 64])
         result = git_read.windows._windows_worker_run(request)
         assert result == stub_result, result.reason
@@ -2129,7 +2140,7 @@ def test_the_worker_refuses_hook_index_requests_that_widen_or_unlock_the_read(
     }
     for name, extra in cases.items():
         request = _worker_request(
-            tmp_path, operation="hook-index", source="", pin="",
+            tmp_path, operation="hook-index", startup="", startup_pin="", files={}, pins={},
             hook_index_snapshot=["l", "r", [1, 2], 3, 4, 5, 6, "0" * 64], **extra)
         refused = git_read.windows._windows_worker_run(request)
         assert refused == git_read.ReadResult(
@@ -2381,7 +2392,7 @@ def test_the_worker_runs_only_fixed_blob_batch_commands(
     ids = ("a" * 40 + "\n" + "b" * 40 + "\n").encode("ascii")
 
     def request(operation, **extra):
-        return _worker_request(tmp_path, operation=operation, source="", pin="", **extra)
+        return _worker_request(tmp_path, operation=operation, startup="", startup_pin="", files={}, pins={}, **extra)
 
     encoded = base64.b64encode(ids).decode("ascii")
     for mode, flag in (("batch", "--batch"), ("check", "--batch-check")):
