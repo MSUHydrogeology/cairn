@@ -1,7 +1,7 @@
 # Plan: Skips with reasons and platform-only tests in every language
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
