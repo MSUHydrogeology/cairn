@@ -2,11 +2,11 @@
 """The three small tools that replace what the sweep removes.
 
 Guards:
-- dev.tools.git_read._assert_off_target
-- dev.tools.git_read.select_git
+- dev.tools._git_read.paths.assert_off_target
+- dev.tools._git_read.paths.select_git
 - tests.audit_report.main
 - dev.tools.board.main
-- dev.tools.git_read.run_git
+- dev.tools._git_read.reads.run_git
 
 Each carries one property the thing it replaces had, and these tests pin that
 property rather than the output format. They import unconditionally: a tool

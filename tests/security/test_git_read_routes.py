@@ -9,10 +9,10 @@ sentinel file. A control first shows plain Git does run the config programs, so
 a quiet result means something.
 
 Guards:
-- templates.skills._lib.git_read._assert_off_target
-- templates.skills._lib.git_read.select_git
-- templates.skills._lib.git_read.run_git
-- templates.skills._lib.git_read.read_version
+- templates.skills._lib._git_read.paths.assert_off_target
+- templates.skills._lib._git_read.paths.select_git
+- templates.skills._lib._git_read.reads.run_git
+- templates.skills._lib._git_read.reads.read_version
 - install._scaffold.upgrade.cmd_upgrade
 - dev.tools._intent.hooks.cmd_install_hook
 - dev.tools._intent.cli.main
@@ -29,7 +29,7 @@ Guards:
 - dev.tools._intent.conflict.precommit_check_impl
 - dev/tools/tool_startup.py::load_source
 - install._scaffold.lockfile._behind_by_n
-- templates.skills._lib.git_read.read_hooks_path
+- templates.skills._lib._git_read.reads.read_hooks_path
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/content/__init__.py — program
@@ -56,8 +56,8 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 TEAM = ROOT / "templates" / "modules" / "team-gated"
-INSTALLED_HELPER = ROOT / "dev" / "tools" / "git_read.py"
-SOURCE_HELPER = ROOT / "templates" / "skills" / "_lib" / "git_read.py"
+INSTALLED_HELPER = ROOT / "dev" / "tools" / "_git_read"
+SOURCE_HELPER = ROOT / "templates" / "skills" / "_lib" / "_git_read"
 SCAFFOLD = ROOT / "install" / "scaffold.py"
 LAYOUTS = ("installed", "source")
 
@@ -231,17 +231,17 @@ def _security_sources(layout: str, command: str) -> tuple[str, dict[str, bytes]]
     for name in ("core", command):
         rel, data = _source(layout, f"_security/{name}/__init__.py")
         files[rel] = data
-    helper, _ = _helper(layout)
-    kernel = Path(helper).parent
+    kernel = Path("dev/tools" if layout == "installed" else "templates/skills/_lib")
     for source in (ROOT / kernel / "_session").glob("*.py"):
         files[(kernel / "_session" / source.name).as_posix()] = source.read_bytes()
     return launcher, files
 
 
-def _helper(layout: str) -> tuple[str, bytes]:
-    if layout == "installed":
-        return "dev/tools/git_read.py", INSTALLED_HELPER.read_bytes()
-    return "templates/skills/_lib/git_read.py", SOURCE_HELPER.read_bytes()
+def _helper(layout: str) -> dict[str, bytes]:
+    """The Git reader package's files in *layout*, by delivery path."""
+    folder = "dev/tools/_git_read" if layout == "installed" else "templates/skills/_lib/_git_read"
+    source = INSTALLED_HELPER if layout == "installed" else SOURCE_HELPER
+    return {f"{folder}/{part.name}": part.read_bytes() for part in sorted(source.glob("*.py"))}
 
 
 # --------------------------------------------------------------------------
@@ -258,8 +258,7 @@ def test_content_scan_audit_refuses_a_git_inside_the_repository(
     files["dev/.cairn/content_scan_allowlist.txt"] = (TEAM / "content_scan_allowlist.txt").read_bytes()
     files["dev/.cairn/content_scan_roots.txt"] = "# content-scan-roots v1\ndev\n"
     files["dev/.cairn/content_scan_residuals.txt"] = "# content-scan-residual-baseline v1\n"
-    helper_rel, helper = _helper(layout)
-    files[helper_rel] = helper
+    files.update(_helper(layout))
     repo = lab.repo("repo", files)
     hostile_bin = lab.arm(repo)
     command = [sys.executable, str(repo / runner_rel), "content", "--audit"]
@@ -283,22 +282,20 @@ def _prose_repo(lab: Lab) -> tuple[Path, str]:
     """A repository holding both layouts of the prose tools, with a committed rule change.
 
     Returns the repository and the commit before the change."""
-    helper = INSTALLED_HELPER.read_bytes()
     files: dict[str, bytes | str] = {
         "AGENTS.md": "Keep every tool output bounded. This protects the user.\n",
         "dev/.cairn/content_scan_roots.txt": "# content-scan-roots v1\n!AGENTS.md\n",
-        "dev/tools/git_read.py": helper,
-        "templates/skills/_lib/git_read.py": SOURCE_HELPER.read_bytes(),
     }
     for layout in LAYOUTS:
         files.update(_kernel_files(layout))
+        files.update(_helper(layout))
     files["dev/.cairn/prose_roots.txt"] = (TEAM / "prose_roots.txt").read_bytes()
     for name in ("prose_diff.py", "exact_replace.py"):
         files[f"dev/tools/{name}"] = (TEAM / name).read_bytes()
         files[f"templates/modules/team-gated/{name}"] = (TEAM / name).read_bytes()
     files["dev/.cairn/cairn-lock.yml"] = "# fixture\n" + json.dumps({"files": [
-        {"dst": "dev/tools/git_read.py", "verbatim": True,
-         "hash": "sha256:" + hashlib.sha256(helper).hexdigest()},
+        *({"dst": rel, "verbatim": True, "hash": "sha256:" + hashlib.sha256(data).hexdigest()}
+          for rel, data in _helper("installed").items()),
         {"dst": "dev/tools/prose_diff.py", "verbatim": True,
          "hash": "sha256:" + hashlib.sha256((TEAM / "prose_diff.py").read_bytes()).hexdigest()},
     ]})
@@ -375,12 +372,10 @@ def test_markdown_checks_refuse_a_git_inside_the_repository_and_never_read_clean
     # Positive control for: root discovery or file discovery running a repository-supplied `git`, or an unreadable repository reading as "no files, clean".
     lab = Lab(tmp_path)
     tool_rel, tool_bytes = _source(layout, tool)
-    helper_rel, helper = _helper(layout)
-    files = {tool_rel: tool_bytes, helper_rel: helper}
+    files = {tool_rel: tool_bytes, **_helper(layout), **_kernel_files(layout)}
     if tool == "link_check.py":
         parser_rel, parser_bytes = _source(layout, "markdown_links.py")
         files[parser_rel] = parser_bytes
-        files.update(_kernel_files(layout))
     repo = lab.repo("repo", {
         "src.py": "# snippet-start: demo\nnew body\n# snippet-end: demo\n",
         "broken.md": ("# Broken\n\n[missing](missing.md)\n\n"
@@ -414,9 +409,8 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
     # Positive control for: the sweep selecting and running a repository-supplied `git`, or scanning past a config that names programs.
     lab = Lab(tmp_path)
     tool_rel, sources = _security_sources(layout, "sweep")
-    helper_rel, helper = _helper(layout)
     repo = lab.repo("repo", {
-        "README.md": "# readme\n", **sources, helper_rel: helper,
+        "README.md": "# readme\n", **sources, **_helper(layout),
         "dev/.cairn/portable_security_policy.json":
             (TEAM / "portable_security_policy.json").read_bytes()})
     hostile_bin = lab.arm(repo)
@@ -463,10 +457,9 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
     lab = Lab(tmp_path)
     source = ROOT / "dev" / "tools" if layout == "installed" else TEAM
     folder = "dev/tools" if layout == "installed" else "templates/modules/team-gated"
-    helper_rel, helper = _helper(layout)
     files: dict[str, bytes | str] = {
         f"{folder}/intent.py": (source / "intent.py").read_bytes(),
-        helper_rel: helper, "dev/keep.md": "# keep\n"}
+        **_helper(layout), "dev/keep.md": "# keep\n"}
     for part in sorted((source / "_intent").glob("*.py")):
         files[f"{folder}/_intent/{part.name}"] = part.read_bytes()
     files.update(_kernel_files(layout))
@@ -539,10 +532,9 @@ def _intent_repo(lab: Lab, layout: str) -> tuple[Path, list[str]]:
     """A committed repository holding its own copy of the intent tool in *layout*."""
     source = ROOT / "dev" / "tools" if layout == "installed" else TEAM
     folder = "dev/tools" if layout == "installed" else "templates/modules/team-gated"
-    helper_rel, helper = _helper(layout)
     files: dict[str, bytes | str] = {
         f"{folder}/intent.py": (source / "intent.py").read_bytes(),
-        helper_rel: helper, "dev/keep.md": "# keep\n"}
+        **_helper(layout), "dev/keep.md": "# keep\n"}
     for part in sorted((source / "_intent").glob("*.py")):
         files[f"{folder}/_intent/{part.name}"] = part.read_bytes()
     files.update(_kernel_files(layout))
@@ -846,9 +838,9 @@ _DEV_TOOLS = ROOT / "dev" / "tools"
 
 @pytest.mark.parametrize("tool,extras,argv", [
     (TEAM / "link_check.py", (_DEV_TOOLS / "_session",), ("--help",)),
-    (TEAM / "sync_doc_snippets.py", (), ("--help",)),
+    (TEAM / "sync_doc_snippets.py", (_DEV_TOOLS / "_session",), ("--help",)),
     (TEAM / "security.py", (_DEV_TOOLS / "_session",), ("sweep", "--help")),
-    (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (), ("--help",)),
+    (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (_DEV_TOOLS / "_session",), ("--help",)),
     (TEAM / "prose_diff.py", (_DEV_TOOLS / "_session",), ("HEAD", "HEAD")),
     (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
 ], ids=lambda value: value.stem if isinstance(value, Path) and value.suffix else None)
@@ -868,8 +860,8 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     subprocess.run(["git", "-C", str(tmp_path), "add", "AGENTS.md", "dev/.cairn"], check=True)
     subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=t",
                     "commit", "-q", "-m", "base"], check=True)
-    for name in ("tool_startup.py", "git_read.py"):
-        shutil.copy(INSTALLED_HELPER.parent / name, tools / name)
+    shutil.copy(INSTALLED_HELPER.parent / "tool_startup.py", tools / "tool_startup.py")
+    shutil.copytree(INSTALLED_HELPER, tools / "_git_read", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(tool, tools / tool.name)
     if tool.name == "link_check.py":
         shutil.copy(tool.with_name("markdown_links.py"), tools)
@@ -885,7 +877,7 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     planted = tmp_path / "planted.py"
     planted.write_text(f"import pathlib\npathlib.Path({str(marker)!r}).write_text('x')\n",
                        encoding="utf-8")
-    cache = Path(importlib.util.cache_from_source(str(tools / "git_read.py")))
+    cache = Path(importlib.util.cache_from_source(str(tools / "_git_read" / "__init__.py")))
     cache.parent.mkdir()
     py_compile.compile(str(planted), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)

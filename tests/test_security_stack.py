@@ -1162,14 +1162,23 @@ class TestOrchestrator:
 
 
     def test_preflight_requires_the_git_read_helper_record(self, orch, tmp_path):
+        kernel = TEMPLATES_ROOT / "skills" / "_lib" / "_git_read"
+        for command in ("content", "sweep", "audit"):
+            reader = load_security_source(command).__cairn_git_read__
+            assert set(reader.__cairn_sources__) == set(reader.PACKAGE_FILES), command
+            assert {path.name for path in kernel.glob("*.py")} == set(reader.PACKAGE_FILES)
+            for name, data in reader.__cairn_sources__.items():
+                assert data == (kernel / name).read_bytes(), (command, name)
         root, lock = self._adopter(tmp_path)
-        helper = "dev/tools/_git_read/__init__.py"
-        assert (root / helper).is_file()
-        lock["files"] = [record for record in lock["files"]
-                         if record["dst"] != helper]
-        (root / helper).write_text("x = 1  # unrecorded helper\n", encoding="utf-8")
-        with pytest.raises(orch.AuditDegraded):
-            orch.integrity_preflight(root, lock)
+        for name in sorted(path.name for path in kernel.glob("*.py")):
+            helper = root / "dev" / "tools" / "_git_read" / name
+            original = helper.read_bytes()
+            unrecorded = {**lock, "files": [record for record in lock["files"]
+                                            if record["dst"] != f"dev/tools/_git_read/{name}"]}
+            helper.write_text("x = 1  # unrecorded helper\n", encoding="utf-8")
+            with pytest.raises(orch.AuditDegraded):
+                orch.integrity_preflight(root, unrecorded)
+            helper.write_bytes(original)
 
     def test_source_runner_ignores_target_helper_and_the_preflight_rejects_it(
             self, orch, csr, tmp_path):

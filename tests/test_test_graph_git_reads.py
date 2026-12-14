@@ -33,7 +33,7 @@ Guards:
 - dev.tools._test_graph.core.run._tracked_tests
 - dev.tools._test_graph.core.store.find_store
 - dev/tools/_test_graph/languages/rust/reader.py
-- dev/tools/git_read.py::run_git
+- dev/tools/_git_read/reads.py::run_git
 - dev.tools._test_graph.core.select.replay
 
 Whole-file guard reasons:
@@ -341,7 +341,7 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
 def test_the_two_find_store_reads_run_on_an_old_git(repo, monkeypatch):
     from dev.tools._test_graph.core import store
     git = trees.git_reader()
-    monkeypatch.setattr(git, "_git_version", lambda snapshot, target: (2, 44, 0))
+    monkeypatch.setattr(git.reads, "_git_version", lambda snapshot, target: (2, 44, 0))
     seen = _refusal_at(monkeypatch, lambda form: False)
     assert store.find_store(repo) is not None
     assert [form[0] for form in seen] == ["rev-parse", "rev-parse"]

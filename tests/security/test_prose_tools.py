@@ -3,12 +3,12 @@
 Guards:
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
-- dev/tools/git_read.py
+- dev/tools/_git_read/
 
 Whole-file guard reasons:
 templates/modules/team-gated/prose_diff.py — program
 templates/modules/team-gated/exact_replace.py — program
-dev/tools/git_read.py — copy
+dev/tools/_git_read/ — folder
 """
 from __future__ import annotations
 
@@ -30,9 +30,10 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 TEMPLATE = ROOT / "templates" / "modules" / "team-gated"
-GIT_HELPER = ROOT / "dev" / "tools" / "git_read.py"
+GIT_HELPER = ROOT / "dev" / "tools" / "_git_read"
 ROOT_HELPER = ROOT / "dev" / "tools" / "tool_startup.py"
-GIT_SHA = hashlib.sha256(GIT_HELPER.read_bytes()).hexdigest()
+GIT_SHA = {f"dev/tools/_git_read/{part.name}": hashlib.sha256(part.read_bytes()).hexdigest()
+           for part in sorted(GIT_HELPER.glob("*.py"))}
 
 
 def _git(path: Path, *args: str) -> str:
@@ -58,8 +59,8 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
         shutil.copyfile(TEMPLATE / name, source_tools / name)
     source_helper = repo / "templates" / "skills" / "_lib"
     source_helper.mkdir(parents=True)
-    shutil.copyfile(GIT_HELPER, source_helper / "git_read.py")
-    shutil.copyfile(GIT_HELPER, scripts / "git_read.py")
+    for folder in (source_helper, scripts):
+        shutil.copytree(GIT_HELPER, folder / "_git_read", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copyfile(ROOT_HELPER, source_helper / "tool_startup.py")
     shutil.copyfile(ROOT_HELPER, scripts / "tool_startup.py")
     for folder in (source_helper, scripts):
@@ -71,7 +72,7 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
         "Keep every tool output bounded. This protects the user.\n", encoding="utf-8")
     (repo / "dev" / ".cairn" / "cairn-lock.yml").write_text(
         "# generated fixture\n" + json.dumps({"files": [
-            {"dst": "dev/tools/git_read.py", "verbatim": True, "hash": "sha256:" + GIT_SHA},
+            *({"dst": dst, "verbatim": True, "hash": "sha256:" + sha} for dst, sha in GIT_SHA.items()),
             {"dst": "dev/tools/prose_diff.py", "verbatim": True,
              "hash": "sha256:" + hashlib.sha256((scripts / "prose_diff.py").read_bytes()).hexdigest()},
         ]}), encoding="utf-8")
@@ -629,7 +630,7 @@ def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp
 
 def test_report_cli_refuses_a_substituted_git_helper(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    helper = repo / "dev" / "tools" / "git_read.py"
+    helper = repo / "dev" / "tools" / "_git_read" / "__init__.py"
     helper.write_text("raise RuntimeError('must not execute')\n", encoding="utf-8")
     result = _run(repo, "prose_diff.py", base, "HEAD")
     assert result.returncode == 2
@@ -663,7 +664,7 @@ def test_fresh_scaffold_install_runs_both_public_prose_clis_with_real_lock(
     lock = json.loads("\n".join(line for line in lock_text.splitlines()
                                if not line.lstrip().startswith("#")))
     records = {row["dst"]: row for row in lock["files"]}
-    for destination in ("dev/tools/git_read.py", "dev/tools/prose_diff.py"):
+    for destination in (*GIT_SHA, "dev/tools/prose_diff.py"):
         data = (repo / destination).read_bytes()
         assert records[destination]["verbatim"] is True
         assert records[destination]["hash"] == "sha256:" + hashlib.sha256(data).hexdigest()

@@ -10,7 +10,7 @@ these tests error, loudly, which is the whole point. The encoder tests that
 used to sit here are in ``tests/test_session_encoder.py``.
 
 Guards:
-- templates.skills._lib.git_read.read_version
+- templates.skills._lib._git_read.reads.read_version
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - dev/tools/_session/
@@ -19,7 +19,7 @@ Guards:
 - templates.skills._lib._session.interpreter._git_binding_path
 - templates.skills._lib._session.shared._git
 - templates.skills._lib._session.shared._repo_root
-- templates.skills._lib.git_read.run_git
+- templates.skills._lib._git_read.reads.run_git
 
 Whole-file guard reasons:
 dev/tools/session.py — copy
