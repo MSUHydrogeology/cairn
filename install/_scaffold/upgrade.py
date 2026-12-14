@@ -5536,7 +5536,9 @@ def _old_path_names(
                for _, old, _, _, replacement in _RETIRED_INSTALLS]
     for old, new, detail in retired + moves:
         path = Path(old)
-        if path in installed:
+        # A historical layout move still applies when that release ships its
+        # destination. An obsolete move must not mask today's retirement.
+        if path in installed or (old in full and new and Path(new) not in installed):
             continue
         full[old] = detail
         if (path.name in current_names or (new and path.name == Path(new).name)
