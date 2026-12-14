@@ -1,7 +1,7 @@
 # Plan: Attribute delegated work and simplify Meter reporting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-launch-and-reporting.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 04814b0df (GPT-6.1 Terra (independent Reviewer), 2026-12-13); plan security 963846918 (GPT-6.2 Sol (independent Security Reviewer), 2026-12-13)
@@ -9,7 +9,7 @@
 
 ## Build summary
 
-Meter will assign more already counted replies to plans and read a saved report with one validation.
+Meter assigns more already counted replies to plans and reads a saved report with one validation.
 
 ## What exists
 
@@ -37,9 +37,7 @@ In `dev/tools/_meter/`, `readers.py` recognizes direct launches. `delegation.py`
 4. Use one assignment rule in `stages.py` for daily, saved, recovery and archive reports. Prefer direct declarations. For new links leave time before a known first declaration untied. Otherwise follow the active step at launch, through at most one verified intermediary. Preserve ordinary later switches. Stop at any contributing end. Keep consent, retention and usage totals unchanged.
 5. Share the validated builder in `summary.py` with saved day and archive reads in `scan.py`. Keep config, remote and public ledger validation. Route both saved reports through the same bounded serializer. Mirror changed files under `templates/skills/_lib/_meter/`. Register `templates/skills/_lib/_meter/launches.py` in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`. Refresh the affected install lock rows. Explain early declarations, supported launch forms, the one-intermediary limit, the closing block uncertainty and remaining gaps in `docs/measuring-costs.md`, `dev/measurement/README.md` and `templates/core/dev/measurement/README.md`. No doctrine change.
 
-Proposed paths:
-- `dev/tools/_meter/launches.py`
-- `templates/skills/_lib/_meter/launches.py`
+
 
 ## Scope check
 
@@ -47,9 +45,27 @@ Same as accepted. A real child with an unseen launcher could fit a misleading cl
 
 ## Shown working
 
-Use the graph for `tests/test_meter.py`, `tests/test_meter_stages.py`, `tests/test_meter_report.py` and `tests/test_meter_split.py`. Check the installed package and scientific starter omission. Use disposable refreshes in both arrival orders, with both nested formats. Check a false block without corroboration, a real compatible child with an unseen launcher, a disputed launcher, reused path, step switch and ancestor end. Compare usage, weighted totals and saved and fresh archive rows. Check cross-source copies, changed files and conflicting child headers. Time the saved read and verify malformed input and oversized output refusal on both saved routes.
+I used Cairn Python 3.13.13 on Mac. The code and guides are in `275348f12` and `5c1b58893`.
 
-Replay available retained records read-only. Report gains, changed prior assignments and gaps. For each tool report comparable replies, exact matches and step and plan disagreements, including zero. Accuracy without labels remains unknown. Run the standing prose gates.
+I ran `python -B dev/tools/test_graph.py run --files tests/test_meter.py tests/test_meter_stages.py tests/test_meter_report.py tests/test_meter_split.py`. The shared format 13 conversion stopped before collection. In a local clone at `275348f12` I included the six required environment files. All 93 Meter checks and 454 environment checks passed. The split checks exercised the installed package and scientific starter omission. The conversion work belongs to the separate graph plan.
+
+The initial coverage comparison reported two new unguarded public promises and no incomplete comparisons. At `f52587271` I used the paired task format in the existing same-refresh case and added both exact guards. The other two orders, the direct same-refresh check and negative controls still use the typed launch. Coverage (`5c1b58893` to `f52587271`) reported no new Meter gaps or incomplete comparisons. Its only new advisory is the graph store in the parallel graph plan. The clone needed a new environment check after that runner changed. One environment test failed during the recheck. The final rerun result belongs in closeout. I also checked both providers with request and result split across refreshes.
+
+I adjusted explicit recovery after a disposable replay spent the remaining allowance looking for parents it had already read. It now reads unlinked children and their parents first, including earlier context from a growing parent. With the new links removed in memory from a later 26,492-reply sample, the production scan recovered 2,358 Codex and 695 Claude assignments within the existing 1 GiB. It still reported partial coverage for other records. I made no live ledger edits during these replays.
+
+I used disposable logs through `meter.py refresh --json` with both arrival orders and both nested result forms. Saved and fresh archive rows agreed. The probe rejected an uncorroborated footer, disputed launcher, split-source chain, reused path, changed file during reopen, conflicting headers, a step switch during the call and an ended ancestor. A matching real child with its actual launcher outside the read received the estimated assignment, as accepted. Saved day and archive refused a malformed ledger, a wrong remote and an output cap set to one byte.
+
+I replayed 25,555 retained replies from December 11–13 in Detroit time through the new readers, join and assignment rule in memory. Of the 17,993 prior assignments, zero changed. Another 2,322 Codex and 695 Claude replies gained assignments (21,010 total, 82.2%). The whole saved project report kept identical per-tier usage and weighted totals across 88,947 replies. Of the 4,545 still unassigned, 1,872 followed an end, 1,489 lacked a step at launch and 1,184 preceded a first declaration.
+
+| Tool | Newly assigned | Independent comparisons among those | Exact | Different step | Different plan |
+|---|---:|---:|---:|---:|---:|
+| Codex | 2,322 | 0 | 0 | 0 | 0 |
+| Claude | 695 | 0 | 0 | 0 | 0 |
+| Antigravity | 0 | 0 | 0 | 0 | 0 |
+
+Accuracy for the gains is unknown. As a separate control I hid direct Codex declarations. Of 386 comparable inherited replies, 228 matched exactly, 148 differed only on step and 10 differed on plan. For both other tools I had zero comparable new-format controls and zero matches or differences. One saved archive read on the same 43,885 retained events took 2.33 seconds against the proposal's 3.65 seconds. I did not measure variability.
+
+I also compared surrounding Git commits. One plan or proposal file changed within ten minutes either side of 1,086 still unassigned replies. Of those, 595 preceded a first declaration and 439 followed an end. Only 52 lacked a launch step. Of 3,275 plan or proposal assignments with one nearby file, 2,610 matched that file. This counts file changes, including edits between status changes. I did not add time-only inference.
 
 ## Plan costs
 
