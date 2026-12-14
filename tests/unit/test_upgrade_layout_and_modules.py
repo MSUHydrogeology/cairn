@@ -7,6 +7,7 @@ Guards:
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install.reconcile_generated_blocks
 - install._scaffold.config.select_optional_templates
+- install._scaffold.config.module_specs
 - install._scaffold.install.install_optional
 - install._scaffold.lockfile._refuse_secret_tokens
 - install._scaffold.slotmerge.substitute_tokens
@@ -1730,6 +1731,11 @@ class TestAdoptModule:
         assert "dev/tools/architecture.py" in {r["dst"] for r in lock2["files"]}
         assert (target / "dev/tools/architecture.py").read_bytes() == (
             CAIRN_ROOT / "templates/modules/team-gated/architecture.py").read_bytes()
+        parser_records = [
+            (r["src"], r["verbatim"]) for r in lock2["files"]
+            if r["dst"] == "dev/tools/markdown_links.py"
+        ]
+        assert parser_records == [("modules/team-gated/markdown_links.py", True)]
         # the pre-existing record for the skipped destination is untouched
         pre = next(r for r in lock2["files"]
                    if r["dst"] == "dev/modules/architecture-review.md")

@@ -574,6 +574,9 @@ def check_tree(root: Path, files: list[Path],
     """Promises:
 
     - Return counts and findings for the requested documents, including link and claim checks.
+    - Flag adopter instructions that point to unshipped Cairn-internal paths
+      through inline links, reference definitions or backticked paths unless
+      the reference is explicitly allowed.
     - Enable external link probes only when requested and apply the supplied host policy.
     """
     allow = external_allow if external_allow is not None else _EXTERNAL_ALLOW
@@ -914,7 +917,12 @@ def root_count_errors(root: Path) -> list[str]:
 
 
 def check_layout(root: Path) -> list[str]:
-    """Check the installed-source and tracked self-hosted layout."""
+    """Check the installed-source and tracked self-hosted layout.
+
+    Promises:
+    - Report missing or unused template sources and tracked tools that have
+      no owner in the install manifest.
+    """
     # Inspect root Git metadata and local entries before any Git index read or
     # template/data access. The root-only .git metadata entry is never followed.
     errors = _checkout_entry_errors(root)

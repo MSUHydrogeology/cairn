@@ -11,6 +11,8 @@
 Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.module_specs
 - templates/core/NOTICE.md
 
 Whole-file guard reasons:

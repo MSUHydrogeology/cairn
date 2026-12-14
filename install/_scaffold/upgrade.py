@@ -5920,6 +5920,9 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       against a revision in Cairn's history succeeds.
     - stages updates to selected inventory entries and removes retired entries
       when they match shipped text. Module adoption follows the same rule.
+    - upgrades or adopts Architecture and doc drift with one shared Markdown
+      parser record. An unowned parser file blocks ordinary upgrade apply
+      until the adopter resolves the collision.
     - lists tracked files that may name moved or retired Cairn paths on
       `--plan` and after `--apply`, without changing the upgrade result.
     - names each Onboarding item added by `--apply` and asks the agent to
@@ -5928,6 +5931,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       explains where to move its rules before committing the upgrade.
     - removes a retired RULES.md with `--remove-retired` only when the file and
       its cache prove it is an unchanged, committed starter copy.
+    - removes a retired Code Map script with `--remove-retired` only when its
+      bytes match a known shipped version and the project's last commit.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)

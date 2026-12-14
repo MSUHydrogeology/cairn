@@ -1698,6 +1698,8 @@ def install_modules(
     Promises:
     - installs only selected known modules; unknown names are reported
     and skipped, and mapped destinations are checked before writing.
+    - installs the shared Markdown parser once when either Architecture or
+    doc drift is selected.
     - skips a forge-specific row whose forge is not the configured one.
     """
     modules_root = templates_root / "modules"
