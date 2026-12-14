@@ -13,7 +13,7 @@ Recognize two more ways agents launch other agents, separate launch parsing from
 
 ## Context
 
-I [traced 25,555 retained replies](../strategy/2026-12-13-codex-meter-launch-evidence.md). Meter already counted the usage. It could not connect some replies to a plan. In Codex the parent recorded the launch in a different format. In Claude an agent launched ten children of its own. Meter skips launches inside child transcripts and expects a separate structured child ID that these results lacked.
+I [traced 25,555 retained replies](../strategy/archive/2026-12-13-codex-meter-launch-evidence.md). Meter already counted the usage. It could not connect some replies to a plan. In Codex the parent recorded the launch in a different format. In Claude an agent launched ten children of its own. Meter skips launches inside child transcripts and expects a separate structured child ID that these results lacked.
 
 The current [reader](../tools/_meter/readers.py) handles three providers in one 758-line function. The [scanner](../tools/_meter/scan.py) combines their read decisions in another 428 lines. Adding more cases there would make it harder to see what evidence each assignment requires.
 

@@ -3,7 +3,7 @@
 **Author**: Codex / Strategy
 **Model**: GPT-6.3 Astra (selected model in this session's Meter records)
 **Date**: 2026-12-13
-**Status**: promoted (→ [Meter proposal](../proposals/2026-12-13-codex-meter-launch-and-reporting.md))
+**Status**: promoted (→ [Meter proposal](../../proposals/2026-12-13-codex-meter-launch-and-reporting.md))
 **Type**: design-exploration
 **Surfaces this would feed**: Meter launch evidence, stage declarations and saved reports
 
@@ -15,7 +15,7 @@ I would teach Meter to recognize two more launch records. I found 2,322 candidat
 
 ## What I measured
 
-I used Cairn Python 3.13.13 and the December 13 saved ledger. I selected 25,555 individually retained Cairn replies dated December 11–13 in Detroit time with known time, verified local project and proven ownership. I applied [assign_reply](../tools/_meter/stages.py) to each. This excludes folded days and says nothing about replies Meter never collected.
+I used Cairn Python 3.13.13 and the December 13 saved ledger. I selected 25,555 individually retained Cairn replies dated December 11–13 in Detroit time with known time, verified local project and proven ownership. I applied [assign_reply](../../tools/_meter/stages.py) to each. This excludes folded days and says nothing about replies Meter never collected.
 
 | Assignment or gap | Replies |
 |---|---:|
@@ -31,7 +31,7 @@ The first three rows total 17,993. The remaining 7,562 include work outside plan
 
 ## A second way to verify a launch
 
-The [reader](../tools/_meter/readers.py) looks for `collab_agent_spawn_end`. I found none in the matching parent log. Using Meter's bounded reader on approved sources, I paired structured `spawn_agent` calls and results by call ID in the parent. I compared the returned `task_name` with the child's `session_meta` field `agent_path` under that parent. I used no prompt or task description. I saved no raw identifiers or log extracts.
+The [reader](../../tools/_meter/readers.py) looks for `collab_agent_spawn_end`. I found none in the matching parent log. Using Meter's bounded reader on approved sources, I paired structured `spawn_agent` calls and results by call ID in the parent. I compared the returned `task_name` with the child's `session_meta` field `agent_path` under that parent. I used no prompt or task description. I saved no raw identifiers or log extracts.
 
 Each of the 70 children in the sample matched one call and result. In all 70, the creation time inside the child header fell between the call and its result. The timestamp on the outer log record fell inside that interval only three times. A reader using the outer timestamp would miss 67.
 
@@ -61,7 +61,7 @@ The records show why Meter stopped. They cannot tell us how much work outside ac
 
 I read the approved parent log in 11 bounded pieces and compared the 216 child transcripts in this sample with the saved ledger. The reader reproduced all 206 ordinary links and all 10,425 of their assignment decisions. Keeping request evidence across the pieces found no further ordinary links. The parent log was about 575 MiB and lacked a saved recovery anchor. Increasing a read limit would not supply the missing relationship.
 
-One of the 206 children made ten more Agent calls. The [Claude reader](../tools/_meter/readers.py) skips records marked `isSidechain` when looking for launches. Each nested call had a successful result with matching call ID and source message ID. None supplied the usual structured `toolUseResult.agentId`. Each ended with one child ID and a usage block containing `subagent_tokens`, `tool_uses` and `duration_ms`. I examined just the final 512 characters for that pattern. It shared a text field with the reply. None of the 206 ordinary links supplied this comparison in the same form.
+One of the 206 children made ten more Agent calls. The [Claude reader](../../tools/_meter/readers.py) skips records marked `isSidechain` when looking for launches. Each nested call had a successful result with matching call ID and source message ID. None supplied the usual structured `toolUseResult.agentId`. Each ended with one child ID and a usage block containing `subagent_tokens`, `tool_uses` and `duration_ms`. I examined just the final 512 characters for that pattern. It shared a text field with the reply. None of the 206 ordinary links supplied this comparison in the same form.
 
 All ten IDs matched distinct child transcripts in the same session and project. The recorded starts spanned 58 milliseconds. Each child's replies fit inside its matched call, but 45 other pairings would also fit by time alone. The usage duration differed from the interval between the child's first record and the result by 4–20 milliseconds. I would use that as a cross-check, never as an identity or a tolerance inferred from one batch.
 
@@ -81,7 +81,7 @@ For a proposal, compare the candidate matches with independently declared assign
 
 I counted function spans with Python's syntax tree at `1d771e59`. Two functions are the first places I would change.
 
-* [read_records](../tools/_meter/readers.py) spans 758 lines. Move Codex launch decoding to a sibling module that emits normalized evidence for both formats. Keep the cross-record comparison in [delegation.py](../tools/_meter/delegation.py) and the single assignment rule in [stages.py](../tools/_meter/stages.py). The decoder should have no file access or plan logic.
-* [\_scan\_approved\_sources](../tools/_meter/scan.py) spans 428 lines. Keep consent, budgets and bookmark decisions together. Separate the provider-specific reads as those paths change. Today the search for a missing parent skips any child already retained, including one still missing a launch. Check that case before adding another retry path.
+* [read_records](../../tools/_meter/readers.py) spans 758 lines. Move Codex launch decoding to a sibling module that emits normalized evidence for both formats. Keep the cross-record comparison in [delegation.py](../../tools/_meter/delegation.py) and the single assignment rule in [stages.py](../../tools/_meter/stages.py). The decoder should have no file access or plan logic.
+* [\_scan\_approved\_sources](../../tools/_meter/scan.py) spans 428 lines. Keep consent, budgets and bookmark decisions together. Separate the provider-specific reads as those paths change. Today the search for a missing parent skips any child already retained, including one still missing a launch. Check that case before adding another retry path.
 
-A smaller independent improvement is to validate a saved ledger once. I timed one saved [plan_costs](../tools/_meter/scan.py) read of 43,885 events. It took 3.65 seconds, including 1.11 seconds to load and validate, then 1.16 seconds for [summary.py](../tools/_meter/summary.py) to load and validate again after encoding the same data. Keep validation at the public entry and use an internal summary function on its checked result. Preserve the project remote check and output limit. I did not measure a speedup or change the reader, ledger or assignment policy.
+A smaller independent improvement is to validate a saved ledger once. I timed one saved [plan_costs](../../tools/_meter/scan.py) read of 43,885 events. It took 3.65 seconds, including 1.11 seconds to load and validate, then 1.16 seconds for [summary.py](../../tools/_meter/summary.py) to load and validate again after encoding the same data. Keep validation at the public entry and use an internal summary function on its checked result. Preserve the project remote check and output limit. I did not measure a speedup or change the reader, ledger or assignment policy.
