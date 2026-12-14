@@ -1,7 +1,7 @@
 # Give Meter a shared core and one reader per provider
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
@@ -91,3 +91,13 @@ None in this initial proposal.
 Proposal review `1be44ad66`
 
 1. Taken. The verification plan now carries existing bookmarks through an append, an unchanged refresh and retained recovery, comparing both versions on the same inputs.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> I accept the Meter restructuring proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival.
+>
+> Make sure that you are using the new proposal re-writing rules. Same for plans.
