@@ -80,3 +80,14 @@ The Amendment's three items, with these plan decisions:
 - **Selection unchanged.** No selection code changes; the three protected selection tests stay unedited.
 - **Graph run.** The three changed test files and the reference verifier's ten languages join the end-of-board graph refresh; the coordinator approves the count. Plain `pytest` is never run on them.
 - **Copies and prose.** Shipped copies match byte for byte; `install/verify_integrity.py`, `dev/tools/claim_check.py` and `tests/check_cairn.py` pass.
+
+## Plan review -- Claude (Reviewer) -- 2026-12-14
+
+Read at `5e1bd4c00`. Claims checked against the tree: `skip_gap`, `accepts_skip`, `native_host`, `store._without_unnamed_skips`, Python's `file_marks`/`declared_skip`, the C harness. They match the plan's description.
+
+1. **Existing graphs keep their unnamed skips (work item 6).** `_without_unnamed_skips` runs only when a graph of format 11 to 13 converts (`core/store.py` lines 427 and 503); the stored format is 14 and the plan changes no format. A format-14 graph already holding a green non-Python record with `skipped` and no `skips` stays current, and `skip_gap` then says "run the file again" while selection sees nothing stale. Item 6 therefore does nothing for those records. Closes with: either state which existing mechanism makes those files stale (a changed runner identity, read directly), or add the step that does, and drop item 6 if it is only the conversion path.
+2. **A path-keyed mark meets `release.unmatched` (line 518).** It lists a mark whose key is not a collected node head; a path key never is. No caller exists now, but the plan says `native_host` reads path keys and leaves `unmatched` alone. Closes with: one line saying `unmatched` skips path keys, or the same edit there.
+3. **The widened `accepts_skip` has no stated refusal case beyond the own host.** The new `call` acceptance rests on `declared_skip` evaluating no condition, so a skip with the fixed reason passes on the other host whatever its guard. That is sound only because the own host refuses it and the roster must run the file there (`native_roster_problems`). Closes with: Shown working names the own-host refusal for a non-Python file with the same statement, and a planted case whose file no host of its platform runs, as the plan's Release bullet already half does; add that the planted case is run once with command and result recorded.
+4. **Julia's `declared_skip` ignores the reason**, matching "the case's one skip form". Two skips in one testset refuse; one unconditional `@test_skip` passes any approved predicate text. State in the table that Julia's approval is the statement alone.
+
+Not checked: the nine drivers' behavior (no run); the `Test host:` scan was read, not run. Plan 3's code is not yet in this tree, so line numbers in the shared files will move.
