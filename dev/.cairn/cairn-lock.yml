@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:5afec9d9d3cc0d7b85235cac5b37f5ae31b2178c5ca1d74c977d25f791e5c8fd",
+      "hash": "sha256:2177a19467de6878792b9e26580f9d9847516bc527d4f3e30f63e4aafd4e494e",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -264,7 +264,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:1b3c094406efc721ade60e51f770a203457efe9efd5a551bab4a2c3446dafaed",
+      "hash": "sha256:b5afa15c8c7e89db999bec06c62bb2d35594c1f32271ffd610742f60524ede79",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -285,7 +285,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:a7be69d1b806bdf60cdc8e0d3ad3693cd9955e9ff26e54634d680548743227dd",
+      "hash": "sha256:b3975b20e74cd5141c9c45000273bd7beebc05117a9382992b4659ee09fd43dc",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -327,7 +327,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:fa3d1d49f3bc848a7c1d635fc009a235eacd377c8ae27dd86b73d8fa519220f8",
+      "hash": "sha256:424fc249989d70ee500b104cdb9c1d1c1a433bf77b93c76767932693334dafda",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -762,7 +762,7 @@
     {
       "base_hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:d93106d3caaa8e3c6a550c7db7b71a47122e49589654e1fd1c58c1eadbb24b24",
+      "hash": "sha256:eecfe9c5c150e814037a8612ffb1ccc6bb2feba32281e1283255a8ddff8998bd",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
