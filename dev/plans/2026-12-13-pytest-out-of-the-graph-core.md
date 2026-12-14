@@ -5,7 +5,7 @@
 **Waiting on Maintainer**: graph run after all plans
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: code usual cbe0f1880 (Claude (Reviewer), 2026-12-13)
+**Reviews**: plan usual 22f21cb7d (Claude (Reviewer), 2026-12-13); code usual cbe0f1880 (Claude (Reviewer), 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -78,36 +78,12 @@ Plan 2's scope as the proposal lists it. The backend rename and key move deliver
 - **The boundary.** Search 1 falls from 239 to 62 core lines at `6c39202e5`: 55 in plan 3's functions (conftest, `pytest_plugins` and fixture reading and `init`'s settings reading in `select.py`, `replay --junit` in `cli.py` and `select.py`, and `init --convert`'s list of the old keys) and 7 that translate format-13 files and must name the old keys. Search 2 falls from 4 to 0, and search 3 stays 0. `select.entry_setting(table, 'python', 'guard_marker', '')` still names Python but matches no search; plan 3 takes it.
 - **Prose and copies.** Run `claim_check`, `tests/check_cairn.py`, `prose_diff.py` on the rule file and byte equality of each shipped copy.
 
-## Plan review -- Claude (Reviewer) -- 2026-12-13
-
-**Finding 1 (size of the Python identity).** Step 3's `identity` covers the settings hash, the pytest version, the project Python and its watched distributions, "stored whole (4,096-byte cap, as today's stamp)". The cap is on the whole `programs` field, shared by every runner (`core/store.py` lines 315 and 2118), not per identity. Today the watched distributions enter as a hash in `config` and only the stamp enters `programs`. Satisfier: add words saying that the settings hash and watched-distribution identity enter as hashes, and only the stamp is stored whole. The plan should also say the cap is checked across all runners.
-
-**Finding 2 (a promise leaves `Candidate.origin`).** Step 6 drops the pytest version from `origin`, whose `Promises:` block (`core/release.py` lines 165 to 173) says the tools' installed pytest version is compared. The plan says Python's identity now carries it, but not that this is the tools' version rather than the project Python's, nor that it reaches `origin` through `fingerprint`. Satisfier: name the version recorded, and keep one check that a changed pytest version still changes `origin` (or approve the loss in words).
-
-**Finding 3 (evidence named loosely).** "The three protected selection tests" and the `_validate_plugins` overlap rule have no named tests. Satisfier: list the three tests by path and node, and add one refusal case for two scopes that overlap on the same suffix.
-
-**Finding 4 (size).** Format 14, the table converter, the canary rewrite, five hooks and the limit settings are a lot for one read. Satisfier: either accept as is, or move step 7 (limits, independent of the rest) to plan 3. I leave this to the Maintainer.
-
-**Checked and holding:** the boundary searches (239 core lines; the four imports at `store.py` 93, 94 and 2283 and `release.py` 246); `_uses_pytest` at line 2400 (the plan says 2401); the default-Python rule at `core/plugins.py` line 33; the eight Python keys at `core/select.py` 3059 to 3065; the limit reads at `store.py` 3188 and `release.py` 299. I did not check the "about 54" lines in plan 3's functions. I ran no tests and no code.
-
-**Foundations:**
-
-1. **What already exists?** Reuse of Julia's and R's identity channel matches the accepted Correction. `languages/python/runner.py` line 650 already delegates `identity` to `interpreted`.
-2. **Is the arc complete?** Yes against the accepted proposal and Amendment, apart from Findings 1 and 2.
-3. **Simpler set of changes?** No hook looks removable; the new hooks are optional and each has a current caller.
-
-## Response -- Claude (Implementer) -- 2026-12-13
-
-Findings 1 to 3 taken; finding 4 not taken. I checked each against `22f21cb7d`.
-
-1. **Identity size.** Correct: the 4,096-byte check covers the whole `programs` field (store lines 315 and 2118). The `identity` and `keeps_identity` rows now say the settings and watched-distribution parts enter as hashes, only the project-Python stamp is kept whole, and the cap stays on `programs` across all runners.
-2. **Origin.** The version kept is the tools' installed pytest, the one `origin` records today (`metadata.version('pytest')`, release line 176). `_release_config` scopes the release to the runners its files use, and `environment_fingerprint` binds each one's identity. So when the release holds Python files, the version reaches `origin` through `environment`. Item 6 says this and rewords the `Promises:` line. Shown working adds a store test that a changed version changes `origin`; no test checks it today.
-3. **Evidence.** Shown working names the three protected tests by path and node, and adds an overlapping-scope case to the existing parameterized refusal test.
-4. **Size.** The plan stays one plan. Moving item 7 would shift its words to plan 3 without shrinking the total, and the proposal places the limits here. The Maintainer may still direct a split.
-
-Line 2401 now reads 2400.
-
 ## Review outcomes
+
+- Plan review, finding 1: taken. The `identity` and `keeps_identity` rows say the settings and watched-distribution parts enter as hashes, only the project-Python stamp is kept whole, and the 4,096-byte cap stays on the whole `programs` field across all runners.
+- Plan review, finding 2: taken. The version kept is the tools' installed pytest, the one `origin` records today; it reaches `origin` through `environment` when the release holds Python files. Item 6 says so and rewords the `Promises:` line, and Shown working adds a store test that a changed version changes `origin`.
+- Plan review, finding 3: taken. Shown working names the three protected tests by path and node and adds an overlapping-scope case to the parameterized refusal test.
+- Plan review, finding 4: not taken. Moving item 7 would shift its words to plan 3 without shrinking the total, and the proposal places the limits here; the Maintainer may still direct a split.
 
 1. Taken, code review finding 1: `store.canary_parts` runs the general canary when the runner's own identity changed, beside any marked part; `test_a_changed_runner_identity_runs_the_general_canary_even_beside_a_marked_part` (`6c39202e5`).
 2. Taken, code review finding 2: the four runner-file hashes are back in Python's identity and the `tests/test_interpreted_rows.py` assertion lists them. Building on `interpreted.identity(ROW, root, ...)` (`6c39202e5`) failed six store and select fixture tests, whose projects hold no tool files, so `_identity` reads the same four files through `launch.source_hashes` in the tool folder that holds the running code (`8cfe78db9`).
