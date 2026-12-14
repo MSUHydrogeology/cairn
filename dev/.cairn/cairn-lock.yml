@@ -145,7 +145,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:c6433e9fe1c15cdba9276aefadd2a0b6a93263100af00f663586cc3f5a4a29eb",
+      "hash": "sha256:67509a37bb95cda26e7266bc81fdd8fcbf25322ec9f2b53c06b46859eeebe8a4",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -460,8 +460,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:be5b4d8357e80af10765eea9c88071cf5f160336aeb5461a6328668c0efcb262",
       "dst": "dev/tools/_meter/core/cli.py",
-      "hash": "sha256:be5b4d8357e80af10765eea9c88071cf5f160336aeb5461a6328668c0efcb262",
+      "hash": "sha256:7a4a95b339518a767a5949197187234e1e6e629767b967994237d814a74febab",
       "src": "skills/_lib/_meter/core/cli.py",
       "verbatim": true
     },
@@ -506,15 +507,16 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:d2cd701cc22df688589d91be7e599d039505aac9c2651270d597455dd39ea239",
       "dst": "dev/tools/_meter/core/report.py",
-      "hash": "sha256:d2cd701cc22df688589d91be7e599d039505aac9c2651270d597455dd39ea239",
+      "hash": "sha256:297d956608050b41b7c8d4030ae606a7fb8d74ae4b83775a69f2b1767b0f6d06",
       "src": "skills/_lib/_meter/core/report.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:377f6fce5b39cb392bfe75098b12c918c3d43d18262719bfc14b51b99e61aa85",
       "dst": "dev/tools/_meter/core/scan.py",
-      "hash": "sha256:89ca2eeec3d9fa3f34f5f7d6284a65cea7777720f3f30a861fd5dfec8ad75366",
+      "hash": "sha256:ced8f8b0db4c2c42add9bf365dd3679000a0c561707c84d40bcbee354ad64635",
       "src": "skills/_lib/_meter/core/scan.py",
       "verbatim": true
     },
@@ -1177,7 +1179,7 @@
     {
       "base_hash": "sha256:2fb25ad6a20212bd46de223243a917a21109a8f7a192113d6ca0e274fc3335d8",
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:62fd0660de99f114cc20383329d8bcb38fc547c6c4501cfa2a90a7a2e77516e7",
+      "hash": "sha256:163c5ddb72076c72a5cf0e75eb64aeea02b19ec141d4acea4ff1d5515593cae1",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },
