@@ -104,7 +104,7 @@ _CLAIM_CHECK_SRC = (
 #: The content-integrity scanner (Layer 2/3), a sibling Cairn dev tool.
 _CONTENT_SCAN_SRC = (
     _CAIRN_SOURCE
-    / 'templates' / 'modules' / 'team-gated' / 'content_scan.py'
+    / 'templates' / 'modules' / 'team-gated' / '_security' / 'content' / '__init__.py'
 )
 
 #: The shipped generic link-checker (the doc-drift-prevention module's

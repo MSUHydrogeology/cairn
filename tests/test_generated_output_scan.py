@@ -13,14 +13,15 @@ generated AGENTS.md + dev/ tree:
 
 Guards:
 - install._scaffold.slotmerge.substitute_tokens
-- templates/modules/team-gated/content_scan.py::scan_file
-- templates/modules/team-gated/content_scan.py::scan_text
-- templates/modules/team-gated/content_scan.py::_scan_imperative_override
+- templates/modules/team-gated/_security/content/__init__.py::scan_file
+- templates/modules/team-gated/_security/content/__init__.py::scan_text
+- templates/modules/team-gated/_security/content/__init__.py::_scan_imperative_override
 
 """
 
 from __future__ import annotations
 
+import importlib.util
 import sys
 from pathlib import Path
 
@@ -31,11 +32,13 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 sys.path.insert(0, str(CAIRN_ROOT))
-# content_scan is single-sourced as the content-security module script.
-sys.path.insert(0, str(CAIRN_ROOT / "templates" / "modules" / "team-gated"))
-
 from install.scaffold import main  # noqa: E402
-import content_scan  # noqa: E402
+
+_scanner = TEMPLATES_ROOT / "modules/team-gated/_security/content/__init__.py"
+_spec = importlib.util.spec_from_file_location("_cairn_generated_scan", _scanner)
+content_scan = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = content_scan
+_spec.loader.exec_module(content_scan)
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"

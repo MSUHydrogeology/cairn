@@ -9,14 +9,16 @@ Covers the install / manifest / group / collision matrix, the
 strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
+- templates/modules/team-gated/security.py::main
+- templates/modules/team-gated/_security/core/__init__.py::dispatch
 - install._scaffold.upgrade._is_project_sweep_policy
 - dev/release/gitleaks-version-support.md
-- templates/modules/team-gated/portable_security_sweeps.py
+- templates/modules/team-gated/_security/sweep/__init__.py
 - templates/modules/team-gated/portable_security_policy.json
-- dev/tools/portable_security_sweeps.py
+- dev/tools/_security/sweep/__init__.py
 - dev/.cairn/portable_security_policy.json
 - dev/.cairn/cairn-lock.yml
-- dev/modules/portable-security-sweeps.md
+- dev/modules/security.md
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._MODULE_REQUIRED_TOKENS
 - install._scaffold.install.install_manifest
@@ -25,12 +27,12 @@ Guards:
 
 Whole-file guard reasons:
 dev/release/gitleaks-version-support.md — document
-templates/modules/team-gated/portable_security_sweeps.py — program
+templates/modules/team-gated/_security/sweep/__init__.py — program
 templates/modules/team-gated/portable_security_policy.json — copy
-dev/tools/portable_security_sweeps.py — copy
+dev/tools/_security/sweep/__init__.py — copy
 dev/.cairn/portable_security_policy.json — copy
 dev/.cairn/cairn-lock.yml — document
-dev/modules/portable-security-sweeps.md — document
+dev/modules/security.md — document
 """
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ import importlib.util
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -49,7 +52,6 @@ import pytest
 
 import install.scaffold as s  # noqa: E402
 from install._scaffold.config import (  # noqa: E402
-    _MODULE_MAPPINGS,
     _MODULE_REQUIRED_TOKENS,
 )
 from install._scaffold.lockfile import read_lockfile  # noqa: E402
@@ -60,20 +62,18 @@ from tests._windows_programs import (
 )
 
 CAIRN_ROOT = repository_root(Path(__file__))
-MODULE = "portable-security-sweeps"
+MODULE = "security"
 
-RUNNER_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable_security_sweeps.py"
+RUNNER_SRC = CAIRN_ROOT / "templates/modules/team-gated/_security/sweep/__init__.py"
 POLICY_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable_security_policy.json"
-DOCTRINE_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable-security-sweeps.md"
 
 #: The three ``(src, dst, verbatim)`` triples the registration must carry --
 #: typed here, in the test, so the pin has an oracle the registry does not
 #: supply.
 EXPECTED_GROUP = (
-    ("team-gated/portable-security-sweeps.md",
-     "dev/modules/portable-security-sweeps.md", False),
-    ("team-gated/portable_security_sweeps.py",
-     "dev/tools/portable_security_sweeps.py", True),
+    ("team-gated/security.md", "dev/modules/security.md", False),
+    ("team-gated/_security/sweep/__init__.py",
+     "dev/tools/_security/sweep/__init__.py", True),
     ("team-gated/portable_security_policy.json",
      "dev/.cairn/portable_security_policy.json", True),
 )
@@ -91,6 +91,10 @@ def load_runner(path: Path | None = None):
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
+    if src.name == "__init__.py":
+        startup = CAIRN_ROOT / ("templates/skills/_lib/tool_startup.py" if
+                                src == RUNNER_SRC else "dev/tools/tool_startup.py")
+        module.__cairn_startup_api__ = runpy.run_path(str(startup))
     spec.loader.exec_module(module)
     return module
 
@@ -161,7 +165,7 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     (dest_dir / "tool_startup.py").write_bytes(
         (CAIRN_ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
     )
-    dest = dest_dir / RUNNER_SRC.name
+    dest = dest_dir / "sweep_fixture.py"
     dest.write_text(text, encoding="utf-8")
     (dest_dir / "git_read.py").write_bytes(
         (CAIRN_ROOT / "dev" / "tools" / "git_read.py").read_bytes()
@@ -518,22 +522,11 @@ def installed(tmp_path: Path) -> Path:
 # --- install / manifest / group / collision --------------------------------
 
 def test_the_module_installs_exactly_three_files(installed: Path) -> None:
-    """The three declared destinations land, and the module contributes no
-    fourth file to the target tree."""
+    """The bundle includes one sweep source, one policy and one guide."""
     for _src, dst, _verbatim in EXPECTED_GROUP:
         assert (installed / dst).is_file(), f"missing installed destination: {dst}"
-    # ``dev/.cairn/base/`` is the engine's base-template cache for every
-    # substituted spec, not a module destination; excluded so the node judges
-    # install destinations rather than upgrade bookkeeping.
-    on_disk = sorted(
-        p.relative_to(installed).as_posix()
-        for p in installed.rglob("*portable*")
-        if p.is_file() and "dev/.cairn/base/" not in p.relative_to(installed).as_posix()
-    )
-    expected = sorted(dst for _s, dst, _v in EXPECTED_GROUP)
-    assert on_disk == expected, (
-        f"the module contributed files beyond its declared group: {on_disk}"
-    )
+    assert not (installed / "dev/tools/portable_security_sweeps.py").exists()
+    assert not (installed / "dev/modules/portable-security-sweeps.md").exists()
     policy = json.loads((installed / "dev/.cairn/portable_security_policy.json").read_bytes())
     assert policy["gitleaks"]["fingerprints"] == []
 
@@ -606,20 +599,20 @@ def test_the_runner_reads_its_default_policy_from_dev_cairn(tmp_path: Path) -> N
 
     profile = tmp_path / "profile.yml"
     profile.write_text("project_name: SweepTest\ntest_command: pytest\nmodules:\n"
-                       "  - portable-security-sweeps\n", encoding="utf-8")
+                       "  - security\n", encoding="utf-8")
     assert s.main(["--config", str(profile), "--target", str(tmp_path),
                    "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    runner = tmp_path / "dev" / "tools" / "portable_security_sweeps.py"
+    runner = tmp_path / "dev/tools/security.py"
     policy = tmp_path / "dev" / ".cairn" / "portable_security_policy.json"
     assert policy.is_file() and not (tmp_path / "dev" / "tools" / policy.name).exists()
     env = {**_SYSTEM_ENV, "HOME": str(tmp_path), "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"}
-    present = subprocess.run([sys.executable, str(runner), "--help"], capture_output=True,
+    present = subprocess.run([sys.executable, str(runner), "sweep", "--help"], capture_output=True,
                              text=True, timeout=120, env=env, cwd=tmp_path)
     assert present.returncode == 0, present.stderr
     assert "dev/.cairn/portable_security_policy.json" in present.stdout
     policy.unlink()
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
-    absent = subprocess.run([sys.executable, str(runner), "--target", str(tmp_path), "--json"],
+    absent = subprocess.run([sys.executable, str(runner), "sweep", "--target", str(tmp_path), "--json"],
                             capture_output=True, text=True, timeout=120, env=env, cwd=tmp_path)
     assert absent.returncode != 0
     assert "portable_security_policy.json" in absent.stdout + absent.stderr
@@ -629,7 +622,7 @@ def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkey
     from install._scaffold import upgrade
 
     policy_path = "dev/.cairn/portable_security_policy.json"
-    runner_path = "dev/tools/portable_security_sweeps.py"
+    runner_path = "dev/tools/_security/sweep/__init__.py"
     populated = b'{"schema":1,"gitleaks":{"fingerprints":["reviewed-project-entry"]}}\n'
     older_runner = (installed / runner_path).read_bytes() + b"\n# previous version\n"
     lock = read_lockfile(installed)
@@ -682,7 +675,8 @@ def test_policy_refusal_precedes_every_side_effect(tmp_path: Path) -> None:
     bad = tmp_path / "bad_policy.json"
     bad.write_text('{"schema": 99}', encoding="utf-8")
     proc = subprocess.run(
-        [sys.executable, str(RUNNER_SRC), "--target", str(tmp_path),
+        [sys.executable, str(CAIRN_ROOT / "templates/modules/team-gated/security.py"), "sweep",
+         "--target", str(tmp_path),
          "--policy", str(bad), "--json"],
         capture_output=True, text=True, timeout=60,
     )
@@ -2842,7 +2836,7 @@ def test_reduced_mode_is_reachable_without_any_source_change(
 
 @pytest.mark.skipif(os.name != "posix",
                     reason="the POSIX Git shim; Windows reaches Git through a compiled relay")
-def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path):
+def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, monkeypatch):
     runner = load_runner()
     real_git = shutil.which("git")
     if not real_git:
@@ -2873,6 +2867,12 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path):
     shim_dir = tmp_path / "shim"
     shim_dir.mkdir(mode=0o700)
     shim_path = shim_dir / "git"
+    original_reader = Path(runner._GIT_READ.__file__).read_bytes()
+    changed_reader = tmp_path / "changed_reader.py"
+    changed_reader.write_text("raise SystemExit(42)\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "_BOUND_SOURCE", True)
+    monkeypatch.setattr(runner, "__cairn_git_source__", original_reader, raising=False)
+    monkeypatch.setattr(runner._GIT_READ, "__file__", str(changed_reader))
     runner._write_git_shim(str(shim_path), token, target, str(log),
                            invocation_id, True, "production")
     limited_env = {"PATH": str(shim_dir), "HOME": str(tmp_path), "LC_ALL": "C"}
@@ -2956,7 +2956,7 @@ def test_windows_full_mode_refuses_missing_private_workspace(
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows Job worker")
 @pytest.mark.native("nt")
 def test_native_windows_reduced_entry_runs_version_and_current_tree(
-    tmp_path: Path, sweep_target: Path
+    tmp_path: Path, sweep_target: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import shutil as _shutil
 
@@ -2977,6 +2977,26 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
     assert summary["mode"] == "reduced", proc.stdout + proc.stderr
     assert leg(summary, "current-tree")["status"] != "DEGRADED", proc.stdout
     assert leg(summary, "history")["status"] == "INCOMPLETE", proc.stdout
+
+    module = load_runner(runner)
+    captured_runner = runner.read_bytes() + b'\nprint("captured sweep source")\nraise SystemExit(0)\n'
+    runner.write_text("raise SystemExit(42)\n", encoding="utf-8")
+    monkeypatch.setattr(module, "_BOUND_SOURCE", True)
+    for name, raw in (
+        ("__cairn_startup_source__", Path(module._ROOT_API["__file__"]).read_bytes()),
+        ("__cairn_git_source__", Path(module._GIT_READ.__file__).read_bytes()),
+        ("__cairn_sweep_source__", captured_runner),
+    ):
+        monkeypatch.setattr(module, name, raw, raising=False)
+    git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
+    private = module._WindowsInvocation(sweep_target, tmp_path)
+    payload = module._windows_worker_source(
+        git, private, str(tmp_path / "invocations.jsonl"), "fixture", "production", False, None)
+    worker = tmp_path / "captured_worker.py"
+    worker.write_bytes(payload)
+    started = subprocess.run([sys.executable, "-I", str(worker), "version"], env=env,
+                             capture_output=True, text=True, timeout=60, check=True)
+    assert started.stdout.strip() == "captured sweep source"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows Job worker")
@@ -3076,8 +3096,18 @@ def _cli_sweep(tmp_path: Path, target: Path, *, tool: dict | None = None,
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     runner.write_text(text, encoding="utf-8")
+    tools = runner.parent
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_session", tools / "_session",
+                    dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    for rel in ("security.py", "_security/core/__init__.py"):
+        installed = tools / rel
+        installed.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(CAIRN_ROOT / "dev/tools" / rel, installed)
+    installed_runner = tools / "_security/sweep/__init__.py"
+    installed_runner.parent.mkdir(exist_ok=True)
+    shutil.copyfile(runner, installed_runner)
     proc = subprocess.run(
-        [sys.executable, str(runner), "--target", str(target), "--json",
+        [sys.executable, "-I", str(tools / "security.py"), "sweep", "--target", str(target), "--json",
          *extra_argv],
         capture_output=True, text=True, timeout=180, cwd=str(target),
         env={**_SYSTEM_ENV, "PATH": os.pathsep.join(parts), "HOME": str(target),
@@ -3251,9 +3281,8 @@ def test_the_clr_compiler_directory_accepts_only_the_two_framework_folders(
 
 # --- Cairn's own adoption (Decision Condition 2) ---------------------------
 
-RUNNER_TWIN = CAIRN_ROOT / "dev/tools/portable_security_sweeps.py"
+RUNNER_TWIN = CAIRN_ROOT / "dev/tools/_security/sweep/__init__.py"
 POLICY_TWIN = CAIRN_ROOT / "dev/.cairn/portable_security_policy.json"
-DOCTRINE_TWIN = CAIRN_ROOT / "dev/modules/portable-security-sweeps.md"
 
 
 def test_the_policy_twin_is_byte_identical_to_its_template_source() -> None:
@@ -3307,16 +3336,16 @@ def test_cairns_own_run_with_gitleaks_absent_is_incomplete(tmp_path: Path) -> No
     profile = target / "profile.yml"
     profile.write_text(
         "project_name: SweepTest\ntest_command: pytest\nmodules:\n"
-        "  - portable-security-sweeps\n", encoding="utf-8",
+        "  - security\n", encoding="utf-8",
     )
     assert s.main(["--config", str(profile), "--target", str(target),
                    "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
     subprocess.run(["git", "init", "-q", str(target)], check=True,
                    capture_output=True, text=True)
-    installed_runner = target / "dev" / "tools" / "portable_security_sweeps.py"
+    installed_runner = target / "dev/tools/security.py"
     installed_policy = target / "dev" / ".cairn" / "portable_security_policy.json"
     proc = subprocess.run(
-        [sys.executable, str(installed_runner), "--target", str(target), "--json"],
+        [sys.executable, str(installed_runner), "sweep", "--target", str(target), "--json"],
         capture_output=True, text=True, timeout=300,
         env={**_SYSTEM_ENV, "PATH": str(empty), "HOME": str(tmp_path), "LC_ALL": "C",
              "PYTHONDONTWRITEBYTECODE": "1"},

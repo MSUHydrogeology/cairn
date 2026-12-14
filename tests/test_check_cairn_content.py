@@ -14,13 +14,13 @@ Guards:
 - tests/check_cairn.py::check_tree
 - templates/modules/team-gated/link_check.py
 - templates/modules/default-on/claim_check.py
-- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/_security/content/__init__.py
 
 Whole-file guard reasons:
 tests/check_cairn.py — program
 templates/modules/team-gated/link_check.py — computed-load
 templates/modules/default-on/claim_check.py — document
-templates/modules/team-gated/content_scan.py — document
+templates/modules/team-gated/_security/content/__init__.py — document
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "tests/check_cairn.py", "tests/measurements.py",
         "tests/verify_counts.py",
         "templates/modules/default-on/claim_check.py",
-        "templates/modules/team-gated/content_scan.py",
+        "templates/modules/team-gated/_security/content/__init__.py",
         "templates/modules/team-gated/link_check.py",
         "templates/modules/team-gated/markdown_links.py",
         "dev/tools/git_read.py",

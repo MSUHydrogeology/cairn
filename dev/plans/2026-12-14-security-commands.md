@@ -14,7 +14,7 @@ Cairn runs content scanning and optional offline sweeps through one command whil
 
 ## What exists
 
-The [content scanner](../tools/content_scan.py) scans files and audited roots. The archive tool, staged-content hook and prose gate call its Python functions directly. The [sweep](../tools/portable_security_sweeps.py) has its own executable admission, Git mediation, policy and result handling. Their shipped copies match byte for byte. The [cut checker](../release/security_check.py) already compares the committed runner and startup helper with the checkout. The runner then opens the Git reader by path. The Windows sweep and Git reader workers also reopen source when preparing their child code.
+Before this change, content scanning and sweeps lived in separate tool scripts. The archive tool, staged-content hook and prose gate called scanner functions directly. The sweep owned executable admission, Git mediation, policy and results. The cut checker compared the committed runner and startup helper with the checkout. The runner opened the Git reader by path, and the Windows sweep and Git reader workers reopened source when preparing their child code.
 
 I found the direct scanner callers with `rg -n 'content_scan\.py' dev/tools tests` and checked the search against `dev/tools/archive.py`. [Architecture](../tools/architecture.py) already reads a fixed list of source files and loads their bytes through `load_source` in [tool_startup.py](../tools/tool_startup.py). Reuse that pattern and the existing session reader's bounded, nonlinked file reads for ordinary checkout use. Keep protected calls on their own digest or committed-object authority. The session package, startup helper and Git reader are already core installation files.
 
@@ -24,8 +24,10 @@ I found the direct scanner callers with `rg -n 'content_scan\.py' dev/tools test
 |---|---|
 | Launcher `main` | New. Promises: list only installed commands, send the argument tail to one fixed command and return that command's exit. Help loads no command implementation. |
 | Launcher `_startup` | New entry bootstrap. Obtain the startup helper and command core from the bound source set in isolated mode or from the ordinary checkout's exact paths. |
+| Launcher `_tool_dir`, `_read_bootstrap`, `_audit_records` | New. Resolve the checkout root, keep tool paths lexical and capture bounded bootstrap inputs and audit hashes before loading command code. |
 | Core `dispatch` | New shared command entry. Promises: load only the named command's fixed source set. A protected dispatch uses only the supplied bytes and refuses a missing member before executing command code. |
-| Core `_load_command_sources` | Extend Architecture's byte-loading pattern to the fixed security command sets and keep the module search path closed. |
+| Core `command_source_paths`, `load_network_policy` | New. Promises: name the fixed installed paths for each command and load the network parser for verifier policy binding from captured bytes. |
+| Core `_load_command_sources`, `_load_modules` | Extend Architecture's byte-loading pattern to the fixed security command sets and keep the module search path closed. |
 | Content `Flag`, `ScanResult`, `AuditError` | Move. Promises: keep the existing finding and result shapes and the audit failure that maps to exit 2. |
 | Content `load_url_allowlist`, `home_path_pattern`, `scan_text`, `scan_file` | Move. Promises: keep the existing domain and home-path rules, flag shape, suppressions and file scan behavior. |
 | Content `load_audit_roots`, `audited_text_files`, `load_residual_baseline_checked`, `run_content_scan`, `audit` | Move. Promises: keep the roots, file selection, reviewed-baseline comparison and audit refusal behavior. |
@@ -35,18 +37,9 @@ I found the direct scanner callers with `rg -n 'content_scan\.py' dev/tools test
 | Sweep `file_digest`, `resolve_executable`, `revalidate`, `select_git_reader_token`, `probe_version`, `child_env` | Move. Promises: retain bounded executable identity checks, Git binding and the closed child environment. |
 | Sweep `refuse_candidate_ignore_files`, `parse_screen_output`, `screen_local_config`, `read_report`, `probe_reachable_commit`, `classify_leg` | Move. Promises: preserve the preflight refusals and report, history and result validation. |
 | Sweep `summarize`, `render_report`, `child_document`, `cmd_verify_version_support`, `build_parser`, `materialize_workspace`, `run_sweep`, `main` | Move. Promises: preserve the argument tail, public result forms, private triage, evidence-only admission command and exit contract. |
+| Sweep `_worker_bytes` | New. Return supplied captured source for a bound worker or read checked source for an unbound run. |
 
 ## The work
-
-Proposed paths:
-- `dev/tools/security.py`
-- `dev/tools/_security/core/__init__.py`
-- `dev/tools/_security/content/__init__.py`
-- `dev/tools/_security/sweep/__init__.py`
-- `templates/modules/team-gated/security.py`
-- `templates/modules/team-gated/_security/core/__init__.py`
-- `templates/modules/team-gated/_security/content/__init__.py`
-- `templates/modules/team-gated/_security/sweep/__init__.py`
 
 1. **Command and fixed paths.** Keep byte-identical pairs for the launcher (`dev/tools/security.py`, `templates/modules/team-gated/security.py`), core (`dev/tools/_security/core/__init__.py`, `templates/modules/team-gated/_security/core/__init__.py`), content (`dev/tools/_security/content/__init__.py`, `templates/modules/team-gated/_security/content/__init__.py`) and sweep (`dev/tools/_security/sweep/__init__.py`, `templates/modules/team-gated/_security/sweep/__init__.py`). The launcher consumes the first command token and keeps every following argument. The fixed list binds `content` and `sweep` to their packages' `main` functions. The list also names the companion plan's optional targets `audit/__init__.py`, `verify/__init__.py`, `network/api.py` and `network/web.py`. The verifier receives its existing `local` argument. Help uses fixed entry-file presence and imports no implementation. A requested command with an incomplete source set refuses before entering the implementation.
 2. **Isolated startup contract.** The verifier plan owns the isolated child and its lock binding. Before starting one, the verifier binds the launcher, core, startup helper and the selected command's complete fixed source set. It passes an in-memory map named `__cairn_security_sources__`, from repository-relative paths to verified source bytes, into the captured launcher. Keep the original file origin for repository paths. The launcher and core use captured bytes only in that mode. Clear package search paths and keep code loading independent of cached bytecode or a second read. The content path takes the bound startup and Git reader in this mode. Its three settings paths retain their current bindings.

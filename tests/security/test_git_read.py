@@ -1562,10 +1562,15 @@ def test_native_git_fixture_compiles_and_runs_owned_control(
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
 @pytest.mark.native("nt")
 def test_native_worker_positive_version_and_closed_input_eof(
-        tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
+        tmp_path: Path, native_git_exe: Path, native_pipe_threads,
+        monkeypatch: pytest.MonkeyPatch) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
     version = git_read.read_version(target, path_value=str(case))
     assert version.state == "completed" and version.stdout == b"git version 2.53.0\n"
+    replaced_source = tmp_path / "replaced_reader.py"
+    replaced_source.write_text("raise SystemExit(42)\n", encoding="utf-8")
+    monkeypatch.setattr(git_read, "__cairn_bound_source__", HELPER_PATH.read_bytes(), raising=False)
+    monkeypatch.setattr(git_read, "__file__", str(replaced_source))
     result = git_read.run_git(target, ("rev-parse", "--is-inside-work-tree"),
                               path_value=str(case), timeout=60)
     assert result.state == "completed" and result.returncode == 0

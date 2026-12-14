@@ -620,17 +620,19 @@ _CONTENT_HITS_SHOWN = 20
 
 
 def _load_content_scan():
-    """Load ``content_scan.py`` beside this tool from its bytes, with no
+    """Load the sibling content scanner from its bytes, with no
     bytecode cache, registered so its dataclasses load; ``None`` when it is
     absent.  Any other failure raises."""
-    path = _HERE / "content_scan.py"
+    path = _HERE / "_security" / "content" / "__init__.py"
     if not path.is_file():
         return None
     helper = _HERE / "tool_startup.py"
     if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
         helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
-    load_source = runpy.run_path(str(helper))["load_source"]
-    return load_source("_cairn_archive_content_scan", path, path.read_bytes(), register=True)
+    startup = runpy.run_path(str(helper))
+    return startup["load_source"](
+        "_cairn_archive_content_scan", path, path.read_bytes(), register=True,
+        attrs={"__cairn_startup_api__": startup})
 
 
 def _content_refusal(root, rendered):

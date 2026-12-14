@@ -33,7 +33,7 @@ python -B dev/release/security_check.py --bandit <full-candidate-commit>
 python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>
 ```
 
-Use Python 3.13. Bandit checks shipped Python in a detached checkout whose bytes are checked against the candidate before and after use. Missing Bandit, incomplete results, blocking findings and stale allowlist entries stop the cut. The portable sweep checks the candidate tree and the branches and tags in the release clone. Only a complete, clean scan passes.
+Use Python 3.13. Bandit checks shipped Python in a detached checkout whose bytes are checked against the candidate before and after use. Missing Bandit, incomplete results, blocking findings and stale allowlist entries stop the cut. The portable sweep uses the committed runner, Git reader and policy to check the candidate tree and the branches and tags in the release clone. Only a complete, clean scan passes.
 
 Keep the graph verdicts as the test evidence. Record the security scan results and the full commit they checked in the release notes before push and signing.
 

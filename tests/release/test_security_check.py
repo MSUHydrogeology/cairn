@@ -1,6 +1,8 @@
 """Release Bandit, exact checkout, native markers and portable sweep tests.
 
 Guards:
+- dev/tools/security.py
+- dev/tools/git_read.py
 - dev.release.security_check._RepoStateError
 - dev.release.security_check._load_portable_sweeps_runner
 - dev.release.security_check._verify_committed_checkout
@@ -12,7 +14,7 @@ Guards:
 - dev.release.security_check.scan_targets
 - dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - dev/release/check_release_test_members.py
-- dev/tools/portable_security_sweeps.py
+- dev/tools/_security/sweep/__init__.py
 - dev.release.security_check._head_commit
 - dev.release.security_check._detached_checkout
 - dev.release.security_check._dirty_entries
@@ -26,7 +28,7 @@ Guards:
 
 Whole-file guard reasons:
 dev/release/check_release_test_members.py — computed-load
-dev/tools/portable_security_sweeps.py — computed-load
+dev/tools/_security/sweep/__init__.py — computed-load
 tests/conftest.py — document
 """
 from __future__ import annotations
@@ -288,7 +290,7 @@ def test_scan_targets_are_explicit_files_and_name_the_expected_executables() -> 
     assert "install/verify_integrity.py" in targets
     assert "templates/modules/team-gated/link_check.py" in targets
     # content_scan is single-sourced as the content-security module script.
-    assert "templates/modules/team-gated/content_scan.py" in targets
+    assert "templates/modules/team-gated/_security/content/__init__.py" in targets
     # The session kernel: shipped verbatim to EVERY adoption via
     # _SKILLS_MAPPINGS, and release-unscanned for 63 days because no registry
     # loop reached it. This literal is genuine -- it fails if the manifest
@@ -915,25 +917,17 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     _setup_git("config", "user.name", "Tester", cwd=repo)
     (repo / "dev" / "tools").mkdir(parents=True)
     (repo / "dev" / "release").mkdir()
-    src_runner = security_check.CAIRN_ROOT / "dev" / "tools" / "portable_security_sweeps.py"
-    src_policy = security_check.CAIRN_ROOT / "dev" / ".cairn" / "portable_security_policy.json"
-    src_git_read = security_check.CAIRN_ROOT / "dev" / "tools" / "git_read.py"
-    (repo / "dev" / "tools" / "portable_security_sweeps.py").write_bytes(
-        src_runner.read_bytes()
-    )
-    (repo / "dev" / ".cairn").mkdir()
-    (repo / "dev" / ".cairn" / "portable_security_policy.json").write_bytes(
-        src_policy.read_bytes()
-    )
-    (repo / "dev" / "release" / "portable_security_policy.json").write_bytes(
-        b'{"schema":1,"gitleaks":{"fingerprints":["candidate-only-test-entry"]}}\n'
-    )
-    (repo / "dev" / "tools" / "git_read.py").write_bytes(
-        src_git_read.read_bytes()
-    )
-    (repo / "dev" / "tools" / "tool_startup.py").write_bytes(
-        (security_check.CAIRN_ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
-    )
+    for rel in (
+        "dev/tools/security.py", "dev/tools/_security/sweep/__init__.py",
+        "dev/tools/tool_startup.py", "dev/tools/git_read.py",
+        "dev/.cairn/portable_security_policy.json",
+    ):
+        dst = repo / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes((security_check.CAIRN_ROOT / rel).read_bytes())
+    release_policy = repo / "dev/release/portable_security_policy.json"
+    candidate_policy = b'{"schema":1,"gitleaks":{"fingerprints":["candidate-only-test-entry"]}}\n'
+    release_policy.write_bytes(candidate_policy)
     (repo / "AGENTS.md").write_text("", encoding="utf-8")
     (repo / "a.txt").write_text("clean\n", encoding="utf-8")
     _setup_git("add", "-A", cwd=repo)
@@ -945,44 +939,60 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     real_loader = security_check._load_portable_sweeps_runner
     scanned = []
 
-    def load_for_cut(root, **kwargs):
-        runner = real_loader(root, **kwargs)
-        assert runner._ROOT_API is kwargs["startup_api"]
+    def load_for_cut(root, sources):
+        runner = real_loader(root, sources)
         assert runner._ROOT_API["tool_dir"]() == root / "dev/tools"
         assert runner._ROOT_API["repo_root"]() == root
+        real_main = runner.main
+        real_policy = runner.load_policy
+
+        def observe_policy(path):
+            policy = real_policy(path)
+            scanned.append((path, policy["gitleaks"]["fingerprints"]))
+            return policy
+
+        def adapter_absent(*_args):
+            raise runner.MissingExecutable("fixture has no adapter")
 
         def scan(argv):
             args = runner.build_parser().parse_args(argv)
-            policy = root / args.policy
-            assert policy == root / "dev/release/portable_security_policy.json"
             assert args.target == "." and args.json
-            scanned.append(policy)
+            release_policy.write_bytes(b'{"schema":1,"gitleaks":{"fingerprints":["changed-after-check"]}}\n')
+            try:
+                assert real_main(argv) == 5
+            finally:
+                release_policy.write_bytes(candidate_policy)
             return 0
 
+        runner.load_policy = observe_policy
+        runner.resolve_executable = adapter_absent
         runner.main = scan
         return runner
 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
-    helper = repo / "dev/tools/tool_startup.py"
-    original = helper.read_bytes()
-    marker = tmp_path / "helper-ran"
-    helper.write_bytes(original + f"\nfrom pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n".encode())
-    with monkeypatch.context() as changed:
-        changed.setattr(security_check, "_dirty_entries", lambda: [])
-        assert security_check.main(["--cut-sweep", head]) == 1
-    assert "dev/tools/tool_startup.py" in capsys.readouterr().err
-    assert not marker.exists() and not scanned
-    helper.write_bytes(original)
+    marker = tmp_path / "unexpected-source-ran"
+    for rel in ("dev/tools/tool_startup.py", "dev/tools/git_read.py"):
+        helper = repo / rel
+        original = helper.read_bytes()
+        helper.write_bytes(original + f"\nfrom pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n".encode())
+        with monkeypatch.context() as changed:
+            changed.setattr(security_check, "_dirty_entries", lambda: [])
+            assert security_check.main(["--cut-sweep", head]) == 1
+        assert f"sweep executable differs from the candidate: {rel}" in capsys.readouterr().err
+        assert not marker.exists() and not scanned
+        helper.write_bytes(original)
+
     assert security_check.main(["--cut-sweep", head]) == 0
-    release_policy, = scanned
+    expected = [(release_policy, ["candidate-only-test-entry"])]
     with monkeypatch.context() as outside:
         outside.chdir(tmp_path)
         assert security_check.main(["--cut-sweep", head]) == 1
-    assert scanned == [release_policy]
-    release_policy.write_bytes(b'{}\n')
-    _setup_git("commit", "-qam", "invalid release policy", cwd=repo)
-    assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
+    assert scanned == expected
+    for name, raw in (("invalid", b'{}\n'), ("oversized", b" " * (65536 + 1))):
+        release_policy.write_bytes(raw)
+        _setup_git("commit", "-qam", f"{name} release policy", cwd=repo)
+        assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
     release_policy.unlink()
     _setup_git("commit", "-qam", "missing release policy", cwd=repo)
     assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
-    assert scanned == [release_policy]
+    assert scanned == expected

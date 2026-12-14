@@ -1010,7 +1010,7 @@ def test_the_commit_hook_warns_when_a_staged_file_has_no_matching_lock_row(repo,
 def _scan_home(repo):
     """A usable home folder for the hook's environment: the one in ``HOME``, else
     the account database's; skip where neither is two levels deep outside /tmp."""
-    scan = runpy.run_path(str(ROOT / "dev/tools/content_scan.py"))
+    scan = runpy.run_path(str(ROOT / "dev/tools/_security/content/__init__.py"))
     candidates = [str(repo.root / "empty-home")]
     try:
         import pwd
@@ -1024,7 +1024,9 @@ def _scan_home(repo):
 
 
 def _with_scanner(repo, roots="dev\n"):
-    shutil.copy2(ROOT / "dev/tools/content_scan.py", repo.root / "dev/tools/content_scan.py")
+    scanner = repo.root / "dev/tools/_security/content/__init__.py"
+    scanner.parent.mkdir(parents=True)
+    shutil.copy2(ROOT / "dev/tools/_security/content/__init__.py", scanner)
     manifest = repo.root / "dev/.cairn/content_scan_roots.txt"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text("# content-scan-roots v1\n" + roots, encoding="utf-8")

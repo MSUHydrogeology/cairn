@@ -8,12 +8,12 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
-- dev/tools/content_scan.py
+- dev/tools/_security/content/__init__.py
 - tests/fixtures/redteam/malicious.txt
 
 Whole-file guard reasons:
 dev/tools/archive.py — program
-dev/tools/content_scan.py — computed-load
+dev/tools/_security/content/__init__.py — computed-load
 tests/fixtures/redteam/malicious.txt — document
 """
 
@@ -430,12 +430,14 @@ _MARK = '<!-- cairn-accept: home-path reason="quoted on purpose" -->\n'
 
 @pytest.mark.parametrize("case", ["home-path", "planted-text", "marked", "scanner-absent"])
 def test_the_content_check_refuses_the_batch_before_anything_moves(repo, monkeypatch, capsys, case):
-    scan = runpy.run_path(str(ROOT / "dev/tools/content_scan.py"))
+    scan = runpy.run_path(str(ROOT / "dev/tools/_security/content/__init__.py"))
     home = os.path.realpath(str(Path.home()))
     if not scan["_home_usable"](home):
         pytest.skip("no usable home folder on this machine")
     if case != "scanner-absent":
-        shutil.copy2(ROOT / "dev/tools/content_scan.py", repo / "dev/tools/content_scan.py")
+        scanner = repo / "dev/tools/_security/content/__init__.py"
+        scanner.parent.mkdir(parents=True)
+        shutil.copy2(ROOT / "dev/tools/_security/content/__init__.py", scanner)
         (repo / "dev/.cairn").mkdir()
         (repo / "dev/.cairn/content_scan_roots.txt").write_text(
             "# content-scan-roots v1\ndev\n", encoding="utf-8")

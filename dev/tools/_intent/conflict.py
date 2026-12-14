@@ -882,7 +882,7 @@ _CONTENT_NOTE_BIG = (
 
 
 def _load_content_scan():
-    """Load the sibling ``content_scan.py`` by file path from its bytes, with
+    """Load the sibling content scanner by file path from its bytes, with
     no bytecode cache, registered so its dataclasses load.  Raises
     ``FileNotFoundError`` when it is absent and ``RuntimeError`` for any other
     failure."""
@@ -900,15 +900,16 @@ def _load_content_scan():
             source_root, "templates", "skills", "_lib", "tool_startup.py")
     else:
         helper = os.path.join(parent, "tool_startup.py")
-    scanner = os.path.join(parent, "content_scan.py")
+    scanner = os.path.join(parent, "_security", "content", "__init__.py")
     if not os.path.isfile(scanner):
         raise FileNotFoundError("content scanner absent")
     try:
         with open(scanner, "rb") as handle:
             source = handle.read()
-        load_source = runpy.run_path(helper)["load_source"]
-        module = load_source(
-            "_cairn_commit_content_scan", scanner, source, register=True)
+        startup = runpy.run_path(helper)
+        module = startup["load_source"](
+            "_cairn_commit_content_scan", scanner, source, register=True,
+            attrs={"__cairn_startup_api__": startup})
     except Exception:
         raise RuntimeError("content scanner binding failed") from None
     _CONTENT_SCAN_MODULE = module

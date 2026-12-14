@@ -14,8 +14,6 @@ Promises:
 from __future__ import annotations
 
 import hashlib
-import importlib.util
-import runpy
 import json
 import os
 import shutil
@@ -922,40 +920,38 @@ def run_bandit() -> int:
     return 0
 
 
-_SWEEP_RUNNER_PATH = "dev/tools/portable_security_sweeps.py"
+_SWEEP_RUNNER_PATH = "dev/tools/_security/sweep/__init__.py"
+_SECURITY_LAUNCHER_PATH = "dev/tools/security.py"
 _STARTUP_PATH = "dev/tools/tool_startup.py"
+_GIT_READER_PATH = "dev/tools/git_read.py"
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 
 
-def _load_portable_sweeps_runner(root: Path = CAIRN_ROOT, *,
-                                 verified_source: bytes | None = None,
-                                 startup_api=None):
-    runner_path = root / _SWEEP_RUNNER_PATH
-    name = "_cairn_portable_sweeps"
-    if verified_source is not None:
-        return startup_api["load_source"](
-            name, runner_path, verified_source, register=True,
-            attrs={"__cairn_startup_api__": startup_api})
-    if not runner_path.is_file():
-        runner_path = CAIRN_ROOT / _SWEEP_RUNNER_PATH
-    spec = importlib.util.spec_from_file_location(name, runner_path)
-    if spec is None or spec.loader is None:
-        raise ValueError(f"cannot load portable sweeps runner at {runner_path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    try:
-        spec.loader.exec_module(module)
-    except BaseException:
-        sys.modules.pop(spec.name, None)
-        raise
-    return module
+def _load_portable_sweeps_runner(root: Path, sources: Mapping[str, bytes]):
+    """Load the runner and its dependencies from the checked candidate bytes."""
+    startup_path = str(root / _STARTUP_PATH)
+    startup_source = sources[_STARTUP_PATH]
+    startup = {"__file__": startup_path, "__name__": "_cairn_release_startup"}
+    exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+    git_source = sources[_GIT_READER_PATH]
+    git_read = startup["load_source"](
+        "_cairn_release_git_read", root / _GIT_READER_PATH, git_source,
+        attrs={"__cairn_bound_source__": git_source})
+    runner_source = sources[_SWEEP_RUNNER_PATH]
+    return startup["load_source"](
+        "_cairn_portable_sweeps", root / _SWEEP_RUNNER_PATH, runner_source, register=True,
+        attrs={"__cairn_startup_api__": startup, "__cairn_startup_source__": startup_source,
+               "__cairn_git_read__": git_read, "__cairn_git_source__": git_source,
+               "__cairn_sweep_source__": runner_source})
 
 
 def _verified_release_sweep_inputs(root: Path, head: str):
     """Load the candidate runner and validate the explicit candidate policy."""
     root = root.resolve(strict=True)
     committed = _committed_blobs(root, head)
-    for rel in (_SWEEP_RUNNER_PATH, _STARTUP_PATH, _RELEASE_SWEEP_POLICY_PATH):
+    executable_paths = (_SECURITY_LAUNCHER_PATH, _SWEEP_RUNNER_PATH, _STARTUP_PATH,
+                        _GIT_READER_PATH)
+    for rel in (*executable_paths, _RELEASE_SWEEP_POLICY_PATH):
         entry = committed.get(rel)
         path = root / rel
         if (entry is None or entry[0] not in {"100644", "100755"}
@@ -963,27 +959,13 @@ def _verified_release_sweep_inputs(root: Path, head: str):
                 or not stat.S_ISREG(path.lstat().st_mode)):
             raise ValueError(f"candidate sweep input is not a regular committed file: {rel}")
 
-    runner_bytes = _read_committed_payloads(
-        root, {_SWEEP_RUNNER_PATH: committed[_SWEEP_RUNNER_PATH]},
-    )[_SWEEP_RUNNER_PATH]
-    if (_blob_oid_at(root, runner_bytes) != committed[_SWEEP_RUNNER_PATH][1]
-            or (root / _SWEEP_RUNNER_PATH).read_bytes() != runner_bytes):
-        raise ValueError("sweep runner differs from the candidate")
-    startup_bytes = _read_committed_payloads(
-        root, {_STARTUP_PATH: committed[_STARTUP_PATH]},
-    )[_STARTUP_PATH]
-    if (_blob_oid_at(root, startup_bytes) != committed[_STARTUP_PATH][1]
-            or (root / _STARTUP_PATH).read_bytes() != startup_bytes):
-        raise ValueError("sweep startup helper differs from the candidate: " + _STARTUP_PATH)
-    with tempfile.TemporaryDirectory(prefix="cairn-sweep-startup-") as folder:
-        startup_copy = Path(folder) / "tool_startup.py"
-        startup_copy.write_bytes(startup_bytes)
-        startup_api = runpy.run_path(
-            str(startup_copy),
-            init_globals={"__cairn_startup_file__": str(root / _STARTUP_PATH)},
-        )
-    runner = _load_portable_sweeps_runner(
-        root, verified_source=runner_bytes, startup_api=startup_api)
+    sources = _read_committed_payloads(root, {rel: committed[rel] for rel in executable_paths})
+    for rel, data in sources.items():
+        with (root / rel).open("rb") as stream:
+            matches = stream.read(len(data) + 1) == data
+        if _blob_oid_at(root, data) != committed[rel][1] or not matches:
+            raise ValueError("sweep executable differs from the candidate: " + rel)
+    runner = _load_portable_sweeps_runner(root, sources)
 
     policy_entry = committed[_RELEASE_SWEEP_POLICY_PATH]
     limit = runner._POLICY_MAX_BYTES
@@ -1004,9 +986,10 @@ def _verified_release_sweep_inputs(root: Path, head: str):
         runner.parse_policy(policy_bytes.decode("utf-8", "strict"))
     except ValueError:
         raise ValueError("candidate release sweep policy is invalid") from None
+    runner.__cairn_release_policy__ = policy_path, policy_bytes
     return runner, {
         "policy_sha256": hashlib.sha256(policy_bytes).hexdigest(),
-        "runner_sha256": hashlib.sha256(runner_bytes).hexdigest(),
+        "runner_sha256": hashlib.sha256(sources[_SWEEP_RUNNER_PATH]).hexdigest(),
     }
 
 

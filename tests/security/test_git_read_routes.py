@@ -17,10 +17,10 @@ Guards:
 - dev.tools._intent.hooks.cmd_install_hook
 - dev.tools._intent.cli.main
 - install._scaffold.cli.main
-- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/_security/content/__init__.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
-- templates/modules/team-gated/portable_security_sweeps.py
+- templates/modules/team-gated/_security/sweep/__init__.py
 - install/scaffold.py
 - dev/tools/intent.py
 - install._scaffold.install.git_provenance_warning
@@ -32,10 +32,10 @@ Guards:
 - templates.skills._lib.git_read.read_hooks_path
 
 Whole-file guard reasons:
-templates/modules/team-gated/content_scan.py — program
+templates/modules/team-gated/_security/content/__init__.py — program
 templates/modules/team-gated/prose_diff.py — program
 templates/modules/team-gated/exact_replace.py — program
-templates/modules/team-gated/portable_security_sweeps.py — program
+templates/modules/team-gated/_security/sweep/__init__.py — program
 install/scaffold.py — program
 dev/tools/intent.py — program
 """
@@ -225,6 +225,19 @@ def _source(layout: str, name: str) -> tuple[str, bytes]:
     return f"templates/modules/team-gated/{name}", (TEAM / name).read_bytes()
 
 
+def _security_sources(layout: str, command: str) -> tuple[str, dict[str, bytes]]:
+    launcher, data = _source(layout, "security.py")
+    files = {launcher: data}
+    for name in ("core", command):
+        rel, data = _source(layout, f"_security/{name}/__init__.py")
+        files[rel] = data
+    helper, _ = _helper(layout)
+    kernel = Path(helper).parent
+    for source in (ROOT / kernel / "_session").glob("*.py"):
+        files[(kernel / "_session" / source.name).as_posix()] = source.read_bytes()
+    return launcher, files
+
+
 def _helper(layout: str) -> tuple[str, bytes]:
     if layout == "installed":
         return "dev/tools/git_read.py", INSTALLED_HELPER.read_bytes()
@@ -240,9 +253,8 @@ def test_content_scan_audit_refuses_a_git_inside_the_repository(
         tmp_path: Path, layout: str) -> None:
     # Positive control for: the audit running a repository-supplied `git` to list the audited set.
     lab = Lab(tmp_path)
-    files: dict[str, bytes | str] = {"dev/doc.md": "# A clean doc\n"}
-    runner_rel, data = _source(layout, "content_scan.py")
-    files[runner_rel] = data
+    runner_rel, sources = _security_sources(layout, "content")
+    files: dict[str, bytes | str] = {**sources, "dev/doc.md": "# A clean doc\n"}
     files["dev/.cairn/content_scan_allowlist.txt"] = (TEAM / "content_scan_allowlist.txt").read_bytes()
     files["dev/.cairn/content_scan_roots.txt"] = "# content-scan-roots v1\ndev\n"
     files["dev/.cairn/content_scan_residuals.txt"] = "# content-scan-residual-baseline v1\n"
@@ -250,7 +262,7 @@ def test_content_scan_audit_refuses_a_git_inside_the_repository(
     files[helper_rel] = helper
     repo = lab.repo("repo", files)
     hostile_bin = lab.arm(repo)
-    command = [sys.executable, str(repo / runner_rel), "--audit"]
+    command = [sys.executable, str(repo / runner_rel), "content", "--audit"]
 
     safe = lab.run(command, repo)
     assert safe.returncode == 0, safe.stdout + safe.stderr
@@ -401,10 +413,10 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
         tmp_path: Path, layout: str) -> None:
     # Positive control for: the sweep selecting and running a repository-supplied `git`, or scanning past a config that names programs.
     lab = Lab(tmp_path)
-    tool_rel, tool_bytes = _source(layout, "portable_security_sweeps.py")
+    tool_rel, sources = _security_sources(layout, "sweep")
     helper_rel, helper = _helper(layout)
     repo = lab.repo("repo", {
-        "README.md": "# readme\n", tool_rel: tool_bytes, helper_rel: helper,
+        "README.md": "# readme\n", **sources, helper_rel: helper,
         "dev/.cairn/portable_security_policy.json":
             (TEAM / "portable_security_policy.json").read_bytes()})
     hostile_bin = lab.arm(repo)
@@ -417,7 +429,7 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
         adapter = stub_dir / "gitleaks"
         adapter.write_text(f"#!/bin/sh\nprintf ran >> '{adapter_ran}'\nexit 0\n", encoding="utf-8")
         adapter.chmod(0o755)
-    command = [sys.executable, str(repo / tool_rel), "--target", str(repo), "--json"]
+    command = [sys.executable, str(repo / tool_rel), "sweep", "--target", str(repo), "--json"]
 
     def legs(done: subprocess.CompletedProcess) -> dict[str, dict]:
         assert done.returncode == 20, done.stdout + done.stderr  # DEGRADED, never 0
@@ -835,7 +847,7 @@ _DEV_TOOLS = ROOT / "dev" / "tools"
 @pytest.mark.parametrize("tool,extras,argv", [
     (TEAM / "link_check.py", (_DEV_TOOLS / "_session",), ("--help",)),
     (TEAM / "sync_doc_snippets.py", (), ("--help",)),
-    (TEAM / "portable_security_sweeps.py", (), ("--help",)),
+    (TEAM / "security.py", (_DEV_TOOLS / "_session",), ("sweep", "--help")),
     (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (), ("--help",)),
     (TEAM / "prose_diff.py", (_DEV_TOOLS / "_session",), ("HEAD", "HEAD")),
     (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
@@ -861,6 +873,11 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     shutil.copy(tool, tools / tool.name)
     if tool.name == "link_check.py":
         shutil.copy(tool.with_name("markdown_links.py"), tools)
+    if tool.name == "security.py":
+        for name in ("core", "sweep"):
+            rel = Path("_security") / name / "__init__.py"
+            (tools / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(TEAM / rel, tools / rel)
     for extra in extras:
         shutil.copytree(extra, tools / extra.name,
                         ignore=shutil.ignore_patterns("__pycache__"))
@@ -876,7 +893,7 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     done = subprocess.run([sys.executable, str(tools / tool.name), *argv],
                           cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stdout + done.stderr
-    if argv == ("--help",) and tool.name != "measurements.py":
+    if argv[-1] == "--help" and tool.name != "measurements.py":
         assert "usage:" in done.stdout
     elif tool.name == "session.py":
         assert "session-start gather complete" in done.stdout

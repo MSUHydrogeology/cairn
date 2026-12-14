@@ -5,7 +5,7 @@
 **What this file is.** The durable record behind the `portable-security-sweeps` module's *admitted-artifact set*. One section per admitted `(version, platform, architecture)`, each embedding **verbatim** the record emitted by
 
 ```
-python dev/tools/portable_security_sweeps.py \
+python dev/tools/security.py sweep \
     --verify-version-support /abs/path/to/candidate \
     --confirm-executing-an-unadmitted-binary
 ```
