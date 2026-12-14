@@ -1,11 +1,11 @@
 # Teach the architecture module how to decide where code belongs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual 1cff70d6c (Codex, 2026-12-14)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -20,7 +20,7 @@ Cairn made those decisions repeatedly in this release. Its [release assessment](
 
 ## Proposal
 
-Put the reasoning beside the existing planning and review instructions. An agent working on a real change should be able to answer “Where should this go?” in the plan it already writes.
+Put the reasoning beside the existing planning and review instructions. Use the method on light changes too. When a plan already exists, explain the placement there. Without a plan, apply the same reasoning directly without a new record.
 
 1. **Trace one real change.** Follow the entry point to the result a user relies on. Mark what changes together and what changes for different reasons. A long file with one clear job can stay together. A short launcher that decides every format's rules may already need a split.
 2. **Find the owner.** Use Code Map and inspect the callers, including unchanged files and shared tools outside the folder. Compare inputs, units, outputs, errors, permissions and which files install together. Share the work when those obligations agree. Keep a necessary difference visible.
@@ -51,24 +51,12 @@ Revise the existing installed architecture guide and its source. Fit examples in
 
 ## Evidence / verification plan
 
-Read the final Step 31 implementation first. Trace one shared helper and one deliberate separation back to their callers. Walk the revised instructions against a second input format with different units and against the single-parser example. Check that the agent can explain where conversion belongs, which calculation stays shared and why a small project may leave its layout alone. Use the prose checks and inspect the rendered module and preserved project text in a disposable installation. No new permanent tests.
+Read the final Step 31 implementation first. Check the instructions against both a planned change and a light change. Trace one shared helper and one deliberate separation back to their callers. Walk the revised instructions against a second input format with different units and against the single-parser example. Check that the agent can explain where conversion belongs, which calculation stays shared and why a small project may leave its layout alone. Use the prose checks and inspect the rendered module and preserved project text in a disposable installation. No new permanent tests.
 
 ## Signals the change is wrong
 
 The instructions force a new package for a single reader, hide a difference in scientific meaning, require the optional test graph or Meter, overwrite a project assessment or ask for another checklist.
 
-## Review -- Codex (independent Reviewer) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal would turn architecture evidence into a practical decision method while allowing a small project to keep a simple layout. I read the proposal, the installed architecture guide and assessment template, the lifecycle rules and the installer mapping. I did not run an installation or inspect the unfinished Step 31 implementation.
-
-1. **The stated place for the decision excludes light work.** The proposal says an agent should answer where code belongs “in the plan it already writes.” The lifecycle in `dev/agent_collaboration.md` > “Plans” says a light proposal gets no plan, however wide the work. An agent implementing a light change has no such record, and creating one would conflict with the proposal's aim to add no required report. Specify where the reasoning belongs when there is no plan, or make the decision method usable without a required written record. A direct read of the revised instructions against both lanes would settle this.
-
-**Foundations**
-
-1. **Should this happen as framed?** The existing guide finds possible reuse, and the template asks architecture questions; a short method connects those leads to an actual change. The no-plan case needs a home.
-2. **How does it fit the project?** It builds on the installed guide and its five-lens assessment, and preserves the assessment's project-specific text. Step 31 may change the tool and its placement, so the proposed implementation check against the delivered layout matters.
-3. **Best alternative.** Keep the existing questions and add only a worked example to the guide. That costs less text but leaves the decision method more implicit.
-4. **What would show it wrong.** An example that recommends sharing code with incompatible units or errors, or that needs a registry for one parser, would undermine the method.
-5. **Does any rule weaken or disappear?** The proposal says to retain the five lenses, installation markers and project text; it proposes no explicit rule removal. I have not seen the resulting prose, so I cannot verify that preservation yet.
+1. Taken. The method applies with or without a plan. The evidence step checks both cases.
