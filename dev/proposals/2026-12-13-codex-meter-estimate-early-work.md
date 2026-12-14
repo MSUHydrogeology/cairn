@@ -1,7 +1,7 @@
 # Assign early replies to a plan and estimate the step
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
@@ -77,3 +77,11 @@ Review `a9350d863` (Codex Reviewer, 2026-12-13)
 
 1. Taken in part. The cost note flags estimates. Alternatives considered explains why the proposal keeps one step total without a separate count of estimated replies.
 2. Taken. Rationale identifies the active declaration used for comparison and limits the result to work with a recorded step.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> I accept the Meter attribution proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival.
