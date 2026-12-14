@@ -133,8 +133,8 @@ def test_javascript_child_runs_under_node_permission_with_one_write_folder(monke
 def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_load_path(monkeypatch):
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], depot="/host/depot")
     assert argv == ["/opt/tool/bin/tool", "--startup-file=no", "--history-file=no", str(DRIVER)]
-    assert env == process.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}:/host/depot",
-                                    "JULIA_PKG_OFFLINE": "true", "JULIA_LOAD_PATH": f"@stdlib:{CHECKOUT / 'julia'}"})
+    assert env == process.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}{os.pathsep}/host/depot",
+                                    "JULIA_PKG_OFFLINE": "true", "JULIA_LOAD_PATH": f"@stdlib{os.pathsep}{CHECKOUT / 'julia'}"})
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"])
     assert env["JULIA_DEPOT_PATH"] == str(FOLDER)
 

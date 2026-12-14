@@ -20,6 +20,7 @@ Guards:
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
 
 import pytest
@@ -149,7 +150,7 @@ def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
     (tmp_path / "junit-platform.properties").write_text("junit.jupiter.extensions.autodetection.enabled=true\n")
     state.compile_java(tmp_path, ["/checkout/src/A.java"])
     argv = seen[0]
-    assert argv[argv.index("-cp") + 1] == "/host/junit.jar:/host/gson.jar"
+    assert argv[argv.index("-cp") + 1] == f"/host/junit.jar{os.pathsep}/host/gson.jar"
     assert "-proc:none" in argv and argv[argv.index("--release") + 1] == "11"
     assert str(tmp_path) not in argv[argv.index("-cp") + 1]
     del state.runtime["gson"]
