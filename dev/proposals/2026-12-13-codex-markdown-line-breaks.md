@@ -1,16 +1,16 @@
 # Put each Markdown paragraph on one source line
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: proposal usual 3fa31c455 (Codex, 2026-12-13)
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
 
 ## Decision summary
 
-Apply Cairn’s existing Markdown style across the repository in one formatting pass. Join wrapped prose and remove blank lines between items of the same list. Keep the words, document structure and lines that tools depend on.
+Apply Cairn’s existing Markdown style across the repository in one formatting pass. Join wrapped prose and remove blank lines between items of the same list. Keep the words, document structure and lines that tools depend on. An adopter who edited the same paragraph outside a slot may need to resolve an upgrade conflict.
 
 ## Context
 
@@ -38,6 +38,8 @@ The governing files retain the rules. Developer records under `dev/` keep their 
 
 Compare every edited file with its committed source. Require the same sequence of words and punctuation, with only line breaks and their adjacent spacing changed. Compare parsed structure, links, literal content and intentional breaks. Allow the expected space for a soft break and the tighter list layout. Check line-sensitive consumers separately, including template slots, lifecycle headers, installation records and synchronized snippets. Inventory remaining wraps and list gaps. Use Cairn’s claim, link, snippet, neutrality and integrity checks. Record existing failures separately. A changed word or a lost list boundary in a disposable example must fail the comparison.
 
+Exercise the upgrade path on a disposable project with a local edit to a wrapped paragraph outside a slot. The review reproduced a conflict in the merge helper. I do not know how many projects have such edits. Accept the one-time manual resolution that the [upgrade guide](../../install/UPGRADE.md) already covers. Keep the local wording in the staged file, remove conflict markers and review the result before applying it. A silent loss of local text fails the check.
+
 ## Signals the change is wrong
 
 Stop on changed wording, hidden fields, changed examples, lost paragraph or nesting boundaries, an unexplained integrity difference or a required change to a consumer. A paragraph that still wraps without a structural reason means the pass is incomplete.
@@ -46,19 +48,6 @@ Stop on changed wording, hidden fields, changed examples, lost paragraph or nest
 
 None.
 
-## Review -- Codex (Reviewer) -- 2026-12-13
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to make existing Markdown match Cairn's one-line convention while preserving meaning and machine-readable boundaries. I read the proposal, the style and review rules, the board entry, and the installer's merge implementation. I checked a small merge example; I did not inventory all consumers or run an upgrade on an adopter project.
-
-1. **Upgrade cost needs evidence and a disposition.** The rationale names a large diff but not the effect on existing adopters. `install/_scaffold/merge.py:162` uses line-based `git merge-file` outside preserved slots. I called `merge_file` with a two-line base, a local word change on the first line, and the upstream paragraph joined onto one line; it returned `conflict`. Thus a formatting-only source change can require an adopter to resolve a conflict when upgrading a locally edited paragraph. The proposal's clean-byte comparison and local lock refresh do not exercise that path. Close this by describing the expected upgrade burden and checking a representative upgrade with a local edit outside a slot, then specify how an adopter resolves any conflict or explicitly accept the burden. The size of the actual burden is unknown from my one example.
-
-**Foundations**
-
-1. **Should this happen as framed?** A single pass can make future edits easier; the upgrade cost above needs to be visible in the Decision.
-2. **How does it fit the project?** `dev/rules/conventions.md:26` already specifies the style, and board step 30 asks for a line-break-only check. Shipped templates also feed the upgrade merge.
-3. **Best alternative.** Apply the convention as documents are edited; this avoids a repository-wide formatting diff and its immediate upgrade conflicts but leaves mixed formatting for longer.
-4. **What would show it wrong.** A check that finds changed meaning or a broken line-sensitive consumer, or upgrade disruption the Maintainer considers too costly, would challenge the pass.
-
-**Does any rule weaken or disappear?** No rule change is proposed. I did not compare the future edited files, so preservation remains to be established by the proposed checks.
+1. Taken. The summary names the cost to adopters. Verification exercises a local edit outside a slot and identifies the existing resolution procedure.
