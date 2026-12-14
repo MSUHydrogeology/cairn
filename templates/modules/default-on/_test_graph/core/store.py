@@ -559,8 +559,21 @@ def _convert_format(pathStore, *, config, err):
     return True
 
 
+def convert_saved_graph(root, *, config, err):
+    """Convert the repository's saved graph from an older format now, the way the next run would.
+
+    Promises:
+    - Use the run's own conversion: the original is kept as a backup and no test starts. A current or absent graph,
+      or a repository with no usable store, is left alone.
+    - Raise ``ValueError`` with the reason when the conversion is refused; the saved file is then unchanged.
+    """
+    pathStore = find_store(root)
+    if pathStore is not None:
+        _translate_stored_graph(pathStore, config=config, err=err)
+
+
 def _translate_stored_graph(pathStore, *, config, err):
-    """Translate a format-11 or format-12 graph before a writing command reads it. Other formats are left alone.
+    """Translate a format-11, -12 or -13 graph before a writing command reads it. Other formats are left alone.
 
     The writer lock is taken only when the saved graph has a format this converts.
     """

@@ -45,7 +45,8 @@ def _build_parser():
     init.add_argument('--plugin', choices=[name for name in languages.BACKENDS
                                           if languages.test_files(name).declaration_extension])
     init.add_argument('--convert', action='store_true',
-                      help='move an older table\'s Python keys into [tool.test_graph.plugins.python]')
+                      help='move an older table\'s Python keys into [tool.test_graph.plugins.python], '
+                           'then convert an older saved graph as the next run would')
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
@@ -110,6 +111,7 @@ def _selector_command(args, out, err, start):
                 root, written, text = select.convert_table(startPath)
                 if written:
                     print(f"converted [tool.test_graph] in {root / 'pyproject.toml'}", file=out)
+                    store.convert_saved_graph(root, config=select.load_config(startPath), err=err)
                     return 0
                 print(f"nothing written: add this to {root / 'pyproject.toml'} and delete the moved keys from "
                       f"[tool.test_graph]:{text or chr(10) + '(no Python test files: just delete them, and enable a language)'}",

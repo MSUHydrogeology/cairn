@@ -20,6 +20,7 @@ Guards:
 - dev/tools/_test_graph/languages/matlab/runner.py::_rows
 - dev.tools._test_graph.core.store.read_json
 - dev.tools._test_graph.core.store._convert_format
+- dev.tools._test_graph.core.store.convert_saved_graph
 - dev.tools._test_graph.core.store.canary_parts
 - dev.tools._test_graph.core.store.test_paths
 - dev.tools._test_graph.core.store.release_project_python_stamp
@@ -842,9 +843,12 @@ def test_a_changed_tools_pytest_version_changes_the_environment_and_the_release_
     assert candidate.origin(first)["environment"] != candidate.origin(second)["environment"]
 
 
-def test_a_format_13_graph_converts_keeping_file_records_and_python_results(project):
-    config = select.load_config(project / "dev/tools")
-    folder = project / ".git" / "test-graph-fixture"
+def test_init_convert_converts_a_format_13_graph_keeping_file_records_and_python_results(project):
+    pyproject = project / "pyproject.toml"
+    table, _, entry = pyproject.read_text(encoding="utf-8").partition("\n[tool.test_graph.plugins.python]\n")
+    pyproject.write_text(table + "".join(line + "\n" for line in entry.splitlines() if not line.startswith("tests =")),
+                         encoding="utf-8")
+    folder = project / ".git" / "test-graph"
     folder.mkdir()
     skips = {TARGET + "::test_it": {"outcome": "skipped", "phase": "setup", "reason": "host", "source": None}}
     result = {"key": {"test:" + TARGET: "digest"}, "commit": "", "seq": 1, "skipped": 1, "skips": skips,
@@ -855,8 +859,9 @@ def test_a_format_13_graph_converts_keeping_file_records_and_python_results(proj
                                                     sort_keys=True, separators=(",", ":"))}],
            "files": {TARGET: {"pass": [result]}}}
     (folder / runner._GRAPH_NAME).write_text(json.dumps(runner._compact_board(old)), encoding="utf-8")
-    runner._translate_stored_graph(folder, config=config, err=io.StringIO())
-    board = runner.read_board(folder, config=config)
+    _command(project, "init", "--convert")
+    assert (folder / f"{Path(runner._GRAPH_NAME).stem}.format-13.json").is_file()
+    board = runner.read_board(folder, config=select.load_config(project / "dev/tools"))
     assert board["format"] == runner.FORMAT == 14 and "pytestIni" not in board
     assert board["files"][TARGET]["pass"][0]["key"] == {"test:" + TARGET: "digest"}
     assert board["files"][TARGET]["pass"][0]["skips"] == skips
