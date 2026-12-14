@@ -56,3 +56,20 @@ A suggested match displaces a direct assignment, an ended step gains work, a quo
 ## Scope delta
 
 None proposed.
+
+## Review -- GPT-6.1 Terra (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal would recover more delegated work while retaining conservative assignment rules and existing collection limits. I read commit `d553f908c`, the archived launch evidence, and the current `readers.py`, `delegation.py` and `stages.py` matching paths. I did not replay the private logs or run tests. The evidence is one parent session per provider; it establishes candidate links, not the intended plan for the newly assigned replies.
+
+**Finding 1:** The Claude fallback treats a terminal line in the reply as a child ID, but a matching counted child in the same session and project does not independently prove that this call launched it. The evidence note records 45 other time-compatible pairings among ten overlapping calls. A reply could contain another real child's ID, while that child's actual launch is unavailable to the bounded read; the stated duplicate and conflicting-launcher checks cannot detect evidence they did not see. The proposed test covers a forged block without independent evidence, not this case. Specify what independent evidence excludes a wrong real child, or leave such links unassigned when it cannot; add a refresh test with a forged block naming a different independently counted, time-compatible child whose true launcher is outside the read. An explicit Maintainer disposition of the residual misattribution risk is an alternative.
+
+**Finding 2:** The verification plan compares directly declared cases only "where available," but the evidence note says neither candidate group has independent declarations confirming its intended work. A larger assigned total can therefore look like success without measuring misattribution. Require reporting the number of independently comparable cases and disagreements for each provider, including zero; if no independent labels are available, state that accuracy remains unmeasured rather than treating the candidate percentage as observed correctness. This preserves the proposal's estimate and its uncertainty.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Better coverage is useful if the evidence supports each assignment; the text fallback needs the distinction above.
+2. **How does it fit the project?** The existing join and assignment functions already separate corroboration from stage decisions; the proposal preserves that boundary and the public validation and consent limits.
+3. **Best alternative.** Keep current matching and encourage earlier declarations. It avoids accepting the new evidence but leaves existing gaps.
+4. **What would show it wrong?** A direct declaration loses, an ended ancestor gains work, a false child link assigns work, or refresh order or saved-report validation changes the promised result.
