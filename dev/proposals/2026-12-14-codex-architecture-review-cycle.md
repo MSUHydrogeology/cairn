@@ -55,3 +55,22 @@ Walk a new empty project, an established project with an edited assessment and a
 ## Signals the change is wrong
 
 The review still waits for the Maintainer to recognize a design problem, the agent has to infer the trigger from an optional guide, two rows accumulate, local assessment text is replaced, a quiet project repeatedly runs scans, or a release waits for the review.
+
+## Review -- Codex (Reviewer) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal gives an Architecture project a visible occasion to assess its whole design, while leaving actual design changes to the Maintainer. The board and existing assessment offer a small way to remember the next occasion without a timer or a release gate.
+
+**Finding 1.** The existing onboarding text contradicts the proposed standing duty. `install/_scaffold/config.py:2513` tells an adopter that Architecture yields “no expanded architecture obligation”; the proposal adds an ongoing board trigger and review. The documentation surface leaves installer behavior unchanged but does not account for that generated text. An adopter could follow the onboarding result and miss the cycle. Identify how the shipped onboarding text will be made consistent with the new duty, while preserving the stated installer behavior and adopter edits, and include that route in verification.
+
+**Foundations**
+
+1. **Should this happen as framed?** A board trigger is a proportionate way to make periodic assessment visible; its timing remains a project judgment.
+2. **How does it fit the project?** It builds on the installed Architecture guide, onboarding task, assessment and board. The current module explicitly says it adds no standing routine, so that statement also needs updating.
+3. **Best alternative.** Keep assessments on demand; this avoids recurring work but depends on someone recognizing the need first.
+4. **What would show it wrong?** Repeated reviews with no useful question, duplicate rows, or a release waiting on the assessment would challenge the proposal's benefit and boundaries.
+
+**Does any rule weaken or disappear?** The existing module's no-standing-routine statement changes deliberately; I found no proposed weakening of change authorization or release checks.
+
+**Coverage.** I read the proposal, the module, Cairn's assessment, the onboarding inventory and board rules. I did not run an installation or simulate the proposed workflow; the proposal's verification plan calls for those scenarios. The frequency and benefit of future reviews remain unmeasured.
