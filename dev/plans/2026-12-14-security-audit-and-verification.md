@@ -2,7 +2,7 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14)
@@ -14,13 +14,9 @@ Move the Python audit, local verifier, API and website checks behind the shared 
 
 ## What exists
 
-The [Python audit](../../templates/modules/team-gated/security_audit.py) runs integrity preflight, then content, Bandit, installed Python source integrity and pip-audit in that order. The [local verifier](../../templates/modules/default-on/security_verification.py) owns a fixed list of permitted child checks. Its bounded wait and output-size count match the audit's except for who stops the process. [Session handoff](../tools/_session/handoff.py) stops its own Meter child. [Git read](../tools/git_read.py) has its own bounded Git process, environment and executable binding. Reuse neither process wrapper. Use [startup](../tools/tool_startup.py) for trusted root and source loading through the shared command. The [test graph language table](../tools/_test_graph/languages/__init__.py) shows fixed selection by identifier. Reuse its shape. Keep audit independent of the test graph and of Architecture's source outlines, which cannot establish scan coverage.
+The [Python audit](../tools/_security/audit/__init__.py) runs integrity preflight, then content, Bandit, installed Python source integrity and pip-audit in that order. The [local verifier](../tools/_security/verify/__init__.py) owns a fixed list of permitted child checks. Its bounded wait and output-size count match the audit's except for who stops the process. [Session handoff](../tools/_session/handoff.py) stops its own Meter child. [Git read](../tools/git_read.py) has its own bounded Git process, environment and executable binding. Reuse neither process wrapper. Use [startup](../tools/tool_startup.py) for trusted root and source loading through the shared command. The [test graph language table](../tools/_test_graph/languages/__init__.py) shows fixed selection by identifier. Reuse its shape. Keep audit independent of the test graph and of Architecture's source outlines, which cannot establish scan coverage.
 
-The [network engine](../../templates/modules/team-gated/_security_net/__init__.py) already shares policy parsing, transport and reporting, but the API and website checks install separate copies. Move the engine once. Use the plan for shared commands and release wiring for launcher closure and verified loading. The installation plan owns mappings, guide edits and migration.
-
-Proposed paths:
-- `dev/tools/_security/`
-- `templates/modules/team-gated/_security/`
+The [network engine](../tools/_security/network/__init__.py) shares policy parsing, transport and reporting. The previous packaging installed a separate copy per command. Use the plan for shared commands and release wiring for launcher closure and verified loading. The installation plan owns mappings, guide edits and migration.
 
 **Planned symbols.** Move existing Promises with their owners. Group moved names from the same source below. Give public network class methods their existing or class-level Promises.
 
@@ -62,7 +58,7 @@ Before loading the audit command, the launcher binds its entire required source 
 
 ## Scope check
 
-Same as the accepted proposal for the optional tools. This plan ships only the Python plugin. Walk a future JavaScript plugin on paper: a source-owned registration supplies its own target and lockfile check alongside Python. A project selecting both would see one labeled result from each check, including an explicit missing-tool result, with no branch on JavaScript or Python in the coordinator. The shared command plan owns content and sweep source and the independent release loader. The installation plan owns the handoff of old commands, settings and check selections.
+Same as the accepted proposal for the optional tools. This plan ships only the Python plugin. For a future project selecting Python and JavaScript, the fixed registrations would bind each plugin's source and pass its approved settings. The Python plugin would prepare the package checks and the JavaScript plugin would prepare its own lockfile check. If Bandit found a finding and the JavaScript dependency tool were missing, the audit would report both results and exit 20 under the existing severity order. The coordinator would display each declared result without parsing either tool's output. The shared command plan owns content, sweeps and the independent release loader. The installation plan owns the handoff of old commands, settings and check selections.
 
 ## Shown working
 
@@ -72,6 +68,8 @@ Same as the accepted proposal for the optional tools. This plan ships only the P
 - Check byte-identical copies, moved Promises and narrow Guards. Run `python -B dev/tools/test_graph.py coverage BASE HEAD` at implementation handoff and the standing prose checks on this plan.
 
 During the existing mixed-tree audit and missing-engine checks, route a changed dependency through the launcher and check that a marker in the source cannot execute. Exercise genuine legacy, missing current and explicitly empty current admission records through `verify local`.
+
+**Implementation evidence.** Cairn Python 3.13.13 compiled the changed sources and test files. On macOS, the installed launcher returned 5 for an inactive API policy and 0 for a bound disposable website child that printed a valid report. Removing an engine member made the API command return 20 with `engine_incomplete` before policy processing. Editing the installed Python plugin to write a marker made the audit return 20 at preflight. The marker stayed absent. The coordinated graph batch owns permanent test execution and graph coverage.
 
 ## Review outcomes
 
