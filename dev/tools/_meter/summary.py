@@ -11,7 +11,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .config import MAX_LEDGER_BYTES, MAX_RETAINED_EVENTS, Unavailable, validate_config_bytes
-from .ledger import aggregate_events, load_ledger
+from .ledger import _check_project_remote, aggregate_events, load_ledger
 from .pricing import (
     _EVENT_KIND_NAMES,
     _fraction_text,
@@ -203,7 +203,7 @@ def _plan_rows(tied_records, archive_paths):
     return by_plan_step, by_plan
 
 
-def _project_export(ledger, config, project_alias, models_config, archive_paths):
+def _project_export(ledger, config, project_alias, models_config, archive_paths, saved_at):
     """Build one sanitized project-only aggregate without filesystem access."""
     if isinstance(config, bytes):
         config = validate_config_bytes(config)
@@ -231,7 +231,14 @@ def _project_export(ledger, config, project_alias, models_config, archive_paths)
         encoded = ledger
     else:
         raise Unavailable("ledger_invalid")
-    verified_ledger = load_ledger(encoded)
+    verified_ledger = load_ledger(encoded, saved_at)
+    if saved_at is not None:
+        _check_project_remote(projects[0], verified_ledger)
+    return _validated_export(verified_ledger, config, project_alias, models_config, archive_paths)
+
+
+def _validated_export(verified_ledger, config, project_alias, models_config, archive_paths):
+    """Aggregate the validated project without another ledger round trip."""
     if len(verified_ledger["events"]) > MAX_RETAINED_EVENTS:
         raise Unavailable("source_budget_exceeded")
     retained, project_events, untied_reasons = aggregate_events(
@@ -312,16 +319,18 @@ def _project_export(ledger, config, project_alias, models_config, archive_paths)
     }
 
 
-def project_export_bytes(ledger, config, project_alias, models_config=None, archive_paths=None):
+def project_export_bytes(ledger, config, project_alias, models_config=None, archive_paths=None,
+                         *, saved_at=None):
     """Build a project report or the detail requested by an archive batch.
 
     Promises:
     - Validate the ledger and enabled project before reporting its usage.
+      Check the registered remote when reading a saved report at saved_at.
     - Keep all matching step rows for exact archive paths. Only the ordinary
       display rolls up combinations beyond the newest 200.
     - Refuse output over the byte limit without returning a truncated report.
     """
-    output = _project_export(ledger, config, project_alias, models_config, archive_paths)
+    output = _project_export(ledger, config, project_alias, models_config, archive_paths, saved_at)
     payload = (json.dumps(output, sort_keys=True, separators=(",", ":"),
                           ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
     if len(payload) > MAX_LEDGER_BYTES:

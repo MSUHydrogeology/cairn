@@ -198,7 +198,7 @@ def _merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
     )
 
 
-def _build_stage_index(stages):
+def _build_stage_index(stages, events=()):
     """Map (project_alias, run_key) -> sorted [(dt, plan, step)] or None if timestamp collides."""
     grouped = {}
     for stage in stages:
@@ -213,6 +213,18 @@ def _build_stage_index(stages):
             index[key] = None
         else:
             index[key] = sorted(entries, key=lambda entry: entry[0])
+    # A legacy link on a merged copy cannot establish which source proved it.
+    for row in events:
+        link = row.get("delegation")
+        if (row["ownership"] != "proven" or row["project_alias"] is None
+                or len(row["source_aliases"]) != 1 or row["run_kind"] != "subagent"):
+            continue
+        key = row["project_alias"], row["run_scope"], row["source_aliases"][0]
+        if "delegation_conflict" in row["reasons"]:
+            index[key] = None
+        elif link and "kind" not in link:
+            if index.setdefault(key, link) != link:
+                index[key] = None
     return index
 
 
@@ -229,6 +241,8 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
     - Prefer a run's own declaration. An explicit end stops inheritance.
     - A corroborated launch keeps the parent's step at launch across later
       switches. A child message alone cannot establish that continuity.
+    - For paired calls, do not backfill before a child's first declaration.
+      Allow one verified intermediary and respect every contributing end.
     - Never inherit through missing, conflicting or out-of-order evidence.
     """
     kind = record["run_kind"]
@@ -257,10 +271,30 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
             "no_launch" if kind == "subagent" else "no_declaration")
         return "untied", None, None, reason
 
+    if timeline and "kind" in link:
+        return "untied", None, None, "before_declaration"
+    return _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools)
+
+
+def _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools):
+    """Resolve the step at launch through at most one intermediate agent."""
     start = _parse_utc_instant(link["started_at"])
     parent = stage_index.get((project_alias, link["parent_scope"]), ())
     if parent is None or instant_dt < start:
         return "untied", None, None, "conflict"
+    if "kind" in link:
+        finish = _parse_utc_instant(link["finished_at"])
+        if link["kind"] == "call":
+            if any(start < dt <= finish for dt, _, _ in parent):
+                return "untied", None, None, "conflict"
+        elif instant_dt > finish:
+            return "untied", None, None, "no_launch"
+        elif not parent:
+            ancestor = stage_index.get((project_alias, link["parent_scope"], link["source"]))
+            if (not ancestor or ancestor["parent_scope"] == record["run_scope"]
+                    or _parse_utc_instant(ancestor["started_at"]) > start):
+                return "untied", None, None, "no_launch_step"
+            return _launch_step(ancestor, project_alias, record, instant_dt, stage_index, source_tools)
     launch = _stage_at(parent, start)
     if launch is None or launch[2] == ARCHIVE_STAGE_END:
         return "untied", None, None, "no_launch_step"

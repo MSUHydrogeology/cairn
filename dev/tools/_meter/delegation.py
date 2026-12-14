@@ -6,90 +6,139 @@
 from .stages import _parse_utc_instant
 
 
+def _match_calls(batches):
+    """Require a unique path under the recorded parent, in both directions."""
+    calls, headers, children = {}, {}, {}
+    disputed = set()
+    for batch in batches:
+        alias = batch["source_alias"]
+        for parent, project, path, start, end, token in batch.get("spawn_calls", ()):
+            calls.setdefault((alias, parent, path), set()).add((project, start, end, token))
+        if batch["tool"] != "codex":
+            continue
+        for child, parent in batch.get("native_parents", {}).items():
+            if batch.get("header_conflict"):
+                disputed.add((alias, child))
+            if batch.get("child_header"):
+                path, created = batch["child_header"]
+                key = alias, parent, path
+                headers.setdefault((alias, child), set()).add((key, created))
+                children.setdefault(key, set()).add(child)
+    matches = {}
+    for identity, entries in headers.items():
+        if len(entries) != 1:
+            disputed.add(identity)
+            continue
+        (key, created), = entries
+        candidates = calls.get(key, ())
+        if len(candidates) > 1 or len(children[key]) > 1:
+            disputed.add(identity)
+        elif candidates:
+            (project, start, end, token), = candidates
+            if _parse_utc_instant(start) <= _parse_utc_instant(created) <= _parse_utc_instant(end):
+                matches[identity] = (key[1], project, start, end, token)
+    return matches, disputed
+
+
 def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # vendor-ok: source adapter
-    """Join normalized launch evidence and return revisions to retained replies.
+    """Join launch evidence and return revisions to retained replies.
 
     Promises:
     - Attach a launch only when parent and child agree in the same approved
       source and project and the launch precedes or coincides with the reply.
+    - Require a unique child header for a task result and independent child
+      usage inside a nested call. Never transfer those proofs between sources.
     - Revoke a disputed link and keep the conflict across later refreshes.
     """
-    candidates = {}
-    claude_proofs = {}
-    claude_conflicts = set()
-    codex_proofs = {}  # vendor-ok: source adapter
-    codex_conflicts = set()  # vendor-ok: source adapter
-    codex_parents = {}  # vendor-ok: source adapter
+    calls, disputes = _match_calls(batches)
+    proofs, claims, conflicts = {}, {}, set()
+    codex_set = set(codex_aliases)
+
+    def remember(alias, child, project, link):
+        key = alias, child, project
+        if key in proofs and proofs[key] != link:
+            conflicts.add(key)
+        else:
+            proofs[key] = link
+
     for batch in batches:
         alias = batch["source_alias"]
-        for child, parent, project, started in batch.get("native_spawns", ()):
-            candidates.setdefault((alias, child), set()).add((parent, project, started))
-            if batch["tool"] == "claude":
-                claude_proofs.setdefault((alias, child, project), set()).add((parent, started))
-            elif batch["tool"] == "codex":  # vendor-ok: source adapter
-                codex_proofs.setdefault((alias, child), set()).add((parent, project, started))
-        if batch["tool"] == "codex":  # vendor-ok: source adapter
+        for child, parent, project, start in batch.get("native_spawns", ()):
+            remember(alias, child, project, {"parent_scope": parent, "started_at": start})
+        for child, parent, project, start, end, token in batch.get("nested_spawns", ()):
+            remember(alias, child, project, {
+                "parent_scope": parent, "started_at": start, "finished_at": end,
+                "kind": "nested", "source": alias, "proof": token})
+        if alias in codex_set:
             for child, parent in batch.get("native_parents", {}).items():
-                codex_parents.setdefault((alias, child), set()).add(parent)
+                claims.setdefault((alias, child), set()).add(parent)
+    for (alias, child), (parent, project, start, end, token) in calls.items():
+        key = alias, child, project
+        # A compatible typed launch already identifies the child directly.
+        if key in proofs and proofs[key]["parent_scope"] == parent:
+            continue
+        remember(alias, child, project, {
+            "parent_scope": parent, "started_at": start, "finished_at": end,
+            "kind": "call", "source": alias, "proof": token})
 
-    children = []
-    codex_children = []  # vendor-ok: source adapter
-    codex_set = set(codex_aliases)
+    held = []
     for row in retained:
         if (row["ownership"] != "proven" or row["run_kind"] != "subagent"
                 or row["project_alias"] is None or row["run_scope"] is None):
             continue
-        c_aliases = codex_set.intersection(row["source_aliases"])
-        if c_aliases:
-            codex_children.append(row)
-            for alias in c_aliases:
-                key = (alias, row["run_scope"])
-                if "delegation_conflict" in row["reasons"]:
-                    codex_conflicts.add(key)
-                link = row["delegation"]
-                if link is not None:
-                    codex_parents.setdefault(key, set()).add(link["parent_scope"])
-                    codex_proofs.setdefault(key, set()).add(
-                        (link["parent_scope"], row["project_alias"], link["started_at"]))
-        aliases = claude_aliases.intersection(row["source_aliases"])
+        aliases = (claude_aliases | codex_set).intersection(row["source_aliases"])
         if not aliases:
             continue
-        children.append(row)
+        held.append((row, aliases))
+        link = row["delegation"]
         for alias in aliases:
-            key = (alias, row["run_scope"], row["project_alias"])
+            child = row["run_scope"]
             if "delegation_conflict" in row["reasons"]:
-                claude_conflicts.add(key)
-            link = row["delegation"]
-            if link is not None:
-                claude_proofs.setdefault(key, set()).add((link["parent_scope"], link["started_at"]))
+                conflicts.add((alias, child, row["project_alias"]))
+            if not link or link.get("source", alias) != alias:
+                continue
+            if alias in codex_set:
+                claims.setdefault((alias, child), set()).add(link["parent_scope"])
+            if "source" in link or len(row["source_aliases"]) == 1:
+                remember(alias, child, row["project_alias"], link)
 
-    def verified_claude_link(row, aliases):
-        keys = [(alias, row["run_scope"], row["project_alias"]) for alias in aliases]
-        found = set().union(*(claude_proofs.get(key, ()) for key in keys))
-        if len(found) > 1 or any(key in claude_conflicts for key in keys):
-            return None, True
-        if found and row["observed_at"] is not None:
-            (parent, started), = found
-            if _parse_utc_instant(row["observed_at"]) >= _parse_utc_instant(started):
-                return {"parent_scope": parent, "started_at": started}, False
-        return None, False
+    def resolve(row, aliases):
+        child, project = row["run_scope"], row["project_alias"]
+        selected = row["delegation"]
+        for alias in aliases:
+            key = alias, child, project
+            link = proofs.get(key)
+            parents = claims.get((alias, child), set())
+            if key in conflicts or len(parents) > 1:
+                return None, True
+            if not link:
+                continue
+            parent = link["parent_scope"]
+            if alias in codex_set and parents != {parent}:
+                continue
+            if link.get("kind") == "call" and (alias, child) in disputes:
+                return None, True
+            if link.get("kind") == "nested":
+                ancestor = proofs.get((alias, parent, project))
+                if ancestor and ancestor.get("kind") == "nested":
+                    return None, True
+            if selected and selected != link:
+                return None, True
+            if row["observed_at"] is None:
+                continue
+            observed = _parse_utc_instant(row["observed_at"])
+            if observed < _parse_utc_instant(link["started_at"]):
+                continue
+            if link.get("kind") == "nested" and observed > _parse_utc_instant(link["finished_at"]):
+                continue
+            selected = link
+        return selected, False
 
-    def verified_codex_link(row, aliases):  # vendor-ok: source adapter
-        child = row["run_scope"]
-        parent_claims = set().union(*(codex_parents.get((alias, child), ()) for alias in aliases))
-        found = set().union(*(codex_proofs.get((alias, child), ()) for alias in aliases))
-        conflict = (any((alias, child) in codex_conflicts for alias in aliases)
-                    or len(found) > 1 or len(parent_claims) > 1)
+    def update(row, aliases):
+        link, conflict = resolve(row, aliases)
         if conflict:
-            return None, True
-        if found and len(parent_claims) == 1:
-            (parent, project, started), = found
-            claimed_parent, = parent_claims
-            if (claimed_parent == parent and row["project_alias"] == project
-                    and row["observed_at"] is not None
-                    and _parse_utc_instant(row["observed_at"]) >= _parse_utc_instant(started)):
-                return {"parent_scope": parent, "started_at": started}, False
-        return None, False
+            row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
+        row["delegation"] = link
 
     for batch in batches:
         parents = batch.get("native_parents", {})
@@ -98,41 +147,18 @@ def attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # 
             child = row.get("run_scope")
             if child not in parents or row["ownership"] != "proven":
                 continue
-            if batch["tool"] == "claude":
-                link, conflict = verified_claude_link(row, (alias,))
-                if conflict:
-                    row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
-                elif link is not None and link["parent_scope"] == parents[child]:
+            if alias in claude_aliases or alias in codex_set:
+                update(row, (alias,))
+            else:
+                # This provider records a parent on the child itself.
+                link = proofs.get((alias, child, row["project_alias"]))
+                if (link and link["parent_scope"] == parents[child]
+                        and (alias, child, row["project_alias"]) not in conflicts):
                     row["delegation"] = link
-                continue
-            if batch["tool"] == "codex":  # vendor-ok: source adapter
-                link, conflict = verified_codex_link(row, (alias,))
-                if conflict:
-                    row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
-                elif link is not None:
-                    row["delegation"] = link
-                continue
-            found = candidates.get((alias, child), ())
-            if len(found) != 1:
-                continue
-            (parent, project, started), = found
-            if parents[child] == parent and row["project_alias"] == project:
-                row["delegation"] = {"parent_scope": parent, "started_at": started}
     revisions = []
-    for row in children:
-        link, conflict = verified_claude_link(row, claude_aliases.intersection(row["source_aliases"]))
-        if conflict and "delegation_conflict" not in row["reasons"]:
-            revisions.append({**row, "delegation": None,
-                              "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
-        elif link is not None and row["delegation"] != link:
-            revisions.append({**row, "delegation": link})
-    for row in codex_children:
-        c_aliases = codex_set.intersection(row["source_aliases"])
-        link, conflict = verified_codex_link(row, c_aliases)
-        if conflict:
-            if row["delegation"] is not None or "delegation_conflict" not in row["reasons"]:
-                revisions.append({**row, "delegation": None,
-                                  "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
-        elif row["delegation"] is None and link is not None:
-            revisions.append({**row, "delegation": link})
+    for row, aliases in held:
+        revised = row.copy()
+        update(revised, aliases)
+        if revised != row:
+            revisions.append(revised)
     return revisions

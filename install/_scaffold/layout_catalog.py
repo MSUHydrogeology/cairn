@@ -132,6 +132,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/_meter/scan.py', 'tools/_meter/scan.py', True, 'templates/skills/_lib/_meter/scan.py', 'dev/tools/_meter/scan.py'),
     ('skills', 'templates/skills/_lib/_meter/readers.py', 'tools/_meter/readers.py', True, 'templates/skills/_lib/_meter/readers.py', 'dev/tools/_meter/readers.py'),
     ('skills', 'templates/skills/_lib/_meter/delegation.py', 'tools/_meter/delegation.py', True, 'templates/skills/_lib/_meter/delegation.py', 'dev/tools/_meter/delegation.py'),
+    ('skills', 'templates/skills/_lib/_meter/launches.py', 'tools/_meter/launches.py', True, 'templates/skills/_lib/_meter/launches.py', 'dev/tools/_meter/launches.py'),
     ('skills', 'templates/skills/_lib/_meter/report.py', 'tools/_meter/report.py', True, 'templates/skills/_lib/_meter/report.py', 'dev/tools/_meter/report.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),

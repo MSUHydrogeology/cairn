@@ -585,7 +585,13 @@ def _read_context_log(source, relative, config, cursor, left):
     if left < 0:
         return "short", None, 0
     budget = min(MAX_REREAD_BYTES, left)
-    stream, batch = _read_codex_log(source, relative, config, budget)
+    if source["tool"] == "codex":
+        stream, batch = _read_codex_log(source, relative, config, budget)
+    else:
+        stream = _iter_approved_lines(source["root"], relative, budget, piece=True,
+                                      max_lines=MAX_REREAD_LINES)
+        batch = read_records(source["tool"], stream, config=config,
+                             source_aliases=[source["alias"]], source_root=source["root"])
     used = stream.bytes_read
     if stream.terminal_reason == "source_read_unavailable":
         return "short", None, used
@@ -594,7 +600,11 @@ def _read_context_log(source, relative, config, cursor, left):
     if stream.limit_stop:
         status = "short" if _codex_limit_reason(stream, budget) == "catching_up" else "too_large"
         return status, None, used
-    if ("source_budget_exceeded" in batch["issues"]
+    if (not stream.open_identity
+            or any(cursor[k] != value for k, value in stream.open_identity.items())
+            or cursor["offset"] != stream.end_offset or cursor["digest"] != stream.tail_digest
+            or (source["tool"] == "codex" and batch["source_owner_key"] != cursor["owner_key"])
+            or "source_budget_exceeded" in batch["issues"]
             or batch.get("fork_evidence") is not None):
         return "skip", None, used
     batch["source_alias"] = source["alias"]
@@ -663,10 +673,6 @@ def _read_delegation_context(source, config, files, previous, source_batches,
         | {batch["file_key"] for batch in source_contexts if "file_key" in batch}
     )
     all_seen = source_batches + source_contexts
-    retained_scopes = {
-        row["run_scope"] for row in retained
-        if row.get("run_scope") is not None and source["alias"] in row["source_aliases"]
-    }
     seen_spawns = (
         {child for batch in all_seen for child, _p, _pr, _s in batch.get("native_spawns", ())}
         | {row["run_scope"] for row in retained
@@ -693,13 +699,13 @@ def _read_delegation_context(source, config, files, previous, source_batches,
     ):
         short = False
         for child_scope, parent_owner_key in sorted(child_batch["native_parent_owners"].items()):
-            if child_scope in retained_scopes or child_scope in seen_spawns:
+            if child_scope in seen_spawns:
                 continue
             wanted = sorted(
                 (cursor for cursor in previous.values()
                  if cursor["source_alias"] == source["alias"]
                  and cursor["owner_key"] == parent_owner_key
-                 and cursor["file_key"] in located
+                 and located.get(cursor["file_key"], (None, None))[1] is not None
                  and cursor["file_key"] not in read_keys),
                 key=lambda cursor: cursor["file_key"],
             )[:4]
@@ -766,7 +772,8 @@ def _read_delegation_context(source, config, files, previous, source_batches,
                 if stream.terminal_reason is not None:
                     raise Unavailable(stream.terminal_reason)
                 read_keys.add(cursor["file_key"])
-                if (stream.complete_lines == 1
+                if (stream.complete_lines == 1 and stream.open_identity
+                        and all(cursor[k] == value for k, value in stream.open_identity.items())
                         and child.get("source_owner_key") == cursor["owner_key"]):
                     header_context = {
                         "source_alias": source["alias"],
@@ -781,6 +788,45 @@ def _read_delegation_context(source, config, files, previous, source_batches,
                     seen_parents.update(header_context["native_parents"])
         if short:
             dropped.add(parent_batch["file_key"])
+    # A task result names a path, not a thread. Reopen only the bookmarked
+    # children of that parent. Nested results can arrive before the child:
+    # their bookmarks carry the session digest of the launching transcript.
+    wanted = {}
+    waiting_by_parent = {}
+    for row in retained:
+        if row["run_scope"] in waiting_children and source["alias"] in row["source_aliases"]:
+            waiting_by_parent.setdefault(row["session_key"], set()).add(row["thread_key"])
+    for batch in source_batches:
+        if batch.get("spawn_calls"):
+            for thread in waiting_by_parent.get(batch["source_owner_key"], ()):
+                wanted.setdefault(thread, set()).add(batch["file_key"])
+        if source["tool"] == "claude":
+            for row in batch["events"]:
+                if row["run_kind"] == "subagent" and row["run_scope"] not in seen_spawns:
+                    wanted.setdefault(row["session_key"], set()).add(batch["file_key"])
+    if wanted:
+        for cursor in previous.values():
+            key, owner = cursor["file_key"], cursor["owner_key"]
+            if (cursor["source_alias"] != source["alias"] or owner not in wanted
+                    or key in read_keys or key not in located):
+                continue
+            relative, entry = located[key]
+            if not entry or any(cursor[k] != entry[k]
+                                for k in ("dev", "ino", "size", "mtime_ns", "ctime_ns")):
+                continue
+            left = MAX_RUN_READ_BYTES - spent - used
+            if entry["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
+                continue
+            if entry["size"] > left:
+                dropped.update(wanted[owner])
+                continue
+            status, context, cost = _read_context_log(source, relative, config, cursor, left)
+            used += cost
+            if status == "short":
+                dropped.update(wanted[owner])
+            elif status == "ok":
+                context["events"] = []
+                contexts.append(context)
     return contexts, dropped, used
 
 
@@ -817,6 +863,88 @@ def _read_antigravity_piece(source, relative, config, budget, *, resume=None,
         attribution=attribution,
         cache_read_field=cache_read_field)
     return stream, batch
+
+
+def _read_codex_piece(source, relative, config, old, replay, size, left, reasons):
+    """Prefer a checked append. Copied history still needs the whole-log proof."""
+    used = 0
+    resumed = old is not None and not replay
+    resume = ({name: old[name] for name in ("dev", "ino", "offset", "digest")}
+              if resumed else None)
+    if resumed and old["offset"] and old["owner_key"]:
+        stream, batch = _read_codex_log(
+            source, relative, config, min(MAX_BATCH_BYTES, left), resume=resume, append=True)
+        used += stream.bytes_read
+        if stream.terminal_reason is not None:
+            reasons.add("catching_up")
+            return None, None, False, used
+        if (stream.resume_failure is None and batch["source_header_valid"]
+                and batch["source_owner_key"] == old["owner_key"]
+                and batch["fork_evidence"] is None and "source_budget_exceeded" not in batch["issues"]):
+            batch["incremental"] = True
+            return stream, batch, True, used
+    if size > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES) or size > left - used:
+        reasons.add("source_too_large" if size > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES)
+                    else "catching_up")
+        return None, None, False, used
+    while True:
+        budget = min(MAX_REREAD_BYTES, left - used)
+        stream, batch = _read_codex_log(source, relative, config, budget, resume=resume)
+        used += stream.bytes_read
+        if stream.terminal_reason == "source_read_unavailable":
+            reasons.add("catching_up")
+            return None, None, False, used
+        if stream.terminal_reason is not None:
+            raise Unavailable(stream.terminal_reason)
+        if stream.resume_failure not in {"file_replaced", "cursor_past_end"}:
+            break
+        reasons.add("resume_failed_" + stream.resume_failure)
+        resumed, resume = False, None
+    if stream.limit_stop or "source_budget_exceeded" in batch["issues"]:
+        reasons.add(_codex_limit_reason(stream, budget) if stream.limit_stop else "source_too_large")
+        return None, None, False, used
+    if stream.resume_failure is not None:
+        reasons.add("resume_failed_" + stream.resume_failure)
+        resumed = False
+    if resumed:
+        batch["first_counted"] = stream.checkpoint_line + 1
+    return stream, batch, resumed, used
+
+
+def _read_increment(source, relative, config, old, replay, left, reasons, attribution, field):
+    """Read one ordinary piece and retry a failed bookmark within its allowance."""
+    used = 0
+    resumed = old is not None and not replay
+    resume = ({name: old[name] for name in ("dev", "ino", "offset", "digest")}
+              if resumed else None)
+    while True:
+        budget = min(MAX_BATCH_BYTES, left - used)
+        if source["tool"] == "antigravity":  # vendor-ok: source adapter
+            stream, batch = _read_antigravity_piece(
+                source, relative, config, budget, resume=resume,
+                attribution=attribution, cache_read_field=field)
+        else:
+            stream = _iter_approved_lines(
+                source["root"], relative, budget, piece=True, resume=resume,
+                context=source["tool"] if resume is not None and resume["offset"] else None)
+            batch = read_records(source["tool"], stream, config=config,
+                                 source_aliases=[source["alias"]], source_root=source["root"])
+        used += stream.bytes_read
+        if stream.terminal_reason in {"source_read_unavailable", "source_changed"}:
+            reasons.add("catching_up")
+            return None, None, False, used
+        if stream.terminal_reason is not None:
+            if source["tool"] != "antigravity":  # vendor-ok: single-line conversation log
+                raise Unavailable(stream.terminal_reason)
+            reasons.add("source_too_large")
+            return None, None, False, used
+        if stream.resume_failure is None:
+            return stream, batch, resumed, used
+        if source["tool"] == "antigravity" or used >= left:
+            reasons.add("catching_up")
+            return None, None, False, used
+        reasons.add("resume_failed_" + stream.resume_failure)
+        resumed, resume = False, None
 
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
@@ -993,85 +1121,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 total_bytes += used
                 continue
             if source["tool"] == "codex":
-                appended = False
-                if old is not None and not replay and old["offset"] and old["owner_key"]:
-                    resume = {name: old[name] for name in ("dev", "ino", "offset", "digest")}
-                    stream, batch = _read_codex_log(
-                        source, relative, config, min(MAX_BATCH_BYTES, remaining),
-                        resume=resume, append=True)
-                    total_bytes += stream.bytes_read
-                    remaining = MAX_RUN_READ_BYTES - total_bytes
-                    if stream.terminal_reason is not None:
-                        reasons.add("catching_up")
-                        cursors[file_key] = dict(old)
-                        continue
-                    if (stream.resume_failure is None and batch["source_header_valid"]
-                            and batch["source_owner_key"] == old["owner_key"]
-                            and batch["fork_evidence"] is None
-                            and "source_budget_exceeded" not in batch["issues"]):
-                        appended = resumed = True
-                        batch["incremental"] = True
-                        cursors[file_key] = _piece_cursor(
-                            source, file_key, stream, old, resumed,
-                            owner_key=batch["source_owner_key"])
-                        if stream.limit_stop:
-                            reasons.add("catching_up")
-                if not appended:
-                    # An unavailable append context or copied history can still
-                    # use the bounded whole-log proof.
-                    if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
-                        reasons.add("source_too_large")
-                        if old is not None:
-                            cursors[file_key] = dict(old)
-                        continue
-                    if enumerated["size"] > remaining:
-                        reasons.add("catching_up")
-                        if old is not None:
-                            cursors[file_key] = dict(old)
-                        continue
-                    resumed = old is not None and not replay
-                    resume = None if not resumed else {
-                        "dev": old["dev"], "ino": old["ino"],
-                        "offset": old["offset"], "digest": old["digest"]}
-                    while True:
-                        budget = min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES - total_bytes)
-                        stream, batch = _read_codex_log(
-                            source, relative, config, budget, resume=resume)
-                        total_bytes += stream.bytes_read
-                        if stream.terminal_reason == "source_read_unavailable":
-                            break
-                        if stream.terminal_reason is not None:
-                            raise Unavailable(stream.terminal_reason)
-                        if stream.resume_failure in {"file_replaced", "cursor_past_end"}:
-                            # Decided before any line was read: read the log afresh.
-                            reasons.add("resume_failed_" + stream.resume_failure)
-                            resumed, resume = False, None
-                            continue
-                        break
-                    if stream.terminal_reason is not None:
-                        reasons.add("catching_up")       # unreadable: left for the next run
-                        if old is not None:
-                            cursors[file_key] = dict(old)
-                        continue
-                    skipped = None
-                    if stream.limit_stop:
-                        skipped = _codex_limit_reason(stream, budget)
-                    elif "source_budget_exceeded" in batch["issues"]:
-                        skipped = "source_too_large"
-                    if skipped is not None:
-                        reasons.add(skipped)
-                        if old is not None:
-                            cursors[file_key] = dict(old)
-                        continue
-                    if stream.resume_failure is not None:
-                        # The batch just read is a fresh read of the whole log.
-                        reasons.add("resume_failed_" + stream.resume_failure)
-                        resumed = False
-                    if resumed:
-                        batch["first_counted"] = stream.checkpoint_line + 1
-                    cursors[file_key] = _piece_cursor(
-                        source, file_key, stream, old, resumed, whole_log=True,
-                        owner_key=batch["source_owner_key"])
+                stream, batch, resumed, used = _read_codex_piece(
+                    source, relative, config, old, replay, enumerated["size"], remaining, reasons)
             else:
                 attribution = None
                 if source["tool"] == "antigravity":  # vendor-ok: one search per conversation
@@ -1082,58 +1133,22 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                             cursors[file_key] = dict(old)
                         continue
                     attribution = {conversation: decided}
-                resumed = old is not None and not replay
-                resume = None if not resumed else {
-                    "dev": old["dev"], "ino": old["ino"],
-                    "offset": old["offset"], "digest": old["digest"]}
-                while True:
-                    budget = min(MAX_BATCH_BYTES, MAX_RUN_READ_BYTES - total_bytes)
-                    if source["tool"] == "antigravity":  # vendor-ok: source adapter settings
-                        stream, batch = _read_antigravity_piece(
-                            source, relative, config, budget,
-                            resume=resume, attribution=attribution,
-                            cache_read_field=ag_cache_read_field)
-                    else:
-                        stream = _iter_approved_lines(
-                            source["root"], relative, budget,
-                            piece=True, resume=resume,
-                            context=source["tool"] if resume is not None and resume["offset"] else None)
-                        batch = read_records(
-                            source["tool"], stream, config=config,
-                            source_aliases=[source["alias"]],
-                            source_root=source["root"],
-                            attribution=attribution,
-                            cache_read_field=None)
-                    total_bytes += stream.bytes_read
-                    if stream.terminal_reason in {"source_read_unavailable", "source_changed"}:
-                        break
-                    if stream.terminal_reason is not None:
-                        if source["tool"] == "antigravity":  # vendor-ok: one long line skips one log
-                            break                    # skipped below, never raised
-                        raise Unavailable(stream.terminal_reason)
-                    if stream.resume_failure is None or source["tool"] == "antigravity":
-                        break
-                    reasons.add("resume_failed_" + stream.resume_failure)
-                    resumed, resume = False, None
-                    if total_bytes >= MAX_RUN_READ_BYTES:
-                        break
-                if stream.terminal_reason is not None:
-                    # Unreadable: left for the next run. An antigravity log with a line
-                    # over MAX_LINE is skipped, keeping its old position, so one long
-                    # line there never stops the refresh for another tool.
-                    reasons.add("catching_up" if stream.terminal_reason
-                                in {"source_read_unavailable", "source_changed"} else "source_too_large")
-                    if old is not None:
-                        cursors[file_key] = dict(old)
-                    continue
-                if stream.resume_failure is not None:
-                    reasons.add("catching_up")
+                stream, batch, resumed, used = _read_increment(
+                    source, relative, config, old, replay, remaining, reasons, attribution, ag_cache_read_field)
+            total_bytes += used
+            if batch is None:
+                if old is not None:
                     cursors[file_key] = dict(old)
-                    continue
-                cursors[file_key] = _piece_cursor(
-                    source, file_key, stream, old, resumed)
-                if stream.limit_stop:
-                    reasons.add("catching_up")
+                continue
+            owner = batch.get("source_owner_key")
+            if source["tool"] == "claude":
+                sessions = batch["launch_sessions"]
+                owner = sessions[0] if len(sessions) == 1 else old["owner_key"] if resumed else None
+            cursors[file_key] = _piece_cursor(
+                source, file_key, stream, old, resumed, owner_key=owner,
+                whole_log=source["tool"] == "codex" and not batch.get("incremental"))
+            if stream.limit_stop:
+                reasons.add("catching_up")
             if replay:
                 replay_cursor = cursors[file_key]
                 cursors[file_key] = dict(old)
@@ -1155,14 +1170,18 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             batches.append(batch)
             if agent_runs is not None and not replay:
                 _gather_agent_runs(agent_runs, batch)
-        if source["tool"] == "codex":
-            parents, dropped, used = _read_fork_parents(
-                source, config, files, previous, batches[first_batch:],
-                total_bytes)
-            total_bytes += used
-            context_batches.extend(parents)
+        if source["tool"] in ("codex", "claude"):
+            # An append has a new checked identity. Use its current bookmark
+            # when a second read needs context outside the resume window.
+            known = {**previous, **cursors}
+            dropped = set()
+            if source["tool"] == "codex":
+                parents, dropped, used = _read_fork_parents(
+                    source, config, files, known, batches[first_batch:], total_bytes)
+                total_bytes += used
+                context_batches.extend(parents)
             extra, del_dropped, del_used = _read_delegation_context(
-                source, config, files, previous, batches[first_batch:],
+                source, config, files, known, batches[first_batch:],
                 context_batches, retained, total_bytes)
             total_bytes += del_used
             context_batches.extend(extra)
@@ -1447,11 +1466,11 @@ def plan_costs(root, refresh, archive_paths=None):
             if not ledger_path.exists():
                 reason = "the Meter has no usage ledger yet"
                 return None, reason, reason
-            ledger = load_ledger(_kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
-                                                                follow_links=True), _now_utc())
-            _check_project_remote(project, ledger)
+            raw = _kernel().read_regular_bytes(
+                ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True)
             report = json.loads(project_export_bytes(
-                ledger, config, project["alias"], _models_for(models, project["alias"]), archive_paths))
+                raw, config, project["alias"], _models_for(models, project["alias"]), archive_paths,
+                saved_at=_now_utc()))
             note = "Saved Meter ledger. Overall coverage is unknown."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
             note += " Recent attribution recovery was partial."
@@ -1476,11 +1495,8 @@ def _run_saved_day():
         ledger_path = _meter_area(home) / LEDGER_NAME
         if not ledger_path.exists():
             return "meter day: ledger_missing\n", 5
-        ledger = load_ledger(
-            _kernel().read_regular_bytes(
-                ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True),
-            _now_utc())
-        _check_project_remote(project, ledger)
+        raw = _kernel().read_regular_bytes(
+            ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True)
         refused_parts = {}
         models, _status = load_project_models(config, refused_parts=refused_parts)
         notes = []
@@ -1490,7 +1506,7 @@ def _run_saved_day():
                 f"{refused_parts['models_config_refused']}. "
                 "See dev/measurement/README.md for the required form.")
         aggregate = project_export_bytes(
-            ledger, config, project["alias"], _models_for(models, project["alias"]))
+            raw, config, project["alias"], _models_for(models, project["alias"]), saved_at=_now_utc())
         report = _report.build_report(json.loads(aggregate), notes)
         return _report.render_day(report), 0
     except Unavailable as exc:

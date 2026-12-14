@@ -37,6 +37,7 @@ from .config import (
     _windows_absolute_parts,
     validate_config_bytes,
 )
+from .launches import child_header, claude_delegation, codex_delegation, spawn_call
 from .linereader import (
     ApprovedLineStream,
     _codex_uuid,
@@ -508,66 +509,12 @@ def _summary_run(record):
     return _digest("agent-id", next(iter(found)))
 
 
-def _claude_delegation(record, projects, launch_requests, results):
-    """Recognize a native Agent tool request and its matching successful result."""
-    if record.get("isSidechain") is True or record.get("type") not in {"assistant", "user"}:
-        return
-    project = _project_for_folder(record.get("cwd"), projects)
-    message = record.get("message")
-    entries = message.get("content") if isinstance(message, dict) else None
-    if project is None or not isinstance(entries, list):
-        return
-    session = _text(record["sessionId"])
-    parent = _scoped_run_key("claude", "session", session)
-    for item in entries:
-        if not isinstance(item, dict):
-            continue
-        if (record["type"] == "assistant" and item.get("type") == "tool_use"
-                and item.get("name") in {"Agent", "Task"}):
-            request = (parent, _text(item["id"]))
-            proof = (_text(record["uuid"]), project["alias"], _utc_stamp(record["timestamp"]))
-            launch_requests.setdefault(request, set()).add(proof)
-        result = record.get("toolUseResult")
-        if (record["type"] == "user" and item.get("type") == "tool_result"
-                and item.get("is_error", False) is False and isinstance(result, dict)
-                and "agentId" in result):
-            request = (parent, _text(item["tool_use_id"]))
-            matches = launch_requests.get(request, ())
-            if len(matches) != 1:
-                continue
-            (source_id, alias, started), = matches
-            if (record.get("sourceToolAssistantUUID") == source_id and alias == project["alias"]
-                    and _parse_utc_instant(_utc_stamp(record["timestamp"])) >= _parse_utc_instant(started)):
-                child = _scoped_run_key("claude", "agent", result["agentId"], session)
-                if child is not None and parent is not None:
-                    results.setdefault(request, set()).add((child, parent, source_id, alias, started))
-
-
-def _codex_delegation(record, owner, contexts, projects, creation_remote,
-                      source_alias=None, workdir_maps=()):
-    """Accept a provider spawn only in its own parent thread and turn context."""
-    payload = record["payload"]
-    parent = _codex_uuid(payload["sender_thread_id"])
-    child = _codex_uuid(payload["new_agent_thread_id"])
-    turn = _text(payload["turn_id"])
-    entry = contexts.get((owner, turn))
-    if child == parent or owner != (parent, parent) or not entry or entry[1]["root"] != turn:
-        return None
-    match = _codex_project_for(entry[1].get("cwd"), source_alias, projects, workdir_maps)
-    if match is not None and (creation_remote is None or creation_remote == match["remote"]):
-        proof = (_scoped_run_key("codex", "thread", child),  # vendor-ok: source adapter
-                 _scoped_run_key("codex", "thread", parent),  # vendor-ok: source adapter
-                 match["alias"], _utc_stamp(record["timestamp"]))
-        return proof, (owner, turn), _digest("codex", child)  # vendor-ok: source adapter
-    return None
-
-
 def _resumed_metadata(tool, stream):
     """Replay bounded provider metadata in memory, without counting its usage."""
     header = [stream.resume_header] if stream.resume_header else []
     if tool == "antigravity":
         return header
-    kinds = {"session_meta", "turn_context", "event_msg"} if tool == "codex" else {"assistant", "user"}
+    kinds = {"session_meta", "turn_context", "event_msg", "response_item"} if tool == "codex" else {"assistant", "user"}
     for raw in stream.resume_window.splitlines(keepends=True):
         if not any(f'"{kind}"'.encode("ascii") in raw for kind in kinds):
             continue
@@ -578,9 +525,10 @@ def _resumed_metadata(tool, stream):
             continue
         if not isinstance(record, dict) or record.get("type") not in kinds:
             continue
-        if tool == "codex" and record.get("type") == "event_msg":
+        if tool == "codex" and record.get("type") in {"event_msg", "response_item"}:
             payload = record.get("payload")
-            if not isinstance(payload, dict) or payload.get("type") != "collab_agent_spawn_end":
+            if not isinstance(payload, dict) or payload.get("type") not in (
+                    "collab_agent_spawn_end", "function_call", "function_call_output"):
                 continue
         if raw.endswith(b"\n"):
             header.append(raw)
@@ -606,6 +554,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     - Return normalized events and unsaved context metadata (`native_spawns`,
       `native_parents`, `native_spawn_owners`, `native_parent_owners`) within
       the reader's size and line caps without exposing raw IDs or paths.
+    - Emit only hashed identities, project aliases and times for paired calls,
+      nested launches and child headers. Failed reads provide no launch proof.
     - When `cache_read_field` is named and absent on a record in that source,
       mark the normalized reply with `_cache_read_marker(cache_read_field)`.
     """
@@ -616,6 +566,15 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     native_spawns, native_parents, claude_requests = set(), {}, {}
     native_spawn_owners, native_parent_owners = {}, {}
     codex_spawns, claude_results = set(), {}
+    requests, results, headers = {}, {}, set()
+    context_key = None
+    calls, nested, launch_sessions = set(), set(), set()
+
+    def launch_project(cwd):
+        project = _codex_project_for(cwd, source_alias, projects, workdir_maps)
+        if project and creation_remote in (None, project["remote"]):
+            return project
+
     config_supplied = config is not None
 
     def verify_project(project, excluded_roots):
@@ -712,9 +671,10 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             if not isinstance(record, dict):
                 raise ValueError
             kind = record.get("type")
-            if tool == "claude" and source_root_approved:
+            if tool == "claude" and source_root_approved and kind in ("assistant", "user"):
                 try:
-                    _claude_delegation(record, projects, claude_requests, claude_results)
+                    claude_delegation(record, _project_for_folder(record.get("cwd"), projects),
+                                      claude_requests, claude_results)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     issues.add("delegation_proof_unavailable")
             if line_ordinal <= prefix_size and tool == "claude":
@@ -921,6 +881,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
 
             payload = record.get("payload")
             if kind == "session_meta":
+                context_key = None
                 try:
                     candidate_owner, candidate_fork = _codex_header(payload)
                 except (ValueError, TypeError, KeyError, AttributeError):
@@ -931,6 +892,10 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 candidate_header_key = _codex_header_key(candidate_owner, payload)
                 candidate_parent = None
                 if candidate_fork is not None and candidate_fork["kind"] == "paginated_subagent":
+                    try:
+                        headers.add(child_header(payload))
+                    except (KeyError, ValueError, TypeError, OverflowError):
+                        headers.add(None)
                     candidate_parent = candidate_fork["parent"]
                     candidate_fork = None
                 if owner is None:
@@ -978,7 +943,13 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     elif creation_remote != source_remote:
                         creation_remote_conflict = True
                         issues.add("project_remote_mismatch")
+            elif kind == "response_item" and source_root_approved and owner and owner[0] == owner[1]:
+                try:
+                    spawn_call(record, context_key, requests, results)
+                except (KeyError, TypeError, ValueError, OverflowError, RecursionError):
+                    issues.add("delegation_proof_unavailable")
             elif kind == "turn_context":
+                context_key = None
                 context = _codex_context(payload, active_owner if header_eligible else None,
                                         source_alias, workdir_maps)
                 turn = context["turn"]
@@ -1014,8 +985,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             elif (kind == "event_msg" and isinstance(payload, dict)
                   and payload.get("type") == "collab_agent_spawn_end"
                   and source_root_approved):
-                link = _codex_delegation(record, owner, contexts, projects, creation_remote,
-                                         source_alias, workdir_maps)
+                link = codex_delegation(record, owner, contexts, launch_project)
                 if link is not None:
                     codex_spawns.add(link)
             elif kind == "token_usage_record":
@@ -1301,14 +1271,28 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "parent_prefix": parent_prefix,
             "child_sequence": child_sequence,
         }
-    if tool == "claude":
-        for request, results in claude_results.items():
-            if len(results) == 1:
-                (child, parent, source_id, alias, started), = results
-                if claude_requests[request] == {(source_id, alias, started)}:
-                    native_spawns.add((child, parent, alias, started))
-    if tool == "codex":
+    usable = not (stream and stream.terminal_reason) and "source_budget_exceeded" not in issues
+    if tool == "claude" and usable:
+        for key, result in claude_results.items():
+            if result and claude_requests.get(key):
+                child, parent, alias, start, end, session_key = result
+                launch_sessions.add(session_key)
+                if end is None:
+                    native_spawns.add((child, parent, alias, start))
+                else:
+                    nested.add((child, parent, alias, start, end, _digest("call", *key)))
+    if tool == "codex" and usable:
         if header_eligible and not owner_conflict and not creation_remote_conflict:
+            for key, result in results.items():
+                if not result or not requests.get(key):
+                    continue
+                turn_key, _ = requests[key]
+                entry = contexts.get(turn_key)
+                if entry and turn_key[0] == owner and entry[1]["root"] == turn_key[1]:
+                    match = launch_project(entry[1]["cwd"])
+                    if match:
+                        parent = _scoped_run_key(tool, "thread", owner[0])
+                        calls.add((parent, match["alias"], *result))
             for proof, turn_key, child_owner_key in codex_spawns:
                 context = contexts.get(turn_key)
                 project = next((item for item in projects if item["alias"] == proof[2]), None)
@@ -1334,6 +1318,11 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "source_header_valid": bool(owner is not None and header_eligible
                                         and not owner_conflict),
             "native_spawns": sorted(native_spawns),
+            "spawn_calls": sorted(calls), "nested_spawns": sorted(nested),
+            "launch_sessions": sorted(launch_sessions),
+            "child_header": (next(iter(headers)) if len(headers) == 1 and None not in headers
+                             and native_parents and not creation_remote_conflict else None),
+            "header_conflict": len(headers) > 1,
             "native_parents": native_parents,
             "native_spawn_owners": native_spawn_owners,
             "native_parent_owners": native_parent_owners,

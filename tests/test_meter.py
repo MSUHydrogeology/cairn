@@ -13,6 +13,8 @@ Guards:
 - dev.tools._meter.summary.project_export_bytes
 - dev.tools._meter.ledger.recover_retained
 - dev.tools._meter.readers.read_records
+- dev.tools._meter.launches.claude_delegation
+- dev.tools._meter.launches.codex_delegation
 - dev.tools._meter.report.build_report
 - dev.tools._meter.config.load_config
 - dev.tools._meter.pricing.load_project_models

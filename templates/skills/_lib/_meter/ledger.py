@@ -274,11 +274,19 @@ def _validate_run_fields(row, *, check_conflict=True):
     link = row["delegation"]
     if link is not None:
         if (scope is None or run_kind != "subagent" or not isinstance(link, dict)
-                or set(link) != {"parent_scope", "started_at"}
+                or set(link) not in ({"parent_scope", "started_at"},
+                                     {"parent_scope", "started_at", "kind", "source",
+                                      "proof", "finished_at"})
                 or not isinstance(link["parent_scope"], str)
                 or not re.fullmatch(r"[0-9a-f]{64}", link["parent_scope"])
                 or link["parent_scope"] == scope
                 or _utc_stamp(link["started_at"]) != link["started_at"]):
+            raise ValueError
+        if "kind" in link and (
+                link["kind"] not in ("nested", "call") or link["source"] not in row["source_aliases"]
+                or not isinstance(link["proof"], str) or not re.fullmatch(r"[0-9a-f]{64}", link["proof"])
+                or _utc_stamp(link["finished_at"]) != link["finished_at"]
+                or _parse_utc_instant(link["finished_at"]) < _parse_utc_instant(link["started_at"])):
             raise ValueError
     if check_conflict and "conflicting_binding" in row["reasons"] and (
             run_key is not None or run_kind not in {"unknown", None}):
@@ -945,7 +953,9 @@ def aggregate_events(events, config, models=None, stages=(), *, project_alias=No
     project_events = []
     untied_reasons = Counter()
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    stage_index = _build_stage_index(stages)
+    if iter(events) is events:
+        events = list(events)
+    stage_index = _build_stage_index(stages, events)
     groups = {}
     for event in events:
         aliases = event["source_aliases"]
@@ -1343,7 +1353,7 @@ def recover_retained(prior, recovery, stages, changed_projects, config):
       and return a partial result when some missing information cannot be recovered.
     """
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    stage_index = _build_stage_index(stages)
+    stage_index = _build_stage_index(stages, prior["events"])
     blocking = {"conflicting_binding", "conflicting_usage", "conflicting_timing",
                 "delegation_conflict", "ambiguous_time", "project_remote_mismatch"}
     identity = ("thread_key", "session_key", "session_digest", "turn_key",
