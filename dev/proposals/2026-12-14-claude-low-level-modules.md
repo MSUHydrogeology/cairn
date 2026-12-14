@@ -1,8 +1,8 @@
-# Keep the path modules; share contained file and process work
+# Keep the path modules; share bounded running and file access in `_bounded`
 
 **Author**: Claude (claude-e4f56026)
 **Status**: awaiting-review
-**Tier**: standard
+**Tier**: heavy
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**:
@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Keep `posixpath` and `ntpath`, because they are Python's documented tools for paths that always use one form. Move `_session/contained.py` into its own package, `dev/tools/_contained/`, named for its job rather than a platform. Grow it to hold the file reading and process containment that tools now copy, for Mac, Linux and Windows alike. Also drop one dead Python 3.12 fallback in the release builder.
+Keep `posixpath` and `ntpath`, because they are Python's documented tools for paths that always use one form. Make one package, `dev/tools/_bounded/`, that runs a program within limits and reads or writes files within limits, on Mac, Linux and Windows alike. Move the seven process runners and the bounded file code that tools now copy into it, in two plans: running first, then files. `_git_read` keeps only git's own rules and uses `_bounded`. Close two gaps where security tools leave a child's descendants running. Also drop one dead Python 3.12 fallback in the release builder.
 
-Proposed paths: `dev/plans/2026-12-14-contained-files-and-processes.md`, `dev/tools/_contained/`.
+Proposed paths: `dev/plans/2026-12-14-bounded-running.md`, `dev/plans/2026-12-14-bounded-files.md`, `dev/tools/_bounded/`.
 
 ## Context
 
@@ -54,54 +54,92 @@ The problem with `ctypes` is copying, not the module:
 
 `WindowsAPI` in `code_map/filesystem.py` (lines 28–372) and `_WindowsAPI` in `_prose/links.py` (lines 788–1046) are 77% alike, line by line. I measured that with `difflib` on non-blank, non-comment lines. Only the code map copy has a Windows test (`tests/security/test_code_map.py`); no test names the prose copy.
 
-Each of these jobs also exists on Mac and Linux, with different calls: `os.open` with `O_NOFOLLOW` and `dir_fd` for file reading, `start_new_session` and `killpg` for process groups, and `os.kill(pid, 0)` for liveness. Those calls appear in about 25 tool files. I have not compared those copies, so I do not yet know how many are true duplicates. Code Map already puts both platforms behind one interface (`PosixFilesystem` and `WindowsFilesystem` in `code_map/filesystem.py`). `_session/contained.py` already holds Cairn's contained file work: no read or write through a link or out of the project. Its docstring says its Windows path "has not been run".
+Each of these jobs also exists on Mac and Linux, with different calls: `os.open` with `O_NOFOLLOW` and `dir_fd` for file reading, and `start_new_session` and `killpg` for process groups. Code Map already puts both platforms behind one interface (`PosixFilesystem` and `WindowsFilesystem` in `code_map/filesystem.py`).
+
+**Wider inventory at `2250b6a0b`.** I scanned every function in `dev/tools/`, `dev/release/` and `install/` for link-refusing or exclusive-create flags, process groups or jobs, and "limit + 1" oversize reads. This is a pattern search: it finds candidates, not proven duplicates.
+
+- **Seven runners** start a program with a time limit, an output cap and a process group or job: `_git_read` (`posix.py`, `windows.py`), the test graph (`_test_graph/core/process.py`), the security audit (`_security/audit`), security verify (`_security/verify/__init__.py:733`), the Code Map scan supervisor (`code_map/cli.py:18`), session's Meter refresh child (`_session/handoff.py:126`, `:205`, `:311`) and session's interpreter version check (`_session/environment.py:525`).
+- **About 15 tool files** read or write files without following links or past a size limit. They include `_session/contained.py`, `_git_read/paths.py`, Code Map's cache, scan worker and readers, the link checker, the intent tool's hook and log reads, Meter's log readers, the security sweep's private logs, verify's runner binding, session's lock and skill copies, and the test graph's config, store lock and run log.
+- **`_git_read` holds three jobs:** running git under limits (`posix.py`, `windows.py`), link-free file checks (`component_chain`, `lstat_chain`, `checked_bytes` in `paths.py`), and git's own rules: allowed commands, settings that turn off hooks and helpers, choosing the git executable, and blob and hook-index reads.
+
+**Four runners compared** (`_git_read`, test graph, audit, verify). All four share one core: put the child in a group, enforce time and output limits, stop the group and confirm it is empty. They differ in method:
+
+- Only `_git_read` keeps the child unreaped while it stops the group (`waitid` with `WNOWAIT`), so the group's ID cannot pass to an unrelated process first. The others reap first.
+- On Windows the child joins its kill-on-close job in three different ways. `_git_read`'s worker joins itself before starting git. The test graph enrolls a waiting worker and then releases it with a byte. The audit starts the child suspended, enrolls it, and resumes it with an undocumented `ntdll` call.
+- Output handling is caller policy: separate in-memory caps for git, one merged file with live display and a report file for the test graph, and two polled files for audit and verify.
+
+Two gaps:
+
+- **Security verify** starts its child with no group or job, and on timeout kills only that child (`_security/verify/__init__.py:752–762`), so its descendants keep running on every host.
+- **The security audit** stops descendants on Mac and Linux only after a timeout or overflow (`_security/audit/__init__.py:603–606`). After a normal exit they keep running; on Windows the job's close ends them.
+
+I have not read what verify promises about descendants, so I cannot yet say whether either gap breaks a stated promise.
 
 ## Proposal
 
 1. **Keep `posixpath` and `ntpath` as they are.** Add nothing.
-2. **One contained package, named for its job.** Move `_session/contained.py` into `dev/tools/_contained/`, installed with every module like `_git_read`. The session tool then imports it from there. The package has two parts, and each part holds its Mac/Linux and Windows code inside it, so callers ask for a job and never for a platform:
-   - **files:** reading files and folders without following links or leaving a root, with the volume and reparse checks and the drive-form check. The two Windows readers and Code Map's POSIX reader merge into it.
-   - **processes:** a worker's kill-on-close group (a job object on Windows, a process group on Mac and Linux), and checking whether a process is still running.
+2. **One `_bounded` package, named for its job.** It keeps a program or a file access within limits, and it is installed with every module like `_git_read`. A possible layout, which the plans settle:
 
-   It stays out of `_session`, because loading `_session` loads all eleven of its modules, `_git_read` among them. Code Map and the link checker would then pull in the session tool to read a file, and `_git_read`, which needs the process part, would load itself in a loop. The move also settles what `contained.py` takes today from `_session/encoder.py` and `_session/shared.py`. Load it through `tool_startup.load_source_package`. Each caller keeps its own policy: what it admits, its limits and its reason codes. The sweep's token and access-control calls stay in the sweep, because only the sweep uses them. Where copies differ, the plan lists each difference and keeps the stricter behavior. A difference that would change what any caller accepts stops the work for a Decision.
-3. **Drop the dead fallback in `build_release_zip.py:49–51`.** It falls back to `PureWindowsPath.is_reserved`, which Python 3.13 deprecated with removal planned for 3.15. The release builder runs only on the release interpreter, `release_python = "3.13"` (`pyproject.toml:43`), so the fallback never runs. Use `ntpath.isreserved` alone.
-4. **Small fix while the sweep is open.** Replace the inline `__import__("stat")` at `_security/sweep/__init__.py:2297` with the module's ordinary import.
+   ```
+   dev/tools/_bounded/
+       __init__.py   shared limits and errors
+       run.py        run a program under time, output and process-tree limits
+       files.py      read or write inside a folder, no links, size-limited
+       posix.py      the Mac/Linux system calls for both
+       windows.py    the Windows system calls for both
+   ```
+
+   Callers ask for a job and never for a platform. Run and files share one package because `_git_read` needs both: two packages would double what the sweep and the Windows worker embed and pin, for no gain. A tool that only reads files also loads the runner code; I have not checked whether the loader runs every file or only reads and checks it.
+3. **`_git_read` keeps git's rules only.** Its runner moves to `_bounded/run.py`, and its file checks move to `_bounded/files.py`. It keeps its name: in `dev/tools/` an underscore marks a package that tools load, and `_git_read` has no command of its own. The security sweep and the Windows worker embed `_git_read` as exact bytes with per-file hash pins (`_security/sweep/__init__.py:2268`, `_git_read/windows.py:152`), and `tool_startup.load_source_package` takes one package at a time. The running plan extends that embedding to a short list of packages, once, and says which packages the Windows worker needs.
+4. **Plan 1, running.** Build the runner on `_git_read`'s Mac/Linux design, which keeps the child unreaped until its group is stopped. Choose one Windows way of joining the job, weighing the audit's undocumented resume call against an extra Python worker. Move the seven runners onto it. Each keeps its output handling as an option: memory or file, live display, and the test graph's report file. Close the two gaps above: verify runs its child in a group or job, and the audit stops descendants after a normal exit on Mac and Linux.
+5. **Plan 2, files.** Move `_session/contained.py` and the file checks from `_git_read/paths.py` into `_bounded/files.py`. Merge in the two Windows readers and Code Map's POSIX reader. Then move the file users one caller at a time, each checked against that caller's tests. `contained.py` leaves `_session` because loading `_session` loads all eleven of its modules, `_git_read` among them, and `_git_read` would then load itself in a loop. The move also settles what `contained.py` takes today from `_session/encoder.py` and `_session/shared.py`.
+
+   Load `_bounded` through `tool_startup.load_source_package`. Each caller keeps its own policy: what it admits, its limits and its reason codes. The sweep's token and access-control calls stay in the sweep, because only the sweep uses them. Where copies differ, the plan lists each difference and keeps the stricter behavior. A difference that would change what any caller accepts stops the work for a Decision.
+6. **Drop the dead fallback in `build_release_zip.py:49–51`.** It falls back to `PureWindowsPath.is_reserved`, which Python 3.13 deprecated with removal planned for 3.15. The release builder runs only on the release interpreter, `release_python = "3.13"` (`pyproject.toml:43`), so the fallback never runs. Use `ntpath.isreserved` alone.
+7. **Small fix while the sweep is open.** Replace the inline `__import__("stat")` at `_security/sweep/__init__.py:2297` with the module's ordinary import.
 
 Accepting this proposal also gives the permission the rules require for the new folder under `dev/tools/`.
 
 ## Tests this would make unnecessary
 
 - **Path modules:** no test exists only because of `posixpath` or `ntpath`, so none goes.
-- **The contained package:** it gets one test per promised refusal or containment class, run on every host. After that, caller tests that only re-test file or process containment through a caller guard the same code twice. The plan inventories them; the candidates are:
+- **The `_bounded` package:** it gets one test per promised refusal or containment class, run on every host. After that, caller tests that only re-test file or process containment through a caller guard the same code twice. The plan inventories them; the candidates are:
   - `tests/security/test_code_map.py:622` (directory decoder), `:693` (job kills the child on timeout) and `:764` (reparse refusal);
   - `tests/security/test_git_read.py:1710` (job close kills a descendant) and `:1751` (job setup fails before launch);
   - `tests/test_session_lock.py:189`, `:205` and `:217` (liveness).
 
-  Each caller keeps one end-to-end test through its public entry. The plan adds any POSIX duplicates it finds. The link checker and `contained.py` gain Windows coverage they lack today.
+  Each caller keeps one end-to-end test through its public entry. The plans add any POSIX duplicates they find. The link checker and `contained.py` gain Windows coverage they lack today. The two closed gaps each need one planted case: a child whose descendant outlives it, shown stopped once for verify and once for the audit.
 - **Only if the Python floor rises to 3.13** (not proposed here; see Out of scope): `tests/security/test_git_read.py:1157` (`test_native_wait_observer_refuses_unavailable_or_invalid_results`) and the macOS `waitid` fallback it tests (`_git_read/posix.py:21–91`) would go. The `libproc` membership check at `posix.py:136` stays, because it has no standard-library equivalent.
 
 ## Rationale
 
-Eight files bind the same Windows calls, and a fix to one copy reaches none of the others. Naming the package for a platform would split each job in half, with the shared package on Windows and each tool's own code on Mac and Linux. One package named for the job means one place to review link refusal, handle ownership and shutdown order on every platform, and one test of each promise. The path modules are already right, and changing them would break Windows.
+Seven runners and about 15 file users each carry their own version of the same limits, and a fix to one copy reaches none of the others. Two security tools have already fallen behind: they leave descendants running. Naming the package for a platform would split each job in half, with shared code on Windows and each tool's own code on Mac and Linux. One package named for the job gives one place to review link refusal, handle ownership and shutdown order on every platform, and one test of each promise. Two plans keep each change small enough for a reviewer to hold in one read. The path modules are already right, and changing them would break Windows.
 
-Standard tier: the work moves containment and file-reading code without changing what any caller accepts. If the plan review finds such a change, the tier rises to heavy.
+Heavy tier: closing the two gaps changes what the security audit and verify do, which alters a high-risk surface. Moving the git reader's runner also changes what the sweep and the Windows worker embed and pin.
 
 ## Alternatives considered
 
 - **Leave the copies.** Every Windows fix keeps landing up to five times, and the prose copy stays untested on Windows.
 - **A Windows-only package.** Each job would stay split by platform, as described under Rationale.
 - **Grow `contained.py` inside `_session`.** Other tools would load the whole session tool, and `_git_read` would load itself in a loop, as described under Proposal.
+- **Separate packages for running and for files.** `_git_read` needs both, so the sweep and the Windows worker would embed and pin three packages instead of two.
+- **Fold git's rules into `_bounded` too.** Git's allowed commands and settings are one caller's policy, not a limit on running or reading.
+- **One plan.** Seven runners and about 15 file users on security tools and the git reader are too much for one review.
 - **Use `pywin32`.** Cairn uses only the standard library (`README.md:97`).
 - **Replace `ntpath.splitdrive` with `PureWindowsPath`.** That loosens the three drive checks, as shown above.
 - **Share the one-line `posixpath` link-resolution expression.** It repeats in 7 files, but those files ship in separately installed modules, so sharing one line would add a cross-module dependency.
 
 ## Out of scope
 
-Raising the Python floor to 3.13. `dev/rules/planning-board.md:27` says shipped tools support 3.12, so this is a separate direction call. It would remove the macOS `waitid` fallback and its test.
+- **Raising the Python floor to 3.13.** `dev/rules/planning-board.md:27` says shipped tools support 3.12, so this is a separate direction call. It would remove the macOS `waitid` fallback and its test.
+- **The installer.** `install/_scaffold/security.py` has its own `_read_regular_bytes` and `_write_by_replacing`, which look like copies of `contained.py`'s. The installer runs from the Cairn download before any `dev/tools/` exists in the adopter's project, so sharing with it is a separate design problem.
+- **Plain `subprocess.run` calls** in `remote.py`, `archive.py`, the release scripts and parts of the test graph run git or ssh without a process group. Whether each should be bounded is a separate question from sharing code.
+- **Process liveness.** It runs nothing, and its three copies are about 20 lines each.
 
 ## Evidence / verification plan
 
-- Run the affected test files through the test graph on Windows, Mac and Linux at the commit that adds the package.
+- Run the affected test files through the test graph on Windows, Mac and Linux at the commit that ends each plan.
+- Run the sweep's and the Windows worker's existing refusal of a changed embedded file against the new package list once.
 - Compare the twin copies.
 - Run the prose gates on this proposal and the plan.
 
@@ -110,4 +148,5 @@ Raising the Python floor to 3.13. `dev/rules/planning-board.md:27` says shipped 
 Any of these means the change is wrong:
 - a caller's reason codes or accepted inputs change without a Decision;
 - a Windows run of any caller fails where it passed before;
-- the containment code repeated across tools does not shrink.
+- verify or the audit still leaves a planted descendant running;
+- the bounded running and file code repeated across tools does not shrink.
