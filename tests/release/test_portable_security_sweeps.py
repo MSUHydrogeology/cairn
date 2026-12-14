@@ -3656,7 +3656,7 @@ def test_windows_relay_wiring_uses_executable_directory_and_target_authority(
     from types import SimpleNamespace
     (tmp_path / "priv").mkdir()
     monkeypatch.setattr(
-        runner._GIT_READ, "_version_probe",
+        runner._GIT_READ, "version_probe",
         lambda *_a, **_kw: SimpleNamespace(state="completed", returncode=0, stdout=b"git version 2.47.0\n"),
     )
     def _fake_supervised(argv, *_a, **_kw):
