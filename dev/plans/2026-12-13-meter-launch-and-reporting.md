@@ -1,7 +1,7 @@
 # Plan: Attribute delegated work and simplify Meter reporting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-launch-and-reporting.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 04814b0df (GPT-6.1 Terra (independent Reviewer), 2026-12-13); plan security 963846918 (GPT-6.2 Sol (independent Security Reviewer), 2026-12-13)
