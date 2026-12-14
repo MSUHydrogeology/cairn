@@ -4,7 +4,7 @@
 **Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13)
+**Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13); code usual be181d83a (Claude (independent Reviewer), 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
 
 ## Build summary
@@ -70,6 +70,15 @@ Maintainer, 2026-12-13, on finding 4: "Just clean up any other current plans aft
 
 Maintainer, 2026-12-13, on finding 1: asked "Why would any test at all read archived reviews?", then "Yes, remove them in the fold-reviews plan." Item 7 removes the two generators.
 
+Code review `be181d83a` (Claude (independent Reviewer), 2026-12-13):
+
+1. Taken in part: `claim_check.py` on each edited prose file, `link_check.py` and `tests/check_cairn.py` ran clean for this plan's files (the `check_cairn` flags left are the Meter plan's unowned and unused template lines); the doctrine re-search leaves only Decision, `Plan change`, archive, outcome-line and intent-log hits; `board.py --next` before and after each conversion is in the commit bodies. `test_graph.py select` per commit of this plan names 100 test files, over the routine limit of 10, and the exact list and host need the Maintainer's approval before a run. Open: that run has not been made.
+2. Taken: `lifecycle.md` now says Revised sections keep superseded designs beside the chosen one (`8cefcd8b9`).
+3. Taken: the section in `proposals.md` is titled "Review outcomes -- disposition grammars", its prose says outcome line, and the cross-reference in `lifecycle.md` follows (`8cefcd8b9`).
+4. Taken: `test_a_security_review_entry_alone_is_not_the_proposals_review` in `tests/test_board.py` (`8cefcd8b9`).
+
+Observation, not a finding: a reviewer name containing a semicolon splits its entry and stops `--next`, which fails closed.
+
 ## Implementation record
 
 Items 1 to 8 landed in `ec95f509f`, `6e8fa0c32`, `b61b98bca`, `8093bdb2d`, `abc531dbd`, `35882cbe8` and `abd741865`. The two leftover "append-only" mentions in `install/BOOTSTRAP.md` and `install/dimensions/README.md` now state the folding rule; neither has a lock row. The graph-core plan keeps its Code review because its finding 1 is still open.
@@ -77,18 +86,3 @@ Items 1 to 8 landed in `ec95f509f`, `6e8fa0c32`, `b61b98bca`, `8093bdb2d`, `abc5
 Graph run, from a clean detached worktree at `abd741865` (the shared checkout held another session's uncommitted core edits), Python 3.13.13, `--new-environment` because plan 2 changed the runner files: `tests/test_board.py` and `tests/test_replacement_tools.py` plus the six canary files, 8 files, 8 passed. The run listed one other file, `tests/release/test_security_check.py`, as failed at this content, not rerun; it is not in this plan's selection. The worktree is removed. `test_graph.py select BASE HEAD` was not run.
 
 Remaining: the `CHANGELOG.md` line, at archive. Home: this plan's archive commit.
-
-## Code review -- Claude (independent Reviewer) -- 2026-12-13
-
-Read at `e74c435a2`. I ran no permanent test file; I read the diffs of `ec95f509f` and the board's code and ran two read-only probes.
-
-**What I checked.** `board.py` is byte-equal to `templates/skills/_lib/board.py`. I called `board._review_entries` on all six converted documents (this plan, three plugin-boundary plans, the pytest plan, the Codex proposal). Every entry resolved to a commit that did add a review heading of its stage, so none counts as missing. The lock rows I sampled (`dev/agent_collaboration.md`, `dev/plans/_template.md`) match the committed bytes. Both `_example.md` files equal their twins, and their entry commits exist. The two legacy generators are gone and nothing else names them. The fold paragraph is identical in `dev/agent_collaboration.md` and its twin.
-
-**Findings.**
-
-1. The "Shown working" checks are not recorded. The plan promises `claim_check.py`, `tests/check_cairn.py` and `link_check.py` on the changed prose, the doctrine re-search, and `board.py --next` before and after each conversion. The Implementation record names only the graph run and says `test_graph.py select BASE HEAD` was not run. Closes it: run the three tools, record their results and the before/after `--next` lines; run `select` and, if it names more than 10 files, get the Maintainer's approval per the plan.
-2. A stale sentence survives. `docs/methodology/lifecycle.md` line 378 still says "Append-only deliberation keeps superseded designs beside the chosen one", which the folded form no longer does. Closes it: reword it to say the Revised sections, not the deliberation, can sit beside each other.
-3. `docs/methodology/proposals.md` line 475 keeps the heading "Response -- disposition grammars" although the template has no `## Response`. Closes it: retitle to "Review outcomes -- disposition grammars" and update its links.
-4. The board test does not cover the refusal the plan states: a `proposal security` entry alone must not count as the proposal's review. Closes it: one extra assertion in `tests/test_board.py`.
-
-**Uncertain.** A reviewer name containing `;` would split the entry and stop `--next`; that fails closed, so I record it as an observation. I did not run `claim_check.py` or `link_check.py`.
