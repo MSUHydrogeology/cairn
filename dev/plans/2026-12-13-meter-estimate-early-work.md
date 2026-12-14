@@ -55,3 +55,17 @@ Plan Security Review `6d74c39a9`
 
 1. Taken. Shown working includes the switch at the exact call finish and just after it.
 2. Taken. Shown working separates matching filenames from matching document paths and checks another project's declaration.
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-13
+
+I found no actionable defect in the implementation. I read the accepted proposal, the implementation diff and the assignment path through `ledger.py`. The child's declaration takes precedence; the first later declaration must match the inherited document, and the call-finish check includes its endpoint. The sorted index rejects duplicate timestamps before the new binary search. The two installed Python copies match their development counterparts byte for byte.
+
+The implementer reports the required graph run, retained-ledger comparison, disposable boundary checks, archive notes and standing checks above. I did not rerun permanent tests or inspect the private ledger. The reported comparison establishes that assignments changed only in the intended direction on that snapshot; it cannot establish the correct step for early work. The accepted plan deliberately leaves the new attribution choice without a permanent regression test, so the disposable evidence will not detect a later regression by itself.
+
+**Foundations**
+
+1. **What already exists?** `assign_reply` and `_launch_step` own the decision, and `archive.py` already uses `bisect_right`. My search for those names and `bisect_right` found no additional Meter caller of the changed private lookup.
+2. **Is the arc complete?** The shared report note covers fresh and saved reads; the three guides describe the estimate. I checked the source and installed Python pairs and read the documentation diff. No test, skip, limit or refusal was changed.
+3. **Is there a simpler set of changes?** I found none that preserves the accepted launch, end and project boundaries. The changed public functions have `Promises:` blocks; the changed private functions are used inside their module.
+
+**Planned symbols checked:** none. No symbols were added.
