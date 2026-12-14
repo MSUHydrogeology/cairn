@@ -2,10 +2,10 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan security 9ce17a719 (Codex, 2026-12-14)
+**Reviews**: plan security 9ce17a719 (Codex, 2026-12-14); code usual 39d71a0e4 (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -53,6 +53,7 @@ For the new refusals, a contributor able to change a project profile, staged sel
 1. Taken, security review 1. Work item 2 binds the guide to the Maintainer's apply argument and publishes the checked bytes. Shown working changes only the authorized guide to check refusal.
 2. Taken, security review 2. Work item 3 checks the installed replacement lock and files before retiring. Shown working covers pre-stage, partial apply and completed retry.
 3. Taken, security review 3. Work item 1 preflights adoption before writes. Shown working covers a differing pre-existing executable and checks the old guide and lock.
+4. Taken, code review 1. Apply now checks the staged guide against the rendered source when old guides were unchanged. In a disposable project a changed heading applied before `3e01e19c6`. Afterward it exited 2, left the lock and old guide intact and wrote neither replacement. Restoring the expected guide allowed apply without an extra approval.
 
 ## Implementation evidence -- Codex (Implementation) -- 2026-12-14
 
@@ -75,17 +76,3 @@ I found no plan finding. I compared the migration with the accepted proposal and
 1. **What already exists?** `_classify_retired_records` distinguishes shipped, changed, unprovable and blocked files; `_succeed_profile_modules` rewrites individual module names. I also searched for inventory reconciliation and found `_reconcile_upgrade_inventory`, which handles generated blocks. The plan reuses these routes while adding the multi-guide handoff and the separate record of duties that a single bundle name cannot express.
 2. **Is the arc complete?** The plan carries legacy selections and settings into preview, stage, apply, finalization and a later stage. It retains the old route during unresolved handoffs, binds apply to the inputs reviewed, and leaves edited retired files available. The install and command plans must supply the replacement guide and entry points before this cutover can be checked end to end.
 3. **Is there a simpler set of changes, including fewer tests?** A direct rename cannot distinguish old opt-outs from an instruction to enable the whole bundle. The proposed reuse of the existing conflict and retirement paths is narrower than a separate migration command. The tests cover distinct choices, stale evidence and retirement cases; I found no safe cut by reading the plan.
-
-## Code review -- Codex (independent Reviewer) -- 2026-12-14
-
-I found one gap in the staged guide protection. I read the implementation at `c4c417fa0`, the changed tests and the recorded disposable-project evidence. I did not run the permanent tests; the implementation evidence says the graph runs remain pending. I did not independently exercise the finding below.
-
-1. **A changed staged guide can be installed without authorization when the old guides were shipped unchanged.** In `install/_scaffold/upgrade.py`, `_apply_upgrade` checks `security_guide_sha256` only when `pending_guides` is nonempty. A contributor who can edit the staged guide after review can remove a security instruction without adding a conflict marker; apply reads and installs those bytes even though the Maintainer did not authorize them. This is the staged-instruction threat described in the plan's scope check. Bind the staged guide to the reviewed bytes in this case too, for example by checking an apply-time digest or by verifying that the guide still equals the staged expected content. Exercise a changed guide with unchanged old guides and confirm apply refuses before changing the lock or live files.
-
-**Foundations**:
-
-1. **What already exists?** I checked the existing stage and apply path, the retirement classifier and the inventory reconciler. The implementation reuses those paths, and the guide digest and collision refusal use the existing safe-read and preflight machinery.
-2. **Is the arc complete?** The recorded probes cover legacy selections, a changed reconciled guide, partial retirement and adoption collisions. The unchanged-guide case above remains open. I compared the changed test assertions: the old security paths now point to their replacement, and the removed adoption names are superseded by the bundle. I found no other lost assertion in those edits.
-3. **Is there a simpler set of changes?** I found no separate migration path to reuse. The plan's shared transition and existing retirement paths avoid a second upgrade command. I did not run the graph handoff report, so its coverage and missing-promise rows remain to be checked in the integrated pass.
-
-Planned symbols checked: `_security_upgrade_state`, `_security_guide_handoff`, `_security_cutover_complete`, `_recorded_security`, `_security_specs`, `_legacy_security_path`, and `_security_slots`. The new public `cmd_upgrade` promises cover the migration and its refusals. I did not complete a whole-tree audit of private cross-module calls or unplanned symbols.
