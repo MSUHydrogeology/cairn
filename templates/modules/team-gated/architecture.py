@@ -44,13 +44,13 @@ _CACHE_FORMAT = 1
 _CACHE_MAX_BYTES = 32 * 1024 * 1024
 _CACHE_MAX_ENTRIES = 20_000
 # Raise these when the respective producer can change its facts for identical inputs.
-_PYTHON_FACTS_VERSION = 1
-_READER_FACTS_VERSION = 1
+_PYTHON_FACTS_VERSION = 2
+_READER_FACTS_VERSION = 2
+_PROJECT_SETTINGS_LIMIT = 64 * 1024
 _READER_CONFIG = {"plugins": {name: {} for name in (
     "matlab", "javascript", "julia", "rust", "r", "c", "cpp", "fortran", "java")},
     "testsPrefix": "tests/", "rootFiles": [], "packagePrefix": "",
-    "packageName": "", "kinds": {}, "pythonpath": []}
-_READER_SETTINGS = {"config": _READER_CONFIG, "declarations": True}
+    "packageName": "", "kinds": {}, "pythonpath": [], "includeRoots": ["include"]}
 _WORKER_SCAN = "--_scan-worker"
 _WORKER_DISCOVER = "--_discover-worker"
 _WORKER_PARSE = "--_parse-worker"
@@ -212,8 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     - Preserve the plan input named by ``--planned``, including when it points
       to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.
-    - Run Consumer discovery on bounded Python facts without using saved facts,
-      optional language readers, or Meter. Report candidates for inspection.
+    - Run Consumer discovery on freshly read bounded Python facts. Report
+      direct caller evidence and candidates for inspection.
     - Run the Consumer check with checked installed readers and refuse missing
       or redirected components.
     """

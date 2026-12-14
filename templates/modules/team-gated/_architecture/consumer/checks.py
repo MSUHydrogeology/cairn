@@ -26,7 +26,8 @@ _PROTECTED = (
     "dev/tools/_architecture/__init__.py", "dev/tools/_architecture/consumer/checks.py",
     "dev/tools/_session/__init__.py",
 )
-_PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/", "dev/tools/_git_read/")
+_PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/", "dev/tools/_git_read/",
+                       "dev/tools/_source_analysis/")
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _TEST_PATH = re.compile(
     r"(?<![\w./-])(?P<path>[\w./-]+\.[\w-]+)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?"

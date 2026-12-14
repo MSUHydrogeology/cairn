@@ -6,7 +6,6 @@ import sys
 import ast
 import base64
 import collections
-import io
 import json
 import math
 import os
@@ -14,7 +13,6 @@ import re
 import signal
 import subprocess
 import time
-import tokenize
 from typing import Any
 
 from . import launcher, session, startup
@@ -80,13 +78,18 @@ def parse_source_worker() -> int:
     if len(source) > launcher.MAX_SOURCE:
         return launcher.write_result({"ok": False, "error": "source-limit"}, 2)
     try:
-        encoding, _ = tokenize.detect_encoding(io.BytesIO(source).readline)
-        text = source.decode(encoding)
-        tree = ast.parse(text)
+        tree = session.source_syntax(startup).parse_source(source)
     except (SyntaxError, UnicodeError, LookupError, RecursionError) as exc:
         return launcher.write_result({"ok": False, "error": "parse-error",
                               "message": str(exc)[:500]}, 0)
+    except (ImportError, OSError, RuntimeError, ValueError):
+        return launcher.write_result({"ok": False, "error": "source-reader-unavailable"}, 0)
 
+    return launcher.write_result(_python_facts(tree, request))
+
+
+def _python_facts(tree, request):
+    """Project Code Map facts from a syntax tree after accounting for its nodes."""
     node_limit = int(request["node_limit"])
     stack = [tree]
     node_count = 0
@@ -94,13 +97,12 @@ def parse_source_worker() -> int:
         node = stack.pop()
         node_count += 1
         if node_count > node_limit:
-            return launcher.write_result({"ok": False, "error": "ast-node-limit",
-                                  "nodes": node_count}, 0)
+            return {"ok": False, "error": "ast-node-limit",
+                                  "nodes": node_count}
         stack.extend(ast.iter_child_nodes(node))
 
     if request.get("discover"):
-        return launcher.write_result(_discovery_facts(
-            tree, node_count, int(request["symbol_limit"])))
+        return _discovery_facts(tree, node_count, int(request["symbol_limit"]))
 
     definitions: list[tuple[ast.AST, str, bool]] = []
     pending = [(tree, "", True)]
@@ -111,8 +113,8 @@ def parse_source_worker() -> int:
             public = visible and not node.name.startswith("_")
             definitions.append((node, qualified, public))
             if len(definitions) > int(request["symbol_limit"]):
-                return launcher.write_result({"ok": False, "error": "symbol-limit",
-                                      "definitions": len(definitions), "nodes": node_count}, 0)
+                return {"ok": False, "error": "symbol-limit",
+                                      "definitions": len(definitions), "nodes": node_count}
             parent = qualified
             if not isinstance(node, ast.ClassDef):
                 parent += ".<locals>"
@@ -148,8 +150,8 @@ def parse_source_worker() -> int:
             "names": sorted(identifiers | set(_tokens(name))),
         })
         if len(symbols) > symbol_limit:
-            return launcher.write_result({"ok": False, "error": "symbol-limit",
-                                  "symbols": symbol_limit, "nodes": node_count}, 0)
+            return {"ok": False, "error": "symbol-limit",
+                                  "symbols": symbol_limit, "nodes": node_count}
     links = []
     if request.get("outline"):
         for (node, _, _), symbol in zip(definitions, symbols):
@@ -157,7 +159,12 @@ def parse_source_worker() -> int:
             symbol["first_line"] = doc.split("\n", 1)[0]
             promise = re.search(r"(?im)^\s*promises:\s*\n\s*-\s*(.+)$", doc)
             symbol["promise"] = promise.group(1) if promise else ""
-        for node in ast.walk(tree):
+        nodes = list(ast.walk(tree))
+        attributes = collections.defaultdict(list)
+        for node in nodes:
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                attributes[node.value.id].append(node.attr)
+        for node in nodes:
             if isinstance(node, ast.ImportFrom):
                 prefix = "." * node.level + (node.module or "")
                 if node.module:
@@ -165,19 +172,15 @@ def parse_source_worker() -> int:
                 if node.level:
                     aliases = {alias.asname or alias.name: prefix + ("." if node.module else "") + alias.name
                                for alias in node.names}
-                    for item in ast.walk(tree):
-                        if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name):
-                            if item.value.id in aliases:
-                                links.append([aliases[item.value.id], item.attr])
+                    links.extend([target, attr] for alias, target in aliases.items()
+                                 for attr in attributes[alias])
             elif isinstance(node, ast.Import):
                 aliases = {alias.asname or alias.name.split('.')[0]: alias.name for alias in node.names}
-                for item in ast.walk(tree):
-                    if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name):
-                        if item.value.id in aliases:
-                            links.append([aliases[item.value.id], item.attr])
-    return launcher.write_result({"ok": True, "nodes": node_count, "links": links,
+                links.extend([target, attr] for alias, target in aliases.items()
+                             for attr in attributes[alias])
+    return {"ok": True, "nodes": node_count, "links": links,
                           "definitions": len(definitions),
-                          "symbols": symbols}, 0)
+                          "symbols": symbols}
 
 
 def parse_file(data: bytes, node_limit: int, symbol_limit: int,
@@ -207,23 +210,109 @@ def parse_file(data: bytes, node_limit: int, symbol_limit: int,
     return result, elapsed
 
 
-def _reader_languages():
-    """Load the optional language readers from the tool's own installation."""
-    import importlib
+def caller_evidence(package, code, summaries, paths, unreadable, config):
+    """Project direct caller and export evidence from the bounded scan.
 
-    package = startup["load_package"](launcher._TOOL_DIR, "_test_graph", "_cairn_code_map_graph")
-    return importlib.import_module(package.__name__ + ".languages")
+    Promises:
+    - Use only supplied source facts and paths. Keep known callers when another reference cannot resolve.
+    - Report resolved, possible and inferred links and their available locations.
+    - Report missing targets separately from unreadable inputs and stop adding links at the output limit.
+    """
+    resolver = package.resolver
+    plugins = {path: reader for path in sorted(set(summaries) | unreadable)
+               if (reader := package.reader_for(path)) is not None and getattr(reader, "ROLE", None) == "code"}
+
+    def module_name(path):
+        reader = plugins.get(path)
+        return reader.module_name(path, config) if reader is not None else path
+
+    index = {"modules": {}, "opaque": {}, "packages": set(), "config": config, "removedImports": {}}
+    gaps = set()
+
+    def gap(path, kind, targets=()):
+        if len(gaps) < launcher.MAX_ENTRIES:
+            gaps.add((path, kind, tuple(targets)))
+
+    for path in plugins:
+        dotted = module_name(path)
+        parts = dotted.split(".")
+        index["packages"].update(".".join(parts[:end]) for end in range(1, len(parts) + 1))
+        if path in unreadable:
+            index["opaque"].setdefault(dotted, path)
+        elif dotted in index["modules"]:
+            gap(path, "ambiguous-module", (dotted, index["modules"][dotted]["path"]))
+        else:
+            index["modules"][dotted] = summaries[path]
+    for dotted in index["modules"]:
+        index["opaque"].pop(dotted, None)
+    for reader in dict.fromkeys(plugins.values()):
+        complete = getattr(reader, "complete_snapshot", None)
+        if complete is None:
+            continue
+        scope = {path for path in summaries if plugins.get(path) is reader}
+        for path, (links, _dependencies, unavailable, partial) in complete(
+                code, index["modules"], {}, config, callers=scope).items():
+            if path not in scope:
+                continue
+            if unavailable:
+                gap(path, "unreadable-required-input")
+            if partial:
+                gap(path, "unresolved-reference")
+            if not links:
+                continue
+            dotted = module_name(path)
+            summary = index["modules"].get(dotted)
+            if summary is None or summary["path"] != path:
+                continue
+            refs = {bound for bound, _, _ in links if bound}
+            index["modules"][dotted] = {
+                **summary, "allImports": [*summary["allImports"], *links],
+                "refs": {**summary["refs"], "<module>": summary["refs"].get("<module>", set()) | refs},
+            }
+    for dotted, summary in index["modules"].items():
+        path = summary["path"]
+        unresolved = []
+        updated, _, _, _ = resolver.resolve_references(
+            index, summary, paths, unreadable.__contains__, module_name, gaps=unresolved)
+        index["modules"][dotted] = updated
+        for kind, targets in unresolved:
+            gap(path, kind, targets)
+    usage, limited = resolver.direct_users(index, None, None, module_name, details=True,
+                                           limit=launcher.MAX_SYMBOLS)
+    if limited:
+        gaps.add(("", "caller-link-limit", ()))
+    callers = [{"path": path, "name": name, "caller_path": caller, "caller_name": symbol,
+                "caller_line": line, "kind": relation}
+               for (path, name), users in sorted(usage.items())
+               for (caller, symbol), (relation, line) in sorted(users.items())]
+    exports = []
+    for module, summary in sorted(index["modules"].items()):
+        names = summary.get("exports", set()) | (summary["public"] & summary["imports"].keys())
+        for name in sorted(names):
+            for target in sorted(resolver.resolve_member(index, module, name, set())):
+                if target[0] == "def" and target[1] != summary["path"]:
+                    exports.append({"module": module, "name": name, "path": target[1], "target": target[2]})
+                if len(exports) >= launcher.MAX_SYMBOLS:
+                    gap("", "export-link-limit")
+                    break
+            if len(exports) >= launcher.MAX_SYMBOLS:
+                break
+        if len(exports) >= launcher.MAX_SYMBOLS:
+            break
+    return {"callers": callers, "exports": exports,
+            "gaps": [{"path": path, "kind": kind, "targets": targets}
+                     for path, kind, targets in sorted(gaps)]}
 
 
 def reader_worker() -> int:
     """Read sources or reuse their supplied facts within the same batch limits.
 
     Promises:
-    - Load optional language readers from the installed tool folder and emit bounded facts.
+    - Load shared language readers from the installed tool folder and emit bounded facts.
     """
     request = json.load(sys.stdin)
     try:
-        languages = _reader_languages()
+        languages = session.source_package(startup)
     except (OSError, RuntimeError, ImportError) as exc:
         return launcher.write_result({"error": str(exc), "files": []})
     version = getattr(languages, "FACTS_FORMAT", None)
@@ -234,9 +323,22 @@ def reader_worker() -> int:
     expected = request.get("facts_version")
     if expected is not None and expected != version:
         return launcher.write_result({"retry_without_facts": True, "files": []})
+    with languages.reuse_source_analysis():
+        result = _reader_batch(request, languages)
+    return launcher.write_result({"facts_version": version, **result})
+
+
+def _reader_batch(request, languages):
+    """Collect both Code Map and shared Python facts from the same bounded tree."""
     deadline = time.monotonic() + request["seconds"]
     rows = []
+    summaries, code = {}, {}
+    python_facts = {}
+    unreadable = set(request["unreadable"])
+    config = {**launcher._READER_CONFIG, **request["settings"]}
     remaining_symbols = request["symbol_limit"]
+    remaining_nodes = launcher.MAX_AST_NODES
+    discovery = request["discovery"]
 
     def timed_out(_signum, _frame):
         raise TimeoutError("reader time limit")
@@ -244,49 +346,77 @@ def reader_worker() -> int:
     if os.name == "posix":
         signal.signal(signal.SIGALRM, timed_out)
     for item in request["files"]:
+        path = item["path"]
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            rows.append({"path": item["path"], "error": "reader batch time limit"})
+            unreadable.add(path)
+            rows.append({"path": path, "error": "reader batch time limit"})
             continue
         try:
             if os.name == "posix":
                 signal.setitimer(signal.ITIMER_REAL, min(launcher.PER_FILE_SECONDS, remaining))
-            reader = languages.reader_for(item["path"])
+            reader = languages.reader_for(path)
             if reader is None or getattr(reader, "ROLE", None) != "code":
                 rows.append({"path": item["path"], "error": "no code reader"})
                 continue
             saved = item.get("fact")
-            if saved is None:
-                raw = base64.b64decode(item["data"], validate=True)
-                facts = reader.summarize(item["path"], raw, **launcher._READER_SETTINGS)
-                if facts is None:
-                    raise ValueError("reader refused source")
+            raw = base64.b64decode(item["data"], validate=True)
+            if reader is languages.python:
+                parsed = reader.parsed_source(raw) if remaining_nodes > 0 and remaining_symbols > 0 else None
+                if parsed is None:
+                    problem = ("ast-node-limit" if remaining_nodes <= 0 else
+                               "symbol-limit" if remaining_symbols <= 0 else "parse-error")
+                    python_facts[path] = {"ok": False, "error": problem}
+                    raise ValueError(problem)
+                fact = item.get("python_fact")
+                if (fact is None or fact["nodes"] > remaining_nodes
+                        or fact["definitions"] > remaining_symbols):
+                    fact = _python_facts(parsed.tree, {"node_limit": remaining_nodes,
+                                        "symbol_limit": remaining_symbols, "outline": not discovery,
+                                        "discover": discovery})
+                python_facts[path] = fact
+                remaining_nodes -= fact.get("nodes", 0)
+                remaining_symbols -= fact.get("definitions", 0)
+                if not fact["ok"]:
+                    raise ValueError(fact["error"])
+                summary = reader.summarize_tree(path, parsed.tree, config, declarations=saved is None,
+                                                locations=True)
             else:
-                facts = saved
-            kinds = facts["kinds"]
-            if len(kinds) > remaining_symbols:
+                summary = reader.summarize(path, raw, config, declarations=saved is None)
+            if summary is None:
+                raise ValueError("reader refused source")
+            kinds = summary["kinds"]
+            if reader is not languages.python and len(kinds) > remaining_symbols:
                 raise ValueError("symbol limit reached")
-            remaining_symbols -= len(kinds)
+            if reader is not languages.python:
+                remaining_symbols -= len(kinds)
             if saved is None:
-                saved = {"path": item["path"], "kinds": kinds,
-                         "public": sorted(facts["public"] & kinds.keys()),
-                         "declarations": facts.get("declarations", {})}
+                saved = {"path": path, "kinds": kinds,
+                         "public": sorted(summary["public"] & kinds.keys()),
+                         "declarations": summary.get("declarations", {}),
+                         "definition_lines": {name: spans[0][0] for name, spans
+                                              in summary.get("definitionSpans", {}).items() if spans}}
+            summaries[path], code[path] = summary, raw
             rows.append(saved)
         except Exception as exc:
-            rows.append({"path": item["path"], "error": str(exc)[:200]})
+            unreadable.add(path)
+            rows.append({"path": path, "error": str(exc)[:200]})
+            if isinstance(exc, TimeoutError) and path.endswith(".py"):
+                python_facts[path] = {"ok": False, "error": "parser-file-time-limit"}
         finally:
             if os.name == "posix":
                 signal.setitimer(signal.ITIMER_REAL, 0)
-    return launcher.write_result({"facts_version": version, "files": rows})
+    evidence = caller_evidence(languages, code, summaries, set(request["paths"]), unreadable, config)
+    return {"files": rows, "caller_evidence": evidence, "python": python_facts}
 
 
 def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit: int,
-                      version: int | None, *, version_only: bool = False) -> dict[str, Any]:
+                      version: int | None, *, scope=None, version_only: bool = False) -> dict[str, Any]:
     """Run the isolated reader worker and check its ordered JSON results."""
     from . import facts
 
     request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit,
-               "files": files, "facts_version": version, "version_only": version_only}
+               "files": files, "facts_version": version, "version_only": version_only, **(scope or {})}
     try:
         process = subprocess.run(
             [sys.executable, "-I", launcher._LAUNCHER, launcher._WORKER_READERS],
@@ -298,6 +428,10 @@ def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit:
                 or len(result["files"]) > len(files)
                 or (len(result["files"]) != len(files)
                     and not (result.get("error") or result.get("retry_without_facts")))
+                or (not version_only and not (result.get("error") or result.get("retry_without_facts"))
+                    and (not facts.valid_caller_evidence(result.get("caller_evidence"))
+                         or not isinstance(result.get("python"), dict)
+                         or not result["python"].keys() <= {item["path"] for item in files}))
                 or any(not isinstance(row, dict) or row.get("path") != item["path"]
                        or ("error" in row and not isinstance(row["error"], str))
                        or ("error" not in row and not facts.valid_reader_row(row))
@@ -309,7 +443,7 @@ def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit:
 
 
 def reader_lines(files: list[tuple[str, bytes, str]], seconds: float, symbol_limit: int,
-                  file_facts: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+                  file_facts: dict[str, dict[str, Any]] | None, *, scope) -> dict[str, Any]:
     """Put reader cache hits in source order and save successful batch results.
 
     Promises:
@@ -327,31 +461,40 @@ def reader_lines(files: list[tuple[str, bytes, str]], seconds: float, symbol_lim
         if type(installed) is int:
             version = installed
 
-    def source_item(path: str, data: bytes) -> dict[str, str]:
-        return {"path": path, "data": base64.b64encode(data).decode("ascii")}
+    def source_item(path: str, data: bytes, digest: str) -> dict[str, Any]:
+        item = {"path": path, "data": base64.b64encode(data).decode("ascii")}
+        if file_facts is not None and path.endswith(".py"):
+            key = facts.file_fact_key("python-outline", digest, launcher._PYTHON_FACTS_VERSION)
+            if key in file_facts:
+                item["python_fact"] = file_facts[key]
+        return item
 
     items: list[dict[str, Any]] = []
     for path, data, digest in files:
         if version is not None:
             key = facts.file_fact_key("reader", digest, [launcher._READER_FACTS_VERSION, version],
-                                 launcher._READER_SETTINGS, path)
+                                 scope["settings"], path)
             saved = file_facts.get(key)
             if saved is not None and saved["path"] == path:
-                items.append({"path": path, "fact": saved})
+                items.append({**source_item(path, data, digest), "fact": saved})
                 continue
-        items.append(source_item(path, data))
+        items.append(source_item(path, data, digest))
     remaining = seconds - (time.monotonic() - started) if file_facts is not None else seconds
-    result = _run_reader_batch(items, remaining, symbol_limit, version)
+    result = _run_reader_batch(items, remaining, symbol_limit, version, scope=scope)
     if result.get("retry_without_facts"):
-        items = [source_item(path, data) for path, data, _ in files]
-        result = _run_reader_batch(items, seconds - (time.monotonic() - started), symbol_limit, None)
+        items = [source_item(path, data, digest) for path, data, digest in files]
+        result = _run_reader_batch(items, seconds - (time.monotonic() - started), symbol_limit, None, scope=scope)
     version = result.get("facts_version")
     if file_facts is not None and type(version) is int:
         for row, (path, _, digest) in zip(result["files"], files):
             if "error" not in row:
                 key = facts.file_fact_key("reader", digest, [launcher._READER_FACTS_VERSION, version],
-                                     launcher._READER_SETTINGS, path)
+                                     scope["settings"], path)
                 file_facts.setdefault(key, row)
+            parsed = result.get("python", {}).get(path)
+            if facts.valid_file_fact("python-outline", parsed):
+                key = facts.file_fact_key("python-outline", digest, launcher._PYTHON_FACTS_VERSION)
+                file_facts.setdefault(key, parsed)
     return result
 
 
@@ -378,8 +521,8 @@ def outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any],
     """
     by_path = {row["path"]: row for row in readers["files"]}
     if readers.get("error"):
-        diagnostics.append(launcher.diagnostic("readers-unavailable", "", "Language readers unavailable; Python only.",
-                                       "Install the test graph beside the code map."))
+        diagnostics.append(launcher.diagnostic("readers-unavailable", "", "Shared language readers unavailable.",
+                                       "Repair the installed Architecture source readers."))
     entries, private = [], []
     seen: set[str] = set()
     for path, source in sources.items():
@@ -401,9 +544,12 @@ def outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any],
             for name in row.get("public", []):
                 if "." in name:
                     continue
-                match = re.search(r"(?m)^.*\b" + re.escape(name) + r"\b", text)
+                line = row["definition_lines"].get(name)
+                if line is None:
+                    match = re.search(r"(?m)^.*\b" + re.escape(name) + r"\b", text)
+                    line = text.count("\n", 0, match.start()) + 1 if match else 0
                 definitions.append({"name": name, "qualified_name": name, "kind": row["kinds"][name],
-                                    "public": True, "line": text.count("\n", 0, match.start()) + 1 if match else 0})
+                                    "public": True, "line": line})
         for symbol in definitions:
             name = symbol["qualified_name"]
             if "." in name:
@@ -423,7 +569,12 @@ def outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any],
                             "kind": symbol["kind"], "line": symbol["line"],
                             "summary": summary or "(no summary)"})
     shared = []
+    linked = {(row["path"], row["name"]) for row in readers.get("caller_evidence", {}).get("callers", ())
+              if row["path"] != row["caller_path"]}
     for path, symbol in private:
+        if (path, symbol["name"]) in linked:
+            shared.append({"path": path, "name": symbol["name"], "line": symbol["line"]})
+            continue
         module = path[:-3].replace("/", ".")
         for other, source in sources.items():
             if other == path:

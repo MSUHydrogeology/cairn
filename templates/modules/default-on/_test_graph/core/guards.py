@@ -10,7 +10,6 @@ Promises:
   selection, result keys and coverage.
 """
 
-import posixpath
 from collections import defaultdict
 
 from . import config as test_graph_config, facts, index as test_graph_index, paths
@@ -476,117 +475,17 @@ def setup_closure(index, names):
     return closure
 
 
-def _load_target(folder, literal, codePaths):
-    """Return the first code path a load literal names from ``folder`` or an enclosing folder, or None."""
-    if literal.startswith('/') or '\\' in literal or ':' in literal:
-        return None
-    parts = folder.split('/') if folder else []
-    for depth in range(len(parts), -1, -1):
-        candidate = posixpath.normpath(posixpath.join(*parts[:depth], literal))
-        if candidate in codePaths:
-            return candidate
-    return None
-
-
-def _load_holders(index):
-    """Return ``{(path, holder): the code paths it loads}``, built once per index.
-
-    A holder is a definition whose reader recorded load literals (``loads``):
-    file names in its own text, beside a call that loads a file by its path.
-    Each literal resolves against the holder file's folder, then each
-    enclosing folder up to the root; the first tracked code file is kept.
-    """
-    if 'loadHolders' not in index:
-        codePaths = {summary['path'] for summary in index['modules'].values()} | set(index['opaque'].values())
-        found = {}
-        for summary in index['modules'].values():
-            folder = summary['path'].rpartition('/')[0]
-            for qualName, literals in summary.get('loads', {}).items():
-                targets = {target for literal in literals
-                           if (target := _load_target(folder, literal, codePaths)) is not None}
-                if targets:
-                    found[summary['path'], qualName] = targets
-        index['loadHolders'] = found
-    return index['loadHolders']
-
-
 def users(index, path, name):
-    """Return ``{(path, qualified name)}`` of the definitions whose own text uses a top-level name or a member.
-
-    A definition uses a name if it names it in the same file, or names an import
-    that resolves to it (a module alias counts when the definition also names
-    the attribute). A file loaded by a literal path works like a module alias:
-    a definition uses a top-level name of it when its own text names that name
-    and names a holder of the file (``_load_holders``): the holder itself, a
-    holder in its own file, or a holder it imports by name. A definition uses a
-    member ``C.m`` of its own file, a sibling member included, when its own
-    text names ``m``. A function of the table's ``dispatch_file`` whose name starts with ``dispatch_prefix``
-    uses every top-level name of the family modules that file imports, because
-    it reaches them through a helper that returns the module.
-
-    Promises:
-    - Return all indexed direct users of the name, following alternative bindings and literal-path loads.
-    - Count a same-file definition whose own text names a member's last name part as a user of that member.
-    - Read only indexed facts; open no source file.
+    """Promises:
+    - Return indexed direct users, including alternative bindings and literal-path loads.
+    - Count a same-file definition that names a member's last name part as a user of that member.
+    - Omit tests and folder setup sources from the one-call selection.
     """
     config = index['config']
-    if 'usedBy' not in index:
-        usedBy = {}
-        holders = _load_holders(index)
-        loaded = {key: {test_graph_index.dotted_name(target, config) for target in targets} for key, targets in holders.items()}
-        for summary in index['modules'].values():
-            home = summary['path']
-            if paths.is_test_file(home, index['config']) or paths.is_folder_setup(home, index['config']):
-                continue
-            top = summary['topDefs'] | summary['topNames']
-            members = {}
-            for member in summary['kinds']:
-                if '.' in member:
-                    members.setdefault(member.rsplit('.', 1)[1], set()).add(member)
-            direct = {}
-            aliases = {}
-            for bound, target, member in summary['allImports']:
-                if not bound:
-                    continue
-                if target not in index['packages']:
-                    continue
-                entities = {('module', target)} if member is None else test_graph_index.resolve_member(index, target, member, set())
-                for entity in entities:
-                    if entity[0] == 'def':
-                        direct.setdefault(bound, set()).add(entity[1:])
-                    elif entity[0] == 'module':
-                        aliases.setdefault(bound, set()).add(entity[1])
-            # A holder named in a definition's text stands for the modules it loads.
-            holderNames = {}
-            for (holderPath, holder), modules in loaded.items():
-                if holderPath == home:
-                    holderNames.setdefault(holder.rsplit('.', 1)[-1], set()).update(modules)
-            for bound, owners in direct.items():
-                for owner in owners & loaded.keys():
-                    holderNames.setdefault(bound, set()).update(loaded[owner])
-            for qualName, refs in summary['refs'].items():
-                own = qualName.split('.')[0]
-                dispatch = bool(config['dispatch_file']) and home == config['packagePrefix'] + config['dispatch_file'] and qualName.startswith(
-                    config['dispatch_prefix'])
-                found = {(home, ref) for ref in (refs & top) - {own}}
-                found |= {(home, member) for ref in refs & members.keys() for member in members[ref] if member != qualName}
-                found |= {binding for ref in refs & direct.keys() for binding in direct[ref]}
-                reached = set(loaded.get((home, qualName), ()))
-                for alias, modules in aliases.items():
-                    if alias in refs or dispatch:
-                        reached |= modules
-                for holder, modules in holderNames.items():
-                    if holder in refs:
-                        reached |= modules
-                for module in reached & index['modules'].keys():
-                    other = index['modules'][module]
-                    for ref in refs & (other['topDefs'] | other['topNames'] | other['imports'].keys()):
-                        found.update(entity[1:] for entity in test_graph_index.resolve_member(index, module, ref, set())
-                                     if entity[0] == 'def')
-                for key in found:
-                    usedBy.setdefault(key, set()).add((home, qualName))
-        index['usedBy'] = usedBy
-    return index['usedBy'].get((path, name), set())
+    return languages.source_package().resolver.direct_users(
+        index, path, name, lambda target: test_graph_index.dotted_name(target, config),
+        include=lambda home: not (paths.is_test_file(home, config) or paths.is_folder_setup(home, config)),
+    )
 
 
 def spread_guards(index, path, name):

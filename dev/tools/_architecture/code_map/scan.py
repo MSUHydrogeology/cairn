@@ -10,10 +10,11 @@ import json
 import os
 import subprocess
 import time
+import tomllib
 from pathlib import Path
 from typing import Any
 
-from . import analysis, facts, launcher, session
+from . import analysis, facts, launcher, session, startup
 from . import filesystem as platform_fs
 
 
@@ -56,11 +57,12 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
     outline_mode = not discovery and bool(args.get("outline") or args.get("planned") or args.get("recommend"))
-    fact_kind = "python-outline" if outline_mode else "python"
+    caller_mode = outline_mode or discovery is not None
     source_batch: list[tuple[str, bytes, str]] = []
     sources: dict[str, dict[str, Any]] = {}
-    parsed_sources: dict[str, dict[str, Any]] = {}
     discovery_facts: dict[str, dict[str, Any]] = {}
+    project_table = None
+    settings_error = False
     dirs_seen: set[str] = set()
     total_bytes = 0
     total_nodes = 0
@@ -85,9 +87,36 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     wanted = set(args["changed"])
     found_wanted: set[str] = set()
 
+    def record_python(record, parsed):
+        nonlocal total_nodes, total_definitions
+        path = record["path"]
+        total_nodes += parsed.get("nodes", 0)
+        total_definitions += parsed.get("definitions", 0)
+        if not parsed["ok"]:
+            code = parsed["error"]
+            record["analysis"] = "incomplete"
+            diagnostics.append(launcher.diagnostic(
+                code, path, parsed.get("message", code),
+                "Correct the source or narrow the scan; do not treat missing analysis as clean."))
+            return
+        record["analysis"] = "parsed"
+        if discovery:
+            discovery_facts[path] = parsed
+            return
+        if outline_mode:
+            sources[path].update(symbols=parsed["symbols"], links=parsed["links"])
+        for symbol in parsed["symbols"]:
+            if symbol["kind"] == "function":
+                symbol_rows.append({**symbol, "path": path})
+        record["public"] = [
+            {key: symbol[key] for key in ("name", "qualified_name", "kind", "line", "summary")}
+            for symbol in parsed["symbols"] if symbol["public"]
+        ]
+
     def visit(folder_fd: int, prefix: str) -> None:
         nonlocal entries, total_bytes, total_nodes, total_definitions
         nonlocal parser_time, parsing_open
+        nonlocal project_table, settings_error
         if entries >= launcher.MAX_ENTRIES:
             diagnostics.append(launcher.diagnostic(
                 "entry-limit", prefix, f"entry limit {launcher.MAX_ENTRIES} reached",
@@ -130,30 +159,36 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 parsing_open = False
                 return
             relative = f"{prefix}/{name}" if prefix else name
+            is_settings = caller_mode and relative == "pyproject.toml"
             entries += 1
             try:
                 before = filesystem.describe(folder_fd, item)
             except platform_fs.WindowsUnavailable as exc:
+                settings_error |= is_settings
                 diagnostics.append(launcher.diagnostic(
                     "entry-stat", relative, str(exc),
                     "Retry after the directory stops changing."))
                 continue
             except OSError as exc:
+                settings_error |= is_settings
                 diagnostics.append(launcher.diagnostic(
                     "entry-stat", relative, str(exc),
                     "Retry after the directory stops changing."))
                 continue
             if before["reparse"]:
+                settings_error |= is_settings
                 diagnostics.append(launcher.diagnostic(
                     "linked-entry", relative, "entry is a symbolic link or reparse point",
                     "Replace links/reparse points with contained real files or directories."))
                 continue
             if before.get("device", False) or not before.get("directory", False) and not before.get("regular", True):
+                settings_error |= is_settings
                 diagnostics.append(launcher.diagnostic(
                     "special-file", relative, "entry is not a regular file or directory",
                     "Replace it with a regular file or remove it from the scan root."))
                 continue
             if before["directory"]:
+                settings_error |= is_settings
                 if name in result["scope"]["excluded_directory_names"]:
                     result["omissions"].append({
                         "path": relative,
@@ -193,6 +228,24 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             records.append(record)
             if relative in wanted:
                 found_wanted.add(relative)
+            if is_settings:
+                read_count = [0]
+                limit = min(launcher._PROJECT_SETTINGS_LIMIT, launcher.MAX_TOTAL_READ - total_bytes)
+                try:
+                    if before["size"] > limit:
+                        raise OverflowError("settings read limit")
+                    data = filesystem.read_file(folder_fd, before, limit, read_count)
+                    parsed = tomllib.loads(data.decode("utf-8"))
+                    project_table = parsed.get("tool", {})
+                    if not isinstance(project_table, dict):
+                        raise ValueError("expected tool settings table")
+                    project_table = project_table.get("test_graph")
+                except (OverflowError, OSError, RecursionError, MemoryError, ValueError,
+                        platform_fs.WindowsUnavailable, platform_fs.WindowsLimit):
+                    settings_error = True
+                finally:
+                    total_bytes += read_count[0]
+                continue
             suffix = os.path.splitext(relative)[1]
             reader_suffixes = {".py", ".m", ".js", ".jl", ".rs", ".R", ".c", ".cpp", ".f90", ".java"}
             if record["language"] != "Python" and not (outline_mode and suffix in reader_suffixes):
@@ -248,22 +301,16 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 continue
             finally:
                 total_bytes += read_count[0]
-            digest = hashlib.sha256(data).hexdigest() if outline_mode or file_facts is not None else ""
+            digest = hashlib.sha256(data).hexdigest() if caller_mode or file_facts is not None else ""
             if outline_mode:
-                source_batch.append((relative, data, digest))
                 sources[relative] = {"digest": digest,
                                      "bytes": data, "symbols": [], "links": []}
-            if record["language"] != "Python":
+            if caller_mode:
+                source_batch.append((relative, data, digest))
                 continue
             timeout = min(launcher.PER_FILE_SECONDS, remaining_time)
-            source = sources.get(relative)
-            memory = parsed_sources.get(digest) if source else None
-            cached = memory if memory is not None and data == memory["bytes"] else None
-            key = None
-            if file_facts is not None:
-                key = facts.file_fact_key(fact_kind, digest, launcher._PYTHON_FACTS_VERSION)
-                if cached is None:
-                    cached = file_facts.get(key)
+            key = facts.file_fact_key("python", digest, launcher._PYTHON_FACTS_VERSION) if file_facts is not None else None
+            cached = file_facts.get(key) if key is not None else None
             if (cached is not None and cached["nodes"] <= launcher.MAX_AST_NODES - total_nodes
                     and cached["definitions"] <= launcher.MAX_SYMBOLS - total_definitions):
                 parsed, elapsed = cached, 0.0
@@ -271,55 +318,16 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 try:
                     parsed, elapsed = analysis.parse_file(
                         data, launcher.MAX_AST_NODES - total_nodes,
-                        launcher.MAX_SYMBOLS - total_definitions, timeout, outline_mode,
-                        discovery is not None)
+                        launcher.MAX_SYMBOLS - total_definitions, timeout)
                 except subprocess.TimeoutExpired:
                     elapsed = timeout
                     parsed = {"ok": False, "error": "parser-file-time-limit"}
-                if key is not None and facts.valid_file_fact(fact_kind, parsed):
+                if key is not None and facts.valid_file_fact("python", parsed):
                     file_facts.setdefault(key, parsed)
             parser_time += elapsed
-            result["budgets"]["parser_seconds"] = round(parser_time, 3)
-            result["budgets"]["bytes_read"] = total_bytes
-            if not parsed.get("ok"):
-                code = parsed.get("error", "parser-worker-failed")
-                if code == "ast-node-limit":
-                    total_nodes += int(parsed.get("nodes", 0))
-                if code == "symbol-limit":
-                    total_definitions += int(parsed.get("definitions", 0))
-                    total_nodes += int(parsed.get("nodes", 0))
-                record["analysis"] = "incomplete"
-                diagnostics.append(launcher.diagnostic(
-                    code, relative, parsed.get("message", code),
-                    "Correct the source or narrow the scan; do not treat missing analysis as clean."))
-                if code in ("parser-file-time-limit", "ast-node-limit",
-                            "symbol-limit"):
-                    parsing_open = code != "parser-file-time-limit"
-                    if code in ("ast-node-limit", "symbol-limit"):
-                        parsing_open = False
-                continue
-            nodes = int(parsed["nodes"])
-            if source is not None:
-                source.update(ok=True, symbols=parsed["symbols"], links=parsed.get("links", []),
-                              nodes=nodes, definitions=parsed["definitions"])
-                if memory is None:
-                    parsed_sources[source["digest"]] = source
-            total_nodes += nodes
-            total_definitions += int(parsed["definitions"])
-            result["budgets"]["ast_nodes"] = total_nodes
-            record["analysis"] = "parsed"
-            if discovery:
-                discovery_facts[relative] = parsed
-                continue
-            for symbol in parsed["symbols"]:
-                if symbol["kind"] == "function":
-                    symbol_rows.append({**symbol, "path": relative})
-            record["public"] = [
-                {key: symbol[key] for key in
-                 ("name", "qualified_name", "kind", "line", "summary")}
-                for symbol in parsed["symbols"]
-                if symbol["public"]
-            ]
+            record_python(record, parsed)
+            if parsed.get("error") in ("ast-node-limit", "symbol-limit"):
+                parsing_open = False
     visit(root_fd, "")
     result["budgets"].update({
         "entries_seen": entries,
@@ -330,12 +338,53 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     })
     result["components"] = sorted(dirs_seen)
     result["files"] = records
-    if outline_mode:
+    if caller_mode:
+        unavailable = {row["path"] for row in records if row["analysis"] == "incomplete"}
+        unavailable.update(row["path"] for row in diagnostics if row["code"] in {
+            "entry-stat", "linked-entry", "special-file", "file-read-or-race",
+        })
+        paths = {row["path"] for row in records} | unavailable
+        if settings_error:
+            project_table = None
+        settings = {}
+        gaps = ["pyproject.toml is unavailable or invalid"] if settings_error else []
+        try:
+            package = session.source_package(startup)
+            settings, issues = package.python.resolution_settings(project_table, paths - unavailable)
+            gaps.extend(issues)
+        except (OSError, ImportError, RuntimeError, ValueError):
+            gaps.append("the installed source readers are unavailable")
         remaining = max(0.0, deadline - time.monotonic())
         started = time.monotonic()
-        readers = analysis.reader_lines(source_batch, remaining, launcher.MAX_SYMBOLS - total_definitions, file_facts)
+        scope = {"settings": settings, "paths": sorted(paths), "unreadable": sorted(unavailable),
+                 "discovery": discovery is not None}
+        readers = analysis.reader_lines(source_batch, remaining, launcher.MAX_SYMBOLS - total_definitions,
+                                        file_facts, scope=scope)
+        evidence = readers.get("caller_evidence", {"callers": [], "exports": [], "gaps": []})
+        evidence["gaps"].extend({"path": "pyproject.toml", "kind": "lookup-settings", "targets": [gap]}
+                                for gap in gaps)
+        if readers.get("error"):
+            evidence["gaps"].append({"path": "", "kind": "caller-evidence-unavailable", "targets": []})
+        result["caller_evidence"] = evidence
+        diagnostics.extend(launcher.diagnostic(
+            "source-lookup-settings", "pyproject.toml", gap,
+            "Correct the optional lookup settings or scan the contained source files they name.")
+            for gap in gaps)
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
-        result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
+        parsed_files = readers.get("python", {})
+        by_path = {row["path"]: row for row in readers["files"]}
+        for record in records:
+            path = record["path"]
+            row = by_path.get(path)
+            if record["language"] == "Python" and path in parsed_files:
+                record_python(record, parsed_files[path])
+            elif record["language"] == "Python" and record["analysis"] == "pending":
+                record_python(record, {"ok": False, "error": "reader-failed",
+                                     "message": (row or {}).get("error", "Python reader did not finish")})
+            elif row is not None and "error" not in row:
+                total_definitions += len(row["kinds"])
+                record["analysis"] = "parsed"
+        result["budgets"].update(ast_nodes=total_nodes, symbols=total_definitions)
     if cache_dir is not None and len(file_facts) > saved_count:
         facts.write_file_facts(cache_dir, cache_source, filesystem, file_facts, args.get("planned"))
     if outline_mode:

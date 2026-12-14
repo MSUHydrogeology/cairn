@@ -156,7 +156,8 @@ def valid_reader_row(row: Any) -> bool:
     Promises:
     - Accept only bounded, correctly shaped rows from the optional readers.
     """
-    return (isinstance(row, dict) and row.keys() == {"path", "kinds", "public", "declarations"}
+    return (isinstance(row, dict)
+            and row.keys() == {"path", "kinds", "public", "declarations", "definition_lines"}
             and isinstance(row["path"], str)
             and isinstance(row["kinds"], dict) and len(row["kinds"]) <= launcher.MAX_SYMBOLS
             and all(isinstance(k, str) and isinstance(v, str) for k, v in row["kinds"].items())
@@ -165,7 +166,36 @@ def valid_reader_row(row: Any) -> bool:
             and isinstance(row["declarations"], dict)
             and all(isinstance(k, str) and isinstance(v, list)
                     and all(isinstance(line, str) for line in v)
-                    for k, v in row["declarations"].items()))
+                    for k, v in row["declarations"].items())
+            and isinstance(row["definition_lines"], dict)
+            and all(name in row["kinds"] and type(line) is int and line > 0
+                    for name, line in row["definition_lines"].items()))
+
+
+def valid_caller_evidence(value: Any) -> bool:
+    """Promises:
+    - Accept only bounded caller, export and gap rows with their declared fields.
+    """
+    if not isinstance(value, dict) or value.keys() != {"callers", "exports", "gaps"}:
+        return False
+    limits = {"callers": launcher.MAX_SYMBOLS, "exports": launcher.MAX_SYMBOLS,
+              "gaps": launcher.MAX_ENTRIES + 1}
+    if any(not isinstance(value[key], list) or len(value[key]) > limit for key, limit in limits.items()):
+        return False
+    caller_fields = {"path", "name", "caller_path", "caller_name", "kind"}
+    return (
+        all(isinstance(row, dict) and row.keys() == caller_fields | {"caller_line"}
+            and all(isinstance(row[key], str) for key in caller_fields)
+            and row["kind"] in {"resolved", "possible", "inferred"}
+            and (row["caller_line"] is None or type(row["caller_line"]) is int and row["caller_line"] > 0)
+            for row in value["callers"])
+        and all(isinstance(row, dict) and row.keys() == {"module", "name", "path", "target"}
+                and all(isinstance(field, str) for field in row.values()) for row in value["exports"])
+        and all(isinstance(row, dict) and row.keys() == {"path", "kind", "targets"}
+                and isinstance(row["path"], str) and isinstance(row["kind"], str)
+                and isinstance(row["targets"], list) and all(isinstance(target, str) for target in row["targets"])
+                for row in value["gaps"])
+    )
 
 
 def _valid_python_symbol(symbol: Any, nodes: int, outline: bool) -> bool:

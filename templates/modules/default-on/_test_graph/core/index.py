@@ -63,63 +63,17 @@ def needle(path, config):
 
 
 def bindings(summary, name):
-    """Return the declared alternatives for a binding, or its ordinary single binding.
-
-    Promises:
-    - Return a binding's declared alternatives when the summary has them, else a one-item tuple of its ordinary
-      binding, else ``()``.
+    """Promises:
+    - Return the declared possibilities for an indexed binding.
     """
-    alternatives = summary.get('importAlternatives', {}).get(name)
-    if alternatives is not None:
-        return alternatives
-    bound = summary.get('imports', {}).get(name)
-    return () if bound is None else (bound,)
+    return languages.source_package().resolver.bindings(summary, name)
 
 
 def resolve_member(index, module, name, seen):
-    """Resolve ``module.name`` through re-exports.
-
-    Returns a set of ``('def', path, top name)``, ``('module', dotted)`` or
-    ``('opaque', path)`` (the name comes from a module that cannot be read).
-    ``<package>.<name>`` that the package does not define itself
-    resolves through the package's re-export module (``reexport_module``), if the table names one.
-
-    Promises:
-    - Follow every possible re-export without looping, and return an empty set for an unknown name.
-    - Read only the index; no file is opened.
+    """Promises:
+    - Resolve an indexed member through every possible re-export without looping.
     """
-    key = (module, name)
-    if key in seen:
-        return set()
-    seen = seen | {key}
-    if module in index['opaque']:
-        return {('opaque', index['opaque'][module])}
-    summary = index['modules'].get(module)
-    if summary is None and module in index['removedImports']:
-        removedPath, names = index['removedImports'][module]
-        if name in names:
-            return {('opaque', removedPath)}
-    if summary is not None:
-        if name in summary['topDefs']:
-            return {('def', summary['path'], name)}
-        found = set()
-        for target, member in bindings(summary, name):
-            if member is None and target in index['packages']:
-                found.add(('module', target))
-            elif member is not None:
-                found.update(resolve_member(index, target, member, seen))
-        if found:
-            return found
-        if name in summary['topNames']:
-            return {('def', summary['path'], name)}
-    if module == index['config']['packageName'] and index['config']['reexport_module']:
-        found = resolve_member(index, module + '.' + index['config']['reexport_module'], name, seen)
-        if found:
-            return found
-    child = module + '.' + name
-    if child in index['packages']:
-        return {('module', child)}
-    return set()
+    return languages.source_package().resolver.resolve_member(index, module, name, seen)
 
 
 def _record_importer(index, entity, pathTest):
@@ -178,80 +132,6 @@ def _refused_guard(token, snapshot, opaque, config):
         if raw is not None and len(raw) > facts.SIZE_LIMIT_BYTES and not paths.refused_source(raw):
             return False
     return _refused_input(path, snapshot, opaque)
-
-
-def _path_choices(candidates, ordered, snapshot, opaque):
-    """Keep present candidates, then stop an ordered lookup at a concrete match or refusal."""
-    found = []
-    for candidate in candidates:
-        path, target, _ = candidate
-        if path not in snapshot:
-            continue
-        refused = _refused_input(path, snapshot, opaque)
-        found.append((candidate, refused))
-        if ordered and (refused or target != ''):
-            break
-    return found
-
-
-def _per_file_reach(index, summary, snapshot, opaque):
-    """Resolve a file's supplied candidate groups using the indexed snapshot."""
-    links, whole, named = set(), set(), {}
-    unavailable, partial = False, summary.get('readerPartial', False)
-    config = index['config']
-    for bound, candidates, member, ordered, local in summary.get('moduleReferences', ()):
-        matches = [target for target in candidates if target in index['packages']]
-        if not matches:
-            partial |= local or any(target.rpartition('.')[0] in index['packages'] for target in candidates)
-        for target in matches[:1] if ordered else matches:
-            if not bound and member is None and target in index['modules']:
-                whole.add(index['modules'][target]['path'])
-            if member is not None and not resolve_member(index, target, member, set()):
-                partial = True
-            links.add((bound, target, member))
-    for bound, candidates, member, ordered, missing in summary.get('pathReferences', ()):
-        choices = _path_choices(candidates, ordered, snapshot, opaque)
-        if not choices:
-            partial |= missing == 'partial'
-            unavailable |= missing == 'unavailable'
-            if missing == 'unavailable':
-                whole.update(path for path, _, _ in candidates)
-            continue
-        partial |= len(choices) > 1
-        for (path, target, by_names), refused in choices:
-            if refused:
-                unavailable |= len(choices) == 1
-                partial = True
-                if len(choices) == 1:
-                    whole.add(path)
-                continue
-            if target != path or not bound and member is None and not by_names:
-                whole.add(path)
-            if target == '':
-                partial = True
-            if not target or target not in snapshot:
-                continue
-            dotted = dotted_name(target, config)
-            if dotted not in index['packages']:
-                if path == target:
-                    whole.add(path)
-                continue
-            if member is not None and not resolve_member(index, dotted, member, set()):
-                partial = True
-            link = (bound, dotted, member)
-            links.add(link)
-            named[link] = named.get(link, False) or by_names
-    additions = links.difference(summary['allImports'])
-    if additions or named:
-        summary = dict(summary)
-        summary['allImports'] = [*summary['allImports'], *sorted(additions, key=lambda item: (item[0], item[1], item[2] or ''))]
-        if named:
-            summary['readerNamedImports'] = named
-        if 'rawModules' in summary:
-            targets = {target for _, target, _ in links}
-            summary['rawModules'] = summary['rawModules'] | targets
-            summary['imported'] = summary['imported'] | targets
-    return summary, whole, unavailable, partial
 
 
 def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None):
@@ -392,7 +272,10 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     snapshot = codeTree if snapshot is None else snapshot
     opaque = set(index['opaque'].values())
     for pathTest, summary in index['tests'].items():
-        updated, whole, unavailable, partial = _per_file_reach(index, summary, snapshot, opaque)
+        updated, whole, unavailable, partial = languages.source_package().resolver.resolve_references(
+            index, summary, snapshot, lambda path: _refused_input(path, snapshot, opaque),
+            lambda path: dotted_name(path, config),
+        )
         index['tests'][pathTest] = index['modules'][dotted_name(pathTest, config)] = updated
         for path in whole:
             # A whole-file reader link selects and keys a test only as ``_default_reach`` allows.
