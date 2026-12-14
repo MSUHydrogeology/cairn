@@ -2,18 +2,18 @@
 
 <!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
 
-`code_map.py` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The `--outline`, `--planned` and `--recommend` modes can also use installed language readers. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/code_map.py` and its implementation in the adjacent `_code_map/` package.
+`architecture.py map` makes a bounded, read-only map of a project tree for architecture review. The default map lists top-level components and files and reports public Python functions and classes with their locations and short docstring summaries. The `--outline`, `--planned` and `--recommend` modes can also use installed language readers. The tool parses inspected files as data and never imports or executes them. The Architecture Review module installs the launcher at `dev/tools/architecture.py` and the map in `_architecture/code_map/`.
 
 The command writes one JSON object to standard output:
 
 ```text
-python -I dev/tools/code_map.py --root PATH
-python -I dev/tools/code_map.py --root PATH --changed src/module.py
-python -I dev/tools/code_map.py --root PATH --changed src/a.py --changed src/b.py
-python -I dev/tools/code_map.py --root PATH --release
-python -I dev/tools/code_map.py --root PATH --outline
-python -I dev/tools/code_map.py --root PATH --planned PLAN.md
-python -I dev/tools/code_map.py --root PATH --recommend
+python -I dev/tools/architecture.py map --root PATH
+python -I dev/tools/architecture.py map --root PATH --changed src/module.py
+python -I dev/tools/architecture.py map --root PATH --changed src/a.py --changed src/b.py
+python -I dev/tools/architecture.py map --root PATH --release
+python -I dev/tools/architecture.py map --root PATH --outline
+python -I dev/tools/architecture.py map --root PATH --planned PLAN.md
+python -I dev/tools/architecture.py map --root PATH --recommend
 ```
 
 The default is a filesystem map. `--changed` compares functions, including private and nested functions, from the named root-relative files with functions in the scanned tree. `--release` compares functions throughout that scope. The public map includes nested public classes and methods; local functions are neighbor candidates rather than public entries. Similarity is a lead for human review, not equivalence, correctness, or permission to remove code.
@@ -21,6 +21,12 @@ The default is a filesystem map. `--changed` compares functions, including priva
 By default, directories named `.git`, `__pycache__`, or `.pytest_cache` are excluded at any depth. The result declares these names in `scope` and lists each omitted directory and reason in `omissions`; their contents are not inspected. Each encountered directory still counts as an entry. A subfolder that is its own tree, meaning it holds a `.git` entry (a nested repository or worktree) or a `pyvenv.cfg` (a virtual environment), is also omitted with the reason "separate tree"; `scope` declares this as `separate_trees`. Other hidden directories are not excluded. To inspect one of these directories, name it as `--root`; the same exclusions still apply to matching subdirectories beneath that root. `complete` describes only the declared scope, not omitted contents.
 
 Neighbor ranking normalizes identifiers by splitting underscores and lower-to-upper camel-case boundaries, lowercasing tokens, and dropping numeric tokens. The score is 70% multiset Jaccard similarity of AST node-type counts and 30% Jaccard similarity of identifier-token sets. Results use at most five neighbors per function. Candidate pairs are ordered by root-relative path, source line, and name. When the pair limit truncates work, `sampling` reports the full population, comparisons performed, and the unsampled count. Sampling is deterministic and evenly spaced over the sorted pair population.
+
+## Looking for obsolete work
+
+Use `python -I dev/tools/architecture.py consumer discover --root PATH` to find private Python definitions without an apparent reference. Check the reported gaps and look for registration by name, external callers and recovery paths before drawing conclusions. Discovery leaves the cache untouched.
+
+For an approved pass, the [Consumer guide](../dev/modules/consumer.md) explains how an independent reviewer checks the record against two commits with `architecture.py consumer check`. Neither command removes anything.
 
 ## Finding code to reuse
 

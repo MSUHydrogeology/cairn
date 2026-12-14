@@ -9,18 +9,20 @@ This module provides a review when an adopter needs one; it does not add a stand
 ## What it ships
 
 * **`dev/measurement/architecture_review.md`** — a forkable rubric frame carrying five review lenses (Workflow Coherence, Data Contracts, Correctness / Provenance Trust, Extensibility, Operational Maturity), a "Biases to Challenge" meta-section, and program governance. The adopter fills the lenses with their own system's seams and failure signals; the frame ships the *questions*, not the answers.
-* **`dev/tools/code_map.py`** -- a bounded, read-only filesystem map and advisory function neighbors. The module installs its implementation in the adjacent `_code_map/` package. With a trusted Python runtime and installed copy, run `python -I dev/tools/code_map.py --root PATH`; add `--changed src/file.py` for changed-function neighbors or `--release` for whole-scope comparisons. JSON output names omissions and incomplete analysis. Similarity is a lead, not evidence of equivalent behavior or permission to delete. Unsupported operating-system traversal remains incomplete, never a clean scan. Before code, use `--planned` to compare planned jobs with outline entries; at code review, compare unplanned symbols; at a release cut, use `--recommend` to rank leads. `--outline` generates an outline for inspection; never commit that generated outline. Without the test graph it outlines only Python. A lead is not evidence of equivalent behavior.
+* **`dev/tools/architecture.py map`** -- a bounded, read-only filesystem map and advisory function neighbors. The module installs its implementation in the adjacent `_architecture/code_map/` package. With a trusted Python runtime and installed copy, run `python -I dev/tools/architecture.py map --root PATH`; add `--changed src/file.py` for changed-function neighbors or `--release` for whole-scope comparisons. JSON output names omissions and incomplete analysis. Similarity is a lead, not evidence of equivalent behavior or permission to delete. Unsupported operating-system traversal remains incomplete, never a clean scan. Before code, use `--planned` to compare planned jobs with outline entries; at code review, compare unplanned symbols; at a release cut, use `--recommend` to rank leads. `--outline` generates an outline for inspection; never commit that generated outline. Without the test graph it outlines only Python. A lead is not evidence of equivalent behavior.
+
+* **Consumer** — use `python -I dev/tools/architecture.py consumer discover --root PATH` to find private Python definitions that may have lost their callers. Read `dev/modules/consumer.md` before a pass. It explains how to investigate obsolete code and instructions, get approval and check a candidate with `architecture.py consumer check`. Installation gives no permission to remove anything.
 
 ## Applying the frame
 
-Use `python -I dev/tools/code_map.py --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. In a Cairn replay, the word ranking found four of seven known helpers in its top five. It found six of twelve helpers in cases set aside to check the ranking. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
+Use `python -I dev/tools/architecture.py map --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. In a Cairn replay, the word ranking found four of seven known helpers in its top five. It found six of twelve helpers in cases set aside to check the ranking. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
 
 Before writing code, use `--planned` on the plan's symbol table to find possible existing homes. At code review, compare added symbols with that list and use `--recommend` for unplanned symbols. At the release cut, inspect and rank the recommendations in the assessment. These are leads, not evidence of equivalent behavior; read the code and its promises. The generated outline is never committed, and covers only Python without the test graph.
 
 In a Git checkout, Code Map automatically saves per-file facts in the `code-map` directory of the common Git directory. Run the same command from a regular checkout or a linked worktree.
 
 ```text
-python -I dev/tools/code_map.py --planned PLAN.md
+python -I dev/tools/architecture.py map --planned PLAN.md
 ```
 
 Pass `--cache-dir DIR` to choose another existing cache directory outside the scanned files. Parsing gets up to 60 seconds with a usable cache directory, and the command has a 90-second limit when it has a cache location. Code Map still scans if caching is unavailable.

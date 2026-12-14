@@ -142,6 +142,12 @@ Each section below kept its heading in `AGENTS.md`; its rules now live in the ho
 | Working tree and commits | `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered remote actions" |
 | Verification | `dev/agent_collaboration.md` > "Verification" |
 
+## Moving Code Map to Architecture
+
+If you selected `architecture-review`, change calls to `code_map.py` to `python -I dev/tools/architecture.py map` and keep the same options. The module now includes the Consumer guide and its commands. Your assessment and pass records stay in your project. Installing the module starts no pass.
+
+Preview the upgrade. Review local edits to the previous launcher before retiring it. The normal `--remove-retired` step removes recognized unedited releases and reports edited copies for you to reconcile. Check scripts and automation for old command names before removing a copy.
+
 ## Moving the architecture review into measurements
 
 Starting in v0.10, the optional architecture review lives at `dev/measurement/architecture_review.md`. Preview the upgrade first. If it reports a recorded review at the old path, move your file with Git, update your own links, and record the move:

@@ -64,7 +64,7 @@ One medium-tier reviewer checks the changes since the last release tag. Follow t
 
 Read the changes between the commit in the latest [architecture assessment](../measurement/architecture_review.md#release-assessment) and the pinned release candidate. Look for newly written code that does work another part of the project already does. Follow promising names, calls and responsibilities across the project.
 
-For promising Python changes, use the candidate checkout and run `python -I dev/tools/code_map.py --changed=path/to/file.py`. Repeat `--changed=PATH` for a few related files. Code Map starts with their functions and looks for matches across the scanned tree, including unchanged files. Select files present in the candidate and use the new name for a rename. If a script collects those names, use the bounded Git reader with NUL delimiters and pass each `--changed=PATH` as one literal argument without a shell.
+For promising Python changes, use the candidate checkout and run `python -I dev/tools/architecture.py map --changed=path/to/file.py`. Repeat `--changed=PATH` for a few related files. Code Map starts with their functions and looks for matches across the scanned tree, including unchanged files. Select files present in the candidate and use the new name for a rename. If a script collects those names, use the bounded Git reader with NUL delimiters and pass each `--changed=PATH` as one literal argument without a shell.
 
 Read both functions and their callers. Skip verbatim shipped copies and use the report only as source evidence. If the Git comparison or Code Map scan fails or hits a limit before completing, record the gap and continue with the source you can review. Record any pairs left unsampled.
 
