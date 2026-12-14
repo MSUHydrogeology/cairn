@@ -193,12 +193,14 @@ def _three_way_merge(
 
 def merge_file(
     base_raw: str, theirs_raw: str, ours: str, tokens: dict[str, str],
+    *, theirs_tokens: dict[str, str] | None = None,
 ) -> MergeResult:
     """Token- + slot-aware 3-way merge of one substituted ``.md`` file.
 
     * ``base`` = the recorded tokens substituted into the cached **raw**
       base template (so it equals what was written at install).
-    * ``theirs`` = the same tokens substituted into the **new** upstream
+    * ``theirs`` = incoming tokens substituted into the **new** upstream
+      (by default, the same tokens used for the ancestor)
       template; any upstream token with no recorded value stays as a raw
       ``{{token}}`` and is reported as *needs-value*.
     * **Slot-transplant**: ``ours``' slot bodies are copied into the
@@ -223,9 +225,11 @@ def merge_file(
     Promises:
     - preserves adopter slot bodies, reports unresolved new tokens and
     removed filled slots, and returns conflicts without erasing them.
+    - renders the cached ancestor with the recorded tokens when the incoming
+      template needs a different token value.
     """
     base = substitute_tokens(base_raw, tokens)
-    theirs = substitute_tokens(theirs_raw, tokens)
+    theirs = substitute_tokens(theirs_raw, tokens if theirs_tokens is None else theirs_tokens)
 
     # New upstream tokens with no recorded value remain as {{token}}.
     needs_value = sorted(set(find_unfilled_tokens(theirs)))

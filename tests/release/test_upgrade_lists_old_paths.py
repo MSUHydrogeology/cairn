@@ -10,6 +10,7 @@ Guards:
 - install._scaffold.layout_migration.SourceRevision
 - install/scaffold.py
 - install._scaffold.upgrade._old_path_source_rows
+- install._scaffold.upgrade._old_tool_hook_notes
 
 Whole-file guard reasons:
 install/scaffold.py — program
@@ -25,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _commit_all, _install_from_tag
 
 ROOT = repository_root(Path(__file__))
 SCAFFOLD = ROOT / "install" / "scaffold.py"
@@ -109,3 +111,33 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     assert "scripts/run_security_verification.py" in note
     assert "dev/tools/intent.py prune" in note
     assert OLD_PATH not in note and NEW_PATH not in note
+
+
+def test_consolidated_tool_advice_respects_historical_sources_and_keeps_automation(tmp_path):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection=(
+        "modules:\n  - content-security\n  - model-selection\n  - issue-capture\nforge: github\n"))
+    old_checker = "dev/tools/check_model_selection.py"
+    old_labels = "dev/tools/bootstrap_github_labels.py"
+    automation = f"models:\n\tpython {old_checker}\nlabels:\n\tpython {old_labels}\n".encode()
+    makefile = project / "Makefile"
+    makefile.write_bytes(automation)
+    _commit_all(project)
+    hook = project / ".git/hooks/pre-commit"
+    hook_text = f"#!/bin/sh\npython {old_checker}\n# private hook comment\n".encode()
+    hook.write_bytes(hook_text)
+
+    base = ("upgrade", "--target", str(project))
+    for flag in ("--plan", "--stage", "--apply"):
+        result = _scaffold(*base, flag)
+        if flag != "--stage":
+            detail = next(line for line in result.stdout.splitlines() if ascii("Makefile") in line)
+            assert old_checker in detail and "python dev/tools/session.py check-models" in detail
+            assert old_labels in detail and "python install/labels.py --target <project> --forge github --dry-run" in detail
+            assert "from the Cairn release" in detail
+        assert "pre-commit" in result.stderr and old_checker in result.stderr
+        assert "private hook comment" not in result.stderr
+        assert makefile.read_bytes() == automation and hook.read_bytes() == hook_text
+
+    historic = _scaffold(*base, "--plan", "--to", "v0.11.0")
+    assert ascii("Makefile") not in historic.stdout
+    assert old_checker not in historic.stderr

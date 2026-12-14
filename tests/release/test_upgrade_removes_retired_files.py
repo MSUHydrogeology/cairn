@@ -366,6 +366,118 @@ def test_retired_security_files_wait_for_a_complete_cutover(tmp_path):
     assert b"Local instructions retained" in old_guide.read_bytes()
 
 
+_PROSE_SELECTION = ("modules:\n  - content-security\n  - claim-check\n"
+                    "  - doc-drift-prevention\n  - model-selection\n")
+_CLAIM_TOOL = "dev/tools/claim_check.py"
+_PROSE_TOOL = "dev/tools/prose.py"
+_MODEL_TOOL = "dev/tools/check_model_selection.py"
+_MODEL_MAPPING = "dev/.cairn/model-selection-mapping.yml"
+
+
+def test_retired_tools_wait_for_published_replacements(tmp_path):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection=_PROSE_SELECTION +
+                                "  - issue-capture\nforge: github\n")
+    old_scripts = {_CLAIM_TOOL, _MODEL_TOOL, "dev/tools/link_check.py", "dev/tools/sync_doc_snippets.py",
+                   "dev/tools/prose_diff.py", "dev/tools/exact_replace.py",
+                   "dev/tools/bootstrap_github_labels.py"}
+    mapping = b"mapping:\n  - tier: medium\n    models: [project-model]\n"
+    (project / _MODEL_MAPPING).write_bytes(mapping)
+    _commit_all(project, "fill project model mapping")
+    before = {dst: _records(project)[dst] for dst in old_scripts}
+    expected = {_PROSE_TOOL, "dev/tools/_prose/claims.py", "dev/tools/_session/model_selection.py"}
+    preview = _run_tagged_upgrade(project, "--plan")
+    assert preview.returncode == 0, preview.stderr
+    assert all(dst in preview.stdout for dst in expected)
+    assert "retired, kept" in preview.stdout
+    stage = _run_tagged_upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    staged = project / "dev/.cairn-upgrade/files"
+    assert all((staged / dst).is_file() for dst in expected)
+    # An interrupted file write has no corresponding published record.
+    future_launcher = project / _PROSE_TOOL
+    future_launcher.write_bytes((staged / _PROSE_TOOL).read_bytes())
+    attempted = _run_tagged_upgrade(project, "--remove-retired")
+    assert "kept" in attempted.stdout and all((project / dst).is_file() for dst in old_scripts)
+    assert {dst: _records(project)[dst] for dst in old_scripts} == before
+    future_launcher.unlink()
+
+    applied = _run_tagged_upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    records = _records(project)
+    assert all(records[dst]["hash"] == _sha((project / dst).read_bytes()) for dst in expected)
+    assert (project / _MODEL_MAPPING).read_bytes() == mapping
+    (project / "example.md").write_text("# Example\n", encoding="utf-8")
+    for command in ((_PROSE_TOOL, "check", "example.md"), ("dev/tools/session.py", "check-models")):
+        result = subprocess.run([sys.executable, *command], cwd=project, capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    kept = "dev/tools/exact_replace.py"
+    contents = (project / kept).read_bytes() + b"\n# project edit\n"
+    (project / kept).write_bytes(contents)
+    _commit_all(project, "complete cutover and keep a local tool edit")
+    removed = _run_tagged_upgrade(project, "--remove-retired")
+    assert all(not (project / dst).exists() for dst in old_scripts - {kept}), removed.stdout + removed.stderr
+    assert (project / kept).read_bytes() == contents and _records(project)[kept] == before[kept]
+    assert old_scripts.intersection(_records(project)) == {kept}
+    finalized = _run_tagged_upgrade(project, "--finalize", kept)
+    assert finalized.returncode == 0, finalized.stdout + finalized.stderr
+    assert verify(project) == 0
+
+
+@pytest.mark.parametrize("replacement", ["missing", "linked"])
+def test_unusable_replacement_cannot_retire_or_finalize_old_checker(tmp_path, replacement):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection=_PROSE_SELECTION)
+    for flag in ("--stage", "--apply"):
+        result = _run_tagged_upgrade(project, flag)
+        assert result.returncode == 0, result.stdout + result.stderr
+    assert _read_lock(project)["tokens"]["claim_check_command"] == "python dev/tools/prose.py claims"
+    old_script = project / _CLAIM_TOOL
+    old_record = _records(project)[_CLAIM_TOOL]
+    old_data = old_script.read_bytes()
+    launcher = project / "dev/tools/_prose/claims.py"
+    trusted = launcher.read_bytes()
+    # The record keeps the exact expected digest despite the unusable destination.
+    launcher.unlink()
+    if replacement == "linked":
+        copy = project / "claims-copy.py"
+        copy.write_bytes(trusted)
+        make_symlink(launcher, copy)
+
+    removed = _run_tagged_upgrade(project, "--remove-retired")
+    assert _CLAIM_TOOL in removed.stdout and old_script.read_bytes() == old_data
+    assert _records(project)[_CLAIM_TOOL] == old_record
+    # A local edit would change the hash if either finalize route ignored pending.
+    old_script.write_bytes(old_data + b"\n# adopter edit\n")
+    for flags in (("--finalize", _CLAIM_TOOL), ("--finalize", "--force")):
+        _run_tagged_upgrade(project, *flags)
+        assert _records(project)[_CLAIM_TOOL] == old_record
+    # A missing retired destination is also pending, and must keep its record.
+    old_script.unlink()
+    scoped = _run_tagged_upgrade(project, "--finalize", _CLAIM_TOOL)
+    assert scoped.returncode == 0, scoped.stdout + scoped.stderr
+    assert _records(project)[_CLAIM_TOOL] == old_record
+
+
+def test_acknowledging_issue_guide_review_cannot_retire_its_live_setup_script(tmp_path):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection=(
+        "modules:\n  - content-security\n  - issue-capture\nforge: github\n"))
+    guide = "dev/modules/issue-capture.md"
+    script = "dev/tools/bootstrap_github_labels.py"
+    live = (project / guide).read_bytes()
+    assert b"bootstrap_github_labels.py" in live
+    (project / _records(project)[guide]["base_cache"]).unlink()
+    _commit_all(project, "model an unavailable issue guide ancestor")
+    for flags in (("--stage",), ("--apply", "--ack-review-only")):
+        result = _run_tagged_upgrade(project, *flags)
+        assert result.returncode == 0, result.stdout + result.stderr
+    record = _records(project)[guide]
+    assert record["base_hash"] == _sha((ROOT / "templates/modules/team-gated/issue-capture.md").read_bytes())
+    assert (project / guide).read_bytes() == live
+    before = (project / script).read_bytes()
+    refused = _run_tagged_upgrade(project, "--remove-retired")
+    assert script in refused.stdout and (project / script).read_bytes() == before
+
+
 @pytest.fixture(scope="session")
 def pristine_install(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A fresh install of this Cairn, committed in git; tests copy it."""

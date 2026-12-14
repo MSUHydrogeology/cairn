@@ -812,9 +812,146 @@ def _assert_mapping_ownership(lock_modules: set[str]) -> None:
             f"InstallSpecs: {detail}")
 
 
+_CLAIM_TOKEN = "claim_check_command"
+_OLD_CLAIM_DEFAULTS = ("python scripts/claim_check.py", "python dev/tools/claim_check.py")
+_CLAIM_GUIDE_SRC = "modules/default-on/claim-check.md"
+_CLAIM_SLOT_TEMPLATE = re.compile(r"(?m)^## Template content\n[^#]*?\n((?:^>[^\n]*\n)+)")
+# The quoted and unquoted stock bodies from v0.2.0 and v0.3.0–v0.11.0, with
+# the command placeholder still in place. The slot parser normalizes newlines.
+_RELEASED_CLAIM_SLOTS = frozenset({
+    "af6c073a1d7b9d30b0ecdbbbec5e317d9d1ff93b75181deba5ef2f84cf6b1170",
+    "13680268797a1f7d4c7c9102f9f6189c231d406e2aef5b312f6a98bea4b606e2",
+    "5dfc32b32f0680df4ad46e391a7ce926d9aa7464eda6b62dde3f13ce8f1a82cc",
+    "ca05de8ed94564cdbdc5d5330ccd0ff50f67e68412c59479feb75af02ffb65f9",
+})
+_PROSE_CUTOVER_FILES = {
+    "claim_check.py": ("claims.py",),
+    "link_check.py": ("links.py", "tracked.py", "markdown.py"),
+    "sync_doc_snippets.py": ("snippets.py", "tracked.py"),
+    "prose_diff.py": ("diff.py",),
+    "exact_replace.py": ("replace.py", "diff.py"),
+}
+_LABEL_CUTOVER_FORGES = {
+    "bootstrap_github_labels.py": "github",
+    "bootstrap_gitlab_labels.py": "gitlab",
+}
+_PROJECT_TOOL_RETIREMENTS = frozenset((*_PROSE_CUTOVER_FILES, *_LABEL_CUTOVER_FORGES,
+                                       "check_model_selection.py"))
+_OLD_CLAIM_INVOCATION = re.compile(r"(?<![\w.-])claim_check\.py(?![\w.-])"
+                                  r"|(?:^|\s)-m\s+['\"]?(?:[\w.]+\.)?claim_check\b")
+
+
+def _read_cutover_file(root: Path, rel: str) -> bytes | None:
+    """Bound reads of fixed replacement paths to regular, contained files."""
+    path = root / rel
+    try:
+        _assert_safe_write(path, root)
+        return _read_regular_bytes(path, single_link=True, limit=1024 * 1024)
+    except (ScaffoldSecurityError, OSError):
+        return None
+
+
+def _project_tool_inputs(name: str) -> set[str]:
+    """Return the installed files loaded by the replacement subcommand."""
+    required = {"dev/tools/tool_startup.py"}
+    model = "dev/tools/_session/model_selection.py"
+    required.update(dst for _, dst, _ in _SKILLS_MAPPINGS
+                    if dst.startswith("dev/tools/_session/") and dst != model)
+    if name == "check_model_selection.py":
+        return required | {"dev/tools/session.py", model}
+    required.update({"dev/tools/prose.py", "dev/tools/_prose/__init__.py"})
+    required.update(f"dev/tools/_prose/{leaf}" for leaf in _PROSE_CUTOVER_FILES[name])
+    if name != "claim_check.py":
+        required.update(dst for _, dst, _ in _SKILLS_MAPPINGS
+                        if dst.startswith("dev/tools/_git_read/"))
+    return required
+
+
+def _project_tool_replacement_ready(
+    target: Path, lock: dict[str, Any], templates_root: Path, name: str,
+    *, staged: dict[str, tuple[dict[str, Any], bytes | None]] | None = None,
+) -> bool:
+    """Require the selected trusted replacement bytes and their exact records.
+
+    Retirement checks the published lock. Token migration can also use verified
+    bytes that this apply will publish. Adopter-provided records and paths alone
+    cannot attest a command.
+    """
+    modules = lock.get("modules") or []
+    selected = {spec.dst: (f"modules/{spec.src}", spec.verbatim)
+                for _, spec in module_specs(modules, _MODULE_MAPPINGS)}
+    selected.update({dst: (src, verbatim) for src, dst, verbatim in _SKILLS_MAPPINGS})
+    records = {rec.get("dst"): rec for rec in lock.get("files", [])}
+    if name in _LABEL_CUTOVER_FORGES:
+        src, dst = "modules/team-gated/issue-capture.md", "dev/modules/issue-capture.md"
+        rec = records.get(dst, {})
+        if (selected.get(dst) != (src, False) or rec.get("src") != src
+                or rec.get("verbatim") is not False
+                or not _read_cutover_file(templates_root.parent, "install/labels.py")):
+            return False
+        guide_bytes = _read_cutover_file(templates_root, src)
+        if guide_bytes is None or rec.get("base_hash") != "sha256:" + _sha256_hex(guide_bytes):
+            return False
+        guide = _read_cutover_file(target, dst)
+        forge = _LABEL_CUTOVER_FORGES[name]
+        instruction = f"python <cairn>/install/labels.py --target . --forge {forge} --dry-run"
+        return (guide is not None and name.encode() not in guide
+                and instruction.encode() in (line.strip(b" \t`") for line in guide.splitlines()))
+
+    for dst in sorted(_project_tool_inputs(name)):
+        src, verbatim = selected.get(dst, (None, False))
+        if src is None or not verbatim:
+            return False
+        rec, raw = (staged[dst] if staged is not None and dst in staged else
+                    (records.get(dst, {}), _read_cutover_file(target, dst)))
+        if (rec.get("src") != src or rec.get("verbatim") is not True or raw is None
+                or raw != _read_cutover_file(templates_root, src)):
+            return False
+        if staged is None and rec.get("hash") != "sha256:" + _sha256_hex(raw):
+            return False
+    return True
+
+
+def _project_tool_tokens(
+    target: Path, lock: dict[str, Any], templates_root: Path,
+    staged: dict[str, tuple[dict[str, Any], bytes | None]], *, historical: bool,
+) -> str | None:
+    """Return a replacement for an exact released default, when it can run."""
+    old = (lock.get("tokens") or {}).get(_CLAIM_TOKEN)
+    if historical or old not in _OLD_CLAIM_DEFAULTS:
+        return None
+    default = reference_script_token_defaults(lock.get("modules") or []).get(_CLAIM_TOKEN)
+    if default and _project_tool_replacement_ready(
+            target, lock, templates_root, "claim_check.py", staged=staged):
+        return default
+    return None
+
+
+def _refresh_stock_claim_slot(
+    text: str, old_command: str, incoming_tokens: dict[str, str], templates_root: Path,
+) -> str:
+    """Refresh the released template body, preserving any project-written slot."""
+    slot = next((item for item in parse_slots(text) if item.name == "claim-check"), None)
+    if slot is None or old_command not in slot.body:
+        return text
+    template = slot.body.replace(old_command, "{{claim_check_command}}")
+    if _sha256_hex(template.encode()) not in _RELEASED_CLAIM_SLOTS:
+        return text
+    guide = _read_cutover_file(templates_root, _CLAIM_GUIDE_SRC)
+    quote = _CLAIM_SLOT_TEMPLATE.search(guide.decode()) if guide is not None else None
+    if quote is None or "{{claim_check_command}}" not in quote[1]:
+        return text
+    body = quote[1]
+    if not slot.body.startswith("> "):
+        body = "\n".join(line.removeprefix("> ") for line in body.splitlines()) + "\n"
+    lines = text.splitlines(keepends=True)
+    return ("".join(lines[:slot.open_line + 1]) + substitute_tokens(body, incoming_tokens)
+            + "".join(lines[slot.close_line:]))
+
+
 def _classify_retired_records(
     target: Path, lock: dict[str, Any], templates_root: Path, *, git_gate: bool,
-    only: set[str] | None = None,
+    only: set[str] | None = None, selected_old: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Sort each lockfile record for a retired file into one of five states.
 
@@ -836,6 +973,8 @@ def _classify_retired_records(
       cached template, a migrated lockfile, a cache path other than the row's, a
       cache another record also names, or (when *git_gate*) git does not hold
       exactly these bytes in its last commit.
+    * ``pending`` -- the replacement command or its required records are incomplete,
+      or the project intentionally still configures the old claim checker.
     * ``blocked`` -- a link, a folder or another non-file at the name, or a link
       or file standing as a folder above it.  Nothing is read through it.
 
@@ -861,10 +1000,12 @@ def _classify_retired_records(
         "gone": "",
         "matches-none": "matches none of the versions this Cairn knows",
         "cannot-tell": "cannot show it is unchanged",
+        "pending": "apply the complete replacement before retiring this file",
         "blocked": "a link, a folder or another non-file is in the way; "
                    "upgrade reads nothing through it",
     }
     results: list[dict[str, Any]] = []
+    readiness: dict[str, bool] = {}
 
     def read(rel: str) -> bytes | None:
         """The bytes of a regular file inside the project, or ``None``."""
@@ -884,6 +1025,9 @@ def _classify_retired_records(
         row = rows.get((src_rel, dst_rel))
         if row is None or (templates_root / src_rel).exists():
             continue
+        tool = Path(dst_rel).name
+        if tool in _PROJECT_TOOL_RETIREMENTS and selected_old and src_rel in selected_old:
+            continue
         verbatim, digests = row
         cache_rel = f"{_BASE_CACHE_REL}/{dst_rel}"
         shared_cache = any(
@@ -894,6 +1038,17 @@ def _classify_retired_records(
 
         def decide(state: str) -> None:
             result["state"], result["words"] = state, words[state]
+
+        if tool in _PROJECT_TOOL_RETIREMENTS:
+            if tool not in readiness:
+                readiness[tool] = _project_tool_replacement_ready(target, lock, templates_root, tool)
+            if tool == "claim_check.py" and _OLD_CLAIM_INVOCATION.search(tokens.get(_CLAIM_TOKEN, "")):
+                decide("pending")
+                result["words"] = "the configured claim check still calls the old checker"
+                continue
+            if not readiness[tool]:
+                decide("pending")
+                continue
 
         path = target / dst_rel
         try:
@@ -1116,6 +1271,8 @@ def _compute_upgrade(
 
     Promises:
     - Classify a project's existing portable sweep policy as kept during ordinary staging.
+    - Move a released claim checker default only when the reviewed write set
+      and existing installation provide the trusted replacement files.
     """
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
     # Profile-sized assembly: materialize
@@ -1136,9 +1293,15 @@ def _compute_upgrade(
         raise ScaffoldSecurityError("scientific-starter is for a fresh install. Keep your existing profile to upgrade.")
     # Retired records are judged against the running tree and the project's own
     # files, before anything else reads the project's copy, whatever `to_ref` is.
+    selected_old = {
+        rec["src"] for rec in lock.get("files", [])
+        if to_ref is not None and Path(rec["dst"]).name in _PROJECT_TOOL_RETIREMENTS
+        and _theirs_bytes(cairn_root, templates_root, rec["src"], to_ref) is not None
+    }
     retired = {id(r["rec"]): r for r in _classify_retired_records(
-        target, lock, templates_root, git_gate=True)}
+        target, lock, templates_root, git_gate=True, selected_old=selected_old)}
     plans: list[FilePlan] = []
+    pending_prose: list[tuple[dict[str, Any], str, str | None, bytes]] = []
     for rec in lock.get("files", []):
         dst = rec["dst"]
         judged = retired.get(id(rec))
@@ -1259,114 +1422,7 @@ def _compute_upgrade(
                 theirs_b.decode("utf-8", "replace") if kind == "update" else None,
                 detail, None, None))
             continue
-        # Mergeable .md.
-        theirs_raw = theirs_b.decode("utf-8")
-        cache_rel = rec.get("base_cache")
-        expected_base = rec.get("base_hash")
-        base_path = (target / cache_rel) if isinstance(cache_rel, str) else None
-        base_bytes: bytes | None = None
-        try:
-            if base_path is None:
-                raise ValueError("missing ancestor path")
-            _assert_safe_write(base_path, target)
-            base_bytes = _read_regular_bytes(base_path)
-            if base_bytes is None:
-                raise ValueError("saved ancestor is missing")
-            checked_base_hash = "sha256:" + _sha256_hex(base_bytes)
-            if not _well_formed_sha256(expected_base):
-                raise ValueError("missing or malformed ancestor digest")
-            if checked_base_hash != expected_base:
-                raise ValueError("saved ancestor digest does not match")
-            # Decode only after the raw-byte digest has been checked. The merge
-            # consumes this same read, so a second read cannot substitute bytes.
-            base_raw = base_bytes.decode("utf-8")
-        except (OSError, UnicodeError, ValueError, ScaffoldSecurityError):
-            # A missing, legacy, malformed, changed, unreadable or undecodable
-            # ancestor is not a merge base. Keep the adopter file and cache in
-            # place; stage the current upstream beside it for manual recovery.
-            # Diagnostic text only: when the raw bytes failed the digest but
-            # the same bytes with CRLF folded to LF match it, say so. The fold
-            # is never used to hash, classify or merge; the raw digest stays
-            # the evidence below.
-            ancestor_reason = "saved ancestor is missing or invalid (review-only diff)"
-            if (base_bytes is not None
-                    and "sha256:" + _sha256_hex(base_bytes) != expected_base
-                    and "sha256:" + _sha256_hex(
-                        base_bytes.replace(b"\r\n", b"\n")) == expected_base):
-                ancestor_reason = (
-                    "saved ancestor differs only in line endings (core.autocrlf?); "
-                    "see UPGRADE.md (review-only diff)")
-            wrapper_hint = (
-                f"; if you deleted it on purpose, run upgrade --retire-wrapper {dst}"
-                if ours_bytes is None and src_rel == "core/VENDOR.md" else "")
-            plans.append(FilePlan(
-                dst, "review-only", None,
-                ("file missing on disk; " + ancestor_reason + wrapper_hint
-                 if ours_bytes is None else ancestor_reason),
-                theirs_raw, cache_rel if isinstance(cache_rel, str) else None,
-                ancestor_evidence={
-                    "src": src_rel, "dst": dst, "record_dst": rec.get("dst", ""),
-                    "record_identity": _lock_record_identity(rec),
-                    "base_cache": cache_rel,
-                    "expected_base_hash": expected_base,
-                    "checked_base_hash": ("sha256:" + _sha256_hex(base_bytes)
-                                          if base_bytes is not None else ""),
-                }))
-            continue
-        evidence = {
-            "src": src_rel, "dst": dst, "record_dst": rec.get("dst", ""),
-            "record_identity": _lock_record_identity(rec),
-            "base_cache": cache_rel,
-            "expected_base_hash": expected_base,
-            "checked_base_hash": "sha256:" + _sha256_hex(base_bytes),
-        }
-        if ours_bytes is None:
-            # A missing destination still owes manual reconciliation. Carry
-            # the checked ancestor identity so apply can bind recovery to it.
-            plans.append(FilePlan(
-                dst, "review-only", None,
-                "file missing on disk" + (
-                    f"; if you deleted it on purpose, run upgrade --retire-wrapper {dst}"
-                    if src_rel == "core/VENDOR.md" else ""),
-                theirs_raw, cache_rel, ancestor_evidence=evidence))
-            continue
-        # Size the ancestor sides for the merge view only: base under the OLD
-        # profile, theirs under the NEW profile.  The cached `base_raw` and the
-        # FilePlan's `theirs_raw` (the next ancestor) stay FULL/unsized -- the
-        # strip is a reconstruction-time view, never baked into the cache, so a
-        # later profile change can still re-include a stripped section.  strip on
-        # the raw template commutes with token substitution (a `cairn:if` marker
-        # carries no token), so stripping here matches an install-time strip.
-        base_sized = (strip_conditional_regions(base_raw, old_axes)
-                      if old_axes else base_raw)
-        theirs_sized = (strip_conditional_regions(theirs_raw, new_axes)
-                        if new_axes else theirs_raw)
-        try:
-            res = merge_file(base_sized, theirs_sized, ours, tokens)
-        except SlotError as exc:
-            plans.append(FilePlan(dst, "error", None,
-                                  f"malformed slots: {exc}", None, None))
-            continue
-        # B-C-1: split `clean` into a matching file and one with existing
-        # differences. The current file can differ from the rendered
-        # template because install-time module content filled a slot; this
-        # comparison does not establish who made the difference. Compare
-        # against the token-substituted base so normal project-name
-        # substitution does not count as an existing difference.
-        kind = res.status
-        if kind == "clean" and ours != substitute_tokens(base_sized, tokens):
-            kind = "clean-locally-modified"
-        advancing = kind in _ADVANCING_KINDS
-        applied = res.merged if advancing else None
-        if (applied is not None and transition and transition["cutover"] and dst == "AGENTS.md"
-                and kind != "conflict"):
-            applied = _security_slots(applied, templates_root, transition["modules"], transition["settings"])
-        plans.append(FilePlan(
-            dst, kind,
-            applied, res.detail,
-            theirs_raw if advancing else None,
-            cache_rel if advancing else None,
-            ancestor_evidence=evidence, changed_slots=res.changed))
+        pending_prose.append((rec, dst, ours, theirs_b))
 
     # New core-like files (#47): core + skills install unconditionally, so a
     # core/skills file present upstream but absent from the lockfile (an
@@ -1435,13 +1491,8 @@ def _compute_upgrade(
                 src=src_rel, verbatim=True))
         else:
             theirs_raw = theirs_b.decode("utf-8")
-            # Profile-size a newly-added core-like file too; base cache
-            # (5th field) keeps the full/unsized raw template.
-            applied = substitute_tokens(theirs_raw, tokens)
-            if new_axes:
-                applied = strip_conditional_regions(applied, new_axes)
             plans.append(FilePlan(
-                dst_rel, "new-core", applied,
+                dst_rel, "new-core", None,
                 "new core-like file (added)", theirs_raw,
                 f"{_BASE_CACHE_REL}/{dst_rel}", src=src_rel, verbatim=False))
 
@@ -1551,14 +1602,143 @@ def _compute_upgrade(
                 "new module-internal file (added)", None, None,
                 src=canonical_src, verbatim=True))
         else:
-            applied = substitute_tokens(theirs_text, tokens)
-            if new_axes:
-                applied = strip_conditional_regions(applied, new_axes)
             plans.append(FilePlan(
-                dst_rel, "new-module", applied,
+                dst_rel, "new-module", None,
                 "new module-internal file (added)", theirs_text,
                 f"{_BASE_CACHE_REL}/{dst_rel}",
                 src=canonical_src, verbatim=False))
+
+    # The executable plans decide whether the new command is usable. Render
+    # prose only after collision handling has settled their planned bytes.
+    recorded = {rec["dst"]: rec for rec in lock.get("files", [])}
+    claim_inputs = _project_tool_inputs("claim_check.py")
+    staged_tools = {
+        fp.dst: (recorded.get(fp.dst, {"src": fp.src, "verbatim": fp.verbatim}),
+                 fp.applied.encode("utf-8"))
+        for fp in plans if fp.dst in claim_inputs and fp.applied is not None
+    }
+    new_claim_command = _project_tool_tokens(
+        target, lock, templates_root, staged_tools, historical=to_ref is not None)
+    incoming_tokens = {**tokens, _CLAIM_TOKEN: new_claim_command} if new_claim_command else tokens
+    for index, fp in enumerate(plans):
+        if fp.kind in ("new-core", "new-module") and fp.theirs_raw is not None:
+            applied = substitute_tokens(fp.theirs_raw, incoming_tokens)
+            if new_axes:
+                applied = strip_conditional_regions(applied, new_axes)
+            plans[index] = fp._replace(applied=applied)
+
+    for rec, dst, ours, theirs_b in pending_prose:
+        src_rel = rec["src"]
+        # Mergeable .md.
+        theirs_raw = theirs_b.decode("utf-8")
+        cache_rel = rec.get("base_cache")
+        expected_base = rec.get("base_hash")
+        base_path = (target / cache_rel) if isinstance(cache_rel, str) else None
+        base_bytes: bytes | None = None
+        try:
+            if base_path is None:
+                raise ValueError("missing ancestor path")
+            _assert_safe_write(base_path, target)
+            base_bytes = _read_regular_bytes(base_path)
+            if base_bytes is None:
+                raise ValueError("saved ancestor is missing")
+            checked_base_hash = "sha256:" + _sha256_hex(base_bytes)
+            if not _well_formed_sha256(expected_base):
+                raise ValueError("missing or malformed ancestor digest")
+            if checked_base_hash != expected_base:
+                raise ValueError("saved ancestor digest does not match")
+            # Decode only after the raw-byte digest has been checked. The merge
+            # consumes this same read, so a second read cannot substitute bytes.
+            base_raw = base_bytes.decode("utf-8")
+        except (OSError, UnicodeError, ValueError, ScaffoldSecurityError):
+            # A missing, legacy, malformed, changed, unreadable or undecodable
+            # ancestor is not a merge base. Keep the adopter file and cache in
+            # place; stage the current upstream beside it for manual recovery.
+            # Diagnostic text only: when the raw bytes failed the digest but
+            # the same bytes with CRLF folded to LF match it, say so. The fold
+            # is never used to hash, classify or merge; the raw digest stays
+            # the evidence below.
+            ancestor_reason = "saved ancestor is missing or invalid (review-only diff)"
+            if (base_bytes is not None
+                    and "sha256:" + _sha256_hex(base_bytes) != expected_base
+                    and "sha256:" + _sha256_hex(
+                        base_bytes.replace(b"\r\n", b"\n")) == expected_base):
+                ancestor_reason = (
+                    "saved ancestor differs only in line endings (core.autocrlf?); "
+                    "see UPGRADE.md (review-only diff)")
+            wrapper_hint = (
+                f"; if you deleted it on purpose, run upgrade --retire-wrapper {dst}"
+                if ours is None and src_rel == "core/VENDOR.md" else "")
+            plans.append(FilePlan(
+                dst, "review-only", None,
+                ("file missing on disk; " + ancestor_reason + wrapper_hint
+                 if ours is None else ancestor_reason),
+                theirs_raw, cache_rel if isinstance(cache_rel, str) else None,
+                ancestor_evidence={
+                    "src": src_rel, "dst": dst, "record_dst": rec.get("dst", ""),
+                    "record_identity": _lock_record_identity(rec),
+                    "base_cache": cache_rel,
+                    "expected_base_hash": expected_base,
+                    "checked_base_hash": ("sha256:" + _sha256_hex(base_bytes)
+                                          if base_bytes is not None else ""),
+                }))
+            continue
+        evidence = {
+            "src": src_rel, "dst": dst, "record_dst": rec.get("dst", ""),
+            "record_identity": _lock_record_identity(rec),
+            "base_cache": cache_rel,
+            "expected_base_hash": expected_base,
+            "checked_base_hash": "sha256:" + _sha256_hex(base_bytes),
+        }
+        if ours is None:
+            # A missing destination still owes manual reconciliation. Carry
+            # the checked ancestor identity so apply can bind recovery to it.
+            plans.append(FilePlan(
+                dst, "review-only", None,
+                "file missing on disk" + (
+                    f"; if you deleted it on purpose, run upgrade --retire-wrapper {dst}"
+                    if src_rel == "core/VENDOR.md" else ""),
+                theirs_raw, cache_rel, ancestor_evidence=evidence))
+            continue
+        # Size the ancestor sides for the merge view only: base under the OLD
+        # profile, theirs under the NEW profile.  The cached `base_raw` and the
+        # FilePlan's `theirs_raw` (the next ancestor) stay FULL/unsized -- the
+        # strip is a reconstruction-time view, never baked into the cache, so a
+        # later profile change can still re-include a stripped section.  strip on
+        # the raw template commutes with token substitution (a `cairn:if` marker
+        # carries no token), so stripping here matches an install-time strip.
+        base_sized = (strip_conditional_regions(base_raw, old_axes)
+                      if old_axes else base_raw)
+        theirs_sized = (strip_conditional_regions(theirs_raw, new_axes)
+                        if new_axes else theirs_raw)
+        try:
+            res = merge_file(base_sized, theirs_sized, ours, tokens, theirs_tokens=incoming_tokens)
+        except SlotError as exc:
+            plans.append(FilePlan(dst, "error", None,
+                                  f"malformed slots: {exc}", None, None))
+            continue
+        # B-C-1: split `clean` into a matching file and one with existing
+        # differences. The current file can differ from the rendered
+        # template because install-time module content filled a slot; this
+        # comparison does not establish who made the difference. Compare
+        # against the token-substituted base so normal project-name
+        # substitution does not count as an existing difference.
+        kind = res.status
+        if kind == "clean" and ours != substitute_tokens(base_sized, tokens):
+            kind = "clean-locally-modified"
+        advancing = kind in _ADVANCING_KINDS
+        applied = res.merged if advancing else None
+        if (applied is not None and transition and transition["cutover"] and dst == "AGENTS.md"
+                and kind != "conflict"):
+            applied = _security_slots(applied, templates_root, transition["modules"], transition["settings"])
+        if new_claim_command and applied is not None and dst == "AGENTS.md" and kind != "conflict":
+            applied = _refresh_stock_claim_slot(applied, tokens[_CLAIM_TOKEN], incoming_tokens, templates_root)
+        plans.append(FilePlan(
+            dst, kind,
+            applied, res.detail,
+            theirs_raw if advancing else None,
+            cache_rel if advancing else None,
+            ancestor_evidence=evidence, changed_slots=res.changed))
 
     # Structural reconciliation.
     current_modules = set(_MODULE_MAPPINGS)
@@ -1566,6 +1746,7 @@ def _compute_upgrade(
         "new_modules": sorted(current_modules - lock_modules),
         "removed_modules": sorted(lock_modules - current_modules),
         "security_transition": transition,
+        "new_claim_command": new_claim_command,
     }
     return plans, structural
 
@@ -1591,9 +1772,10 @@ _HOOK_NAMES = ("pre-commit", "post-commit")
 _HOOK_READ_LIMIT = 256 * 1024
 
 
-def _old_tool_hook_notes(target: Path) -> list[str]:
-    """Advisory lines for an installed Git hook that calls a tool path the 0.9.1
-    move retired (``tools/intent.py``).
+def _old_tool_hook_notes(
+    target: Path, source_rows: set[tuple[str, str, str, bool]] | None = None,
+) -> list[str]:
+    """Advisory lines for installed Git hooks that call moved or retired tools.
 
     The hook files are adopter files the lock does not record, and the hooks
     folder may lie outside the project through ``core.hooksPath``. The reader
@@ -1626,8 +1808,11 @@ def _old_tool_hook_notes(target: Path) -> list[str]:
         hooks_dir = target / hooks_dir
     if hooks_dir.is_symlink():
         return [unchecked.format("the git hooks folder (a link)")]
-    olds = {row[2] for row in _LAYOUT_MOVES}
+    olds = {row[2] for row in _LAYOUT_MOVES if Path(row[2]).name not in _PROJECT_TOOL_RETIREMENTS}
     old_words = olds | {f"{target}/{old}" for old in olds}
+    _, labels, _ = _old_path_names(source_rows)
+    retired_tools = {old: labels[old] for _, old, _, _, _ in _RETIRED_INSTALLS
+                     if Path(old).name in _PROJECT_TOOL_RETIREMENTS and old in labels}
     notes: list[str] = []
     for name in _HOOK_NAMES:
         path = hooks_dir / name
@@ -1641,11 +1826,14 @@ def _old_tool_hook_notes(target: Path) -> list[str]:
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > _HOOK_READ_LIMIT:
             notes.append(unchecked.format(name))
             continue
-        raw = _read_regular_bytes(path, single_link=True, limit=_HOOK_READ_LIMIT)
+        try:
+            raw = _read_regular_bytes(path, single_link=True, limit=_HOOK_READ_LIMIT)
+        except (OSError, ScaffoldSecurityError):
+            raw = None
         if raw is None:
             notes.append(unchecked.format(name))
             continue
-        if _hook_calls_old_tool(raw, old_words):
+        if _hook_calls_old_tool(raw, old_words, intent_module=True):
             refresh = ("install-hook --refresh" if name == "post-commit"
                        else "install-precommit --refresh")
             notes.append(
@@ -1654,10 +1842,13 @@ def _old_tool_hook_notes(target: Path) -> list[str]:
                 "the old tool first. After the ordinary upgrade, run "
                 f"`python dev/tools/intent.py {refresh}`, as the hooks check in "
                 "install/UPGRADE.md says.")
+        for old, label in sorted(retired_tools.items()):
+            if _hook_calls_old_tool(raw, {old, f"./{old}", f"{target}/{old}"}):
+                notes.append(f"{name} calls {label}. Review the hook before removing the old tool.")
     return notes
 
 
-def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
+def _hook_calls_old_tool(raw: bytes, old_words: set[str], *, intent_module: bool = False) -> bool:
     """Whole shell words only: an old path, its absolute form, or ``-m tools.intent``."""
     text = raw.decode("utf-8", errors="replace")
     for line in text.splitlines():
@@ -1668,7 +1859,7 @@ def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
         for index, word in enumerate(words):
             if word in old_words:
                 return True
-            if word == "tools.intent" and index and words[index - 1] == "-m":
+            if intent_module and word == "tools.intent" and index and words[index - 1] == "-m":
                 return True
     return False
 
@@ -1865,6 +2056,7 @@ def _write_stage(
     to_ref: str | None, cairn_root: Path,
     new_profile: dict[str, Any] | None = None,
     security_transition: dict | None = None,
+    new_claim_command: str | None = None,
 ) -> tuple[Path, list[str]]:
     """Write the staged review surface into the ephemeral, gitignored
     staging dir; return ``(stage_path, adopt_hints)`` -- the second is the
@@ -2032,6 +2224,8 @@ def _write_stage(
     # the onboarding preset that chose them.
     review_tokens = {str(k): str(v)
                      for k, v in (lock.get("tokens") or {}).items()}
+    if new_claim_command:
+        review_tokens[_CLAIM_TOKEN] = new_claim_command
     for token, value in reference_script_token_defaults(
             sorted(planned_lock.get("modules") or [])).items():
         review_tokens.setdefault(token, value)
@@ -2167,6 +2361,7 @@ def _write_stage(
         "lock_version": lock.get("cairn_version"),
         "to_ref": to_ref,
         "tokens": lock.get("tokens"),
+        "new_claim_command": new_claim_command,
         "modules": lock.get("modules"),
         "discovery_inputs": discovery_inputs,
         "new_version": _cairn_version(cairn_root),
@@ -3731,7 +3926,9 @@ def _cmd_finalize_lockfile(
         if (_wrapper_retired(rec, files, target)
                 and _resolve_vendor_wrapper(target, mapped) is None):
             continue  # a wrapper the adopter deleted on purpose stays retired
-        if "adopter_deleted" in rec and os.path.lexists(target / dst_rel):
+        judged = retired.get(id(rec))
+        pending = judged is not None and judged["state"] == "pending"
+        if not pending and "adopter_deleted" in rec and os.path.lexists(target / dst_rel):
             rec.pop("adopter_deleted")  # the file is back: it is checked again
         orig_dst = rec["dst"]  # lockfile-recorded dst, pre rename-resolution
         if dst_rel != orig_dst:
@@ -3748,7 +3945,9 @@ def _cmd_finalize_lockfile(
                 matched.add(dst_rel)
             if orig_dst in only:
                 matched.add(orig_dst)
-        judged = retired.get(id(rec))
+        if pending:
+            not_recorded.append((dst_rel, judged["words"]))
+            continue
         if judged is not None and judged["state"] == "gone":
             cleared.append(dst_rel)
             cleared_ids.add(id(rec))
@@ -4323,6 +4522,7 @@ def _apply_upgrade(
     - Refreshes unchanged receipt-owned vendor skill copies after a successful
       ordinary apply and reports unresolved copy work for session-start retry.
     - Refuses a staged replacement of the project's existing portable sweep policy.
+    - Uses the verified staged checker bytes when migrating a released claim command.
 
     ``force`` (the ``--force`` flag) skips the Layer-3 dirty-tree Git check
     (#56): ``--apply`` refuses when its write-set would overwrite
@@ -4436,7 +4636,7 @@ def _apply_upgrade(
     files_dir = stage / "files"
     staged_meta = sorted(meta.get("staged_files", []))
     security_transition = _security_upgrade_state(target, lock, templates_root)
-    checked_security_bytes: dict[str, bytes] = {}
+    checked_install_bytes: dict[str, bytes] = {}
     if security_transition:
         if security_transition != meta.get("security_transition"):
             raise ScaffoldSecurityError("staged security choices changed; run --stage again")
@@ -4497,7 +4697,7 @@ def _apply_upgrade(
                 if raw != expected:
                     raise ScaffoldSecurityError(
                         f"staged {dst} differs from the rendered security guide; run --stage again")
-            checked_security_bytes[dst] = raw
+            checked_install_bytes[dst] = raw
 
     installed_profile = lock.get("profile") or {}
     staged_profile = meta.get("new_profile")
@@ -4658,10 +4858,32 @@ def _apply_upgrade(
         print(f"error: staged non-advancing file(s) {non_adv} cannot be "
               "applied; re-run `upgrade --stage`.", file=sys.stderr)
         return 1
+    new_claim_command = None
+    if ((lock.get("tokens") or {}).get(_CLAIM_TOKEN) in _OLD_CLAIM_DEFAULTS
+            and meta.get("to_ref") is None):
+        by_dst = {rec["dst"]: rec for rec in lock_files}
+        new_entries = meta.get("new_entries", {})
+        claim_install = {}
+        for dst in _project_tool_inputs("claim_check.py").intersection(staged_meta):
+            entry = new_entries.get(dst, by_dst.get(dst, {}))
+            if isinstance(entry, dict):
+                claim_install[dst] = (entry, _read_cutover_file(target, f"{_STAGING_REL}/files/{dst}"))
+            else:
+                claim_install[dst] = ({}, None)
+        new_claim_command = _project_tool_tokens(
+            target, lock, templates_root, claim_install, historical=False)
+        if new_claim_command:
+            for dst, (_, raw) in claim_install.items():
+                assert raw is not None  # the replacement check verified these bytes
+                checked_install_bytes[dst] = raw
+    if meta.get("new_claim_command") != new_claim_command:
+        print("error: the staged claim checker no longer matches the selected "
+              "replacement. Re-run `upgrade --stage`.", file=sys.stderr)
+        return 1
     # (d) no residual conflict markers (P-5: only a resolved tree applies).
     for staged in staged_meta:
-        if staged in checked_security_bytes:
-            staged_text = checked_security_bytes[staged].decode("utf-8", errors="replace")
+        if staged in checked_install_bytes:
+            staged_text = checked_install_bytes[staged].decode("utf-8", errors="replace")
         else:
             staged_text = (files_dir / staged).read_text(encoding="utf-8", errors="replace")
         if _CONFLICT_MARKER in staged_text:
@@ -4825,7 +5047,7 @@ def _apply_upgrade(
 
     # Swap staged files into place.
     applied_before_late_failure: list[str] = []
-    for staged in sorted(staged_meta, key=lambda dst: dst not in checked_security_bytes):
+    for staged in sorted(staged_meta, key=lambda dst: dst not in checked_install_bytes):
         if not ancestor_is_still_staged(staged):
             print(f"error: saved ancestor for {staged} changed or became unreadable "
                   "during apply; refusing this write and lockfile advancement. "
@@ -4839,8 +5061,8 @@ def _apply_upgrade(
         dst_abs = target / staged
         _assert_safe_write(dst_abs, target)
         dst_abs.parent.mkdir(parents=True, exist_ok=True)
-        if staged in checked_security_bytes:
-            _write_by_replacing(dst_abs, checked_security_bytes[staged], target)
+        if staged in checked_install_bytes:
+            _write_by_replacing(dst_abs, checked_install_bytes[staged], target)
         else:
             dst_abs.write_text(
                 (files_dir / staged).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
@@ -4901,6 +5123,8 @@ def _apply_upgrade(
     # resolved conflict is recorded correctly) + refresh the base_hash from
     # the swapped-in base cache.  Non-applied records carry over unchanged.
     new_lock = dict(lock)
+    if new_claim_command:
+        new_lock["tokens"] = {**lock["tokens"], _CLAIM_TOKEN: new_claim_command}
     new_lock["cairn_version"] = meta.get("new_version", lock.get("cairn_version"))
     new_lock["cairn_commit"] = meta.get("new_commit", lock.get("cairn_commit"))
     # Conditional-presence, NOT the .get()-chain pattern above: those two
@@ -5942,9 +6166,20 @@ def _old_path_names(
     stems = {}
     moves = [(old, new, f"moved to {new}" if Path(new) in installed else "old path")
              for _, _, old, _, _, new in _LAYOUT_MOVES]
-    retired = [(old, None, f"retired; replaced by {replacement}"
-                if replacement and Path(replacement.split(" ", 1)[0]) in installed else "retired")
-               for _, old, _, _, replacement in _RETIRED_INSTALLS]
+    retired = []
+    for _, old, _, _, replacement in _RETIRED_INSTALLS:
+        path = Path(old)
+        if path.name in _PROJECT_TOOL_RETIREMENTS and path.name in current_names:
+            continue  # the selected release still has this tool, possibly under another directory
+        detail = "retired"
+        if replacement:
+            command = replacement.split()
+            executable = Path(command[1] if command[0] == "python" else command[0])
+            if path.name in _LABEL_CUTOVER_FORGES and source_rows is None:
+                detail = f"retired; replaced by `{replacement}` from the Cairn release"
+            elif executable in installed:
+                detail = f"retired; replaced by {replacement}"
+        retired.append((old, None, detail))
     for old, new, detail in retired + moves:
         path = Path(old)
         # A historical layout move still applies when that release ships its
@@ -5996,11 +6231,20 @@ def _old_path_lines(
             if lock is None:
                 return [failed]
         recorded = {rec["dst"] for rec in lock.get("files", [])}
+        pattern, labels, module_names = _old_path_names(source_rows)
+        configured = (lock.get("tokens") or {}).get(_CLAIM_TOKEN, "")
+        token_notes = []
+        if isinstance(configured, str) and _OLD_CLAIM_INVOCATION.search(configured):
+            references = {labels[value] for m in pattern.finditer(configured)
+                          if (value := m[m.lastgroup]) in labels
+                          and value.rsplit("/", 1)[-1] in ("claim_check.py", "claim_check")}
+            if references:
+                token_notes.append("  The configured claim check still names "
+                                   + ", ".join(sorted(references)) + ".")
         answer = _git_in_project(target, ["ls-files", "-z", "--cached", "--stage"],
                                  32 * 1024 * 1024)
         if isinstance(answer, str) or answer[0] != 0:
-            return [failed]
-        pattern, labels, module_names = _old_path_names(source_rows)
+            return [*token_notes, failed]
         checked = set()
         hits = []
         skipped = []
@@ -6094,7 +6338,7 @@ def _old_path_lines(
             if matches:
                 hits.append(f"    {shown}: {', '.join(sorted(matches))}")
 
-        lines = []
+        lines = token_notes
         clipped = False
         for title, rows in (("Files that may still name moved or retired Cairn paths", hits),
                             ("Files skipped by the old-path check", skipped)):
@@ -6315,7 +6559,7 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
 
 # The target the current upgrade run resolved, for the hook advisory that the
 # wrapper prints after the command's own output and Git sequence.
-_HOOK_NOTE_TARGETS: list[Path] = []
+_HOOK_NOTE_TARGETS: list[tuple[Path, Path, object]] = []
 
 
 def cmd_upgrade(argv: list[str] | None = None) -> int:
@@ -6351,8 +6595,9 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
-    for target in _HOOK_NOTE_TARGETS:
-        for hook_note in _old_tool_hook_notes(target):
+    for target, cairn_root, revision in _HOOK_NOTE_TARGETS:
+        rows = _old_path_source_rows(cairn_root, revision) if revision is not None else None
+        for hook_note in _old_tool_hook_notes(target, rows):
             print(f"  note: {hook_note}", file=sys.stderr)
     return rc
 
@@ -6508,12 +6753,12 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         return 2
 
     target = Path(args.target).resolve()
-    _HOOK_NOTE_TARGETS[:] = [target]
     if not target.exists():
         print(f"error: target not found: {target}", file=sys.stderr)
         return 1
     cairn_root = (Path(args.cairn_root).resolve() if args.cairn_root
                   else _cairn_root())
+    _HOOK_NOTE_TARGETS[:] = [(target, cairn_root, args.to)]
     templates_root = cairn_root / "templates"
 
     try:
@@ -6751,6 +6996,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         if isinstance(result, int):
             return result
         new_lock, staged_ref = result
+        _HOOK_NOTE_TARGETS[:] = [(target, cairn_root, staged_ref)]
         for line in model_selection_notice_lines(target):
             print(line)
         for line in _documentation_plan_move_lines(target):
@@ -6822,7 +7068,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             stage, adopt_hints = _write_stage(
                 target, plans, lock, args.to, cairn_root,
                 new_profile=_new_profile,
-                security_transition=structural.get("security_transition"))
+                security_transition=structural.get("security_transition"),
+                new_claim_command=structural.get("new_claim_command"))
         except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
             category = ("containment" if isinstance(exc, ScaffoldSecurityError)
                         else "inventory")

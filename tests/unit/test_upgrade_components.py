@@ -33,6 +33,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from hashlib import sha256
 from pathlib import Path
 
@@ -48,6 +49,7 @@ from install._scaffold.merge import SlotError, merge_file, parse_slots
 from install._scaffold.upgrade import cmd_upgrade
 from tests._release_tags import release_module_tables
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _install_from_tag, _upgrade as _run_tagged_upgrade
 
 
 def test_lockfile_caches_raw_templates_for_mergeable_files_only(tmp_path: Path) -> None:
@@ -1047,6 +1049,86 @@ def test_review_copy_keeps_a_profile_supplied_command_token(
     text = theirs.read_text(encoding="utf-8")
     assert "make claims" in text
     assert "{{claim_check_command}}" not in text
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_upgrade_migrates_stock_claim_instructions_and_keeps_an_override(tmp_path, override):
+    old_command = "python dev/tools/claim_check.py"
+    new_command = "python dev/tools/prose.py claims"
+    custom = old_command + " --project-option"
+    target = _install_from_tag(tmp_path, tag="v0.11.0", selection=(
+        "modules:\n  - content-security\n  - claim-check\n" +
+        (f"claim_check_command: {custom}\n" if override else "")))
+    recorded = read_lockfile(target)
+    assert recorded["tokens"]["claim_check_command"] == (custom if override else old_command)
+    profile = target / "profile.yml"
+    profile_before = profile.read_bytes()
+    claim_doc = target / "dev/modules/claim-check.md"
+    note = claim_doc.read_text(encoding="utf-8").partition("## Template content\n")[2]
+    stock = "\n".join(line for line in note.split("\n\n")[1].splitlines() if line.startswith("> "))
+    assert old_command in stock
+    slot = f"Run `{custom}` on the agreed files." if override else stock
+    agents = target / "AGENTS.md"
+    agents_text = agents.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^<!-- cairn:slot claim-check -->\n(.*?)^<!-- cairn:end claim-check -->",
+                      agents_text, re.S)
+    assert match
+    agents.write_bytes((agents_text[:match.start(1)] + slot + "\n" + agents_text[match.end(1):]).encode())
+    if override:
+        checker = target / "dev/tools/claim_check.py"
+        checker.write_bytes(b"from pathlib import Path\nPath('override-ran').touch()\nraise SystemExit(7)\n")
+    _commit_fixture(target)
+
+    staged = _run_tagged_upgrade(target, "--stage")
+    assert staged.returncode == 0, staged.stdout + staged.stderr
+    if not override:
+        claims = target / _STAGE_DIRECTORY / "files/dev/tools/_prose/claims.py"
+        trusted_claims = claims.read_bytes()
+        claims.write_bytes(trusted_claims + b"\n# altered after stage\n")
+        refused = _run_tagged_upgrade(target, "--apply", "--force")
+        assert refused.returncode != 0 and "staged claim checker" in refused.stderr
+        assert (target / "AGENTS.md").read_text(encoding="utf-8").find(stock) >= 0
+        assert read_lockfile(target)["tokens"] == recorded["tokens"]
+        claims.write_bytes(trusted_claims)
+    applied = _run_tagged_upgrade(target, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    tokens = read_lockfile(target)["tokens"]
+    active = custom if override else new_command
+    assert tokens == {**recorded["tokens"], "claim_check_command": active}
+    assert profile.read_bytes() == profile_before
+    rendered = agents.read_text(encoding="utf-8")
+    assert (slot if override else active) in rendered
+    assert active in claim_doc.read_text(encoding="utf-8")
+
+    if override:
+        assert "configured claim check still names" in applied.stdout
+        (target / "check.md").write_bytes(b"# Test document\n")
+        combined = subprocess.run([sys.executable, "dev/tools/prose.py", "check", "check.md"],
+                                  cwd=target, capture_output=True, text=True)
+        marker = target / "override-ran"
+        assert combined.returncode != 0 and "run separately" in combined.stderr
+        assert custom in combined.stderr and not marker.exists()
+        separate = subprocess.run([sys.executable, "dev/tools/claim_check.py", "--project-option"],
+                                  cwd=target, capture_output=True, text=True)
+        assert separate.returncode == 7 and marker.is_file()
+
+
+def test_adopted_prose_launcher_does_not_become_the_default_checker(tmp_path):
+    target = _install_from_tag(tmp_path, tag="v0.11.0", selection=(
+        "modules:\n  - content-security\n  - claim-check\n"))
+    launcher = target / "dev/tools/prose.py"
+    different = b"# local command wrapper\n"
+    launcher.write_bytes(different)
+    stage = _run_tagged_upgrade(target, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    authorization = re.search(r"dev/tools/prose\.py@[0-9a-f]{64}@[0-9a-f]{64}", stage.stdout)
+    assert authorization
+    for flags in (("--adopt-collisions", authorization[0]), ("--stage",), ("--apply",)):
+        result = _run_tagged_upgrade(target, *flags)
+        assert result.returncode == 0, result.stdout + result.stderr
+    assert launcher.read_bytes() == different
+    assert read_lockfile(target)["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
+    assert "python dev/tools/claim_check.py" in (target / "dev/modules/claim-check.md").read_text()
 
 
 def test_review_copy_uses_profile_neutral_core_template(

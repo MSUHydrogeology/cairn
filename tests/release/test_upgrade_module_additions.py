@@ -21,10 +21,8 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_collisions
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.upgrade._cmd_init_lock
-- templates/modules/team-gated/link_check.py
-
-Whole-file guard reasons:
-templates/modules/team-gated/link_check.py — program
+- templates/modules/team-gated/prose.py::main
+- templates/modules/team-gated/_prose/links.py::main
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and
@@ -562,13 +560,15 @@ def test_scratch_install_and_upgrade_preserve_project_content(tmp_path: Path):
     assert s.main(base + ['--apply']) == 0
     assert user.read_text() == 'keep me' and note.read_text() == 'temporary'
     assert (scratch / 'README.md').is_file() and (scratch / '.gitignore').is_file()
-    (target / 'kept.md').write_text('See dev/tools/link_check.py\n')
+    (target / 'kept.md').write_text('See dev/tools/prose.py\n')
     subprocess.run(['git', '-C', str(target), 'add', '-A'], check=True)
     paths = subprocess.check_output(['git', '-C', str(target), 'ls-files'], text=True).splitlines()
     kept = ['AGENTS.md', 'project.txt', 'kept.md']
     scope = scratch / 'release-scope.json'
     scope.write_text(json.dumps({'kept': kept, 'development': [p for p in paths if not p.startswith('dev/') and p not in kept]}))
-    report = subprocess.run([sys.executable, str(target / 'dev/tools/link_check.py'), '--root', str(target), '--release-boundary', str(scope)], capture_output=True, text=True)
+    report = subprocess.run([sys.executable, str(target / 'dev/tools/prose.py'), 'links',
+                             '--root', str(target), '--release-boundary', str(scope)],
+                            capture_output=True, text=True)
     assert report.returncode == 0 and 'dev reference: kept.md' in report.stdout
     destinations = {row['dst'] for row in s.read_lockfile(target)['files']}
     assert {'AGENTS.md', 'OPERATOR.md', 'NOTICE.md', 'VENDOR.md',
