@@ -32,7 +32,7 @@ local and screen any shared summary for private or unrelated text.
 - `python dev/tools/intent.py list [--conflicts-with <paths>]` shows active claims.
 - `python dev/tools/intent.py release <id>` closes a claim by hand.
 - `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the
-  plan step a run is working on, so the meter can put its cost on that plan.
+  plan step a run is working on. Declare it before starting work or launching a reviewer. For provider IDs, delegation and missing assignments, see “Declare the step before work starts” in `dev/measurement/README.md`.
   Run `python dev/tools/intent.py stage --plan <plan> --end` when that step's
   work is done and the session moves on to other work; replies after `--end`
   are untied, including those of a subagent still running under that step, so

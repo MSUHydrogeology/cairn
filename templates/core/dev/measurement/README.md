@@ -1,197 +1,154 @@
 # `dev/measurement/` — project self-instrumentation
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
-This folder holds the records a project keeps to **measure its own process
-health** — aggregate lifecycle metrics and the operational ledgers that feed
-them.
+<!-- promises: Explains Meter consent, step assignment, cost reports and archive closeout. Keeps the archive instructions under What belongs here. -->
+
+For plan work, [declare the step before work starts](#declare-the-step-before-work-starts). To set up Meter, see [consent](#meter-consent) and [project prices](#price-the-projects-models). To investigate gaps, [read the report](#read-the-meter-report).
 
 ## What belongs here
 
-* **Plan costs at archive.** Declare the archive step with
-  `python dev/tools/intent.py stage --plan <old-plan-path> --step archive --json`
-  and save its single JSON line in a scratch file. Run
-  `python dev/tools/archive.py --refresh-meter <plan-paths>` to preflight the
-  batch and request one refresh under the existing consent. Commit the archive
-  move. In the same run, pass the saved line on stdin to
-  `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`.
-  An unrelated commit can arrive before this close. A failed archive commit
-  leaves the stage active. Report the archiver's warning if current costs
-  could not be verified.
+### Archive a plan
 
-  Declare proposal drafting and review against the exact proposal path. The
-  archive table labels proposal rows by source and preserves earlier measured
-  rows when the current export is incomplete. When a proposal leads to
-  several plans, identify the one that carries these costs and mark each
-  other plan `**Proposal costs**: omit` when opening it.
+1. Declare the archive step with `python dev/tools/intent.py stage --plan <old-plan-path> --step archive --json` and save its single JSON line in a scratch file.
+2. Run `python dev/tools/archive.py --refresh-meter <plan-paths>` to preflight the batch and request one refresh under existing consent. Report the archiver's warning if current costs could not be verified.
+3. Commit the archive move. A failed archive commit leaves the step active.
+4. In the same run, pass the saved line on stdin to `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`. An unrelated commit can arrive before this close.
 
-  The report belongs to the exact checkout registered with Meter. If a linked
-  worktree is unconfigured, the archiver uses the verified main checkout's
-  report when that checkout is registered. This recovers only costs already
-  attributed to that project; it does not attribute worktree usage to it.
-  The archive requests all matching plan and eligible proposal rows before the display limit. If the Meter cannot return them within its byte limit, the archive warns and preserves saved costs.
-  The full report counts replies by cause, such as a missing launch or an ended step. Older daily totals without that detail stay unclassified.
-  A saved report reads the ledger without collection. An explicit refresh reads
-  the sources and projects covered by existing consent, once per batch.
-  A linked worktree can share its claim log while Meter reads that checkout's
-  local stage log. For a chat launched in the worktree, use
-  `intent.py --log-path dev/intents.jsonl stage` from its root and use the
-  same log override when closing the archive step. A chat launched in the
-  main checkout still has its usage there.
+Declare proposal drafting and review against the exact proposal path. The archive table labels proposal rows by source and preserves earlier measured rows when the current report is incomplete. When a proposal leads to several plans, identify the one that carries these costs and mark each other plan `**Proposal costs**: omit` when opening it.
 
-* **Agent turnaround pilot** — the coordinator captures `intent stage --json`
-  and a unique dispatch ID before launch. On return, it pipes one JSON line to
-  `python dev/tools/archive.py --record-turnaround` with `stage` (the saved
-  stage object), `id` (32 lowercase hex digits), `model` (the requested model),
-  `tier` and `elapsed_ms` (from the coordinator's monotonic clock). The recorder
-  requires macOS or Linux and an ignored `agent-turnaround.jsonl` destination
-  in this directory. The archive reports summed turnaround and the number of
-  observed dispatches alongside Meter's separate usage measurements.
+Archive selects all matching plan and eligible proposal rows before the display limit. If Meter cannot return them within its byte limit, the archive warns and preserves saved costs. The reported unassigned count covers the whole project. Test time and test files belong to the step, so count them once across its model rows.
 
-* **Aggregate lifecycle metrics** — the canonical **structured metrics store**
-  (the parseable record a metrics tool reads and writes) plus a **`snapshots/`**
-  subdirectory for dated CSV exports or secondary derived outputs. *The store's
-  exact filename and format are owned by the metrics tooling, not fixed by this
-  convention: reserve the slot, not the name.*
-* **Machine-appended operational ledgers, and the readers that render them** —
-  a tool appends one line
-  per event, accumulated as work happens, with a companion reader that renders
-  the accumulation for a human without re-running whatever produced it. Reserve
-  the slot for both halves, and note that they are not kept the same way: the
-  ledger is a regenerated **output**, so it belongs in the project's ignore
-  rules like any other generated file, while its reader is source and lives
-  with the project's other tooling. The reason to keep one at all is that a
-  figure which must be re-measured every time it is wanted *will* be
-  re-measured every time it is wanted, and lost again in between.
+### Linked worktrees
 
-* **Opt-in Meter** — Meter does not collect until the person has reviewed
-  the proposed provider-log roots and project paths and explicitly enabled
-  consent in `~/.cairn/meter.json`. Its private ledger is
-  `~/.cairn/meter/ledger.json`; nothing is written into a project, and the
-  report is built from the ledger when asked. The recurring work and cost depend on
-  selected logs and are unmeasured. `python dev/tools/meter.py refresh --report`
-  prints the usage report (add `--json` for the same record as JSON) and joins
-  only the current configured project from that successful refresh. Partial or failed runs return a closed
-  status and reason; an older report is never used as fallback. `meter.py` with no
-  command exits 5 whenever the Meter is not disabled, including when it is
-  enabled and working, because this command collects nothing; use `refresh` to
-  check collection. Full handoff prints the latest day from the saved ledger
-  with `meter.py day` after its locked pre-prune refresh, while Goodnight keeps
-  `refresh --report`.
-  Add `--recover-recent` to recheck attribution of retained replies.
-  That report can include verified totals alongside a partial-recovery label.
+Meter reports on the exact registered checkout. If a linked worktree is unconfigured, the archiver uses the verified main checkout's report when that checkout is registered. This recovers only costs already attributed to the main checkout. A saved report reads the ledger without collection. An explicit refresh reads the sources and projects covered by existing consent once per batch.
 
-  Meter uses a recorded plan step for the run or its verified parent
-  (`python dev/tools/intent.py stage --plan <plan> --step <step>`, storing only
-  a one-way SHA-256 `run` fingerprint). Let the agent running the step use
-  its native session identity. When the runtime does not supply it, use
-  `--provider`, `--run-kind` and `--run` with the provider's native ID.
-  A delegated sub-agent also needs `--parent-session`. Where a runtime's sub-agent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the sub-agent returns; the Meter then ties the sub-agent's replies to that step. If the parent switches steps, the Meter keeps the launch step only when the parent and child records agree on one launch in the same approved project. A child message alone cannot carry that assignment across a switch. Conflicting evidence or an explicit end by either run stops inheritance. A later parent declaration cannot restart it. The child's own declaration takes precedence. A background sub-agent's Agent call returns its `agentId` at launch, so the parent may instead stage it with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`; a foreground call returns the ID only when the sub-agent ends, so it cannot be staged in time. A sub-agent on a different plan replies to the parent's plan until it is staged, so start such a sub-agent in the background and stage it at once. When a step's work is done and the session goes on to other work, run `python dev/tools/intent.py stage --plan <plan> --end` after any sub-agent launched under that step returns (replies after `--end` are untied, including a running sub-agent's); a delegated sub-agent without its own ID must not run `--end`. For work outside any plan, declare a plain name such as `--plan maintenance --step upgrade`, and use `stage --current` to check this run's active or ended step. Each summary (`cairn-meter-project/4`)
-  replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
-  `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
-  entries plus an `other` overflow rollup for display), `by_plan`, `untied`, `untied_reasons`,
-  `before_run_tracking`, `stage_skipped_lines`, and `session` (the latest session), while
-  keeping capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
-  each model maker's list prices in US dollars per million tokens from the
-  project's own price file (`dev/.cairn/meter-models.json`,
-  `cairn-meter-models/1`). Cairn ships no prices: fill the file yourself, and
-  it weights only this project's replies. The Meter reads it like the stage
-  log: no links, no hardlinks, a bounded read. With no file the report gives
-  counts and `unknown` weighted tokens (`models_config_missing`); a refused
-  file is reported as `models_config_refused`. A missing file does not mark the report
-  incomplete; a refused file does. Reader settings for an `antigravity` source live in the optional `tools` key
-  of the consent file `~/.cairn/meter.json`, never in a project file.
-  Weighted tokens divided by 1,000,000 is about the list price in US dollars.
+A linked worktree can share its claim log while Meter reads that checkout's local stage log. For a chat launched in the worktree, use `python dev/tools/intent.py --log-path dev/intents.jsonl stage` from its root and use the same log override when closing the archive step. A chat launched in the main checkout still has its usage there.
 
-  The file's shape (angle brackets mark what you fill in; this is not valid JSON
-  until you do):
+### Other measurement records
 
-  ```
-  {
-    "schema": "cairn-meter-models/1",
-    "ratio_version": "cairn-api-token-index/<YYYY-MM-DD, the day you copied the prices>",
-    "tiers": ["frontier", "high", "medium", "low"],
-    "models": {
-      "<model id>": {
-        "tier": "<one of the tiers>",
-        "prefixes": ["<model id>-"],
-        "fresh_input": [<numerator>, <denominator>],
-        "cache_read": [<numerator>, <denominator>],
-        "output": [<numerator>, <denominator>],
-        "cache_write_mode": "<ttl_split or unbilled>"
-      }
-    },
-    "tier_rules": [{"prefix": "<model id prefix>", "tier": "<tier>"}]
-  }
-  ```
-  The Meter refuses a `ratio_version` that does not match `cairn-api-token-index/YYYY-MM-DD`.
-  A weighted total is a reference figure for comparing work, never a bill; a
-  table leaves out taxes, subscriptions and introductory prices. A request whose
-  prompt is over a model's long-prompt limit (for instance 100,000 or 272,000
-  tokens when configured) takes that model's higher weights. A model whose
-  `cache_write_mode` is `"unbilled"` prices omitted `cache_write` counts as `0`
-  once `fresh_input`, `cache_read`, and `output` are known. A model missing from
-  the table gets counts and no weighted total. A reply with an unknown count
-  gets no total, and no figure at all where the model has a long-prompt level. A
-  reply whose log names the model its turn selected is weighted by that model.
-  Configurable `tiers` default to `["high", "medium", "low"]`, with optional
-  `prefix` and hyphen-split `segment` tier rules. When the table changes, the
-  ledger keeps working: replies still held one by one are weighted by the new
-  table at the next refresh, and a day already folded keeps `(plan, step,
-  tie_status)` attribution and the weighting of its day. The table date on a
-  summary names the current table; a day folded earlier may carry an earlier
-  one. For an `antigravity` source, the Meter reads only the configured single
-  `log_filename` per conversation (default `transcript.jsonl`), extracts
-  optional top-level `model` and the configured `cache_read_field` (defaulting to
-  `cache_read_tokens` unless the consent file names another field or `null`), and weights
-  matching models accordingly. A refresh also fills a held `antigravity` reply's
-  unknown cache-read count once per field setting before its day folds. The report prints each tool, model and tier
-  with its replies and weighted tokens (`unknown` without a price). Ledgers at `cairn-meter-ledger/6`,
-  `/7` and `/8` are renamed aside in `~/.cairn/meter/` (owner-only, never read)
-  and a new ledger is built from the logs on disk; earlier `v3`–`v5` ledgers
-  raise `ledger_old_schema`.
+* **Agent turnaround pilot** — The coordinator saves the JSON from `python dev/tools/intent.py stage --plan <plan> --step <step> --json` and a unique dispatch ID before launch. On return, pipe one JSON line to `python dev/tools/archive.py --record-turnaround` with `stage` (the saved stage object), `id` (32 lowercase hex digits), `model` (the requested model), `tier` and `elapsed_ms` (from the coordinator's monotonic clock). The recorder requires macOS or Linux and an ignored `agent-turnaround.jsonl` in this directory. The archive shows summed turnaround and dispatch count separately from usage.
+* **Aggregate lifecycle metrics** — The collector defines the store's name and format. Dated exports and other derived results belong in `snapshots/`.
+* **Operational ledgers** — A tool appends a record as work happens. Ignore generated ledgers in Git. Keep the reader with the project's tools so it can report earlier measurements without repeating the work.
 
-  An `antigravity` conversation counts toward the listed project that the most
-  of its own saved files name, when that project's file count is at least ten
-  times the next project's; if only one project is named, one file is enough.
-  It counts toward no project if no project leads that clearly, if no file
-  names one, if the search hits a limit (128 MiB, 20,000 entries or 8 folder
-  levels per conversation) or if it cannot read a file. A folder named `chunks`
-  holds copies, so the search skips it without opening it.
-  A project's export then carries `antigravity_project_inferred`, because
-  matching text is an inference, not proof; a row whose source is no longer
-  listed gets the same label. While any such conversation is
-  unattributed, every project's export carries `antigravity_unattributed`, and
-  its report shows INCOMPLETE once, on its header line, because those tokens
-  may belong to any project. An `antigravity` source also has the saved text
-  files in each conversation folder searched for project paths; only how many
-  files name each listed project leaves.
+## Meter consent
 
-  After explicit consent, create the version-1 config at the fixed account
-  path with only the approved provider and project paths. The aliases below
-  are examples; replace every placeholder with the actual approved value.
+Collect only after the person has reviewed the exact provider-log roots and projects and explicitly agreed. Installation creates no consent file or ledger. Meter reads version 1 of `~/.cairn/meter.json` in the account's home folder. On Mac and Linux the account determines that folder independently of `HOME`. Meter checks the contents of the file, not its author.
 
-  ```json
-  {
-    "version": 1,
-    "enabled": true,
-    "sources": [{
-      "alias": "codex-main",
-      "tool": "codex",
-      "root": "/approved/absolute/provider-log-root"
-    }],
-    "projects": [{
-      "alias": "project",
-      "path": "/approved/absolute/project-path",
-      "remote": "git@host:team/project.git"
-    }]
-  }
-  ```
+After consent, replace the example paths and Git remote with the approved values. A source names its tool (`codex`, `claude` or `antigravity`). Each project names its absolute checkout path and Git remote as written.
 
-  `refresh --report` takes no file input: Meter supplies the fresh aggregate
-  in memory, and a test-report, inventory, artifact or label option is a usage
-  error. The report groups replies and weighted tokens for the latest day and for
-  every plan, by tool, model and tier, with replies tied to no plan counted
-  separately by reason, in plain columns with no `|`.
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "sources": [{
+    "alias": "codex-main",
+    "tool": "codex",
+    "root": "/approved/absolute/provider-log-root"
+  }],
+  "projects": [{
+    "alias": "project",
+    "path": "/approved/absolute/project-path",
+    "remote": "git@host:team/project.git"
+  }]
+}
+```
+
+Meter keeps usage records in the private ledger at `~/.cairn/meter/ledger.json`. Collection writes nothing into a project. Archiving a plan writes aggregate costs into the plan. Recurring work and cost depend on the selected logs and are unmeasured. The first refresh marks the start of collection. It does not count earlier replies. `python dev/tools/meter.py --json` checks configuration only. It exits 5 even when enabled and working. Use `python dev/tools/meter.py refresh --json` for a collection receipt.
+
+A Windows working folder recorded by a `codex` source can differ from its checkout path in Windows Subsystem for Linux (WSL). The consent file can include up to 64 exact mappings under `workdir_maps`, for example `[{"source":"codex-main","workdir":"C:\\Work\\sample","project":"project"}]`. The label must differ from project paths. Meter compares it as text for that source only. It never opens the label as a path or writes it to the ledger or reports. A map change does not reassign saved events.
+
+### Collection limits and recovery
+
+Meter skips links under approved source roots. A refresh resumes from a verified complete line and can read limited earlier context. It checks the file through the end of the read before saving usage. `rebuild --json` uses the same collection path and does not backfill older logs. The old project export `dev/measurement/meter.json` is unused.
+
+Meter normally combines older replies into daily totals after 14 days or earlier to keep about 50,000 individual events. It keeps the plan, step and assignment status. Older totals may lack the cause of a missing assignment. Recent recovery preserves direct counts, established assignments and daily totals. A fresh conflict can invalidate an inherited link.
+
+| Receipt | What it means |
+|---|---|
+| `disabled` or `unavailable` | Missing configuration disables collection. Invalid configuration makes it unavailable. Check consent before changing it. |
+| `catching_up` | A limit or unreadable log interrupted collection. Run `refresh` again and investigate if the same reason persists. |
+| `source_too_large` | A copied history from a `codex` source may exceed the 512 MiB verification limit. An `antigravity` line over 8 MiB also prevents reading that log. |
+| `ledger_busy` | A live local refresh keeps its lock. A dead or remote run's lease can take 15 minutes to expire. |
+
+Full handoff continues pruning after `ok`, `disabled` or a recognized partial receipt (`catching_up`, `source_too_large`, `retained_recovery_partial`). An unrecognized refresh failure skips both prunes and exits 5. If only the daily display fails, the handoff warns and pruning continues. Overall coverage remains unknown.
+
+Meter writes a temporary file beside the ledger and replaces the ledger atomically. Where file modes apply, the ledger is owner-only. A refresh renews its lock about once a minute. Agent turnaround and test time come from measurements linked to steps. Meter drops old provider command timings when it saves usage.
+
+## Declare the step before work starts
+
+1. From the project root run `python dev/tools/intent.py stage --plan <plan> --step <step>`. Use the exact repository-relative path for a plan or proposal. For work outside plans, use a plain name such as `--plan maintenance --step upgrade`.
+2. To check the active declaration, run `python dev/tools/intent.py stage --current`. A claim signals which files you intend to edit. It does not declare a step.
+3. If a delegated agent cannot supply its own ID, declare the parent's step before launch and keep it active until the agent returns. A later declaration cannot fill a missing launch step.
+4. When the work ends and the session moves on, run `python dev/tools/intent.py stage --plan <plan> --end` after the children return. A child without its own ID must not end the parent's step. The archive close command already ends the archive step.
+
+Use the runtime's native identity when available. The stage stores a one-way SHA-256 fingerprint. If the runtime does not supply an ID, give `--provider`, `--run-kind` and `--run` with the native ID. Only `--provider claude --run-kind agent` needs its parent session, supplied by the environment or `--parent-session`. For a child thread use `--provider codex --run-kind thread`. For a conversation use `--provider antigravity --run-kind conversation`.
+
+A child working on a different plan needs its own declaration. For `--run-kind agent`, launch it in the background and stage it immediately with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`. A foreground call returns its ID only when the agent finishes.
+
+The child's own declaration wins. Otherwise Meter needs a verified launch and an active parent step at launch. Across a parent step switch, Meter keeps the launch step only when parent and child records agree on one launch in the same approved project. A child message alone cannot do that. Disputed launch evidence or an explicit end by either run stops inheritance. A later parent declaration cannot restart it.
+
+## Read the Meter report
+
+| Question | Command from the registered checkout |
+|---|---|
+| What was the latest recorded UTC day? | `python dev/tools/meter.py day` reads the saved ledger without collecting. |
+| What is assigned and what is missing? | `python dev/tools/meter.py refresh --report` collects under existing consent. Add `--json` for `cairn-meter-report/1`. |
+| Can recent assignments be recovered? | `python dev/tools/meter.py refresh --recover-recent --report` rechecks retained evidence within the same limits. |
+
+Read the coverage line first. A partial recovery can show verified totals alongside `retained_recovery_partial`. Other partial or failed refreshes give a status and reason without substituting an old report. Goodnight uses the full report. Full handoff also runs `day` after its pre-prune refresh.
+
+The full report groups replies and weighted tokens by tool, model and tier for the latest day and session. It also lists plan totals. Look under **Replies tied to no plan, by reason** or in `untied[].causes` in the JSON report. These counts cover the project across recorded days. A missing launch means Meter could not verify the link. A parent without a step at launch needs an earlier declaration next time. Leave replies after an explicit end unassigned unless the run starts another step. A trailing `+` marks a subtotal with unpriced replies.
+
+The internal project summary (`cairn-meter-project/4`) includes `by_plan_step` (up to 200 entries plus an overflow row for display), `by_plan`, `by_tier`, `session`, `untied`, `untied_reasons`, `before_run_tracking` and `stage_skipped_lines`. The archive selects the exact paths before the display limit.
+
+`refresh --report` takes no file input. Meter supplies the fresh aggregate in memory. A test-report, inventory, artifact or label option is a usage error.
+
+## Price the project's models
+
+Use `dev/.cairn/meter-models.json` in the project registered with Meter. Cairn ships no price table. Verify the exact model IDs and standard rates against the provider's published prices. The tier alone does not supply a price. A missing table (`models_config_missing`) leaves counts visible with unknown weights. A refused table (`models_config_refused`) also marks coverage incomplete. Meter limits the read and refuses links and hardlinks. Reader settings such as `tools` belong in the consent file, never the price file.
+
+Each pair is a numerator and denominator in US dollars per million tokens. For example, `[2, 5]` represents $0.40. Divide weighted tokens by one million to estimate the list price. The example below needs actual values in place of the angle brackets.
+
+```
+{
+  "schema": "cairn-meter-models/1",
+  "ratio_version": "cairn-api-token-index/<YYYY-MM-DD, the day you copied the prices>",
+  "tiers": ["frontier", "high", "medium", "low"],
+  "models": {
+    "<model id>": {
+      "tier": "<one of the tiers>",
+      "prefixes": ["<model id>-"],
+      "fresh_input": [<numerator>, <denominator>],
+      "cache_read": [<numerator>, <denominator>],
+      "output": [<numerator>, <denominator>],
+      "cache_write_mode": "<ttl_split or unbilled>"
+    }
+  },
+  "tier_rules": [{"prefix": "<model id prefix>", "tier": "<tier>"}]
+}
+```
+
+Date `ratio_version` as `cairn-api-token-index/YYYY-MM-DD`. Each model can add a `long_prompt` object with `over_tokens` and the replacement rates. When input exceeds the threshold, those rates apply to the whole request. Fresh and cached input both count toward it.
+
+* Use `unbilled` for logs without a separate write charge in this estimate. Meter treats an omitted write count as zero when fresh input, cached input and output are known. A positive write count stays unpriced.
+* With `ttl_split`, supply `cache_write_5m` and `cache_write_1h` pairs at each price level. Writes count toward the input threshold. Do not reuse these fields for different retention periods.
+* An unknown required count or price leaves the total unknown. The `codex` reader uses the model selected for the turn. Tiers default to `high`, `medium` and `low`. Optional `tier_rules` match a prefix or a hyphen-separated segment.
+
+Meter applies the current table to individually retained replies when building a report. Daily totals already combined keep their earlier weights. A summary's table date identifies the current table. Archived plans keep their saved figures until explicitly updated.
+
+## How Meter identifies the project
+
+* For `claude` sources, the working folder must match the registered checkout or a folder inside it, and the log must be under an approved root. Meter uses the earliest piece of a reply within a refresh. It does not double-count a finished agent's summary. A summary without a matching transcript marks coverage incomplete.
+* For `codex` sources, Meter checks the working folder and compares any recorded repository remote with the configured remote. Meter does not open the project's Git settings for that comparison.
+* For `antigravity` sources, Meter searches saved conversation files for registered project paths. Only counts leave this search. It skips `chunks` folders and links. With a stage declaration, exactly one project must be declared and the files must name it. Without a declaration, one named project suffices. If files name several projects, the leader needs at least ten times as many files as the runner-up by default. An incomplete search leaves the project unknown. Default limits are 128 MiB, 20,000 entries and eight folder levels per conversation.
+
+The report flags inferred project matches with `antigravity_project_inferred`. A source no longer listed also gets that label. An unresolved conversation adds `antigravity_unattributed` to every project's coverage line.
+
+The `antigravity` reader uses one configured `log_filename` per conversation (default `transcript.jsonl`), the top-level `model` and `cache_read_field` (default `cache_read_tokens`, or another field or `null` in the consent file). A refresh can fill a retained reply's unknown cache-read count once per field setting before it becomes part of a daily total.
+
+## Older ledgers
+
+A refresh sets aside `cairn-meter-ledger/6`, `/7` and `/8` in the private ledger folder. It starts a new ledger and leaves the old file unread thereafter. Versions 3 through 5 return `ledger_old_schema`. Moving the old file aside starts a new record at the next refresh. Earlier usage will be absent.
 
 ## What does NOT belong here — the membership rule
 
