@@ -1,7 +1,7 @@
 # Plan: Share source analysis between Architecture and the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-shared-source-analysis.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dd933588a (Codex Terra, 2026-12-14); plan security 14db4cedd (Codex Sol, 2026-12-14)
@@ -86,6 +86,10 @@ I checked the implementation on macOS arm64 with Cairn Python 3.13.13. The compa
 2. Taken, Security Review. Step 3 loads only checked source bytes, including children. A disposable Python 3.13.13 probe of `load_source_package` kept two same-name packages and their relative imports independent.
 3. Taken, Security Review. Step 4 follows the actual package namespace and requires complete installed lock rows. The current release probe refused a foreign graph child but ignored the proposed sibling. Preserve the existing release policy for missing records. The reviewer interrupted an initial test batch in a disposable copy and used no test results. Only the repeat with a stop marker supplied probe evidence.
 4. Taken, Security Review. Step 4 protects the shared directory in Consumer and its shipped twin.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+Architecture and the graph use one source parser per language. Each keeps its own cache. The ordinary code review found no changes to make. I left the review below with its symbol comparison. The final Mac preview selected zero of the 15 approved files. This closes the shared reader work. The separate Architecture review on the board is now due.
 
 ## Plan costs
 
