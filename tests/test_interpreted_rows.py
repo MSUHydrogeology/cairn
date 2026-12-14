@@ -642,7 +642,7 @@ def test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approv
             found = formats.progress_file_line(line, set(_paths("a", "b")))
             greens.append(found[0] if found else None)
 
-    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=environment.binding(runtime))
+    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=environment.core_binding(runtime))
     assert greens == list(_paths("a", "b")) and not reader.broken
     with pytest.raises(ValueError, match="approved launch environment"):
         interpreted.run(row, root, _paths("a"), config=config, progress=progress, approved="0" * 64)
@@ -661,7 +661,7 @@ def test_nothing_of_a_file_is_reported_before_its_after_check_passes(stub_repo):
     runtime = interpreted.identity(row, root, config=config)
     seen = []
     with pytest.raises(ValueError, match="own check failed"):
-        interpreted.run(row, root, _paths("a", "b"), config=config, approved=environment.binding(runtime),
+        interpreted.run(row, root, _paths("a", "b"), config=config, approved=environment.core_binding(runtime),
                         progress=lambda folder: seen.append(folder))
     assert seen == []
 
