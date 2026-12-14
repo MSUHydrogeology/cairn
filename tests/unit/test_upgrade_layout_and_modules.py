@@ -1677,7 +1677,7 @@ class TestAdoptModule:
         # UNTOUCHED -- still byte-identical to what adoption would install.
         lock = s.read_lockfile(target)
         dsts = {sp.dst for sp in s._MODULE_MAPPINGS[self.NAME]}
-        dsts.add("dev/tools/markdown_links.py")
+        dsts.add("dev/tools/_prose/markdown.py")
         lock["modules"] = [m for m in lock["modules"] if m != self.NAME]
         lock["files"] = [r for r in lock["files"] if r["dst"] not in dsts]
         (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
@@ -1728,7 +1728,7 @@ class TestAdoptModule:
         assert "dev/modules/architecture-review.md" in out.err
         assert "already tracked under another roster entry" in out.err
         expected_dsts = {spec.dst for spec in _MODULE_MAPPINGS[self.NAME]}
-        expected_dsts.add("dev/tools/markdown_links.py")
+        expected_dsts.add("dev/tools/_prose/markdown.py")
         recorded = len(expected_dsts - {"dev/modules/architecture-review.md"})
         assert f"recorded {recorded} file(s)" in out.out
         assert "1 already tracked under another roster entry" in out.out
@@ -1739,9 +1739,9 @@ class TestAdoptModule:
             CAIRN_ROOT / "templates/modules/team-gated/architecture.py").read_bytes()
         parser_records = [
             (r["src"], r["verbatim"]) for r in lock2["files"]
-            if r["dst"] == "dev/tools/markdown_links.py"
+            if r["dst"] == "dev/tools/_prose/markdown.py"
         ]
-        assert parser_records == [("modules/team-gated/markdown_links.py", True)]
+        assert parser_records == [("modules/team-gated/_prose/markdown.py", True)]
         # the pre-existing record for the skipped destination is untouched
         pre = next(r for r in lock2["files"]
                    if r["dst"] == "dev/modules/architecture-review.md")
