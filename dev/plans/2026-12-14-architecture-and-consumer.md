@@ -1,7 +1,7 @@
 # Plan: Ship Architecture with Code Map and the Consumer
 
 **Source proposal**: [Architecture and Consumer](../proposals/archive/2026-12-14-codex-architecture-and-consumer.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dba0e750c (Codex, 2026-12-14), plan security f7758674c (Codex, 2026-12-14)
@@ -11,12 +11,9 @@
 
 Install one Architecture command with the optional architecture module and give the Consumer a read-only discovery command and a portable removal check.
 
-Proposed paths:
-- `templates/modules/team-gated/consumer.md`
-
 ## What exists
 
-The [package plan](archive/2026-12-12-code-map-package.md) already separated scan, analysis, storage and dispatch. Reuse Code Map's checked byte loader, isolated workers, bounds and common Git cache. The unused-definition scan in [quality_gate](../../tests/quality_gate.py) compares Python names across files. Adapt that idea during the existing parse. Its test-only roots, whitelist and unbounded reads do not suit an installed tool. Reuse the Consumer's Git comparisons, duplicate checks, fault comparisons and removal accounting. The [link checker](../tools/link_check.py) owns Markdown parsing.
+The [package plan](archive/2026-12-12-code-map-package.md) already separated scan, analysis, storage and dispatch. Reuse Code Map's checked byte loader, isolated workers, bounds and common Git cache. The unused-definition scan in [quality_gate](../../tests/quality_gate.py) compares Python names across files. Adapt that idea during the existing parse. Its test-only roots, whitelist and unbounded reads do not suit an installed tool. Reuse the Consumer's Git comparisons, duplicate checks, fault comparisons and removal accounting. The [link checker](../tools/link_check.py) and Consumer now use [one Markdown parser](../tools/markdown_links.py).
 
 **Planned symbols.** Keep existing promises on moved owners. New and extended entries follow.
 
@@ -24,12 +21,22 @@ The [package plan](archive/2026-12-12-code-map-package.md) already separated sca
 |---|---|
 | `architecture.main` | Extend map dispatch. Under isolated Python route map, discover or check to fixed installed components. Refuse missing or redirected inputs. |
 | `analysis.parse_source_worker` | Extend the existing parser to return exact reference names for discovery without executing source. |
-| `discovery.discover` | New. Report private Python definitions with no apparent use, locations, reasons and missing evidence. |
+| `_consumer` | New. Dispatch only the two named Consumer operations. |
+| `_discovery_facts` | New. Gather private definitions and exact and possible indirect references in one parsed Python file. |
+| `cli.run_discovery` | New. Run the bounded discovery worker without locating or opening a cache. |
+| `discovery.discover` | New. Identify private Python functions and classes without a name, attribute or import match. Flag possible indirect use, report missing references by path and mark incomplete coverage. |
 | `checks.check` | Extend the existing checker. Verify protected inputs, stale references and the removal ledger for matched committed inventories. Report incomplete coverage explicitly. |
 | `_controls` | New. Validate the independent reviewer's baseline and compare protected entries against both Git trees. |
+| `_literal_path` | New. Check the form of project paths in evidence. |
+| `_strings` | New. Require distinct nonblank labels or IDs. |
+| `_paths` | New. Check listed paths against the starting tree. |
+| `_test_path` | New. Extract the source path without shortening the recorded test ID. |
+| `_pair_key` | New. Match a host and recipe without merging different collections. |
 | `_inventory` | Extend existing collection validation to use project roots and keep complete case identities. |
+| `markdown_links.targets` | New. Return inline destinations and the optional reference destination from one line for both callers. |
 | `markdown_links.file_anchors` | Reuse heading recognition and duplicate handling for the checker and link tool. |
-| `module_specs` | Extend installer mapping lookup to include one shared parser when either module needs it. |
+| `markdown_links.github_slug` | Reuse the link checker's normalization of repeated hyphens and heading text. |
+| `module_specs` | New. Yield one parser row from the existing mapping when either module needs it. Keep other destination collisions visible. |
 
 ## The work
 
@@ -47,6 +54,16 @@ All Step 31 outcomes apply. No test selection change, automatic removal, live Co
 - Use the existing Code Map security and outline tests, Consumer cases, install component, reference script, notice and layout upgrade checks through the Cairn graph. Compare map outputs and cache reuse. Check the cold Git directory for writes after discovery. Compare map --outline for a MATLAB and Python fixture with the graph installed against the captured pre-move output. Check all twins, installed ownership, links, claims, snippets, neutrality and prose integrity.
 - In disposable installations exercise Architecture alone, both modules, link checking alone and neither. Compare Python discovery with and without graph readers, an unsupported language, a known unused helper and a registered callback. Check an upgrade from the released layout and a conflicting edited file.
 - Use matched disposable commits with tests outside the default folder. Demonstrate an accounted removal, an unrecorded cut, an implicit protection and refusal of a changed protected file. Try changing only a reader in the candidate. Omit a required host and recipe while still covering its files elsewhere. Require refusal or explicit incomplete coverage. Use the existing negative cases where they answer these questions. No scientific output changes.
+
+**Named Mac run.** The Maintainer wrote “Approve these 14 on Mac” on 2026-12-14. Run `python -B dev/tools/test_graph.py run --new-environment -n 2 --maintainer-approved 14 --files tests/security/test_code_map.py tests/test_code_map_outline.py tests/test_consumer.py tests/unit/test_install_components.py tests/unit/test_upgrade_layout_and_modules.py tests/test_reference_scripts.py tests/test_notice_install.py tests/test_doc_drift_tools.py tests/test_check_cairn_content.py tests/security/test_git_read_routes.py tests/unit/test_environment_canary.py tests/unit/test_merge_module.py tests/unit/test_test_graph_select.py tests/unit/test_upgrade_components.py`. The Python runner changed in the concurrent project settings work. Four of these files are additional required environment checks.
+
+**Implementation evidence.** The installer and removal notices landed in `8619c56d8` and `87ca3a97f`, the map and discovery in `6825d2e04`, the shared parser in `107f76761` and the guides in `d7286e30b` and `cd39f0654`. The concurrent project settings commit `e5eb2bbb6` picked up the checker move and fixture. I verified the four paths. The other session removed a duplicate settings mapping in `0c7d2d3d6`.
+
+- With Cairn Python 3.13.13, the mixed MATLAB and Python outline matched the old command apart from timings. A separate Python 3.12.9 probe reused the old map cache. Discovery left the cold Git directory untouched, matched with and without graph readers, flagged indirect use and reported the unsupported language. Redirected components failed before execution.
+- Four installation combinations verified. Adopting either module second recorded one Markdown reader. Disposable released installations kept edited files and retired matching originals. An occupied reader destination blocked apply and preserved the file.
+- On disposable commits the checker accounted for a rule and a parameterized case outside the default test folder. It refused an unrecorded cut, changed controls, changed reader or mode, package additions, an unresolved implicit control, a missing recipe, a surviving reference and a dirty or incorrect checkout. The content checker rejected a planted reference to an unavailable installed document.
+- Code Map completed the planned-symbol comparison. The graph comparison from `247453315` to `8c7252d3d` listed callers and advisory gaps. The initial canaries passed 454 cases and failed one. Two internal record types had public names without Promises. We made them private, moved Markdown target handling to a promised function and used Session's public reader. The graph reader found Promises on all 58 public declarations across 12 Architecture and Markdown files. Each matched its shipped copy. No tests or controls were removed.
+- The next 455 environment checks passed but the graph inputs changed. I ran the ten named files again with `--new-environment -n 3` and the four required checks on Mac with Cairn Python 3.13.13. The two groups passed 455 and 228 cases with six skips. The concurrent change to `tests/unit/test_test_graph_select.py` in `3301d2850` changed an environment check. The runner correctly saved no passes for this run. These are results from the committed checkout, not a green graph claim.
 
 ## Review outcomes
 
