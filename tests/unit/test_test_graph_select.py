@@ -359,35 +359,36 @@ def test_coverage_compares_two_commits_across_a_committed_rename(project):
 
 def test_coverage_between_commits_lists_the_changes_own_missing_promises(project):
     block = '    """Promises:\n    - Return one.\n    """\n'
+
+    def compare():
+        out, err = io.StringIO(), io.StringIO()
+        status = cli.main(("coverage", "HEAD~1", "HEAD"), out=out, err=err, start=project / "dev/tools")
+        return out.getvalue(), err.getvalue(), status
+
     old = "dev/old_owner.py"
     _write(project, old, f"def kept():\n{block}    return 1\n\ndef _was_private():\n    return 2\n".encode())
     _write(project, "dev/untouched.py", b"def left_alone():\n    return 1\n")
-    # Keep uncovered declarations out of this comparison of missing promises.
-    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept"))
-    _commit_fixture(project, "dev", TARGET)
+    _commit_fixture(project, "dev")
     _write(project, old, f"def kept():\n{block}    return 1\n\ndef was_private():\n    return 2\n".encode())
     _write(project, "dev/added.py", f"def fresh():\n    return 1\n\ndef documented():\n{block}    return 1\n".encode())
     _write(project, "dev/bare.py", b"VALUE = 1\n")
-    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.added.documented"))
-    _commit_fixture(project, "dev", TARGET)
-    out, err = _command(project, "coverage", "HEAD~1", "HEAD")
-    assert "missing-symbol-promise\tdev/added.py:fresh\n" in err
-    assert "missing-symbol-promise\tdev/old_owner.py:was_private\n" in err
-    assert "missing-file-promise\tdev/bare.py\n" in err
-    assert "documented" not in err and "kept" not in err
-    assert "left_alone" not in err and "untouched" not in err
-    assert "missing-" not in out and not any(line.startswith("new\t") for line in err.splitlines())
+    _commit_fixture(project, "dev")
+    out, err, status = compare()
+    assert {line for line in err.splitlines() if line.startswith("missing-")} == {
+        "missing-symbol-promise\tdev/added.py:fresh", "missing-symbol-promise\tdev/old_owner.py:was_private",
+        "missing-file-promise\tdev/bare.py"}
+    assert "missing-" not in out
+    # The rows change no exit status: the one new row is the unguarded promise on ``documented``.
+    assert status == 1 and "new\tuncovered\tdev/added.py:documented" in err
     # A moved function counts as new where it lands; a block there clears it.
     _git(project, "mv", "dev/added.py", "dev/moved.py")
-    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.moved.documented"))
-    _commit_fixture(project, "dev", TARGET)
-    _, err = _command(project, "coverage", "HEAD~1", "HEAD")
-    assert "missing-symbol-promise\tdev/moved.py:fresh\n" in err and "dev/added.py" not in err
+    _commit_fixture(project, "dev")
+    err = compare()[1]
+    assert {line for line in err.splitlines() if line.startswith("missing-")} == {
+        "missing-symbol-promise\tdev/moved.py:fresh"}
     _write(project, "dev/moved.py", f"def fresh():\n{block}    return 1\n".encode())
-    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.moved.fresh"))
-    _commit_fixture(project, "dev", TARGET)
-    _, err = _command(project, "coverage", "HEAD~1", "HEAD")
-    assert "missing-" not in err
+    _commit_fixture(project, "dev")
+    assert "missing-" not in compare()[1]
 
 
 def test_lost_public_promise_and_changed_test_helper_select_their_readers(config):
