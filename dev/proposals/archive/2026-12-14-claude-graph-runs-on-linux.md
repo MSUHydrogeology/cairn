@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 2e29370e0 (Claude (Reviewer), 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Development environments](../../rules/development-environment.md)
 
 ## Decision summary
 
