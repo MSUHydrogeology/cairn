@@ -1,7 +1,7 @@
 # Plan: Set up issue labels from the Cairn release
 
 **Source proposal**: [Group project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: none yet
