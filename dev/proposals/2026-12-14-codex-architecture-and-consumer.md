@@ -1,11 +1,11 @@
 # Ship Code Map and the Consumer together as Architecture
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual 53d8dbafe (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Decision summary
@@ -37,13 +37,13 @@ python -I dev/tools/architecture.py consumer check --base START --head CANDIDATE
 
 Move the existing implementations into sibling packages `code_map/` and `consumer/` under `dev/tools/_architecture/`. Keep `dev/tools/architecture.py` small. Reuse tool startup, installed worker loading and the bounded Git reader. Keep all map modes, JSON results, limits, cache location, isolation and diagnostics. Replace the old command paths in live callers and publish the migration. Retire superseded, unedited installations through the upgrader. Preserve local changes and report conflicts.
 
-**Find work that has lost its purpose.** Discovery reads Code Map facts and reports candidates with locations, reasons and gaps. Start with private definitions with no apparent use. Collect exact references during Code Map's existing Python parse where needed. Word similarity cannot identify callers. Compare the existing [unused-definition check](../../tests/quality_gate.py) before writing another scan. Report unsupported languages and incomplete scans explicitly. Preserve existing optional non-Python outlines. Consumer discovery must work without the test graph or Meter. The [v0.12 strategy](../strategy/2026-12-14-codex-shared-source-analysis.md) covers shared language readers separately.
+**Find work that has lost its purpose.** Discovery reads Code Map facts and reports candidates with locations, reasons and gaps. Start with private definitions with no apparent use. Collect exact references during Code Map's existing Python parse where needed. Word similarity cannot identify callers. Compare the existing [unused-definition check](../../tests/quality_gate.py) before writing another scan. Report unsupported languages and incomplete scans explicitly. In v0.11.1 Architecture alone ships the Python reader. When the graph is installed, Code Map can still use its readers for non-Python outlines. Consumer discovery uses Code Map alone and requires neither the graph nor Meter. An outline without reference data or an absent reader leaves those uses unknown. Name the affected files and languages and mark the result incomplete. Never label an item unused on that evidence. The [v0.12 strategy](../strategy/2026-12-14-codex-shared-source-analysis.md) covers shared language readers separately.
 
 The agent follows recent replacements back to older helpers, options, tests and instructions, including items kept on earlier passes. Ask what would break, for whom, if the whole responsibility disappeared. Check public entry points, external users, registration by name and rare recovery paths. Reconsider instructions written around earlier agents' limitations using the existing paired rule trial where useful. A test can demonstrate behavior while the original need has disappeared.
 
 Keep discovery read-only. Send proposed software retirements and rule changes to the Maintainer with evidence, affected users and a way to restore them. Preserve the age limits, independent review, safeguards and existing authority for routine cuts. No automatic deletion, new feature recommendations or removal quota.
 
-**One checker for every project.** Keep the four [closeout checks](../modules/consumer.md#6-close-out). The command handles surviving references and removal accounting. The independent reviewer verifies scope, evidence, preserved behavior and fault comparisons. Separate project inputs from those shared checks. Use the starting revision's test roots, protected files, settings and project rules. Match before and after test inventories by host, settings, revision, source path and test identity. Preserve individual parameter cases. Use the project's own collection method. Require direct comparison for references or inventories the tool cannot interpret and identify exactly what remains unverified. Never count missing evidence as a pass.
+**One checker for every project.** Keep the four [closeout checks](../modules/consumer.md#6-close-out). The command handles surviving references and removal accounting. The independent reviewer verifies scope, evidence, preserved behavior and fault comparisons. Separate project inputs from those shared checks. Before any cut the independent reviewer checks the starting commit's project rules, test sources and markers, collection settings and release commands against the proposed inventory of test roots and protected controls in the evidence. Include settings that select or skip tests. Where controls are implicit or unsupported, report the affected checks as unverified until the reviewer compares the two revisions directly. An unresolved gap stops closeout. No new permanent configuration is required. Match before and after test inventories by host, settings, revision, source path and test identity. Preserve individual parameter cases. Use the project's own collection method. Require direct comparison for references or inventories the tool cannot interpret and identify exactly what remains unverified. Never count missing evidence as a pass.
 
 Protect the launcher, checker package, procedure and applicable project controls against changes during a pass. Preserve Cairn's security manifest and tier checks. A candidate cannot opt out by deleting a marker or changing its configuration. Replace mandatory graph commands in the portable guide with the evidence they supply. Keep Cairn's own graph and protected checks in its local verification instructions. Use project-owned records and rules only. Ship an empty record format in the guide.
 
@@ -63,7 +63,7 @@ Update the installed architecture and Consumer guides, [human guide](../../docs/
 
 ## Evidence / verification plan
 
-- Verify a fresh Architecture-only install, an upgrade from the released layout, both modules together and an install without Architecture. Exercise discovery and checking from the installed tool. Check edited files survive upgrade.
+- Verify a fresh Architecture-only install, an upgrade from the released layout, both modules together and an install without Architecture. With the graph absent, check Python discovery and an explicit gap for non-Python source. With the graph present, verify the same outline as before. Exercise the installed checker with an implicit protection and confirm it reports the gap. Check edited files survive upgrade.
 - Use a disposable project with an unused helper, a registered callback and a test outside `tests/`. Demonstrate the lead, the limits of that lead, an accounted cut and refusal of an unrecorded cut or changed protection. Keep live Consumer trials in v0.12.
 - Run affected existing graph checks for Code Map, the Consumer and installation. Preserve worker isolation and cache reuse. Update public Promises and narrow Guards with moved owners. Verify shipped copies and prose.
 
@@ -71,21 +71,7 @@ Update the installed architecture and Consumer guides, [human guide](../../docs/
 
 An adopter needs another optional module to run the Consumer, a missing reader makes code look unused, a protected cut passes, an upgrade loses project edits, or a map command changes its results beyond the documented invocation change.
 
-## Review -- Codex (independent Proposal Reviewer) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal would give adopters a reusable way to find obsolete work and account for cuts, while keeping the decision to remove it with people. I read the proposal, Consumer procedure and checker, Code Map reader loading, installer mappings, and protected-surface rules. I did not run an installed project or tests; implementation evidence remains to be produced.
-
-1. **Define the portable protection baseline.** The proposal says to use the starting revision's protected files, settings and project rules, and that a candidate cannot opt out by changing configuration. It does not say how a project declares these controls, how the reviewer establishes that the declaration is complete, or what happens when a project has no machine-readable declaration. The current checker hard-codes the Consumer, security manifest and tier (`dev/tools/consumer.py`, `_PROTECTED` and `check`); the adopter procedure instead requires the reviewer to check security tests, markers and selection settings directly (`dev/modules/consumer.md`, “On an adopter”). Without a defined baseline, a portable check could report success while missing a project-specific security selector. Specify the baseline's source and independent confirmation, and require explicit unverified results and direct comparison where controls cannot be identified or interpreted.
-
-2. **Specify the reader dependency for standalone discovery.** Code Map loads optional non-Python readers from `_test_graph` and reports their absence (`dev/tools/_code_map/analysis.py`, `_reader_languages` and `outline_entries`). The proposal requires discovery without the test graph, preservation of optional outlines, and an Architecture-only install, but does not say whether those readers ship with Architecture or remain optional. State the intended install and behavior for both cases, including incomplete-scan reporting and a check without the graph. Otherwise an Architecture-only project may lose outlines or mistake absent facts for evidence of non-use.
-
-**Foundations**
-
-1. **Should this happen as framed?** A shared entry point and portable checks address the documented manual adopter comparison, provided the baseline and scan limits are explicit.
-2. **How does it fit the project?** It builds on Code Map, the Consumer and installer ownership; it changes their paths and the adopter procedure.
-3. **Best alternative.** Keep the tools separate and retain direct adopter comparisons until a portable checker has an agreed baseline.
-4. **What would show it wrong?** A representative install cannot preserve controls or reliably disclose incomplete evidence without importing project-specific machinery.
-
-**Does any rule weaken or disappear?** The proposal intends to preserve safeguards, but the portable replacement for mandatory graph commands needs the baseline and fallback above before its effect can be judged.
+1. Taken. “One checker for every project” specifies how the independent reviewer establishes the starting controls and handles an incomplete inventory.
+2. Taken. “Find work that has lost its purpose” and the installation checks distinguish available readers from missing evidence in both installations.
