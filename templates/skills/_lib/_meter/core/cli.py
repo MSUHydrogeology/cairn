@@ -58,6 +58,7 @@ def main():
       explicit refresh or rebuild command.
     - Refresh and rebuild honor fixed operating-system consent and return the
       closed receipt schema.
+    - Warn when the current recovery cannot finish replaying a source.
     - Never presents normalized global coverage as known.
     """
     try:
@@ -116,6 +117,8 @@ def _main():
                         ["requested_accounts in the consent file is no longer honoured; "
                          "all usage in the approved sources is counted"]
                         if result.get("requested_accounts_ignored") else [])
+                    if receipt["status"] == "partial":
+                        args.notes.append("A source changed during recovery. Meter could not finish rereading it.")
                     part = result.get("models_config_refused_part")
                     if part is not None:
                         args.notes.append(

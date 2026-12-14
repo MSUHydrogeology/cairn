@@ -195,7 +195,7 @@ def test_report_prints_counts_without_private_text_and_without_pipe_columns(
     assert not setup.export().exists()
     assert list((setup.project / "dev/measurement").iterdir()) == []
     assert "SECRET" not in text and str(tmp_path) not in text and CLAUDE_SESSION not in text
-    assert "Coverage: unknown overall" in text
+    assert "100.0% (1 of 1 reply)" in text
 
 
 def test_the_report_counts_only_this_checkouts_project_when_two_hold_the_same_plan_name(
@@ -290,6 +290,7 @@ def test_a_plan_with_no_recorded_stages_has_unknown_cost_and_nothing_fails(
     assert [g["plan"] for g in report["all_by_plan"]] == ["outside plans"]
     assert report["untied"][0]["replies"] == 2
     assert report["untied"][0]["causes"][0]["replies"] == 2
+    assert report["attribution"]["all"] == {"assigned": 0, "recorded": 2, "percent": 0.0}
 
 
 def test_a_malformed_stage_line_is_skipped_and_the_refresh_still_succeeds(

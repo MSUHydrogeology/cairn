@@ -430,11 +430,33 @@ def _proposal_sources(text, path):
     return live, f"dev/proposals/archive/{match[1]}"
 
 
+def _project_attribution(aggregates, sources):
+    """Use the days this table covers, including other project work on those days."""
+    days = {row["day"] for row in aggregates
+            if row["day"] and row["plan"] in sources and row["tie_status"] == "tied"
+            and row["events"]}
+    if not days:
+        return ""
+    assigned = recorded = 0
+    for row in aggregates:
+        if row["day"] in days:
+            recorded += row["events"]
+            if row["tie_status"] == "tied":
+                assigned += row["events"]
+    period = (f"on {min(days)} UTC" if len(days) == 1
+              else f"on the {len(days)} UTC days with work in this table")
+    unit = "reply" if recorded == 1 else "replies"
+    return (f"Project attribution {period} was {assigned / recorded:.1%} "
+            f"({assigned:,} of {recorded:,} recorded {unit} assigned to a plan or proposal). ")
+
+
 def _cost_table(root, text, path, report, note, problem, existing):
     span, rows = existing
     sources = (path, *_proposal_sources(text, path))
     usage = [row for row in report["by_plan_step"] if row["plan"] in sources and row["events"] > 0] if report else []
-    if not usage:
+    if usage:
+        note = _project_attribution(report.get("aggregates", ()), sources) + note
+    else:
         problem = problem or "no measured rows match this plan"
     if problem:
         explanation = f"No current matching Meter costs: {problem}."
@@ -656,6 +678,8 @@ def archive(root, names, *, refresh_meter=False):
     - Use the verified main checkout report only when the local checkout is
       unconfigured; keep that checkout for a saved retry after refresh failure.
     - Request all exact plan and eligible proposal rows before display limits.
+    - Show project attribution only for the UTC days with recorded work on
+      this plan or its included proposal. Count each project reply once.
     - Write matched plan and source-proposal costs by row. Preserve earlier
       measured usage if the export was not refreshed or lacks that row.
       Keep independent timing when new measurements are unavailable.

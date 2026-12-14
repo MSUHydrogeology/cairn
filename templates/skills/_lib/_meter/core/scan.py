@@ -1129,6 +1129,9 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             repairs=repairs)
         for repair in repairs.values():
             prior = _fill_unknown_cache_reads(prior, repair)
+        # Only the scanner knows whether this run had to abandon a replay.
+        # The ledger also records historical gaps that no replay could fill.
+        replay_interrupted = "retained_recovery_partial" in scan_reasons
         if recovery is not None:
             prior, incomplete = recover_retained(prior, recovery, scan_stages, changed_remotes, config)
             if incomplete:
@@ -1149,10 +1152,10 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             if report_project is not None and project["alias"] == report_project["alias"]:
                 current_aggregate = project_export_bytes(
                     candidate, config, project["alias"], models_for(models, project["alias"]), archive_paths)
-        partial_reason = next((name for name in ("catching_up", "source_too_large",
-                                                 "retained_recovery_partial")
-                               if name in candidate["coverage"]["reasons"]
-                               and (name != "retained_recovery_partial" or recover_recent)), None)
+        partial_reason = next((name for name in ("catching_up", "source_too_large")
+                               if name in scan_reasons), None)
+        if replay_interrupted and not partial_reason:
+            partial_reason = "retained_recovery_partial"
         output = {"status": "partial" if partial_reason else result,
                   "reason": partial_reason or "none", "events": len(candidate["events"]),
                   "stages": len(candidate["stages"]), "coverage": "unknown"}
@@ -1225,6 +1228,7 @@ def run_explicit_refresh(*, report=False, recover_recent=False):
     """Promises:
     - Refresh only approved sources and return a closed receipt or requested report.
     - Resume from checked bookmarks, counting only appended replies.
+    - Report a current collection or replay interruption, never an old assignment gap, as partial.
     - Preserve verified subagent links and leave conflicting links unassigned.
     """
     try:
@@ -1253,7 +1257,8 @@ def plan_costs(root, refresh, archive_paths=None):
     - With ``refresh``, read the logs first; never raise for a failed read.
     - For exact archive paths, return every matching plan-step row from
       either a fresh or saved read, or report that costs were unavailable.
-    - Explain in the report note that delegated step costs can be estimates.
+    - Explain delegated cost estimates and current collection interruptions in the
+      report note. Leave the attribution period to the caller selecting each plan.
     """
     try:
         home = fixed_user_home()
@@ -1272,9 +1277,9 @@ def plan_costs(root, refresh, archive_paths=None):
                 reason = f"Meter refresh {receipt['status']} ({receipt['reason']})"
                 return None, reason, reason
             report = json.loads(aggregate)
-            note = "Overall coverage is unknown."
+            note = ""
             if receipt["status"] == "partial":
-                note += f" Refresh reported partial coverage ({receipt['reason']})."
+                note = f"Meter collection incomplete ({receipt['reason']}). "
         else:
             models, _status = load_project_models(config)
             ledger_path = _meter_area(home) / LEDGER_NAME
@@ -1285,12 +1290,8 @@ def plan_costs(root, refresh, archive_paths=None):
             report = json.loads(project_export_bytes(
                 raw, config, project["alias"], models_for(models, project["alias"]), archive_paths,
                 saved_at=now_utc()))
-            note = "Saved Meter ledger. Overall coverage is unknown."
-        note += " Step costs can include estimates for delegated replies. Test time comes from recorded runs."
-        if "retained_recovery_partial" in report["coverage"]["reasons"]:
-            note += " Recent attribution recovery was partial."
-        if report["untied"]:
-            note += f" {report['untied']['events']} project replies have no plan assignment."
+            note = "Saved Meter ledger. "
+        note += "Step costs can include estimates for delegated replies. Test time comes from recorded runs."
         return report, note, None
     except (Unavailable, ValueError, OSError, KeyError, TypeError, session_kernel().LifecycleError):
         reason = "Meter report could not be built"

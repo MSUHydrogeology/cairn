@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
+from ..providers import TOOLS, inferred_project_reasons, unattributed_reason
 from .config import session_kernel
 
 REPORT_SCHEMA = "cairn-meter-report/1"
@@ -24,7 +25,7 @@ _REPORT_BENIGN_REASONS = frozenset({
     "timing_identity_unknown", "project_remote_mismatch", "no_supported_usage",
     "fork_parent_unavailable", "capture_gap", "attribution_unavailable",
     "conflicting_binding", "global_completeness_unknown",
-    "models_config_missing",
+    "models_config_missing", "retained_recovery_partial",
     "resume_failed_file_replaced", "resume_failed_cursor_past_end",
     "resume_failed_not_line_boundary", "resume_failed_digest_mismatch",
 })
@@ -105,12 +106,22 @@ def _grouped(rows, key, labels):
     return [_finish(group) for _, group in sorted(groups.items(), key=lambda item: item[0])]
 
 
+def _attribution(rows):
+    """Count replies before grouping by display name or shortening any table."""
+    recorded = sum(row["events"] for row in rows)
+    assigned = sum(row["events"] for row in rows if row["tie_status"] == "tied")
+    return {"assigned": assigned, "recorded": recorded,
+            "percent": round(100 * assigned / recorded, 1) if recorded else None}
+
+
 def build_report(aggregate, notes=()):
     """Group one project aggregate into the report record.
 
     Promises:
     - Takes the latest day in the aggregate as "the day", so an old ledger never
       shows an empty table.
+    - Report the share of recorded replies assigned to a plan or proposal for the
+      latest UTC day and all retained usage. No replies means no percentage.
     - Explain unassigned counts from recorded evidence, leaving missing detail unclassified.
     - Sums only the rows it is given; a row without a price adds to the reply
       count and to ``unpriced_replies``, never to the weighted total.
@@ -149,6 +160,7 @@ def build_report(aggregate, notes=()):
         "schema": REPORT_SCHEMA,
         "project_alias": aggregate["project_alias"],
         "day": day,
+        "attribution": {"day": _attribution(day_rows), "all": _attribution(rows)},
         "day_by_tool": _grouped(day_rows, by_tool, lambda row: {
             "tool": row["tool"] or "unknown", "model": row["model"] or "unknown",
             "tier": row["tier"] or "unknown"}),
@@ -189,10 +201,24 @@ def _table(title, labels, groups):
     return [title, line(head), *(line(c) for c in cells)]
 
 
-def _coverage_line(report):
-    incomplete = report["coverage"]["incomplete"]
-    return ("Coverage: unknown overall"
-            + (f"; incomplete: {', '.join(incomplete)}" if incomplete else ""))
+def _attribution_line(report, period):
+    counts = report["attribution"][period]
+    scope = f"{report['day']} UTC" if period == "day" else "all retained replies"
+    if counts["percent"] is None:
+        return "Plan attribution unavailable. No replies recorded."
+    unit = "reply" if counts["recorded"] == 1 else "replies"
+    return (f"Plan attribution ({scope}): {counts['percent']:.1f}% "
+            f"({counts['assigned']:,} of {counts['recorded']:,} {unit})")
+
+
+def _warnings(report):
+    """Keep provider assignment diagnostics in JSON, separate from collection warnings."""
+    diagnostics = set(inferred_project_reasons(None))
+    diagnostics.update(unattributed_reason(tool) for tool in TOOLS)
+    if {"source_too_large", "catching_up"}.intersection(report["coverage"]["incomplete"]):
+        diagnostics.add("incomplete")
+    return [f"Meter warning: {reason}" for reason in report["coverage"]["incomplete"]
+            if reason not in diagnostics]
 
 
 def _shorten(text, width):
@@ -226,7 +252,7 @@ def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
     """Plain text for the latest recorded day from the saved ledger within bounds.
 
     Promises:
-    - Prints the latest day's summary, coverage and incomplete reasons first, then
+    - Prints the latest day's summary, attribution and collection warnings first, then
       tool and plan tables, within the supplied encoded byte, line and width limits.
     - Shortens long labels to preserve row counts and weighted totals, counts omitted
       rows when truncated, and shows unpriced usage as ``unknown`` or ``+``.
@@ -253,10 +279,10 @@ def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
 
     day = report["day"]
     alias = report["project_alias"]
-    coverage = clip(_coverage_line(report))
+    warnings = [clip(line) for line in _warnings(report)]
     if day is None:
-        head = [clip(f"Meter day for {alias} (saved ledger): No usage has been recorded for this project yet."),
-                coverage]
+        head = [clip(f"Meter day for {alias} (saved ledger): No dated usage has been recorded for this project yet."),
+                *warnings]
         lines = []
         for line in head[:max_lines]:
             if encoded_bytes([*lines, line]) <= max_bytes:
@@ -276,10 +302,12 @@ def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
     else:
         formatted = format(int(total_weight.quantize(Decimal(1))), ",")
         day_weighted = formatted + "+" if day_unpriced > 0 else formatted
+    unit = "reply" if day_replies == 1 else "replies"
     head = [
         clip(f"Meter day {day} for {alias} (saved ledger): "
-             f"{day_replies:,} replies, {day_weighted} weighted"),
-        coverage,
+             f"{day_replies:,} {unit}, {day_weighted} weighted"),
+        clip(_attribution_line(report, "day")),
+        *warnings,
     ]
     tool_head, tool_rows = _fit_rows(
         f"Latest day, {day}, by tool, model and tier",
@@ -348,19 +376,23 @@ def render_report(report):
     """Render one report record.
 
     Promises:
+    - Distinguish the latest day's attribution from all retained replies and show collection warnings.
     - Show counts by assignment cause without identifying runs or source logs.
     - Show the latest session separately and explain replies with no session.
     - Keep unpriced usage unknown and omit the display column separator.
     """
-    out = [f"Meter report for {report['project_alias']}"]
+    out = [f"Meter report for {report['project_alias']}", *_warnings(report)]
     day = report["day"]
     if day is None:
-        out.append("No usage has been recorded for this project yet.")
+        out.append("No dated usage has been recorded for this project yet.")
     else:
+        out.append(_attribution_line(report, "day"))
         out += ["", *_table(f"Latest day, {day}, by tool, model and tier",
                             ("tool", "model", "tier"), report["day_by_tool"])]
         out += ["", *_table(f"Latest day, {day}, by plan", ("plan",), report["day_by_plan"])]
-        out += ["", *_table("All retained days, by plan", ("plan",), report["all_by_plan"])]
+    if report["all_by_plan"]:
+        out += ["", _attribution_line(report, "all"),
+                *_table("All retained days, by plan", ("plan",), report["all_by_plan"])]
     if day is not None:
         if report["session_named"]:
             out += ["", *_table("This session, by tool, model and tier",
@@ -376,7 +408,6 @@ def render_report(report):
             for cause in group.get("causes", [group]):
                 out.append(f"  {cause['replies']:,} replies: {cause['reason']}")
     out.append("")
-    out.append(_coverage_line(report))
     out.append("Weighted tokens are about the list price in US dollars times 1,000,000; "
                "unknown means no price; a trailing + means some replies had none.")
     out += [f"Note: {note}" for note in report["notes"]]

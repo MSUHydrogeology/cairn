@@ -81,7 +81,7 @@ def archive_runner(root, monkeypatch):
 def run_archive(root, monkeypatch, report=None):
     archive = archive_runner(root, monkeypatch)
     archive.__globals__["_plan_costs"] = lambda _root, _refresh, _sources: (
-        (report, "Saved Meter ledger. Overall coverage is unknown.", None) if report
+        (report, "Saved Meter ledger.", None) if report
         else (None, "Meter collection is disabled", "Meter collection is disabled"))
     return archive(root, [PLAN])
 
@@ -253,7 +253,14 @@ def test_archive_merges_exact_rows_and_uses_the_meters_own_report(repo, monkeypa
 
     def make_report(total):
         return {"schema": "cairn-meter-project/4", "project_alias": "local", "untied": None,
-                "coverage": {"reasons": []}, "by_plan_step": [
+                "coverage": {"reasons": []},
+                "aggregates": [
+                    {"day": "2026-01-01", "plan": source, "tie_status": "tied", "events": 3},
+                    {"day": "2026-01-01", "plan": None, "tie_status": "untied", "events": 5},
+                    {"day": "2026-01-02", "plan": PLAN, "tie_status": "tied", "events": 6},
+                    {"day": "2026-01-02", "plan": other, "tie_status": "tied", "events": 3},
+                    {"day": "2026-01-02", "plan": None, "tie_status": "untied", "events": 3},
+                ], "by_plan_step": [
                     row(PLAN, total), row(PLAN, None, step="known pair"),
                     row(source, 401), row(archived_source, 402), row(other, 600),
                     row("dev/proposals/2026-01-01-other.md", 999),
@@ -265,10 +272,10 @@ def test_archive_merges_exact_rows_and_uses_the_meters_own_report(repo, monkeypa
         assert sources == {PLAN, other, source, archived_source}
         calls.append(refresh)
         if not refresh:
-            return make_report(301), "Saved Meter ledger. Overall coverage is unknown.", None
+            return make_report(301), "Saved Meter ledger.", None
         if fresh:
             return (make_report(302),
-                    "Overall coverage is unknown. Refresh reported partial coverage (catching_up).",
+                    "Meter collection incomplete (catching_up).",
                     None)
         reason = "Meter refresh unavailable (unavailable)"
         return None, reason, reason
@@ -286,9 +293,12 @@ def test_archive_merges_exact_rows_and_uses_the_meters_own_report(repo, monkeypa
     assert "2026-01-01-source.md&#58; same | m | high | 3 | 401 |" in text
     assert "archive&#47;2026-01-01-source.md&#58; same | m | high | 3 | 402 |" in text
     assert "999" not in text
-    assert "401" not in (repo / other_archive).read_text(encoding="utf-8")
+    other_text = (repo / other_archive).read_text(encoding="utf-8")
+    assert "401" not in other_text
+    assert "60.0% (12 of 20 recorded replies" in text
+    assert "75.0% (9 of 12 recorded replies" in other_text
     if fresh:
-        assert "partial coverage (catching_up)" in text and warning == ""
+        assert "collection incomplete (catching_up)" in text and warning == ""
     else:
         assert warning.count("archive: warning:") == 2
         assert "Meter refresh unavailable (unavailable)" in warning

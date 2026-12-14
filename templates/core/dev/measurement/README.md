@@ -16,7 +16,7 @@ For plan work, [declare the step before work starts](#declare-the-step-before-wo
 
 Declare proposal drafting and review against the exact proposal path. The archive table labels proposal rows by source and preserves earlier measured rows when the current report is incomplete. When a proposal leads to several plans, identify the one that carries these costs and mark each other plan `**Proposal costs**: omit` when opening it.
 
-Archive selects all matching plan and eligible proposal rows before the display limit. If Meter cannot return them within its byte limit, the archive warns and preserves saved costs. The reported unassigned count covers the whole project. Test time and test files belong to the step, so count them once across its model rows.
+Archive selects all matching plan and eligible proposal rows before the display limit. If Meter cannot return them within its byte limit, the archive warns and preserves saved costs. For each table, the attribution percentage counts all recorded project replies on UTC days with measured work on this plan or its included proposal. The numerator counts replies assigned to any plan or proposal on those days. Days with no matching work drop out. Without dates, the table shows no rate. Test time and test files belong to the step, so count them once across its model rows.
 
 ### Linked worktrees
 
@@ -104,7 +104,7 @@ Treat inherited assignments as estimates. Missing records, deeper chains and amb
 | What is assigned and what is missing? | `python dev/tools/meter.py refresh --report` collects under existing consent. Add `--json` for `cairn-meter-report/1`. |
 | Can recent assignments be recovered? | `python dev/tools/meter.py refresh --recover-recent --report` rechecks retained evidence within the same limits. |
 
-Read the coverage line first. A partial recovery can show verified totals alongside `retained_recovery_partial`. Other partial or failed refreshes give a status and reason without substituting an old report. Goodnight uses the full report. Full handoff also runs `day` after its pre-prune refresh.
+Read the assigned and recorded counts beside the percentage. The day report uses the latest recorded UTC day. The full report also includes all retained replies. The JSON report gives both counts and the percentage in `attribution.day` and `attribution.all`. The percentage is null when there are no recorded replies. An old assignment gap does not mean collection failed. An interrupted reread still reports `retained_recovery_partial` for that attempt. Other collection failures keep their status and reason. Goodnight uses the full report. Full handoff also runs `day` after its pre-prune refresh.
 
 The full report groups replies and weighted tokens by tool, model and tier for the latest day and session. It also lists plan totals. Look under **Replies tied to no plan, by reason** or in `untied[].causes` in the JSON report. These counts cover the project across recorded days. A missing launch means Meter could not verify the link. A parent without a step at launch needs an earlier declaration next time. Leave replies after an explicit end unassigned unless the run starts another step. A trailing `+` marks a subtotal with unpriced replies.
 
@@ -151,7 +151,7 @@ Meter applies the current table to individually retained replies when building a
 * For `codex` sources, Meter checks the working folder and compares any recorded repository remote with the configured remote. Meter does not open the project's Git settings for that comparison.
 * For `antigravity` sources, Meter searches saved conversation files for registered project paths. Only counts leave this search. It skips `chunks` folders and links. With a stage declaration, exactly one project must be declared and the files must name it. Without a declaration, one named project suffices. If files name several projects, the leader needs at least ten times as many files as the runner-up by default. An incomplete search leaves the project unknown. Default limits are 128 MiB, 20,000 entries and eight folder levels per conversation.
 
-The report flags inferred project matches with `antigravity_project_inferred`. A source no longer listed also gets that label. An unresolved conversation adds `antigravity_unattributed` to every project's coverage line.
+The JSON report flags inferred project matches with `antigravity_project_inferred`. A source no longer listed also gets that label. An unresolved conversation adds `antigravity_unattributed` to every project's JSON diagnostics.
 
 The `antigravity` reader uses one configured `log_filename` per conversation (default `transcript.jsonl`), the top-level `model` and `cache_read_field` (default `cache_read_tokens`, or another field or `null` in the consent file). A refresh can fill a retained reply's unknown cache-read count once per field setting before it becomes part of a daily total.
 

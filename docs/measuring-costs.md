@@ -17,13 +17,17 @@ To see the latest recorded day without collecting anything, run `python dev/tool
 
 ![Three readers translate different logs into the same evidence, so Meter can count replies and assign them to plan steps under the same rules.](assets/meter-readers-and-core.svg)
 
-With your consent, Meter counts replies in your tools' local logs. An agent declares the step it is working on. Ask the agent to declare the step before sending work to a reviewer. A reviewer can declare a different step or inherit the step active at launch. The unassigned count above a plan's table covers the whole project, including work outside plans.
+With your consent, Meter counts replies in your tools' local logs. An agent declares the step it is working on. Ask the agent to declare the step before sending work to a reviewer. A reviewer can declare a different step or inherit the step active at launch.
+
+The attribution percentage shows how many recorded replies Meter assigned to any plan or proposal. The daily report uses the latest recorded UTC day. The full report also shows the rate for all retained replies. If Meter cannot finish reading a log, it warns you separately.
 
 Meter can recognize a direct launch or match a returned task name to a child's log under the same parent. It can also follow one more generation. For example, a reviewer who launches a helper can pass the original review step to that helper.
 
 When Meter matches a launch request to its result, a helper's first declaration can confirm the plan for earlier replies. Suppose an agent launches a helper during implementation. The helper replies, then declares verification on the same plan. Meter counts the early reply under implementation and uses verification from the declaration onward. If the helper first names another plan or ends work, the earlier reply stays unassigned.
 
 Treat inherited costs as estimates. If a nested launch lacks a separate child ID, Meter can use the ID at the end of the tool result when a real child's log and timing agree. A copied closing block can point to the wrong child if the actual launch is missing. Meter counts only the child's own usage. Missing evidence, a disputed launch or an explicit end can leave replies unassigned.
+
+An archived table uses the UTC days when Meter recorded work on the plan or its included proposal. If Meter assigned 80 of the project’s 100 replies on those days, the table shows 80%. That includes work assigned to other plans. Meter cannot tell which plan an unassigned reply belongs to or how many replies it never saw.
 
 When a plan is archived, `archive.py` writes its cost table. This illustration shows a plan without the agent turnaround column.
 
