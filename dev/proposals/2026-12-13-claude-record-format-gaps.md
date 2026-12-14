@@ -1,16 +1,16 @@
 # Close two gaps in the proposal record format
 
 **Author**: Claude (author of the light proposal for board step 28)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: proposal usual 9ae7b4080 (Reviewer (fresh agent), 2026-12-13)
 **Rules that apply**: [Working agreements](../rules/working-agreements.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-A Decision commit may change the proposal's `**Status**` line as well as add the Decision section, and no longer rewrites the Decision summary; the lifecycle contract says so. The proposal template gets one true value for the `**Plan review**` line of a light proposal: `not required(no plan: light tier)`.
+A Decision commit consists of the Decision section and the one `**Status**` line (plus the archive move for a rejected or superseded Decision), and no longer rewrites the Decision summary; the lifecycle contract says so. The proposal template gets one true value for the `**Plan review**` line of a light proposal: `not required(no plan: light tier)`.
 
 ## Context
 
@@ -24,11 +24,11 @@ Both gaps showed up while recording the plain-pytest refusal ([archived proposal
 
 **Gap 1: the Decision commit may flip the Status line, and only that besides the section.**
 
-1. `lifecycle-contract.md`: row 101 and lines 107 to 109 say the Decision commit adds the Decision section and sets the `**Status**` line to `accepted`, `rejected` or `superseded`, and touches nothing else. The reason goes in the same sentence: the flip is checkable only once the Decision exists, and a separate Status commit would leave a proposal with a Decision that still reads `awaiting-decision`.
+1. `lifecycle-contract.md`: row 101 and lines 107 to 109 say the Decision commit adds the Decision section and sets the `**Status**` line to `accepted`, `rejected` or `superseded`, and for a rejected or superseded Decision also archives the file (row 102). That is the whole diff, so one `git diff` shows it. The reason goes in the same sentence: the flip is checkable only once the Decision exists, and a separate Status commit would leave a proposal with a Decision that still reads `awaiting-decision`.
 2. The Decision summary no longer opens with "Accepted at <tier> tier." The Status line and the Decision section already say it, and the summary then stays the author's text alone. The `_example.md` pair (`dev/proposals/_example.md` and `templates/core/dev/proposals/_example.md`, line 19) loses that sentence. Archived proposals keep theirs.
 3. `dev/agent_collaboration.md` keeps "An explicitly authorized Decision scribe quotes the Maintainer verbatim in the Decision and commit body and commits nothing else"; read with the contract, "nothing else" means no other work or file. No change there.
 
-**Gap 2: a value for light.** `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md` (line 43 of each) become `{{required(Internal) | required(Internal + Internal Security Review) | not required(no plan: light tier)}}`, with one sentence under the Statuses block: a light proposal writes the third value. `dev/proposals/_example.md` is a standard-tier example and stays.
+**Gap 2: a value for light.** `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md` (found by the text `**Plan review**`, since the two files differ and the line numbers differ) become `{{required(Internal) | required(Internal + Internal Security Review) | not required(no plan: light tier)}}`, with one sentence under each file's Statuses block: a light proposal writes the third value, in the `not required(<rationale>)` form that `lifecycle.md` and contract row 140 already define for plans. `dev/proposals/_example.md` is a standard-tier example and stays.
 
 **What it touches.** Two docs files under Cairn's own `docs/methodology/` (not shipped to adopters), two example files and two template files (the shipped ones are under `templates/core/dev/proposals/`), so the lock file entries for the shipped copies change at implementation. No code changes. The cost to keep is nil: the contract then describes what the scribe already does.
 
@@ -61,16 +61,9 @@ A tool or test turns up that fails a Decision commit because it also changes the
 
 **Scope delta**: preserved. Board step 28 names two gaps (who updates Status at a Decision; a value for light), and both are settled here.
 
-## Review -- Reviewer (fresh agent) -- 2026-12-13
+## Review outcomes
 
-I read AGENTS.md, the proposal, contract rows 98 to 109, `board.py` (`_next_decision`, `_required_reviews`, the accepted branch), both templates and both examples. I ran nothing. Findings, no verdict.
-
-1. **"Touches nothing else" is false for rejected and superseded.** Contract row 102 says those Decision commits also archive the file. Proposal item 1 lets the commit set Status to `rejected` or `superseded` and "touch nothing else", which excludes the move. Name the allowed set exactly: the Decision section, the Status line, and for rejected or superseded the archive move.
-
-2. **Line reference is wrong for one copy.** `**Plan review**` is line 59 in `dev/proposals/_template.md` and line 43 only in `templates/core/dev/proposals/_template.md`. The two files differ a lot (the dev copy has filled slots), so the implementer should find the line by text, and place the new sentence under each file's Statuses block.
-
-3. **The loosening sits on a Maintainer-authority transition.** Precondition (c) exists so a scribe cannot slip other edits into a Decision commit. The proposal's reason, that the flip is checkable only after the Decision exists, holds. The new wording should say the diff is the Decision section plus the one Status line, so a reader can still check it in one `git diff`. The proposal calls this light because no tool enforces the old words. Row 101 sits under "governing doctrine and lifecycle enforcement", so whether light fits is the Maintainer's call. I found no input from outside.
-
-4. **Plan review value already has a home.** `lifecycle.md` line 337 and contract row 140 already define `not required(<rationale>)` for plans. Say in the template sentence that the third value follows that form, so the two statements do not drift.
-
-Checked and fine: nothing in `dev/tools`, `tests`, `install` or `templates` reads "Accepted at" or enforces "Decision-only"; `_next_decision` reads the Decision's `**Tier**` line and outcome words, not the summary. Not checked: board behaviour on the new value (the plan covers it).
+1. Taken: Proposal item 1 and the Decision summary now name the allowed set: the Decision section, the Status line, and for rejected or superseded the archive move.
+2. Taken: the Gap 2 text finds the template line by its text and puts the sentence under each file's Statuses block.
+3. Taken: item 1 says the diff is the Decision section plus the one Status line, checkable in one `git diff`. Not taken: raising the tier. The Tier paragraph already tells the Maintainer that the row sits on a doctrine surface and that standard is theirs to choose.
+4. Taken: the template sentence says the third value follows the `not required(<rationale>)` form of `lifecycle.md` and contract row 140.
