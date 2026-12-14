@@ -1,7 +1,7 @@
 # Fold each review into the revision that answers it
 
 **Author**: Claude (coordinator, claude-e4f56026)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Proposals, plans and strategy notes follow one rule: a review is committed into the file, and the revision that answers it rewrites the file fresh, removes the review, and keeps three things: a header entry naming the review's stage, tier, commit, reviewer and date; one outcome line per finding; and the Maintainer's Decisions quoted word for word. This proposal is already written that way.
+Accepted at standard tier. Proposals, plans and strategy notes follow one rule: a review is committed into the file, and the revision that answers it rewrites the file fresh, removes the review, and keeps three things: a header entry naming the review's stage, tier, commit, reviewer and date; one outcome line per finding; and the Maintainer's Decisions quoted word for word. This proposal is already written that way.
 
 ## Context
 
@@ -111,3 +111,11 @@ Review `86316c22e` (Claude Reviewer, 2026-12-13):
 2. Taken: each entry names the reviewer and date; the reviewer-not-author rule applies to that name.
 3. Taken in part: the board treats an entry whose commit does not exist or did not change the file as no review, and the text says why the IDs stay valid. No new check in `check_cairn.py`, because the board already reads review evidence and the rules add no new gates.
 4. Taken: Decisions stay Decision-only commits that append their own section; revisions never touch them.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer wrote:
+
+> "Yes, I accept the fold-reviews proposal at standard."
