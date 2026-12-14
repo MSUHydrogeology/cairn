@@ -53,14 +53,13 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 
 #### 1.2.2 Sweep C: promises and guards
 
-Sweep C also checks the promises and guards that changed since the last release. One reviewer, at the medium tier, reads the change from the last release tag to the candidate:
+One medium-tier reviewer checks the changes since the last release tag. Follow the [testing rules](../rules/testing.md) and [public symbol conventions](../rules/conventions.md).
 
-1. Start from `python -B dev/tools/test_graph.py coverage v<last> HEAD` (for example `v0.10.0`). Its rows are the promises and `Guards:` entries added or changed between the tag and the candidate. `coverage --current` lists the whole tree, so use it only as a cross-check. For a folder or whole-file guard, read the test's own reference to that folder or file, or the `guard-coverage` rows that label it broader.
-2. **Narrow enough.** A folder guard only where the test checks every file in it; a whole-file or folder guard only where the test uses the file directly, with exactly one label (`document`, `program`, `copy`, `computed-load` or `folder`) under `Whole-file guard reasons:`; a guard that names a function where one function is what the test checks. A guard that would rerun the test for edits it cannot affect is too wide.
-3. **Still useful.** Each promise states what a caller relies on and still matches the code; each guard names an existing path that is what the test checks. A promise nobody could break, or a guard on a retired file, is not useful.
-4. Report findings only, one line each: the path, what is wrong, and the narrower or simpler wording. Do not report a promise or guard that is fine.
-5. A finding on a protected test goes to the Maintainer, not into an ordinary edit. A protected test is one a release document names as a guard, a security-family test, or a guard on a shipped file (see `dev/rules/protected-surfaces.md`).
-6. Findings join the sweep's findings list for the Maintainer to triage. Other fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or accepts results; a graph-rule concern goes to the Maintainer as a design question.
+1. **Find what changed.** Compare the tag with the candidate in Git. Run `python -B dev/tools/test_graph.py coverage v<last> HEAD` with that tag. Read the diff alongside the report. A missing declaration can leave no changed line in the report. Use `coverage --current` to check a gap. Resolve incomplete comparisons.
+2. **Check new and changed public symbols.** Does each have its own `Promises:` list? A function called from another production module counts as public. Check that the promise describes the inputs, result and refusals a caller relies on. Keep private helpers under their public owner. Use a file-level promise only for code without functions or classes. Check live Markdown pages for a `promises:` comment.
+3. **Check new and changed tests.** Does each test module have a `Guards:` list? Match each assertion to the function or file it checks, even when the test reaches it through a command. Leave out setup. Follow moves and renames and remove stale references.
+4. **Check broad guards.** Prefer the function when the test checks one function. For every whole file, verify the test’s use matches its label under `Whole-file guard reasons:` — `document`, `program`, `copy` or `computed-load`. Accept `folder` only when the test reads every file in it.
+5. **Report only findings.** Give the Maintainer one line per finding with the path, the problem and the smallest correction. Send [protected test](../rules/protected-surfaces.md) findings to the Maintainer before editing. Handle other fixes under the usual rules. Raise questions about graph selection, storage or acceptance separately with the Maintainer.
 
 #### 1.2.3 Sweep F: redundancy and consolidation
 
