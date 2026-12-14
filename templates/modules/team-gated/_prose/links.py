@@ -1,17 +1,13 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Markdown link / anchor integrity checker -- stack-neutral, stdlib-only.
+"""Check Markdown links and heading anchors using the Python standard library.
 
-The ``doc-drift-prevention`` module installs this verbatim into an
-adopting repo's ``dev/tools/`` directory. It is the **link half** of a
-doc-drift gate: it confirms that every internal Markdown link, image,
-and reference definition resolves -- relative file targets exist, and
-intra-document heading **anchors** resolve under GitHub slug rules. It
-does **not** check claim-paths or line citations (the ``claim-check``
-module ships that half, ``claim_check.py``) and it carries none of
-Cairn's own content-scan tripwires; this keeps the two gates
-single-sourced and composable rather than duplicated.
+The ``doc-drift-prevention`` module installs this implementation under
+``dev/tools/_prose/``. Run it with ``python dev/tools/prose.py links`` to check
+relative file targets and heading anchors in Markdown links, images, and
+reference definitions. Run ``python dev/tools/prose.py claims`` from the
+``claim-check`` module to check backticked paths and line citations.
 
 Anchor rules follow GitHub's ``github-slugger``: lowercase; drop
 punctuation except hyphen / underscore; spaces -> hyphens; **no**
@@ -36,12 +32,9 @@ broken-link check::
 
 Listed targets (comma-separated, resolved relative to the file being
 checked) are exempted from the ``broken link target`` check in that
-file.  The directive is its own namespace (``link-check-allow``), with
-no dependency on the sibling ``claim-check-allow`` directive -- an
-adopter who disables claim_check but keeps link_check will not
-accidentally inherit a claim_check-named directive.  Only
-*explicitly-listed* targets are exempted; a genuinely-broken link that
-is not listed is still flagged.
+file. The links command reads only the explicitly listed
+``link-check-allow`` targets. The claims command owns the separate
+``claim-check-allow`` directive.
 
 Usage::
 
@@ -52,18 +45,6 @@ Usage::
 Exit codes: ``0`` clean; ``1`` at least one broken link / anchor;
 ``2`` usage error, or the tracked-file list could not be read.
 
-Vendor-neutral and standard-library only -- nothing to clone or port.
-
-Promises:
-- The command checks tracked Markdown links and heading anchors, reports
-  malformed scanner configuration and broken internal targets, and returns
-  distinct clean, findings, and usage/read-failure statuses.
-- The scanner preserves the documented exemptions for fenced code, balanced
-  inline code, explicit link allowances, and the configured external-link mode.
-- URL probing refuses blocked or disallowed destinations and does not follow
-  redirects; repository boundary reads remain bounded and fail closed.
-- Parsing, anchor, allow-list, and boundary helpers support these command
-  outcomes; main owns output and exit status.
 """
 from __future__ import annotations
 
@@ -600,8 +581,10 @@ def check_links(
     anchor checks and containment checks are unaffected.
 
     Promises:
-    - Return unresolved targets and anchors for the supplied lines and count external
-      links. Probe only on explicit request.
+    - Return unresolved targets and anchors for the supplied lines and count
+      external links. Apply direct exemptions only to missing link targets.
+    - Probe external links only on explicit request. Check the scheme and
+      destination of each hop before contacting it, including redirects.
     """
     flags: list[Flag] = []
     n_external = 0
@@ -763,8 +746,9 @@ def check_tree(root: Path, files: list[Path],
     settings.
 
     Promises:
-    - Check the named sources for link and anchor findings using the repository
-      settings.
+    - Check the named sources for link and anchor findings. Skip fenced code
+      and balanced inline code, apply exact link allowances, and report
+      malformed scanner settings and unused scanner entries.
     """
     anchors_by_file: dict[Path, set[str]] = {}
     result = Result()
@@ -1262,15 +1246,11 @@ def release_boundary(
       without ``AGENTS.md``. Findings alone do not change the status.
     - Accept the scope as a flat keep-list array or as an object with exactly
       ``kept`` and ``development``.
-    - Work offline from the stage-zero index.
+    - Work offline from the stage-zero index with bounded repository reads.
     - With a published installer manifest, report confirmed Cairn checkout
       references before grouped literal and installed-project references.
       Keep ambiguous references visible and include their locations and
       spellings when details are requested.
-
-    Promises:
-    - Report checkout and adopter references against the supplied release boundary.
-      Return 2 for incomplete evidence.
     """
     findings, incomplete, exempt = [], [], 0
     try:
@@ -1423,8 +1403,11 @@ def main(argv: list[str] | None = None) -> int:
     invalid input or check failure.
 
     Promises:
-    - Check links and anchors or an explicit release boundary. Return nonzero for
-      invalid input or check failure.
+    - Report link and anchor findings in named files or the selected tracked
+      Markdown. Return 0 for a clean scan, 1 for findings, and 2 for invalid
+      inputs or failure to select the files to check.
+    - Probe external links only on explicit request. Run an explicit release
+      boundary check offline and return its status.
     """
     parser = argparse.ArgumentParser(
         prog='prose.py links',

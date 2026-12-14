@@ -1,18 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Advisory functional-prose comparison for two Git revisions (stdlib only).
-
-Promises:
-- ``main`` prints one report comparing the functional prose of two Git
-  revisions. With no base revision it compares against the merge base with the
-  default branch (``--default-branch``, else ``refs/remotes/origin/HEAD``).
-- ``main`` exits 0 only when the report is complete. It exits 2, and writes an
-  ``INCOMPLETE:`` reason to stderr, when Git is older than 2.45, the default
-  branch cannot be found, the 120-second cap is reached, or any part of the
-  report is incomplete.
-- ``main`` reads Git only through the fixed read forms of ``git_read``.
-- ``main`` exits 2 with an ``INCOMPLETE:`` line when the session kernel
-  (``_session/`` in the tool folder) is missing or linked.
-"""
+"""Advisory functional-prose comparison for two Git revisions (stdlib only)."""
 from __future__ import annotations
 
 import argparse
@@ -573,8 +560,13 @@ def main(argv=None) -> int:
     comparison is incomplete.
 
     Promises:
-    - Compare two Git revisions and return 2 with a reason when the bounded
-      comparison is incomplete.
+    - Print one report comparing the functional prose of two Git revisions.
+      With no base revision, compare against the merge base with the branch
+      named by ``--default-branch`` or ``refs/remotes/origin/HEAD``.
+    - Read Git through the release's fixed Git reader forms.
+    - Return 0 only for a complete report. Return 2 with an incomplete
+      reason if the Git reader is unavailable, Git is older than 2.45, the
+      base cannot be established, or the bounded report cannot complete.
     """
     parser = argparse.ArgumentParser(
         prog="prose.py diff",

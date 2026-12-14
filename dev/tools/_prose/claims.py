@@ -1,14 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Write-time claim checker -- proactive verify-before-asserting validation.
+"""Check path and line claims before committing a document.
 
-The Cairn ``claim-check`` module's reference implementation.  The
-scaffold installs this script into an adopting repo's ``dev/tools/``
-directory (verbatim -- no token substitution over code); the
-``{{claim_check_command}}`` token in the adopter's ``AGENTS.md`` points
-at it.  It is vendor-neutral and **standard-library only** -- nothing
-here is specific to any one project's layout.
+The ``claim-check`` module installs this implementation under
+``dev/tools/_prose/``. Run it with ``python dev/tools/prose.py claims``.
+Cairn uses this command as the default value of the installed
+``claim_check_command`` setting. The checker uses the Python standard library.
 
 It scans a Markdown proposal / plan / doc an author is about to commit
 and reports verify-before-asserting risks *before* they reach review:
@@ -262,18 +260,6 @@ Exit codes: ``0`` clean (or only soft flags without
 ``--fail-on-soft``); ``1`` at least one hard flag (or a soft flag
 under ``--fail-on-soft``); ``2`` usage error (file not found).
 
-Reference implementation for Cairn's ``claim-check`` default-on
-module.
-
-Promises:
-- The checker flags unresolved repository paths and out-of-range line
-  citations, applies exact lifecycle archive resolution, and reports
-  malformed or conflicting exemption declarations without guessing.
-- Markdown context, typed declarations, marker blocks, external paths, and
-  lifecycle liveness follow the documented rules; soft flags remain advisory
-  unless requested as failures.
-- Parsing and resolution helpers support these results; check_file owns the
-  file contract and main owns command output and exit status.
 """
 from __future__ import annotations
 
@@ -1567,7 +1553,11 @@ def check_text(
     against the local tree.
 
     Promises:
-    - Check claims in the supplied text and return its findings and exemptions.
+    - Check repository paths and line citations in the supplied text and
+      return its hard and soft findings. Raise ``NotADirectoryError`` for
+      an invalid repository root.
+    - Apply explicit exemptions and exact lifecycle archive resolution. Run
+      liveness checks when the supplied source identifies a lifecycle artifact.
     """
     hard, soft, _exempted, _declared, _diagnostics = _scan(
         text, repo_root, external_allowed=external_allowed, doc_rel=doc_rel,
@@ -1630,7 +1620,11 @@ def check_file(
     were waived for audit -- plus the non-failing liveness ``diagnostics``.
 
     Promises:
-    - Check one existing document using its repository context and any external-source allowances.
+    - Check an existing document using its repository, Markdown context and
+      any external-source allowances. Report invalid path and line claims
+      and malformed or conflicting exemption declarations.
+    - Include waived tokens, their authorizing declarations or globs, and any
+      non-failing lifecycle diagnostics in the result.
     """
     external = file_is_external(path, repo_root, external_allow or [])
     text = path.read_text(encoding='utf-8', errors='replace')
@@ -1652,7 +1646,10 @@ def main(argv: list[str] | None = None) -> int:
     """Check one file for claims. Return 1 for hard findings and 2 for an invalid file or root.
 
     Promises:
-    - Check one file for claims. Return 1 for hard findings and 2 for an invalid file or root.
+    - Check one file. Skip historical sources unless explicitly included.
+      Report findings, exemptions and non-failing lifecycle diagnostics.
+    - Return 0 for a clean check, 1 for hard findings or soft findings under
+      ``--fail-on-soft``, and 2 for an invalid file or root.
     """
     parser = argparse.ArgumentParser(
         prog='prose.py claims',

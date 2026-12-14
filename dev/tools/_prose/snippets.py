@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Snippet-sync -- keep doc code blocks in lockstep with their source.
+"""Check or sync Markdown code blocks against named source regions.
 
-The ``doc-drift-prevention`` module installs this verbatim into an
-adopting repo's ``dev/tools/`` directory. It is the **snippet half** of a
-doc-drift gate: a fenced code block in a Markdown doc is *mirrored* from
-a named region of a runnable source file, so the snippet cannot drift
-from the thing it illustrates.
+The ``doc-drift-prevention`` module installs this implementation under
+``dev/tools/_prose/``. Run it with ``python dev/tools/prose.py snippets``
+to check fenced examples against their source. Add ``--sync`` to repair
+drift.
 
 It is **stack-neutral**: the region markers are matched as plain
 substrings, so they work inside *any* language's comment syntax
@@ -51,7 +50,8 @@ The source path in a directive must be **repo-relative and contained**:
 absolute paths and ``..`` escapes are rejected, and the resolved path
 must stay under the repo root. A missing source file, a missing region,
 or an ambiguous region (duplicate or unterminated markers) is a crisp
-non-zero error in both modes -- never a silent pass or a partial write.
+nonzero error in both modes. Sync validates all directives in a document
+before writing that document.
 
 Usage::
 
@@ -63,16 +63,6 @@ Exit codes: ``0`` clean (``--check``) or written (``--sync``); ``1``
 drift (``--check``) or a path/region error; ``2`` usage error, or the
 tracked-file list could not be read.
 
-Vendor-neutral and standard-library only.
-
-Promises:
-- The command checks Markdown snippet blocks against named source regions;
-  sync mode rewrites only the documented file and only when the source and
-  region are valid.
-- Source paths must remain inside the repository, and missing, ambiguous, or
-  unterminated regions fail without a partial rewrite.
-- Directive parsing, safe path resolution, extraction, and per-document
-  processing support the command contract; main owns output and exit status.
 """
 from __future__ import annotations
 
@@ -262,8 +252,13 @@ def main(argv: list[str] | None = None) -> int:
     after validating its directives.
 
     Promises:
-    - Check snippet drift by default. Update a document only on explicit sync and
-      after validating its directives.
+    - Check fenced examples in the selected Markdown files against named,
+      contained source regions. Return 1 for drift in check mode or invalid
+      directives and source regions in either mode.
+    - Write only in explicit sync mode and only after validating every
+      directive in the document being updated. Never write the source file.
+    - Return 0 for a successful check or sync and 2 for invalid usage or
+      failure to select the files to check.
     """
     parser = argparse.ArgumentParser(
         prog='prose.py snippets',

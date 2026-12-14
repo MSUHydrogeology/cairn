@@ -1,18 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Bounded exact text replacement for repository files (stdlib only).
-
-Promises:
-- Apply a requested literal replacement only to the exact, safely opened
-  repository target after validating input shape and occurrence counts.
-- Refuse unsafe paths, oversized or changing inputs, stale helper bindings,
-  and incomplete replacement conditions without a partial target write.
-- Bind the Git reader using the fingerprint in the already verified report
-  before reading edit inputs.
-- Matching, bounded reads, and atomic replacement support the command;
-  _apply owns the batch contract and main owns command output and status.
-- Read and replace files through the session kernel (``_session/``): a linked or
-  missing kernel folder refuses by name and nothing is written.
-"""
+"""Bounded exact text replacement for repository files (stdlib only)."""
 from __future__ import annotations
 
 import argparse
@@ -324,12 +311,18 @@ def _apply(args):
 
 
 def main(argv=None):
-    """Promises:
-    - Return 0 after applying the requested literal replacement to the target.
+    """Validate and apply a literal replacement to a repository file.
+
+    Promises:
+    - Bind the report and Git reader before reading edit inputs. Use the
+      session kernel to read and replace the bounded repository target.
+    - Return 0 after applying the requested literal replacement or batch to
+      the target. Each old text must match exactly once at its edit step.
     - Return 1 with ``No write:`` when the old text is not found or its count is
       wrong, and 2 with ``Refused without write:`` for an unsafe path, oversized
       or changing input, or other refused condition; the target is unchanged.
-    - Return 3 only for an unexpected failure whose write state is uncertain.
+    - Return 3 if the edit is written but the report fails, or if an
+      unexpected error leaves the write state uncertain.
     """
     global _START
     _START = time.monotonic()
