@@ -1,7 +1,7 @@
 # Plan: Set up issue labels from the Cairn release
 
 **Source proposal**: [Group project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1d6867cd6 (Codex independent Reviewer, 2026-12-14); plan security 1ccb65a55 (Codex Security Review, 2026-12-14)
@@ -11,9 +11,6 @@
 ## Build summary
 
 Set up GitHub and GitLab issue labels from one release command that binds every project request to the target checkout's host and project.
-
-Proposed paths:
-- `install/labels.py`
 
 ## What exists
 
@@ -52,6 +49,10 @@ Completes the label command and its direct tests from the accepted proposal. The
 
 - `tests/test_issue_capture_bootstrap.py` exercises the CLI for both forges with disposable client calls and an intercepted HTTPS connection. Give the clients conflicting defaults and settings. Check the cleanup of the subprocess environment, the explicit host for credential lookup, and the host, endpoint, method and payload for each request. Cover dry run, apply with and without `--force-update`, a label found on a later page for each forge, a GitHub label name with reserved characters, GitLab's nested project path, and a manifest override. Check refusals for credentials, manifest, explicit mode, duplicate or missing origin, conflicting next URL and redirects. Show that a page or redirect cannot lead to a different request or any writes.
 - `tests/release/test_forge_label_tool.py` checks both forge selections and the no-forge case, fresh manifests and ownership, upgrade preview, and preservation of local edits in coordination with the installer plan. Run the affected graph files with the canonical interpreter. Run standing prose gates for the Markdown changes. Neither the plan review nor the implementation tests need to contact a live forge.
+
+## Implementation handoff -- Codex -- 2026-12-14
+
+I checked the release command and tests in 9768d2587, 2dddbf173 and 452e49abd against aa9085625. The command reuses the installer’s root and verified Git reader. Both named label files passed in the Mac graph run at 452e49abd with Cairn Python 3.13.13. The intercepted requests exercise both forges, including conflicting destinations and redirects. I made no live requests. The layout check passed. The graph report showed no new missing Promises or unresolved guards. Six failures in the shared batch concern installer records, upgrades and a guide. The linked plans own those corrections.
 
 ## Review outcomes
 
