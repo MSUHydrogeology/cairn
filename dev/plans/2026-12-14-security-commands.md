@@ -2,7 +2,7 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-security-toolset.md
 **Proposal costs**: omit
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 610399866 (Codex, 2026-12-14); plan usual 60c1c6fe2 (Codex, 2026-12-14)
