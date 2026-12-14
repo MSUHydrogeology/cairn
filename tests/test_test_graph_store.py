@@ -59,6 +59,10 @@ Guards:
 - dev.tools._test_graph.core.store.expand_board
 - dev.tools._test_graph.core.environment.with_rechecked_identities
 - dev.tools._test_graph.core.status.is_admitted
+- dev.tools._test_graph.core.run._runner_files_committed
+- dev.tools._test_graph.core.run._stop_message
+- dev.tools._test_graph.core.run._approval_count
+- dev.tools._test_graph.core.environment.core_binding
 
 """
 
@@ -719,6 +723,101 @@ def test_a_canary_part_with_every_file_left_out_falls_back(project):
     assert "general canary: 1 file(s)" in report
     assert f"{NEIGHBOR}  general canary" in report
     assert not (project / ".git/test-graph").exists()
+
+
+def _accept_with(root, **changed):
+    """Record the environment this project has now as accepted, except for the parts in ``changed``.
+
+    A key such as ``deps`` replaces that part; a key such as ``@files:python`` replaces that entry of ``programs``.
+    """
+    folder, config = _record_passes(root, NEIGHBOR)
+    config = graph_environment.scope_plugins(config, {TARGET})
+    entry = graph_environment.environment_fingerprint(root, config=config)
+    programs = json.loads(entry["programs"])
+    for key, value in changed.items():
+        if key.startswith("@"):
+            programs[key] = value
+        else:
+            entry[key] = value
+    entry["programs"] = json.dumps(programs, sort_keys=True, separators=(",", ":"))
+    assert runner.write_board(folder, lambda board: board.update(fingerprints=[{**entry, "seq": board["seq"]}]),
+                              config=config)
+
+
+def _preview(root, *args):
+    out, err = io.StringIO(), io.StringIO()
+    status = cli.main(("run", "--preview", *args), out=out, err=err, start=root / "dev/tools")
+    return status, out.getvalue(), err.getvalue()
+
+
+def _more_tests(root, count, folder="tests", prefix="test_more"):
+    names = [f"{folder}/{prefix}{index}.py" for index in range(count)]
+    for name in names:
+        (root / name).write_text("def test_it():\n    pass\n", encoding="utf-8")
+    _commit_fixture(root, *names)
+    return names
+
+
+def test_a_committed_runner_file_change_alone_adds_the_canaries_and_goes_on(project):
+    _accept_with(project, **{"@files:python": "an older digest"})
+    status, out, err = _preview(project, "--files", TARGET)
+    assert status == 0 and err == "", err
+    assert "general canary: 1 file(s)" in out and "tests/canary/test_canary.py" in out
+    assert "counted apart from the 1 you asked for" in out
+
+
+@pytest.mark.parametrize("change, uncommitted", [
+    ({"deps": "an older digest"}, False),
+    ({"deps": "an older digest", "@files:python": "an older digest"}, False),
+    ({"@files:python": "an older digest"}, True),
+], ids=["other part", "other part with runner files", "uncommitted runner edit"])
+def test_any_other_environment_difference_stops_once_naming_every_condition(project, change, uncommitted):
+    if uncommitted:
+        source = project / "dev/tools/_test_graph/core/example.py"
+        source.parent.mkdir(parents=True)
+        source.write_text("VALUE = 1\n", encoding="utf-8")
+        _commit_fixture(project, "dev/tools/_test_graph/core/example.py")
+        source.write_text("VALUE = 2\n", encoding="utf-8")
+    names = _more_tests(project, 11)
+    _accept_with(project, **change)
+    status, out, err = _preview(project, "--files", *names)
+    assert status == 3 and "--new-environment" in err
+    assert "canary" in err and "11 test files exceed the routine limit of 10" in err
+    assert "Ask the Maintainer to approve" in err and "then use --maintainer-approved 11" in err
+    assert err.count("stopped:") == 1
+
+
+def test_canaries_are_counted_apart_from_the_files_asked_for(project):
+    names = _more_tests(project, 11)
+    _accept_with(project, **{"@files:python": "an older digest"})
+    status, out, err = _preview(project, "--files", *names[:10])
+    assert status == 0 and "exceed" not in out and "10 you asked for" in out
+    status, out, err = _preview(project, "--files", *names)
+    assert "11 test files exceed the routine limit of 10" in out and "use --maintainer-approved 11" in out
+    assert _preview(project, "--maintainer-approved", "11", "--files", *names)[1].count("exceed") == 0
+
+
+def test_canaries_that_alone_pass_the_limit_need_an_approval_that_counts_them(project):
+    _more_tests(project, 11, folder="tests/canary", prefix="test_check")  # 12 canary files with the first
+    _accept_with(project, **{"@files:python": "an older digest"})
+    status, out, err = _preview(project, "--files", TARGET)
+    assert "13 test files exceed the routine limit of 10" in out and "use --maintainer-approved 13" in out
+    assert "12 of them are environment-check files" in out
+    assert "exceed" not in _preview(project, "--maintainer-approved", "13", "--files", TARGET)[1]
+
+
+def test_marked_canaries_are_added_the_same_way(project):
+    pyproject = project / "pyproject.toml"
+    pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
+        "programs = []", 'programs = [{name = "cairn-fixture-program", marker = "slow"}]')
+        + '\n[tool.pytest.ini_options]\nmarkers = ["slow: slow tests"]\n', encoding="utf-8")
+    (project / NEIGHBOR).write_text("import pytest\n\n@pytest.mark.slow\ndef test_it():\n    pass\n", encoding="utf-8")
+    _commit_fixture(project, "pyproject.toml", NEIGHBOR)
+    _accept_with(project, **{"cairn-fixture-program": "an older digest"})
+    status, out, err = _preview(project, "--new-environment", "--files", TARGET)
+    assert status == 0, err
+    assert "marked canary (slow" in out and f"{NEIGHBOR}  marked canary" in out
+    assert "counted apart from the 1 you asked for" in out
 
 
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):

@@ -1034,6 +1034,8 @@ def test_python_identity_hashes_its_runner_and_the_layer():
     # the watched-distribution part appears only when the table names some.
     assert set(found) - {"watched"} == {"launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256",
                                         "settings", "pytest", "stamp"}
+    from dev.tools._test_graph.languages import RUNNER_FILE_KEYS
+    assert {key for key in found if key.endswith("_sha256")} <= RUNNER_FILE_KEYS  # the core keeps these apart
 
 
 # ---------------------------------------------------------------------------

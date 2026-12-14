@@ -1020,6 +1020,26 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
     assert (graph_root / "canary-ran").is_file()
 
 
+def test_a_committed_runner_edit_adds_and_runs_the_canaries_with_no_flag(graph_root):
+    launch = graph_root / "dev/tools/_test_graph/languages/launch.py"
+    _test_graph(graph_root, "run", "--files", CANARY)
+    (graph_root / "canary-ran").unlink()
+    launch.write_text(launch.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    _commit_fixture(graph_root, "dev/tools/_test_graph/languages/launch.py")
+    result = _test_graph(graph_root, "run", "--files", TARGET)
+    assert "environment accepted" in result.stdout
+    assert (graph_root / "canary-ran").is_file() and (graph_root / "target-ran").is_file()
+
+    (graph_root / "canary-ran").unlink()
+    (graph_root / "target-ran").unlink()
+    launch.write_text(launch.read_text(encoding="utf-8") + "# edited again\n", encoding="utf-8")
+    (graph_root / CANARY).write_text(_test_body("canary-ran", 2), encoding="utf-8")
+    _commit_fixture(graph_root, "dev/tools/_test_graph/languages/launch.py", CANARY)
+    failed = _test_graph(graph_root, "run", "--files", NEIGHBOR, status=4)
+    assert "environment not accepted" in failed.stderr
+    assert (graph_root / "canary-ran").is_file() and not (graph_root / "neighbor-ran").exists()
+
+
 @pytest.mark.parametrize("edit, due", [
     ("revert", set()),
     ("data", {TARGET}),
