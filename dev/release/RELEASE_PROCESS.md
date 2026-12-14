@@ -3,7 +3,7 @@
 
 This release process has two major components:
 
-1. **The sweeps, before the cut.** Seven reviews look for worthwhile improvements. Use the release changes to focus each review. Different owners can work in parallel and in any order. Bring findings that need a release decision to the Maintainer in one list.
+1. **The sweeps, before the cut.** Eight reviews look for worthwhile improvements. Use the release changes to focus each review. Different owners can work in parallel and in any order. Bring findings that need a release decision to the Maintainer in one list.
 2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, review shipped instructions and run the security scans, merge to `master`, run the release check on every host ([Checks to run](#251-checks-to-run) and the [spot check](#252-release-spot-check)), read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
 
 Letters mark the sweeps because their order does not matter; numbers mark the cut because its order does.
@@ -30,6 +30,7 @@ Each sweep owns one question:
 - [ ] **E. Release-mechanics & provenance.** Can the cut itself proceed cleanly: version files, changelog, tag posture?
 - [ ] **F. Redundancy / consolidation.** Is there duplicate or unnecessary functionality anywhere in the tree? Details: [Sweep F](#123-sweep-f-redundancy-and-consolidation).
 - [ ] **G. Lifecycle closeout.** Are this version's plans, follow-ups, strategies and board rows closed out, with every open item in a named home? Details: [Sweep G](#124-sweep-g-lifecycle-closeout).
+- [ ] **H. Meter.** How well did Meter measure the release's plans, and which gaps or stale model prices can be corrected? Details: [Sweep H](#125-sweep-h-meter).
 
 The lenses overlap slightly by design, but each **owns** a distinct question so a finding has exactly one home. If the roster is too granular for a given cut, the natural consolidations are **D into A** and **E into B**; keep them split only when distinct owners run them.
 
@@ -76,6 +77,14 @@ Record the useful findings in the assessment, strongest first. For each proposed
 **Close out lifecycle records before the cut.** From the changes since the previous release, find every plan implemented wholly or partly in this version, archived plans included; do not rely only on the active-plan list. Check each for accepted scope, required checks, unresolved findings and follow-ups. Each follow-up needs a recorded disposition: acted on with evidence, declined with a reason by the authorized decision-maker, filed as a linked issue, or a named item on `dev/PLANNING.md`. Confirm that the issue or board home exists and carries enough context to resume the work. Fix easy, already-authorized items; bring the remaining choices to the Maintainer in one batch. Record the plans examined and unresolved items in the cut's sweep evidence, not a separate ledger. Filing an item does not close a required check or defer accepted scope; an unmet required check or criterion stays open.
 
 **Retire addressed strategies and reconcile the release board.** Compare each relevant strategy's commitments with delivered work and the dispositions above, and archive it only under `dev/agent_collaboration.md` > "Strategies". Reconcile this version's `dev/PLANNING.md` rows under the board rule. Move unfinished items to the next release with their remaining scope, source records, owner and revival condition intact, and name the carryovers and the Maintainer's scheduling authorization in the sweep evidence. Moving an item is not completing it, and does not permit releasing with an unmet requirement.
+
+#### 1.2.5 Sweep H: Meter
+
+Use Sweep G's plan list to compare the release's archived cost tables with [Meter's plan report](../measurement/README.md). Count plans with measured usage and replies with verified plan assignments. State the period and evidence for each count. Count a shared proposal once, and allow for replies saved after a plan was archived. Report incomplete collection, unassigned replies and unknown prices where the evidence distinguishes them.
+
+Trace each material gap to its cause where possible. Under existing Meter consent, use `python dev/tools/meter.py refresh --recover-recent --report` when recent evidence can recover assignments. Verify any correction against the same release plans and record what remains unknown. If the gap needs a change to Meter or the way agents declare plan steps, name the change and route it through the usual work process.
+
+Check [Cairn's price table](../.cairn/meter-models.json) against the models the release actually used. Verify model IDs, aliases and availability against provider model catalogs, and check their input, output, cache and long-context rates against published API list prices. Record the date and sources, including any rate change that takes effect later. Keep historical rates tied to the figures they produced. Put the aggregate findings and follow-ups in the release's sweep evidence. This is an advisory review.
 
 ### 1.3 Adding a sweep type
 
