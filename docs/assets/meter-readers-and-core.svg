@@ -1,0 +1,75 @@
+<!--
+  meter-readers-and-core.svg - How Meter turns three local log formats into
+  comparable usage for a project.
+
+  On refresh, the core opens approved logs, then passes records to the
+  matching provider reader. Each reader returns reply and launch evidence.
+  The core counts usage, links replies to plan steps where possible and
+  keeps its ledger and bookmarks locally. Reports and archive cost tables
+  draw usage from that ledger.
+
+  Provenance: hand-authored SVG for Cairn's Meter core and providers plan,
+  2026-12-13. No external artwork or generation tool.
+
+  License: MIT. See LICENSE.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 418"
+     width="500" height="418" role="img" aria-labelledby="title description">
+  <title id="title">How Meter counts work across tools</title>
+  <desc id="description">On refresh, Meter opens the local logs you approved.
+    The Codex, Claude and Antigravity readers translate their own log formats
+    into reply and launch evidence. One core counts replies, links them to
+    plan steps when possible and applies project prices. It saves usage and
+    bookmarks locally. The day report and the plan cost table both use this ledger.</desc>
+  <style>
+    svg { color-scheme: light dark; --ink: #1f2328; --secondary: #455564;
+      --line: #647788; --paper: #f6f8fa; --border: #adb9c5;
+      --core: #dbeafe; --blue: #3f72a5; --out: #dcfce7; --green: #489366; }
+    @media (prefers-color-scheme: dark) {
+      svg { --ink: #e6edf3; --secondary: #bbcad7; --line: #9aabba;
+        --paper: #161b22; --border: #667583; --core: #1e3a5f;
+        --blue: #74abdf; --out: #14391f; --green: #69ae7e; }
+    }
+    text { font-family: ui-sans-serif, system-ui, sans-serif; fill: var(--ink); }
+    .heading { font-size: 23px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 650; }
+    .section { font-size: 16px; font-weight: 700; letter-spacing: .065em; fill: var(--secondary); }
+    .body { font-size: 18px; }
+    .reader { fill: var(--paper); stroke: var(--border); stroke-width: 1.4; }
+    .core { fill: var(--core); stroke: var(--blue); stroke-width: 1.5; }
+    .out { fill: var(--out); stroke: var(--green); stroke-width: 1.4; }
+    .flow { stroke: var(--line); fill: none; stroke-width: 1.7; stroke-linejoin: round; }
+  </style>
+  <text x="250" y="28" text-anchor="middle" class="heading">How Meter counts work across tools</text>
+  <text x="250" y="58" text-anchor="middle" class="body">On refresh, Meter opens the logs you approved.</text>
+
+  <text x="12" y="101" class="section">PROVIDER READERS</text>
+  <g class="reader">
+    <rect x="12" y="114" width="146" height="41" rx="7"/>
+    <rect x="177" y="114" width="146" height="41" rx="7"/>
+    <rect x="342" y="114" width="146" height="41" rx="7"/>
+  </g>
+  <g text-anchor="middle" class="label">
+    <text x="85" y="141">Codex</text>
+    <text x="250" y="141">Claude</text>
+    <text x="415" y="141">Antigravity</text>
+  </g>
+  <path class="flow" d="M85 156v15h330v-15 M250 156v31 m-5-6 5 6 5-6"/>
+  <text x="250" y="211" text-anchor="middle" class="body">Reply and launch evidence</text>
+
+  <rect x="12" y="226" width="476" height="115" rx="9" class="core"/>
+  <text x="29" y="254" class="label">Meter core</text>
+  <text x="29" y="280" class="body">Count replies and link them to plan steps.</text>
+  <text x="29" y="303" class="body">Apply the project’s prices.</text>
+  <text x="29" y="326" class="body">Save usage and bookmarks in the local ledger.</text>
+
+  <path class="flow" d="M250 342v15 M127 371v-14h246v14 M122 366l5 5 5-5 M368 366l5 5 5-5"/>
+  <g class="out">
+    <rect x="12" y="375" width="230" height="38" rx="7"/>
+    <rect x="258" y="375" width="230" height="38" rx="7"/>
+  </g>
+  <g text-anchor="middle" class="label">
+    <text x="127" y="400">Day report</text>
+    <text x="373" y="400">Plan cost table</text>
+  </g>
+</svg>

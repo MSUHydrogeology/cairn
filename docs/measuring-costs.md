@@ -15,6 +15,8 @@ To see the latest recorded day without collecting anything, run `python dev/tool
 
 ## What Cairn records
 
+![Three readers translate different logs into the same evidence, so Meter can count replies and assign them to plan steps under the same rules.](assets/meter-readers-and-core.svg)
+
 With your consent, Meter counts replies in your tools' local logs. An agent declares the step it is working on. Ask the agent to declare the step before sending work to a reviewer. A reviewer can declare a different step or inherit the step active at launch. The unassigned count above a plan's table covers the whole project, including work outside plans.
 
 Meter can recognize a direct launch or match a returned task name to a child's log under the same parent. It can also follow one more generation. For example, a reviewer who launches a helper can pass the original review step to that helper.
