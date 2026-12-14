@@ -1,8 +1,8 @@
 # Group prose tools, check model choices in Session and set up labels from the installer
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual e644905e7 (Codex, 2026-12-14)
@@ -74,3 +74,11 @@ A required check silently disappears, Consumer needs an unrelated module, a rout
 
 1. Taken. The combined command names an overridden check and reports incomplete. The configured check stays a separate duty.
 2. Taken. Label setup binds every call to the target host and project. The disposable clients exercise a conflicting default host.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> Okay, I accept the remaining tool consolidation proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival.
