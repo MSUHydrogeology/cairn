@@ -118,4 +118,4 @@ class TestInstallPath:
         assert result.returncode == 0, result.stderr
         assert "[dry-run] Modules:" in result.stdout
         assert "doc-drift-prevention" in result.stdout
-        assert not (target / "dev" / "tools" / "link_check.py").exists()
+        assert not (target / "dev" / "tools" / "_prose" / "links.py").exists()

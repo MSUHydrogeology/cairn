@@ -25,8 +25,6 @@ Config YAML format
     # installed, the scaffold copies that forge's issue-template +
     # labels.yml starter into the adopter root (non-clobber). Omit, or
     # use an unknown value, to keep the reference a manual-copy starter.
-    # The same value picks the label tool: only that forge's
-    # bootstrap_<forge>_labels.py installs (neither when it is omitted).
     forge: gitlab        # gitlab | github
 
     # Module selection
@@ -114,7 +112,6 @@ from .install import (
     print_report,
     preflight_scientific_starter,
     resolve_forge,
-    warn_label_tool_without_forge,
     run_module_merge_pass,
     seed_gitignore,
     write_install_lockfile,
@@ -279,8 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         security = preset_summary["security"]
     optional = select_optional_templates(resolved_axes)
-    # The forge is read once, before any module file is chosen: it decides which
-    # label tool issue-capture installs, lists and locks.
+    # The forge selects issue forms and the project label manifest.
     forge = resolve_forge(cfg.get("forge"))
     if args.manifest:
         sys.stdout.write(format_manifest(modules, preset=preset_name,
@@ -600,7 +596,6 @@ def main(argv: list[str] | None = None) -> int:
     module_results = install_modules(
         templates_root, target, tokens, modules, force=args.force, forge=forge, security=security
     )
-    warn_label_tool_without_forge(modules, forge)
 
     # Issue-capture forge reference (fold-back #38): when issue-capture
     # installs and the profile names a forge, copy that forge's reference

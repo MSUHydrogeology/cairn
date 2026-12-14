@@ -35,7 +35,7 @@ Guards:
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
 - templates/modules/team-gated/architecture.py
-- templates/modules/team-gated/markdown_links.py
+- templates/modules/team-gated/_prose/markdown.py
 - templates/modules/team-gated/_architecture/__init__.py
 - templates/modules/team-gated/_architecture/consumer/__init__.py
 - templates/modules/team-gated/_architecture/consumer/discovery.py
@@ -58,7 +58,7 @@ install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 templates/core/OPERATOR.md — copy
 templates/modules/team-gated/architecture.py — copy
-templates/modules/team-gated/markdown_links.py — copy
+templates/modules/team-gated/_prose/markdown.py — copy
 templates/modules/team-gated/_architecture/__init__.py — copy
 templates/modules/team-gated/_architecture/consumer/__init__.py — copy
 templates/modules/team-gated/_architecture/consumer/discovery.py — copy
@@ -432,7 +432,7 @@ class TestArchitectureReviewModule:
             assert expected.exists()
 
         for rel in (
-            "architecture.py", "markdown_links.py", "_architecture/__init__.py",
+            "architecture.py", "_prose/markdown.py", "_architecture/__init__.py",
             "_architecture/code_map/__init__.py", "_architecture/code_map/analysis.py",
             "_architecture/code_map/cli.py", "_architecture/code_map/facts.py",
             "_architecture/code_map/filesystem.py", "_architecture/code_map/scan.py",
@@ -669,21 +669,21 @@ def test_resolve_forge_returns_only_the_two_literals(value, expected) -> None:
 
 def test_catalog_stays_whole() -> None:
     dsts = {dst for _src, dst, _v in install_manifest(None)}
-    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in FORGES} <= dsts
+    assert "dev/modules/issue-capture.md" in dsts
     assert install_manifest(None, forge="github") == install_manifest(None)
     mapped = trusted_upstream(TEMPLATES.parent).src_for_dst
-    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in FORGES} <= set(mapped)
+    for roster in (dsts, mapped):
+        assert "dev/modules/issue-capture.md" in roster
+        assert not any(f"dev/tools/bootstrap_{f}_labels.py" in roster for f in FORGES)
 
 
-@pytest.mark.parametrize("forge, expected", [
-    ("github", ["github"]), ("gitlab", ["gitlab"]), (None, []),
-    (ANY_FORGE, ["github", "gitlab"]),
-])
-def test_manifest_with_a_module_list_filters(forge, expected) -> None:
+@pytest.mark.parametrize("forge", [*FORGES, None, ANY_FORGE])
+def test_issue_capture_manifest_keeps_label_setup_in_the_installer(forge) -> None:
     rows = install_manifest(["issue-capture"], forge=forge)
-    got = [f for f in FORGES
-           if any(d == f"dev/tools/bootstrap_{f}_labels.py" for _s, d, _v in rows)]
-    assert got == expected
+    paths = {d for _s, d, _v in rows}
+    assert "dev/modules/issue-capture.md" in paths
+    assert not any(f"dev/tools/bootstrap_{f}_labels.py" in paths for f in FORGES)
+    assert "dev/tools/labels.py" not in paths
 
 
 def test_the_published_manifest_lists_no_activation_helper() -> None:

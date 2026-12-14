@@ -2167,6 +2167,7 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_session/contained.py", "dev/tools/_session/contained.py", True),
     ("skills/_lib/_session/interpreter.py", "dev/tools/_session/interpreter.py", True),
     ("skills/_lib/_session/environment.py", "dev/tools/_session/environment.py", True),
+    ("skills/_lib/_session/model_selection.py", "dev/tools/_session/model_selection.py", True),
     ("skills/_lib/_session/skill_copies.py", "dev/tools/_session/skill_copies.py", True),
     ("skills/_lib/_session/end.py", "dev/tools/_session/end.py", True),
     ("skills/_lib/_session/handoff.py", "dev/tools/_session/handoff.py", True),
@@ -2328,14 +2329,7 @@ def duplicate_destinations(
     return {dst: who for dst, who in owners.items() if len(who) > 1}
 
 
-# Module name → list of InstallSpec (1:many).  Most modules install a
-# single substituted ``.md`` doctrine file; the two default-on
-# discipline modules also install their reference *script* verbatim
-# The script ``dst`` paths are the single source of
-# truth for the command-token defaults below (see
-# ``_REFERENCE_SCRIPT_TOKEN`` and ``reference_script_token_defaults``)
-# so the doc's "run it via {{...}}" line and the install destination
-# cannot desync.
+# Module names map to one or more guides, settings or verbatim tool files.
 _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "reflections": [
         InstallSpec("default-on/reflections.md", "dev/modules/reflections.md"),
@@ -2348,8 +2342,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "claim-check": [
         InstallSpec("default-on/claim-check.md",
                     "dev/modules/claim-check.md"),
-        InstallSpec("default-on/claim_check.py",
-                    "dev/tools/claim_check.py", verbatim=True),
+        InstallSpec("team-gated/_prose/claims.py",
+                    "dev/tools/_prose/claims.py", verbatim=True),
         # Archives finished plans, proposals and strategy notes, writing a
         # plan's cost table from the saved meter report.
         InstallSpec("default-on/archive.py",
@@ -2440,45 +2434,15 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "issue-capture": [
         InstallSpec("team-gated/issue-capture.md",
                     "dev/modules/issue-capture.md"),
-        # Fold 3 (foldback-drain-tooling): label-bootstrap helpers, one per
-        # forge (GitLab + GitHub).  Generalise the per-adopter scripts into a
-        # single Cairn-generic tool shipped with the module that prescribes
-        # label-axis doctrine.  The additive-only flag absorbs the LHM
-        # divergence (legacy-label note); no project-specific references.
-        # Both scripts emit a clear "set GITLAB_PRIVATE_TOKEN /
-        # GITHUB_TOKEN" error when no credential is found.
-        InstallSpec(
-            "team-gated/issue-capture/bootstrap_gitlab_labels.py",
-            "dev/tools/bootstrap_gitlab_labels.py",
-            verbatim=True, forge="gitlab",
-        ),
-        InstallSpec(
-            "team-gated/issue-capture/bootstrap_github_labels.py",
-            "dev/tools/bootstrap_github_labels.py",
-            verbatim=True, forge="github",
-        ),
     ],
     "model-selection": [
         InstallSpec("team-gated/model-selection.md",
                     "dev/modules/model-selection.md"),
-        # Fold 5 (foldback-drain-tooling): stub mapping file + fidelity checker.
-        # The stub is seeded carrying a "FILL ME" placeholder, so the gate is
-        # **red on a fresh, unfilled mapping** -- forcing the adopter to record
-        # their real tier->model assignments (the silent-empty install is the
-        # failure this module prevents; the install itself is never blocked).
-        # An *interactive* install captures the bindings up front so the gate
-        # ships green (foldback #2: capture_model_selection_mapping); a
-        # non-interactive / CI install leaves the FILL ME stub as the fallback.
-        # The checker is installed verbatim so adopters can invoke it directly
-        # (`python dev/tools/check_model_selection.py`) or wire it into their CI.
+        # Session supplies check-models. Only this choice seeds the mapping.
+        # Interactive setup can fill it. Otherwise it retains the placeholder.
         InstallSpec(
             "team-gated/model_selection_mapping_stub.yml",
             "dev/.cairn/model-selection-mapping.yml",
-        ),
-        InstallSpec(
-            "team-gated/check_model_selection.py",
-            "dev/tools/check_model_selection.py",
-            verbatim=True,
         ),
     ],
     # Successor of the retired `testing-discipline` module (2026-12-01): the
@@ -2640,21 +2604,14 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "doc-drift-prevention": [
         InstallSpec("team-gated/doc-drift-prevention.md",
                     "dev/modules/doc-drift-prevention.md"),
-        # Cairn v0.2 foldback: the module flips from doctrine-only to
-        # doctrine + stack-neutral runnable tooling (1:many, the
-        # claim-check pattern).  Two verbatim stdlib-only scripts -- the
-        # link half and the snippet-sync.  The claim half is NOT shipped
-        # here: the default-on claim-check module already installs
-        # dev/tools/claim_check.py, so the doc-drift gate composes with it
-        # rather than duplicating a second checker.  The schema-doc
-        # generator is deferred (an adopter slot/hook) -- it cannot ship
-        # stack-neutrally.
-        InstallSpec("team-gated/link_check.py",
-                    "dev/tools/link_check.py", verbatim=True),
-        InstallSpec("team-gated/markdown_links.py",
-                    "dev/tools/markdown_links.py", verbatim=True),
-        InstallSpec("team-gated/sync_doc_snippets.py",
-                    "dev/tools/sync_doc_snippets.py", verbatim=True),
+        InstallSpec("team-gated/_prose/links.py",
+                    "dev/tools/_prose/links.py", verbatim=True),
+        InstallSpec("team-gated/_prose/markdown.py",
+                    "dev/tools/_prose/markdown.py", verbatim=True),
+        InstallSpec("team-gated/_prose/snippets.py",
+                    "dev/tools/_prose/snippets.py", verbatim=True),
+        InstallSpec("team-gated/_prose/tracked.py",
+                    "dev/tools/_prose/tracked.py", verbatim=True),
     ],
     "examples-gallery": [
         InstallSpec("team-gated/examples-gallery.md",
@@ -2680,10 +2637,14 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/.cairn/content_scan_residuals.txt", verbatim=True),
         InstallSpec("team-gated/content_scan_allowlist.txt",
                     "dev/.cairn/content_scan_allowlist.txt", verbatim=True),
-        InstallSpec("team-gated/prose_diff.py",
-                    "dev/tools/prose_diff.py", verbatim=True),
-        InstallSpec("team-gated/exact_replace.py",
-                    "dev/tools/exact_replace.py", verbatim=True),
+        InstallSpec("team-gated/prose.py",
+                    "dev/tools/prose.py", verbatim=True),
+        InstallSpec("team-gated/_prose/__init__.py",
+                    "dev/tools/_prose/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_prose/diff.py",
+                    "dev/tools/_prose/diff.py", verbatim=True),
+        InstallSpec("team-gated/_prose/replace.py",
+                    "dev/tools/_prose/replace.py", verbatim=True),
         InstallSpec("team-gated/prose_roots.txt",
                     "dev/.cairn/prose_roots.txt", verbatim=True),
     ],
@@ -2790,7 +2751,7 @@ def module_specs(
       with the same source and destination in either case.
     - leaves other competing destination claims visible to the caller.
     """
-    parser_dst = "dev/tools/markdown_links.py"
+    parser_dst = "dev/tools/_prose/markdown.py"
     for name in names:
         for spec in mappings.get(name, []):
             yield name, spec
@@ -2799,15 +2760,6 @@ def module_specs(
                 if spec.dst == parser_dst:
                     yield name, spec
 
-
-# Module → the inline command-token whose value should default to the
-# module's installed reference script.  The default value is derived
-# from the verbatim spec's ``dst`` (below), so the token the module doc
-# resolves (``{{claim_check_command}}`` etc.) and the path the scaffold
-# installs to are one source of truth.
-_REFERENCE_SCRIPT_TOKEN: dict[str, str] = {
-    "claim-check": "claim_check_command",
-}
 
 #: Module → ``.gitignore`` entries the scaffold seeds when the module is
 #: selected.  The work-intent log is session-local
@@ -2853,27 +2805,15 @@ def superseded_local_surfaces(module_name: str, target_root: Path) -> list[str]:
 
 
 def reference_script_token_defaults(module_names: list[str]) -> dict[str, str]:
-    """Default command-token values for the selected reference-script
-    modules.
+    """Return the public checker command for a profile without an override.
 
-    For each selected module that ships a verbatim reference script, map
-    its command token (``claim_check_command``) to
-    ``python <dst>`` where ``<dst>`` is the exact path the scaffold
-    installs the script to.  The caller injects these into the token set
-    *without* overriding a value the profile already supplied
-    (``setdefault`` semantics), so an adopter can still point the token
-    at a custom invocation.
+    Promises:
+    - Supply the claims subcommand only when claim-check is selected.
+      Callers keep explicit profile commands in preference to this default.
     """
-    defaults: dict[str, str] = {}
-    for name in module_names:
-        token = _REFERENCE_SCRIPT_TOKEN.get(name)
-        if token is None:
-            continue
-        for spec in _MODULE_MAPPINGS.get(name, []):
-            if spec.verbatim:
-                defaults[token] = f"python {spec.dst}"
-                break
-    return defaults
+    if "claim-check" in module_names:
+        return {"claim_check_command": "python dev/tools/prose.py claims"}
+    return {}
 
 
 # ---------------------------------------------------------------------------
@@ -2985,7 +2925,7 @@ def succeed_retired_modules(names: list[str]) -> list[str]:
 # keys in step with _MODULE_MAPPINGS (test_module_roster pins completeness).
 _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "reflections": ("Keep a short record of what changed and what the next session needs.", "dev/reflections/README.md", "Read the module and reflection guide; write one session reflection.", "A local reflection in dev/reflections/."),
-    "claim-check": ("Check repository paths and line citations in durable records.", "dev/tools/claim_check.py", "Run the installed checker on one existing document.", "A report of checked path and line claims."),
+    "claim-check": ("Check repository paths and line citations in durable records.", "dev/tools/prose.py", "Run the configured claim check on one document. The default is python dev/tools/prose.py claims <file>.", "A report of checked path and line claims."),
     "documentation-plan": ("Route project documentation to the right home.", "dev/DOCUMENTATION_PLAN.md", "Tailor the installed placement plan to this project.", "A project-specific documentation map."),
     "dual-review": ("Plan staffing for a Maintainer-called external read.", "dev/modules/dual-review.md", "Read the module and document a staffing approach if a read is called.", "A staffing choice, without creating a review obligation."),
     "domain-agents": ("Define bounded roles for specialist knowledge.", "dev/modules/domain-agents.md", "Identify one domain and a possible agent boundary.", "A candidate role boundary."),
@@ -2993,9 +2933,9 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "dual-language-tests": ("Map behavior that crosses language boundaries.", "dev/modules/dual-language-tests.md", "Identify one behavior needing cross-language coverage.", "A candidate test mapping."),
     "work-intents": ("Claim files before editing and declare plan steps so costs land on the plan.", "dev/tools/intent.py", "Read the module, then claim one file with `python dev/tools/intent.py claim`.", "A recorded claim, released by the commit that covers it."),
     "issue-capture": ("Choose a route for capturing friction or gaps.", "dev/modules/issue-capture.md", "Choose how to record one gap; do not create an external issue without authorization.", "A capture route."),
-    "model-selection": ("Record the team's actual model assignments.", "dev/.cairn/model-selection-mapping.yml", "Fill the mapping and run python dev/tools/check_model_selection.py.", "A checked model assignment map."),
+    "model-selection": ("Record the team's actual model assignments.", "dev/.cairn/model-selection-mapping.yml", "Fill the mapping and run python dev/tools/session.py check-models.", "A checked model assignment map."),
     "test-graph": ("Cairn's test graph runs only the tests a change can affect, and remembers what passed (for the agent; Python projects).", "dev/tools/test_graph.py", "Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes.", "A [tool.test_graph] table and a first green run."),
-    "doc-drift-prevention": ("Check links and synchronized documentation snippets.", "dev/tools/link_check.py", "Run the installed link checker according to its help.", "A link report for the installed documentation."),
+    "doc-drift-prevention": ("Check links and synchronized documentation snippets.", "dev/tools/prose.py", "Run python dev/tools/prose.py links <file>.", "A link report for the installed documentation."),
     "examples-gallery": ("Track useful examples and their source of truth.", "dev/modules/examples-gallery.md", "Identify one example and its owning source.", "A candidate gallery entry."),
     "adopter-release": ("Prepare a release that ships only the files its audience needs.", "dev/modules/adopter-release.md", "Review the release guide and choose a project-owned keep list.", "A list the Maintainer can review before any archive is built."),
     "scientific-operator": ("Operate an existing scientific workflow and compare its result with a reference.", "dev/modules/scientific-operator.md", "Review the starter and agree on the supported entry, private run location and reference for one workflow.", "A reproducible comparison using the project's own operating rules."),

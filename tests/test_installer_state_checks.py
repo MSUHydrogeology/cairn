@@ -1070,10 +1070,7 @@ def test_a_stray_flag_on_a_file_that_is_not_retired_stays_and_still_fails_the_ch
     assert f"illegal living_state opt-out: {plain}" in text
 
 
-# Initial lock records for forge label tools
-
-
-_SRC = ROOT / "templates" / "modules" / "team-gated" / "issue-capture"
+# Initial lock records for projects with old label tools
 
 
 _TOOLS = ("github", "gitlab")
@@ -1110,20 +1107,22 @@ def _set_profile(target: Path, forge: str | None) -> None:
 
 
 @pytest.mark.parametrize("have", [["github"], ["gitlab"], ["github", "gitlab"], []])
-def test_init_lock_records_exactly_the_files_on_disk(
+def test_init_lock_does_not_adopt_old_label_tools(
         tmp_path: Path, have: list[str]) -> None:
     # A legacy project has a profile and installed files but no lock yet.
-    # Keep the module itself present so this still exercises the tool roster
-    # for a project which already adopted issue capture.
+    # The issue guide remains managed. A pre-existing local tool is not ours.
     module = tmp_path / "dev/modules/issue-capture.md"
     module.parent.mkdir(parents=True)
     shutil.copyfile(ROOT / "templates/modules/team-gated/issue-capture.md", module)
     (tmp_path / "dev/tools").mkdir()
     for forge in have:
-        shutil.copy(_SRC / f"bootstrap_{forge}_labels.py", _tool(tmp_path, forge))
+        _tool(tmp_path, forge).write_bytes(b"# local label tool\n")
     _set_profile(tmp_path, None)
     assert _upgrade_project_state(tmp_path, "--init-lock") == 0
-    assert _on_disk(tmp_path) == have == _locked(tmp_path)
+    assert _on_disk(tmp_path) == have
+    assert _locked(tmp_path) == []
+    assert any(r["dst"] == "dev/modules/issue-capture.md"
+               for r in s.read_lockfile(tmp_path)["files"])
 
 
 # Attributes-file ownership and integrity
@@ -1197,7 +1196,7 @@ def _old_helper_project(target: Path) -> dict[str, bytes]:
     lock = s.read_lockfile(target)
     assert lock is not None
     template = next(r for r in lock["files"]
-                    if r["dst"] == "dev/tools/claim_check.py")
+                    if r["dst"] == "dev/tools/_prose/claims.py")
     contents: dict[str, bytes] = {}
     for dst in OLD_HELPER_DSTS:
         data = f"# retired helper file {dst}\n".encode()

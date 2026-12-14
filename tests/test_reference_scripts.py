@@ -7,14 +7,13 @@ Guards:
 - install._scaffold.install._install_one
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config.module_specs
-- install._scaffold.config._REFERENCE_SCRIPT_TOKEN
 - install._scaffold.config.reference_script_token_defaults
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
 - dev/release/security_check.py::scan_targets
-- templates/modules/default-on/claim_check.py
+- templates/modules/team-gated/_prose/claims.py
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
 - templates/modules/team-gated/_intent/cli.py
@@ -23,14 +22,17 @@ Guards:
 - templates/modules/team-gated/_intent/identity.py
 - templates/modules/team-gated/_intent/record_io.py
 - templates/modules/team-gated/_intent/shared.py
-- templates/modules/team-gated/link_check.py
-- templates/modules/team-gated/markdown_links.py
-- templates/modules/team-gated/sync_doc_snippets.py
+- templates/modules/team-gated/_prose/tracked.py
+- templates/modules/team-gated/_prose/links.py
+- templates/modules/team-gated/_prose/markdown.py
+- templates/modules/team-gated/_prose/snippets.py
 - templates/modules/team-gated/security.py
 - templates/modules/team-gated/_security/core/__init__.py
 - templates/modules/team-gated/_security/content/__init__.py
-- templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/prose.py
+- templates/modules/team-gated/_prose/__init__.py
+- templates/modules/team-gated/_prose/diff.py
+- templates/modules/team-gated/_prose/replace.py
 - templates/modules/team-gated/_security/core/process.py
 - templates/modules/team-gated/_security/sweep/__init__.py
 - templates/modules/team-gated/_security/audit/__init__.py
@@ -43,14 +45,14 @@ Guards:
 - templates/modules/team-gated/_security/network/report.py
 - templates/modules/team-gated/_security/network/api.py
 - templates/modules/team-gated/_security/network/web.py
-- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
-- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/architecture.py
 - templates/modules/default-on/scanner-check-allow.json
-- templates/modules/default-on/claim_check.py::check_file
+- templates/modules/team-gated/_prose/claims.py::check_file
+- templates/modules/team-gated/prose.py::load_command
+- templates/modules/team-gated/prose.py::main
 
 Whole-file guard reasons:
-templates/modules/default-on/claim_check.py — copy
+templates/modules/team-gated/_prose/claims.py — copy
 templates/modules/team-gated/intent.py — copy
 templates/modules/team-gated/_intent/__init__.py — copy
 templates/modules/team-gated/_intent/cli.py — copy
@@ -59,14 +61,17 @@ templates/modules/team-gated/_intent/hooks.py — copy
 templates/modules/team-gated/_intent/identity.py — copy
 templates/modules/team-gated/_intent/record_io.py — copy
 templates/modules/team-gated/_intent/shared.py — copy
-templates/modules/team-gated/link_check.py — copy
-templates/modules/team-gated/markdown_links.py — copy
-templates/modules/team-gated/sync_doc_snippets.py — copy
+templates/modules/team-gated/_prose/tracked.py — copy
+templates/modules/team-gated/_prose/links.py — copy
+templates/modules/team-gated/_prose/markdown.py — copy
+templates/modules/team-gated/_prose/snippets.py — copy
 templates/modules/team-gated/security.py — copy
 templates/modules/team-gated/_security/core/__init__.py — copy
 templates/modules/team-gated/_security/content/__init__.py — copy
-templates/modules/team-gated/prose_diff.py — copy
-templates/modules/team-gated/exact_replace.py — copy
+templates/modules/team-gated/prose.py — copy
+templates/modules/team-gated/_prose/__init__.py — copy
+templates/modules/team-gated/_prose/diff.py — copy
+templates/modules/team-gated/_prose/replace.py — copy
 templates/modules/team-gated/_security/core/process.py — copy
 templates/modules/team-gated/_security/sweep/__init__.py — copy
 templates/modules/team-gated/_security/audit/__init__.py — copy
@@ -79,8 +84,6 @@ templates/modules/team-gated/_security/network/policy.py — copy
 templates/modules/team-gated/_security/network/report.py — copy
 templates/modules/team-gated/_security/network/api.py — copy
 templates/modules/team-gated/_security/network/web.py — copy
-templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — copy
-templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — copy
 templates/modules/team-gated/architecture.py — copy
 templates/modules/default-on/scanner-check-allow.json — copy
 
@@ -100,7 +103,7 @@ Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 from __future__ import annotations
 
 import ast
-import importlib.util
+import runpy
 import json
 import subprocess
 import sys
@@ -128,7 +131,7 @@ TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 # Default-on reference-script modules + their (verbatim src, dst).
 _SCRIPT_MODULES = {
     "claim-check": (
-        "default-on/claim_check.py", "dev/tools/claim_check.py",
+        "team-gated/_prose/claims.py", "dev/tools/_prose/claims.py",
     ),
     # This dict allows only ONE (src, dst) per module name, so it models
     # the 1:1 case.  A module shipping several scripts belongs in
@@ -146,7 +149,7 @@ _SCRIPT_MODULES = {
 #: module it named was retired and nothing took its place.
 _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
     "claim-check": [
-        ("default-on/claim_check.py", "dev/tools/claim_check.py"),
+        ("team-gated/_prose/claims.py", "dev/tools/_prose/claims.py"),
     ],
     "work-intents": [
         ("team-gated/intent.py", "dev/tools/intent.py"),
@@ -159,16 +162,19 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_intent/cli.py", "dev/tools/_intent/cli.py"),
     ],
     "doc-drift-prevention": [
-        ("team-gated/link_check.py", "dev/tools/link_check.py"),
-        ("team-gated/markdown_links.py", "dev/tools/markdown_links.py"),
-        ("team-gated/sync_doc_snippets.py", "dev/tools/sync_doc_snippets.py"),
+        ("team-gated/_prose/tracked.py", "dev/tools/_prose/tracked.py"),
+        ("team-gated/_prose/links.py", "dev/tools/_prose/links.py"),
+        ("team-gated/_prose/markdown.py", "dev/tools/_prose/markdown.py"),
+        ("team-gated/_prose/snippets.py", "dev/tools/_prose/snippets.py"),
     ],
     "content-security": [
         ("team-gated/security.py", "dev/tools/security.py"),
         ("team-gated/_security/core/__init__.py", "dev/tools/_security/core/__init__.py"),
         ("team-gated/_security/content/__init__.py", "dev/tools/_security/content/__init__.py"),
-        ("team-gated/prose_diff.py", "dev/tools/prose_diff.py"),
-        ("team-gated/exact_replace.py", "dev/tools/exact_replace.py"),
+        ("team-gated/prose.py", "dev/tools/prose.py"),
+        ("team-gated/_prose/__init__.py", "dev/tools/_prose/__init__.py"),
+        ("team-gated/_prose/diff.py", "dev/tools/_prose/diff.py"),
+        ("team-gated/_prose/replace.py", "dev/tools/_prose/replace.py"),
     ],
     "security": [
         ("team-gated/_security/core/process.py", "dev/tools/_security/core/process.py"),
@@ -184,19 +190,9 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_security/network/api.py", "dev/tools/_security/network/api.py"),
         ("team-gated/_security/network/web.py", "dev/tools/_security/network/web.py"),
     ],
-    # A key "module@forge" is a module installed under that profile forge: the
-    # install writes only that forge's label tool.
-    "issue-capture@gitlab": [
-        ("team-gated/issue-capture/bootstrap_gitlab_labels.py",
-         "dev/tools/bootstrap_gitlab_labels.py"),
-    ],
-    "issue-capture@github": [
-        ("team-gated/issue-capture/bootstrap_github_labels.py",
-         "dev/tools/bootstrap_github_labels.py"),
-    ],
     "architecture-review": [
         ("team-gated/architecture.py", "dev/tools/architecture.py"),
-        ("team-gated/markdown_links.py", "dev/tools/markdown_links.py"),
+        ("team-gated/_prose/markdown.py", "dev/tools/_prose/markdown.py"),
     ],
 }
 
@@ -209,21 +205,12 @@ pytestmark = pytest.mark.skipif(
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _scaffold(target: Path, modules: list[str], forge: str | None = None) -> int:
-    """Scaffold *modules* into *target* via the real CLI entry point.
-
-    A name written ``module@forge`` installs ``module`` under that forge."""
-    names = []
-    for entry in modules:
-        name, _, entry_forge = entry.partition("@")
-        names.append(name)
-        forge = entry_forge or forge
+def _scaffold(target: Path, modules: list[str]) -> int:
+    """Scaffold the selected modules through the public installer."""
     cfg = target / "profile.yml"
     cfg.write_text(
-        "project_name: GenTest\ntest_command: pytest\n"
-        + (f"forge: {forge}\n" if forge else "")
-        + "modules:\n"
-        + "".join(f"  - {m}\n" for m in names)
+        "project_name: GenTest\ntest_command: pytest\nmodules:\n"
+        + "".join(f"  - {m}\n" for m in modules)
     )
     return main(
         ["--config", str(cfg), "--target", str(target),
@@ -248,18 +235,9 @@ def _remove_scanner_seed_from_locked_install(target: Path) -> Path:
     return seed
 
 
-def _load_script(path: Path, name: str) -> ModuleType:
-    """Import an installed script by file path.
-
-    Registers the module in ``sys.modules`` before ``exec_module`` so
-    its ``@dataclass`` definitions resolve (the documented
-    spec_from_file_location gotcha)."""
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+def _installed_claims(target: Path) -> ModuleType:
+    launcher = runpy.run_path(str(target / "dev/tools/prose.py"))
+    return launcher["load_command"]("claims")
 
 
 _SAMPLE_PROPOSAL = (
@@ -318,7 +296,7 @@ class TestMultiScriptModules:
         assert _scaffold(tmp_path, [module_name]) == 0
         lock = read_lockfile(tmp_path)
         assert lock is not None
-        assert module_name.partition("@")[0] in lock["modules"]
+        assert module_name in lock["modules"]
         expected = _MULTI_SCRIPT_MODULES[module_name]
         expected_dsts = {dst for _src, dst in expected}
         original_records = lock["files"]
@@ -334,7 +312,6 @@ class TestMultiScriptModules:
         lock_path.write_text(_emit_lock_yaml(lock), encoding="utf-8")
         for dst in expected_dsts:
             (tmp_path / dst).unlink()
-        # An upgrade reads the forge from the adopter's committed profile, not the install-time config.
         (tmp_path / "dev" / ".cairn" / "profile.yml").write_text(
             (tmp_path / "profile.yml").read_text(), encoding="utf-8")
 
@@ -345,7 +322,7 @@ class TestMultiScriptModules:
 
         updated = read_lockfile(tmp_path)
         assert updated is not None
-        assert module_name.partition("@")[0] in updated["modules"]
+        assert module_name in updated["modules"]
         records = {record["dst"]: record for record in updated["files"]}
         for src_rel, dst_rel in expected:
             source = TEMPLATES_ROOT / "modules" / src_rel
@@ -357,6 +334,7 @@ class TestMultiScriptModules:
 
     def test_all_expected_sources_are_scan_targets(self) -> None:
         targets = set(scan_targets())
+        assert "install/labels.py" in targets
         for pairs in _MULTI_SCRIPT_MODULES.values():
             for src_rel, _dst_rel in pairs:
                 assert f"templates/modules/{src_rel}" in targets
@@ -404,7 +382,7 @@ class TestInstallPath:
     def test_rerun_skips_existing_script(self, tmp_path: Path) -> None:
         """Skip-if-exists protects an edited script on re-scaffold."""
         assert _scaffold(tmp_path, ["claim-check"]) == 0
-        installed = tmp_path / "dev" / "tools" / "claim_check.py"
+        installed = tmp_path / "dev" / "tools" / "_prose" / "claims.py"
         edited = installed.read_text() + "\n# adopter edit\n"
         installed.write_text(edited)
         assert _scaffold(tmp_path, ["claim-check"]) == 0
@@ -414,14 +392,14 @@ class TestInstallPath:
 
     def test_force_overwrites_script(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path, ["claim-check"]) == 0
-        installed = tmp_path / "dev" / "tools" / "claim_check.py"
+        installed = tmp_path / "dev" / "tools" / "_prose" / "claims.py"
         installed.write_text("# stale\n")
         cfg = tmp_path / "profile.yml"
         assert main(
             ["--config", str(cfg), "--target", str(tmp_path),
              "--cairn-root", str(CAIRN_ROOT), "--force"]
         ) == 0
-        source = TEMPLATES_ROOT / "modules" / "default-on" / "claim_check.py"
+        source = TEMPLATES_ROOT / "modules" / "team-gated" / "_prose" / "claims.py"
         assert installed.read_bytes() == source.read_bytes()
 
     def test_command_token_agrees_with_install_dst(self) -> None:
@@ -430,12 +408,10 @@ class TestInstallPath:
         defaults = reference_script_token_defaults(
             ["claim-check"]
         )
-        # claim-check
-        cc_dst = next(
-            s.dst for s in _MODULE_MAPPINGS["claim-check"] if s.verbatim
-        )
-        assert defaults["claim_check_command"] == f"python {cc_dst}"
-        assert cc_dst == "dev/tools/claim_check.py"
+        assert defaults["claim_check_command"] == "python dev/tools/prose.py claims"
+        assert reference_script_token_defaults([]) == {}
+        assert any(spec.dst == "dev/tools/prose.py" and spec.verbatim
+                   for spec in _MODULE_MAPPINGS["content-security"])
 
     def test_documentation_plan_installs_editable_scanner_seed(
         self, tmp_path: Path,
@@ -530,14 +506,13 @@ class TestGeneralizationGate:
         broken = tmp_path / "broken.md"
         broken.write_text("See `dev/does-not-exist.md` for details.\n")
         result = subprocess.run(
-            [sys.executable, str(tmp_path / "dev" / "tools" / "claim_check.py"),
+            [sys.executable, str(tmp_path / "dev" / "tools" / "prose.py"), "claims",
              str(broken), "--root", str(tmp_path)],
             cwd=tmp_path, text=True, capture_output=True, check=False,
         )
         assert result.returncode == 1, result.stdout + result.stderr
         assert "dev/does-not-exist.md" in result.stderr
-        cc = _load_script(
-            tmp_path / "dev" / "tools" / "claim_check.py", "gen_claim_check")
+        cc = _installed_claims(tmp_path)
         # A marker-exempt forward reference must clear.
         marked = tmp_path / "marked.md"
         marked.write_text(
@@ -563,8 +538,7 @@ class TestGeneralizationGate:
 class TestLineBoundsChecking:
     def _cc(self, tmp_path: Path) -> ModuleType:
         assert _scaffold(tmp_path, ["claim-check"]) == 0
-        return _load_script(
-            tmp_path / "dev" / "tools" / "claim_check.py", "lb_claim_check")
+        return _installed_claims(tmp_path)
 
     def test_valid_line_citation_resolves(self, tmp_path: Path) -> None:
         cc = self._cc(tmp_path)
@@ -605,8 +579,7 @@ class TestExternalPathAllowance:
         self, tmp_path: Path
     ) -> None:
         assert _scaffold(tmp_path, ["claim-check"]) == 0
-        cc = _load_script(
-            tmp_path / "dev" / "tools" / "claim_check.py", "e_claim_check")
+        cc = _installed_claims(tmp_path)
         (tmp_path / "case-studies").mkdir()
         # A path whose first segment collides with a real local
         # top-level dir (dev/) but does not resolve -- an external repo's
@@ -632,8 +605,7 @@ class TestExternalPathAllowance:
         """A broken local path in a NON-allowed file still flags even
         when an allowance is set for another glob."""
         assert _scaffold(tmp_path, ["claim-check"]) == 0
-        cc = _load_script(
-            tmp_path / "dev" / "tools" / "claim_check.py", "e2_claim_check")
+        cc = _installed_claims(tmp_path)
         normal = tmp_path / "normal.md"
         normal.write_text("See `dev/missing.md`.\n")
         res = cc.check_file(

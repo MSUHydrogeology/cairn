@@ -829,7 +829,7 @@ def model_selection_notice_lines(target: Path) -> list[str]:
         "NOTE (model-selection) -- could not read dev/.cairn/model-selection-mapping.yml",
         "(it is a link, sits behind one, is not a plain file, or is not valid text).",
         "That file was not changed. Open it yourself, then run",
-        "`python dev/tools/check_model_selection.py`.",
+        "`python dev/tools/session.py check-models`.",
     ]
     try:
         mapping.lstat()
@@ -850,7 +850,7 @@ def model_selection_notice_lines(target: Path) -> list[str]:
     return [
         "NOTE (model-selection) -- the tier-to-model mapping is not filled in:",
         "  dev/.cairn/model-selection-mapping.yml still holds the FILL ME stub.",
-        "Until it is filled, `python dev/tools/check_model_selection.py` fails. Nothing runs",
+        "Until it is filled, `python dev/tools/session.py check-models` fails. Nothing runs",
         "that check automatically. Ask the Maintainer which tiers to populate",
         "(high, medium, low, frontier) and which model family belongs in each.",
         "Name the family, never a version: the latest release is meant.",
@@ -945,7 +945,7 @@ def capture_model_selection_mapping(
         "module).",
         "# Captured interactively at install; edit freely. Re-verify with:",
         "# Name the model family, never a version: the latest release of that family is meant.",
-        "#   python dev/tools/check_model_selection.py",
+        "#   python dev/tools/session.py check-models",
         "# Adopter-local: do not commit vendor names to a shared Cairn repo.",
         "",
         "mapping:",
@@ -1775,26 +1775,11 @@ def resolve_forge(value: object, *, warn: bool = True) -> str | None:
             print(
                 f"  [warn] unknown forge '{forge}' (known: "
                 f"{', '.join(sorted(_FORGE_REFERENCE_DIRS))}); issue-capture "
-                f"reference and label tool not installed.",
+                f"forms and label manifest not installed.",
                 file=sys.stderr,
             )
         return None
     return forge
-
-
-def warn_label_tool_without_forge(
-    modules: list[str], forge: str | None,
-) -> None:
-    """One warning when ``issue-capture`` installs with no usable forge: the
-    two label tools are left out until the profile names its forge."""
-    if forge is None and "issue-capture" in modules:
-        print(
-            "  [warn] no usable `forge:` in the profile (github or gitlab); "
-            "issue-capture installed without dev/tools/bootstrap_github_labels.py "
-            "and dev/tools/bootstrap_gitlab_labels.py. Set `forge:` and run "
-            "`scaffold.py upgrade` to add the matching tool.",
-            file=sys.stderr,
-        )
 
 
 def install_issue_capture_reference(

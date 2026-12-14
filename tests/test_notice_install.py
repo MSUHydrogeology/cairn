@@ -70,13 +70,15 @@ def _self_hosted_twins() -> list[tuple[str, str]]:
 # A copy of a template carries no pin of its own; this test holds it. These
 # run on every commit or in the signing ceremony, so they must be found.
 _REQUIRED_TWINS = (
-    "dev/tools/claim_check.py",
+    "dev/tools/prose.py",
+    "dev/tools/_prose/claims.py",
+    "dev/tools/_session/model_selection.py",
     "dev/tools/intent.py",
     "dev/tools/_intent/hooks.py",
     "dev/tools/session.py",
     "dev/tools/_git_read/__init__.py",
     "dev/tools/architecture.py",
-    "dev/tools/markdown_links.py",
+    "dev/tools/_prose/markdown.py",
     "dev/tools/_architecture/consumer/checks.py",
 )
 

@@ -114,7 +114,6 @@ from .config import (  # noqa: F401  (re-exported for the facade)
     _MODULE_MAPPINGS,
     _OPTIONAL_TEMPLATES,
     _PRESETS,
-    _REFERENCE_SCRIPT_TOKEN,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _TEAM_STAFFING_GATED,

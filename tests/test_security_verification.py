@@ -747,7 +747,7 @@ class TestUniversality:
         """A non-empty explicit list without the verifier leaves it unselected."""
         rc, target = _scaffold(tmp_path, "modules:\n  - claim-check\n")
         assert rc == 0
-        assert (target / "dev" / "tools" / "claim_check.py").is_file()
+        assert (target / "dev" / "tools" / "_prose" / "claims.py").is_file()
         assert (target / DOCTRINE_DST).is_file()
         assert not (target / DISPATCHER_DST).exists()
 

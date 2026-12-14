@@ -30,7 +30,7 @@ PRESETS = ("solo-greenfield", "collaborative-team", "high-rigor-legacy")
 NO_PRESET_MODULE_SENTINELS = {
     "lifecycle-metrics": "dev/tools/lifecycle_metrics.py",
     "reflections": "dev/reflections/README.md",
-    "claim-check": "dev/tools/claim_check.py",
+    "claim-check": "dev/tools/_prose/claims.py",
     "fold-back-ledger": "dev/.cairn/cairn_foldback.md",
     "documentation-plan": "dev/DOCUMENTATION_PLAN.md",
     "content-security": "dev/tools/security.py",
