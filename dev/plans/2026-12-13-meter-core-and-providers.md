@@ -29,16 +29,14 @@ Meter already has normalized reply dictionaries, checked streams, a single assig
 
 ## The work
 
-Proposed paths:
-- `dev/tools/_meter/core/`
-- `dev/tools/_meter/providers/`
-
 Build three related pieces and switch the launcher and installer together. Mirror the complete package in `templates/skills/_lib/_meter/`. Keep `meter.py` and its twin as launchers. Use explicit package-relative imports, one Session reference from the root, no path search or external plugin loader. Preserve launcher patch forwarding and the unavailable result on a missing or linked package. Keep old internal paths out of the new imports.
 
 1. **Readers.** In `dev/tools/_meter/providers/` register the three provider packages by name, with their input shapes, settings and supported evidence. Split `readers.py` and `launches.py` into each provider's `reader.py` and `dev/tools/_meter/core/` module `facts.py`. Keep source validation, failed-stream handling, deduplication and final record shapes shared. Keep Codex turn and owner checks, Claude nested identities and cache times, and Antigravity conversation fields. No raw identifier or conversation text reaches stored facts.
 2. **Collection.** Separate `scan.py` and `linereader.py` from `cli.py`. Move conversation matching and ranking to Antigravity's `attribution.py`, copied history to Codex's `forks.py`. The core alone authorizes access, meters bytes, advances bookmarks and decides whether to count an observation. Use one total allowance across new work, context and recovery. Keep Antigravity file and directory opens under the approved root in the core. Count its search bytes and entries centrally and refuse incomplete evidence. Preserve platform checks, source order and exact reasons for partial or refused reads.
 3. **Accounting.** Separate saved validation, aggregation and storage into `validation.py`, `aggregation.py`, `ledger.py`. Dispatch copied-history validation and inferred-project warnings through the registry, including where a source is no longer configured. Keep separate rules for retained conflicts. Reuse `stages.py`, `delegation.py`, `config.py`, `pricing.py`, `summary.py` and `report.py`. Select rules by evidence, never provider names. Keep scope hashes, timing boundaries, previous ledger versions, consent and project pricing unchanged. Preserve the distinction between a missing ledger on refresh and on a saved read.
 4. **Delivery.** Update the skills mappings, retired destinations and layout rows in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`, the lock and package guidance. Check all removed destinations against v0.11.0 and the development tree. Use the existing retirement process for unedited copies. Leave the scientific starter without Meter. Update moved guards and public promises, recursive install checks and starter exclusions. Update guide paths if needed and record delivery in the changelog and board at completion.
+
+5. **Promises and guards.** Give each new or changed public symbol its own `Promises:` block. Move existing promises to the functions that deliver them. Treat calls from another production module as public. Update Meter and caller tests to guard the exact promises their assertions exercise. Check the moved guard names with graph coverage. Retain whole-file guards only for documents, programs, copies or computed loads and state the specific reason. Keep protected checks intact. Rename local `requests` mappings in the moved readers so Bandit recognizes that they are dictionaries. Run the existing release security file through the graph without weakening its scanner.
 
 The registry owns settings validation, folder mapping support, resume behavior and the forms of launch evidence a reader can supply. Use these in configuration, stage assignment and delegation. Keep provider names out of core decisions. Check the known core and provider package directories and initializers before importing them. Extend the existing launcher refusal check with a linked nested package and confirm its code never runs.
 
@@ -66,3 +64,11 @@ Security Review `82689ee3a`
 
 1. Taken. Delivery checks nested package paths before imports and exercises a linked package.
 2. Taken. Collection keeps approved folders, reads, limits and incomplete search handling in the core.
+
+## Plan change -- Maintainer -- 2026-12-13
+
+> Okay, I need to head to bed. Please continue through to completion and archival. Fix that failing test, please. Also, refresh the meters for all of the archived plans in this version. Thank you!
+
+> Be sure this plan also handles updating tests, keeping all guards using our current rules. Also, be sure that new promises are written.
+
+The release test failed at three local dictionary lookups in the readers. Step 5 handles those calls. Refresh the release's archived cost tables separately after this plan's archive so that its own costs are included.
