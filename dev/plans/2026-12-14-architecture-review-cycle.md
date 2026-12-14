@@ -1,7 +1,7 @@
 # Plan: Make Architecture reviews visible at planning time
 
 **Source proposal**: [Architecture review cycle](../proposals/archive/2026-12-14-codex-architecture-review-cycle.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 70a5de8d9 (Codex, 2026-12-14); plan security d90944058 (Codex, 2026-12-14)
@@ -13,7 +13,7 @@ Give an agent a place to find a due Architecture review and a way to schedule th
 
 ## What exists
 
-The [installer](../../install/_scaffold/install.py) renders the existing four fields of each module task for onboarding and inventory. The Architecture task in [config](../../install/_scaffold/config.py) promises no additional obligation. The [module](../../templates/modules/team-gated/architecture-review.md) repeats that assurance. The [assessment](../../templates/modules/team-gated/architecture_review_template.md) already holds the five lenses and project evidence. Step 33's [guidance](../proposals/archive/2026-12-14-codex-architecture-guidance.md) supplies the review method. Keep that change separate.
+The [installer](../../install/_scaffold/install.py) renders the existing four fields of each module task for onboarding and inventory. Before this work the Architecture task in [config](../../install/_scaffold/config.py) and the [module](../../templates/modules/team-gated/architecture-review.md) promised no recurring work. The [assessment](../../templates/modules/team-gated/architecture_review_template.md) already holds the five lenses and project evidence. Step 33's [guidance](../proposals/archive/2026-12-14-codex-architecture-guidance.md) supplies the review method. Keep that change separate.
 
 **Planned symbols.** None. Reuse the existing discovery row, onboarding task, editable board, assessment and developer entry. The board reader does not determine whether a review is due.
 
@@ -32,6 +32,14 @@ Same as the accepted proposal. The installer rule requires plan-stage Security R
 
 - Inspect the Python syntax tree before and after. Require no change beyond the three Architecture strings and one appended digest of the rendered entry. Run `tests/test_inventory_digest_contract.py` through the graph. Use an existing disposable install with and without Architecture. Check the rendered first task, inventory, assessment link and project-owned text. Mark an assessment and onboarding task locally, upgrade from the old source, and confirm both edits survive or are explicitly preserved for reconciliation.
 - Walk a working project from onboarding to its first planning session and assessment, an empty project, the second station trigger, an elapsed date, an early review and a coincident release. Confirm one active row and no work triggered by orientation alone. Read a rendered offer without Architecture and check for scheduling duties. Verify that even a changed board link or instruction grants no authority. Run the scoped claim, link, snippet, content, neutrality, board, whitespace and integrity checks. Use the real rendered installation to check the copy. No new permanent tests or scientific runs.
+
+**Implementation evidence.** I compared the Python syntax trees around `d4fd82998`. Only three text fields and one digest changed. I calculated the digest from the rendered UTF-8 entry and checked that both earlier values remained. No symbol was added.
+
+- With Cairn Python 3.13.13 on Mac I installed the solo greenfield preset without Architecture and with it added. The offer described the module. Only the selected installation scheduled work in its first-use instruction. Both passed installer integrity. I upgraded two copies from `13f399ba6`. The known entry refreshed. In the second project the edited assessment, onboarding task and inventory retained their own text.
+- I followed the selected task through planning. An existing workflow comes up at the first opportunity. A new project waits for an end-to-end result. A second station can trigger review sooner if changes repeatedly touch unrelated code. An elapsed date comes up when work resumes. A matching release assessment moves the same row forward once. The guide and developer entry leave an edited row or link without authority. I read the instructions for these cases. No calendar process runs.
+- The board lists one review after the shared readers land. Claim, link, snippet, content, neutrality, board, whitespace and installer integrity checks passed. The comparison from `247453315` to `7590bd5ba` found no missing Promise or incomplete comparison. It reported unrelated uncovered declarations and three in Step 31.
+- The inventory run stopped at an environment check. A concurrent Promise-reporting test added a documented fixture function without a Guard. That correctly reported a new uncovered declaration. In `9934979e1` I guarded the synthetic declarations across the move, preserving every assertion and the graph behavior.
+- With Cairn Python 3.13.13 on Mac I reran `python -B dev/tools/test_graph.py run --new-environment -n 3 --files tests/test_inventory_digest_contract.py tests/test_consumer.py tests/security/test_code_map.py`. All 456 environment cases passed. The three named files passed 59 cases and skipped four. The graph saved no passes because an environment input changed during the run. No new permanent test or scientific run.
 
 ## Review outcomes
 
