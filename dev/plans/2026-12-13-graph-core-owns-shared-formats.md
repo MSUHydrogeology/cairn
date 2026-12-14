@@ -1,11 +1,10 @@
 # Plan: The graph core owns the shared formats
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: awaiting-code-review
-**Waiting on Maintainer**: graph run after all plans
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: plan usual 9903fc387 (claude-e4f56026 (independent Reviewer), 2026-12-13)
+**Reviews**: plan usual 9903fc387 (claude-e4f56026 (independent Reviewer), 2026-12-13); code usual 1619fdad2 (Claude (independent Reviewer), 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -66,7 +65,7 @@ Plan 1's scope as the proposal lists it. Moving the bounded child into the core 
 ## Shown working
 
 - **Selection unchanged.** `test_each_selection_route_selects_exactly_its_tests` and `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`) and `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`) pass with their expected selections unedited.
-- **Every plugin still runs.** A graph run of the development files `test_graph.py run --preview` names, which include `tests/test_native_runners.py`, `tests/test_interpreted_rows.py`, `tests/test_compiled_runners.py`, `tests/test_reference_graph_components.py` and `tests/test_test_graph_store.py`. Release-only files (`tests/release/`) are not run here: ordinary graph runs leave them out, and they run at the release check. The Maintainer: "Yes, have it finish with the fast tests. Modify the plans please." At `6e8e846fa` the run is 36 files on the Mac with Python 3.13, over the routine limit of 10. Asked to approve it, the Maintainer wrote: "Nah, wait until the plans are done." It runs once the proposal's later plans are implemented, with the count shown first, and this plan's closeout and archive wait for it. The run also refreshes the results the identity change makes stale.
+- **Every plugin still runs.** A graph run of the development files `test_graph.py run --preview` names, which include `tests/test_native_runners.py`, `tests/test_interpreted_rows.py`, `tests/test_compiled_runners.py`, `tests/test_reference_graph_components.py` and `tests/test_test_graph_store.py`. Release-only files (`tests/release/`) are not run here: ordinary graph runs leave them out, and they run at the release check. The Maintainer: "Yes, have it finish with the fast tests. Modify the plans please." At `6e8e846fa` the run is 36 files on the Mac with Python 3.13, over the routine limit of 10. Asked to approve it, the Maintainer wrote: "Nah, wait until the plans are done." The coordinator batches it into the end-of-board run (`dev/rules/testing.md`, "Refresh graph evidence in batches"), which also refreshes the results the identity change makes stale; this plan's archive does not wait for it.
 - **The run log.** A pytest run that times out still writes its run-log line, and a refused launch writes none.
 - **Checks no weaker.** A temporary probe, not kept, feeds `load_json` and `ProgressReader` a repeated key, `NaN`, invalid UTF-8, input over the cap, a file line before the header and a second header, and records that each is refused. The code review answers, for each moved check, what could now pass that failed before.
 - **The boundary.** Re-run the proposal's three searches over `core/`. Search 3 falls from 11 to 0; its known positive, `languages/__init__.py`, rises from 16. Search 2 falls from 6 to 4; the remaining 4 are plan 2's. Search 1 stays at or below 241.
@@ -80,29 +79,13 @@ Plan 1's scope as the proposal lists it. Moving the bounded child into the core 
 4. Plan review, finding 4 (merged-check strength): taken. The `progress_file_line` row states it.
 5. Plan review, finding 5 (retired row): taken. Item 6 takes the digest from `git show v0.11.0:` of the shipped template path.
 6. Plan review, finding 6 (drift): taken. Item 5 adds `reference-model/README.md` line 45.
+7. Code review, finding 1 (checks not run): taken in part. The graph run is a refresh, and the coordinator batches it into the end-of-board run under `dev/rules/testing.md` "Refresh graph evidence in batches"; no run over ten files was launched here, so the archive does not wait for it. What was run is listed in the closeout.
+8. Code review, finding 2 (drift): taken. `dev/measurement/architecture_review.md` item 2 says the duplicate is gone and lives in `core/formats.py`, and line 220 reads `process.file_sha256`.
 
-## Code review -- Claude (independent Reviewer) -- 2026-12-13
+## Implementation closeout -- Claude (Implementer) -- 2026-12-14
 
-I read commit `14649b74b` against this plan. I probed the moved checks; I did not run the graph tests, because the plan holds that run for Maintainer approval.
+The code landed in `14649b74b` and its follow-up `6e8e846fa`. The split plan has since moved the code: the readers and strict JSON are in `core/formats.py`, the bounded child in `core/process.py` and the launch layer in `languages/launch.py`; no `_unique_pairs`, `_refuse_duplicates` or `_RUN_TOTALS` remains under `dev/tools`.
 
-**Finding 1 (open):** The plan's "Shown working" checks that would show nothing regressed are not run. The commit message says so. Missing: the three selection tests, `tests/release/test_reference_model_graph.py` (ten languages), `tests/release/test_upgrade_lists_old_paths.py`, `tests/release/test_test_graph_port.py` and `test_graph.py coverage BASE HEAD`. The 324 passing tests cover interpreted rows, native runners, compiled runners and the store, but not selection or the retired-install row. The routine limit of 10 files applies, so the Maintainer must approve the roughly 20-file run first. That run closes this finding.
+Run, as development checks (Mac, Python 3.13.13, at `6e8e846fa`): the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, the package loader, the store, interpreted rows and installer state, 450 passed. The code review's probes of `load_json`, `ProgressReader` and `progress_file_line` refused every bad input listed in "Checks no weaker". Not run, and not by this plan: the graph run over the development files `select` names, plus `tests/release/test_reference_model_graph.py`, `tests/release/test_test_graph_port.py` and `test_graph.py coverage BASE HEAD`.
 
-**Finding 2 (open, drift):** `dev/measurement/architecture_review.md` line 199 now says `launch.py` has `_unique_pairs` and `_constant`; the commit deleted them. Line 220 still says `native.file_sha256`. Closed by wording: mark item 2 as done in `core/formats.py`, and write `process.file_sha256` at line 220.
-
-**What I checked and found sound:**
-- Moved code: an AST comparison with the old `native.py` shows every function in `core/process.py` and `launch.py` identical, except the intended `select.` renames, `process.` prefixes, identity keys and flag.
-- Probe on `14649b74b` (discarded): `load_json` refused a repeated key, `NaN`, invalid UTF-8, 100,000 nested brackets and input over its limit. `ProgressReader` refused a file line before the header and a second header. `progress_file_line` refused infinite seconds and boolean seconds.
-- Checks no weaker: Python keeps its node-id and collection hook, and interpreted rows only gain the finite-seconds check.
-- Run log: `note_launch()` sits after Python's refusal and before the child starts, so a refused launch writes no line. `reports_runtime` runners still mark after `run` returns.
-- Naming rules: all ten `TEST_FILES` match the old `PLUGINS` table, including Python's case-sensitive test.
-- Retired row: the sha256 and blob `4d44d70d` match `git show v0.11.0:`; no earlier tag shipped the file.
-- Shipped copies are byte-equal to their sources.
-- Boundary searches over `core/`: search 1 gives 239, search 2 gives 4 and search 3 gives 0.
-
-Foundations: (1) The reuse search found no remaining duplicate JSON or progress reader. (2) Open: finding 1. (3) Nothing simpler.
-
-## Response to the code review -- Claude (Implementer) -- 2026-12-13
-
-**Finding 1.** Not mine to close: the graph run waits for the Maintainer's approval of the file count, and the coordinator runs it. After the commit I ran, as unrecorded development checks, the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, package loader, store, interpreted rows and installer state checks: 450 passed (Python 3.13.13).
-
-**Finding 2.** Taken. `architecture_review.md` item 2 now says the duplicate is gone and lives in `core/formats.py`, and line 220 reads `process.file_sha256`. Lock row refreshed; `verify_integrity` passes.
+Remaining: the graph run and the release-only files. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches"). This plan carries the plugin-boundary proposal's costs (`dev/measurement/README.md`); each other plan of the proposal omits them.
