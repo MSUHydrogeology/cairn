@@ -70,3 +70,23 @@ None yet.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review: Internal and Security Review (Reviewer, 2026-12-14)
+
+Findings only; no verdict. I read the plan against `environment.py`, `process.child_env` and `python/runner.py` at HEAD 4c6bb1f6e. I ran no tests and built no probe.
+
+1. **Item 3 does not work as written.** `child_env(extra)` takes no root and no runner passes one: the calls in `interpreted.py`, `r/runner.py`, `julia/runner.py` and `javascript/runner.py` all pass only extras. "Merge in `child_env` without editing each runner" needs either a new `root` parameter that every one of those callers must supply, or a per-runner edit. The plan's claim "no new symbol, no runner edits" and its "reads the record only when called with a root" cannot both hold. State which; the touched-file list and the twin list change with the answer.
+
+2. **"Invocation override still wins" is not the same in a native child.** `child_env` starts from the `HOST_ENV` allow-list, so a caller's `CAIRN_SETTING_X` never reaches a native child, and "not replaced if already present" has nothing to test. Say what the rule is for native children (the project record, or nothing) and test that rule, not the Python one. `release_env_drop` is read only by the Python release branch (`config.py`, `runner.py:722`); `child_env` has no config. Dropping `CAIRN_SETTING_X` for native children is therefore either unsupported or needs config plumbed in. Name which.
+
+3. **Security: prefixing makes the planted `NODE_OPTIONS` case safe, and the plan's probe tests the right thing.** Residual points to settle: (a) the list is read from the candidate checkout, so a pull request controls which names exist and whether a name is `path` or `text`; the value still comes from the local record, so the exposure is naming only, but say so. (b) A `text` value is arbitrary printable text of 1,024 characters, handed to every language's test child. That is within the project's own trust, but the plan should record it as the stated residual risk, since the credential screen is a shape heuristic, not a guarantee. (c) `{'not_used': True}` is "settled" in `_validate`; `project_setting_variables` must require a string value, as `execution_environment` does today. Add that to its promises.
+
+4. **Malformed list versus "never raise".** `read_environment` will call `declared_settings`, so one malformed committed list makes `environment check`, the record read and every graph run fail. That is fail-closed and defensible, but it contradicts the promise that `project_setting_variables` never raises. Decide, and test that a malformed list gives one clear refusal rather than a traceback in a graph run.
+
+5. **Upgrade ownership.** `templates/core/dev/environment_settings.json` ships `{}`. The plan does not say whether an upgrade overwrites an adopter's edited list. Name the file as project-owned (as `dev/rules/` is) or the feature loses its list on the first upgrade.
+
+6. **"Kernel's checked reader" is not an existing symbol** in `environment.py`. Say what the read does (size limit, regular file, no link, UTF-8 JSON, duplicate keys) so the Security Review has promises to check.
+
+7. Minor: the name regex in the list (`[A-Z]...`) is stricter than `_validate`'s; keep one source. Test files stay within the "extend existing" aim.
+
+Neutral briefing: the accepted outcome holds. The open choice is item 1, because it sets the size of the runner change and the twin edits. Items 2 and 4 are wording decisions. Item 5 is a small addition. Checks not run: all tests, the claim check, the Node probe.
