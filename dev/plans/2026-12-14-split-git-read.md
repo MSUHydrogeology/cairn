@@ -80,3 +80,14 @@ None yet.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude (Reviewer, Internal + Internal Security) -- 2026-12-14
+
+Findings on the plan at `84bd5105c`; I read the plan, the accepted proposal and the code named below, and ran nothing.
+
+1. **`windows.py` cannot be standard-library only as written.** The worker runs `module._windows_worker_run(request)`, which returns `ReadResult` and uses `GitReadError` and `ORIGIN_CONFIG_MAX_BYTES` (`dev/tools/git_read.py:1510`, 1179-1685 by `grep`). Those live in `__init__.py`. In the child nothing else is loaded, so the worker fails with `worker-load-failed`. Closes it: the plan names where these types and limits live so the worker file carries them, or the child builds the package from the sent bytes; state which, and the new import direction (submodules importing from `__init__` while it imports them).
+2. **How the Windows parent gets its own bytes is open.** Today the parent uses injected `__cairn_bound_source__` or reads `__file__` (`git_read.py:1306-1313`). `load_source_package` reads no disk, so the `__file__` branch fails closed or runs unchecked bytes. Closes it: the plan says each file is given its own checked bytes and pin by the loader, and a test that the worker sent exactly those bytes.
+3. **The sweep shim builds the package with no loader.** The embedded shim runs under `-ISB` with one `exec` into a `ModuleType` (`_security/sweep/__init__.py:2234-2265`) and cannot import `tool_startup`. Step 4 says "bind and load all six files" without saying how the shim assembles six pinned files into one package or sets the hook through `set_cancel_check`. Closes it: name the shim's assembly code and give it a refusal test (a changed file, a missing file).
+4. **`load_source_package` leaves submodule import unspecified.** Relative imports between files need a finder or pre-registered modules, a cleanup path on failure, and a rule for loading the same name twice. Closes it: put these in the `Promises:` block, with a test that an import cannot reach disk.
+5. **Step 3 commit state.** The old file stays until step 6, but install rows for the new package arrive only then. Closes it: say what `verify_integrity.py` and the lock do for step 3 and 4 commits, or move the rows to step 3.
+6. **Sweep twin.** `templates/modules/team-gated/_security/sweep/__init__.py` mirrors the sweep (line 2265). Step 4 does not name it. Closes it: add it to step 4.
