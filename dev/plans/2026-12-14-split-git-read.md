@@ -119,3 +119,15 @@ Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_link
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Claude (Reviewer) -- 2026-12-14
+
+Read at `435421542`: the loader, the package, the Windows worker, the security core, release check and sweep shim loaders, and the session and installer binders. I ran no permanent test file. I checked twins (`diff -rq`, identical) and `python install/verify_integrity.py --target .` (OK, 215 files). A search for the retired private names, `__cairn_git_source__` and `_CANCEL_CHECK` outside the package found nothing live.
+
+What holds: `load_source_package` (`tool_startup.py:205-314`) parses `PACKAGE_FILES` without running it, refuses a mapping or pin set that is not exactly those files, sets `__path__` to `[]`, and limits relative imports to the supplied files. Its failure cleanup removes every registered file. The security core and release check each bind the six files by a fixed list. The Windows child checks every pin before loading and fails closed when the startup bytes are absent. The worker payload fits its caps (about 410 KB against 1 MiB, by my estimate from byte counts).
+
+1. **The startup helper that checks the files is not itself run from checked bytes.** `_session/shared.py:191`, `install/_scaffold/lockfile.py:123` and `tests/measurements.py:75` read `tool_startup.py` once for `startup_source`, then run `runpy.run_path` on the path, which reads the disk again. A swap between the two reads runs a different loader than the bytes later sent to the Windows worker. Session did this before; lockfile now does too. Closes with: execute the bytes already read, as `security_check.py:937-943` does, or a recorded `accept` that these three sit inside the project's own trust.
+2. **The heavy-tier surface is not shown working.** The closeout did not run the four release-only files after `ad861d6fb` (`test_portable_security_sweeps`, `test_security_check`, `test_upgrade_layout_migration`, `test_upgrade_removes_retired_files`), the native Windows worker tests, or any Linux or Windows graph run. These cover the release check, the sweep shim and the Windows child, which the plan names under Shown working. Closes with: run them through the graph and record the results; I could not judge them from a Mac-only partial run.
+3. **A failing test is called unrelated without a shown cause.** `test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails at `96f773121` per the closeout. The claim was not checked against the parent of this plan's first commit. Closes with: its result at `ecd60310c`, or a named owner.
+
+Uncertain: about 75 stale files were not run, and I did not run a planted-bad-input case through the shim.
