@@ -13,8 +13,7 @@
 
 The test graph's user page, glossary, module page and interface docstring say what the graph is now: ten languages, three layers with a drawing, and a core that reaches languages only through the `languages` package.
 
-Proposed paths:
-- `docs/assets/test-graph-layers.svg`
+New path: `docs/assets/test-graph-layers.svg`.
 
 Plan 5 of five, the last. It is ready to implement but waits: implementation starts only after plan 4 is archived, because the skip and platform-only text depends on plan 4's final code. Line numbers are at `fa22b1be9`; the implementer rereads each cited statement against the code at the implementation commit. Paths are under `dev/tools/_test_graph/` unless written out.
 

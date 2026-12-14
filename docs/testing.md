@@ -9,6 +9,7 @@ AI coding agents write tests quickly, and they rarely remove one. Each change ad
 In Cairn, every piece of code and every functional Markdown page declares what it does. Each declaration is a **promise**: behaviour a caller can rely on, including what is refused. It lives with the code that keeps it:
 
 * in Python, a `Promises:` list in the docstring of a public function, class or module;
+* in each other test language (MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java), a `Promises:` list in the comment directly above the function, in that language's own comment form;
 * in Markdown, a `promises:` HTML comment at the top of the page.
 
 ```python
@@ -31,6 +32,13 @@ Guards:
 """
 ```
 
+The same list in C++ sits in the test file's opening comment, and names a function the same way:
+
+```cpp
+// Guards:
+// - src/groundwater.cpp::gw.solve
+```
+
 A test that guards no promise has no stated reason to exist. A test that checks a private detail, the exact wording of a message, or a second input that takes the same code path adds cost without protecting anything a caller relies on. Cairn's testing rule keeps a test only for a listed promise checked through a public entry point.
 
 ## The test graph: run only what a change can affect
@@ -49,7 +57,7 @@ Name the narrowest promise owner the test checks. A function guard follows that 
 
 ## Day to day
 
-The test graph installs with Cairn as the `test-graph` module, for a Python project with a `tests/` folder.
+The test graph installs with Cairn as the `test-graph` module. It reads tests in Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java, and the promises of Markdown pages. Python is the default; a project turns on each other language in its graph settings. Facts that belong to one language, such as Python's settings, are on the [module page](../dev/modules/test-graph.md).
 
 1. **Set it up once.** `python dev/tools/test_graph.py init` writes the graph's settings into `pyproject.toml`.
 2. **See what a change selects.** `python dev/tools/test_graph.py run --preview` lists the test files it would run, and runs nothing.
@@ -59,10 +67,22 @@ The test graph installs with Cairn as the `test-graph` module, for a Python proj
 A few rules keep this cheap and safe:
 
 * **Large runs need a person's yes.** A run of more than the routine limit (`routine_run_file_threshold`, 10 by default) of test files, whether named or covering every test, needs the Maintainer's approval of its exact file count, passed as `--maintainer-approved N`.
-* **A changed environment runs a canary first.** When the Python version, an installed package outside its allowed range or the graph's settings change, a small set of canary tests runs before anything else is recorded (`--new-environment`).
+* **A changed environment runs a canary first.** When a test program's version, an installed package outside its allowed range or the graph's settings change, a small set of canary tests runs before anything else is recorded (`--new-environment`).
 * **Each machine keeps its own results.** One store per repository serves every worktree, and Mac, Linux and Windows each keep their own record.
 * **Release readiness comes from the results.** `python dev/tools/test_graph.py status` says, from the recorded results alone, whether every test file is green or accepted.
-* **Plain `pytest` records nothing.** Use it only for temporary development checks on uncommitted code; commit permanent graph tests and run them through `test_graph.py run` so green results are kept.
+* **A run outside the graph records nothing.** For Python that is plain `pytest`. Use such a run only for temporary development checks on uncommitted code; commit permanent graph tests and run them through `test_graph.py run` so green results are kept.
+
+## How the graph is built
+
+![Three layers: the core, the shared toolkit, and a folder for each of the ten test languages. The core reaches languages only through the front door of the languages package.](assets/test-graph-layers.svg)
+
+The graph has three layers.
+
+* **The core** does the work that is the same for every language: selecting tests, keeping the saved graph, the tiers, the release check and the plugin interface. It reaches languages only through the `languages` package (`languages/__init__.py` and its shared helpers), never into a language's own folder, and it keeps no table of test files or framework start-up of its own.
+* **The toolkit** is shared code that language plugins may use: reading source comments, starting a program with limits, building compiled tests.
+* **A plugin folder for each language** supplies how to read its source, how its test files are named, how to start its tests and how to turn their output into the core's report. Python's plugin does more than the others: it also supplies selection facts, skip marks and a package check. Other languages can gain the same through optional hooks.
+
+Every language reports skipped tests with their reasons, and every language can mark a test that runs on one platform only. Both work the same way in each language, so a release check treats them alike. The module page lists the files and the exact interface.
 
 ## Keeping the suite small
 

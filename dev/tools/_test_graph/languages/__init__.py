@@ -40,8 +40,8 @@ per file or ``''``, and ``progress_check(line, result, evidence, workers)``, whi
 added) or None; without them the evidence is the header. ``reports_runtime`` says the runner's files carry
 their runtime in the evidence; Python does not.
 
-Optional hooks and flags the core calls on a runner, each only when the runner has it. Python implements all of them; a
-language that wants the same work later (Julia's manifest, R's installed packages) adds its own.
+Optional hooks and flags the core calls on a runner, each only when the runner has it. Python implements all of them; the
+other languages implement only some (for example ``progress_check`` and ``project_inputs``), and a language that wants the rest (Julia's manifest, R's installed packages) adds its own.
 
 - ``keeps_identity`` (flag) and ``recheck_identity(root, record, *, config)``. With the flag the core stores the identity's
   ``stamp`` whole beside a hash of the rest (the 4,096-byte cap stays on the whole ``programs`` field, across every runner), and a

@@ -82,6 +82,18 @@ If a term you needed is missing, that is a defect worth reporting.
 
 **Agent observations** — the tracked file, `agent_observations.md` in `dev/rules/`, where the handoff owner summarizes what reflections show: one short entry per problem with its evidence. Its entries are evidence for a rule or a fix, not rules.
 
+**Promise** — behaviour a caller can rely on, including what is refused, written down with the code that keeps it. See [Testing that scales](testing.md).
+
+**Guard** — a test's list of the promises it checks, in a `Guards:` list. A guard is how the test graph knows which tests an edit can affect.
+
+**Test graph** — Cairn's record of which test results are still good, built from promises and guards. It selects only the tests a change can affect and keeps each machine's results. See [Testing that scales](testing.md).
+
+**Plugin** — one language's folder in the test graph, such as the Python or Java plugin. It says how to read that language's source and how to run and report its tests; the graph's core reaches languages only through them.
+
+**Reader** — the part of a plugin that turns a file into facts for selection: what each function promises, what it uses and what a test guards. It runs nothing.
+
+**Runner** — the part of a plugin that starts a language's tests and reports each file's result and skipped tests back to the graph.
+
 **Twin** — a file Cairn both ships to you and uses on itself. The two copies must stay exactly identical, and a test checks that they do.
 
 ## Verification

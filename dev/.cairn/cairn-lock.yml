@@ -152,7 +152,7 @@
     },
     {
       "dst": "dev/measurement/architecture_review.md",
-      "hash": "sha256:c49c584807429f6c0d307e69806a9c97c8f4133ee37ea1558dea42fdba221654",
+      "hash": "sha256:93769c4e2a536f27968a5b46ec68a2a77d379fbec7008dd9d48977f69c951d8e",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:51b6eda7979107aa2ee75745e4f6a128d5e37eab5ec80a52adc36a867290c9c1",
+      "hash": "sha256:8ccc274d1e6c10f2992c8f658bdf2c534f25bec5c5a6f16424597c861b671d61",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -848,7 +848,7 @@
     {
       "base_hash": "sha256:1b25426b43f352f11774e863dfbd1e9a69ea1f2020acca945963c725207766c9",
       "dst": "dev/tools/_test_graph/languages/__init__.py",
-      "hash": "sha256:55002ac50b623cbbac0eff83270ecdedc33fecfce7d2151d8e1b140873f5325a",
+      "hash": "sha256:6e171567f699f3984dcca8c4d77f53448ab2d1f1e24fd89fb91e66eac95cb2e6",
       "src": "modules/default-on/_test_graph/languages/__init__.py",
       "verbatim": true
     },

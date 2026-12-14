@@ -1,0 +1,119 @@
+<!--
+  test-graph-layers.svg - Conceptual diagram: the three layers of the test
+  graph's code, and how the core reaches languages.
+
+  Shown, top to bottom: the core (selection, the saved graph, tiers, the
+  release check, the plugin interface); the front door of the languages
+  package (languages/__init__.py), which the core reaches languages through,
+  with one arrow from the core; the shared toolkit that plugins may use; and
+  a folder for each of the ten test languages, each holding a reader and a
+  runner (Python's tests run under pytest, so its folder has no separate
+  driver; each other language has a small driver its runner starts). A
+  struck-through dashed line marks the path the core does not take: straight
+  into a language folder. The drawing does not claim the core knows no
+  language words: the coverage report and configuration reader keep some
+  Python and Markdown knowledge.
+
+  Provenance: hand-authored SVG, no external tool; produced for the test
+  graph documentation update, 2026-12-14.
+
+  License: MIT. See LICENSE.
+
+  Theme-adaptive: a prefers-color-scheme media query flips the box fills and
+  a foreground ink custom property, so the figure reads on light and dark.
+-->
+<svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg"
+     role="img" aria-labelledby="fig-title fig-desc">
+  <title id="fig-title">The test graph's three layers: the core reaches languages only through the languages package, never into a language folder.</title>
+  <desc id="fig-desc">Three stacked layers. At the top, the core: selection, the saved graph, tiers, the release check and the plugin interface. Below it, the shared toolkit that language plugins may use. At the bottom, a folder for each of ten test languages (Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java), each holding a reader, a runner and, except for Python, a driver. One arrow runs from the core to the front door of the languages package, languages/__init__.py, which sits between the core and the language folders; the core has no path straight into a language folder.</desc>
+  <style>
+    svg { --ink: #1f2328; }
+    .core  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
+    .door  { fill: #fef9c3; stroke: #eab308; stroke-width: 1.6; }
+    .kit   { fill: #dcfce7; stroke: #22c55e; stroke-width: 1.4; }
+    .lang  { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.2; }
+    .arrow { stroke: #3b82f6; stroke-width: 2.4; fill: none; }
+    .no    { stroke: #ef4444; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    .t { font-family: ui-sans-serif, system-ui, -apple-system,
+         BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         fill: var(--ink); }
+    .head  { font-size: 14.5px; font-weight: 700; }
+    .body  { font-size: 13px; opacity: 0.85; }
+    .mono  { font-size: 13px; font-weight: 600; }
+    .note  { font-size: 12.5px; font-style: italic; opacity: 0.75; }
+    @media (prefers-color-scheme: dark) {
+      svg { --ink: #e6edf3; }
+      .core  { fill: #1e3a5f; stroke: #60a5fa; }
+      .door  { fill: #3b2f07; stroke: #fbbf24; }
+      .kit   { fill: #14391f; stroke: #4ade80; }
+      .lang  { fill: #161b22; stroke: #30363d; }
+      .arrow { stroke: #60a5fa; }
+      .no    { stroke: #f87171; }
+    }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="arrowhead" fill="#3b82f6"/>
+    </marker>
+  </defs>
+
+  <!-- Core -->
+  <rect x="20" y="12" width="720" height="72" rx="9" class="core"/>
+  <text x="36" y="38" class="t head">The core</text>
+  <text x="36" y="62" class="t body">selection · the saved graph · tiers · the release check · the plugin interface</text>
+
+  <!-- Arrow to the front door -->
+  <line x1="380" y1="86" x2="380" y2="118" class="arrow" marker-end="url(#head)"/>
+
+  <!-- Front door -->
+  <rect x="200" y="122" width="360" height="30" rx="7" class="door"/>
+  <text x="380" y="142" text-anchor="middle" class="m mono">languages/__init__.py (the front door)</text>
+
+  <!-- Path the core does not take -->
+  <path d="M700 86 V260" class="no"/>
+  <text x="692" y="190" text-anchor="end" class="t note">no path from the core</text>
+  <text x="692" y="206" text-anchor="end" class="t note">into a language folder</text>
+  <line x1="690" y1="170" x2="710" y2="180" class="no" style="stroke-dasharray:none"/>
+  <line x1="710" y1="170" x2="690" y2="180" class="no" style="stroke-dasharray:none"/>
+
+  <!-- Toolkit -->
+  <rect x="20" y="166" width="540" height="62" rx="9" class="kit"/>
+  <text x="36" y="190" class="t head">The toolkit</text>
+  <text x="36" y="212" class="t body">shared code plugins may use: scan · launch · interpreted · build</text>
+
+  <!-- Language folders -->
+  <text x="20" y="254" class="t head">One folder for each language</text>
+  <rect x="20" y="268" width="136" height="62" rx="7" class="lang"/>
+  <text x="88" y="294" text-anchor="middle" class="t head">Python</text>
+  <text x="88" y="315" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner</text>
+  <rect x="164" y="268" width="136" height="62" rx="7" class="lang"/>
+  <text x="232" y="294" text-anchor="middle" class="t head">MATLAB</text>
+  <text x="232" y="315" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="308" y="268" width="136" height="62" rx="7" class="lang"/>
+  <text x="376" y="294" text-anchor="middle" class="t head">JavaScript</text>
+  <text x="376" y="315" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="452" y="268" width="136" height="62" rx="7" class="lang"/>
+  <text x="520" y="294" text-anchor="middle" class="t head">Julia</text>
+  <text x="520" y="315" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="596" y="268" width="136" height="62" rx="7" class="lang"/>
+  <text x="664" y="294" text-anchor="middle" class="t head">R</text>
+  <text x="664" y="315" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="20" y="342" width="136" height="62" rx="7" class="lang"/>
+  <text x="88" y="368" text-anchor="middle" class="t head">Rust</text>
+  <text x="88" y="389" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="164" y="342" width="136" height="62" rx="7" class="lang"/>
+  <text x="232" y="368" text-anchor="middle" class="t head">C</text>
+  <text x="232" y="389" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="308" y="342" width="136" height="62" rx="7" class="lang"/>
+  <text x="376" y="368" text-anchor="middle" class="t head">C++</text>
+  <text x="376" y="389" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="452" y="342" width="136" height="62" rx="7" class="lang"/>
+  <text x="520" y="368" text-anchor="middle" class="t head">Fortran</text>
+  <text x="520" y="389" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+  <rect x="596" y="342" width="136" height="62" rx="7" class="lang"/>
+  <text x="664" y="368" text-anchor="middle" class="t head">Java</text>
+  <text x="664" y="389" text-anchor="middle" class="t body" style="font-size:11.5px">reader · runner · driver</text>
+
+  <text x="380" y="428" text-anchor="middle" class="t note">Markdown has a reader only. Python's tests run under pytest, so its folder has no separate driver.</text>
+</svg>

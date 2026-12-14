@@ -80,7 +80,7 @@ The architecture review and documentation plan now use one move recorder. The ex
 
 Compared `54b304319` (the v0.10.0 assessment) with the candidate `46d6a3ee7`: 233 added and 166 modified `.py` files. Code Map ran in 11 batches, all `complete`; 5 compared every pair, 6 reached the 1,000,000-pair cap with 0.15 to 2.4 million pairs unsampled, so they are samples. Not scanned: the reference model's ten other language copies and the verbatim `templates/` copies.
 
-1. `ProgressReader` in `dev/tools/_test_graph/languages/python/runner.py` copies `interpreted.ProgressReader` (`__init__`, `read`, `take`): same file name, 64 MiB cap, header and file-order checks and messages. Shared home: `interpreted.ProgressReader`, keeping `workers` and the header line; the Python reader subclasses it and keeps its own `evidence()`. Removes about 30 lines. Preserving check: the interpreted and Python progress tests.
+1. Done in `core/formats.py`: the one `ProgressReader` lives there, and `languages/python/runner.py` no longer defines one. See `dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md`.
 2. Done in `core/formats.py`: `languages/native.py` `_unique_pairs` and `_constant` repeated `core/store.py` `_refuse_duplicates` and `_refuse_constant`. One `formats.load_json` now serves the store, the interpreted rows, MATLAB and Rust.
 3. Done. Meter’s configuration and log readers now share `unique_object` and `reject_constant` in `dev/tools/_meter/core/config.py`. The Meter reader tests check the result.
 
