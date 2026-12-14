@@ -1,7 +1,7 @@
 # Plan: Meter plan attribution and complete archive rows
 
 **Source proposal**: [Meter plan assignments](../proposals/archive/2026-12-13-codex-meter-plan-attribution.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent](../measurement/README.md)
@@ -94,3 +94,9 @@ I reviewed commit `00aedde48` against the accepted proposal and plan, the change
 1. **What already exists?** The checked ledger, stage log and archive selection provide the inputs; the change reuses the aggregation for folding and reporting.
 2. **Is the arc complete?** The recorded checks cover the requested large selection, saved and fresh reads, fallback, launch conflicts and ends. Historical folded detail remains unclassified, as planned.
 3. **Is there a simpler set of changes, including fewer tests?** The shared projection and existing public checks avoid a second price calculation; the disposable probes address the cases that the archive double cannot establish.
+
+## Implementation closeout -- Codex -- 2026-12-13
+
+The review found no code defect. I verified the committed installer in two disposable projects. The solo profile installed all 11 Meter package files byte for byte and its launcher started. The scientific starter installed none. The current guard inventory confirmed explicit guards for the new join and export. The reviewer completed the reuse check within Meter after the whole-tree parser timed out.
+
+I requested the 36 plan paths from the original audit on the saved ledger. All 378 detailed rows reached the archive view and their 11,933 replies matched the totals for those paths. That check excludes proposal rows. I left earlier archived documents intact. Consent and retention still limit coverage. No accepted work remains open.
