@@ -25,7 +25,7 @@ I used Cairn Python 3.13.13 and the December 13 saved ledger. I selected 25,555 
 | No verified launch or declaration | 3,439 |
 | Parent had no active step at launch | 1,473 |
 | Before the child's first declaration | 1,184 |
-| Own step or parent's step ended | 1,419 |
+| Own step or parent's step ended | 1,466 |
 
 The first three rows total 17,993. The remaining 7,562 include work outside plans. The project count printed above an archived plan covers all recorded days, so it cannot measure that plan's completeness.
 
@@ -43,6 +43,19 @@ I supplied the candidate parent and call time to the existing assignment functio
 | 1,184 before a declaration | 97 agreed with the first later plan and step. Another 711 agreed only on the plan, 283 differed on the plan and 93 followed a parent end. |
 
 I also hid direct declarations temporarily as a check. Of 1,541 directly assigned child replies, 1,155 would have hit a parent end. Of the remaining 386, only 228 matched both plan and step, 148 matched just the plan and 10 disagreed on the plan. The 2,322 candidates have no comparable independent label. A higher count alone cannot show that they were assigned correctly.
+
+## What the replay still leaves unassigned
+
+After the 2,322 candidate assignments, 5,240 replies remain (20.5% of the original sample). I counted each reply once. I grouped 406 plus 93 replies from the replay with the 1,466 already excluded by an explicit end. I grouped the 16 missing launch steps with the 1,473 already in that category.
+
+| Why the reply stays unassigned | Replies |
+|---|---:|
+| The run or its parent explicitly ended the step | 1,965 |
+| The parent had no active step at launch | 1,489 |
+| The reply preceded the child's own declaration, with no intervening parent end | 1,091 |
+| The remaining Claude children had no declaration or verified launch | 695 |
+
+The records show why Meter stopped. They cannot tell us how much work outside active steps belonged to a plan. Assigning it all would overstate what we know.
 
 ## Options and recommendation
 
