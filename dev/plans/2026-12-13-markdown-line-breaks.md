@@ -40,3 +40,9 @@ Use the project Python for the temporary comparisons and for `tests/check_cairn.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Reviewer) -- 2026-12-13
+
+1. The handoff omits the required test-graph coverage comparison. `dev/rules/testing.md` requires `python -B dev/tools/test_graph.py coverage BASE HEAD` at implementation handoff and resolution of incomplete comparisons. The plan's checks name direct prose and upgrade evidence but not this comparison. Add the command on the committed implementation range and resolve incomplete comparisons before handoff; the separate graph refresh can still follow the batching rule.
+
+I compared the plan with the accepted proposal, the applicable rules, the installer upgrade guide and the current `prose_diff.py` and reader search results. The proposed disposable upgrade check covers the accepted local-edit outcome; its result remains to be established by implementation. I did not run the formatting comparison, upgrade or test suite, and I did not enumerate every line-sensitive consumer. The separate Security Review remains due.
