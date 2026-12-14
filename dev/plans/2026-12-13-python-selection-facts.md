@@ -1,7 +1,7 @@
 # Plan: Python's selection facts leave the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13)
@@ -113,3 +113,9 @@ Plan review `a2b666d4d` (Claude (independent Reviewer), 2026-12-13):
 Relayed by the coordinating session, about the parity gap (an edit to MATLAB's tracked program input makes saved passes stale but selects no tests, where Python's selects), the Maintainer wrote: "No need for a proposal, it's completely fine. Make the change in Plan 3"
 
 Read as: MATLAB's runner sets `inputs_select` in this plan (The work item 2), and the protected selection-route test gains the `matlab-program-input` case (Shown working).
+
+## Plan change -- Maintainer -- 2026-12-14
+
+Relayed by the coordinating session in the Implementer's brief (not the Maintainer's own words): "the parity rule in dev/modules/test-graph.md ("The test selector is language-neutral") also covers the compiled languages, so give C, C++, Fortran and Java's tracked program inputs the same inputs_select treatment as MATLAB's".
+
+Read as: the parity rule in `dev/modules/test-graph.md` ("selection follows the same rules in every language") reaches the compiled rows, so an edit to a file `languages/build.py`'s `project_inputs` names for C, C++, Fortran or Java selects that language's tests, as Python's interpreter and MATLAB's `python` program do (The work item 2). This replaces "Not changed: the compiled rows' program inputs".
