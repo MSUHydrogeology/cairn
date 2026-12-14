@@ -52,9 +52,11 @@ _DEPENDENCY = re.compile(r'(?<!\\)\s+')
 _MACRO = re.compile(r'#define __VERSION__ "(?P<version>[^"\n]*)"')
 _PROPERTY = re.compile(r'^\s*(java\.home|java\.version) = (?P<value>.+)$', re.MULTILINE)
 _LIMITS = {'compile': {'seconds': 600, 'output': 16 << 20}, 'test': {'seconds': 3600, 'output': 16 << 20}}
-_FLAGS = {'cc': ['-std=c11', '-O2', '-ffp-contract=off'], 'cxx': ['--driver-mode=g++', '-std=c++17', '-O2', '-ffp-contract=off'],
+_FLAGS = {'cc': ['-std=c11', '-O2', '-ffp-contract=off'], 'cxx': ['-std=c++17', '-O2', '-ffp-contract=off'],
           'fc': ['-cpp', '-ffree-line-length-none', '-O2', '-ffp-contract=off']}
-_STATIC = ['-static-libgfortran', '-static-libgcc', '-static-libquadmath']  # only system libraries remain linked
+_STATIC = {'-static-libgfortran': 'libgfortran.a', '-static-libgcc': 'libgcc.a',
+           '-static-libquadmath': 'libquadmath.a'}  # linked statically where the compiler has the library, so only system libraries remain
+_SUFFIX = '.exe' if os.name == 'nt' else ''  # a built test program's name ends so on this host
 _LIBRARY = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.+-]{0,99}')  # a system library or framework name, never a path
 
 
@@ -83,8 +85,10 @@ ROWS = {
     'java': Row('java', ('java',), {'.java': 'javac'}, (), ('module-info.java', '*/module-info.java'), (),
                 '_test_graph/languages/java/CairnJUnitDriver.java', {}),
 }
-_TOOL_HOSTS = {'cc': ('CAIRN_CC', None, ['-x', 'c']), 'cxx': ('CAIRN_CXX', None, ['--driver-mode=g++', '-x', 'c++']),
+_TOOL_HOSTS = {'cc': ('CAIRN_CC', None, ['-x', 'c']), 'cxx': ('CAIRN_CXX', None, ['-x', 'c++']),
                'fc': ('CAIRN_FC', '/opt/homebrew/bin/gfortran', ['-cpp', '-x', 'f95-cpp-input'])}
+_RECORDED = {'cc': ('compilers', 'cc'), 'cxx': ('compilers', 'cxx'), 'fc': ('compilers', 'fc'),
+             'java': ('compilers', 'java'), 'javac': ('compilers', 'javac')}  # the environment record's entry per tool
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +103,13 @@ def _ask(argv):
     except ValueError:
         return ''
     return output.decode('utf-8', 'replace').strip() if not code else ''
+
+
+def _driver_flags(role, program):
+    """Return ``--driver-mode=g++`` for a C++ program that reports clang (found with its ``--version``), else nothing."""
+    if role != 'cxx':
+        return []
+    return ['--driver-mode=g++'] if 'clang' in _ask([str(program), '--version']).lower() else []
 
 
 def _clang():
@@ -134,7 +145,8 @@ def _sdk_entry():
 def _compiler(role, root, entry=None, *, probe_project=False, environment_root=None):
     """Return the identity of the C, C++ or Fortran compiler ``role``: its program, hashes and report version."""
     env, default, probe = _TOOL_HOSTS[role]
-    default = default or (_clangxx if role == 'cxx' and entry and 'build' in entry else _clang)
+    if sys.platform == 'darwin':  # the xcrun finders ask a Mac; no other host has a default
+        default = default or (_clangxx if role == 'cxx' and entry and 'build' in entry else _clang)
     value = (entry or {}).get(role)
     if value is not None:
         path, tracked = shared.project_program(value, env, default, root=root, name=role,
@@ -155,10 +167,11 @@ def _compiler(role, root, entry=None, *, probe_project=False, environment_root=N
                                        project_root=environment_root or root)
     else:
         tracked = None
-        program = shared.toolchain(env, default, ['--version'], root=root)
-    flags = ['--driver-mode=g++'] if role == 'cxx' else []
+        program = shared.toolchain(env, default, ['--version'], root=root, project_root=environment_root or root,
+                                   recorded=_RECORDED[role])
+    flags = _driver_flags(role, program['path'])
     with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
-        code, output, _ = process.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'],
+        code, output, _ = process.run_child([program['path'], *flags, '-dM', '-E', *probe, os.devnull],
                                            process.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
     found = _MACRO.search(output.decode('utf-8', 'replace'))
     if code or not found:
@@ -195,7 +208,8 @@ def _jdk(root, entry=None, *, environment_root=None):
     entry = entry or {}
     def program(role, env, default, args):
         if role not in entry:
-            return shared.toolchain(env, default, args, root=root)
+            return shared.toolchain(env, default, args, root=root, project_root=environment_root or root,
+                                    recorded=_RECORDED[role], anywhere=role == 'javac')  # javac's default is java's folder
         path, tracked = shared.project_program(entry[role], env, default, root=root, name=role,
                                                environment_root=environment_root)
         if tracked:
@@ -360,6 +374,7 @@ class Build:
         self.strict = config['plugins'][language].get('strict_inputs', False)
         self.libraries = config['plugins'][language].get('link', [])
         self.additional_inputs = set()
+        self.flags = {}
         self.verified_prebuilt = set()
         self.scratch = Path(scratch).resolve()
         self.build = self.scratch / 'build'
@@ -448,7 +463,7 @@ class Build:
                 code, output = self.child([program, '-cpp', '-M', '-MF', depend, *includes, '-J', self.build, source],
                                           self.build)
         else:
-            code, output = self.child([program, *self.sysroot(), *_FLAGS[role], *includes,
+            code, output = self.child([program, *self.sysroot(), *self.driver_flags(role, program), *_FLAGS[role], *includes,
                                        '-MD', '-MF', depend, '-c', '-o', obj, source], self.build)
         if code:
             raise ValueError(f'the compiler refused {Path(source).name}: {output.strip()[-400:]}')
@@ -459,11 +474,28 @@ class Build:
         """Return the ``-isysroot`` words for the macOS SDK, or none on a host without one."""
         return ['-isysroot', self.runtime['sdk']['path']] if 'sdk' in self.runtime else []
 
+    def driver_flags(self, role, program):
+        """Return the C++ driver flag for a clang program (asked once with its ``--version``), else nothing."""
+        if role not in self.flags:
+            self.flags[role] = _driver_flags(role, program)
+        return self.flags[role]
+
+    def static_flags(self, program):
+        """Return the static-library flags for the libraries the Fortran compiler has as real files."""
+        found = []
+        for flag, library in _STATIC.items():
+            code, output = self.child([program, f'-print-file-name={library}'], self.build)
+            named = output.strip()
+            if not code and os.path.isabs(named) and os.path.isfile(named):
+                found.append(flag)
+        return found
+
     def link(self, objects, executable):
         """Link the objects with the language's own driver (Fortran links its runtime libraries statically)."""
         role = self.row.tools[0]
         program = self.runtime['tools'][role]['path']
-        extra = _STATIC if role == 'fc' else ['--driver-mode=g++'] * (role == 'cxx') + self.sysroot()
+        extra = (self.static_flags(program) if role == 'fc'
+                 else [*self.driver_flags(role, program), *self.sysroot()])
         code, output = self.child([program, *extra, '-o', executable, *objects, *self.libraries, '-lm'], self.build)
         if code:
             raise ValueError(f'the linker refused the test: {output.strip()[-400:]}')
@@ -564,7 +596,7 @@ def _project_build(state, files):
                 state.check(listed, sources)
     found, inodes = {}, set()
     for index, (name, _path) in enumerate(files):
-        output = state.build / f'test-{index}'
+        output = state.build / f'test-{index}{_SUFFIX}'
         try:
             info = output.lstat()
         except OSError as error:
@@ -586,7 +618,7 @@ def build_all(state, files, library, setup_path, driver_path):
             folder = state.build / f'classes-{len(built)}'
             folder.mkdir()
             state.compile_java(folder, [*shared_sources, str(setup_path), str(driver_path), str(path)])
-            built[name] = [state.runtime['path'], '-Dfile.encoding=UTF-8', '-cp', f'{folder}:{state.jars()}',
+            built[name] = [state.runtime['path'], '-Dfile.encoding=UTF-8', '-cp', f'{folder}{os.pathsep}{state.jars()}',
                            'CairnJUnitDriver', folder, Path(name).stem, name, path]
             continue
         sources = [(str(state.harness / 'cairn_test.c'), 'cc')]
@@ -594,7 +626,7 @@ def build_all(state, files, library, setup_path, driver_path):
             sources.insert(0, (str(state.harness / 'cairn_test.f90'), 'fc'))
         sources += [(source, row.sources[PurePosixPath(source).suffix]) for source in
                     (*shared_sources, str(setup_path), str(path))]
-        executable = state.build / f'test-{len(built)}'
+        executable = state.build / f'test-{len(built)}{_SUFFIX}'
         state.link([state.compile_native(source, role) for source, role in sources], executable)
         built[name] = [executable]
     return built

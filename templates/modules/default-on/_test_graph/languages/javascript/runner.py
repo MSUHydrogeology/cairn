@@ -67,7 +67,7 @@ def _child(runtime, folder, root, config, driver):
 ROW = interpreted.Row(
     'javascript', 'Node', 'CAIRN_NODE', '/opt/homebrew/bin/node', ['--version'], _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {'path': runtime['path'], 'version': runtime['version']}, refused=_FORBIDDEN,
-    version=_VERSION, needs='JavaScript plugin needs Node major 26 (the permission flags were measured on it)',
+    recorded='node', version=_VERSION, needs='JavaScript plugin needs Node major 26 (the permission flags were measured on it)',
     refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child)
 
 globals().update(interpreted.interface(ROW))

@@ -23,6 +23,7 @@ Promises:
 """
 
 import hashlib
+import os
 from pathlib import Path
 import tomllib
 
@@ -137,17 +138,17 @@ def _plan(root, config, tracked, runtime, paths):
 
 
 def _child(runtime, folder, root, config, driver):
-    depots = f"{folder}:{runtime['depot']}" if runtime['depot'] else str(folder)
+    depots = f"{folder}{os.pathsep}{runtime['depot']}" if runtime['depot'] else str(folder)
     setup_folder = Path(root).joinpath(*filter(None, [shared.folder(config, 'julia')]))
     env = process.child_env({
         'TMPDIR': str(folder), 'JULIA_DEPOT_PATH': depots, 'JULIA_PKG_OFFLINE': 'true',
-        'JULIA_LOAD_PATH': f'@stdlib:{setup_folder}'})
+        'JULIA_LOAD_PATH': f'@stdlib{os.pathsep}{setup_folder}'})
     return [runtime['path'], '--startup-file=no', '--history-file=no', driver], env
 
 
 ROW = interpreted.Row(
     'julia', 'Julia', 'CAIRN_JULIA', '/opt/homebrew/bin/julia', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {'path': runtime['bindir'], 'version': runtime['version']}, refusals=_REFUSALS,
-    precheck=_precheck, identity_facts=_facts, plan=_plan, child=_child)
+    recorded='julia', precheck=_precheck, identity_facts=_facts, plan=_plan, child=_child)
 
 globals().update(interpreted.interface(ROW))

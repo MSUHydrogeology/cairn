@@ -444,7 +444,6 @@ def release_files(files: list[Path], *, host: str = "linux",
         release_hosts = release_only_files(release, files)[0]
         chosen = [p for p in files
                   if p.stem not in independent
-                  and p.suffix == ".py"
                   and (release_hosts.get(p) is None
                        or host in release_hosts[p])]
     result = sorted(_repo_path(p, test_dir) for p in chosen)

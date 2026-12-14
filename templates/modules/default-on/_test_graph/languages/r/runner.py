@@ -16,7 +16,7 @@ load from (the optional fourth column ``place``, ``library`` or ``host``). A hos
 its source tarball. The graph measures installed metadata, which can stay the same when someone edits package code.
 
 Promises:
-- Find Rscript from the host (``CAIRN_R``, else ``/usr/local/bin/Rscript``), never from project settings.
+- Find Rscript from the host (``CAIRN_R``, else the environment record, else ``/usr/local/bin/Rscript`` on the Mac), never from project settings.
 - Refuse a copy with no ``packages.csv``.
 - Start the fixed driver with ``--vanilla`` and a user library path that does not exist, so only R's own library is seen;
   when ``[tool.test_graph.plugins.r]`` names a ``library`` (an absolute, existing folder outside the checkout, home
@@ -259,7 +259,7 @@ def _filter(raw):
 ROW = interpreted.Row(
     'r', 'R', 'CAIRN_R', '/usr/local/bin/Rscript', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {'path': runtime['home'], 'version': runtime['version']},
-    refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child,
+    recorded='r', refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child,
     filter=_filter, after=_after, observation_stamp=_observation_stamp)
 
 globals().update(interpreted.interface(ROW))

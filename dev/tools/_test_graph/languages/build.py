@@ -171,7 +171,7 @@ def _compiler(role, root, entry=None, *, probe_project=False, environment_root=N
                                    recorded=_RECORDED[role])
     flags = _driver_flags(role, program['path'])
     with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
-        code, output, _ = process.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'],
+        code, output, _ = process.run_child([program['path'], *flags, '-dM', '-E', *probe, os.devnull],
                                            process.child_env(), Path(folder), {'seconds': 60, 'output': 1 << 20})
     found = _MACRO.search(output.decode('utf-8', 'replace'))
     if code or not found:
