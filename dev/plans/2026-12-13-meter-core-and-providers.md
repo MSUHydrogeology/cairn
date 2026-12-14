@@ -50,3 +50,16 @@ Same as accepted. One switch keeps the package and both install catalogs consist
 * In temporary projects make the old Meter write the ledger and bookmarks. Append synthetic logs for all three providers. Run old and new refreshes from identical state and compare usage, assignments, reasons and bookmarks. Repeat without appending. Exercise retained recovery, copied logs, disputed launches, estimated steps and missing evidence. Check saved reads without scanning.
 * Install fresh and upgrade an unedited v0.11.0 copy. Inspect recursive relative paths, removal of old destinations, locks and identical installed files. Check archive costs, handoff, scientific starter exclusions and unavailable results on missing or linked packages. Run the standing prose gates.
 * Use Cairn Python on Mac. Run affected existing Meter and caller tests through `test_graph.py run --files` on the committed code, with `coverage BASE HEAD`. Keep security checks and negative controls. No new permanent test files or scientific results.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-13
+
+**Foundations**
+
+1. **What already exists?** I checked the planned symbols against `readers.py`, `scan.py`, `ledger.py`, `config.py` and Session's read helpers. The dispatcher, bounded reads and three ledger reads already exist; the registry and shared ledger helper are new.
+2. **Is the arc complete?** The plan names both package copies, installer catalogs, launcher, handoff and archive. The provider decisions and line-count explanation below need explicit coverage.
+3. **Is there a simpler set of changes, including fewer tests?** Reusing the current normalized records, bounded reads and existing tests is the lighter route I found that still delivers the accepted separation. I did not run tests.
+
+**Findings**
+
+1. The accepted proposal requires the core to be free of decisions based on provider names, including settings, and requires a fourth provider to need only its reader, registration and shipping records. The plan says to reuse `config.py`, `stages.py` and `delegation.py` and select rules by evidence, but it does not say how to move their existing provider decisions. For example, `config.py:223` validates Antigravity settings, `stages.py:319` selects providers for corroboration, and `delegation.py:43` takes provider-specific alias sets. Explicitly route settings and corroboration capabilities through the registry, retaining the existing evidence limits, and check these modules for remaining provider-name decisions. This closes the gap without prescribing a new saved format.
+2. The accepted proposal's rationale requires a before-and-after physical line count and an explanation of any growth. The plan's first “Shown working” bullet asks only to measure lines. Add the comparison and explanation of growth to the recorded evidence, using the stated counting boundary.
