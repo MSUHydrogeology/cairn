@@ -1,7 +1,7 @@
 # Plan: Split git_read into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-split-git-read.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 3d5500bb0 (Claude (Reviewer), 2026-12-14); plan security bad861866 (Claude (Security Review), 2026-12-14)
@@ -10,20 +10,6 @@
 ## Build summary
 
 Cairn's Git reader becomes a package of files split by job, loaded by every caller from bytes it has already checked, with the old single file removed.
-
-Proposed paths:
-- dev/tools/_git_read/__init__.py
-- dev/tools/_git_read/paths.py
-- dev/tools/_git_read/posix.py
-- dev/tools/_git_read/windows.py
-- dev/tools/_git_read/reads.py
-- dev/tools/_git_read/hook_index.py
-- templates/skills/_lib/_git_read/__init__.py
-- templates/skills/_lib/_git_read/paths.py
-- templates/skills/_lib/_git_read/posix.py
-- templates/skills/_lib/_git_read/windows.py
-- templates/skills/_lib/_git_read/reads.py
-- templates/skills/_lib/_git_read/hook_index.py
 
 ## What exists
 
@@ -106,6 +92,27 @@ Planned symbols and steps 3 and 4 are edited to match; the plan's review outcome
 ## Plan change -- Claude (coordinator) -- 2026-12-14
 
 The assembler is not a package file. It is `tool_startup.load_source_package`, in the always-installed, standard-library-only startup helper that every trusted loader already carries and checks: the security launcher binds it, the release check runs it from checked bytes, and the sweep embeds it. The Windows child and the sweep shim check and run `tool_startup.py` as one buffer and call it. `_session` is not a home because it loads `git_read` itself, and `_security` is not because it is an optional module while `git_read` is used everywhere. Planned symbols and steps 3 and 4 are edited to match.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-14
+
+Steps 2 to 8 landed in `7f4508188` and `1d4e4fd1a` (loader), `c95de5a2d` (package), `b24c0db95` and `52f009e7e` (security loaders), `d1d4b1ac2`, `914b94f4b` and `f245aa5a5` (other callers), `ad861d6fb` (old file retired), `34fda6d29`, `b2aa55d74` and `d9ebc9e86` (tests and guards) and `79ea997ce` (records). Codex commits `39755ee24` and `10e406fa7` retargeted two security tests alongside.
+
+Where the build differs from the text above:
+
+- Callers that already load the session kernel get the reader from `_session.load_git_read_helper`, which reads each file with `read_regular_bytes`. `tests/measurements.py` serves a standalone `tools/` delivery that `load_package` refuses, so it reads the files plainly and calls `load_source_package`, as it read `git_read.py` before.
+- The security core and the release check name the six files in a fixed list; the loader refuses any set that differs from `PACKAGE_FILES`. `__cairn_git_source__` and `__cairn_bound_source__` are gone; the package records `__cairn_sources__` and `__cairn_startup_source__`.
+- The Windows child checks every file's pin before loading, so a changed file still reports `worker-source-mismatch`. `worker-source-unavailable` joined the closed reason set.
+- Only `dev/tools/git_read.py` gets a retired-install row (digests at v0.8.0, v0.8.1, v0.9.0, v0.11.0 and `f245aa5a5`); v0.7.0 shipped the template with no install row. The layout-catalog row for `tools/git_read.py` stays, as `code_map.py`'s did.
+
+Evidence, Mac, Python 3.13.13:
+
+- Graph runs after each step, each of 10 files or fewer: every ordinary test file this plan edited or retargeted is green at its last run, except the one named under Remaining. The last run, at `79ea997ce`, ran 10 files: 396 passed, 23 skipped.
+- Upgrade: a scratch project installed from v0.11.0, then upgraded with this tree (`--stage`, `--apply`, `--remove-retired`), got the six package files, lost its unchanged `dev/tools/git_read.py`, and `verify_integrity.py` said OK for 94 files.
+- By hand: the worker route completes `run_git` and `read_version` on the Mac and its request carries exactly the checked bytes; a generated sweep shim answers `--version`; `security.py content --audit` is clean on 197 files; twins match (`diff -rq`).
+
+Not run: Linux and Windows graph runs; the native Windows worker tests (they skip on the Mac); the release-only files `tests/release/test_portable_security_sweeps.py`, `tests/release/test_security_check.py`, `tests/release/test_upgrade_layout_migration.py` and `tests/release/test_upgrade_removes_retired_files.py` after `ad861d6fb`; about 75 other stale files, left for the coordinator's batch. No plain `pytest` was used.
+
+Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" at `96f773121`, before step 5, as it does now; it is not part of this plan.
 
 ## Plan costs
 
