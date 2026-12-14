@@ -1,7 +1,7 @@
 # Plan: Install the consolidated tools and check model choices in Session
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 3b20e89b2 (Codex, 2026-12-14); plan usual c6021788c (Codex, 2026-12-14)
@@ -31,10 +31,6 @@ The [installer catalog](../../install/_scaffold/config.py) already gives Archite
 | install.model_selection_notice_lines, capture_model_selection_mapping | Reuse notice and capture logic with the new command in guidance and generated comments. |
 | install.install_modules, install_manifest, write_install_lockfile | Reuse the common mappings to agree on the files installed, previewed and recorded. Keep the selected issue forms and label definitions. |
 
-Proposed paths:
-- `dev/tools/_session/model_selection.py`
-- `templates/skills/_lib/_session/model_selection.py`
-
 ## The work
 
 1. **Session.** Move the checker into `dev/tools/_session/model_selection.py` and `templates/skills/_lib/_session/model_selection.py`. In Session and its shipped copy register `check-models [--mapping PATH] [--quiet]`. Import the checker from the loaded package only inside this command. Use Session’s display encoder for each project-derived filename and diagnostic. Retire the checker's standalone parser and both old scripts. Ship the checker with Session, like the environment checker. Only the model-selection choice supplies a mapping, prompts and instructions. Keep an empty installation usable without the mapping or YAML.
@@ -55,6 +51,14 @@ The Maintainer wrote “Approve up to 37 on Mac” on 2026-12-14. I estimated 26
 ## Shown working
 
 Use the existing Mac graph files for model selection, reference scripts, install components, the default security stance, installer state, notices and selected module behavior. Coordinate the siblings' checks in the same named batch. Compare empty, Architecture-only, claim-only, documentation-only and combined installs against manifest, lock and executable behavior. Check a failing custom checker and prove that the combined check reports it without running it. Retarget `tests/test_model_selection_stub.py` to the new checker without skipping a missing source. Check the public command on missing, placeholder, malformed and filled mappings, including a newline in a path and an unsafe YAML diagnostic. Check ordinary Session startup without the checker or YAML. In an Architecture-only install, exercise the Consumer guard against the moved parser and a changed copy. Check a clean upgrade and a locally edited copy with the upgrade plan. Inspect the graph's missing Promises and guard report. Verify shipped copies, installer integrity, layout, Bandit targets and the prose gates. Use disposable clients only.
+
+## Implementation handoff -- Codex -- 2026-12-14
+
+I compared the implementation with aa9085625. The two Session copies agree. I got exits 0, 1, 2 and 3 for filled, placeholder, missing and malformed mappings. The display escaped line breaks. Startup still worked without the checker or YAML. I checked six disposable installs against the manifest, files and lock, including each separate selection. The combined check reported a custom command without running it. Running that command separately returned 9. The Architecture-only Consumer accepted the installed parser and refused a changed copy.
+
+With Cairn Python 3.13.13 on Mac I ran `python -B dev/tools/test_graph.py run --retry -n 5 --maintainer-approved 34 --files` on the list above except test_board, test_verify_counts and test_cairn_prefix_links. At 452e49abd, 28 files passed and six failed, including one changed during the run. I corrected the Session layout row, the check of installed versus release-side replacements and the adopter guide’s reference to an absent release policy. The upgrade plan owns the other three files. I repeated those six with `run --retry -n 5 --files` after c657b17eb. All installer and Session cases passed. The retirement scenario reached an ancestor check and remains with the upgrade plan.
+
+`python -B dev/tools/test_graph.py coverage aa9085625 452e49abd` found no new missing Promises, incomplete comparisons or unresolved guards. Its 24 new uncovered rows are installed prose copies. The shipped owners carry the behavior checks. The notice test checked the copies. Installer integrity passed for 216 files, and layout, Bandit and the changed prose checks passed.
 
 ## Review outcomes
 
