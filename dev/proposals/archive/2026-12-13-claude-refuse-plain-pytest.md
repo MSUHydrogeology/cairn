@@ -6,7 +6,7 @@
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: proposal usual dfe6136b7 (Claude (Reviewer, light), 2026-12-13)
-**Rules that apply**: [Testing](../rules/testing.md)
+**Rules that apply**: [Testing](../../rules/testing.md)
 
 ## Decision summary
 
