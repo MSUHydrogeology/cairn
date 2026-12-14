@@ -431,6 +431,42 @@
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_git_read/__init__.py",
+      "hash": "sha256:bcdf3e3baf15ad2b5f21586f3d907b7bd90e3c928db473ce256a13453788f972",
+      "src": "skills/_lib/_git_read/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/hook_index.py",
+      "hash": "sha256:89e04f8d4b7e3624b3ea6171ec6ef965394b0bf4326c84fcfd597c53bd358508",
+      "src": "skills/_lib/_git_read/hook_index.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/paths.py",
+      "hash": "sha256:5c4f4e8397d62349e33338fee0192f476134d6ecf67c8c9ea4020a8dd7924dfa",
+      "src": "skills/_lib/_git_read/paths.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/posix.py",
+      "hash": "sha256:912908bd76863072abccbd2e25694eb116b83f4ec2d5e564d99d149d2a474503",
+      "src": "skills/_lib/_git_read/posix.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/reads.py",
+      "hash": "sha256:8945ca420015c2d0c62c5f7a78b9058cc6cfc1176c0820d5cbf36176ed3513fd",
+      "src": "skills/_lib/_git_read/reads.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_git_read/windows.py",
+      "hash": "sha256:57287fe64add37c8feed47f6372af5d0792a2420134008082504acc143afb967",
+      "src": "skills/_lib/_git_read/windows.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_intent/__init__.py",
       "hash": "sha256:be5933f87a91af2d4094ae3906c3af9b9b02fbd67ed88261994443cc291b7699",
       "src": "modules/team-gated/_intent/__init__.py",

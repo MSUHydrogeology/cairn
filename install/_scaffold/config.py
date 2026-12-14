@@ -1984,6 +1984,12 @@ _RETIRED_INSTALLS += tuple(
 #: and a token-/slot-aware 3-way merge on upgrade, exactly like ``core/`` docs).
 _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/git_read.py",           "dev/tools/git_read.py",                          True),
+    ("skills/_lib/_git_read/__init__.py", "dev/tools/_git_read/__init__.py", True),
+    ("skills/_lib/_git_read/paths.py", "dev/tools/_git_read/paths.py", True),
+    ("skills/_lib/_git_read/posix.py", "dev/tools/_git_read/posix.py", True),
+    ("skills/_lib/_git_read/windows.py", "dev/tools/_git_read/windows.py", True),
+    ("skills/_lib/_git_read/reads.py", "dev/tools/_git_read/reads.py", True),
+    ("skills/_lib/_git_read/hook_index.py", "dev/tools/_git_read/hook_index.py", True),
     ("skills/_lib/tool_startup.py",       "dev/tools/tool_startup.py",                         True),
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
     ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
