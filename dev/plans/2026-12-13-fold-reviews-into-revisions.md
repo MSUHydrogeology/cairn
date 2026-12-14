@@ -40,7 +40,7 @@ Line numbers are at `f12eb165e`.
 4. **Templates and examples.** The proposal template loses `## Response` and gains the `**Reviews**:` line and `## Review outcomes`; the plan template gains both; the strategy template and README describe the one rule and drop the "same word, opposite handling" warning. Rewrite both `_example.md` files to the folded form, with header entries naming the commits that added their reviews. Update every twin.
 5. **Descriptive pages.** Reword the pages listed under "What exists" and `rationale.md` and `vision.md` to describe the folded form.
 6. **Records.** Refresh the lock rows of every edited installed file. Add a `CHANGELOG.md` line at this plan's archive: adopters' documents change form and the board reads the new line.
-7. **Conversion.** After item 1 lands, convert the Codex proposal: header entries for its Review and Security Review from the commits that added them, outcome lines from its Response, the Decision untouched. This plan's implementer converts each plugin-boundary plan still active when this step runs, with that plan's implementer's agreement or after its claim is released. Until then those plans keep their review sections, which the board reads as today, so `--next` does not stop on them; a plan archived first needs no conversion. A document folded before item 1 lands, this plan included, stops `--next` until it does. Run `board.py --next` before and after each conversion and record both.
+7. **Conversion.** After item 1 lands, convert the Codex proposal: header entries for its Review and Security Review from the commits that added them, outcome lines from its Response, the Decision untouched. This plan is implemented after plan 2 of the plugin boundary commits. Its implementer then converts every other current plan in the old form, the plugin-boundary plans included; the Maintainer wrote: "Just clean up any other current plans after Plan 2." A plan archived first needs no conversion. A document folded before item 1 lands, this plan included, stops `--next` until it does. Run `board.py --next` before and after each conversion and record both.
 
 Doctrine surface: `docs/methodology/` (governing), the `dev/` rules and templates (deliberation layer), and the descriptive pages in `docs/`.
 
@@ -64,3 +64,5 @@ Review `ae2bf61a4` (Agent (independent Reviewer), 2026-12-13):
 2. Taken: the board confirms the commit added a review heading of that stage, matches short IDs as prefixes, stays advisory, and an unreachable commit goes to the Maintainer.
 3. Taken: item 1 names the exact-name header rule.
 4. Taken: item 7 says unconverted plans still read as today and who converts them.
+
+Maintainer, 2026-12-13, on finding 4: "Just clean up any other current plans after Plan 2." Item 7 now says so.
