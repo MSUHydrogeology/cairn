@@ -1,7 +1,7 @@
 # Share source readers between Architecture and the test graph
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
@@ -96,3 +96,11 @@ A `_source_analysis` module imports `_test_graph`, either tool needs the other, 
 5. Taken. Selection changes need a Decision. The three protected checks must pass.
 6. Taken. Installation distinguishes moves from splits and reports inactive edits.
 7. Taken. Consumer keeps every exact name match.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> I accept it at the heavy tier
