@@ -55,3 +55,15 @@ Replay available retained records read-only. Report gains, changed prior assignm
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-13
+
+**Foundations:**
+
+1. **What already exists?** I checked the planned names against `readers.py`, `delegation.py`, `stages.py`, `scan.py` and `summary.py`. The provider decoders, delegation join, assignment and validated export already exist in those modules; the planned work extends or extracts them. I searched `_meter` and Meter tests for launch, delegation and read helpers; I found no existing nested matcher or saved-report builder that supplies the whole proposed change.
+2. **Is the arc complete?** The plan names both copies, installer registration, lock rows, saved and fresh reports, and the accepted replay and risk checks. One documentation obligation is missing below.
+3. **Is there a simpler set of changes, including fewer tests?** Reusing the existing bounded context reads, one assignment rule and the validated report builder is simpler than another scanner or report path. I found no smaller set that retains the accepted outcomes.
+
+**Finding:** The accepted proposal's documentation surface asks the guides to explain supported launches and remaining gaps, as well as earlier declarations. Item 5 of this plan asks only for declarations and estimated assignments. The current guide describes a verified parent in general (`docs/measuring-costs.md:18`), while the agent guide describes inheritance without the new one-intermediary limit (`dev/measurement/README.md:87`). A reader could infer unsupported launches are covered. Add supported launch forms and remaining gaps to item 5 for the three named guides, including the one-intermediary limit and the accepted uncertainty of the Claude fallback.
+
+I read the committed plan and accepted proposal at `a314700f1`, the relevant existing code and guide passages, and the plan's proposed checks. I did not run the implementation tests or replay retained records; the implementation does not yet exist. I did not independently validate provider log formats or measure attribution accuracy.
