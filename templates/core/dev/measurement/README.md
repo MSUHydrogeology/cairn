@@ -85,7 +85,12 @@ Use the runtime's native identity when available. The stage stores a one-way SHA
 
 A child working on a different plan needs its own declaration. For `--run-kind agent`, launch it in the background and stage it immediately with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`. A foreground call returns its ID only when the agent finishes.
 
-The child's own declaration wins. Otherwise Meter needs a verified launch and an active parent step at launch. Across a parent step switch, Meter keeps the launch step only when parent and child records agree on one launch in the same approved project. A child message alone cannot do that. Disputed launch evidence or an explicit end by either run stops inheritance. A later parent declaration cannot restart it.
+The child's own declaration wins. Declare the parent step before launch. A verified launch can keep that step through later switches. A disputed launch or an explicit end by a contributing run stops inheritance. A later parent declaration cannot restart it.
+
+* For `codex`, Meter accepts a direct launch event or a paired `spawn_agent` call and result. The returned task name must match one child's path and recorded parent. Its creation time must fall within the call, with no change of step during launch.
+* For `claude`, Meter matches an Agent or Task request with its result. A child can pass a step through one intermediary. For that nested launch, Meter uses the structured child ID when available. Otherwise it can use the final ID and usage block when the child's own log agrees on source, session, project and timing. A copied block could misassign costs if the real launcher is missing. Only the child's log contributes usage.
+
+Treat these assignments as estimates. Neither new route fills time before a child's first known declaration. Missing records, deeper chains and ambiguous matches can leave replies unassigned. Check the reasons below before requesting recent recovery.
 
 ## Read the Meter report
 

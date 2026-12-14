@@ -15,7 +15,11 @@ To see the latest recorded day without collecting anything, run `python dev/tool
 
 ## What Cairn records
 
-With your consent, Meter counts replies in your tools' local logs. An agent declares the step it is working on. A delegated agent can use its own declaration or inherit a verified assignment from its parent. If Meter cannot establish the step, it leaves the reply unassigned. The count of unassigned replies above a plan's table covers the whole project, including work outside plans.
+With your consent, Meter counts replies in your tools' local logs. An agent declares the step it is working on. Ask the agent to declare the step before sending work to a reviewer. A reviewer can declare a different step or inherit the step active at launch. The unassigned count above a plan's table covers the whole project, including work outside plans.
+
+Meter can recognize a direct launch or match a returned task name to a child's log under the same parent. It can also follow one more generation. For example, a reviewer who launches a helper can pass the original review step to that helper.
+
+Treat inherited costs as estimates. If a nested launch lacks a separate child ID, Meter can use the ID at the end of the tool result when a real child's log and timing agree. A copied closing block can point to the wrong child if the actual launch is missing. Meter counts only the child's own usage. Missing evidence, a disputed launch or an explicit end can leave replies unassigned.
 
 When a plan is archived, `archive.py` writes its cost table. This illustration shows a plan without the agent turnaround column.
 
