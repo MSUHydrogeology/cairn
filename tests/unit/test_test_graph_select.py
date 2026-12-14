@@ -56,7 +56,7 @@ from pathlib import Path
 import pytest
 
 from dev.tools._test_graph import languages
-from dev.tools._test_graph.core import cli, select, store
+from dev.tools._test_graph.core import cli, paths, select, store
 from dev.tools._test_graph.core import config as graph_config, environment, initialize, keys as graph_keys, status as graph_status, trees
 from tests._graph_fixture import _commit_fixture, _git
 from tests._repo_root import repository_root
@@ -534,7 +534,6 @@ def _whole_guards_without_blocks(root, config, tracked=None):
     ``tracked``, only tracked test files and tracked guarded files count, so a local untracked file
     cannot change the answer.
     """
-    from dev.tools._test_graph.core import paths
     from dev.tools._test_graph.languages.markdown import reader as markdown_reader
     from dev.tools._test_graph.languages.python import reader as python_reader
 
@@ -695,7 +694,7 @@ def _key_files():
     }
 
 
-def _key_inputs(graph, config, files):
+def _key_inputs(config, files):
     """Build ``(tree, ids)`` as ``read_revision`` would, hashing every file as Git does."""
     tree, ids = {}, {}
     for path, raw in files.items():
@@ -703,15 +702,15 @@ def _key_inputs(graph, config, files):
         if isinstance(raw, tuple):
             raw, kind = raw
         blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
-        if graph._is_code_path(path, config):
-            tree[path] = graph._declared_input(path, raw, blob) if graph._is_declared_source(path, config) else raw
+        if paths.is_code_path(path, config):
+            tree[path] = trees._declared_input(path, raw, blob) if paths.is_declared_source(path, config) else raw
             ids[path] = blob
             continue
-        value = graph._data_value(path, blob, None).decode("ascii")
+        value = trees.data_value(path, blob, None).decode("ascii")
         if kind == "md-other":
             value = "md-other:" + blob
         ids[path] = value
-        tree[path] = (graph._declared_input(path, raw, blob) if graph._is_declared_markdown(path, config)
+        tree[path] = (trees._declared_input(path, raw, blob) if paths.is_declared_markdown(path, config)
                       else value.encode("ascii"))
     return tree, ids
 
@@ -782,7 +781,7 @@ _KEY_CASES = {
 }
 
 
-def _key_stale(graph, config, edits, configChange=None):
+def _key_stale(config, edits, configChange=None):
     """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
     config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
     config = {**config, "text_guards": True} if configChange == "text" else config
@@ -793,20 +792,20 @@ def _key_stale(graph, config, edits, configChange=None):
             before, after = after, before
             continue
         edit(after)
-    oldTree, oldIds = _key_inputs(graph, config, before)
-    newTree, newIds = _key_inputs(graph, config, after)
-    selected = set(graph.select_tests(oldTree, newTree, config)["selected"])
-    oldKeys = graph.result_keys(oldTree, oldIds, config)
-    newKeys = graph.result_keys(newTree, newIds, config)
+    oldTree, oldIds = _key_inputs(config, before)
+    newTree, newIds = _key_inputs(config, after)
+    selected = set(select.select_tests(oldTree, newTree, config)["selected"])
+    oldKeys = graph_keys.result_keys(oldTree, oldIds, config)
+    newKeys = graph_keys.result_keys(newTree, newIds, config)
     stale = {test for test in newKeys
-             if test not in oldKeys or graph.key_mismatch(oldKeys[test], newKeys[test])}
+             if test not in oldKeys or graph_keys.key_mismatch(oldKeys[test], newKeys[test])}
     return selected, stale, set(newKeys)
 
 
 @pytest.mark.parametrize("case", list(_KEY_CASES))
 def test_select_picks_only_files_whose_key_changes(case, config):
     _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
-    selected, stale, tests = _key_stale(select, config, edits, configChange)
+    selected, stale, tests = _key_stale(config, edits, configChange)
     assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
     assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
     expected = tests - selected if extra == "rest" else extra
@@ -838,12 +837,12 @@ _ROUTES = {
 @pytest.mark.parametrize("case", list(_ROUTES))
 def test_each_selection_route_selects_exactly_its_tests(case, config):
     _kind, edits, _extra, _mustSelect, configChange = _KEY_CASES[case]
-    selected, _stale, _tests = _key_stale(select, config, edits, configChange)
+    selected, _stale, _tests = _key_stale(config, edits, configChange)
     assert selected == _ROUTES[case], sorted(selected ^ _ROUTES[case])
 
 
 def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):
-    tree, ids = _key_inputs(select, config, _key_files())
+    tree, ids = _key_inputs(config, _key_files())
     keys = graph_keys.result_keys(tree, ids, config)
     assert keys[TARGET]
     monkeypatch.setattr(ast, "dump", lambda *args, **kwargs: "")
@@ -1158,11 +1157,11 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
         TARGET: _guarded("dev.component.result"),
         NEIGHBOR: _guarded(),
     }
-    old_tree, _ = _key_inputs(select, config, files)
+    old_tree, _ = _key_inputs(config, files)
     files["dev/component.py"] = original.replace(b"return 1", b"return 2")
 
     def projection():
-        tree, ids = _key_inputs(select, config, files)
+        tree, ids = _key_inputs(config, files)
         chosen = select.select_tests(old_tree, tree, config)["selected"]
         return chosen, graph_keys.result_keys(tree, ids, config)
 
