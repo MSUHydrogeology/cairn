@@ -1,15 +1,15 @@
 # Explain Meter's plan assignments and recover known archive costs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent and plan costs](../measurement/README.md)
 
 ## Decision summary
 
-Give each plan archive every matching usage row, even when one plan exceeds the report's 200-row display limit. Explain unassigned replies by cause and keep a verified subagent on its launch step when the parent switches steps. An explicit end still stops inheritance. Separate delegation and usage summaries into two Meter modules.
+Accepted at heavy tier with the review response. Give each plan archive every matching usage row, even when one plan exceeds the report's 200-row display limit. Explain unassigned replies by cause and keep a verified subagent on its launch step when the parent switches steps. An explicit end still stops inheritance. Separate delegation and usage summaries into two Meter modules.
 
 ## Context
 
@@ -86,3 +86,11 @@ The existing assignment code checks the parent's timeline after launch and stops
 **Archive limit.** I accept the finding. Only the project display groups rows beyond 200 into `other`. In `summary.py`, build the archive view from the same grouped rows before that display step. Return every row for the exact requested plans and their eligible proposal paths. Keep the existing ledger and output size limits. If a limit prevents a complete result, warn the affected plans, preserve saved costs and identify the gap. Never present a partial table as complete. In the disposable check, give one plan 201 distinct rows and archive it with a second plan. Check every requested row and total, the exclusion of unrelated rows and the unchanged display limit.
 
 **Step changes and ends.** I rechecked the same 24,692 retained replies using [the stage timelines](../tools/_meter/stages.py). Of the 2,059 replies grouped above as parent changes, 2,055 followed a switch with no intervening end. Four followed an explicit end. That lowers the maximum recoverable count to 2,055 before checks for child identity and conflicting evidence. An explicit end by either parent or child stops inheritance. A later parent declaration cannot restart it. A child's own valid declaration still governs its work. Check a switch and an explicit end separately. Keep the [work-intent instructions](../modules/work-intents.md) and the existing duty to hold the parent step when a child cannot declare its own.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote:
+
+> Go ahead and handle this one yourself. Please implement
