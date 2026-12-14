@@ -890,8 +890,14 @@ def _replay_project_python(project, config, stamp):
 
 
 def _identity(root, config, stamp, measured):
-    """Build Python's identity on the shared row identity, the project observation (``stamp``) and the watched measurement."""
-    found = dict(interpreted.identity(ROW, root, config=config))
+    """Build Python's identity: the running runner files, the project observation (``stamp``) and the watched measurement.
+
+    The runner files are hashed where this code runs (the tool folder holding this file), so a project whose own tool
+    folder is elsewhere, such as a test fixture, still binds them; in a project the two are the same files.
+    """
+    found = dict(interpreted.project_facts(interpreted.selected_python(config, root)))
+    found.update(shared.source_hashes(Path(__file__).resolve().parents[3], {'toolFolder': ''},
+                                      interpreted=interpreted.INTERPRETED_PATH, bridge=_BRIDGE_PATH))
     found['settings'] = _settings_hash(root, config)
     try:
         found['pytest'] = metadata.version('pytest')
@@ -907,7 +913,8 @@ def identity(root, *, config):
     """Return the hashes of this runner and the shared layers, its settings, the tools' pytest, and what its Python is.
 
     Promises:
-    - Bind the runner files, the settings file, the tools' installed pytest version and the watched distributions.
+    - Bind the running runner files and shared layers, the settings file, the tools' installed pytest version and
+      the watched distributions.
     - With a project Python, keep its observation (``stamp``) whole: observe it now unless ``config['identities']``
       already holds a recorded one, which is only replayed without starting the program. A recorded ``None`` gives
       the stamp ``'unmeasured'``, which no accepted environment matches.
