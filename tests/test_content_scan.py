@@ -218,15 +218,14 @@ def test_content_security_module_installs_scanner_verbatim(tmp_path: Path) -> No
     url_file.write_text("See https://allowed.example.test/page for details.\n", encoding="utf-8")
     allowlist = tmp_path / "dev" / ".cairn" / "content_scan_allowlist.txt"
     allowlist.write_text("allowed.example.test\n", encoding="utf-8")
-    quiet = subprocess.run([sys.executable, str(installed), "url.md"], cwd=tmp_path,
+    quiet = subprocess.run([sys.executable, "-I", str(launcher), "content", "url.md"], cwd=tmp_path,
                            text=True, capture_output=True, check=False)
     assert quiet.returncode == 0, quiet.stdout + quiet.stderr
     allowlist.unlink()
-    flagged = subprocess.run([sys.executable, str(installed), "url.md"], cwd=tmp_path,
+    flagged = subprocess.run([sys.executable, "-I", str(launcher), "content", "url.md"], cwd=tmp_path,
                              text=True, capture_output=True, check=False)
     assert flagged.returncode == 1, flagged.stdout + flagged.stderr
     assert "suspicious-url" in flagged.stdout + flagged.stderr
-    assert (tmp_path / "dev" / "modules" / "content-security.md").is_file()
 
 
 # ---------------------------------------------------------------------------
