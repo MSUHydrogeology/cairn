@@ -17,6 +17,7 @@ Guards:
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/markdown_links.py
 - templates/modules/team-gated/markdown_links.py::file_anchors
+- templates/modules/team-gated/markdown_links.py::github_slug
 - templates/modules/team-gated/markdown_links.py::targets
 - templates/modules/team-gated/link_check.py::filter_sources
 - templates/modules/team-gated/link_check.py::release_boundary

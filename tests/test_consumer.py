@@ -3,6 +3,7 @@
 Guards:
 - dev.tools.markdown_links.targets
 - dev.tools.markdown_links.file_anchors
+- dev.tools.markdown_links.github_slug
 - dev.tools._architecture.consumer.checks.check
 - dev.tools._architecture.consumer.checks.main
 - dev/tools/architecture.py
