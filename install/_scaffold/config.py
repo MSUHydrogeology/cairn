@@ -1622,6 +1622,27 @@ _RETIRED_INSTALLS: tuple[
           '57222e597920ce3afda98166e003debfbc26a87b'),
      ),
      'dev/tools/_meter/core/report.py'),
+    ('skills/_lib/git_read.py',
+     'dev/tools/git_read.py',
+     True,
+     (
+         ('b67deb4e50eaee1e420d49af5ddac318aa110407bcd7c03d305091146cf15252',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'eac3b0cab2edb2a124d74030a5f4681199440d7b'),
+         ('e29f38935490c2619130bdf79fc072088618221bb0d2e64ff404c61aff3d5a7a',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          '60575d7a1d2432c48574bf24c01e000794204166'),
+         ('47ccb9060688642c0624361d4c0f683f9a6a2ac954a3c64b45976362db8be721',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '309c1229f9515ce50583d3843b9128a29ef038cf'),
+         ('5113ca5745bf5b26287975f8250d531203ff770357534d0ee5e4260930907d7c',
+          'ec567b59ee9cfbb21e552cb0f785f2b1200978fb',
+          'd1b90afe219a8ce95411af25028617df82162707'),
+         ('dc913ffb4a847cee2e18bea7ad7d99a484418a45d762e1db98fd0266a9fce096',
+          'f245aa5a58fb281a53b09a840775a445597347f3',
+          '38762dd056fe8d4ba4ca81f0218f6394707f4e74'),
+     ),
+     'dev/tools/_git_read/__init__.py'),
 )
 
 # Previous security entries have one active command or guide. Every digest
@@ -1983,7 +2004,6 @@ _RETIRED_INSTALLS += tuple(
 #: sources are markdown -> substituted (so they get a base-template cache entry
 #: and a token-/slot-aware 3-way merge on upgrade, exactly like ``core/`` docs).
 _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
-    ("skills/_lib/git_read.py",           "dev/tools/git_read.py",                          True),
     ("skills/_lib/_git_read/__init__.py", "dev/tools/_git_read/__init__.py", True),
     ("skills/_lib/_git_read/paths.py", "dev/tools/_git_read/paths.py", True),
     ("skills/_lib/_git_read/posix.py", "dev/tools/_git_read/posix.py", True),

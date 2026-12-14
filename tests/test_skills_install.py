@@ -20,7 +20,7 @@ Guards:
 - install._scaffold.security._assert_safe_write
 - install._scaffold.install._assert_ordinary_skill_path
 - templates/skills/_lib/session.py
-- templates/skills/_lib/git_read.py
+- templates/skills/_lib/_git_read/__init__.py
 - templates/skills/_lib/meter.py
 - install._scaffold.config._SKILLS_GITIGNORE
 - install._scaffold.install.fan_out_skills
@@ -30,7 +30,7 @@ Guards:
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — copy
-templates/skills/_lib/git_read.py — copy
+templates/skills/_lib/_git_read/__init__.py — copy
 templates/skills/_lib/meter.py — copy
 
 Checks:
@@ -75,7 +75,7 @@ DRAIN = ".agents/skills/session-start/drain.md"
 SKILL_END = ".agents/skills/session-end/SKILL.md"
 CLI = "dev/tools/session.py"
 METER = "dev/tools/meter.py"
-GIT_READ = "dev/tools/git_read.py"
+GIT_READ = "dev/tools/_git_read/__init__.py"
 
 
 @pytest.fixture()
@@ -101,7 +101,7 @@ def test_skills_install_to_canonical_paths(scaffolded: Path):
     assert (scaffolded / METER).read_bytes() == (
         TEMPLATES_ROOT / "skills/_lib/meter.py").read_bytes()
     assert (scaffolded / GIT_READ).read_bytes() == (
-        TEMPLATES_ROOT / "skills/_lib/git_read.py").read_bytes()
+        TEMPLATES_ROOT / "skills/_lib/_git_read/__init__.py").read_bytes()
 
 
 def test_lockfile_records_skills_with_correct_cache_policy(scaffolded: Path):

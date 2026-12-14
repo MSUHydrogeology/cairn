@@ -22,11 +22,11 @@ _MANIFEST = "tests/security_manifest.py"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/architecture.py",
     "dev/tools/tool_startup.py", "dev/tools/session.py",
-    "dev/tools/git_read.py", "dev/tools/markdown_links.py",
+    "dev/tools/markdown_links.py",
     "dev/tools/_architecture/__init__.py", "dev/tools/_architecture/consumer/checks.py",
     "dev/tools/_session/__init__.py",
 )
-_PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/")
+_PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/", "dev/tools/_git_read/")
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _TEST_PATH = re.compile(
     r"(?<![\w./-])(?P<path>[\w./-]+\.[\w-]+)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?"

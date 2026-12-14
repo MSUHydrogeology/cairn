@@ -262,7 +262,7 @@ def test_every_manifest_verbatim_py_is_scanned_by_some_path() -> None:
 
 _SKILLS_PY = (
     "templates/skills/_lib/board.py",
-    "templates/skills/_lib/git_read.py",
+    "templates/skills/_lib/_git_read/__init__.py",
     "templates/skills/_lib/meter.py",
     "templates/skills/_lib/session.py",
 )
