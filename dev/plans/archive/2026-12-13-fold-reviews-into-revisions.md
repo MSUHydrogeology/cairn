@@ -1,11 +1,11 @@
 # Plan: Fold each review into the revision that answers it
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-fold-reviews-into-revisions.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13); code usual be181d83a (Claude (independent Reviewer), 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md)
 
 ## Build summary
 
@@ -90,3 +90,24 @@ Remaining: none; the `CHANGELOG.md` line is added in the archive commit.
 ## Implementation closeout -- Claude (Implementer) -- 2026-12-13
 
 All eight items and the four code-review findings are done. The 100-file refresh from `test_graph.py select` is batched into the coordinator's end-of-board graph run. Remaining: none.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19186 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-sonnet-5-5 | medium | 2 | 67638.2 | none | unknown | none |
+| 10 | claude-sonnet-5-5 | medium | 20 | 619953 | none | unknown | none |
+| code review | claude-sonnet-5-5 | medium | 2 | 42567 | none | unknown | none |
+| 9 | claude-sonnet-5-5 | medium | 20 | 571260.3 | none | unknown | none |
+| 8 | claude-sonnet-5-5 | medium | 7 | 217936.7 | 65.3 s | unknown | none |
+| 1 | claude-sonnet-5-5 | medium | 87 | 2010021 | none | unknown | none |
+| revise | claude-opus-5-5 | high | 1 | 70533.4 | none | unknown | none |
+| revise-plan | claude-opus-5-5 | high | 11 | 626855.6 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 46 | 2041867.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-fold-reviews-into-revisions.md&#58; revise | claude-opus-5-5 | high | 1 | 70616.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-fold-reviews-into-revisions.md&#58; propose | claude-opus-5-5 | high | 8 | 555990.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-fold-reviews-into-revisions.md&#58; propose | claude-sonnet-5-5 | medium | 10 | 236425.9 | none | unknown | none |
+
+Commits: 19 before the archive commit (changed the plan or name it).
