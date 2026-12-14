@@ -1,12 +1,12 @@
 # Plan: Upgrade to the consolidated project tools
 
-**Source proposal**: [Consolidate project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: ready-to-archive
+**Source proposal**: [Consolidate project tools](../../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
 **Reviews**: plan security 021aabec9 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -38,9 +38,9 @@ This plan carries the proposal's upgrade and retirement work. The companion plan
 
 ## Shown working
 
-- Through the public scaffold command, extend [retired-file coverage](../../tests/release/test_upgrade_removes_retired_files.py) with a v0.11.0 project with both prose and model tooling plus issue capture. Preview and stage the expected additions, and check that a pre-apply removal attempt keeps old copies even if a pending replacement exists on disk. Apply, verify the replacement records and run the installed local commands. Then remove only proven copies, keep an edited script and its record, and verify integrity. An absent or linked replacement after apply keeps its predecessor and its record in scoped and forced finalization as well as explicit removal. A review-only guide acknowledged with an old live setup instruction keeps the label script.
-- Extend [old-path coverage](../../tests/release/test_upgrade_lists_old_paths.py) with tracked automation naming a moved checker and the old forge script. Confirm preview and successful apply give the new invocations and leave the automation byte-identical. Use an installed hook for the same advisory where applicable. Check that a historical destination carrying the old scripts gives no false retirement advice.
-- Use the existing [upgrade fixtures](../../tests/unit/test_upgrade_components.py) to check the stock token, a customized claim slot and a failing override. Test the override after upgrade by invoking the installed combined check, checking its incomplete result and the absence of the command's marker, then running the override separately and observing its failure. Check that the public upgrade refuses a conflicting protected launcher. Adopt a different optional claims file and check that the stock command stays on the old path. Check that an unrelated profile token and a filled mapping survive.
+- Through the public scaffold command, extend [retired-file coverage](../../../tests/release/test_upgrade_removes_retired_files.py) with a v0.11.0 project with both prose and model tooling plus issue capture. Preview and stage the expected additions, and check that a pre-apply removal attempt keeps old copies even if a pending replacement exists on disk. Apply, verify the replacement records and run the installed local commands. Then remove only proven copies, keep an edited script and its record, and verify integrity. An absent or linked replacement after apply keeps its predecessor and its record in scoped and forced finalization as well as explicit removal. A review-only guide acknowledged with an old live setup instruction keeps the label script.
+- Extend [old-path coverage](../../../tests/release/test_upgrade_lists_old_paths.py) with tracked automation naming a moved checker and the old forge script. Confirm preview and successful apply give the new invocations and leave the automation byte-identical. Use an installed hook for the same advisory where applicable. Check that a historical destination carrying the old scripts gives no false retirement advice.
+- Use the existing [upgrade fixtures](../../../tests/unit/test_upgrade_components.py) to check the stock token, a customized claim slot and a failing override. Test the override after upgrade by invoking the installed combined check, checking its incomplete result and the absence of the command's marker, then running the override separately and observing its failure. Check that the public upgrade refuses a conflicting protected launcher. Adopt a different optional claims file and check that the stock command stays on the old path. Check that an unrelated profile token and a filled mapping survive.
 - Run named permanent tests through the graph and applicable prose gates. Keep the protected upgrade checks. Security Review's deletion probe supplies matching project records for a replacement that is absent or linked, and confirms that the old released copy stays; no live service is needed.
 
 <!-- cairn:slot verification-commands -->
@@ -71,9 +71,22 @@ The v0.11.0 project kept its filled model mapping, custom checker and edited old
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 79.4% (8,243 of 10,379 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 1 | 68500.8 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 14 | 81178.1 | none | unknown | none |
+| handoff | gpt-6.1-terra | medium | 5 | 50085.5 | none | unknown | none |
+| handoff | gpt-6.3-astra | frontier | 2 | 119599.6 | none | unknown | none |
+| retry-retirement | gpt-6.3-astra | frontier | 10 | 574386 | 72.5 s | unknown | 1 |
+| implement | gpt-6.2-sol | high | 112 | 2868298.6 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 15 | 212471.1 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 8 | 39466.05 | none | unknown | none |
+| plan-security | gpt-6.2-sol | high | 12 | 146827.7 | none | unknown | none |
+| write plan | gpt-6.2-sol | high | 15 | 282349.1 | none | unknown | none |
+
+Commits: 16 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex (independent Reviewer) -- 2026-12-14
 

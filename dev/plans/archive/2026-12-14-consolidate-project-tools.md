@@ -1,11 +1,11 @@
 # Plan: Install the consolidated tools and check model choices in Session
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 3b20e89b2 (Codex, 2026-12-14); plan usual c6021788c (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -13,9 +13,9 @@ Install the prose commands a project selects and let an agent check the model ma
 
 ## What exists
 
-[Session](../tools/session.py) dispatches named handlers through its parser and loads its own package through the shared startup helper. The mapping checker reads the file relative to the caller and defers its optional YAML import. Preserve both behaviors. The installer already asks for the mapping and checks placeholders in its own first-install flow. It needs no dependency on an installed Session.
+[Session](../../tools/session.py) dispatches named handlers through its parser and loads its own package through the shared startup helper. The mapping checker reads the file relative to the caller and defers its optional YAML import. Preserve both behaviors. The installer already asks for the mapping and checks placeholders in its own first-install flow. It needs no dependency on an installed Session.
 
-The [installer catalog](../../install/_scaffold/config.py) already gives Architecture the Markdown parser without all the documentation checks. It also derives the claim command from the first verbatim file in a module. That shortcut would now run an implementation file. Use the public entry instead. The lock already records selected modules and command tokens. Reuse those fields.
+The [installer catalog](../../../install/_scaffold/config.py) already gives Architecture the Markdown parser without all the documentation checks. It also derives the claim command from the first verbatim file in a module. That shortcut would now run an implementation file. Use the public entry instead. The lock already records selected modules and command tokens. Reuse those fields.
 
 **Planned symbols.**
 
@@ -69,15 +69,39 @@ With Cairn Python 3.13.13 on Mac I ran `python -B dev/tools/test_graph.py run --
 
 ## Implementation closeout -- Codex -- 2026-12-14
 
-The selected tools install together or separately, and Session checks models only on request. The installer and Session checks passed. The final retirement rerun at 7999eec04 brought the Mac batch to 34 passing files across the three runs with Cairn Python 3.13.13. The independent review found no issue. I did not run other hosts or a whole graph. The [prose plan](2026-12-14-prose-tools.md) owns the separate release ZIP check.
+The selected tools install together or separately, and Session checks models only on request. The installer and Session checks passed. The final retirement rerun at 7999eec04 brought the Mac batch to 34 passing files across the three runs with Cairn Python 3.13.13. The independent review found no issue. I did not run other hosts or a whole graph. After the guide and layout corrections, I refreshed the two affected security files with the same graph command. Both passed, covering 128 cases. The Step 34 prose plan owns the separate release ZIP check.
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 79.4% (8,243 of 10,379 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 2 | 120990 | none | unknown | none |
+| verify-corrected-guide | gpt-6.3-astra | frontier | 1 | 62905.2 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 20 | 1240956 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 10 | 43817.15 | none | unknown | none |
+| handoff | gpt-6.1-terra | medium | 9 | 67946.4 | none | unknown | none |
+| handoff | gpt-6.3-astra | frontier | 8 | 451689.6 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 60 | 5157844.8 | 1105.3 s | unknown | 33 |
+| fix-installer | gpt-6.3-astra | frontier | 25 | 1251968 | 349.9 s | unknown | 6 |
+| cutover | gpt-6.3-astra | frontier | 33 | 3264763.2 | none | unknown | none |
+| verify-architecture-only | gpt-6.2-sol | high | 5 | 144912 | none | unknown | none |
+| 4 | gpt-6.3-astra | frontier | 34 | 3192886.4 | none | unknown | none |
+| 2 | gpt-6.3-astra | frontier | 18 | 1328979.6 | none | unknown | none |
+| 1 | gpt-6.3-astra | frontier | 25 | 1417215.6 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 3 | 124479.6 | none | unknown | none |
+| plan-revision | gpt-6.3-astra | frontier | 16 | 1201734 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 9 | 44203.05 | none | unknown | none |
+| plan-security | gpt-6.2-sol | high | 15 | 198774.4 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 53 | 4968940.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-consolidate-project-tools.md&#58; decision | gpt-6.3-astra | frontier | 5 | 393092.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-consolidate-project-tools.md&#58; revision | gpt-6.3-astra | frontier | 7 | 657734.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-codex-consolidate-project-tools.md&#58; proposal | gpt-6.3-astra | frontier | 3 | 308964.8 | none | unknown | none |
+
+Commits: 16 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex (independent Reviewer) -- 2026-12-14
 

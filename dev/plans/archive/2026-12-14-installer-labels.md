@@ -1,12 +1,12 @@
 # Plan: Set up issue labels from the Cairn release
 
-**Source proposal**: [Group project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: ready-to-archive
+**Source proposal**: [Group project tools](../../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1d6867cd6 (Codex independent Reviewer, 2026-12-14); plan security 1ccb65a55 (Codex Security Review, 2026-12-14)
 **Proposal costs**: omit
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -69,9 +69,21 @@ The single release command handles label preview and explicit writes for GitHub 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-14 UTC was 79.4% (8,243 of 10,379 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.3-astra | frontier | 3 | 167815.2 | none | unknown | none |
+| handoff | gpt-6.1-terra | medium | 25 | 137479.7 | none | unknown | none |
+| handoff | gpt-6.3-astra | frontier | 5 | 194044.4 | none | unknown | none |
+| integration | gpt-6.3-astra | frontier | 3 | 327428.4 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 38 | 836621.6 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 22 | 356284.6 | none | unknown | none |
+| plan-security | gpt-6.2-sol | high | 16 | 265201.7 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 12 | 40602.65 | none | unknown | none |
+| plan-authoring | gpt-6.2-sol | high | 15 | 262913.7 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex (independent Reviewer) -- 2026-12-14
 

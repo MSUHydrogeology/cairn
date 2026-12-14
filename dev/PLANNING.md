@@ -11,6 +11,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
+- **Waiting on Maintainer**: Approve the Mac ZIP check for [Step 34 prose tools](plans/2026-12-14-prose-tools.md).
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
@@ -80,7 +81,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 32 | ~~Include basic content scanning everywhere and offer one security toolset.~~ | Done. | [Install](plans/archive/2026-12-14-security-install-and-upgrade.md) · [Commands](plans/archive/2026-12-14-security-commands.md) · [Audits](plans/archive/2026-12-14-security-audit-and-verification.md) · [Upgrade](plans/archive/2026-12-14-security-upgrade.md) |
 | 33 | ~~Have agents find structural problems and schedule Architecture reviews.~~ | Done. | [Guidance](proposals/archive/2026-12-14-codex-architecture-guidance.md) · [Review cycle](plans/archive/2026-12-14-architecture-review-cycle.md) |
 | 34 | Share language readers and function relationships in `_source_analysis/` so Architecture and the test graph work independently. | Decide proposal. | [Proposal](proposals/2026-12-14-codex-shared-source-analysis.md) · [Strategy](strategy/2026-12-14-codex-shared-source-analysis.md) · [Architecture](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [Reader interface](plans/archive/2026-12-09-one-reader-interface.md) |
-| 34 | Group the prose tools, check model choices in Session and move label setup to the installer. | Review plans. | [Install](plans/2026-12-14-consolidate-project-tools.md) · [Prose](plans/2026-12-14-prose-tools.md) · [Labels](plans/2026-12-14-installer-labels.md) · [Upgrade](plans/2026-12-14-upgrade-project-tools.md) |
+| 34 | ~~Check models in Session and move label setup to the installer.~~ Group prose tools. | Await Mac ZIP check approval. | [Install](plans/archive/2026-12-14-consolidate-project-tools.md) · [Prose](plans/2026-12-14-prose-tools.md) · [Labels](plans/archive/2026-12-14-installer-labels.md) · [Upgrade](plans/archive/2026-12-14-upgrade-project-tools.md) |
 | 34 | Review Architecture across workflows. | After the shared readers land, check that Architecture and the graph work independently. Set the next trigger. | [Assessment](measurement/architecture_review.md) |
 | 34 | ~~Split `git_read.py` into the `_git_read/` package that every caller loads from checked bytes.~~ | Done. Graph green for this plan's files on Mac, Linux and Windows at `b4dcf6643`. | [Plan](plans/archive/2026-12-14-split-git-read.md) · [Proposal](proposals/archive/2026-12-14-claude-split-git-read.md) |
 | 34 | `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant` fails with "staged security choices changed" on Mac, Linux and Windows, already at `ecd60310c`. | Find the owner in the security install and upgrade work and fix it. | [Plan closeout](plans/archive/2026-12-14-split-git-read.md) |
