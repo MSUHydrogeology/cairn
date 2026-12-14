@@ -896,7 +896,7 @@ def _identity(root, config, stamp, measured):
     folder is elsewhere, such as a test fixture, still binds them; in a project the two are the same files.
     """
     found = dict(interpreted.project_facts(interpreted.selected_python(config, root)))
-    found.update(shared.source_hashes(Path(__file__).resolve().parents[3], {'toolFolder': ''},
+    found.update(shared.source_hashes(select.tool_folder(), {'toolFolder': ''},
                                       interpreted=interpreted.INTERPRETED_PATH, bridge=_BRIDGE_PATH))
     found['settings'] = _settings_hash(root, config)
     try:
