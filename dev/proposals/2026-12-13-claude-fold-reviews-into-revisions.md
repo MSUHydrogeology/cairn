@@ -101,3 +101,25 @@ This changes governing doctrine in `docs/methodology/`, which is protected (`AGE
 - A reviewer or the Maintainer repeatedly needs `git show` to understand a document.
 - Outcome lines start carrying reasoning and grow into Responses again.
 - A review is lost because its commit was not recorded before the revision removed it.
+
+## Review -- Claude (Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal wants one editing rule for three document types, so a reader finds the current text without wading through spent deliberation. The aim is sound and the measurement is right (I counted 331 archived proposals and 104 plans). The rule as written has three gaps that would break the board or lose attribution.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. The `**Reviews**:` line plus a retained Decision is a workable record, and strategy notes already work this way (`dev/agent_collaboration.md` "Strategies").
+2. **How does it fit the project?** It reverses the append-only contract in `lifecycle-contract.md` lines 99-100 and 115, which the proposal lists. It also reverses the rule that an author's revision appends a `## Response` (line 100). The proposal names this.
+3. **Best alternative.** Doing nothing, or applying it to plans only. Both are answered in the proposal.
+4. **What would show it wrong.** See the signals section, plus finding 2.
+
+**Findings**
+
+1. **The header line cannot say which review is which.** `dev/tools/board.py` counts ordinary and Security reviews separately and per stage (`_next_review_state`, lines 196-215; a second ordinary review at one stage stops with "duplicate review authority"). `**Reviews**: plan <id>, code <id>` does not mark a Security Review, and a proposal's own review has no slot. The board would read the line as ordinary reviews and misjudge a heavy artifact. Closed by: define the line's grammar (stage, tier and ID for every review, the proposal review included) in the rule, and have `board.py` and its shipped copy parse that grammar and test one heavy case.
+2. **Attribution leaves the file.** Today the reviewer's name sits in the section heading, and `lifecycle-contract.md` line 99 requires that it differ from the author's. After this change the file holds only an ID, and the git author name is shared across sessions (memory note "Codex is primary this cycle"), so the commit cannot prove who reviewed. The proposal's claim that "every review stays permanent and attributed" holds for the text, not for who wrote it. Closed by: each `**Reviews**:` entry carries the reviewer's name and date beside the ID, and the rule keeps the reviewer-differs-from-author condition on that name.
+3. **Nothing checks the recorded ID.** `board.py` would accept any string, so an author could satisfy `_proposal_reviewed` (line 218) without a review. A rebase or squash of the dev branch would also orphan every ID, and the Maintainer executes merges. Closed by: `check_cairn.py` (or the board) confirms each ID resolves and that its commit touched that file, and the plan states that the merge path keeps these commits reachable.
+4. **The Decision rule is in tension with the "Decision-only commit" requirement** (`lifecycle-contract.md` line 101). A revision that rewrites the file and quotes an earlier Decision, as in rule 3, is not Decision-only, yet a Decision on an amendment is. Closed by: say that the quoting is by the author's revision commit and the Decision commit itself still touches only its own section.
+
+**What I did not check**: the tests, the active documents listed for conversion, or whether any adopter tool parses `## Response`.
