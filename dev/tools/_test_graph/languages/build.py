@@ -161,14 +161,17 @@ def _compiler(role, root, entry=None, *, probe_project=False, environment_root=N
 
 
 def _jar(env_name, default, root, value=None, *, environment_root=None):
-    """Return a local jar's resolved host identity or checkout-relative tracked name."""
+    """Return a local jar's resolved host identity or checkout-relative tracked name; None when no default and none named."""
+    fallback = str(Path.home() / default) if default else None
     if value is not None:
-        path, tracked = shared.project_program(value, env_name, str(Path.home() / default), root=root,
+        path, tracked = shared.project_program(value, env_name, fallback, root=root,
                                                section='settings', name=env_name, executable=False,
                                                environment_root=environment_root)
         return {'path': tracked or str(path), 'sha256': '' if tracked else process.file_sha256(path),
                 **({'project_input': tracked} if tracked else {})}
-    value = os.environ.get(env_name) or str(Path.home() / default)
+    value = os.environ.get(env_name) or fallback
+    if not value:
+        return None
     root = Path(root).resolve()
     try:
         path = Path(value).resolve(strict=True)
@@ -240,16 +243,15 @@ def identity(language, root, *, config):
         jdk = _jdk(root, entry, environment_root=environment_root)
         junit = _jar('CAIRN_JUNIT', '.local/share/junit/junit-platform-console-standalone-1.13.4.jar', root,
                      entry.get('junit'), environment_root=environment_root)
-        gson = _jar('CAIRN_GSON', '.local/share/gson/gson-2.15.0.jar', root, entry.get('gson'),
-                    environment_root=environment_root)
+        gson = _jar('CAIRN_GSON', None, root, entry.get('gson'), environment_root=environment_root)
         tools = _compilers(row, root, entry, environment_root=environment_root)
         project_inputs = sorted(item['project_input'] for item in (jdk['java'], jdk['javac'], junit, gson, *tools.values())
-                                if 'project_input' in item)
+                                if item and 'project_input' in item)
         project_java = jdk['java'].get('project_input')
         return {'path': project_java or jdk['java']['path'], 'version': jdk['version'], 'sha256': jdk['java']['sha256'],
                 'version_sha256': jdk['java']['version_sha256'], 'reported': project_java or jdk['reported'],
                 'javac_path': jdk['javac'].get('project_input', jdk['javac']['path']), 'javac_sha256': jdk['javac']['sha256'],
-                'javac_version': jdk['javac']['version'], 'junit': junit, 'gson': gson,
+                'javac_version': jdk['javac']['version'], 'junit': junit, **({'gson': gson} if gson else {}),
                 **({'project_inputs': project_inputs} if project_inputs else {}),
                 **({'tools': tools, 'sdk': _sdk()} if tools else {}), **hashes}
     tools = _compilers(row, root, entry, environment_root=environment_root)
@@ -457,10 +459,10 @@ class Build:
             raise ValueError(f'the linker refused the test: {output.strip()[-400:]}')
 
     def jars(self):
-        return f"{self.runtime['junit']['path']}:{self.runtime['gson']['path']}"
+        return ':'.join(self.runtime[name]['path'] for name in ('junit', 'gson') if name in self.runtime)
 
     def compile_java(self, folder, sources):
-        """Compile every source in one ``javac`` call into ``folder`` (the class path is the two jars alone)."""
+        """Compile every source in one ``javac`` call into ``folder`` (the class path is JUnit, and Gson when named)."""
         code, output = self.child([self.runtime['javac_path'], '--release', '11', '-proc:none', '-encoding', 'UTF-8',
                                    '-d', folder, '-cp', self.jars(), *sources], folder)
         if code:

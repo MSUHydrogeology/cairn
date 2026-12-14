@@ -159,6 +159,9 @@ def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
     assert argv[argv.index("-cp") + 1] == "/host/junit.jar:/host/gson.jar"
     assert "-proc:none" in argv and argv[argv.index("--release") + 1] == "11"
     assert str(tmp_path) not in argv[argv.index("-cp") + 1]
+    del state.runtime["gson"]
+    state.compile_java(tmp_path, ["/checkout/src/A.java"])
+    assert seen[1][seen[1].index("-cp") + 1] == "/host/junit.jar"
 
 
 def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_identity(tmp_path):
