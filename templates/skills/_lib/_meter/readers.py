@@ -26,14 +26,14 @@ from .config import (
     _SUMMARY_FIELDS,
     _SUMMARY_FRAME,
     _cache_read_marker,
-    _constant,
     _counter,
     _digest,
-    _object,
+    _reject_constant,
     _safe_alias,
     _strip_remote,
     _text,
     _timestamp,
+    _unique_object,
     _windows_absolute_parts,
     validate_config_bytes,
 )
@@ -700,8 +700,8 @@ def _resumed_metadata(tool, stream):
         if not any(f'"{kind}"'.encode("ascii") in raw for kind in kinds):
             continue
         try:
-            record = json.loads(raw.decode("utf-8"), object_pairs_hook=_object,
-                                parse_constant=_constant)
+            record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
+                                parse_constant=_reject_constant)
         except (ValueError, UnicodeError, RecursionError):
             continue
         if not isinstance(record, dict) or record.get("type") not in kinds:
@@ -835,8 +835,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         try:
             if not isinstance(line, bytes) or len(line) > MAX_LINE or not line.endswith(b"\n"):
                 raise ValueError
-            record = json.loads(line.decode("utf-8"), object_pairs_hook=_object,
-                                parse_constant=_constant)
+            record = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_object,
+                                parse_constant=_reject_constant)
             if not isinstance(record, dict):
                 raise ValueError
             kind = record.get("type")

@@ -471,16 +471,3 @@ def _timestamp(value):
         raise ValueError
     parsed.astimezone(timezone.utc)      # a time with no UTC equivalent (year 1 or 9999) is refused
     return parsed.isoformat()
-
-
-def _object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError
-        result[key] = value
-    return result
-
-
-def _constant(_value):
-    raise ValueError
