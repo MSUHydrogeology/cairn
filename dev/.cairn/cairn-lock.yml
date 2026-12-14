@@ -258,7 +258,7 @@
       "base_cache": "dev/.cairn/base/dev/modules/security.md",
       "base_hash": "sha256:da488c4ef8ae895813958a03b9895c37611761c5f09af62a740bc505aa9cd901",
       "dst": "dev/modules/security.md",
-      "hash": "sha256:1edc682f7769b0afaa8243ab6c70b529ae02c95d0882de9960f934157b8c14ca",
+      "hash": "sha256:868427a60104083fcee7123378bc62c5e9d966fdc1e0274929bcb13bfb76c5e2",
       "src": "modules/team-gated/security.md",
       "verbatim": false
     },
