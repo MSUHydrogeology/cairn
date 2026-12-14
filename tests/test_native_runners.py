@@ -856,7 +856,10 @@ def test_python_identity_hashes_its_runner_and_the_layer():
     root = repository_root(Path(__file__))
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     found = python.identity(root, config=graph_config.load_config(root / "dev/tools"))
-    assert set(found) == {"launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256"}
+    # The runner and layer hashes, plus the settings file, the tools' pytest and the project-Python stamp;
+    # the watched-distribution part appears only when the table names some.
+    assert set(found) - {"watched"} == {"launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256",
+                                        "settings", "pytest", "stamp"}
 
 
 # ---------------------------------------------------------------------------
@@ -1267,9 +1270,11 @@ def test_rust_compiled_sources_must_lie_in_the_checkout_or_the_crates(tmp_path):
 
 def test_a_test_file_is_named_by_its_path_and_settings_without_reading_it():
     graph_paths = importlib.import_module("dev.tools._test_graph.core.paths")
-    config = {"testsPrefix": "tests/", "plugins": {"matlab": {"tests": "tests/matlab"}}}
+    config = {"testsPrefix": "tests/", "plugins": {"matlab": {"tests": "tests/matlab"}, "python": {"tests": "tests"}}}
     assert graph_paths.is_test_file("tests/matlab/testAbsent.m", config)       # no such file is read
     assert graph_paths.is_test_file("tests/test_absent.py", config)
+    assert not graph_paths.is_test_file("tests/test_absent.py", {"testsPrefix": "tests/",
+                                                                 "plugins": {"matlab": {"tests": "tests/matlab"}}})
     assert not graph_paths.is_test_file("tests/matlab/+pkg/testAbsent.m", config)
     assert not graph_paths.is_test_file("src/test_absent.py", config)
 

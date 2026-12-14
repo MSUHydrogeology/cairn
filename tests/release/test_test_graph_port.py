@@ -1510,7 +1510,6 @@ def test_a_passing_pytest_file_cannot_publish_with_an_unreadable_whole_file_guar
         _test_body("target-ran", 1).replace("- dev/component.py", f"- {refused}"), encoding="utf-8")
     _commit_fixture(graph_root, refused, TARGET)
     config = graph_config.load_config(graph_root)
-    assert not config.get("plugins")
     _test_graph(graph_root, "run", "--files", CANARY)
 
     run = _test_graph(graph_root, "run", "--files", TARGET, NEIGHBOR)
