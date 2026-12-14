@@ -32,9 +32,48 @@ def _summary(text: str | None) -> str:
     return " ".join(text.split())[:240]
 
 
+def _discovery_facts(tree: ast.Module, node_count: int, symbol_limit: int) -> dict[str, Any]:
+    references: set[str] = set()
+    indirect: set[str] = set()
+    wildcard_import = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            references.add(node.id)
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+            references.add(node.attr)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                references.update(alias.name.split("."))
+                wildcard_import |= alias.name == "*"
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if node.value.startswith("_") and node.value.isidentifier():
+                indirect.add(node.value)
+    definitions = []
+    pending: list[ast.AST] = list(reversed(tree.body))
+    while pending:
+        node = pending.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name.startswith("_") and not (
+                    node.name.startswith("__") and node.name.endswith("__")):
+                definitions.append({"name": node.name, "line": node.lineno,
+                                    "kind": "class" if isinstance(node, ast.ClassDef) else "function",
+                                    "decorated": bool(node.decorator_list)})
+                if len(definitions) > symbol_limit:
+                    return {"ok": False, "error": "symbol-limit", "nodes": node_count,
+                            "definitions": len(definitions)}
+        else:
+            pending.extend(reversed(list(ast.iter_child_nodes(node))))
+    return {"ok": True, "nodes": node_count, "definitions": len(definitions),
+            "private": definitions, "references": sorted(name for name in references
+                                                        if name.startswith("_")),
+            "indirect": sorted(indirect), "wildcard_import": wildcard_import}
+
+
 def parse_source_worker() -> int:
     """Promises:
     - Return JSON facts for one bounded Python source request without running the source.
+    - For discovery, return exact names, attributes, imports and possible indirect
+      uses with the locations of private module-level functions and classes.
     """
     request = json.loads(sys.argv[2])
     source = sys.stdin.buffer.read(launcher.MAX_SOURCE + 1)
@@ -58,6 +97,10 @@ def parse_source_worker() -> int:
             return launcher.write_result({"ok": False, "error": "ast-node-limit",
                                   "nodes": node_count}, 0)
         stack.extend(ast.iter_child_nodes(node))
+
+    if request.get("discover"):
+        return launcher.write_result(_discovery_facts(
+            tree, node_count, int(request["symbol_limit"])))
 
     definitions: list[tuple[ast.AST, str, bool]] = []
     pending = [(tree, "", True)]
@@ -138,12 +181,13 @@ def parse_source_worker() -> int:
 
 
 def parse_file(data: bytes, node_limit: int, symbol_limit: int,
-                timeout: float, outline: bool = False) -> tuple[dict[str, Any], float]:
+               timeout: float, outline: bool = False,
+               discover: bool = False) -> tuple[dict[str, Any], float]:
     """Promises:
     - Run the isolated parser with the caller’s deadline and return facts or a named failure.
     """
-    request = json.dumps({"node_limit": node_limit,
-                          "symbol_limit": symbol_limit, "outline": outline}, separators=(",", ":"))
+    request = json.dumps({"node_limit": node_limit, "symbol_limit": symbol_limit,
+                          "outline": outline, "discover": discover}, separators=(",", ":"))
     command = [sys.executable, "-I", launcher._LAUNCHER,
                launcher._WORKER_PARSE, request]
     started = time.monotonic()

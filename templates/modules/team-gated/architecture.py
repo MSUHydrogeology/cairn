@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Bounded, read-only filesystem map for the optional architecture module.
+"""Bounded Code Map and Consumer commands for the optional architecture module.
 
 The collector never imports or executes inspected files. Language readers load
 only from the tool's own installation, not from the inspected root. It uses descriptor-
@@ -13,9 +13,12 @@ from __future__ import annotations
 import sys
 
 if not sys.flags.isolated:
-    sys.stderr.write("code_map: run with the trusted Python runtime in -I mode\n")
+    sys.stderr.write("architecture: run with the trusted Python runtime in -I mode\n")
     raise SystemExit(2)
 
+sys.dont_write_bytecode = True
+
+import argparse
 import functools
 import hashlib
 import json
@@ -49,6 +52,7 @@ _READER_CONFIG = {"plugins": {name: {} for name in (
     "packageName": "", "kinds": {}, "pythonpath": []}
 _READER_SETTINGS = {"config": _READER_CONFIG, "declarations": True}
 _WORKER_SCAN = "--_scan-worker"
+_WORKER_DISCOVER = "--_discover-worker"
 _WORKER_PARSE = "--_parse-worker"
 _WORKER_READERS = "--_readers-worker"
 
@@ -118,60 +122,78 @@ def empty_result(root: str, mode: str, *, cache_requested: bool = False) -> dict
 
 _LAUNCHER = os.path.abspath(__file__)
 _TOOL_DIR = Path(_LAUNCHER).parent
-_MEMBERS = ("__init__", "filesystem", "facts", "analysis", "scan", "cli")
+_MEMBERS = ("filesystem", "facts", "analysis", "scan", "cli")
 
 
 @functools.cache
-def _load(members: tuple[str, ...] = _MEMBERS):
-    """Read and execute just the named modules from this installation."""
-    helper = _TOOL_DIR / "tool_startup.py"
+def _load(members: tuple[str, ...] = _MEMBERS, *, consumer: str | None = None):
+    """Read the fixed components before running their checked source bytes."""
     kernel_dir = _TOOL_DIR
-    if not helper.is_file():
-        templates = next((parent for parent in _TOOL_DIR.parents if parent.name == "templates"), None)
-        if templates is None:
-            raise OSError("installed startup helper is missing")
-        kernel_dir = templates / "skills" / "_lib"
-        helper = kernel_dir / "tool_startup.py"
-    if not helper.is_file() or helper.is_symlink():
+    if _TOOL_DIR.parts[-3:] == ("templates", "modules", "team-gated"):
+        kernel_dir = Path(os.path.abspath(_TOOL_DIR / "../../skills/_lib"))
+    helper = kernel_dir / "tool_startup.py"
+    if not helper.is_file() or helper.resolve() != helper:
         raise OSError("installed startup helper is missing or redirected")
 
     startup = runpy.run_path(str(helper))
     suffix = hashlib.sha256(os.fsencode(_TOOL_DIR)).hexdigest()[:12]
-    session = startup["load_package"](kernel_dir, "_session", "_cairn_code_map_session_" + suffix)
-    package_name = "_cairn_code_map_" + suffix
-    folder = _TOOL_DIR / "_code_map"
-    paths = {member: folder / (member + ".py") for member in members}
-    sources = {member: session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
-               for member, path in paths.items()}
+    prefix = "_cairn_architecture_" + suffix
+    section = consumer or ("map" if members == _MEMBERS else "analysis")
+    namespace = prefix + "_" + section
+    session = startup["load_package"](kernel_dir, "_session", prefix + "_session")
+    folder = _TOOL_DIR / "_architecture"
+    packages = {"": folder / "__init__.py"}
+    sections = {}
+    if members:
+        packages[".code_map"] = folder / "code_map" / "__init__.py"
+        sections.update((f".code_map.{name}", folder / "code_map" / (name + ".py"))
+                        for name in members)
+    if consumer:
+        packages[".consumer"] = folder / "consumer" / "__init__.py"
+        sections[f".consumer.{consumer}"] = folder / "consumer" / (consumer + ".py")
+    components = {**packages, **sections}
+    sources = {name: session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
+               for name, path in components.items()}
     load_source = startup["load_source"]
+    check_attrs = {}
+    if consumer == "checks":
+        for name, directory in (("git_read", kernel_dir), ("markdown_links", _TOOL_DIR)):
+            path = directory / (name + ".py")
+            source = session.read_regular_bytes(path, MAX_SOURCE, root=directory)
+            check_attrs[name] = load_source(namespace + "_" + name, path, source)
+    attrs = {
+        ".code_map": {"launcher": sys.modules[__name__], "session": session, "startup": startup},
+        ".consumer.checks": check_attrs,
+    }
     try:
-        package = load_source(
-            package_name, paths["__init__"], sources["__init__"], register=True,
-            attrs={"launcher": sys.modules[__name__], "session": session, "startup": startup},
-        )
-        package.__path__.clear()
-        for member in members[1:]:
-            loaded = load_source(f"{package_name}.{member}", paths[member], sources[member], register=True)
-            setattr(package, member, loaded)
+        for name, path in components.items():
+            loaded = load_source(
+                namespace + name, path, sources[name], register=True,
+                attrs=attrs.get(name),
+            )
+            if name in packages:
+                loaded.__path__.clear()
+            if name:
+                parent, _, member = (namespace + name).rpartition(".")
+                setattr(sys.modules[parent], member, loaded)
     except BaseException:
-        sys.modules.pop(package_name, None)
-        for member in members[1:]:
-            sys.modules.pop(f"{package_name}.{member}", None)
+        for name in components:
+            sys.modules.pop(namespace + name, None)
         raise
-    return package
+    return sys.modules[namespace]
 
 
-def _startup_failure(argv: list[str]) -> int:
+def _startup_failure(argv: list[str], mode: str = "filesystem") -> int:
     root = "."
     for index, value in enumerate(argv):
         if value == "--root" and index + 1 < len(argv):
             root = argv[index + 1]
         elif value.startswith("--root="):
             root = value.partition("=")[2]
-    result = empty_result(os.path.abspath(root), "filesystem")
+    result = empty_result(os.path.abspath(root), mode)
     result["diagnostics"].append(diagnostic(
         "secure-traversal-unavailable", "",
-        "an installed Code Map component is unavailable",
+        "an installed Architecture component is unavailable",
         "Repair the architecture-review module and its installed tools."))
     return write_result(result, 1)
 
@@ -190,18 +212,58 @@ def main(argv: list[str] | None = None) -> int:
     - Preserve the plan input named by ``--planned``, including when it points
       to the same file as the cache.
     - Report unsafe or unsupported traversal and analysis limits as incomplete.
+    - Run Consumer discovery on bounded Python facts without using saved facts,
+      optional language readers, or Meter. Report candidates for inspection.
+    - Run the Consumer check with checked installed readers and refuse missing
+      or redirected components.
     """
-    worker = sys.argv[1] if len(sys.argv) > 1 else None
-    analysis_only = worker in {_WORKER_PARSE, _WORKER_READERS}
+    argv = sys.argv[1:] if argv is None else argv
+    command = argv[0] if argv else None
+    if command == "consumer":
+        return _consumer(argv[1:])
+    if command not in {"map", _WORKER_SCAN, _WORKER_DISCOVER, _WORKER_PARSE, _WORKER_READERS}:
+        parser = argparse.ArgumentParser(prog="architecture", description="Code Map and Consumer.")
+        parser.add_argument("command", choices=("map", "consumer"))
+        parser.parse_args(argv)
+    analysis_only = command in {_WORKER_PARSE, _WORKER_READERS}
+    discovery = command == _WORKER_DISCOVER
     try:
-        package = _load(("__init__", "analysis") if analysis_only else _MEMBERS)
+        package = _load(("analysis",) if analysis_only else _MEMBERS,
+                        consumer="discovery" if discovery else None)
     except Exception:
-        return _startup_failure(sys.argv[1:] if argv is None else argv)
-    if worker == _WORKER_PARSE:
-        return package.analysis.parse_source_worker()
-    if worker == _WORKER_READERS:
-        return package.analysis.reader_worker()
-    return package.cli.main(argv)
+        return _startup_failure(argv, "discover" if discovery else "filesystem")
+    code_map = package.code_map
+    if command == _WORKER_PARSE:
+        return code_map.analysis.parse_source_worker()
+    if command == _WORKER_READERS:
+        return code_map.analysis.reader_worker()
+    if command == _WORKER_DISCOVER:
+        return code_map.scan.scan_worker(discovery=package.consumer.discovery)
+    if command == _WORKER_SCAN:
+        return code_map.scan.scan_worker()
+    return code_map.cli.main(argv[1:])
+
+
+def _consumer(argv: list[str]) -> int:
+    if argv[:1] == ["check"]:
+        try:
+            checks = _load((), consumer="checks").consumer.checks
+        except Exception:
+            sys.stderr.write(
+                "Consumer check is incomplete. Repair the installed Architecture components.\n")
+            return 2
+        return checks.main(argv[1:])
+    parser = argparse.ArgumentParser(prog="architecture consumer")
+    commands = parser.add_subparsers(dest="command", required=True)
+    discover = commands.add_parser("discover", help="find private Python definitions for inspection")
+    discover.add_argument("--root", default=".", help="filesystem root to inspect")
+    commands.add_parser("check", help="check a committed Consumer comparison")
+    args = parser.parse_args(argv)
+    try:
+        code_map = _load(consumer="discovery").code_map
+    except Exception:
+        return _startup_failure(argv, "discover")
+    return code_map.cli.run_discovery(args.root)
 
 
 if __name__ == "__main__":

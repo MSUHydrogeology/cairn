@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+"""Candidate leads from bounded Python discovery facts."""
+from __future__ import annotations
+
+from typing import Any
+
+
+def discover(result: dict[str, Any], sources: dict[str, dict[str, Any]]) -> None:
+    """Annotate the scan with leads and gaps.
+
+    Promises:
+    - Identify private module-level functions and classes without an exact
+      name, attribute or import match in the scanned Python.
+    - Flag string matches and decorators for inspection as possible indirect uses.
+    - Identify unavailable reference evidence by path and report incomplete
+      coverage when files could not be analyzed or wildcard imports were found.
+    """
+    references = {name for source in sources.values() for name in source["references"]}
+    indirect = {name for source in sources.values() for name in source["indirect"]}
+    candidates = []
+    possible_uses = []
+    gaps = [
+        {"path": row["path"], "language": row["language"],
+         "reason": ("no discovery reader for this file type" if row["analysis"] == "unsupported"
+                    else "Python reference analysis did not finish")}
+        for row in result["files"] if row["analysis"] != "parsed"
+    ]
+    gaps.extend({"path": row["path"], "reason": row["reason"]}
+                for row in result["omissions"] if row["reason"].startswith("separate tree"))
+    for path, source in sorted(sources.items()):
+        if source["wildcard_import"]:
+            gaps.append({"path": path, "reason": "wildcard import names could not be resolved"})
+        for definition in source["private"]:
+            name = definition["name"]
+            if name in references:
+                continue
+            row = {key: definition[key] for key in ("name", "kind", "line")}
+            row["path"] = path
+            reasons = []
+            if definition["decorated"]:
+                reasons.append("decorator may register this definition")
+            if name in indirect:
+                reasons.append("name appears as a string in scanned Python")
+            if reasons:
+                possible_uses.append({**row, "reasons": reasons})
+            else:
+                candidates.append({**row, "reason": "no exact reference found in scanned Python"})
+    result.update(
+        candidates=candidates, possible_indirect_uses=possible_uses, evidence_gaps=gaps,
+        limits=["Exact name matches can refer to a different definition.",
+                "Computed names, runtime registrations and callers outside the scan may be missed.",
+                "Confirm each candidate by inspection before proposing a removal."],
+    )
+    if gaps:
+        result["status"] = "incomplete"

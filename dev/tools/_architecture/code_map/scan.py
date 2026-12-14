@@ -45,20 +45,22 @@ def _escape_field(value: str) -> str:
 
 
 def _walk(root_fd: int, root_name: str, args: dict[str, Any],
-          filesystem: platform_fs.PosixFilesystem | platform_fs.WindowsFilesystem | None = None
+          filesystem: platform_fs.PosixFilesystem | platform_fs.WindowsFilesystem | None = None,
+          *, discovery=None,
           ) -> dict[str, Any]:
     filesystem = filesystem or platform_fs.PosixFilesystem()
-    result = launcher.empty_result(root_name, "recommend" if args.get("recommend") else "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
+    result = launcher.empty_result(root_name, "discover" if discovery else "recommend" if args.get("recommend") else "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
                            "changed" if args["changed"] else "map",
-                           cache_requested=bool(args.get("cache_dir")))
+                           cache_requested=not discovery and bool(args.get("cache_dir")))
     diagnostics = result["diagnostics"]
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
-    outline_mode = bool(args.get("outline") or args.get("planned") or args.get("recommend"))
+    outline_mode = not discovery and bool(args.get("outline") or args.get("planned") or args.get("recommend"))
     fact_kind = "python-outline" if outline_mode else "python"
     source_batch: list[tuple[str, bytes, str]] = []
     sources: dict[str, dict[str, Any]] = {}
     parsed_sources: dict[str, dict[str, Any]] = {}
+    discovery_facts: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
     total_bytes = 0
     total_nodes = 0
@@ -67,7 +69,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     entries = 0
     parsing_open = True
     cache_source = cache_dir = None
-    if requested_cache := args.get("cache_dir"):
+    if not discovery and (requested_cache := args.get("cache_dir")):
         with contextlib.suppress(OSError):
             cache_source = os.stat(root_name) if isinstance(filesystem, platform_fs.WindowsFilesystem) else os.fstat(root_fd)
             if args.get("create_cache_dir") and facts.cache_directory(Path(requested_cache).parent, cache_source):
@@ -269,7 +271,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 try:
                     parsed, elapsed = analysis.parse_file(
                         data, launcher.MAX_AST_NODES - total_nodes,
-                        launcher.MAX_SYMBOLS - total_definitions, timeout, outline_mode)
+                        launcher.MAX_SYMBOLS - total_definitions, timeout, outline_mode,
+                        discovery is not None)
                 except subprocess.TimeoutExpired:
                     elapsed = timeout
                     parsed = {"ok": False, "error": "parser-file-time-limit"}
@@ -304,10 +307,13 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             total_nodes += nodes
             total_definitions += int(parsed["definitions"])
             result["budgets"]["ast_nodes"] = total_nodes
+            record["analysis"] = "parsed"
+            if discovery:
+                discovery_facts[relative] = parsed
+                continue
             for symbol in parsed["symbols"]:
                 if symbol["kind"] == "function":
                     symbol_rows.append({**symbol, "path": relative})
-            record["analysis"] = "parsed"
             record["public"] = [
                 {key: symbol[key] for key in
                  ("name", "qualified_name", "kind", "line", "summary")}
@@ -366,6 +372,8 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             symbol_rows, focal, args["release"])
         result["budgets"]["comparisons"] = result["sampling"]["compared"]
     result["status"] = "incomplete" if any(d["code"] != "planned-symbols-missing" for d in result["diagnostics"]) else "complete"
+    if discovery:
+        discovery.discover(result, discovery_facts)
     def escape(value):
         if isinstance(value, str):
             return _escape_field(value)
@@ -378,7 +386,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     return result
 
 
-def scan_worker() -> int:
+def scan_worker(*, discovery=None) -> int:
     """Promises:
     - Walk the root named in the JSON argument without writing to scanned source
       paths, and emit one JSON document.
@@ -389,7 +397,8 @@ def scan_worker() -> int:
     """
     args = json.loads(sys.argv[2])
     root_name = os.path.abspath(args["root"])
-    result = launcher.empty_result(root_name, "filesystem", cache_requested=bool(args.get("cache_dir")))
+    result = launcher.empty_result(root_name, "discover" if discovery else "filesystem",
+                                   cache_requested=not discovery and bool(args.get("cache_dir")))
     try:
         kernel = session
     except RuntimeError as exc:  # the session kernel folder is missing or linked
@@ -416,7 +425,7 @@ def scan_worker() -> int:
             return launcher.write_result(result, 2)
         try:
             result = _walk(root_handles[-1], root_name, args,
-                           platform_fs.WindowsFilesystem(api))
+                           platform_fs.WindowsFilesystem(api), discovery=discovery)
         finally:
             for handle in reversed(root_handles):
                 api.close(handle)
@@ -436,5 +445,5 @@ def scan_worker() -> int:
             "Use an existing directory whose path contains no links or reparse points."))
         return launcher.write_result(result, 2)
     with opened:
-        result = _walk(root_fd, root_name, args)
+        result = _walk(root_fd, root_name, args, discovery=discovery)
     return launcher.write_result(result, 1 if result["status"] == "incomplete" else 0)

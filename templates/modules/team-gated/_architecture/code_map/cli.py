@@ -12,19 +12,20 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from . import facts, launcher, scan
+from . import facts, launcher
 
 
-def _supervise_scan(args: dict[str, Any]) -> int:
+def _supervise_scan(args: dict[str, Any], *, discover: bool = False) -> int:
     started = time.monotonic()
-    failure = launcher.empty_result(os.path.abspath(args["root"]), "filesystem",
+    failure = launcher.empty_result(os.path.abspath(args["root"]), "discover" if discover else "filesystem",
                             cache_requested=bool(args.get("cache_dir")))
     if args.get("create_cache_dir"):
         failure["revision_note"] = "not read: Git was used only to locate the cache"
     command_seconds = failure["budgets"]["command_seconds_limit"]
     args = {**args, "command_started": started}
-    command = [sys.executable, "-I", launcher._LAUNCHER,
-               launcher._WORKER_SCAN, json.dumps(args, ensure_ascii=True)]
+    worker = launcher._WORKER_DISCOVER if discover else launcher._WORKER_SCAN
+    command = [sys.executable, "-I", launcher._LAUNCHER, worker,
+               json.dumps(args, ensure_ascii=True)]
     kwargs: dict[str, Any] = {
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
@@ -86,10 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     """Promises:
     - Dispatch a Code Map command or worker under its existing limits.
     """
-    if len(sys.argv) > 1 and sys.argv[1] == launcher._WORKER_SCAN:
-        return scan.scan_worker()
     parser = argparse.ArgumentParser(
-        prog="code_map", description="Bounded filesystem map and reuse leads.")
+        prog="architecture map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")
     parser.add_argument("--cache-dir", metavar="DIR",
                         help="override the shared Git cache with an existing directory outside scanned sources")
@@ -120,3 +119,11 @@ def main(argv: list[str] | None = None) -> int:
               "cache_dir": str(default_cache) if default_cache is not None else args.cache_dir,
               "create_cache_dir": default_cache is not None}
     return _supervise_scan(packed)
+
+
+def run_discovery(root: str) -> int:
+    """Promises:
+    - Run the bounded discovery worker without locating or opening a cache.
+    """
+    return _supervise_scan({"root": os.path.abspath(root), "changed": [], "release": False},
+                           discover=True)

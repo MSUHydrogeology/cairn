@@ -1,17 +1,20 @@
 """Public CLI checks for the architecture outline and reuse leads.
 
 Guards:
-- dev.tools._code_map.analysis.outline_entries
-- dev.tools._code_map.analysis.planned_lines
-- dev.tools._code_map.analysis.recommendations
-- dev.tools._code_map.analysis.word_lead
-- dev/tools/code_map.py
-- dev.tools._code_map.analysis.parse_source_worker
-- dev.tools._code_map.cli.main
-- dev.tools._code_map.scan._escape_field
+- dev.tools._architecture.code_map.analysis.outline_entries
+- dev.tools._architecture.code_map.analysis.planned_lines
+- dev.tools._architecture.code_map.analysis.recommendations
+- dev.tools._architecture.code_map.analysis.word_lead
+- dev/tools/architecture.py
+- dev.tools._architecture.code_map.analysis.parse_source_worker
+- dev.tools._architecture.code_map.cli.main
+- dev.tools._architecture.code_map.cli.run_discovery
+- dev.tools._architecture.code_map.scan._escape_field
+- dev.tools._architecture.code_map.scan.scan_worker
+- dev.tools._architecture.consumer.discovery.discover
 
 Whole-file guard reasons:
-dev/tools/code_map.py — program
+dev/tools/architecture.py — program
 """
 import json
 import shutil
@@ -30,16 +33,43 @@ def run_map(tmp_path_factory):
     root = tmp_path_factory.mktemp("code-map-tools")
     (root / "AGENTS.md").write_text("# Fixture\n")
     tools = root / "dev" / "tools"
-    # Isolated child interpreters can write bytecode beside the copied tools.
     shutil.copytree(source, tools, ignore=shutil.ignore_patterns("__pycache__"))
-    script = tools / "code_map.py"
+    script = tools / "architecture.py"
 
-    def run(root, *args):
-        result = subprocess.run([sys.executable, "-I", str(script), "--root", str(root), *args],
+    def run(root, *args, command=("map",)):
+        result = subprocess.run([sys.executable, "-I", str(script), *command, "--root", str(root), *args],
                                 capture_output=True, timeout=65, check=False)
         return result, json.loads(result.stdout)
 
     return run
+
+
+def test_discovery_reports_leads_and_unavailable_reference_evidence(tmp_path, run_map):
+    (tmp_path / "api.py").write_text(
+        'def _obsolete(): pass\n'
+        'def _callback(): pass\n'
+        'def _imported(): pass\n'
+        'def _attribute(): pass\n'
+        'def _named(): pass\n'
+        'register(_callback)\n'
+        'register("_named")\n'
+        '@registered\n'
+        'def _decorated(): pass\n')
+    (tmp_path / "client.py").write_text(
+        "from api import _imported as hook\n"
+        "import api\n"
+        "api._attribute()\n")
+    (tmp_path / "model.m").write_text("function answer = model(); answer = 42; end\n")
+    process, result = run_map(tmp_path, command=("consumer", "discover"))
+    assert process.returncode == 1
+    assert result["status"] == "incomplete"
+    assert [(row["path"], row["line"], row["name"]) for row in result["candidates"]] == [
+        ("api.py", 1, "_obsolete"),
+    ]
+    assert {row["name"] for row in result["possible_indirect_uses"]} == {
+        "_named", "_decorated",
+    }
+    assert {row["path"] for row in result["evidence_gaps"]} == {"model.m"}
 
 
 def test_outline_planned_and_recommend(tmp_path, run_map):

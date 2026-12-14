@@ -1,27 +1,27 @@
 """Real-entry checks for the bounded, filesystem-only architecture map.
 
 Guards:
-- dev.tools.code_map.main
-- dev.tools._code_map.analysis.neighbors
-- dev.tools._code_map.analysis.parse_file
-- dev.tools._code_map.analysis.parse_source_worker
-- dev.tools._code_map.cli._supervise_scan
-- dev.tools._code_map.filesystem.WindowsAPI.admit_root
-- dev.tools._code_map.filesystem.WindowsAPI.install_worker_job
-- dev.tools._code_map.filesystem.WindowsAPI.open_child
-- dev.tools._code_map.filesystem._decode_windows_entries
-- dev.tools._code_map.scan._walk
-- dev.tools._code_map.scan.scan_worker
-- dev/tools/code_map.py
-- templates/modules/team-gated/code_map.py
+- dev.tools.architecture.main
+- dev.tools._architecture.code_map.analysis.neighbors
+- dev.tools._architecture.code_map.analysis.parse_file
+- dev.tools._architecture.code_map.analysis.parse_source_worker
+- dev.tools._architecture.code_map.cli._supervise_scan
+- dev.tools._architecture.code_map.filesystem.WindowsAPI.admit_root
+- dev.tools._architecture.code_map.filesystem.WindowsAPI.install_worker_job
+- dev.tools._architecture.code_map.filesystem.WindowsAPI.open_child
+- dev.tools._architecture.code_map.filesystem._decode_windows_entries
+- dev.tools._architecture.code_map.scan._walk
+- dev.tools._architecture.code_map.scan.scan_worker
+- dev/tools/architecture.py
+- templates/modules/team-gated/architecture.py
 - templates/modules/team-gated/architecture_review_template.md
-- dev.tools._code_map.filesystem.WindowsAPI.enumerate
+- dev.tools._architecture.code_map.filesystem.WindowsAPI.enumerate
 - dev/tools/_session/contained.py::read_regular_bytes
 - install._scaffold.install.install_modules
 
 Whole-file guard reasons:
-dev/tools/code_map.py — program
-templates/modules/team-gated/code_map.py — copy
+dev/tools/architecture.py — program
+templates/modules/team-gated/architecture.py — copy
 templates/modules/team-gated/architecture_review_template.md — copy
 """
 from __future__ import annotations
@@ -38,15 +38,15 @@ import pytest
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-SCRIPT = ROOT / "dev" / "tools" / "code_map.py"
-TEMPLATE_SCRIPT = ROOT / "templates" / "modules" / "team-gated" / "code_map.py"
+SCRIPT = ROOT / "dev" / "tools" / "architecture.py"
+TEMPLATE_SCRIPT = ROOT / "templates" / "modules" / "team-gated" / "architecture.py"
 sys.path.insert(0, str(ROOT))
 
 
 def _run(root: Path, *args: str, script: Path = SCRIPT,
          timeout: float = 65.0) -> tuple[subprocess.CompletedProcess[bytes], dict]:
     completed = subprocess.run(
-        [sys.executable, "-I", str(script), "--root", str(root), *args],
+        [sys.executable, "-I", str(script), "map", "--root", str(root), *args],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
         check=False,
     )
@@ -95,9 +95,9 @@ def _collector_with_test_limits(
         source = source.replace(entrypoint, delay_wrapper + entrypoint)
     _install_kernel(directory)
     tools = directory / "dev" / "tools"
-    shutil.copytree(SCRIPT.parent / "_code_map", tools / "_code_map",
+    shutil.copytree(SCRIPT.parent / "_architecture", tools / "_architecture",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-    copied = tools / "code_map.py"
+    copied = tools / "architecture.py"
     copied.write_text(source, encoding="utf-8")
     return copied
 
@@ -110,7 +110,7 @@ def _internal(script: Path, body: str, *args: str,
         "launcher = importlib.util.module_from_spec(spec)\n"
         "sys.modules[spec.name] = launcher\n"
         "spec.loader.exec_module(launcher)\n"
-        "package = launcher._load()\n"
+        "package = launcher._load().code_map\n"
         "kernel = package.session\n"
         "filesystem = package.filesystem\n"
         "scan = package.scan\n"
@@ -180,7 +180,7 @@ def test_real_cli_does_not_execute_inspected_python_and_escapes_controls(
 
 def test_cli_requires_isolated_python_mode(tmp_path: Path) -> None:
     completed = subprocess.run(
-        [sys.executable, str(SCRIPT), "--root", str(tmp_path)],
+        [sys.executable, str(SCRIPT), "map", "--root", str(tmp_path)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
     )
     assert completed.returncode == 2
@@ -211,7 +211,7 @@ def test_isolated_cli_ignores_planted_project_and_adjacent_modules(
         (tools / f"{name}.py").write_text(
             f"import pathlib\npathlib.Path({str(sentinel)!r}).touch()\n")
     (tmp_path / "api.py").write_text("def answer(): return 42\n")
-    installed = tools / "code_map.py"
+    installed = tools / "architecture.py"
     completed, result = _run(tmp_path, script=installed)
     assert completed.returncode == 0
     assert result["status"] == "complete"
@@ -228,7 +228,7 @@ def test_cli_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path) -> 
     elsewhere = tmp_path / "kernel-elsewhere"
     kernel.rename(elsewhere)
     (tmp_path / "api.py").write_text("def answer(): return 42\n")
-    completed, result = _run(tmp_path, script=tmp_path / "dev" / "tools" / "code_map.py")
+    completed, result = _run(tmp_path, script=tmp_path / "dev" / "tools" / "architecture.py")
     assert completed.returncode == 1 and b"Traceback" not in completed.stderr
     assert result["status"] == "incomplete"
     assert result["diagnostics"][0]["code"] == "secure-traversal-unavailable"
@@ -346,7 +346,7 @@ def test_real_cli_refuses_a_linked_root(tmp_path: Path) -> None:
     linked = tmp_path / "linked-root"
     linked.symlink_to(root, target_is_directory=True)
     completed = subprocess.run(
-        [sys.executable, "-I", str(SCRIPT), "--root", str(linked)],
+        [sys.executable, "-I", str(SCRIPT), "map", "--root", str(linked)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
     )
     assert completed.returncode == 2
@@ -446,12 +446,12 @@ def test_installed_copy_is_identical_and_runs(tmp_path: Path) -> None:
     from install.scaffold import _MODULE_MAPPINGS, create_dev_tree, install_modules
 
     mapping = {spec.dst: spec for spec in _MODULE_MAPPINGS["architecture-review"]}
-    assert mapping["dev/tools/code_map.py"].src == "team-gated/code_map.py"
-    assert mapping["dev/tools/code_map.py"].verbatim is True
+    assert mapping["dev/tools/architecture.py"].src == "team-gated/architecture.py"
+    assert mapping["dev/tools/architecture.py"].verbatim is True
     create_dev_tree(tmp_path)
     install_modules(ROOT / "templates", tmp_path, {}, ["architecture-review"])
     _install_kernel(tmp_path)
-    installed = tmp_path / "dev" / "tools" / "code_map.py"
+    installed = tmp_path / "dev" / "tools" / "architecture.py"
     assert installed.read_bytes() == TEMPLATE_SCRIPT.read_bytes()
     rubric = tmp_path / "dev" / "measurement" / "architecture_review.md"
     frame = rubric.read_bytes()
@@ -699,7 +699,7 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
         "spec=importlib.util.spec_from_file_location('code_map_job_test',sys.argv[1])\n"
         "launcher=importlib.util.module_from_spec(spec)\n"
         "sys.modules[spec.name]=launcher;spec.loader.exec_module(launcher)\n"
-        "package=launcher._load(); filesystem=package.filesystem; scan=package.scan\n"
+        "package=launcher._load().code_map; filesystem=package.filesystem; scan=package.scan\n"
         "api=filesystem.WindowsAPI();scan._WINDOWS_WORKER_JOB=api.install_worker_job()\n"
         "child=subprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(60)'],"
         "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
