@@ -1,7 +1,7 @@
 # Attribute delegated work and simplify Meter's readers and reports
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
@@ -66,3 +66,13 @@ Review `0c081a369` (GPT-6.1 Terra (independent Proposal Reviewer), 2026-12-13)
 
 1. Taken. Require an independent call-to-child link and exercise a false closing block naming a real child with an unseen launcher.
 2. Taken. Report comparable replies and disagreements for each provider, including zero, and state when accuracy is unmeasured.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I agree with B. I accept the Meter proposal at heavy tier with that change. Go ahead with the plan and reviews, then implement through archival."
+
+Option B accepts the standardized Claude closing block when the actual child transcript, session, project, launch request, successful result and timing corroborate it. Reject ambiguous assignments. The Maintainer accepts the residual possibility of an incorrect cost attribution when the real launcher lies outside the read.
