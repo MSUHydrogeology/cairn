@@ -100,8 +100,8 @@ From the six-axis profile, select the module set:
 1. **Invariant kernel** (always): the **lifecycle** (proposal →
    review → decision, plus the plan lifecycle for non-trivial
    accepted proposals); one designated Human Maintainer holding
-   final Decision authority; append-only, commit-recorded
-   deliberation; stigmergic coordination through a `dev/` tree;
+   final Decision authority; commit-recorded
+   deliberation (reviews fold into revisions, Decisions append); stigmergic coordination through a `dev/` tree;
    the baseline coordination tier; the session routines. These
    are non-negotiable — see
    `install/dimensions/README.md > The three module layers`.
@@ -221,7 +221,7 @@ Human team:   <score> — <reason>
 Agent team:   <score> — <reason>
 
 Module selection
-  Kernel (always):       lifecycle, Maintainer authority, append-only
+  Kernel (always):       lifecycle, Maintainer authority, commit-recorded
                          deliberation, dev/ tree, baseline coordination,
                          session routines
   Modules (selected):   <the roster from --summary for this profile>
