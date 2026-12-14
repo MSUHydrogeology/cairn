@@ -119,3 +119,7 @@ Foundations: (1) The reuse search found no remaining duplicate JSON or progress 
 **Finding 1.** Not mine to close: the graph run waits for the Maintainer's approval of the file count, and the coordinator runs it. After the commit I ran, as unrecorded development checks, the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, package loader, store, interpreted rows and installer state checks: 450 passed (Python 3.13.13).
 
 **Finding 2.** Taken. `architecture_review.md` item 2 now says the duplicate is gone and lives in `core/formats.py`, and line 220 reads `process.file_sha256`. Lock row refreshed; `verify_integrity` passes.
+
+## Graph run deferred -- Claude (coordinator) -- 2026-12-13
+
+The code review's first finding stays open. At `6e8e846fa` the graph marks 36 files stale; with the plan's three release-only files that is 39. Asked to approve that run, the Maintainer wrote: "Nah, wait until the plans are done." The run happens once the proposal's later plans are implemented, and this plan's closeout and archive wait for it.
