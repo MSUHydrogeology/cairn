@@ -105,6 +105,23 @@ def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
     assert stage.returncode == 0, stage.stdout + stage.stderr
     if "content-security" not in checks:
         assert "Basic content scanning is required" in stage.stdout
+    if checks == ["content-security"]:
+        lock_path = project / "dev/.cairn/cairn-lock.yml"
+        original_lock = lock_path.read_bytes()
+        previous_guide = project / "dev/modules/content-security.md"
+        original_guide = previous_guide.read_bytes()
+        staged_guide = project / _STAGED_GUIDE
+        rendered = staged_guide.read_bytes()
+        modified = rendered.replace(b"## Content scanning", b"## Changed heading", 1)
+        assert modified != rendered
+        staged_guide.write_bytes(modified)
+        denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
+        assert denied.returncode != 0 and "differs from the rendered security guide" in denied.stderr
+        assert lock_path.read_bytes() == original_lock
+        assert previous_guide.read_bytes() == original_guide
+        assert not (project / _SECURITY_GUIDE).exists()
+        assert not (project / "dev/tools/security.py").exists()
+        staged_guide.write_bytes(rendered)
     applied = _upgrade(project, "--apply")
     assert applied.returncode == 0, applied.stdout + applied.stderr
     assert (project / "dev/tools/security.py").is_file()
@@ -163,7 +180,7 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     legacy.write_bytes(original)
     guide = project / _STAGED_GUIDE
     staged = guide.read_bytes()
-    metadata = guide.parents[3] / "stage-metadata.json"
+    metadata = project / "dev/.cairn-upgrade/stage-metadata.json"
     original_metadata = metadata.read_bytes()
     changed = json.loads(original_metadata)
     changed["security_transition"]["settings"]["checks"] = []

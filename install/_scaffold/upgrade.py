@@ -4485,13 +4485,31 @@ def _apply_upgrade(
             raw = _read_regular_bytes(files_dir / dst)
             if raw is None:
                 raise ScaffoldSecurityError(f"staged replacement {dst} is missing; run --stage again")
-            if dst.endswith(".py") and raw != _theirs_bytes(cairn_root, templates_root, source, None):
-                raise ScaffoldSecurityError(f"staged executable {dst} differs from the shipped security tool")
-            if (dst == _SECURITY_GUIDE and pending_guides
-                    and _sha256_hex(raw) != security_guide_sha256):
-                raise ScaffoldSecurityError(
-                    f"review and reconcile the staged {_SECURITY_GUIDE} and pass its SHA-256 "
-                    "with --security-guide-sha256")
+            if dst.endswith(".py"):
+                if raw != _theirs_bytes(cairn_root, templates_root, source, None):
+                    raise ScaffoldSecurityError(f"staged executable {dst} differs from the shipped security tool")
+            elif pending_guides:
+                if _sha256_hex(raw) != security_guide_sha256:
+                    raise ScaffoldSecurityError(
+                        f"review and reconcile the staged {_SECURITY_GUIDE} and pass its SHA-256 "
+                        "with --security-guide-sha256")
+            else:
+                # A clean handoff has no user-edited text to authorize. Rebuild
+                # the stage's rendering from the shipped source and live inputs.
+                template = _theirs_bytes(cairn_root, templates_root, source, None)
+                if template is None:
+                    raise ScaffoldSecurityError("cannot find the shipped security guide")
+                _, axes, _ = _resolve_current_profile(target, lock)
+                axes.update(security_axes(security_transition["modules"], security_transition["settings"]))
+                tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
+                try:
+                    text = substitute_tokens(template.decode("utf-8"), tokens)
+                    expected = strip_conditional_regions(text, axes).encode("utf-8")
+                except ValueError as exc:
+                    raise ScaffoldSecurityError(f"cannot render the shipped security guide: {exc}") from exc
+                if raw != expected:
+                    raise ScaffoldSecurityError(
+                        f"staged {dst} differs from the rendered security guide; run --stage again")
             checked_security_bytes[dst] = raw
 
     installed_profile = lock.get("profile") or {}
@@ -6340,7 +6358,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     - removes a retired Code Map script with `--remove-retired` only when its
       bytes match a known shipped version and the project's last commit.
     - upgrades existing security selections and preserves the project's policy settings.
-    - requires the reviewed guide digest before applying a handoff of changed old security instructions.
+    - checks the staged security guide against the shipped rendering or the reviewed guide digest before applying.
     - keeps old security files until the complete replacement is installed.
     - refuses explicit security adoption before writes when a new executable collides.
     """
