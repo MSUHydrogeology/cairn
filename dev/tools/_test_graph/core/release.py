@@ -9,7 +9,6 @@ Promises:
 """
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import os
@@ -17,41 +16,12 @@ import platform
 import re
 import stat
 import sys
-from collections import defaultdict
 from dataclasses import dataclass
-from importlib import metadata
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping, NamedTuple
 
 from . import select
-
-
-def execution_environment(root: Path, *, config) -> dict[str, str]:
-    """Assemble the pytest environment for a release candidate.
-
-    Promises:
-    - Drop fixed launch controls and the additional inherited names the project lists.
-    - Apply only settled environment settings that survive those drops. Keep invocation overrides.
-    - Set controlled bytecode, user-site and import-path values for the candidate.
-    """
-    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
-                'CAIRN_APPROVED_TEST_FILES'}
-    excluded.update(key.upper() for key in config.get('release_env_drop', ()))
-    prefixes = ('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_')
-
-    def allowed(key):
-        name = key.upper()
-        return name not in excluded and not name.startswith(prefixes)
-
-    env = {key: value for key, value in os.environ.items() if allowed(key)}
-    settings = select.session_kernel().read_environment(root).get('settings', {})
-    overrides = {key.upper() for key in env}
-    for key, entry in settings.items():
-        if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
-            env[key] = entry['value']
-    sources = [str(root / path) for path in config.get('pythonpath', ())]
-    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=os.pathsep.join([*sources, str(root)]), PYTHONNOUSERSITE='1')
-    return env
+from .. import languages
 
 
 def _identity(root):
@@ -152,7 +122,8 @@ class Candidate:
     exact_tree: object
     policy: dict
     lock: dict
-    project_python_stamp: dict | None = None
+    identities: dict | None = None
+    config: dict | None = None
 
     def verify(self):
         """Recheck the committed candidate and every local leaf.
@@ -168,12 +139,12 @@ class Candidate:
 
         Promises:
         - Bind the commit, tree, host, selected Python and environment so a release run can refuse a change
-          between its checks. The environment holds the project Python observation when configured.
-        - Include the tools' installed pytest version in the comparison.
+          between its checks. The environment holds each runner's identity, so a changed installed pytest version
+          (Python's identity records the tools' version) or project Python observation changes the result.
         """
         environment = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode('utf-8')).hexdigest()
         return {'head': self.head, 'tree': self.tree, 'host': self.host,
-                'python': self.python, 'pytest': metadata.version('pytest'), 'environment': environment}
+                'python': self.python, 'environment': environment}
 
     def accepts_skip(self, node: str, reason: str, phase: str, observed: object) -> bool:
         """Check whether a skip of one collected case is within the committed policy.
@@ -200,37 +171,14 @@ class Candidate:
             return False
         oid = self.exact_tree.entries[path][1]
         raw = select.read_local_blobs(self.root, [oid]).get(oid)
-        if raw is None:
+        reader = languages.reader_for(path)
+        declared = getattr(reader, 'declared_skip', None)
+        if raw is None or declared is None:
             return False
-        source = ast.parse(raw, filename=path)
-        names = [part.split('[', 1)[0] for part in test.split('::')]
-        marks = []
-        scopes = [source]
-        for name in names:
-            matches = [item for item in scopes[-1].body
-                       if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
-                       and item.name == name]
-            if len(matches) != 1:
-                return False
-            scopes.append(matches[0])
-            marks.extend(matches[0].decorator_list)
-        for scope in scopes[:-1]:
-            for item in scope.body:
-                if isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
-                        and target.id == 'pytestmark' for target in item.targets):
-                    marks.extend(item.value.elts if isinstance(item.value, (ast.List, ast.Tuple))
-                                 else [item.value])
-        if marker:
-            predicates = (tuple(ast.unparse(test) for test in mark.args)
-                          for mark in marks if _declared_skip(mark, reason, marker=True))
-        elif (phase == 'call' and set(observed) == {'kind', 'path', 'line'}
-              and observed['kind'] == 'call' and observed['path'] == path
-              and type(observed['line']) is int and observed['line'] > 0):
-            predicates = _runtime_skips(scopes[-1].body, reason, observed['line'])
-        else:
+        predicates = declared(raw, node, reason, phase, observed, config=self.config)
+        if predicates is None:
             return False
         return any(path not in self.protected or condition in approved for condition in predicates)
-
 
 
 def open_candidate(root: Path) -> Candidate:
@@ -242,8 +190,7 @@ def open_candidate(root: Path) -> Candidate:
       Reuse the saved project Python probe when the roster uses it, without running the interpreter.
     - Derive test membership from the verified committed tree.
     """
-    from . import roster
-    from ..languages.python import reader as python_reader
+    from . import roster, store
 
     root = root.resolve(strict=True)
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
@@ -255,8 +202,7 @@ def open_candidate(root: Path) -> Candidate:
     config = select.load_config(root / 'dev/tools')
     tracked = {path for path, (mode, _) in exact.entries.items()
                if mode in ('100644', '100755') and select.is_test_file(path, config)}
-    python = {path for path in tracked if select.test_plugin(path, config) == 'pytest'}
-    marks = _candidate_marks(exact, python, config.get('host_marker', ''))
+    marks = _candidate_marks(exact, tracked, config)
     parsed = select.read_pyproject(root) or {}
     tool = parsed.get('tool', {})
     table = tool.get('test_graph_roster') if isinstance(tool, dict) else None
@@ -283,11 +229,10 @@ def open_candidate(root: Path) -> Candidate:
         if unplaced:
             raise ValueError('release roster has invalid tier placement')
         protected = frozenset(path for path in tracked if owner.get(Path(path).stem) in policy['no_skip_tiers'])
-    version, stamp = platform.python_version(), None
-    if config.get('python_interpreter') and files.intersection(python):
-        from . import store
-
-        stamp = store.release_project_python_stamp(root, config)
+    version = platform.python_version()
+    identities = store.release_identities(root, config, files)
+    stamp = (identities.get('python') or {}).get('stamp')
+    if isinstance(stamp, dict):
         version = stamp['version']
     wanted = policy.get('release_python')
     if wanted is not None and version.split('.')[:2] != wanted.split('.'):
@@ -296,8 +241,8 @@ def open_candidate(root: Path) -> Candidate:
     if not must <= files:
         raise ValueError('the host must-pass list is missing from the roster')
     return Candidate(root, exact.head, exact.tree, host, version, files, must, marks, protected,
-                     python_reader.test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD', default=10), exact, policy,
-                     lock_report(root, exact.entries), stamp)
+                     config.get('broad_run_file_threshold', 10), exact, policy,
+                     lock_report(root, exact.entries), identities, config)
 
 
 def skip_gap(candidate: Candidate, path: str, result: Mapping) -> str:
@@ -506,149 +451,10 @@ class NativeMarkError(ValueError):
         self.code = code
 
 
-def _refuse_mark(code: str, relative: str, what: str) -> NativeMarkError:
-    return NativeMarkError(f"native mark in {relative} is refused: {what}", code)
-
-
-def _accepted_mark(call: ast.Call, relative: str, marker: str) -> NativeMark:
-    """Read one configured pytest marker decorator."""
-    func = call.func
-    if not (isinstance(func, ast.Attribute) and func.attr == marker
-            and isinstance(func.value, ast.Attribute) and func.value.attr == "mark"
-            and isinstance(func.value.value, ast.Name) and func.value.value.id == "pytest"):
-        raise _refuse_mark("native-mark-spelling", relative, f"not pytest.mark.{marker}")
-    if (len(call.args) != 1 or not isinstance(call.args[0], ast.Constant)
-            or type(call.args[0].value) is not str):
-        raise _refuse_mark("native-mark-argument", relative, "host must be one string literal")
-    host = call.args[0].value
-    if host not in NATIVE_HOSTS:
-        raise _refuse_mark("native-mark-host", relative, "unknown host " + repr(host))
-    variants: frozenset[str] | None = None
-    for keyword in call.keywords:
-        if keyword.arg != "variants" or variants is not None:
-            raise _refuse_mark("native-mark-argument", relative, "only variants= is accepted")
-        value = keyword.value
-        if not isinstance(value, ast.Tuple) or not value.elts:
-            raise _refuse_mark("native-mark-variants", relative, "variants must be a nonempty tuple")
-        names: list[str] = []
-        for element in value.elts:
-            if (not isinstance(element, ast.Constant) or type(element.value) is not str
-                    or not element.value):
-                raise _refuse_mark("native-mark-variants", relative,
-                                   "each variant must be a nonempty string literal")
-            names.append(element.value)
-        if len(set(names)) != len(names):
-            raise _refuse_mark("native-mark-variants", relative, "duplicate variant")
-        variants = frozenset(names)
-    return NativeMark(host, variants)
-
-
-def _mark_of(node: ast.AST, relative: str, accepted: set[int], marker: str) -> NativeMark | None:
-    """The native mark on a def's decorator list, if any; at most one."""
-    found: list[NativeMark] = []
-    for decorator in getattr(node, "decorator_list", []):
-        if isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute) \
-                and decorator.func.attr == marker:
-            accepted.add(id(decorator.func))
-            found.append(_accepted_mark(decorator, relative, marker))
-    if len(found) > 1:
-        raise _refuse_mark("native-mark-duplicate", relative,
-                           getattr(node, "name", "?") + " carries two native marks")
-    return found[0] if found else None
-
-
-def _file_marks(relative: str, tree: ast.Module, marker: str) -> dict[str, NativeMark]:
-    """Marks on the top-level ``test_*`` functions and on the methods of
-    top-level classes of one file, keyed ``file::name`` or ``file::Class::name``."""
-    accepted: set[int] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Import, ast.ImportFrom)) and any(
-                alias.name == marker or alias.asname == marker for alias in node.names):
-            raise _refuse_mark("native-mark-spelling", relative, f"{marker} imported by name")
-    marks: dict[str, NativeMark] = {}
-    top_names: dict[str, int] = defaultdict(int)
-    subclassed: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            for base in node.bases:
-                if isinstance(base, ast.Name):
-                    subclassed.add(base.id)
-    for node in tree.body:
-        name = getattr(node, "name", None)
-        if name is not None:
-            top_names[name] += 1
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            mark = _mark_of(node, relative, accepted, marker)
-            if mark is not None:
-                if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
-                    raise _refuse_mark("native-mark-target", relative,
-                                       "only a def test_* takes the mark")
-                marks[f"{relative}::{node.name}"] = mark
-        elif isinstance(node, ast.ClassDef):
-            methods = [item for item in node.body if isinstance(item, ast.FunctionDef)]
-            class_marks: dict[str, NativeMark] = {}
-            for item in methods:
-                mark = _mark_of(item, relative, accepted, marker)
-                if mark is None:
-                    continue
-                if not item.name.startswith("test_"):
-                    raise _refuse_mark("native-mark-target", relative,
-                                       "only a method test_* takes the mark")
-                class_marks[item.name] = mark
-            if class_marks:
-                if node.name in subclassed or node.keywords or any(
-                        not (isinstance(base, ast.Name) and base.id == "object")
-                        for base in node.bases):
-                    raise _refuse_mark("native-class-base", relative,
-                                       node.name + " holds a native mark but is subclassed or has a base")
-                for item_name, mark in class_marks.items():
-                    marks[f"{relative}::{node.name}::{item_name}"] = mark
-            method_names: dict[str, int] = defaultdict(int)
-            for item in methods:
-                method_names[item.name] += 1
-            for item_name, count in method_names.items():
-                if count > 1 and f"{relative}::{node.name}::{item_name}" in marks:
-                    raise _refuse_mark("native-shadowed", relative,
-                                       item_name + " is defined twice in " + node.name)
-    for name, count in top_names.items():
-        if count > 1 and any(key == f"{relative}::{name}" or key.startswith(f"{relative}::{name}::")
-                             for key in marks):
-            raise _refuse_mark("native-shadowed", relative, name + " is defined twice")
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and node.attr == marker and id(node) not in accepted:
-            raise _refuse_mark("native-mark-spelling", relative,
-                               "a native mark outside a top-level test decorator")
-    return marks
-
-
-def read_native_marks(sources: Mapping[str, bytes], marker: str) -> dict[str, NativeMark]:
-    """Read host marks from committed test bytes named by their repository paths.
-
-    Promises:
-    - Read the configured pytest marker via the AST without importing or running tests.
-    - Refuse unreadable source, unsupported marker forms and repeated marked test identities.
-    - Keep exact variant names and return no marks when the marker setting is empty.
-    """
-    if not marker:
-        return {}
-    marks: dict[str, NativeMark] = {}
-    for relative, content in sorted(sources.items()):
-        try:
-            tree = ast.parse(content.decode("utf-8"), filename=relative)
-        except (AttributeError, UnicodeError, SyntaxError, ValueError) as exc:
-            raise NativeMarkError("native marks: test file cannot be read: " + relative,
-                                  "marks-malformed") from exc
-        for key, mark in _file_marks(relative, tree, marker).items():
-            if key in marks:
-                raise NativeMarkError("native mark key repeated: " + key, "native-shadowed")
-            marks[key] = mark
-    return marks
-
-
-def _candidate_marks(exact, paths, marker):
-    if not marker:
-        return {}
-    rows = [(path, exact.entries[path][1]) for path in sorted(paths)]
+def _candidate_marks(exact, paths, config):
+    """Read each candidate test file's marks through its language reader's ``file_marks`` hook."""
+    rows = [(path, exact.entries[path][1]) for path in sorted(paths)
+            if getattr(languages.reader_for(path), 'file_marks', None) is not None]
     marks = {}
     for start in range(0, len(rows), 8):
         group = rows[start:start + 8]
@@ -656,7 +462,10 @@ def _candidate_marks(exact, paths, marker):
         for path, oid in group:
             if blobs.get(oid) is None:
                 raise NativeMarkError(f'native marks: test file cannot be read: {path}', 'marks-malformed')
-        marks.update(read_native_marks({path: blobs[oid] for path, oid in group}, marker))
+            for key, mark in languages.reader_for(path).file_marks(path, blobs[oid], config=config)['marks'].items():
+                if key in marks:
+                    raise NativeMarkError('native mark key repeated: ' + key, 'native-shadowed')
+                marks[key] = mark
     return marks
 
 
@@ -723,70 +532,3 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
             if node not in present:
                 missing.append(node)
     return missing
-
-
-def _platform_value(node: ast.AST) -> object:
-    """Read only literal and known native predicates from a committed skip."""
-    name = ast.unparse(node)
-    values = {'os.name': os.name, 'sys.platform': sys.platform,
-              'sys.version_info[:2]': sys.version_info[:2]}
-    if name in values:
-        return values[name]
-    return ast.literal_eval(node)
-
-
-def _platform_condition(node: ast.AST) -> bool | None:
-    """Return an independently verified condition, or unknown."""
-    if isinstance(node, ast.Constant) and type(node.value) is bool:
-        return node.value
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        value = _platform_condition(node.operand)
-        return None if value is None else not value
-    if isinstance(node, ast.BoolOp):
-        results = [_platform_condition(value) for value in node.values]
-        if None not in results:
-            return (all if isinstance(node.op, ast.And) else any)(results)
-    if isinstance(node, ast.Compare) and len(node.ops) == 1:
-        try:
-            left, right = _platform_value(node.left), _platform_value(node.comparators[0])
-            op = node.ops[0]
-            if isinstance(op, ast.Eq):
-                return left == right
-            if isinstance(op, ast.NotEq):
-                return left != right
-            if isinstance(op, ast.In):
-                return left in right
-            if isinstance(op, ast.NotIn):
-                return left not in right
-        except (TypeError, ValueError):
-            pass
-    return None
-
-
-def _declared_skip(call: ast.AST, reason: str, *, marker: bool) -> bool:
-    if not isinstance(call, ast.Call):
-        return False
-    name = ast.unparse(call.func)
-    if name not in ({'pytest.mark.skip', 'pytest.mark.skipif'} if marker else {'pytest.skip'}):
-        return False
-    reasons = [item.value for item in call.keywords if item.arg == 'reason']
-    if name.endswith('.skipif'):
-        if not call.args or not all(_platform_condition(test) is True for test in call.args):
-            return False
-    elif call.args:
-        reasons.append(call.args[0])
-    return len(reasons) == 1 and isinstance(reasons[0], ast.Constant) and reasons[0].value == reason
-
-
-def _runtime_skips(statements: list[ast.stmt], reason: str, line: int, predicates=()):
-    """Yield the verified branch predicates for explicit runtime skips."""
-    for item in statements:
-        if isinstance(item, ast.Expr) and item.lineno == line and _declared_skip(item.value, reason, marker=False):
-            yield predicates
-        if isinstance(item, ast.If):
-            active = _platform_condition(item.test)
-            if active is not None:
-                predicate = ast.unparse(item.test)
-                branch = item.body if active else item.orelse
-                yield from _runtime_skips(branch, reason, line,
-                                          (*predicates, predicate if active else f'not ({predicate})'))

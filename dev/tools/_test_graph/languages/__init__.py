@@ -34,11 +34,32 @@ whether the run reports files as they finish: it appends one header line and the
 ``progress.jsonl`` in a folder it passes to the core's ``progress(folder)`` callback (``core/formats.py`` reads it, and checks every
 line the same way for every language). A runner may also offer ``progress_evidence(folder, header, *, workers,
 package_mode)``, which returns the evidence the header stands for (None until it is whole; ``ValueError`` if it is
-unusable), ``admit_evidence(root, evidence, workers, markExpr, *, config, measured)``, which returns a reason to stop saving
+unusable), ``admit_evidence(root, evidence, workers, markExpr, *, config)``, which returns a reason to stop saving
 per file or ``''``, and ``progress_check(line, result, evidence, workers)``, which returns the file's result (skips
 added) or None; without them the evidence is the header. ``reports_runtime`` says the runner's files carry
-their runtime in the evidence; Python does not. ``plugin_module(config)`` (Python only) returns the dotted name of
-the pytest plug-in and refuses a tool folder that is no module path.
+their runtime in the evidence; Python does not.
+
+Optional hooks and flags the core calls on a runner, each only when the runner has it. Python implements all of them; a
+language that wants the same work later (Julia's manifest, R's installed packages) adds its own.
+
+- ``keeps_identity`` (flag) and ``recheck_identity(root, record, *, config)``. With the flag the core stores the identity's
+  ``stamp`` whole beside a hash of the rest (the 4,096-byte cap stays on the whole ``programs`` field, across every runner), and a
+  command that starts no program (``preview``, ``status``, the release check) asks the runner to recheck a saved record.
+  It returns the identity the record still stands for, or None; ``record`` is None when nothing is saved. The core hands
+  the result back as ``config['identities']`` so ``identity`` replays it instead of observing again.
+- ``launch_refusal(root, *, config, workers)`` returns ``''`` or one reason this runner refuses the launch (settings that could
+  redirect it, a missing worker package), before the graph's store is changed.
+- ``applies_marks`` (flag): the runner honors ``mark``, so the core may split its canaries by program marker.
+- ``clerical_keys`` (set), ``program_keys``, ``moved_keys``, ``requires_settings``, ``validate_settings(entry)``: which keys of the
+  language's table entry change no result (``settings_hash`` leaves them out), which it accepts, which an older table kept at
+  the top level, and the check of them.
+
+A reader module may offer ``file_marks(path, raw, *, config)``, which says from the source alone whether this host
+leaves the file out (``left_out``), whether it carries the guard mark (``guarded``) and each case's host (``marks``: ``nt``
+or ``posix``, with named variants); and ``declared_skip(raw, node, reason, phase, observed, *, config)``, which returns the
+conditions under which the source declares that skip, or None. Without them a language leaves nothing out and has no
+approved skips. Plan 4 fills them for other languages. ``plugin_module(config)`` (Python only) returns the dotted name
+of the pytest plug-in and refuses a tool folder that is no module path.
 
 Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
@@ -64,7 +85,7 @@ from typing import Callable
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
-_RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
+_RUNNER_FOLDERS = {'python': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
                    'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
 BACKENDS = tuple(_RUNNER_FOLDERS)  # the registered test backends
 
@@ -75,7 +96,8 @@ class TestFiles:
 
     A native language names a ``suffix`` file whose stem begins or ends with the given text, ignoring case, as MATLAB's
     ``test*.m`` and ``*Test.m`` always did; a file in a folder that starts with one of ``support_prefixes`` is support code,
-    not a test. A language with a rule of its own (Python's, which is case-sensitive) gives ``name_test`` instead.
+    not a test. A language with a rule of its own (Python's, which is case-sensitive) gives ``name_test`` instead, and
+    still names the ``suffix`` its test files end in, so two scopes of one folder can tell the languages apart.
     """
     __test__ = False  # not a pytest class
     suffix: str = ''
@@ -87,7 +109,7 @@ class TestFiles:
     @property
     def declaration_extension(self):
         """The suffix of the files whose declarations this language's reader reads (``''`` for Python)."""
-        return self.suffix
+        return self.suffix if self.name_test is None else ''
 
     def test_name(self, name):
         """Return whether a file name is one of this language's test files."""
@@ -146,7 +168,7 @@ def runner_for(backend):
     Parameters
     ----------
     backend : str
-        A registered test backend: ``'pytest'``, ``'matlab'``, ``'javascript'``, ``'julia'``, ``'rust'``, ``'r'``, ``'c'``, ``'cpp'``, ``'fortran'`` or ``'java'``.
+        A registered test backend: ``'python'``, ``'matlab'``, ``'javascript'``, ``'julia'``, ``'rust'``, ``'r'``, ``'c'``, ``'cpp'``, ``'fortran'`` or ``'java'``.
 
     Returns
     -------

@@ -63,7 +63,7 @@ _FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
 
 
 def _header_lines(lines, marker, skip=None):
-    """Yield ``(line number, text)`` for the first comment block of a file; see ``header_comments``."""
+    """Yield ``(line number, text)`` for the first comment block of a file."""
     started = False
     for number, raw in enumerate(lines):
         line = raw.strip()
@@ -76,16 +76,6 @@ def _header_lines(lines, marker, skip=None):
             continue
         else:
             return
-
-
-def header_comments(lines, marker, skip=None):
-    """Read the first comment block of a file, after any shebang and any line ``skip`` matches.
-
-    ``marker`` is the line-comment marker. Blank lines before and inside the block are passed over; the block ends
-    at the first line that is not a comment. Each line keeps its indent after the marker.
-    """
-    for _number, text in _header_lines(lines, marker, skip):
-        yield text
 
 
 def file_path(value):

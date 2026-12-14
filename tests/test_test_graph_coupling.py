@@ -64,22 +64,22 @@ from tests._windows_programs import make_symlink
 TABLE = """[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "lib", kind = "code"}, {path = "dev", kind = "code"}]
 root_files = []
-pytest_config = "pyproject.toml"
-watched_distributions = []
-canary_folders = ["unit"]
 broad_folders = []
 reexport_module = ""
 dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 program_folders = []
 home_files = []
 deps_skip_extras = []
 deps_skip_packages = []
 programs = []
+
+[tool.test_graph.plugins.python]
+tests = "tests"
+pytest_config = "pyproject.toml"
+canary_folders = ["unit"]
 """
 MATLAB_TABLE = """
 [tool.test_graph.plugins.matlab]

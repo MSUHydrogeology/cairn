@@ -22,7 +22,7 @@ Guards:
 - dev.tools._test_graph.core.store._convert_format
 - dev.tools._test_graph.core.store.test_paths
 - dev.tools._test_graph.core.store.release_project_python_stamp
-- dev.tools._test_graph.core.release.execution_environment
+- dev.tools._test_graph.languages.python.runner.execution_environment
 - dev.tools._test_graph.core.status.project
 - dev.tools._test_graph.languages.python.runner.launch_pytest
 - dev.tools._test_graph.languages.python.environment.measure
@@ -72,7 +72,6 @@ def _result(key):
 
 def test_keeps_complete_result_keys_and_saved_skips(store):
     folder, config = store
-    pytest_hash = "0" * 64
     shared = {"file:dev/module.py": "shared digest"}
     first = {**shared, "test:" + TARGET: "first digest"}
     second = {**shared, "test:" + NEIGHBOR: "second digest"}
@@ -84,29 +83,28 @@ def test_keeps_complete_result_keys_and_saved_skips(store):
     def change(board):
         board.update(seq=1, files=files)
 
-    assert runner.write_board(folder, pytest_hash, change, config=config)
+    assert runner.write_board(folder, change, config=config)
     saved = json.loads((folder / runner._GRAPH_NAME).read_bytes())
     pairs = set(first.items()) | set(second.items())
     assert {tuple(pair) for pair in saved["keyTable"]} == pairs
     assert len(saved["keyTable"]) == len(pairs)
-    reopened = runner.read_board(folder, pytest_hash, config=config)
+    reopened = runner.read_board(folder, config=config)
     assert reopened["files"] == files
 
     def unnamed(board):
         board["files"][NEIGHBOR]["pass"][0]["skips"] = {}
 
-    assert not runner.write_board(folder, pytest_hash, unnamed, io.StringIO(), config=config)
-    assert runner.read_board(folder, pytest_hash, config=config)["files"] == files
+    assert not runner.write_board(folder, unnamed, io.StringIO(), config=config)
+    assert runner.read_board(folder, config=config)["files"] == files
 
 
 @pytest.mark.parametrize("version", [11, 12])
 def test_format_11_graph_converts_on_write_and_keeps_its_results(store, version):
     folder, config = store
-    pytest_hash = "0" * 64
     key = {"file:dev/module.py": "shared digest", "test:" + TARGET: "digest"}
     kept = {TARGET: {"pass": [_result(key)]}}
     files = {**kept, NEIGHBOR: {"pass": [{**_result({"test:" + NEIGHBOR: "digest"}), "skipped": 1}]}}
-    old = runner._empty_board(pytest_hash) | {"seq": 1, "files": files}
+    old = runner._empty_board() | {"seq": 1, "files": files}
     if version == 12:
         old = runner._compact_board(old) | {"certification": {TARGET: {"key": [0]}}}
     else:
@@ -115,13 +113,13 @@ def test_format_11_graph_converts_on_write_and_keeps_its_results(store, version)
     raw = json.dumps(old | {"format": version}).encode()
     path.write_bytes(raw)
     err = io.StringIO()
-    assert runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
+    assert runner.write_board(folder, lambda board: None, err, config=config)
     backup = folder / f"graph-{sys.platform}.format-{version}.json"
     assert backup.read_bytes() == raw
     assert backup.name in err.getvalue()
     saved = json.loads(path.read_bytes())
     assert saved["format"] == runner.FORMAT and "keyTable" in saved and "certification" not in saved
-    reopened = runner.read_board(folder, pytest_hash, config=config)
+    reopened = runner.read_board(folder, config=config)
     assert reopened["seq"] == 1
     assert reopened["files"] == kept  # a result that counts skips without naming them is dropped
 
@@ -132,25 +130,24 @@ def _stub_bytes(runner):
 
 def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(store):
     folder, config = store
-    pytest_hash = "0" * 64
     target = folder / runner._GRAPH_NAME
     earlier_name = folder / f"board-{sys.platform}.json"
     earlier_folder = folder.parent / "promise-board-4"
     earlier_folder.mkdir()
     earlier_path = earlier_folder / runner._GRAPH_NAME
-    old = json.dumps(runner._empty_board(pytest_hash) | {"format": 11, "seq": 1}).encode()
+    old = json.dumps(runner._empty_board() | {"format": 11, "seq": 1}).encode()
     set_aside = folder.parent / "saved-graph.json"
     target.write_bytes(b'{"format": 3}')
     err = io.StringIO()
-    assert not runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
+    assert not runner.write_board(folder, lambda board: None, err, config=config)
     assert "rebuild" in err.getvalue()
     target.unlink()
     for path in (earlier_name, earlier_path):
         path.write_bytes(old)
         err = io.StringIO()
-        assert not runner.write_board(folder, pytest_hash, lambda board: board.update(seq=2), err, config=config)
+        assert not runner.write_board(folder, lambda board: board.update(seq=2), err, config=config)
         assert "set it aside and rebuild" in err.getvalue()
-        assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 0
+        assert runner.read_board(folder, config=config)["seq"] == 0
         assert path.read_bytes() == old
         path.rename(set_aside.with_name(f"saved-{path.parent.name}-{path.name}"))
 
@@ -159,8 +156,8 @@ def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(st
     legacy_blob = folder / "blobs" / ("a" * 40)
     legacy_blob.parent.mkdir()
     legacy_blob.write_bytes(b"earlier snapshot")
-    assert runner.write_board(folder, pytest_hash, lambda board: board.update(seq=1), config=config)
-    assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 1
+    assert runner.write_board(folder, lambda board: board.update(seq=1), config=config)
+    assert runner.read_board(folder, config=config)["seq"] == 1
     assert earlier_name.read_bytes() == stub
     assert legacy_blob.read_bytes() == b"earlier snapshot"
 
@@ -168,9 +165,8 @@ def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(st
 @pytest.mark.parametrize("limit", ["candidate-bytes", "existing-bytes", "key-references"])
 def test_write_refuses_over_limit_evidence_before_preparing_a_replacement(store, monkeypatch, limit):
     folder, config = store
-    pytest_hash = "0" * 64
     ref = {"test:" + TARGET: "digest"}
-    assert runner.write_board(folder, pytest_hash, lambda board: None, config=config)
+    assert runner.write_board(folder, lambda board: None, config=config)
     path = folder / runner._GRAPH_NAME
     original = path.read_bytes()
     if limit == "existing-bytes":
@@ -184,7 +180,7 @@ def test_write_refuses_over_limit_evidence_before_preparing_a_replacement(store,
         board.update(seq=1, files={TARGET: {"pass": [_result(ref)]}})
 
     err = io.StringIO()
-    assert not runner.write_board(folder, pytest_hash, change, err, config=config,
+    assert not runner.write_board(folder, change, err, config=config,
                                   prepare=lambda: pytest.fail("refused graph reached prepare"))
     assert "read limit" in err.getvalue() or "key references" in err.getvalue()
     assert path.read_bytes() == original
@@ -192,22 +188,21 @@ def test_write_refuses_over_limit_evidence_before_preparing_a_replacement(store,
 
 def test_read_accepts_translated_keys_and_refuses_malformed_references(store):
     folder, config = store
-    pytest_hash = "0" * 64
     path = folder / runner._GRAPH_NAME
     key = {"test:" + TARGET: "digest"}
     result = {"key": [0], "commit": "", "seq": 1, "skipped": 0, "seconds": 0, "worktree": "old"}
-    translated = {"format": runner.FORMAT, "seq": 1, "generation": "a" * 32, "pytestIni": pytest_hash,
+    translated = {"format": runner.FORMAT, "seq": 1, "generation": "a" * 32,
                   "fingerprints": [], "keyTable": [list(item) for item in key.items()],
                   "files": {TARGET: {"pass": [result]}}}
     path.write_text(json.dumps(translated), encoding="utf-8")
-    board = runner.read_board(folder, pytest_hash, config=config)
+    board = runner.read_board(folder, config=config)
     assert board["files"][TARGET]["pass"][0]["key"] == key
 
     translated["keyTable"].append(["test:" + TARGET, "other digest"])
     for invalid in ([0, 1], [True], [2]):
         result["key"] = invalid
         path.write_text(json.dumps(translated), encoding="utf-8")
-        assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 0
+        assert runner.read_board(folder, config=config)["seq"] == 0
 
 
 def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, capsys):
@@ -219,7 +214,7 @@ def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, ca
     def prepare():
         raise PermissionError("a check before the replace was refused")
 
-    assert not runner.write_board(folder, "0" * 64, change, config=config, prepare=prepare)
+    assert not runner.write_board(folder, change, config=config, prepare=prepare)
     shown = capsys.readouterr().err
     assert "PermissionError" in shown and "in use" not in shown
 
@@ -250,11 +245,10 @@ def _record_passes(root, *paths):
     tree, ids = select.read_worktree(root, config)
     keys = select.result_keys(tree, ids, config)
     folder = runner.find_store(root, create=True)
-    pytest_hash = runner.pytest_hash(root, config=config)
     passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
-    assert runner.write_board(folder, pytest_hash, lambda board: runner.merge_run(
+    assert runner.write_board(folder, lambda board: runner.merge_run(
         board, keys, "", dict.fromkeys(paths, passed), "fixture"), config=config)
-    return folder, pytest_hash, config
+    return folder, config
 
 
 def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_missing_or_linked_tool_folder(tmp_path):
@@ -325,36 +319,34 @@ def test_native_report_requires_complete_case_outcomes(case, expected):
 
 def test_the_board_read_follows_a_linked_store_folder_but_refuses_a_linked_file(tmp_path, store):
     folder, config = store
-    pytest_hash = "0" * 64
     key = {"test:" + TARGET: "digest"}
     evidence = {TARGET: {"pass": [_result(key)]}}
 
     def save(board):
         board.update(seq=1, files=evidence)
 
-    assert runner.write_board(folder, pytest_hash, save, config=config)
+    assert runner.write_board(folder, save, config=config)
     linked = tmp_path / "linked-folder"
     try:
         make_symlink(linked, folder, target_is_directory=True)
     except OSError:
         pytest.skip("this host cannot make a symbolic link")
-    assert runner.read_board(linked, pytest_hash, config=config)["files"] == evidence
+    assert runner.read_board(linked, config=config)["files"] == evidence
 
     path = folder / runner._GRAPH_NAME
     saved = folder / "elsewhere.json"
     path.rename(saved)
     make_symlink(path, saved)
     raw = saved.read_bytes()
-    assert not runner.read_board(folder, pytest_hash, config=config)["files"]
+    assert not runner.read_board(folder, config=config)["files"]
     assert saved.read_bytes() == raw
 
 
 def test_an_empty_board_reports_the_reason_without_disclosing_input(project):
     config = select.load_config(project / "dev/tools")
     folder = runner.find_store(project, create=True)
-    pytest_hash = runner.pytest_hash(project, config=config)
     path = folder / runner._GRAPH_NAME
-    assert runner.write_board(folder, pytest_hash, lambda board: None, config=config)
+    assert runner.write_board(folder, lambda board: None, config=config)
     stored = json.loads(path.read_bytes())
     secret = "SECRET-NAME"
     cases = {
@@ -424,7 +416,7 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
         assert fold(data | change)[0] is None
     assert fold(data, workers=None)[0] is None
 
-    observation = environment.observe(config["watched_distributions"])
+    observation = environment.observe(config["plugins"]["python"].get("watched_distributions", []))
     measured = observation["measurement"]
     worker = {"plugin": plugin, "environment": observation}
     observed = data | {"environment": observation, "workerEnvironment": [worker, worker]}
@@ -444,7 +436,7 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
     kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
     nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
     plugin = str(ROOT / "dev/tools/_test_graph/languages/python/plugin.py")
-    observation = environment.observe(config["watched_distributions"])
+    observation = environment.observe(config["plugins"]["python"].get("watched_distributions", []))
     measured = observation["measurement"]
     worker = {"plugin": plugin, "environment": observation}
     data = {
@@ -493,14 +485,14 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(project):
         '"""Fixture.\n\nGuards:\n- src/fixture/component.py\n"""\n\ndef test_it():\n    pass\n',
         encoding="utf-8")
     _commit_fixture(project, "src", "tests")
-    folder, pytest_hash, config = _record_passes(project, TARGET)
+    folder, config = _record_passes(project, TARGET)
     tree, ids = select.read_worktree(project, config)
     keys = select.result_keys(tree, ids, config)
     result = {NEIGHBOR: {"outcome": "pass", "skipped": 0, "seconds": 0}}
     for index in range(40):
-        assert runner.write_board(folder, pytest_hash, lambda board: runner.merge_run(
+        assert runner.write_board(folder, lambda board: runner.merge_run(
             board, keys, "", result, f"later run {index}"), config=config)
-    board = runner.read_board(folder, pytest_hash, config=config)
+    board = runner.read_board(folder, config=config)
     report = runner.board_report(board, tree, ids, config=config)
     assert report["files"][TARGET]["state"] == "green"
     assert report["files"][NEIGHBOR]["state"] == "green"
@@ -652,7 +644,7 @@ def test_skipping_disabled_by_addopts_keeps_the_test_listed(project):
 
 def test_a_canary_part_with_every_file_left_out_falls_back(project):
     config = select.load_config(project / "dev/tools")
-    (project / "tests" / config["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
+    (project / "tests" / config["plugins"]["python"]["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
     _commit_fixture(project, "tests")
     report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR)
     assert "general canary: 1 file(s)" in report
@@ -735,15 +727,17 @@ def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts
 
     started = []
     monkeypatch.setattr(process, "run_child", lambda *args, **options: started.append(args))
-    with pytest.raises(ValueError, match="no verifiable project Python observation"):
-        runner.release_project_python_stamp(project, select.load_config(project / "dev/tools"))
+    config = select.load_config(project / "dev/tools")
+    config["plugins"]["python"]["python_interpreter"] = sys.executable
+    with pytest.raises(ValueError, match="no verifiable python identity"):
+        runner.release_identities(project, config, {TARGET})
     assert started == []
 
 
 # Declared exception (internal hook): the session kernel's environment reader is replaced so the test names the
 # recorded settings; a real record would need the per-worktree file the session tool writes.
 def test_the_release_environment_drops_launch_controls_and_applies_only_settled_settings(tmp_path, monkeypatch):
-    from dev.tools._test_graph.core import release as graph_release
+    from dev.tools._test_graph.languages.python import runner as python_runner
 
     inherited = {"PYTEST_ADDOPTS": "-x", "PYTHONPATH": "/elsewhere", "CAIRN_FULL_SUITE": "1", "OLDPWD": "/x",
                  "CAIRN_NATIVE_RUN_EXTRA": "1", "PROJECT_TOKEN": "listed by the project", "KEPT": "invocation"}
@@ -752,7 +746,7 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
     settings = {"KEPT": {"state": "settled", "value": "record"}, "FROM_RECORD": {"state": "settled", "value": "record"},
                 "OLD_ONE": {"state": "stale", "value": "old"}, "PROJECT_TOKEN": {"state": "settled", "value": "x"}}
     monkeypatch.setattr(select.session_kernel(), "read_environment", lambda root: {"settings": settings})
-    env = graph_release.execution_environment(tmp_path, config={"release_env_drop": ["project_token"],
+    env = python_runner.execution_environment(tmp_path, config={"release_env_drop": ["project_token"],
                                                                 "pythonpath": ["src"]})
     assert not {"PYTEST_ADDOPTS", "CAIRN_FULL_SUITE", "OLDPWD", "CAIRN_NATIVE_RUN_EXTRA", "PROJECT_TOKEN",
                 "OLD_ONE"} & set(env)
@@ -813,3 +807,39 @@ def test_watched_versions_come_from_the_installation_roots_and_ambiguity_is_refu
     version, root = measured["versions"]["pytest"]
     assert version == metadata.version("pytest") and root in measured["roots"]
     assert environment.measure(set()) == {"roots": [], "versions": {}}
+
+
+def test_a_changed_tools_pytest_version_changes_the_environment_and_the_release_origin(project, monkeypatch):
+    from importlib import metadata
+
+    from dev.tools._test_graph.core import release as graph_release
+
+    config = runner._scope_plugins(select.load_config(project / "dev/tools"), {TARGET})
+    first = runner.environment_fingerprint(project, config=config)
+    real = metadata.version
+    monkeypatch.setattr(metadata, "version", lambda name: "0.0.1" if name == "pytest" else real(name))
+    second = runner.environment_fingerprint(project, config=config)
+    assert first["programs"] != second["programs"]
+    tree = graph_release.ExactTree.__new__(graph_release.ExactTree)
+    candidate = graph_release.Candidate(project, "h", "t", "mac", "3.13.1", frozenset(), frozenset(), {}, frozenset(),
+                                        10, tree, {}, {})
+    assert candidate.origin(first)["environment"] != candidate.origin(second)["environment"]
+
+
+def test_a_format_13_graph_converts_keeping_file_records_and_python_results(project):
+    config = select.load_config(project / "dev/tools")
+    folder = project / ".git" / "test-graph-fixture"
+    folder.mkdir()
+    result = {"key": {"test:" + TARGET: "digest"}, "commit": "", "seq": 1, "skipped": 0, "seconds": 0,
+              "worktree": "old"}
+    old = {"format": 13, "seq": 1, "generation": "a" * 32, "pytestIni": "f" * 64,
+           "fingerprints": [{"seq": 1, "deps": "d", "python": "3.13", "config": "c" * 64,
+                             "programs": json.dumps({"@runner:pytest": "x", "@runner:no-pytest": "y"},
+                                                    sort_keys=True, separators=(",", ":"))}],
+           "files": {TARGET: {"pass": [result]}}}
+    (folder / runner._GRAPH_NAME).write_text(json.dumps(old), encoding="utf-8")
+    runner._translate_stored_graph(folder, config=config, err=io.StringIO())
+    board = runner.read_board(folder, config=config)
+    assert board["format"] == runner.FORMAT == 14 and "pytestIni" not in board
+    assert board["files"][TARGET]["pass"][0]["key"] == {"test:" + TARGET: "digest"}
+    assert list(json.loads(board["fingerprints"][0]["programs"])) == ["@runner:python"]

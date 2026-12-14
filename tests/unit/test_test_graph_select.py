@@ -47,6 +47,7 @@ import ast
 import hashlib
 import json
 import io
+import re
 import shutil
 import subprocess
 import tomllib
@@ -64,6 +65,14 @@ ROOT = repository_root(Path(__file__))
 CANARY = "tests/unit/test_canary.py"
 TARGET = "tests/test_target.py"
 NEIGHBOR = "tests/test_neighbor.py"
+
+
+def _set_routine_limit(root, limit):
+    """Write the table's routine run-file limit (the graph table, not a test helper, now holds it)."""
+    path = root / "pyproject.toml"
+    text = re.sub(r"^routine_run_file_threshold = .*\n", "", path.read_text(encoding="utf-8"), flags=re.M)
+    path.write_text(text.replace("broad_folders = []", f"broad_folders = []\nroutine_run_file_threshold = {limit}", 1),
+                    encoding="utf-8")
 
 
 @pytest.fixture
@@ -118,7 +127,7 @@ def _promised(name, text, body="return 1"):
     return (f'def {name}():\n    """Return it.\n\n    Promises:\n    - {text}\n    """\n    {body}\n').encode()
 
 
-@pytest.mark.parametrize("case", ["existing-table", "linked-pyproject", "no-tests", "bad-pythonpath"])
+@pytest.mark.parametrize("case", ["existing-table", "linked-pyproject", "no-tests", "bad-pythonpath", "overlapping-scopes"])
 def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     root = tmp_path
     _init_project(root)
@@ -135,6 +144,15 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
             pytest.skip("this host cannot make a symbolic link")
     elif case == "no-tests":
         shutil.rmtree(root / "tests")
+    if case == "overlapping-scopes":
+        select.init_table(root)
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+        (root / "pyproject.toml").write_text(
+            text + '\n[tool.test_graph.plugins.other]\ntests = "tests"\nsetup = "setup.py"\ncanaries = ["tests/test_target.py"]\n',
+            encoding="utf-8")
+        with pytest.raises(ValueError, match="plugins"):
+            select.load_config(root)
+        return
     if case == "bad-pythonpath":
         select.init_table(root)
         text = (root / "pyproject.toml").read_text(encoding="utf-8")
@@ -936,16 +954,15 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(projec
     seed, seed_ids = select.read_worktree(root, config)
     keys = select.result_keys(seed, seed_ids, config)
     folder = store.find_store(root, create=True)
-    pytest_hash = store.pytest_hash(root, config=config)
     passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
-    assert store.write_board(folder, pytest_hash, lambda board: store.merge_run(
+    assert store.write_board(folder, lambda board: store.merge_run(
         board, keys, original, dict.fromkeys((CANARY, TARGET, NEIGHBOR), passed), "fixture"), config=config)
 
     (root / document).write_text("after\n", encoding="utf-8")
     (root / "tests/README.md").write_text("after\n", encoding="utf-8")
     assert set(_command(root, "select")[0].splitlines()) == {TARGET, NEIGHBOR}
 
-    board = store.read_board(folder, pytest_hash, config=config)
+    board = store.read_board(folder, config=config)
     live, ids = select.read_worktree(root, config)
     states = store.board_report(board, live, ids, config=config)["files"]
     assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
@@ -983,12 +1000,12 @@ def test_preview_is_read_only_and_whole_graph_follows_the_routine_limit(project)
     _commit_fixture(project, "tests")
     at_limit, _ = _command(project, "run", "--preview", "--full")
     assert "maintainer-approved" not in at_limit
-    (project / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 5\n", encoding="utf-8")
-    _commit_fixture(project, "tests/conftest.py")
+    _set_routine_limit(project, 5)
+    _commit_fixture(project, "pyproject.toml")
     still_at_limit, _ = _command(project, "run", "--preview", "--full")
     assert "maintainer-approved" not in still_at_limit
-    (project / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 4\n", encoding="utf-8")
-    _commit_fixture(project, "tests/conftest.py")
+    _set_routine_limit(project, 4)
+    _commit_fixture(project, "pyproject.toml")
     preview, _ = _command(project, "run", "--preview", "--full")
     assert "initial launches require --maintainer-approved" in preview
     _, refused = _command(project, "run", "--full", status=4)
@@ -1237,3 +1254,25 @@ def test_each_cached_reader_call_gives_what_the_reader_gives_cold_remembered_and
     assert languages.test_hash(reader, path, raw, config, opaque=True) is None
     assert languages.owner_hash(reader, path, None, "test_it", config) is None
     assert languages.file_digest(reader, path, None, "blob", config) == reader.file_digest(path, None, "blob")
+
+
+def test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multiline_key(tmp_path):
+    root = tmp_path
+    _init_project(root)
+    old = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    table = old.partition("\n[tool.test_graph_roster]")[0]
+    table = table.partition("\n[tool.test_graph.plugins.python]")[0]
+    table += '\npytest_config = "pyproject.toml"\ncanary_folders = ["unit"]\nhost_marker = "native"\n'
+    (root / "pyproject.toml").write_text(table, encoding="utf-8")
+    with pytest.raises(ValueError, match="plugins"):
+        select.load_config(root)
+    _, written, _ = select.convert_table(root)
+    assert written
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert "[tool.test_graph.plugins.python]" in text
+    assert text.count("pytest_config") == 1
+    commented = table.replace('canary_folders = ["unit"]', 'canary_folders = [\n    "unit",  # first\n]')
+    (root / "pyproject.toml").write_text(commented, encoding="utf-8")
+    _, written, shown = select.convert_table(root)
+    assert not written and "[tool.test_graph.plugins.python]" in shown
+    assert (root / "pyproject.toml").read_text(encoding="utf-8") == commented

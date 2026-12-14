@@ -67,18 +67,15 @@ Promises:
   the end of the run; a later failure of a saved file is recorded over it.
 """
 
-import ast
 import contextlib
 import dataclasses
 import hashlib
-import importlib.util
 import io
 import json
 import math
 import os
 import random
 import re
-import shlex
 import stat
 import sys
 import tempfile
@@ -90,11 +87,9 @@ from pathlib import Path
 from . import facts, formats, release, select
 from .. import languages
 from ..languages import runner_for
-from ..languages.python import reader as python_reader
-from ..languages.python import environment as test_graph_environment
 
 # Bump when an older runner would misread a graph this code writes.
-FORMAT = 13
+FORMAT = 14
 _STORE_NAME = 'test-graph'
 _FACTS_NAME = 'facts.json'
 _LEGACY_STORES = ('promise-board-4', 'promise-board')
@@ -103,9 +98,10 @@ _STUB_FORMAT = 99
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
 # The older formats a writer translates itself (format 11 keeps full keys; format 12 indexes them and may hold
-# release receipts; format 13 saves the skipped cases of a result). Remove this conversion once every supported
-# source release already writes format 13 (the rule above _OWNER_MOVES in install/_scaffold/upgrade.py).
-_CONVERTED_FROM = (11, 12)
+# release receipts; format 13 saves the skipped cases of a result and a ``pytestIni`` hash; format 14 leaves that hash
+# to Python's identity). Remove this conversion once every supported source release already writes format 14
+# (the rule above _OWNER_MOVES in install/_scaffold/upgrade.py).
+_CONVERTED_FROM = (11, 12, 13)
 _OLD_RECEIPTS = 'certification'  # the release receipts a format-12 graph may hold; conversion drops them
 _BOARD_LIMIT = 16 * 1024 * 1024
 _STUB_LIMIT = 4096
@@ -124,7 +120,7 @@ _OUTCOMES = ('pass', 'fail', 'skip')
 _RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
 _SKIP_KEYS = {'outcome', 'phase', 'reason', 'source'}
 _SKIP_OUTCOMES = ('skipped', 'xfailed', 'xpassed')
-_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files', 'generation'}
+_BOARD_KEYS = {'format', 'seq', 'fingerprints', 'files', 'generation'}
 _KEY_TABLE = 'keyTable'
 _KEY_ENTRY_LIMIT = 500
 _MAX_KEY_REFERENCES = 1_000_000  # bounds both the table and all expanded key entries
@@ -135,15 +131,15 @@ _MAX_MISSES = 50
 _MAX_MISS_DEFS = 50
 _SHOWN_STANDING = 10
 _SHOWN_CHANGED = 5
-# The environment fingerprint. ``pytestIni`` (the hash of the pytest settings file) is the newest part: a fingerprint
-# stored before it existed has only the first three, is still valid, and never matches the current one,
-# so the first run after the change makes one canary (accepted and expected), then stores the new kind.
+# The environment fingerprint. A fingerprint stored before ``config`` existed has only the first three parts, is still
+# valid, and never matches the current one, so the first run after the change makes one canary (accepted and expected),
+# then stores the new kind.
 # ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table without its clerical keys
-# (``select.settings_hash``): an edit of any other key runs the canary.
+# (``select.settings_hash``): an edit of any other key runs the canary. ``python`` is the tools' Python major.minor.
+# Each runner's own identity (its program, its settings, a project Python) sits in ``programs`` as ``@runner:<name>``.
 # The ``deps`` part ignores blank and comment-only lines of environment.yml, so a comment edit runs no canary.
 _OLD_ENVIRONMENT_KEYS = ('deps', 'python', 'programs')
-_PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
-_ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
+_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'config')
 _MAX_SPOT = 50
 MAX_SEED = 2 ** 32
 # ``status``: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
@@ -300,22 +296,20 @@ def _board_refusal(board, *, config):
         return 'the top-level keys are not the keys of a graph'
     if type(board['format']) is not int or board['format'] != FORMAT:
         return 'the format number is not one this tool reads'
-    if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
-            and is_count(board['seq'])
+    if not (is_count(board['seq'])
             and isinstance(board['generation'], str) and _GENERATION.fullmatch(board['generation'])):
-        return 'the pytest settings hash, the sequence number or the generation token is malformed'
+        return 'the sequence number or the generation token is malformed'
     fingerprints = board['fingerprints']
     if not isinstance(fingerprints, list) or len(fingerprints) > _MAX_FINGERPRINTS:
         return 'the environment records are malformed or too many'
     for fingerprint in fingerprints:
         if not (isinstance(fingerprint, dict)
-                and set(fingerprint) in ({*_OLD_ENVIRONMENT_KEYS, 'seq'}, {*_PYTEST_ENVIRONMENT_KEYS, 'seq'},
-                                         {*_ENVIRONMENT_KEYS, 'seq'})
+                and set(fingerprint) in ({*_OLD_ENVIRONMENT_KEYS, 'seq'}, {*_ENVIRONMENT_KEYS, 'seq'})
                 and is_count(fingerprint['seq']) and fingerprint['seq'] <= board['seq']
                 and all(isinstance(fingerprint[key], str) and len(fingerprint[key]) <= 4096
                         for key in _OLD_ENVIRONMENT_KEYS)
                 and all(isinstance(fingerprint[key], str) and _SNAPSHOT_NAME.fullmatch(fingerprint[key])
-                        for key in ('pytestIni', 'config') if key in fingerprint)):
+                        for key in ('config',) if key in fingerprint)):
             return 'an environment record is malformed'
     files = board['files']
     if not isinstance(files, dict) or len(files) > _MAX_PATHS:
@@ -375,10 +369,10 @@ def valid_skips(path, skips, skipped):
                     for node, detail in skips.items()))
 
 
-def _empty_board(pytestHash):
+def _empty_board():
     """Return a graph with no records."""
     return {
-        'format': FORMAT, 'pytestIni': pytestHash, 'seq': 0,
+        'format': FORMAT, 'seq': 0,
         'fingerprints': [], 'files': {}, 'generation': os.urandom(16).hex(),
     }
 
@@ -482,15 +476,35 @@ def _without_unnamed_skips(board, config):
     """Drop each Python record that counts skipped cases without naming them; its file then shows stale."""
     files = {}
     for path, entry in board['files'].items():
-        backend = select.test_plugin(path, config) if config.get('plugins') else 'pytest'
-        files[path] = entry if backend != 'pytest' else {
+        backend = select.test_plugin(path, config)
+        files[path] = entry if backend != 'python' else {
             outcome: kept for outcome, records in entry.items()
             if (kept := [record for record in records if not (isinstance(record, dict) and record.get('skipped'))])}
     return {**board, 'files': {path: entry for path, entry in files.items() if entry}}
 
 
+def _runner_names_of_old_graph(board):
+    """Translate a format-13 graph's environment records: no ``pytestIni``, ``@runner:python``, no Python-free marker."""
+    board.pop('pytestIni', None)
+    for fingerprint in board.get('fingerprints', ()):
+        if not isinstance(fingerprint, dict):
+            continue
+        fingerprint.pop('pytestIni', None)
+        try:
+            programs = json.loads(fingerprint['programs'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not isinstance(programs, dict):
+            continue
+        programs.pop('@runner:no-pytest', None)
+        if '@runner:pytest' in programs:
+            programs['@runner:python'] = programs.pop('@runner:pytest')
+        fingerprint['programs'] = json.dumps(programs, sort_keys=True, separators=(',', ':'))
+    return board
+
+
 def _convert_format(pathStore, *, config, err):
-    """Translate a format-11 or format-12 graph to the current format in place. The caller holds the writer lock.
+    """Translate a format-11, -12 or -13 graph to the current format in place. The caller holds the writer lock.
 
     Promises:
     - Keep the original bytes as ``graph-<platform>.format-<N>.json`` beside the graph, created only
@@ -512,6 +526,7 @@ def _convert_format(pathStore, *, config, err):
         translated['format'] = FORMAT
         if version == 12:
             translated = _expand_board(translated)
+        translated = _runner_names_of_old_graph(deepcopy(translated))
         translated = _without_unnamed_skips(translated, config)
         if not _valid_board(translated, config=config):
             raise ValueError(f'the format {version} graph did not pass its own checks')
@@ -646,7 +661,7 @@ def _expand_board(board):
     return expanded
 
 
-def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
+def read_board(pathStore, *, config, refuse_newer=False):
     """Read a compact graph as complete keys, or return an empty graph.
 
     Promises:
@@ -664,7 +679,7 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
                 return expanded
         except (AttributeError, KeyError, TypeError, ValueError, RecursionError, MemoryError, OSError):
             pass
-    return _empty_board(pytestHash)
+    return _empty_board()
 
 
 _KEPT_RECORDS = 3  # records of one outcome a file keeps, each for a different key
@@ -807,7 +822,7 @@ def _writer_lock(pathStore):
         os.close(fd)
 
 
-def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
+def write_board(pathStore, change, err=None, *, config, prepare=None, published=None):
     """Re-read the graph, apply ``change`` to what was read, and replace the file.
 
     Promises:
@@ -822,8 +837,6 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     ----------
     pathStore : pathlib.Path
         The store folder from ``find_store(root, create=True)``.
-    pytestHash : str
-        SHA-256 of the pytest settings file; stored at the top level as information only.
     change : callable
         Takes the graph and changes it in place, for example through ``merge_run``.
     err : file object, optional
@@ -857,11 +870,10 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     try:
         with _writer_lock(pathStore):
             _convert_format(pathStore, config=config, err=err)
-            board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+            board = read_board(pathStore, config=config, refuse_newer=True)
             if change(board) is False:
                 return False
             board['format'] = FORMAT
-            board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
             refusal = _board_refusal(board, config=config)
             if refusal:
                 files = board.get('files') if isinstance(board, dict) else None
@@ -1004,194 +1016,29 @@ def classify_file(collected, outcomes):
     return {'outcome': 'pass' if len(collected) > skipped else 'skip', 'skipped': skipped}
 
 
-def _is_guarded(raw, config):
-    """Return True if a test file's source uses ``pytest.mark.<guard_marker>`` (found by parsing only).
+def _file_marks(path, raw, config):
+    """Return a test file's marks from its reader's ``file_marks`` hook, or None when its reader has none.
 
-    Always False when the table's ``guard_marker`` is ``""``.
+    A source whose marks cannot be established reads as having none here; the release check refuses it.
     """
-    if not config['guard_marker'] or len(raw) > facts.SIZE_LIMIT_BYTES:
-        return False
-    try:
-        tree = ast.parse(python_reader.normalize_newlines(raw))
-    except facts.OPAQUE_ERRORS:
-        return False
-    return any(
-        isinstance(node, ast.Attribute) and node.attr == config['guard_marker']
-        and isinstance(node.value, ast.Attribute) and node.value.attr == 'mark'
-        for node in ast.walk(tree)
-    )
-
-
-# Names no skip-mark file may mention anywhere: each can rebind a name the recognizer reads, or change how
-# pytest decides skipping. A list cannot close every route (a string patch target, a plugin, a conftest hook);
-# the recognizer reads only the file's syntax, and ``status`` lists every path it leaves out.
-_SKIP_MARK_BANNED = frozenset({'globals', 'vars', 'setattr', 'delattr', 'exec', 'eval', 'compile', '__import__',
-                               'importlib', '__dict__', '__builtins__', 'builtins'})
-
-
-def _platform_comparison(condition):
-    """Return (module, skip decision) for one literal ``os.name`` or ``sys.platform`` comparison, or None."""
-    if not isinstance(condition, ast.Compare) or len(condition.ops) != 1:
-        return None
-    field, value, op = condition.left, condition.comparators[0], condition.ops[0]
-    if (not isinstance(field, ast.Attribute) or not isinstance(field.value, ast.Name)
-            or not isinstance(value, ast.Constant) or not isinstance(op, (ast.Eq, ast.NotEq))):
-        return None
-    module = field.value.id
-    if (module, field.attr) == ('os', 'name') and value.value in ('nt', 'posix'):
-        same = os.name == value.value
-    elif (module, field.attr) == ('sys', 'platform') and value.value in ('win32', 'linux', 'darwin'):
-        same = sys.platform == value.value
-    else:
-        return None
-    return module, same == isinstance(op, ast.Eq)
-
-
-def _plain_platform_imports(source, assignment, modules):
-    """Return True when the statements before the mark are a docstring, ``__future__`` and plain imports only,
-    each module the comparisons read is imported plainly before the mark, and nothing rebinds those names
-    or ``pytestmark``."""
-    before = source.body[:source.body.index(assignment)]
-    for position, node in enumerate(before):
-        if isinstance(node, ast.Import) or (isinstance(node, ast.ImportFrom) and node.module == '__future__'):
-            continue
-        if position == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
-                and isinstance(node.value.value, str):
-            continue
-        return False
-    plain = {id(node) for node in before if isinstance(node, ast.Import)}
-    reserved = modules | {'pytestmark'}
-    imported = set()
-    for node in ast.walk(source):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            for alias in node.names:
-                binding = alias.asname or alias.name.split('.')[0]
-                if binding == '*':
-                    return False
-                if binding not in reserved:
-                    continue
-                if id(node) not in plain or alias.asname is not None or alias.name != binding:
-                    return False
-                imported.add(binding)
-        elif isinstance(node, ast.Name) and node is not assignment.targets[0]:
-            if node.id in reserved and not isinstance(node.ctx, ast.Load):
-                return False
-        elif isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
-            base = node.value
-            while isinstance(base, (ast.Attribute, ast.Subscript)):
-                base = base.value
-            if isinstance(base, ast.Name) and base.id in reserved:
-                return False
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
-                               ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name in reserved:
-            return False
-        elif isinstance(node, ast.MatchMapping) and node.rest in reserved:
-            return False
-    return imported == modules
-
-
-def _names_a_banned_routine(source):
-    """Return True if the module mentions a name in ``_SKIP_MARK_BANNED``, or any attribute named ``modules``
-    or ``__dict__``, anywhere."""
-    for node in ast.walk(source):
-        if isinstance(node, ast.Name) and node.id in _SKIP_MARK_BANNED:
-            return True
-        if isinstance(node, ast.Attribute):
-            if node.attr in _SKIP_MARK_BANNED:
-                return True
-            if node.attr == 'modules':  # sys.modules under any alias or base: a module table can rebind pytestmark
-                return True
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or '']
-            if any(part in _SKIP_MARK_BANNED for name in names for part in name.split('.')):
-                return True
-    return False
-
-
-def _excluded_on_platform(raw, companions):
-    """Return True only for a whole-module pytest skip that this host's platform decides.
-
-    Promises: bytes whose one module-level ``pytestmark`` is a ``pytest.mark.skipif`` on a literal ``os.name``
-    or ``sys.platform`` comparison that is true here, optionally with bare marks in ``companions``, and nothing
-    else before it but a docstring, ``__future__`` and plain imports; any other shape, or a name in
-    ``_SKIP_MARK_BANNED``, returns False (the file stays listed). Non-bytes input returns False.
-    """
-    if not isinstance(raw, bytes) or len(raw) > facts.SIZE_LIMIT_BYTES \
-            or b'pytestmark' not in raw or b'skipif' not in raw:
-        return False
-    try:
-        source = ast.parse(python_reader.normalize_newlines(raw))
-    except facts.OPAQUE_ERRORS:
-        return False
-    assignments = [node for node in source.body if isinstance(node, ast.Assign)
-                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
-                   and node.targets[0].id == 'pytestmark']
-    if len(assignments) != 1 or _names_a_banned_routine(source):
-        return False
-    assignment = assignments[0]
-    value = assignment.value
-    marks = value.elts if isinstance(value, ast.List) else [value]
-    modules = {'pytest'}
-    excluded = False
-    for mark in marks:
-        attr = mark.func if isinstance(mark, ast.Call) else mark
-        if (not isinstance(attr, ast.Attribute) or not isinstance(attr.value, ast.Attribute)
-                or attr.value.attr != 'mark' or not isinstance(attr.value.value, ast.Name)
-                or attr.value.value.id != 'pytest'):
-            return False
-        if attr.attr != 'skipif':
-            if isinstance(mark, ast.Call) or attr.attr not in companions:
-                return False
-            continue
-        if (not isinstance(mark, ast.Call) or len(mark.args) != 1 or len(mark.keywords) != 1
-                or mark.keywords[0].arg != 'reason' or not isinstance(mark.keywords[0].value, ast.Constant)
-                or not isinstance(mark.keywords[0].value.value, str)):
-            return False
-        check = _platform_comparison(mark.args[0])
-        if check is None:
-            return False
-        module, skip = check
-        modules.add(module)
-        excluded |= skip
-    return excluded and _plain_platform_imports(source, assignment, modules)
-
-
-def _platform_companions(config):
-    """Return verified bare executable marks, or None if the pytest settings leave skipping uncertain."""
-    if config['skip_plugin'] in ('skipping', 'pytest_skipping'):
-        return None
-    if config['root'] is None:  # a source-only caller has no registered companion marks
-        return frozenset()
-    if 'pytest_config' not in config:
+    hook = getattr(languages.reader_for(path), 'file_marks', None)
+    if hook is None:
         return None
     try:
-        settings = _pytest_settings(Path(config['root']) / config['pytest_config'])
-        args = _setting_args(settings, 'addopts')
-        if any('no:skipping' in arg or 'no:pytest_skipping' in arg
-               or arg.startswith(('-o', '--override-ini')) for arg in args):
-            return None
-        markers = settings.get('markers', '')
-        lines = markers.splitlines() if isinstance(markers, str) else markers
-        if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
-            return None
-    except (AttributeError, TypeError, ValueError, RecursionError, MemoryError):
+        return hook(path, raw, config=config)
+    except ValueError:
         return None
-    registered = {line.split(':', 1)[0].split('(', 1)[0].strip() for line in lines}
-    builtins = {'parametrize', 'usefixtures', 'filterwarnings', 'skip', 'skipif', 'xfail', 'tryfirst', 'trylast'}
-    return {mark for program in config['programs'] if (mark := program.get('marker', '')) in registered
-            and mark not in builtins and not mark.startswith('_')}
 
 
 def _applicable_paths(tree, *, config):
     """Return the listed test paths this host's skip marks do not leave out, from the tree's bytes only.
 
-    ``tree`` is ``{path: bytes}``. When skipping cannot be verified (None companions), nothing is left out.
+    ``tree`` is ``{path: bytes}``. A reader without ``file_marks``, and settings that leave skipping unverifiable,
+    leave nothing out.
     """
-    companions = _platform_companions(config)
     return {path for path, raw in tree.items()
             if _is_listed(path, config=config)
-            and (companions is None or config.get('plugins') and select.test_plugin(path, config) != 'pytest'
-                 or not _excluded_on_platform(raw, companions))}
+            and not ((found := _file_marks(path, raw, config)) is not None and found['left_out'])}
 
 
 def _with_skip_mark_leftout(tree, config):
@@ -1231,7 +1078,7 @@ _OBSERVATION = re.compile(r'v1:([0-9a-f]{64}):[0-9a-f]{64}')
 
 def _observation_backend(path, config):
     """Return the file's backend when it binds a result to installed inputs."""
-    if config.get('plugins') and (backend := select.test_plugin(path, config)):
+    if backend := select.test_plugin(path, config):
         if getattr(runner_for(backend), 'observation_stamp', None) is not None:
             return backend
     return None
@@ -1351,7 +1198,7 @@ def board_report(board, tree, ids, *, config, cache=None):
                 if unresolved else 'guarded definition changed'))
         else:
             record, kind = best
-            moved = since(record['commit']) if _is_guarded(tree[path], config) else None
+            moved = since(record['commit']) if (_file_marks(path, tree[path], config) or {}).get('guarded') else None
             info.update(
                 state='green' if kind == 'pass' else 'skipped',
                 skipped=record['skipped'], seconds=record['seconds'], worktree=record['worktree'],
@@ -1424,34 +1271,6 @@ def _print_misses(misses, out):
             print(f"    ... and {miss['more']} more", file=out)
 
 
-def pytest_hash(root, *, config):
-    """Return the SHA-256 of the table's ``pytest_config`` file in ``root`` (of nothing, if it is absent or unreadable).
-
-    When the file is named exactly ``pyproject.toml`` the hash covers the parsed ``tool.pytest`` table whole
-    (it holds ``ini_options`` when present), as sorted JSON; so ``[project]`` edits change ``deps``,
-    ``[tool.pytest]`` edits change this hash, and other sections change nothing. Otherwise it hashes the file bytes.
-
-    Promises:
-    - Return the SHA-256 of the table's ``pytest_config`` file; for
-      ``pyproject.toml`` hash only its ``tool.pytest`` table.
-    - Return the hash of nothing, not an exception, for a missing or unreadable
-      file.
-    """
-    settings = config.get('pytest_config')
-    if settings is None:
-        return hashlib.sha256(b'').hexdigest()
-    try:
-        if settings == 'pyproject.toml':
-            raw = select.session_kernel().read_regular_bytes(
-                Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
-            tool = tomllib.loads(raw.decode('utf-8')).get('tool')
-            table = tool.get('pytest') if isinstance(tool, dict) else None
-            return hashlib.sha256(json.dumps(table, sort_keys=True, default=str).encode('utf-8')).hexdigest()
-        return hashlib.sha256((Path(root) / settings).read_bytes()).hexdigest()
-    except (OSError, ValueError, RecursionError, MemoryError):
-        return hashlib.sha256(b'').hexdigest()
-
-
 _ENV_LINE = re.compile(r'\s*-\s*([A-Za-z0-9_.\-]+)')
 _PARSE_LIMIT = 1024 * 1024
 
@@ -1517,16 +1336,17 @@ def environment_fingerprint(root, *, config):
     ``home_files`` entry (keyed by its file name).
     ``config`` is ``select.settings_hash`` of the validated table: an edit of a key that can change a
     test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
-    ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
-    absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
-    emptying the graph. Nothing is executed, asked for a version or cached.
+    Each runner in ``runPlugins`` adds its own identity to ``programs`` as ``@runner:<name>``: a hash, or for a runner
+    that keeps its identity (``keeps_identity``) the hash and its stamp whole. Python's identity covers its settings
+    file, the tools' pytest version and the project Python with its watched distributions, so an edit to any of
+    them changes the fingerprint and so runs the canary, instead of emptying the graph.
 
     Promises:
-    - Return the ``deps``, ``python``, ``programs``, ``config`` and ``pytestIni``
-      parts of the environment fingerprint without running anything.
+    - Return the ``deps``, ``python``, ``programs`` and ``config`` parts of the environment fingerprint; a runner
+      that measures a program (as an interpreted language does) may start it, and nothing else is run.
     - Change the fingerprint when a package the project depends on, the Python
-      major.minor, a table program, a result-affecting table key or the
-      ``pytest_config`` file changes, so the canary runs again.
+      major.minor, a table program, a result-affecting table key or a selected runner's identity changes,
+      so the canary runs again.
     - Give a fixed value for an unparseable ``pyproject.toml`` or
       ``environment.yml``, never an exception.
     """
@@ -1559,17 +1379,26 @@ def environment_fingerprint(root, *, config):
             programs[entry.rsplit('/', 1)[-1]] = 'absent'
         except (OSError, select.session_kernel().LifecycleError):
             programs[entry.rsplit('/', 1)[-1]] = 'unreadable'
+    kept = False
     for backend in config.get('runPlugins', ()):
-        measured = runner_for(backend).identity(root, config=config)
-        if measured is not None:
+        runner = runner_for(backend)
+        measured = runner.identity(root, config=config)
+        if measured is None:
+            continue
+        if getattr(runner, 'keeps_identity', False):
+            stamp = measured.get('stamp')
+            programs[_runner_identity_key(backend)] = {
+                'sha256': binding({key: value for key, value in measured.items() if key != 'stamp'}), 'stamp': stamp}
+            kept = kept or stamp is not None
+        else:
             programs[_runner_identity_key(backend)] = binding(measured)
-    if config.get('runPlugins') and not _uses_pytest(config):
-        programs[_NATIVE_ONLY_FINGERPRINT] = '1'
+    text = json.dumps(programs, sort_keys=True, separators=(',', ':'))
+    if kept and len(text) > 4096:
+        raise ValueError('a kept runner identity exceeds the environment record limit')
     return {
         'deps': _deps_part(root, config),
         'python': f'{sys.version_info.major}.{sys.version_info.minor}',
-        'programs': json.dumps(programs, sort_keys=True),
-        'pytestIni': pytest_hash(root, config=config),
+        'programs': text,
         'config': config['settingsHash'],
     }
 
@@ -1586,19 +1415,34 @@ def mark_expr(config, marker=None):
     return f'{marker} and not {skip}' if skip else marker
 
 
-def canary_parts(accepted, current, tree, *, config):
-    """Return the canary parts for ``current`` against the newest accepted fingerprint.
+def _owner_marks(backend):
+    """Return True when the backend's runner honors a ``mark`` expression, so its canaries may split by program marker."""
+    return bool(getattr(runner_for(backend), 'applies_marks', False))
 
-    Each part is ``(markExpr, wanted)``: the ``-m`` text and the set of test paths in ``tree``.
-    Part G (the general ``-m`` text over the configured Python canaries) when ``deps``, ``python`` or ``pytestIni`` changed,
-    when a changed program has no marker or no test file names its marker, when a home file
-    changed, and when the stored ``programs`` cannot be read. A changed program with a marker gets
-    ``'<marker> and not <skip_marker>'`` over the test files whose source names the marker. A marked
+
+def _canary_files(tree, backend, *, config):
+    """Return the listed test files of ``backend`` that its entry names as canaries, by file or by folder."""
+    entry = config['plugins'][backend]
+    folders = tuple(entry['tests'].rstrip('/') + '/' + folder + '/' for folder in entry.get('canary_folders', ()))
+    files = set(entry.get('canaries', ()))
+    return {path for path in tree if _is_listed(path, config=config)
+            and select.test_plugin(path, config) == backend and (path in files or path.startswith(folders))}
+
+
+def canary_parts(accepted, current, tree, *, config, backend):
+    """Return the canary parts of ``backend`` for ``current`` against the newest accepted fingerprint.
+
+    Each part is ``(markExpr, wanted)``: the ``-m`` text and the set of test paths in ``tree``. A runner that does
+    not honor marks always gets one part, the general text over its canary files. For one that does, that general
+    part (G) comes when ``deps``, ``python`` or ``config`` changed, when a changed program has no marker or no test file
+    names its marker, when a home file changed, and when the stored ``programs`` cannot be read. A changed program with
+    a marker gets ``'<marker> and not <skip_marker>'`` over the test files whose source names the marker. A marked
     part that collects nothing at run time (status 5) is replaced by part G in ``run_command``.
     """
-    partG = [(mark_expr(config), _general_files(tree, config=config))]
+    partG = [(mark_expr(config), _canary_files(tree, backend, config=config))]
+    if not _owner_marks(backend):
+        return partG
     if (accepted['deps'] != current['deps'] or accepted['python'] != current['python']
-            or accepted.get('pytestIni') != current.get('pytestIni')
             or accepted.get('config') != current.get('config')):  # a missing field never matches
         return partG
     try:
@@ -1610,7 +1454,7 @@ def canary_parts(accepted, current, tree, *, config):
     parts = []
     general = any(old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
     testFiles = {path for path in tree
-                 if _is_listed(path, config=config) and _is_pytest_canary((path,), config)}
+                 if _is_listed(path, config=config) and select.test_plugin(path, config) == backend}
     for name, marker in ((program['name'], program.get('marker')) for program in config['programs']):
         if old.get(name) == new.get(name):
             continue
@@ -1620,40 +1464,23 @@ def canary_parts(accepted, current, tree, *, config):
             parts.append((mark_expr(config, marker), named))
         else:
             general = True
-    return parts + partG if general else parts
+    return parts + partG if general else parts or partG
 
 
-def _general_files(tree, *, config):
-    """Return listed Python canaries named directly or under the configured canary folders."""
-    folders = tuple(config['testsPrefix'] + folder + '/' for folder in config.get('canary_folders', ()))
-    return {path for path in tree if _is_listed(path, config=config)
-            and (path == config.get('canary') or path.startswith(folders))
-            and _is_pytest_canary((path,), config)}
+def _marking_canary_files(tree, *, config):
+    """Return the canary files of every enabled runner that honors marks: the general canary's files."""
+    return {path for backend in config['plugins'] if _owner_marks(backend)
+            for path in _canary_files(tree, backend, config=config)}
 
 
-def _is_pytest_canary(paths, config):
-    """Identify the pytest fallback by its owner, even when native canaries share its mark."""
-    return not config.get('plugins') or all(select.test_plugin(path, config) == 'pytest' for path in paths)
-
-
-def _python_canaries(board, fingerprint, tree, *, config):
-    """Return the canary parts a plain run passes before its normal selection.
-
-    With no accepted environment on the graph, the plan is part G (a changed dependency entry).
-    Otherwise it is ``canary_parts`` against the newest accepted environment (highest stamp).
-    """
-    if not board['fingerprints']:
-        return [(mark_expr(config), _general_files(tree, config=config))]
-    newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
-    return canary_parts(newest, fingerprint, tree, config=config) or [(mark_expr(config), _general_files(tree, config=config))]
+def _marks_apply(paths, config):
+    """Return True when every path is owned by a runner that honors marks (an empty set counts)."""
+    return all(_owner_marks(backend) for backend in {select.test_plugin(path, config) for path in paths}
+               if backend is not None)
 
 
 def _runner_identity_key(backend):
     return '@runner:' + backend  # outside the configured program and home-file namespaces
-
-
-_NATIVE_ONLY_FINGERPRINT = '@runner:no-pytest'
-_PROJECT_PYTHON_FINGERPRINT = '@runner:pytest'
 
 
 def _fingerprint_programs(fingerprint):
@@ -1665,42 +1492,29 @@ def _fingerprint_programs(fingerprint):
 
 
 def _environment_scope(fingerprint, backends):
-    """Leave out runtime identities for plugins outside this invocation's scope."""
+    """Leave out the runner identities of runners outside ``backends``."""
     value = fingerprint.get('programs', '')
     if '@runner:' not in value:
         return fingerprint
     programs = _fingerprint_programs(fingerprint)
-    python = programs.get(_PROJECT_PYTHON_FINGERPRINT)
-    project = isinstance(python, dict)
     kept = {key: identity for key, identity in programs.items()
-            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends
-            or key == _PROJECT_PYTHON_FINGERPRINT and project and not backends}
-    if kept == programs:
-        return fingerprint
-    if (backends and project and isinstance(python.get('settings'), str)
-            and isinstance(python.get('tools_python'), str)):
-        return {**fingerprint, 'python': python['tools_python'], 'config': python['settings'],
-                'programs': json.dumps(kept, sort_keys=True)}
-    if project and _PROJECT_PYTHON_FINGERPRINT in kept:
-        return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True, separators=(',', ':'))}
-    return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True)}
+            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends}
+    return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True, separators=(',', ':'))}
 
 
 def _canary_plan(board, fingerprint, tree, *, config):
-    active = config.get('runPlugins')
-    if active is None:
-        return _python_canaries(board, fingerprint, tree, config=config)
+    """Return the canary parts of each selected runner whose scoped environment the graph has not accepted."""
     parts = []
-    if 'pytest' in active:
-        python = _environment_scope(fingerprint, ())
-        if not _is_admitted(board, python):
-            accepted = [_environment_scope(entry, ()) for entry in board['fingerprints']
-                        if _NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)]
-            parts += _python_canaries({'fingerprints': accepted}, python, tree, config=config)
-    for backend in active:
-        if backend != 'pytest' and not _is_admitted(board, _environment_scope(fingerprint, (backend,)),
-                                                    pytest=False):
-            parts.append((mark_expr(config), set(config['plugins'][backend]['canaries'])))
+    for backend in config.get('runPlugins', ()):
+        scoped = _environment_scope(fingerprint, (backend,))
+        if _is_admitted(board, scoped):
+            continue
+        accepted = [_environment_scope(entry, (backend,)) for entry in board['fingerprints']]
+        if not accepted:
+            parts += [(mark_expr(config), _canary_files(tree, backend, config=config))]
+            continue
+        newest = max(accepted, key=lambda entry: entry['seq'])
+        parts += canary_parts(newest, scoped, tree, config=config, backend=backend)
     return parts
 
 
@@ -1720,6 +1534,57 @@ def _stamp_environment(board, fingerprint):
     while len(entries) > _MAX_FINGERPRINTS:
         victim = min(range(len(entries)), key=lambda index: (entries[index]['seq'], index))
         del entries[victim]
+
+
+def _with_rechecked_identities(root, config, board):
+    """Return ``config`` with ``identities``: for each selected runner that keeps its identity, the newest saved one it
+    still stands behind (or None), found without starting a program.
+
+    Promises:
+    - Ask each such runner's ``recheck_identity`` for the saved identities, newest first, and keep the first it accepts.
+    - Start no program: a runner that cannot recheck its record passively gets None, and its next identity reads as unmeasured.
+    """
+    found = {}
+    for backend in config.get('runPlugins', ()):
+        runner = runner_for(backend)
+        if not getattr(runner, 'keeps_identity', False):
+            continue
+        found[backend] = None
+        records = [_fingerprint_programs(accepted).get(_runner_identity_key(backend))
+                   for accepted in sorted(board['fingerprints'], key=lambda row: row['seq'], reverse=True)]
+        for record in [*records, None]:  # the last try has no record: a runner with nothing to replay measures itself
+            if (record is None or isinstance(record, dict)) and (
+                    again := runner.recheck_identity(root, record, config=config)) is not None:
+                found[backend] = {'sha256': binding({key: value for key, value in again.items() if key != 'stamp'}),
+                                  'stamp': again.get('stamp')}
+                break
+    return {**config, 'identities': found}
+
+
+def _with_identities_of(config, fingerprint):
+    """Return ``config`` holding the identities ``fingerprint`` records for the runners that keep theirs."""
+    programs = _fingerprint_programs(fingerprint)
+    found = {backend: programs.get(_runner_identity_key(backend)) for backend in config.get('runPlugins', ())
+             if getattr(runner_for(backend), 'keeps_identity', False)}
+    return {**config, 'identities': found}
+
+
+def release_identities(root, config, files):
+    """Return the saved identity of each runner that keeps one and owns a release file, rechecked without a program.
+
+    Promises:
+    - Read saved graph evidence and passively recheck each such identity.
+    - Refuse without launching a child if a runner has no identity that still applies.
+    """
+    config = _scope_plugins(config, files)
+    pathStore = find_store(root)
+    board = read_board(pathStore, config=config) if pathStore is not None else _empty_board()
+    found = _with_rechecked_identities(root, config, board)['identities']
+    for backend, record in found.items():
+        if record is None:
+            raise ValueError(f'the graph has no verifiable {backend} identity that still applies. '
+                             'Run the graph on its tests first.')
+    return found
 
 
 def environment_gate(board, full, err, *, explicit=False):
@@ -1844,7 +1709,7 @@ def _plugin_batches(paths, config):
     """Group an already checked selection by its registered test owner."""
     batches = {}
     for path in paths:
-        backend = select.test_plugin(path, config) if config.get('plugins') else 'pytest'
+        backend = select.test_plugin(path, config)
         if backend is None:
             raise ValueError('a selected file has no runner plugin')
         batches.setdefault(backend, []).append(path)
@@ -1852,8 +1717,7 @@ def _plugin_batches(paths, config):
 
 
 def _scope_plugins(config, paths):
-    if not config.get('plugins'):
-        return config
+    """Return ``config`` with ``runPlugins``: the sorted runners that own ``paths``."""
     return {**config, 'runPlugins': tuple(sorted(_plugin_batches(paths, config)))}
 
 
@@ -1885,7 +1749,7 @@ def _unverified_inputs(paths, keys, config):
         key = keys.get(path, {})
         if 'plugin:reader:' + path in key:
             unverified.add(path)
-        elif config.get('plugins') and (backend := select.test_plugin(path, config)) is not None and runner_for(backend).reports_runtime:
+        elif (backend := select.test_plugin(path, config)) is not None and runner_for(backend).reports_runtime:
             if not key or select.key_mismatch(key, key):
                 unverified.add(path)
     return unverified
@@ -1910,10 +1774,9 @@ def run_command(root, out, err, *, config, named, candidate):
     if pathStore is None:
         print('nothing recorded: no usable store for this repository', file=err)
         return 4
-    pytestHash = pytest_hash(root, config=config)
     try:
         _translate_stored_graph(pathStore, config=config, err=err)
-        board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+        board = read_board(pathStore, config=config, refuse_newer=True)
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return 4
@@ -1960,7 +1823,7 @@ def run_command(root, out, err, *, config, named, candidate):
         if eligible != paths:
             return 4, None, 'test tracking or path eligibility changed before launch'
         candidate.verify()
-        latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+        latest = read_board(pathStore, config=config, refuse_newer=True)
         cutoffs.update(dict.fromkeys(paths, latest['seq']))
         code, folded = 0, {}
         for backend, files in _plugin_batches(paths, config).items():
@@ -1969,7 +1832,7 @@ def run_command(root, out, err, *, config, named, candidate):
                                                fingerprint=fingerprint, release=True)
             except (OSError, ValueError, RuntimeError) as error:
                 return 4, None, str(error)
-            batch, why = _fold_plugin(backend, root, files, status, found, None, markExpr, config=config)
+            batch, why = _fold_plugin(backend, root, files, status, found, None, markExpr, config=config, release=True)
             if batch is None:
                 return status, None, why
             code = max(status, code)
@@ -2019,7 +1882,7 @@ def run_command(root, out, err, *, config, named, candidate):
             merge_run(fresh, keys, commit, results, name, misses)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
-        return write_board(pathMade, pytestHash, change, err, config=config)
+        return write_board(pathMade, change, err, config=config)
 
     canaryPassed = False
     if not accepted:
@@ -2030,14 +1893,14 @@ def run_command(root, out, err, *, config, named, candidate):
             markExpr, wantedPart = queue[index]
             index += 1
             marked = markExpr != general
-            pytestPart = _is_pytest_canary(wantedPart, config)
+            pytestPart = _marks_apply(wantedPart, config)
             wantedPart = wantedPart & tracked
             if canaryFiles is not None:
                 wantedPart = wantedPart & canaryFiles
             paths = test_paths(root, tree, wantedPart, config=config)
             if not paths and canaryFiles is not None and not marked and pytestPart:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
-                choices = {path for path in chosenFiles if _is_pytest_canary((path,), config)}
+                choices = {path for path in chosenFiles if _marks_apply((path,), config)}
                 if choices:
                     paths = test_paths(root, tree, {min(choices)}, config=config)
             if not paths and not (marked and canaryFiles is not None):
@@ -2048,8 +1911,8 @@ def run_command(root, out, err, *, config, named, candidate):
             else:
                 code, folded, why = 5, None, 'no test file for this canary part'
             if code == 5 and marked:
-                if not any(expr == general and _is_pytest_canary(part, config) for expr, part in queue):
-                    queue.append((general, _general_files(tree, config=config)))
+                if not any(expr == general and _marks_apply(part, config) for expr, part in queue):
+                    queue.append((general, _marking_canary_files(tree, config=config)))
                 continue
             if folded is None:
                 print(f'nothing recorded: {why}', file=err)
@@ -2094,33 +1957,6 @@ def run_command(root, out, err, *, config, named, candidate):
 
 def binding(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode('utf-8')).hexdigest()
-
-
-def _ordinary_fingerprint(root, *, config, measured=None):
-    """Add installed-package evidence without changing the graph's digest fields."""
-    fingerprint = environment_fingerprint(root, config=config)
-    if _uses_pytest(config) and config.get('python_interpreter'):
-        stamp = config.get('project_python_stamp')
-        if stamp is None:
-            fingerprint['python'] = 'project Python (unmeasured)'
-            return fingerprint
-        if measured is None:
-            project = _project_python(root, config)
-            if project['binding'] != stamp['binding']:
-                raise ValueError('project Python changed since its last observation')
-            measured = config.get('project_python_measurement') if stamp['roots'] is None else None
-            if measured is None:
-                measured = _replay_project_python(project, config, stamp)
-        programs = _fingerprint_programs(fingerprint)
-        programs[_PROJECT_PYTHON_FINGERPRINT] = stamp
-        fingerprint['python'] = stamp['version']
-        fingerprint['programs'] = json.dumps(programs, sort_keys=True, separators=(',', ':'))
-        if len(fingerprint['programs']) > 4096:
-            raise ValueError('the project Python observation exceeds the environment record limit')
-    if _uses_pytest(config) and config.get('watched_distributions'):
-        measured = _measure_environment(config) if measured is None else measured
-        fingerprint['config'] = binding([config['settingsHash'], test_graph_environment.identity(measured)])
-    return fingerprint
 
 
 def _ordinary_roster(tree, config, named):
@@ -2223,204 +2059,22 @@ def _write_recipe(store, recipe):
     select.session_kernel().write_replacing(target, data, mode=0o600, before_replace=check)
 
 
-def _pytest_settings(path):
-    """Read the supported pytest settings without importing checkout code."""
-    kernel = select.session_kernel()
-    try:
-        raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
-    except FileNotFoundError:
-        return {}
-    except (OSError, kernel.LifecycleError):
-        raise ValueError('pytest settings could not be read') from None
-    source = raw.decode('utf-8')
-    if path.suffix == '.toml':
-        data = tomllib.loads(source)
-        if path.name in ('pytest.toml', '.pytest.toml'):
-            return data.get('pytest', {})
-        settings = data.get('tool', {}).get('pytest', {})
-        if path.name != 'pyproject.toml' and 'pytest' in data:
-            if settings:
-                raise ValueError('ambiguous pytest settings')
-            return data['pytest']
-        if 'ini_options' in settings:
-            if len(settings) != 1:
-                raise ValueError('ambiguous pytest settings')
-            settings = settings['ini_options']
-        return settings
-    if path.suffix in ('.ini', '.cfg'):
-        try:
-            import iniconfig
-        except ImportError as error:
-            raise ValueError('the pytest INI parser is unavailable') from error
-        section = 'tool:pytest' if path.suffix == '.cfg' else 'pytest'
-        try:
-            return iniconfig.IniConfig(path, data=source).sections.get(section, {})
-        except iniconfig.ParseError as error:
-            raise ValueError('invalid pytest INI settings') from error
-    raise ValueError('unsupported pytest settings')
-
-
-def _setting_args(settings, name):
-    value = settings.get(name, '')
-    args = shlex.split(value) if isinstance(value, str) else value
-    if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
-        raise ValueError(f'invalid pytest {name} setting')
-    return args
-
-
-def _measure_environment(config):
-    observation = test_graph_environment.observe(config.get('watched_distributions', ()))
-    if observation is None:
-        raise ValueError('watched distribution metadata could not be verified')
-    measured = observation['measurement']
-    reason = test_graph_environment.check_observation(observation, measured)
-    if reason:
-        raise ValueError(reason)
-    return measured
-
-
-def _project_python(root, config):
-    from ..languages import interpreted
-
-    return interpreted.python_program(config, root)
-
-
-def _python_install_prefixes(project):
-    """Installation prefixes to which a saved scheme path may refer."""
-    launch, target = project['path'].parent.resolve(), project['target'].parent
-    return launch, launch.parent, target, target.parent
-
-
-def _python_root(parts, prefixes):
-    """Resolve a relative scheme descriptor without following path aliases or leaving its installation."""
-    if not (isinstance(parts, list) and len(parts) == 2 and type(parts[0]) is int and 0 <= parts[0] < len(prefixes)
-            and isinstance(parts[1], str) and len(parts[1]) <= 240 and '\\' not in parts[1]):
-        raise ValueError('unusable project Python installation root')
-    parent = prefixes[parts[0]]
-    names = parts[1].split('/')
-    if (parent == parent.parent or names[-1].casefold() not in ('site-packages', 'dist-packages')
-            or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
-        raise ValueError('unusable project Python installation root')
-    path = parent.joinpath(*names)
-    if select.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
-        raise ValueError('the project Python installation root changed')
-    return path
-
-
-def _capture_project_python(config, project, observed):
-    """Store version and package-scheme descriptors without storing names from the host filesystem."""
-    prefixes = _python_install_prefixes(project)
-    paths = []
-    for entry in observed['measurement']['roots']:
-        root = Path(entry)
-        for index, prefix in enumerate(prefixes):
-            if root != prefix and root.is_relative_to(prefix):
-                parts = [index, root.relative_to(prefix).as_posix()]
-                try:
-                    usable = _python_root(parts, prefixes) == root
-                except (OSError, RuntimeError, ValueError):
-                    continue
-                if usable:
-                    paths.append(parts)
-                    break
-        else:
-            paths = None
-            break
-    return {'binding': project['binding'], 'version': observed['version'], 'roots': paths,
-            'tools_python': f'{sys.version_info.major}.{sys.version_info.minor}', 'settings': config['settingsHash']}
-
-
-def _replay_project_python(project, config, stamp):
-    """Recheck a recorded interpreter and its current watched metadata without executing it."""
-    if not (isinstance(stamp, dict) and set(stamp) == {'binding', 'version', 'roots', 'tools_python', 'settings'}
-            and isinstance(stamp['version'], str) and re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}', stamp['version'])
-            and isinstance(stamp['roots'], list) and len(stamp['roots']) <= 4
-            and stamp['settings'] == config['settingsHash']):
-        raise ValueError('there is no matching project Python observation')
-    if project is None or project['binding'] != stamp['binding']:
-        raise ValueError('project Python changed since its last observation')
-    prefixes = _python_install_prefixes(project)
-    roots = [_python_root(parts, prefixes) for parts in stamp['roots']]
-    watched = config.get('watched_distributions', ())
-    if bool(watched) != bool(roots) or len(roots) != len(set(roots)):
-        raise ValueError('the project Python observation has no usable installation roots')
-    return test_graph_environment.measure_roots(watched, roots)
-
-
-def _read_project_python(root, config, board):
-    """Return the matching stamp with a measurement only when it can be revalidated passively."""
-    project = _project_python(root, config)
-    for accepted in sorted(board['fingerprints'], key=lambda row: row['seq'], reverse=True):
-        stamp = _fingerprint_programs(accepted).get(_PROJECT_PYTHON_FINGERPRINT)
-        if (isinstance(stamp, dict) and stamp.get('binding') == project['binding']
-                and stamp.get('settings') == config['settingsHash']):
-            try:
-                measured = _replay_project_python(project, config, stamp)
-            except (OSError, RuntimeError, ValueError):
-                return stamp, None
-            return stamp, measured
-    return None, None
-
-
-def release_project_python_stamp(root, config):
-    """Return the selected Python's admitted observation for the release candidate.
+def _is_admitted(board, fingerprint):
+    """Use the existing acceptance stamps for only the runners the fingerprint names.
 
     Promises:
-    - Read saved graph evidence and passively recheck the executable and the watched packages.
-    - Refuse without launching a child if there is no observation that still applies.
+    - Admit the environment only when, for each runner identity in the fingerprint, an accepted environment
+      matches it and the shared parts (``deps``, ``python``, ``config``, the table's programs) exactly; with no runner
+      identity, when an accepted environment matches the shared parts.
     """
-    path = find_store(root)
-    if path is not None:
-        board = read_board(path, pytest_hash(root, config=config), config=config)
-        stamp, measured = _read_project_python(root, config, board)
-        if measured is not None:
-            return stamp
-    raise ValueError('the graph has no verifiable project Python observation. Run the graph on its Python tests first.')
-
-
-def _is_admitted(board, fingerprint, *, pytest=None):
-    """Use the existing acceptance stamps for only the runners used by this selection."""
     if board.get('format', FORMAT) < 8:
         return False
-    programs = _fingerprint_programs(fingerprint)
-    if pytest is None:
-        pytest = _NATIVE_ONLY_FINGERPRINT not in programs
+    backends = {key.removeprefix('@runner:') for key in _fingerprint_programs(fingerprint) if key.startswith('@runner:')}
     entries = [{key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints']]
-    if pytest and not any(_NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)
-                          and _environment_scope(entry, ()) == _environment_scope(fingerprint, ())
-                          for entry in entries):
-        return False
-    native = {key.removeprefix('@runner:') for key in programs
-              if key.startswith('@runner:') and key != _NATIVE_ONLY_FINGERPRINT
-              and (key != _PROJECT_PYTHON_FINGERPRINT or not isinstance(programs[key], dict))}
+    if not backends:
+        return any(_environment_scope(entry, ()) == _environment_scope(fingerprint, ()) for entry in entries)
     return all(any(_environment_scope(entry, (backend,)) == _environment_scope(fingerprint, (backend,))
-                   for entry in entries) for backend in native)
-
-
-def _uses_pytest(config):
-    return 'pytest' in config.get('runPlugins', ('pytest',))
-
-
-def _startup_refusal(root, config):
-    """Recognize settings that could redirect or remove the launch guard before pytest calls it."""
-    if 'pytest_config' not in config:
-        return 'pytest_config is required to run Python tests'
-    path = root / config['pytest_config']
-    disabled = 'no:' + runner_for('pytest').plugin_module(config)
-    try:
-        settings = _pytest_settings(path)
-        allowed = {root.resolve(), *(root.joinpath(*entry.split('/')).resolve()
-                                     for entry in config.get('pythonpath', ()))}
-        if any((path.parent / entry).resolve() not in allowed for entry in _setting_args(settings, 'pythonpath')):
-            return 'pytest pythonpath may only name the checkout root or the table\'s pythonpath folders'
-        args = _setting_args(settings, 'addopts')
-        if any(arg.startswith(('-o', '--override-ini')) or arg.removeprefix('-p').strip() == disabled
-               for arg in args):
-            return 'pytest settings may not override configuration or disable the graph plugin'
-    except (AttributeError, TypeError, ValueError, OSError, RecursionError, MemoryError):
-        return 'pytest startup settings could not be verified'
-    return ''
-
+                   for entry in entries) for backend in backends)
 
 
 @dataclasses.dataclass
@@ -2437,7 +2091,6 @@ class RunPreparation:
     board: dict
     tree: dict
     ids: dict
-    measured: dict
     fingerprint: dict
     report: dict
     applicable: set
@@ -2498,14 +2151,14 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
-    if config.get('plugins') and paths and all(select.test_plugin(path, config) != 'pytest' for path in paths):
+    if paths and not _marks_apply(paths, config):
         scoped = applicable if named is None else applicable.intersection(named)
         return RunBatch(label, mark, sorted(paths & roster & scoped), dict.fromkeys(paths, label))
     paths = paths & roster
     if not paths and mark == mark_expr(config) and (
             config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
         scoped = applicable if named is None else applicable.intersection(named)
-        scoped = {path for path in scoped if _is_pytest_canary((path,), config)}
+        scoped = {path for path in scoped if _marks_apply((path,), config)}
         if scoped:
             paths = {min(scoped)}
     if named is not None:
@@ -2514,7 +2167,7 @@ def _canary_batch(label, mark, paths, applicable, roster, named, config):
 
 
 _ENVIRONMENT_LABELS = {'deps': 'declared dependencies', 'python': 'Python version',
-                       'programs': 'programs on PATH', 'pytestIni': 'pytest settings',
+                       'programs': 'programs on PATH',
                        'config': 'graph settings or installed packages'}
 
 
@@ -2526,9 +2179,7 @@ def _program_change_labels(accepted, current):
                    if old.get(name, missing) != new.get(name, missing))
     labels = []
     for name in names:
-        if name == _NATIVE_ONLY_FINGERPRINT:
-            labels.append('whether this run includes pytest')
-        elif name.startswith('@runner:'):
+        if name.startswith('@runner:'):
             runner = select.display(name.removeprefix('@runner:'))
             labels.append(f"the {runner} runner (its installed program or Cairn's runner files)")
         else:
@@ -2557,32 +2208,26 @@ def _environment_change_notice(board, fingerprint):
               'the canary files run first.')
 
 
-def _refuse_missing_xdist(err, project=None):
-    python = 'the Python running the test graph' if project is None else "the project's Python"
-    path = sys.executable if project is None else project['path']
-    print(f'nothing recorded: -n needs pytest-xdist, and {python} ({select.display(str(path))}) '
-          'cannot import it. Run without -n, or install pytest-xdist in that Python.', file=err)
-    return None, 4
+def _launch_refusal(root, config, workers):
+    """Return the first reason a selected runner refuses this launch, or ''."""
+    for backend in config.get('runPlugins', ()):
+        hook = getattr(runner_for(backend), 'launch_refusal', None)
+        why = hook(root, config=config, workers=workers) if hook is not None else ''
+        if why:
+            return why
+    return ''
 
 
 def _prepare_run(root, full, options, resume, out, err, config, *, named=None, preview=False, commit=None):
     """Use one read-only plan for previews and launches, for the requested files."""
-    uses_tools_python = not config.get('python_interpreter')
-    tools_missing_xdist = (uses_tools_python and options['workers'] is not None
-                           and importlib.util.find_spec('xdist') is None)
-    why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
-    if why:
-        print(f'nothing recorded: {why}', file=err)
-        return None, 4
     pathStore = find_store(root)
     if pathStore is None:
         print('nothing recorded: no usable store for this repository', file=err)
         return None, 4
-    pytestHash = pytest_hash(root, config=config)
     try:
-        if not (preview and config.get('python_interpreter')):
+        if not preview:
             _translate_stored_graph(pathStore, config=config, err=err)
-        board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+        board = read_board(pathStore, config=config, refuse_newer=True)
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return None, 4
@@ -2590,52 +2235,28 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         status = environment_gate(board, full, err)
         if status is not None:
             return None, status
-    if tools_missing_xdist and not config.get('plugins'):
-        return _refuse_missing_xdist(err)
-    pluginInputs = None
-    if config.get('plugins'):
-        pluginInputs = select.read_worktree(root, config, err, commit=commit)
-        config = _with_skip_mark_leftout(pluginInputs[0], config)
-        eligible = _ordinary_paths(root, pluginInputs[0], config, named)
-        config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
-        why = _startup_refusal(Path(root), config) if _uses_pytest(config) else ''
-        if why:
-            print(f'nothing recorded: {why}', file=err)
-            return None, 4
-        # Native-only selections can use workers without pytest.
-        if tools_missing_xdist and _uses_pytest(config):
-            return _refuse_missing_xdist(err)
-    project = observed = None
+    pluginInputs = select.read_worktree(root, config, err, commit=commit)
+    config = _with_skip_mark_leftout(pluginInputs[0], config)
+    eligible = _ordinary_paths(root, pluginInputs[0], config, named)
+    config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
+    if preview:
+        config = _with_rechecked_identities(root, config, board)  # a preview starts no program
+    why = _launch_refusal(root, config, options['workers'])
+    if why:
+        print(f'nothing recorded: {why}', file=err)
+        return None, 4
     try:
-        if _uses_pytest(config) and config.get('python_interpreter'):
-            if preview:
-                stamp, measured = _read_project_python(root, config, board)
-                if measured is None:
-                    if stamp and stamp.get('roots') is None:
-                        print('preview: the project Python installation cannot be checked without execution', file=out)
-                    stamp = None
-            else:
-                project = _project_python(root, config)
-                observed = runner_for('pytest').observe_project_python(root, config, project)
-                if options['workers'] is not None and not observed['xdist']:
-                    return _refuse_missing_xdist(err, project)
-                stamp = _capture_project_python(config, project, observed)
-                measured = observed['measurement']
-                if stamp['roots'] is not None and measured != _replay_project_python(project, config, stamp):
-                    raise ValueError('the project Python watched distributions changed during measurement')
-            config = {**config, 'project_python_stamp': stamp, 'project_python_measurement': measured}
-        else:
-            measured = _measure_environment(config) if _uses_pytest(config) else None
-        fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
+        fingerprint = environment_fingerprint(root, config=config)
+        config = _with_identities_of(config, fingerprint)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'environment not accepted: {select.display(str(error))}', file=err)
         return None, 4
     admitted = _is_admitted(board, fingerprint)
     if (not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment')
-            and not (preview and config.get('python_interpreter'))):
+            and not (preview and None in config.get('identities', {}).values())):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
-    tree, ids = pluginInputs if pluginInputs is not None else select.read_worktree(root, config, err, commit=commit)
+    tree, ids = pluginInputs
     config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -2666,10 +2287,11 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             return None, 4
         if pending is not None:
             options = dict(pending['options'])
-            if options['workers'] is not None and _uses_pytest(config):
-                if (observed is not None and not observed['xdist']
-                        or uses_tools_python and importlib.util.find_spec('xdist') is None):
-                    return _refuse_missing_xdist(err, project)
+            if options['workers'] is not None:
+                why = _launch_refusal(root, config, options['workers'])
+                if why:
+                    print(f'nothing recorded: {why}', file=err)
+                    return None, 4
         if not (pending and admitted and _recipe_matches(pending, ids, applicable, files, fingerprint)):
             if named is not None:
                 print('named resume inputs changed; start a fresh run --files', file=err)
@@ -2708,7 +2330,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
                 canaries.append(_canary_batch(label, mark, paths, eligible, roster, named, config))
         whole = {path for batch in canaries if batch.mark == general for path in batch.paths}
         initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
-    return RunPreparation(pathStore, board, tree, ids, measured, fingerprint, report, eligible,
+    return RunPreparation(pathStore, board, tree, ids, fingerprint, report, eligible,
                           admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved,
                           selections, config), 0
 
@@ -2797,10 +2419,10 @@ def _print_preview(plan, approved, out, config, limit):
         print('conditional: general canary fallback after verified empty marked collection; '
               'standing skips may join the refresh after admission', file=out)
         if plan.named is not None and not any(
-                batch.mark == mark_expr(config) and _is_pytest_canary(batch.wanted, config)
+                batch.mark == mark_expr(config) and _marks_apply(batch.wanted, config)
                 for batch in plan.canaries):
             fallback = _canary_batch('conditional general canary', mark_expr(plan.config),
-                                     _general_files(plan.tree, config=plan.config), plan.applicable,
+                                     _marking_canary_files(plan.tree, config=plan.config), plan.applicable,
                                      _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
             _print_missing_canary(fallback, out)
     if not (plan.initial[0].label == 'full' or plan.pending and plan.pending['phase'] == 'spread'):
@@ -2863,7 +2485,7 @@ def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched
     try:
         if select.load_config(root / config['toolFolder'])['hash'] != config['hash']:
             return 'the graph table changed during the run'
-        current = _ordinary_fingerprint(root, config=config)
+        current = environment_fingerprint(root, config=config)
     except (ValueError, OSError, RuntimeError):
         return 'the test environment could not be verified after launch'
     if current != fingerprint:
@@ -2994,7 +2616,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             return False
         callerTree, callerIds = select.read_worktree(root, config, io.StringIO(), commit=commit)
         if (select.load_config(root / config['toolFolder'])['hash'] != config['hash']
-                or _ordinary_fingerprint(root, config=config) != plan.fingerprint):
+                or environment_fingerprint(root, config=config) != plan.fingerprint):
             print('nothing recorded: the caller’s graph settings or environment changed', file=err)
             return False
         callerChanged = callerIds != plan.ids
@@ -3104,7 +2726,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             else:
                 installed = True
 
-    if not write_board(store, plan.fingerprint['pytestIni'], change, err, config=config,
+    if not write_board(store, change, err, config=config,
                        prepare=prepare, published=published):
         return False, False
     _print_misses(misses, out)
@@ -3185,7 +2807,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
                                  named=named, preview=preview, commit=head)
     if plan is None:
         return refusal
-    limit = python_reader.test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
+    limit = config.get('routine_run_file_threshold', 10)
     initial = _prior_launches(plan) | {path for batch in plan.initial for path in batch.paths}
     if plan.options['spot'] is not None:
         print(f"spot check: {len(plan.spotPaths)} green file(s), seed {plan.options['seed']}", file=out)
@@ -3264,7 +2886,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                         if evidence is None:
                             return
                     why = admit(root, evidence, workers, batch.mark, config=config,
-                                measured=plan.measured) if admit is not None else ''
+                                ) if admit is not None else ''
                     if why:
                         stop(why)
                         return
@@ -3317,7 +2939,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             except (ValueError, OSError):
                 print(f'nothing recorded: the tracked test list changed before {batch.label}', file=err)
                 return None, None
-        latest = read_board(plan.store, plan.fingerprint['pytestIni'], config=config, refuse_newer=True)
+        latest = read_board(plan.store, config=config, refuse_newer=True)
         cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
         launched.update(batch.paths)
         live = plan.admitted and batch.mark == general and not plan.canaries and not liveStopped
@@ -3330,7 +2952,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                                                progress=(live_saver(runner_for(backend), batch, files)
                                          if live and runner_for(backend).live_progress else None))
                 results, why = _fold_plugin(backend, root, files, status, found, workers, batch.mark,
-                                            config=config, measured=plan.measured, unrecorded=notRecorded)
+                                            config=config, unrecorded=notRecorded)
             except (OSError, RuntimeError, ValueError) as error:
                 status, results, why = 4, None, str(error)
             for path, reason in notRecorded:
@@ -3409,9 +3031,9 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             if set(batch.paths) != set(batch.wanted):
                 print('environment not accepted: marked canary paths were refused', file=err)
                 return 4
-            if not any(part.mark == general and _is_pytest_canary(part.wanted, config) for part in queue):
+            if not any(part.mark == general and _marks_apply(part.wanted, config) for part in queue):
                 label = 'general canary fallback'
-                paths = _general_files(plan.tree, config=config)
+                paths = _marking_canary_files(plan.tree, config=config)
                 batch = _canary_batch(label, general, paths, plan.applicable,
                                       _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
                 if set(batch.paths) != batch.wanted.keys():
@@ -3569,15 +3191,11 @@ def _release_gap(candidate, path, info, accepted):
 
 
 def _release_config(candidate, config, paths):
-    config = _scope_plugins(config, paths)
-    if _uses_pytest(config) and config.get('python_interpreter'):
-        config = {**config, 'project_python_stamp': candidate.project_python_stamp}
-    return config
+    """Scope ``config`` to the runners of ``paths`` and give it the identities the candidate rechecked."""
+    return {**_scope_plugins(config, paths), 'identities': candidate.identities or {}}
 
 
 def _release_fingerprint(root, config):
-    if _uses_pytest(config) and config.get('python_interpreter'):
-        return _ordinary_fingerprint(root, config=config)
     return environment_fingerprint(root, config=config)
 
 
@@ -3655,8 +3273,7 @@ def _run_release(candidate, out, err, *, config):
     if pathStore is None:
         print('refused: no usable store for this repository', file=err)
         return 3
-    pytestHash = pytest_hash(root, config=config)
-    board = read_board(pathStore, pytestHash, config=config)
+    board = read_board(pathStore, config=config)
     tree, ids = select.read_worktree(root, config, err)
     files = board_report(board, tree, ids, config=config)['files']
     stale = sorted(path for path in candidate.files & _release_only_files(root)
@@ -3673,7 +3290,7 @@ def _run_release(candidate, out, err, *, config):
             print(f'  {select.display(path)}', file=out)
         if run_command(root, out, err, config=config, named=stale, candidate=candidate) == 4:
             return 4
-        board = read_board(pathStore, pytestHash, config=config)
+        board = read_board(pathStore, config=config)
     return _release_verdict(candidate, board, out, err, config)
 
 

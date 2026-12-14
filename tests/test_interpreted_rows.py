@@ -176,7 +176,7 @@ def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
     monkeypatch.setattr(python, "launch_pytest", record)
     assert python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config=config) == (4, None)
     argv, env = seen[0]
-    assert argv[:5] == [sys.executable, "-m", "pytest", "-c", str(ROOT / config["pytest_config"])]
+    assert argv[:5] == [sys.executable, "-m", "pytest", "-c", str(ROOT / config["plugins"]["python"]["pytest_config"])]
     rest = argv[3:]
     assert rest[rest.index("-m") + 1] == store.mark_expr(config)
     assert argv[-2:] == ["--", "tests/test_interpreted_rows.py"]
@@ -454,12 +454,12 @@ def test_both_python_rows_refuse_a_tracked_path_reached_through_an_alias(matlab_
     shown = alias / ".venv" / "bin" / target.name
     assert shown.resolve() != shown
     _program_record(root, matlab=launcher)
-    config["plugins"]["matlab"]["python"] = config["python_interpreter"] = str(shown)
-    assert interpreted.python_program(config, root)["path"] == shown
+    config["plugins"]["matlab"]["python"] = config["plugins"].setdefault("python", {})["python_interpreter"] = str(shown)
+    assert interpreted.selected_python(config, root)["path"] == shown
     assert matlab.identity(root, config=config)["project_python"]
     _git(root, "add", "-f", program.relative_to(root).as_posix())
     with pytest.raises(ValueError, match="Git tracks"):
-        interpreted.python_program(config, root)
+        interpreted.selected_python(config, root)
     with pytest.raises(ValueError, match="Git tracks"):
         matlab.identity(root, config=config)
 
@@ -468,7 +468,7 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
     config = select.load_config(ROOT / "dev/tools")
-    config.update(python_interpreter=str(program), watched_distributions=())
+    config["plugins"]["python"].update(python_interpreter=str(program), watched_distributions=[])
     seen = []
 
     def run(argv, env, cwd, limits, **options):
@@ -493,8 +493,8 @@ def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(mo
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
     config = select.load_config(ROOT / "dev/tools")
-    config.update(python_interpreter=str(program), watched_distributions=())
-    project = interpreted.python_program(config, ROOT)
+    config["plugins"]["python"].update(python_interpreter=str(program), watched_distributions=[])
+    project = interpreted.selected_python(config, ROOT)
     good = {"version": "3.10.1", "measurement": {"roots": [], "versions": {}}, "xdist": False}
     answers = [
         ((0, json.dumps(good).encode()), None),
@@ -1022,8 +1022,7 @@ def _python_row(**more):
 def test_python_is_a_row_with_the_shared_identity_and_its_own_run(stub_repo):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     assert interpreted.rows()["python"] is python.ROW
-    assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {
-        "launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256"}
+    assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {"settings", "pytest", "stamp"}
     root, _, _ = stub_repo
     seen = {}
 

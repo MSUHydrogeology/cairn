@@ -61,6 +61,11 @@ WHITELIST: frozenset[str] = frozenset({
     # names that conftest plugins / pytest discovers by attribute name.
     "pytest_collection_modifyitems",
     "pytest_addoption",
+    # Optional runner hooks the test graph's core reads by name (languages/__init__.py lists them).
+    "progress_evidence",
+    "progress_check",
+    "launch_refusal",
+    "admit_evidence",
     # The test graph's pytest plugin (templates/modules/default-on/_test_graph/languages/python/plugin.py).
     "pytest_load_initial_conftests",
     "pytest_cmdline_main",

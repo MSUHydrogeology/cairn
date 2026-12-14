@@ -13,28 +13,30 @@ root_files = [
     "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md",
     "NOTICE.md", "README.md", "SECURITY.md",
 ]
-pytest_config = "pyproject.toml"
-watched_distributions = []
 # A path that only appears in a test's text is not a guard; only `Guards:` lines count.
 text_guards = false
 # Planning documents are not test inputs: the graph does not read these folders.
 unread_folders = ["dev/plans", "dev/proposals", "dev/strategy", "dev/reflections", "dev/scratch"]
 unread_files = ["dev/PLANNING.md"]
-canary_folders = ["unit"]
+# The release check runs this many test files on one host before it asks (the routine limit stays 10).
+broad_run_file_threshold = 40
 broad_folders = []
 reexport_module = ""
 dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 program_folders = []
 home_files = []
 deps_skip_extras = []
 deps_skip_packages = []
 programs = []
+
+[tool.test_graph.plugins.python]
+tests = "tests"
+pytest_config = "pyproject.toml"
 host_marker = "native"
+canary_folders = ["unit"]
 
 [tool.test_graph_roster]
 no_skip_tiers = ["security"]

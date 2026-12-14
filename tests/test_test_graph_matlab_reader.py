@@ -35,9 +35,7 @@ from dev.tools._test_graph.languages.matlab import reader
 
 _CONFIG = """[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
-pytest_config = "pyproject.toml"
 root_files = []
-canary_folders = []
 broad_folders = []
 program_folders = []
 home_files = []
@@ -49,13 +47,16 @@ dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 
 [tool.test_graph.plugins.matlab]
 tests = "tests"
 setup = "setup.m"
 canaries = ["tests/testCanary.m"]
+
+[tool.test_graph.plugins.python]
+tests = "tests"
+pytest_config = "pyproject.toml"
+canaries = ["tests/test_canary.py"]
 """
 
 SETUP = b"function setup\nend\n"
@@ -133,6 +134,7 @@ def config(tmp_path_factory):
     (root / "pyproject.toml").write_text(_CONFIG, encoding="utf-8")
     (root / "setup.m").write_bytes(SETUP)
     (root / "tests/testCanary.m").write_bytes(_test())
+    (root / "tests/test_canary.py").write_bytes(b"def test_canary():\n    pass\n")
     return select.load_config(root)
 
 

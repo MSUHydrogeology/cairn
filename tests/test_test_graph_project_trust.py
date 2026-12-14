@@ -111,12 +111,11 @@ def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     monkeypatch.setattr(store, '_on_host', lambda report, config: report)
     monkeypatch.setattr(store, '_scope_plugins', lambda config, files: config)
     monkeypatch.setattr(store, '_deps_part', lambda *args, **kwargs: 'deps')
-    monkeypatch.setattr(store, 'pytest_hash', lambda *args, **kwargs: 'pytest')
     measured = []
     monkeypatch.setattr(store, '_is_admitted', lambda board, value: measured.append(value) or False)
     monkeypatch.setattr(status, 'render_board', lambda *args, **kwargs: None)
     monkeypatch.setattr(status, 'project', lambda *args, **kwargs: {'gaps': []})
-    monkeypatch.setattr(store, '_general_files', lambda tree, config: [])
+    monkeypatch.setattr(store, '_marking_canary_files', lambda tree, config: [])
     config = {'plugins': {'c': {'cc': 'tools/cc'}}, 'skip_folder': '', 'testsPrefix': 'tests/',
               'hash': 'a' * 64, 'roots': [], 'runPlugins': ('c',), 'program_folders': [], 'home_files': [],
               'programs': [], 'settingsHash': 'settings', 'packagePrefix': ''}
@@ -138,9 +137,7 @@ def test_result_key_contains_each_committed_program_sha256(monkeypatch, tmp_path
     (tmp_path / 'tests/test_a.c').write_text('void test_a(void) {}\n')
     (tmp_path / 'pyproject.toml').write_text('''[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
-pytest_config = "pyproject.toml"
 root_files = []
-canary_folders = []
 broad_folders = []
 program_folders = []
 home_files = []
@@ -152,8 +149,6 @@ dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 [tool.test_graph.plugins.c]
 tests = "tests"
 setup = "setup.c"
@@ -478,9 +473,7 @@ output.chmod(0o700)
     program.chmod(0o700)
     (root / 'pyproject.toml').write_text(f'''[tool.test_graph]
 roots = [{{path = "tests", kind = "tests"}}, {{path = "src", kind = "code"}}]
-pytest_config = "pyproject.toml"
 root_files = []
-canary_folders = []
 broad_folders = []
 program_folders = []
 home_files = []
@@ -492,8 +485,6 @@ dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 [tool.test_graph.plugins.c]
 tests = "tests/c"
 setup = "src/setup.c"

@@ -146,7 +146,7 @@ def identity(row, root, *, config):
         shared.refuse_host()
     root = Path(root).resolve()
     if row.env is None:
-        facts = project_facts(python_program(config, root)) if row.plugin == 'python' else {}
+        facts = project_facts(selected_python(config, root)) if row.plugin == 'python' else {}
     else:
         selected = None
         if row.recorded and not os.environ.get(row.env):
@@ -165,6 +165,16 @@ def identity(row, root, *, config):
         facts = row.identity_facts(root, config, program)
     files = {'bridge': row.bridge, **({} if row.driver is None else {'driver': row.driver})}
     return {**facts, **shared.source_hashes(root, config, interpreted=INTERPRETED_PATH, **files)}
+
+
+def selected_python(config, root):
+    """Return the Python the table's Python entry selects (see ``python_program``), or None.
+
+    Promises:
+    - Read ``python_interpreter`` from the Python entry of ``config['plugins']``, with the caller's environment root.
+    """
+    entry = config.get('plugins', {}).get('python', {})
+    return python_program({**entry, 'environment_root': config.get('environment_root')}, root)
 
 
 def python_program(config, root, key='python_interpreter'):

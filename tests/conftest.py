@@ -83,8 +83,20 @@ _PARALLEL_COLLECTION_FAILED = False
 #: files and over a thousand items.  File span discriminates by roughly 20x
 #: where item count barely discriminates at all -- a single parametrized module
 #: can carry more items than an entire scoped mapping.
-BROAD_RUN_FILE_THRESHOLD = 40
-ROUTINE_RUN_FILE_THRESHOLD = 10
+def _table_limits():
+    """Read the run-file limits from the graph table (``pyproject.toml``), the one place they live."""
+    import tomllib  # noqa: PLC0415
+    here = Path(__file__).resolve()
+    found = next((folder / "pyproject.toml" for folder in here.parents if (folder / "pyproject.toml").is_file()), None)
+    try:
+        table = tomllib.loads(found.read_text(encoding="utf-8")) if found is not None else {}
+    except (OSError, ValueError):
+        return 10, 10
+    table = table.get("tool", {}).get("test_graph", {})
+    return table.get("broad_run_file_threshold", 10), table.get("routine_run_file_threshold", 10)
+
+
+BROAD_RUN_FILE_THRESHOLD, ROUTINE_RUN_FILE_THRESHOLD = _table_limits()
 APPROVED_TEST_FILES_ENV = "CAIRN_APPROVED_TEST_FILES"
 GRAPH_LAUNCH_REQUEST_ENV = "CAIRN_GRAPH_LAUNCH_REQUEST"
 

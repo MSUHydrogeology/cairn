@@ -6,7 +6,7 @@ Guards:
 - dev.release.check_release_test_members.native_host
 - dev.release.check_release_test_members.native_marks
 - dev.release.check_release_test_members.unmatched
-- dev/tools/_test_graph/core/release.py::read_native_marks
+- dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - dev/tools/_test_graph/core/release.py::native_host
 - dev/tools/_test_graph/core/release.py::unmatched
 - dev/tools/_test_graph/core/release.py::NativeMarkError

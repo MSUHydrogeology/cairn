@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Run and read the Python tests through pytest (the ``pytest`` backend).
+"""Run and read the Python tests through pytest (the ``python`` backend).
 
 This is the Python side of the interface ``languages/__init__.py`` describes. ``identity`` hashes this file and the
 shared layer. The pytest child loads ``plugin.py`` beside this module as
@@ -13,6 +13,8 @@ Promises:
 - ``fold`` returns each skipped case's outcome, phase, reason and source with its file's row.
 """
 
+import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -21,14 +23,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
+from importlib import metadata
 from pathlib import Path
 
-from ...core import formats, process, release as release_core, select, store
+from ...core import formats, process, select, store
 from ...core.store import (
     MAX_SEED, binding, classify_file, is_count, mark_expr, read_json, valid_skips)
 from .. import interpreted
 from .. import launch as shared
 from . import environment as test_graph_environment
+from . import marks
 
 _BRIDGE_PATH = '_test_graph/languages/python/runner.py'  # this file, below the tool folder
 reports_runtime = False  # the files carry no backend tag
@@ -168,7 +173,7 @@ def observe_project_python(root, config, project):
     - Return the selected interpreter's watched measurement, after rechecking its binding.
     - Report whether the selected Python can find pytest-xdist without importing it.
     """
-    watched = config.get('watched_distributions', ())
+    watched = _watched(config)
     with tempfile.TemporaryDirectory(prefix='cairn-python-probe-') as folder:
         code, raw, _ = process.run_child(
             [str(project['path']), '-I', '-B', '-c', _PROJECT_PROBE,
@@ -190,7 +195,7 @@ def observe_project_python(root, config, project):
         raise ValueError('project Python did not report a usable measurement')
     if tuple(map(int, observed['version'].split('.')[:2])) < (3, 10):
         raise ValueError('project Python must be at least 3.10')
-    if interpreted.python_program(config, root) != project:
+    if interpreted.selected_python(config, root) != project:
         raise ValueError('project Python changed during its version and package check')
     return observed
 
@@ -279,7 +284,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     markExpr = mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
-    project = interpreted.python_program(config, root)
+    project = interpreted.selected_python(config, root)
     prefix = [sys.executable, '-m', 'pytest']
     if project:
         if bound is not None and bound.get('project_python') != project['binding']:
@@ -298,11 +303,12 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
-    settings = ['-c', str(root / config['pytest_config'])] if 'pytest_config' in config else []
+    entry = _entry(config)
+    settings = ['-c', str(root / entry['pytest_config'])] if 'pytest_config' in entry else []
     args = [
         *prefix, *settings, '--rootdir', str(root),
         '--confcutdir', str(root.joinpath(*config['testsPrefix'].split('/')[:-1])),
-        *(['-p', 'no:' + config['skip_plugin']] if config['skip_plugin'] else []), '-p', plugin_module(config),
+        *(['-p', 'no:' + entry['skip_plugin']] if entry.get('skip_plugin') else []), '-p', plugin_module(config),
         '--graph-results', str(pathResults), '--graph-workers', str(workers or 0), *originArgs, '-m', markExpr,
     ]
     if workers is not None:
@@ -313,8 +319,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
             args.append('--disable-plugin-autoload')
         args += ['--graph-release-launch', '-p', 'no:cacheprovider']
     if not release:
-        args += [arg for name in config.get('watched_distributions', ())
-                 for arg in ('--graph-watched-distribution', name)]
+        args += [arg for name in _watched(config) for arg in ('--graph-watched-distribution', name)]
     watch = None
     if progress is not None:
         if release:
@@ -329,7 +334,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
         args.append(f'--graph-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
     if release:
-        env = release_core.execution_environment(root, config=config)
+        env = execution_environment(root, config=config)
         if project is not None:
             # The project may use pytest from before the command-line option was added.
             env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
@@ -352,7 +357,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
         launch_options = {} if project is None else {'project': project['path']}
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch,
                              **launch_options)
-        if project and interpreted.python_program(config, root) != project:
+        if project and interpreted.selected_python(config, root) != project:
             raise ValueError('project Python changed during pytest execution')
         return done.returncode, _load_results(pathResults)
     finally:
@@ -458,7 +463,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
     if results is None:
         return None, 'the plugin wrote no usable results'
-    why = admit_evidence(root, results, workers, markExpr, config=config, measured=measured)
+    why = _admit(root, results, workers, markExpr, config=config, measured=measured)
     if why:
         return None, why
     folded, anyFailed = {}, False
@@ -499,7 +504,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     return folded, ''
 
 
-def admit_evidence(root, results, workers, markExpr, *, config, measured):
+def _admit(root, results, workers, markExpr, *, config, measured):
     """Return why the plugin's origin, worker, environment and option evidence is refused, or ''.
 
     Shared by ``fold_results`` (the end of a run) and the per-file saves made while pytest runs.
@@ -643,13 +648,347 @@ def _execute(unit):
                         bound=launch.runtime, **options)
 
 
-ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,
-                      execute=_execute)
+# ---------------------------------------------------------------------------
+# What the core asks of the Python runner (``languages/__init__.py`` describes each name)
+# ---------------------------------------------------------------------------
+
+keeps_identity = True  # the core stores this identity's stamp whole and asks ``recheck_identity``
+applies_marks = True  # the runner honors ``mark``, so its canaries may split by program marker
+requires_settings = True  # an entry always carries settings, so ``validate_settings`` always runs
+program_keys = frozenset({'pytest_config', 'python_interpreter', 'watched_distributions', 'skip_plugin',
+                          'guard_marker', 'host_marker'})
+moved_keys = program_keys | {'canary', 'canary_folders'}  # the keys an older table kept at its top level
+clerical_keys = frozenset({'canaries', 'canary_folders', 'host_marker', 'python_interpreter', 'watched_distributions'})
+_PARSE_LIMIT = 1024 * 1024
+_FRESH = {}  # project Python binding -> the watched measurement just observed, for a stamp that cannot be replayed
+
+
+def _entry(config):
+    return config.get('plugins', {}).get('python', {})
+
+
+def validate_settings(entry):
+    """Check the Python entry's own keys as data.
+
+    Promises:
+    - Refuse an entry with no ``pytest_config`` file name in the root, a ``python_interpreter`` that is not a plain
+      program name or checkout-relative path, a ``watched_distributions`` that is not distinct lower-case names, and
+      a marker or plugin name that is not an identifier.
+    """
+    if 'pytest_config' not in entry:
+        raise ValueError('plugins.python.pytest_config: name a configuration file for the Python tests')
+    if len(select._config_path(entry['pytest_config'], 'pytest_config')) != 1:
+        raise ValueError('pytest_config: must be a file name in the root')
+    if 'python_interpreter' in entry:
+        value = entry['python_interpreter']
+        if not isinstance(value, str) or not value or len(value) > 100 or not value.isprintable():
+            raise ValueError('python_interpreter: use a printable program name or path')
+        if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+            raise ValueError('python_interpreter: network paths are not allowed')
+        if not os.path.isabs(value) and ('\\' in value or ':' in value
+                                         or any(part in ('', '.', '..') for part in value.split('/'))):
+            raise ValueError('python_interpreter: use a plain checkout-relative path')
+    key = 'watched_distributions'
+    watched = entry.get(key, [])
+    if not isinstance(watched, list) or len(watched) > 32:
+        raise ValueError(f'{key}: must be a list of at most 32 names')
+    for value in watched:
+        select._config_text(value, key, r'[a-z][a-z0-9_]*')
+    if len(set(watched)) != len(watched):
+        raise ValueError(f'{key}: names must be unique')
+    for key in ('skip_plugin', 'guard_marker', 'host_marker'):
+        select._config_text(entry.get(key, ''), key, select.IDENTIFIER, empty=True)
+
+
+def execution_environment(root, *, config):
+    """Assemble the pytest environment for a release candidate.
+
+    Promises:
+    - Drop fixed launch controls and the additional inherited names the project lists.
+    - Apply only settled environment settings that survive those drops. Keep invocation overrides.
+    - Set controlled bytecode, user-site and import-path values for the candidate.
+    """
+    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
+                'CAIRN_APPROVED_TEST_FILES'}
+    excluded.update(key.upper() for key in config.get('release_env_drop', ()))
+    prefixes = ('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_')
+
+    def allowed(key):
+        name = key.upper()
+        return name not in excluded and not name.startswith(prefixes)
+
+    env = {key: value for key, value in os.environ.items() if allowed(key)}
+    settings = select.session_kernel().read_environment(root).get('settings', {})
+    overrides = {key.upper() for key in env}
+    for key, entry in settings.items():
+        if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
+            env[key] = entry['value']
+    sources = [str(root / path) for path in config.get('pythonpath', ())]
+    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=os.pathsep.join([*sources, str(root)]), PYTHONNOUSERSITE='1')
+    return env
+
+
+def _settings_hash(root, config):
+    """Return the SHA-256 of the entry's ``pytest_config`` file in ``root`` (of nothing, if it is absent or unreadable).
+
+    When the file is named exactly ``pyproject.toml`` the hash covers the parsed ``tool.pytest`` table whole
+    (it holds ``ini_options`` when present), as sorted JSON; so ``[tool.pytest]`` edits change this hash and other
+    sections change nothing. Otherwise it hashes the file bytes.
+    """
+    settings = _entry(config).get('pytest_config')
+    if settings is None:
+        return hashlib.sha256(b'').hexdigest()
+    try:
+        if settings == 'pyproject.toml':
+            raw = select.session_kernel().read_regular_bytes(
+                Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
+            tool = tomllib.loads(raw.decode('utf-8')).get('tool')
+            table = tool.get('pytest') if isinstance(tool, dict) else None
+            return hashlib.sha256(json.dumps(table, sort_keys=True, default=str).encode('utf-8')).hexdigest()
+        return hashlib.sha256((Path(root) / settings).read_bytes()).hexdigest()
+    except (OSError, ValueError, RecursionError, MemoryError):
+        return hashlib.sha256(b'').hexdigest()
+
+
+def _startup_refusal(root, config):
+    """Recognize settings that could redirect or remove the launch guard before pytest calls it."""
+    entry = _entry(config)
+    if 'pytest_config' not in entry:
+        return 'pytest_config is required to run Python tests'
+    path = root / entry['pytest_config']
+    disabled = 'no:' + plugin_module(config)
+    try:
+        settings = marks.pytest_settings(path)
+        allowed = {root.resolve(), *(root.joinpath(*item.split('/')).resolve()
+                                     for item in config.get('pythonpath', ()))}
+        if any((path.parent / item).resolve() not in allowed for item in marks.setting_args(settings, 'pythonpath')):
+            return 'pytest pythonpath may only name the checkout root or the table\'s pythonpath folders'
+        args = marks.setting_args(settings, 'addopts')
+        if any(arg.startswith(('-o', '--override-ini')) or arg.removeprefix('-p').strip() == disabled
+               for arg in args):
+            return 'pytest settings may not override configuration or disable the graph plugin'
+    except (AttributeError, TypeError, ValueError, OSError, RecursionError, MemoryError):
+        return 'pytest startup settings could not be verified'
+    return ''
+
+
+def launch_refusal(root, *, config, workers):
+    """Return why a launch must not start, or ``''``.
+
+    Promises:
+    - Refuse a tool folder that is no module path, pytest settings that could redirect or remove the launch guard,
+      and ``-n`` when the Python that would run the tests cannot import pytest-xdist.
+    - Start no program unless a project Python is selected, ``-n`` is asked for and no recorded identity stands for it
+      (a passive command supplies one in ``config['identities']``).
+    """
+    try:
+        plugin_module(config)
+        why = _startup_refusal(Path(root), config)
+    except ValueError as error:
+        return str(error)
+    if why or workers is None:
+        return why
+    try:
+        project = _project_python(root, config)
+        if project is None:
+            found = importlib.util.find_spec('xdist') is not None
+        elif 'python' in config.get('identities', {}):
+            return ''
+        else:
+            found = observe_project_python(root, config, project)['xdist']
+    except (ValueError, OSError, RuntimeError) as error:
+        return select.display(str(error))
+    if found:
+        return ''
+    python = 'the Python running the test graph' if project is None else "the project's Python"
+    path = sys.executable if project is None else project['path']
+    return (f'-n needs pytest-xdist, and {python} ({select.display(str(path))}) cannot import it. '
+            'Run without -n, or install pytest-xdist in that Python.')
+
+
+def _watched(config):
+    return config.get('plugins', {}).get('python', {}).get('watched_distributions', ())
+
+
+def _measure_environment(config):
+    observation = test_graph_environment.observe(_watched(config))
+    if observation is None:
+        raise ValueError('watched distribution metadata could not be verified')
+    measured = observation['measurement']
+    reason = test_graph_environment.check_observation(observation, measured)
+    if reason:
+        raise ValueError(reason)
+    return measured
+
+
+def _project_python(root, config):
+    """Return the selected project Python (path and binding), or None for the tools' Python."""
+    return interpreted.selected_python(config, root)
+
+
+def _python_install_prefixes(project):
+    """Installation prefixes to which a saved scheme path may refer."""
+    launch, target = project['path'].parent.resolve(), project['target'].parent
+    return launch, launch.parent, target, target.parent
+
+
+def _python_root(parts, prefixes):
+    """Resolve a relative scheme descriptor without following path aliases or leaving its installation."""
+    if not (isinstance(parts, list) and len(parts) == 2 and type(parts[0]) is int and 0 <= parts[0] < len(prefixes)
+            and isinstance(parts[1], str) and len(parts[1]) <= 240 and '\\' not in parts[1]):
+        raise ValueError('unusable project Python installation root')
+    parent = prefixes[parts[0]]
+    names = parts[1].split('/')
+    if (parent == parent.parent or names[-1].casefold() not in ('site-packages', 'dist-packages')
+            or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
+        raise ValueError('unusable project Python installation root')
+    path = parent.joinpath(*names)
+    if select.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
+        raise ValueError('the project Python installation root changed')
+    return path
+
+
+def _capture_project_python(config, project, observed):
+    """Store version and package-scheme descriptors without storing names from the host filesystem."""
+    prefixes = _python_install_prefixes(project)
+    paths = []
+    for entry in observed['measurement']['roots']:
+        root = Path(entry)
+        for index, prefix in enumerate(prefixes):
+            if root != prefix and root.is_relative_to(prefix):
+                parts = [index, root.relative_to(prefix).as_posix()]
+                try:
+                    usable = _python_root(parts, prefixes) == root
+                except (OSError, RuntimeError, ValueError):
+                    continue
+                if usable:
+                    paths.append(parts)
+                    break
+        else:
+            paths = None
+            break
+    return {'binding': project['binding'], 'version': observed['version'], 'roots': paths,
+            'tools_python': f'{sys.version_info.major}.{sys.version_info.minor}', 'settings': config['settingsHash']}
+
+
+def _replay_project_python(project, config, stamp):
+    """Recheck a recorded interpreter and its current watched metadata without executing it."""
+    if not (isinstance(stamp, dict) and set(stamp) == {'binding', 'version', 'roots', 'tools_python', 'settings'}
+            and isinstance(stamp['version'], str) and re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}', stamp['version'])
+            and isinstance(stamp['roots'], list) and len(stamp['roots']) <= 4
+            and stamp['settings'] == config['settingsHash']):
+        raise ValueError('there is no matching project Python observation')
+    if project is None or project['binding'] != stamp['binding']:
+        raise ValueError('project Python changed since its last observation')
+    prefixes = _python_install_prefixes(project)
+    roots = [_python_root(parts, prefixes) for parts in stamp['roots']]
+    watched = _watched(config)
+    if bool(watched) != bool(roots) or len(roots) != len(set(roots)):
+        raise ValueError('the project Python observation has no usable installation roots')
+    return test_graph_environment.measure_roots(watched, roots)
+
+
+def _identity(root, config, stamp, measured):
+    """Build Python's identity from the project observation (``stamp``) and the watched measurement."""
+    found = dict(interpreted.project_facts(interpreted.selected_python(config, root)))
+    found['settings'] = _settings_hash(root, config)
+    try:
+        found['pytest'] = metadata.version('pytest')
+    except metadata.PackageNotFoundError:
+        found['pytest'] = 'absent'
+    if _watched(config):
+        found['watched'] = test_graph_environment.identity(measured)
+    found['stamp'] = stamp
+    return found
 
 
 def identity(root, *, config):
-    """Return the hashes of this runner and the shared layers, so a changed launch rereads the canaries."""
-    return interpreted.identity(ROW, root, config=config)
+    """Return the hashes of this runner and the shared layers, its settings, the tools' pytest, and what its Python is.
+
+    Promises:
+    - Bind the runner files, the settings file, the tools' installed pytest version and the watched distributions.
+    - With a project Python, keep its observation (``stamp``) whole: observe it now unless ``config['identities']``
+      already holds a recorded one, which is only replayed without starting the program. A recorded ``None`` gives
+      the stamp ``'unmeasured'``, which no accepted environment matches.
+    - Raise ``ValueError`` when the project Python changed since the observation.
+    """
+    project = _project_python(root, config)
+    if project is None:
+        return _identity(root, config, None, _measure_environment(config) if _watched(config) else None)
+    saved = config.get('identities', {})
+    if 'python' in saved:
+        record = saved['python']
+        stamp = record.get('stamp') if isinstance(record, dict) else None
+        if not isinstance(stamp, dict):
+            return _identity(root, config, 'unmeasured', None)
+        return _identity(root, config, stamp, _replayed(project, config, stamp))
+    observed = observe_project_python(root, config, project)
+    stamp = _capture_project_python(config, project, observed)
+    measured = observed['measurement']
+    if stamp['roots'] is not None and measured != _replay_project_python(project, config, stamp):
+        raise ValueError('the project Python watched distributions changed during measurement')
+    if stamp['roots'] is None:
+        _FRESH[project['binding']] = measured
+    return _identity(root, config, stamp, measured)
+
+
+def _replayed(project, config, stamp):
+    """Return the watched measurement of a recorded project Python: replayed, or the last fresh one if it cannot be."""
+    if stamp['roots'] is None:
+        if project['binding'] != stamp['binding'] or project['binding'] not in _FRESH:
+            raise ValueError('project Python changed since its last observation')
+        return _FRESH[project['binding']]
+    return _replay_project_python(project, config, stamp)
+
+
+def recheck_identity(root, record, *, config):
+    """Return the identity a recorded one still stands for, or None, without starting a program.
+
+    Promises:
+    - Replay a project Python's recorded observation only when the executable's binding and the settings hash are
+      unchanged and its watched package metadata can be read passively; otherwise return None.
+    - With the tools' Python, measure the identity again.
+    """
+    try:
+        project = _project_python(root, config)
+        if project is None:
+            return _identity(root, config, None, _measure_environment(config) if _watched(config) else None)
+        stamp = record.get('stamp') if isinstance(record, dict) else None
+        if not (isinstance(stamp, dict) and stamp.get('binding') == project['binding']
+                and stamp.get('settings') == config['settingsHash']):
+            return None
+        return _identity(root, config, stamp, _replay_project_python(project, config, stamp))
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _measured(root, config):
+    """Return the watched measurement an ordinary run's reports must match."""
+    project = _project_python(root, config)
+    if project is None:
+        return _measure_environment(config)
+    record = config.get('identities', {}).get('python')
+    stamp = record.get('stamp') if isinstance(record, dict) else None
+    if not isinstance(stamp, dict):
+        raise ValueError('there is no project Python observation to check the run against')
+    return _replayed(project, config, stamp)
+
+
+def admit_evidence(root, results, workers, markExpr, *, config):
+    """Return why the plugin's origin, worker, environment and option evidence is refused, or ''.
+
+    Promises:
+    - Check an ordinary run's evidence against the environment this command measured (see ``fold_results``).
+    """
+    try:
+        measured = _measured(root, config)
+    except (OSError, RuntimeError, ValueError) as error:
+        return select.display(str(error))
+    return _admit(root, results, workers, markExpr, config=config, measured=measured)
+
+
+ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,
+                      execute=_execute)
 
 
 def run(root, paths, *, config, workers=None, mark=None, **options):
@@ -657,6 +996,13 @@ def run(root, paths, *, config, workers=None, mark=None, **options):
     return interpreted.run(ROW, root, paths, config=config, workers=workers, mark=mark, **options)
 
 
-def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options):
-    """Return the per-file rows of a pytest run, or ``(None, why)`` to record nothing (see ``fold_results``)."""
-    return fold_results(root, paths, status, raw, workers, mark, config=config, **options)
+def fold(root, paths, status, raw, *, config, workers=None, mark=None, release=False, **options):
+    """Return the per-file rows of a pytest run, or ``(None, why)`` to record nothing (see ``fold_results``).
+
+    An ordinary run (not ``release``) is checked against the environment this command measured.
+    """
+    try:
+        measured = None if release else _measured(root, config)
+    except (OSError, RuntimeError, ValueError) as error:
+        return None, select.display(str(error))
+    return fold_results(root, paths, status, raw, workers, mark, config=config, measured=measured, **options)

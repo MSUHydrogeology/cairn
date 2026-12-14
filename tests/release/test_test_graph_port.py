@@ -29,6 +29,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import stat
 import subprocess
@@ -48,6 +49,14 @@ TARGET = "tests/test_target.py"
 NEIGHBOR = "tests/test_neighbor.py"
 FAILURE = "tests/test_failure.py"
 PARALLEL = "tests/test_parallel_cases.py"
+
+
+def _set_routine_limit(root, limit):
+    """Write the table's routine run-file limit (the graph table, not a test helper, now holds it)."""
+    path = root / "pyproject.toml"
+    text = re.sub(r"^routine_run_file_threshold = .*\n", "", path.read_text(encoding="utf-8"), flags=re.M)
+    path.write_text(text.replace("broad_folders = []", f"broad_folders = []\nroutine_run_file_threshold = {limit}", 1),
+                    encoding="utf-8")
 
 
 def _copy_graph_tools(root):
@@ -722,7 +731,8 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
 
     import tomllib
     table = tomllib.loads(pyproject.read_text(encoding='utf-8'))['tool']['test_graph']
-    assert select.settings_hash(dict(table, pytest_config='pytest.toml')) != select.settings_hash(table)
+    renamed = {**table, 'plugins': {**table['plugins'], 'python': {**table['plugins']['python'], 'pytest_config': 'pytest.toml'}}}
+    assert select.settings_hash(renamed) != select.settings_hash(table)
     pyproject.write_text(pyproject.read_text(encoding='utf-8').replace('skip_marker = ""', 'skip_marker = "slow"'),
                          encoding='utf-8')
     stopped = _test_graph(graph_root, 'run', '--files', NEIGHBOR, status=3)
@@ -798,7 +808,7 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
     config = select.load_config(root / "dev/tools")
     tree, ids = select.read_worktree(root, config)
     keys = select.result_keys(tree, ids, config)
-    assert runner.write_board(runner.find_store(root), runner.pytest_hash(root, config=config), lambda board: runner.merge_run(
+    assert runner.write_board(runner.find_store(root), lambda board: runner.merge_run(
         board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, "end of run"), config=config)
     assert "test_target.py: failed" in _test_graph(root, "status", status=1).stdout
 
@@ -808,7 +818,7 @@ def test_a_resumed_run_saves_one_file_after_another(graph_root):
 
     root = graph_root
     first, second = "tests/test_resume_a.py", "tests/test_resume_b.py"
-    (root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 1\n", encoding="utf-8")
+    _set_routine_limit(root, 1)
     (root / "dev/caller.py").write_text(
         "from dev.component import result\n\ndef other():\n    return result()\n", encoding="utf-8")
     for path, body in ((first, _live_body()), (second, _live_body([first])), (LIVE, _live_body([first, second], "exit"))):
@@ -931,8 +941,8 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     for path in (CANARY, NEIGHBOR, FAILURE, PARALLEL):
         marker = "neighbor-ran" if path == NEIGHBOR else "fixture-ran"
         (graph_root / path).write_text(_through_caller(_test_body(marker, 1)), encoding="utf-8")
-    (graph_root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 1\n", encoding="utf-8")
-    _git(graph_root, "add", "dev/caller.py", "tests")
+    _set_routine_limit(graph_root, 1)
+    _git(graph_root, "add", "dev/caller.py", "tests", "pyproject.toml")
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Add a direct caller")
     _test_graph(graph_root, "run", "--maintainer-approved", "5", "--files", *names)
@@ -1087,8 +1097,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
         skipped = {"outcome": "skip", "skipped": 1, "seconds": 0}
         runner.merge_run(board, initial_keys, "", dict.fromkeys((NEIGHBOR, FAILURE, PARALLEL), skipped), "fixture")
 
-    assert runner.write_board(store, runner.pytest_hash(graph_root, config=config),
-                              seed_other_results, config=config)
+    assert runner.write_board(store, seed_other_results, config=config)
 
     def start_with_concurrent_failure(root, paths, *args, **kwargs):
         report = original(root, paths, *args, **kwargs)
@@ -1100,7 +1109,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
             runner.merge_run(board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
                              "other writer")
 
-        assert runner.write_board(store, runner.pytest_hash(root, config=config), add_failure, config=config)
+        assert runner.write_board(store, add_failure, config=config)
         return report
 
     monkeypatch.setattr(python_runner, "start_pytest", start_with_concurrent_failure)
@@ -1167,7 +1176,6 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
     config = select.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
     blobs = store / "blobs"
-    pytest_hash = runner.pytest_hash(graph_root, config=config)
     blobs.mkdir()
     kept = b"kept = 1\n"
     (blobs / _blob_of(kept)).write_bytes(kept)  # present before the write: never ours to delete
@@ -1206,7 +1214,7 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
             monkeypatch.setattr(os, "replace", refuse)
         err = io.StringIO()
         call = lambda: runner.write_board(  # noqa: E731
-            store, pytest_hash, change, err, config=config,
+            store, change, err, config=config,
             prepare=prepare if case == "prepare-raises" else None)
         if case == "change-raises-valueerror":
             with pytest.raises(ValueError, match="simulated change failure"):
@@ -1226,7 +1234,7 @@ def _lock_fixture(graph_root):
     config = select.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
     (store / "blobs").mkdir()  # some probes include legacy snapshot data
-    return runner, config, store, runner.pytest_hash(graph_root, config=config)
+    return runner, config, store
 
 
 def _hold_lock(path):
@@ -1245,18 +1253,18 @@ def _hold_lock(path):
 
 @pytest.mark.parametrize("held", [b"", b"held"], ids=["empty", "bytes"])
 def test_a_leftover_writer_lock_does_not_block_a_write_and_stays(graph_root, held):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    runner, config, store = _lock_fixture(graph_root)
     lock = store / "writer.lock"
     lock.write_bytes(held)
-    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+    assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
     assert (store / runner._GRAPH_NAME).is_file()
     assert lock.read_bytes() == held
-    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+    assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
     assert lock.read_bytes() == held
 
 
 def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypatch):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    runner, config, store = _lock_fixture(graph_root)
     blobs = store / "blobs"
     (blobs / ("1" * 40)).write_bytes(b"retain")
     lock = store / "writer.lock"
@@ -1270,7 +1278,7 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     holder = _hold_lock(lock)
     try:
         err = io.StringIO()
-        assert runner.write_board(store, pytest_hash, lambda board: None, err,
+        assert runner.write_board(store, lambda board: None, err,
                                   config=config, prepare=prepare) is False
     finally:
         os.close(holder)
@@ -1278,12 +1286,12 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     assert not (store / runner._GRAPH_NAME).exists()
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
     assert lock.read_bytes() == b"held"
-    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+    assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
 
 
 @pytest.mark.parametrize("case", ["link", "dangling-link", "folder", "fifo", "hard-link", "swap-file", "swap-link"])
 def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph_root, monkeypatch, case):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    runner, config, store = _lock_fixture(graph_root)
     blobs = store / "blobs"
     lock = store / "writer.lock"
     outside = graph_root / "outside.txt"
@@ -1340,7 +1348,7 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
         monkeypatch.setattr(runner.time, "sleep", swap)
     err = io.StringIO()
     try:
-        assert runner.write_board(store, pytest_hash, lambda board: None, err,
+        assert runner.write_board(store, lambda board: None, err,
                                   config=config, prepare=prepare) is False
     finally:
         if holder is not None:
@@ -1378,7 +1386,7 @@ def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scen
     import concurrent.futures
     import threading
 
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    runner, config, store = _lock_fixture(graph_root)
     blobs = store / "blobs"
     initial = "tests/unit/test_initial.py"
     previous, second = "tests/unit/test_previous.py", "tests/unit/test_second.py"
@@ -1400,7 +1408,7 @@ def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scen
         def prepare():
             _put_blob(blobs, raw)
 
-        return runner.write_board(store, pytest_hash, change, io.StringIO(), config=config, prepare=prepare)
+        return runner.write_board(store, change, io.StringIO(), config=config, prepare=prepare)
 
     seed = b"x = 1\n"
     first = b"x = 2\n"
@@ -1429,7 +1437,7 @@ def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scen
             release_first.set()
         assert one.result() is (scenario != "rollback")
         assert other.result()
-    second_files = runner.read_board(store, pytest_hash, config=config)["files"]
+    second_files = runner.read_board(store, config=config)["files"]
     if scenario == "same-board":
         assert set(second_files) == {initial, previous, second}
     else:
@@ -1459,8 +1467,8 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
         '    return set()\n',
         encoding='utf-8')
     _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/_test_graph/core/roster.py')
-    (graph_root / 'tests/conftest.py').write_text('ROUTINE_RUN_FILE_THRESHOLD = 1\n', encoding='utf-8')
-    _commit_fixture(graph_root, 'tests/conftest.py')
+    _set_routine_limit(graph_root, 1)
+    _commit_fixture(graph_root, 'pyproject.toml')
     unstated = _test_graph(graph_root, 'run', '--full', status=4)
     assert '2 test files exceed the routine limit of 1' in unstated.stderr
     wrong = _test_graph(graph_root, 'run', '--maintainer-approved', '3', '--full', status=4)
@@ -1489,7 +1497,7 @@ def test_a_passing_pytest_file_cannot_publish_with_an_unreadable_whole_file_guar
     run = _test_graph(graph_root, "run", "--files", TARGET, NEIGHBOR)
     assert (graph_root / "target-ran").is_file()
     assert f"pass withheld for an unverified promise: {TARGET}" in run.stderr
-    board = store.read_board(store.find_store(graph_root), store.pytest_hash(graph_root, config=config), config=config)
+    board = store.read_board(store.find_store(graph_root), config=config)
     assert "pass" not in board["files"].get(TARGET, {})
     assert board["files"][NEIGHBOR]["pass"]
 

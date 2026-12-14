@@ -44,6 +44,8 @@ def _build_parser():
     init = sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
     init.add_argument('--plugin', choices=[name for name in languages.BACKENDS
                                           if languages.test_files(name).declaration_extension])
+    init.add_argument('--convert', action='store_true',
+                      help='move an older table\'s Python keys into [tool.test_graph.plugins.python]')
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
@@ -104,6 +106,15 @@ def _selector_command(args, out, err, start):
     if args.verb == 'init':
         try:
             startPath = select.tool_folder() if start is None else start
+            if args.convert:
+                root, written, text = select.convert_table(startPath)
+                if written:
+                    print(f"converted [tool.test_graph] in {root / 'pyproject.toml'}", file=out)
+                    return 0
+                print(f"nothing written: add this to {root / 'pyproject.toml'} and delete the moved keys from "
+                      f"[tool.test_graph]:{text or chr(10) + '(no Python test files: just delete them, and enable a language)'}",
+                      file=err)
+                return 2
             if args.plugin:
                 if not args.setup or not args.canary:
                     raise ValueError('--plugin needs --setup and at least one --canary')
@@ -227,9 +238,6 @@ def _store_command(args, out, err, start):
         config = select.load_config(pathStart)
         if candidate is not None and config['root'].resolve() != candidate.root:
             raise ValueError('the graph settings belong to a different checkout')
-        if args.verb == 'run':
-            # a tool folder that is no module path is refused before the store is touched
-            languages.runner_for('pytest').plugin_module(config)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'refused: {select.display(str(error))}', file=err)
         return 2
@@ -295,7 +303,7 @@ def _store_command(args, out, err, start):
             if pathStore is None:
                 print('refused: no usable store for this repository', file=err)
                 return 3
-            board = store.read_board(pathStore, store.pytest_hash(root, config=config), config=config)
+            board = store.read_board(pathStore, config=config)
             if not release_spot and candidate is None:
                 config = dict(config, ordinaryPlatform=store._host_roster(root))
             if release_spot:

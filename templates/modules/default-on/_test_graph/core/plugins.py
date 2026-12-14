@@ -26,12 +26,14 @@ def in_support_folder(plugin, relative_path):
 
 
 def test_plugin(path, tests_prefix, settings):
-    """Name a file's matching configured test plugin, if any."""
+    """Name a file's matching enabled test plugin, if any.
+
+    Promises:
+    - Return the enabled plugin whose scope holds the path and whose naming rule accepts its name, else None.
+    """
     name = path.rsplit('/', 1)[-1]
     if not path.startswith(tests_prefix):
         return None
-    if languages.test_files('pytest').test_name(name):
-        return 'pytest'
     for key, entry in settings.items():
         prefix = entry['tests'] + '/'
         plugin = languages.test_files(key)

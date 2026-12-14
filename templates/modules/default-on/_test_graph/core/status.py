@@ -119,7 +119,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     if not board['seq']:
         reason = store._board_file_reason(pathStore, config=config)
         reason = f'; {reason}' if reason else ''
-        print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
+        print('the graph is empty: nothing has been recorded for this repository and its test settings'
               f'{reason}', file=out)
         return 3
     tree, ids = select.read_worktree(root, config)
@@ -138,15 +138,8 @@ def status_command(root, board, pathStore, out, err, *, config):
     files = report['files']
     try:
         config = store._scope_plugins(config, files)
-        if store._uses_pytest(config) and config.get('python_interpreter'):
-            stamp, measured = store._read_project_python(root, config, board)
-            if stamp and stamp.get('roots') is None:
-                print('the project Python installation cannot be checked without execution', file=out)
-            config = {**config, 'project_python_stamp': stamp if measured is not None else None}
-            environment = measured is not None and store._is_admitted(
-                board, store._ordinary_fingerprint(root, config=config, measured=measured))
-        else:
-            environment = store._is_admitted(board, store._ordinary_fingerprint(root, config=config))
+        config = store._with_rechecked_identities(root, config, board)
+        environment = store._is_admitted(board, store.environment_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
         environment = False
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
@@ -173,7 +166,7 @@ def status_command(root, board, pathStore, out, err, *, config):
     listed = sum(store._is_listed(path, config=config) for path in tree)
     left = sum(bool(skipped) and select.is_test_file(path, config) and path.startswith(skipped) for path in tree)
     print(f"graph table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
-          f"{left} left out by skip_folder; {len(store._general_files(tree, config=config))} canary files", file=out)
+          f"{left} left out by skip_folder; {len(store._marking_canary_files(tree, config=config))} canary files", file=out)
     print('environment: ' + ('accepted by the graph' if environment else
                              'NOT accepted by the graph (run `run` to accept it before the release check)'), file=out)
     for path in markOut:

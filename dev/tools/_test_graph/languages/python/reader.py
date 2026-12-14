@@ -40,7 +40,7 @@ def _test_name(name):
     return name.endswith('.py') and (name.startswith('test_') or name.endswith('_test.py'))
 
 
-TEST_FILES = TestFiles(name_test=_test_name)
+TEST_FILES = TestFiles(suffix='.py', name_test=_test_name)
 normalize_newlines = scan.Reader.normalize_newlines
 
 
@@ -84,26 +84,6 @@ def _parse(raw):
             return _Source(raw, normalized, _source_tree(normalized))
     except _OPAQUE_ERRORS:
         return None
-
-
-def _test_file_limit(root, name, *, default=None):
-    """Read the shared pytest threshold as a literal without importing conftest."""
-    try:
-        source = (root / 'tests' / 'conftest.py').read_bytes()
-    except FileNotFoundError:
-        source = b''
-    try:
-        nodes = [node for node in ast.parse(source).body if isinstance(node, ast.Assign)
-                 and any(isinstance(target, ast.Name) and target.id == name
-                         for target in node.targets)]
-        value = ast.literal_eval(nodes[0].value) if len(nodes) == 1 else None
-    except (ValueError, SyntaxError) as error:
-        raise ValueError('the configured test file limit could not be read') from error
-    if not nodes and default is not None:
-        return default
-    if type(value) is not int or value < 1:
-        raise ValueError('the configured test file limit could not be read')
-    return value
 
 
 _CODING_LINE = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+')
@@ -1052,9 +1032,24 @@ def guard_declaration(raw, config):
     return _guard_declaration(raw, config)
 
 
-def test_file_limit(root, name, *, default=None):
-    """Read the shared pytest threshold ``name`` from the tests folder's ``conftest.py`` as a literal."""
-    return _test_file_limit(root, name, default=default)
+def file_marks(path, raw, *, config):
+    """Read one test file's marks from its source alone (``marks.file_marks``).
+
+    Promises:
+    - Return ``{'left_out', 'guarded', 'marks'}`` and open no file; see ``marks.file_marks``.
+    """
+    from . import marks  # noqa: PLC0415 (marks imports this module)
+    return marks.file_marks(path, raw, config=config)
+
+
+def declared_skip(raw, node, reason, phase, observed, *, config):
+    """Return the conditions under which the source declares one skip, or None (``marks.declared_skip``).
+
+    Promises:
+    - Read the source only as syntax and open no file.
+    """
+    from . import marks  # noqa: PLC0415
+    return marks.declared_skip(raw, node, reason, phase, observed, config=config)
 
 
 def fixture_kinds(layout):

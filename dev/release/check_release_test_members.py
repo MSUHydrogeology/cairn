@@ -136,14 +136,14 @@ def _mark_reader():
     old_path = sys.path[:]
     try:
         sys.path.insert(0, str(tools))
-        reader = importlib.import_module("_test_graph.core.release")
+        reader = importlib.import_module("_test_graph.languages.python.marks")
     except ImportError as error:
         raise CheckError("the installed graph mark reader is unavailable",
                          "marks-unavailable") from error
     finally:
         sys.path[:] = old_path
     location = getattr(reader, "__file__", None)
-    if location is None or Path(location).resolve() != tools / "_test_graph/core/release.py":
+    if location is None or Path(location).resolve() != tools / "_test_graph/languages/python/marks.py":
         raise CheckError("the installed graph mark reader has a foreign origin",
                          "marks-unavailable")
     return reader

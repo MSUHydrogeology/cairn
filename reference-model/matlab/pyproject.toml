@@ -5,10 +5,8 @@ roots = [
     {path = "cases", kind = "code"},
     {path = "benchmarks", kind = "code"},
 ]
-pytest_config = "pyproject.toml"
 root_files = ["SPEC.md", "setup_groundwater.m"]
 text_guards = false
-canary_folders = []
 broad_folders = []
 program_folders = []
 home_files = []
@@ -20,8 +18,6 @@ dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 
 [tool.test_graph.plugins.matlab]
 tests = "tests"

@@ -1913,6 +1913,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/languages/python/__init__.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/python/environment.py",
                     "dev/tools/_test_graph/languages/python/environment.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/languages/python/marks.py",
+                    "dev/tools/_test_graph/languages/python/marks.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/python/plugin.py",
                     "dev/tools/_test_graph/languages/python/plugin.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/python/reader.py",

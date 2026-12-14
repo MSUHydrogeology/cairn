@@ -74,7 +74,7 @@ C++, Fortran and Java runners; graph settings activate the ones a project uses.
 3. Name the tests for a change: `python dev/tools/test_graph.py select`.
 4. Run them: `python dev/tools/test_graph.py run --files <canary test> <tests>`.
    The first run, and any run after the environment changes, must include the
-   canary files the runner names. More than the routine limit (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of files needs
+   canary files the runner names. More than the routine limit (`routine_run_file_threshold`, 10 by default) of files needs
    the Maintainer's approval of the count (`--maintainer-approved <count>`).
 5. `python dev/tools/test_graph.py status` shows what is green, stale or failed, and exits 0 only when every test file is green or accepted (see "What green means").
 
@@ -154,12 +154,15 @@ pointer file can stay in place.
 
 ## Python graph settings
 
-In `[tool.test_graph]`, set `pytest_config` to the tracked pytest settings file
-when the project has Python tests, and `canary` to one tracked Python test file
-to run first after an environment change. Existing `canary_folders` settings
-still work.
+Python is enabled like any other language, by a `[tool.test_graph.plugins.python]`
+entry: `tests` names the test folder, `pytest_config` the tracked pytest settings
+file, and `canaries` (tracked Python test files) or `canary_folders` (folders
+below `tests`) the tests to run first after an environment change. The same
+entry takes `python_interpreter`, `watched_distributions`, `skip_plugin`,
+`guard_marker` and `host_marker`. An older table that kept these keys directly in
+`[tool.test_graph]` is moved by `python dev/tools/test_graph.py init --convert`.
 
-Set `python_interpreter` to run pytest and its workers in the project's Python
+Set `python_interpreter` in that entry to run pytest and its workers in the project's Python
 (3.10 or newer, with pytest installed): an absolute path or program name for an
 installed interpreter, a plain checkout-relative path for a tracked one, or an
 untracked virtual environment's own executable, such as
@@ -463,7 +466,7 @@ configured tests. That table can define tiers, platform membership and release
 skip rules, and an optional `release_python = "3.13"` names the required Python
 major and minor version. When `python_interpreter` selects a project Python,
 the graph checks that Python's version and uses it for pytest in release runs
-and spot checks. Set `host_marker = "native"` in `[tool.test_graph]` to read
+and spot checks. Set `host_marker = "native"` in the Python entry to read
 `@pytest.mark.native("nt")` or `@pytest.mark.native("posix")` from committed
 Python tests; an optional `variants=(...)` names exact parameter IDs. A marked
 case needs an applicable host whose roster runs its file.

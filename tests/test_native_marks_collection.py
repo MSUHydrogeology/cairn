@@ -7,7 +7,7 @@ Guards:
 - dev/release/check_release_test_members.py::native_marks
 - dev/release/check_release_test_members.py::native_host
 - dev/release/check_release_test_members.py::_mark_reader
-- dev/tools/_test_graph/core/release.py::read_native_marks
+- dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - tests/conftest.py
 - dev/tools/_test_graph/core/release.py::native_host
 

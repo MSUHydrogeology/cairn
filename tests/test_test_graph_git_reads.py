@@ -62,8 +62,6 @@ pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="real Git un
 _RUST_TABLE = '''[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
 root_files = ["setup.rs"]
-pytest_config = "pyproject.toml"
-canary_folders = []
 broad_folders = []
 program_folders = []
 home_files = []
@@ -75,8 +73,6 @@ dispatch_file = ""
 dispatch_prefix = ""
 skip_marker = ""
 skip_folder = ""
-skip_plugin = ""
-guard_marker = ""
 [tool.test_graph.plugins.rust]
 tests = "tests"
 setup = "setup.rs"
@@ -620,7 +616,6 @@ def test_the_exact_tree_refuses_any_change_to_the_committed_checkout(repo, chang
 # Declared exception (internal hook): lock_report is replaced, because it compares the graph modules this process
 # loaded with the candidate's lock rows, and a scratch checkout cannot hold the modules the test process runs.
 def test_a_candidate_rechecks_its_checkout_and_names_what_a_release_compares(repo, monkeypatch):
-    from importlib import metadata
 
     checked = []
     monkeypatch.setattr(graph_release, "lock_report", lambda root, entries: checked.append(set(entries)))
@@ -632,7 +627,7 @@ def test_a_candidate_rechecks_its_checkout_and_names_what_a_release_compares(rep
     origin = candidate.origin({"PATH": "/bin"})
     assert {key: origin[key] for key in ("head", "tree", "host", "python")} == {
         "head": tree.head, "tree": tree.tree, "host": "mac", "python": "3.13.1"}
-    assert origin["pytest"] == metadata.version("pytest")
+    assert "pytest" not in origin  # the version reaches origin through the Python identity in the fingerprint
     assert candidate.origin({"PATH": "/bin"}) == origin
     assert candidate.origin({"PATH": "/usr/bin"})["environment"] != origin["environment"]
     (repo / "tests" / "test_a.py").write_bytes(b"def test_a():\n    assert 0\n")

@@ -1,7 +1,7 @@
 """File-level release evidence through real pytest XML and the public comparator.
 
 Guards:
-- dev/tools/_test_graph/core/release.py::read_native_marks
+- dev/tools/_test_graph/languages/python/marks.py::read_native_marks
 - dev/release/check_release_test_members.py
 - tests/security_manifest.py
 

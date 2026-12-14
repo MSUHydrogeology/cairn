@@ -66,6 +66,7 @@ import re
 import sys
 from pathlib import Path
 from . import select
+from .. import languages
 _REPO_ROOT = Path(select.repo_root_api()["repo_root"]())
 
 ROOT = _REPO_ROOT
@@ -161,7 +162,7 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
     """Read native membership from configured scopes and Git, independently of collection.
 
     Promises:
-    - Return configured non-pytest test paths from the supplied tracked paths or Git index.
+    - Return configured test paths of the languages that name their test files by suffix from the supplied tracked paths or Git index.
     - Refuse an unreadable Git index when no tracked paths were supplied.
     """
     parsed = select.read_pyproject(root) or {}
@@ -184,16 +185,23 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
                 names.add(path.decode("utf-8"))
         tracked_paths = names
     return {path for path in tracked_paths if path.startswith("tests/") and
-            select.test_plugin(path, config) not in (None, "pytest")}
+            select.test_plugin(path, config) not in (None, "python")}
 
 
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
-    """Discover Python test modules and independently targeted native files.
+    """Discover the test modules of each enabled language that has its own name rule, and independently targeted native files.
 
     pytest collects ``test_*.py`` and ``*_test.py`` in subfolders too, so a
     file the check skipped would be a test with no tier. A ``*_test.py`` name
-    matches no ``test_*`` pattern, so the check stops it until one is added."""
-    found = set(test_dir.rglob("test_*.py")) | set(test_dir.rglob("*_test.py"))
+    matches no ``test_*`` pattern, so the check stops it until one is added.
+    A project whose table names no plugin uses Python's rule."""
+    parsed = select.read_pyproject(test_dir.parent) or {}
+    tool = parsed.get("tool", {})
+    graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
+    plugins = graph.get("plugins") if isinstance(graph, dict) else None
+    rules = [languages.test_files(name) for name in (plugins if isinstance(plugins, dict) and plugins else ("python",))]
+    named = [rule.test_name for rule in rules if rule is not None and rule.name_test is not None]
+    found = {path for path in test_dir.rglob("*") if path.is_file() and any(test(path.name) for test in named)}
     found.update(test_dir.parent / path for path in native_test_paths(test_dir.parent))
     return sorted(p for p in found if "__pycache__" not in p.parts)
 

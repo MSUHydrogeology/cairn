@@ -85,7 +85,7 @@ project with a `tests/` folder.
 A few rules keep this cheap and safe:
 
 * **Large runs need a person's yes.** A run of more than the routine limit
-  (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of test files, whether named or
+  (`routine_run_file_threshold`, 10 by default) of test files, whether named or
   covering every test, needs the Maintainer's approval of its exact file count,
   passed as `--maintainer-approved N`.
 * **A changed environment runs a canary first.** When the Python version, an
