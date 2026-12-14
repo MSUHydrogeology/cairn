@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The facts a language reader hands to the test graph's core.
 
-A reader (``languages/<name>/reader.py``) turns one source or document file into
-the facts below. The core selects tests, and builds result keys, from these facts
+A graph reader (``languages/<name>/reader.py``) combines the shared source facts
+with the graph facts below. The core selects tests, and builds result keys, from these facts
 alone: it never parses a language, and it never tests a file suffix itself
 (``languages.reader_for`` names the reader of a path, and takes no configuration: a reader that names a ``PLUGIN`` is
 used only when ``config['plugins']`` holds it, so a source file of a language the project has not enabled stays data).
@@ -104,7 +104,7 @@ A document reader (Markdown, notebooks) returns the promise comment of a file
 its blob id.
 
 Promises:
-- The constants below are the only values the core and every reader share.
+- The graph uses the source package's syntax limits and promise unit keys.
 - A reader fills per-file facts from its file alone; optional completion uses only supplied snapshot facts and inputs.
 - A file a reader cannot read is opaque.
 
@@ -113,26 +113,17 @@ Python reader does (the rule is stated in ``dev/modules/test-graph.md``).
 """
 
 import hashlib
-import re
 
-# The unit key of a file's own promise block, and the suffix of a definition's.
-MODULE_PROMISE_UNIT = '@__promises__'
-PROMISE_SUFFIX = '#promises'
+from ..languages import source_package
 
-# A file over this many bytes is opaque.
-SIZE_LIMIT_BYTES = 2 * 1024 * 1024
+_SOURCE_FACTS = frozenset(('MODULE_PROMISE_UNIT', 'PROMISE_SUFFIX', 'SIZE_LIMIT_BYTES', 'MEMBER_NAME', 'OPAQUE_ERRORS'))
 
-# A dotted member name a test may spell after a file path (``tests/a.py::member``), in any language.
-MEMBER_NAME = re.compile(r'\.?[A-Za-z_]\w*!?(?:\.[A-Za-z_]\w*!?)*')
 
-# What reading a file may raise when it cannot be read as its language: the file is then opaque.
-OPAQUE_ERRORS = (
-    SyntaxError,
-    ValueError,
-    UnicodeDecodeError,
-    RecursionError,
-    MemoryError,
-)
+def __getattr__(name):
+    if name not in _SOURCE_FACTS:
+        raise AttributeError(name)
+    return getattr(source_package().facts, name)
+
 
 # The blob id given to a file that could not be read.
 UNREADABLE_ID = hashlib.sha1(b'unreadable', usedforsecurity=False).hexdigest()

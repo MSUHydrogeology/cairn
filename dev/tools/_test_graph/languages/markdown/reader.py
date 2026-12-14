@@ -1,87 +1,26 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The Markdown reader of the test graph: prose and notebook files that carry promise comments.
+"""Keep the graph's typed Markdown file values and document validation."""
 
-A Markdown file declares its promises in a ``<!-- promises: ... -->`` comment; a notebook declares them in its first
-Markdown cell. This module reads that comment, tells Markdown and notebook paths from others, and keeps a Markdown
-file's type beside its Git blob id (``md-file:`` for a regular file, ``md-other:`` for a link or an unreadable one) so
-a change from one to the other is seen. It never runs a notebook.
-
-Promises:
-- ``read_document`` returns the one promise comment of a document as a one-item tuple of its text with whitespace
-  folded, None when there is none, and raises ``ValueError`` for a malformed, repeated or empty block or an unreadable document.
-- ``data_value`` gives a Markdown path ``md-file:`` or ``md-other:`` before its blob id and any other path its blob id.
-"""
-
-import json
-import re
-
+from .. import source_package
 from ...core import facts
 
-ROLE = 'document'
+_source = source_package().markdown
+ROLE = _source.ROLE
+handles = _source.handles
+is_markdown = _source.is_markdown
+is_notebook = _source.is_notebook
+read_document = _source.read_document
 
-_SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
 _UNREADABLE_ID = facts.UNREADABLE_ID
 _MARKDOWN_FILE = b'md-file:'
 _MARKDOWN_OTHER = b'md-other:'
 _TRACKED_MARKDOWN = b'\0regular Markdown '
 
 
-def _read_document(raw, *, notebook):
-    """Read a promise comment and distinguish an absent declaration from a refusal."""
-    if raw is None or len(raw) > _SIZE_LIMIT_BYTES or b'\0' in raw:
-        raise ValueError('unreadable document')
-    source = raw.decode('utf-8')
-    if notebook:
-        document = json.loads(source)
-        cells = document.get('cells') if isinstance(document, dict) else None
-        if not isinstance(cells, list) or any(not isinstance(cell, dict) for cell in cells):
-            raise ValueError('invalid notebook cells')
-        cell = next((cell for cell in cells if cell.get('cell_type') == 'markdown'), None)
-        if cell is None:
-            return None
-        source = cell.get('source')
-        if isinstance(source, list) and all(isinstance(line, str) for line in source):
-            source = ''.join(source)
-        if not isinstance(source, str) or '\0' in source:
-            raise ValueError('invalid notebook source')
-    starts = list(re.finditer(r'<!--\s*promises\s*:', source, re.IGNORECASE))
-    if not starts:
-        return None
-    block, stop, _ = source[starts[0].end():].partition('-->')
-    if not stop or len(starts) != 1 or not block.strip():
-        raise ValueError('invalid promise block')
-    return (' '.join(block.split()),)
-
-
-# ---------------------------------------------------------------------------
-# What the core calls
-# ---------------------------------------------------------------------------
-
-
-def handles(path):
-    """Return True for a Markdown or notebook path."""
-    return path.lower().endswith(('.md', '.ipynb'))
-
-
-def is_markdown(path):
-    """Return True for a Markdown file (a ``.md`` suffix in any case)."""
-    return path.lower().endswith('.md')
-
-
-def is_notebook(path):
-    """Return True for a notebook (the ``.ipynb`` suffix)."""
-    return path.endswith('.ipynb')
-
-
-def read_document(raw, *, notebook):
-    """Read a promise comment and distinguish an absent declaration from a refusal."""
-    return _read_document(raw, notebook=notebook)
-
-
 def declared_input(path, raw):
     """Raise unless ``raw`` is a readable document with at most one well-formed promise block."""
-    _read_document(raw, notebook=is_notebook(path))
+    read_document(raw, notebook=is_notebook(path))
 
 
 def named_by_path(path, config):
