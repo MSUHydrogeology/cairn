@@ -139,3 +139,25 @@ Two corrections to the Response, both checked at `97d9728df`.
 **ACCEPTED** at standard tier, with the Response and Correction. The Maintainer wrote:
 
 > "Yes, I accept the plugin boundary proposal with the Response and Correction. at the standard tier. Be sure the plan that gets written stays at an appropriate length. If needed, use multiple plans."
+
+## Amendment proposed -- Claude (author) -- 2026-12-13
+
+The Maintainer wrote after the Decision: "Be sure that other languages have equivalent skip marks capabilities, and platform-specific testing." This widens the proposal, which said no other language gains behavior, so it needs its own acceptance.
+
+**What Python has today, and the others lack** (read at `ab9ac7568`):
+
+- **Skip records.** Python saves each skipped case with its outcome, phase, reason and source (`languages/__init__.py`, "A row may add `skips`"). The release policy checks them against `no_skip_tiers` and `approved_skips` (`core/roster.py` lines 96 to 132). The other nine languages report a skip only as "incomplete", with no reason (`languages/native.py` lines 1056 to 1070), so "a runner that does not leaves its no-skip-tier files unpassed at release" and none of their skips can be approved.
+- **Platform-only files.** A Python file whose one module-level `pytestmark` is a `skipif` on `os.name` is left out on the other platform (`core/store.py` lines 1128 to 1175). No other language has this.
+- **Platform-only cases.** With `host_marker` set, `@pytest.mark.native("nt")` or `("posix")` marks a case, and the release check requires a host of that platform to run its file (`core/release.py` lines 624 to 690). No other language has this.
+
+**What every test language gets:**
+
+1. Each driver reports a skipped case with its reason and source location, using the language's own skip: JavaScript `skip`/`todo`, Julia `@test_skip` and `@test_broken`, R `skip()`, Java's skip reason, Rust `#[ignore = "..."]`, MATLAB assumption failures, and `CAIRN_SKIP(why)` in C, C++ and Fortran. Where a language gives no reason (Julia's `@test_skip`), the source line stands in. Saved skips go through the same release checks as Python's.
+2. One platform declaration every reader reads, for a file or a single test case, naming `nt` or `posix` as the Python marker does. The release check applies it as it applies Python's marks, and a file limited to one platform is left out on the other, as Python's are. Python keeps `pytestmark` and the host marker, mapped to the same facts.
+3. At run time the case skips itself on the other platform through the language's own skip, so its skip carries a reason under item 1.
+
+The declaration's exact form, and whether readers also recognize a language's own platform conditions (Rust `#[cfg]`, JUnit `@EnabledOnOs`, testthat `skip_on_os()`), are plan decisions.
+
+**Placement.** A fifth plan, after the pytest plan (which creates the skip-mark hook) and before the docs plan. It changes the drivers, readers and runners of nine languages and the reference model's tests only where a check needs a real skip. The tier stays standard.
+
+Proposed paths: `dev/plans/2026-12-13-skips-and-hosts-in-every-language.md`.
