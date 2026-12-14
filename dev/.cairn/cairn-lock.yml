@@ -1414,7 +1414,7 @@
     {
       "base_hash": "sha256:01a9de0f45d4b99fb166b4c6a56221f9ec33abf002453a86a47f16e14e1af7dd",
       "dst": "dev/tools/security.py",
-      "hash": "sha256:eea5a64aa9c81490bc6cc81e38d6e87b195602ad8fe300ea750338756f8b1846",
+      "hash": "sha256:ce68291b27c7d6e95acd3d8f25a67ebc6ec24897b45fc364c9f16608e904a5c2",
       "src": "modules/team-gated/security.py",
       "verbatim": true
     },

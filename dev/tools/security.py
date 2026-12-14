@@ -52,12 +52,18 @@ def _read_bootstrap(path, limit=_SOURCE_LIMIT):
         data = source.read(limit + 1)
         after_read = os.fstat(source.fileno())
     after = path.lstat()
+    # Windows reports creation time through the path and change time
+    # through the open handle. Compare each clock with itself.
     if (len(data) != before.st_size
+            or before.st_ctime_ns != after.st_ctime_ns
+            or opened.st_ctime_ns != after_read.st_ctime_ns
             or path.resolve(strict=True) != path
             or any(not os.path.samestat(before, current)
                    or current.st_size != before.st_size
                    or current.st_mtime_ns != before.st_mtime_ns
-                   or current.st_ctime_ns != before.st_ctime_ns
+                   or (os.name != "nt" and current.st_ctime_ns != before.st_ctime_ns)
+                   or (os.name == "nt" and getattr(current, "st_birthtime_ns", None)
+                       != getattr(before, "st_birthtime_ns", None))
                    for current in (opened, after_read, after))):
         raise OSError("security input changed during startup")
     return data
