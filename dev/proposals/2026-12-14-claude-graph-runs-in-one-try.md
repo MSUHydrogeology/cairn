@@ -1,7 +1,7 @@
 # A graph run works on the first try
 
 **Author**: Claude (coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
@@ -77,3 +77,11 @@ Shown working through the graph's own tests, extended in their existing files:
 4. Taken: item 4 keeps the approval as a named step outside the printed command.
 5. Taken: item 2 covers general, marked, fallback and host-only canaries, and the Evidence plan tests marked and host-only ones.
 6. Taken: step 3 now quotes the coordinator's measured preview at `0c7d2d3d6`, and Evidence says the implementer's outputs are not kept; the line citation is corrected to `run.py:1364`.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept the graph-runs-in-one-try proposal at light tier"
