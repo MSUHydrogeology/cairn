@@ -1,7 +1,7 @@
 # Plan: Share source analysis between Architecture and the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-shared-source-analysis.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dd933588a (Codex Terra, 2026-12-14); plan security 14db4cedd (Codex Sol, 2026-12-14)
@@ -10,10 +10,6 @@
 ## Build summary
 
 Give either tool all ten source readers and direct caller lookup without installing the other tool.
-
-Proposed paths:
-- `dev/tools/_source_analysis/`
-- `templates/modules/default-on/_source_analysis/`
 
 ## What exists
 
@@ -68,6 +64,21 @@ The Maintainer accepted the [proposal](../proposals/archive/2026-12-14-codex-sha
 - Compare the old and new readers on identical inputs from all ten reference models and a prose example. Compare cold and warm selections, result keys, runner identities and saved status in the same format, separately from conversion losses. Check a known caller, ambiguous and unresolved calls, an unreadable required file and a source side effect that must never run. Repeat the proposal's LHM alias and MATLAB checks and Assai search roots on temporary copies. Through both graph-only and Architecture-only installs, check modflow_tools links `dispatch_load` to `load_model` as inferred and follows the public `Model` export. Remove the mappings and confirm the earlier links do not survive from cache.
 - In disposable projects try each tool alone, both and neither. Adopt in both orders. Compare files, manifest and lock, including local edits during upgrade. Run Architecture outlines without graph, Meter or language runtimes and graph commands without Architecture. Check a redirected child refuses before it executes and two installations use their own readers. In the release probe replace the downstream runner with a stop marker before invoking the command. A clean install must reach it. Substituting a foreign child under the actual loaded name or changing its locked bytes must refuse before that marker. Confirm Consumer refuses a shared reader edit.
 - Through the graph run the three protected selection cases named in the proposal in `tests/unit/test_test_graph_select.py` and `tests/test_test_graph_matlab_reader.py`. Use affected existing Code Map, Consumer, installer, upgrade and release checks for the remaining promises. Record commands, host, interpreter and results. Check shipped copies, installer integrity, handoff coverage and the standing prose gates. Keep the graph run scoped.
+
+## Implementation handoff -- Codex -- 2026-12-14
+
+I checked the implementation on macOS arm64 with Cairn Python 3.13.13. The comparison starts at `6b0746f76`. I worked on disposable copies for the project and release checks.
+
+- I compared reader facts and digests on 124 reference source and prose files. For all ten projects I checked the selected tests after removing each of three inputs, result keys and saved file status before and after moving the readers. Cold and repeated reads agreed. All 51 green files in the converted copies stayed green. Markdown declarations matched. No runner, harness or driver bytes changed.
+- Both versions found four LHM callers under the configured package alias and none under the folder name. The same 242 MATLAB tests included 90 that call `size`. All 148 partial cases retained their known links. In Assai, removing the search root dropped the same 339 links from 28 tests to 223 definitions in both versions.
+- With either tool installed alone, cold and warm reads of modflow_tools found the inferred `dispatch_load` link to `load_model` and the public `Model` export. Clearing the settings removed both links with the same cache. Architecture alone produced outlines for all ten languages. A conditional import kept both targets. Missing external and unreadable local inputs gave distinct gaps. The source's planted write never ran. An arbitrary attribute name computed at runtime can still hide a caller.
+- I checked fresh installs, manifests, initial locks and upgrades with neither tool, each alone and both. They gave 0, 16, 16 and 16 shared records. Adoption in either order kept a local reader edit. Upgrade flagged and preserved an edited Rust adapter. A missing template and a missing staged record stopped writes. Two installations used distinct readers. Both loaders refused a redirected syntax file before it ran. Consumer refused a shared source edit.
+- I replaced the downstream runner with a stop marker before calling `test_graph.main(["run", "--release"])`. The clean candidate reached it. A substituted reader initially caused a parser traceback. I moved the identity check ahead of parser setup. Substitution at startup and at recheck, and a mismatched lock hash, then stopped the command with status 2. I ran no release-only suites.
+- `python -IB dev/tools/architecture.py map --recommend` over the committed source copy listed 1,193 outline entries in 13 seconds. It reached the 20,000 caller limit and reported that gap. I checked the installed twins and ran `python install/verify_integrity.py --target .` on 232 files. All matched.
+- `python -B dev/tools/test_graph.py coverage 6b0746f76 abe62d965` reported no missing Promises or incomplete comparison after the corrections. Its status 1 reports 90 newly uncovered names, including moved definitions. None of the new findings was an unresolved guard. I kept the direct checks and the narrow Guards above. I did not try to give every reader helper a test.
+- Added beyond the symbol table were Session’s syntax-only loader and location helper for the Python worker, the graph’s checked package accessor and cases table, Code Map’s batch and cache validation helpers and the fixture copier. I used the existing checked loader, bounded parser and session fixture. No source reader imports a graph runner or Architecture.
+- With `python -B dev/tools/test_graph.py run --cross-platform --retry -n 5 --maintainer-approved 15 --files` I ran the 15 approved Mac files. Twelve passed at `18fc8c3f2`. One sparse fixture omitted the new readers, eight adapters needed Promises and two compiler cases reported environment changes. I corrected the fixture and declarations in `abe62d965`. The unmodified compiler checks passed in isolation (22 cases). With `--retry -n 4` the graph ran the eight remaining affected files (543 passed, four skips). All 15 files passed across the runs, including the three protected selection checks. I did not identify the cause of the transient environment changes. I ran no full graph or other host.
+- Claims, links, snippets, content and neutrality checks passed on all nine changed guides. I did not probe six external links.
 
 ## Review outcomes
 
