@@ -30,6 +30,10 @@ The engine leaf, session kernel and standalone collector have different import a
 
 ## Application Examples
 
+The [Meter review](../proposals/archive/2026-12-13-codex-meter-core-and-providers.md) found provider decisions in a 799-line reader and in assignment. Splitting only the reader would still have left two places to change for a new provider. The [test graph review](../proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md) found the opposite problem. Plugins read a common progress format. The core can read that format once while each language interprets its own visibility rules.
+
+Code Map and Consumer discovery both need the [source walk](../tools/_architecture/code_map/scan.py). A change to which directories are safe to read belongs there. Only Code Map uses the cache. The [Consumer](../tools/_architecture/consumer/discovery.py) interprets facts about private names. A small project with an unused helper and a registered callback can check discovery through the public command without running an assessment or the test graph.
+
 Applying the shipped rubric's fictional cases: the legacy normalization case calls for a behavioral comparison before reuse; the new direct workflow is adequate without a plugin system; the mixed readers need contract comparison, not unconditional deduplication. These are author applications for later review, not human-trial evidence or measurements of an adopter.
 
 ## Release Assessment

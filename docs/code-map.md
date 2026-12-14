@@ -36,6 +36,10 @@ In a replay on Cairn revision `35abd704e`, the updated word ranking put the know
 
 In all scan modes, the display encoder cuts each string in a processed scan result to 200 characters, paths included, before escaping it.
 
+## When a match matters
+
+Suppose a plotting notebook and a batch report each match observations to model hours. Adding a station exposes a time zone correction in both. Follow both paths even if Code Map finds no similar names. A station reader can interpret local time and a shared function can match hours. Two observations can show what happens when one model hour is missing. The notebook and report still need to pass the right units. If one series represents daily totals and the other instantaneous rates, they may need different calculations.
+
 ## Reuse analysis across runs
 
 In a Git checkout, Code Map automatically saves per-file analysis in `code-map/facts.json` under the common Git directory. Linked worktrees share this cache. Code Map still reads the source and checks its contents. It reuses matching facts and parses files whose facts are missing or out of date. The first scan still pays for parsing. A scan that reaches its time limit can leave the facts it completed for the next run.

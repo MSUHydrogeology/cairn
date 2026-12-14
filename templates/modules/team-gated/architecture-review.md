@@ -2,9 +2,11 @@
 
 # Module: architecture-review
 
+<!-- promises: Guides the first and next architecture reviews and the search for shared work during ordinary changes. Leaves changes and removals subject to their own approval. -->
+
 **Selected when:** a project needs to examine how its code fits together or how that structure is changing. This can be inherited code, a new design or a mixture of old and new components. A small, coherent project may need no architecture change; the rubric must allow that result. Selection is not determined by team size. **Adds to:** a new `dev/measurement/architecture_review.md` (a forkable rubric frame, installed alongside this doctrine).
 
-This module provides a review when an adopter needs one; it does not add a standing routine. Cairn's core process reviews individual changes. When the `security-review` module is installed, it also reviews trust boundaries. The project vision sets the long-term direction. Those parts do not examine how well the whole system's architecture fits together or can grow. This module provides that system-wide review when an adopter needs it.
+Look for changes that would make the system easier to maintain or test before the Maintainer has to suggest them. Review the whole project at agreed milestones. During everyday work, follow the part you are changing.
 
 ## What it ships
 
@@ -12,6 +14,50 @@ This module provides a review when an adopter needs one; it does not add a stand
 * **`dev/tools/architecture.py map`** -- a bounded, read-only filesystem map and advisory function neighbors. The module installs its implementation in the adjacent `_architecture/code_map/` package. With a trusted Python runtime and installed copy, run `python -I dev/tools/architecture.py map --root PATH`; add `--changed src/file.py` for changed-function neighbors or `--release` for whole-scope comparisons. JSON output names omissions and incomplete analysis. Similarity is a lead, not evidence of equivalent behavior or permission to delete. Unsupported operating-system traversal remains incomplete, never a clean scan. Before code, use `--planned` to compare planned jobs with outline entries; at code review, compare unplanned symbols; at a release cut, use `--recommend` to rank leads. `--outline` generates an outline for inspection; never commit that generated outline. Without the test graph it outlines only Python. A lead is not evidence of equivalent behavior.
 
 * **Consumer** — use `python -I dev/tools/architecture.py consumer discover --root PATH` to find private Python definitions that may have lost their callers. Read `dev/modules/consumer.md` before a pass. It explains how to investigate obsolete code and instructions, get approval and check a candidate with `architecture.py consumer check`. Installation gives no permission to remove anything.
+
+## When to review the project
+
+The agent doing Architecture onboarding puts **one next review** on `dev/PLANNING.md`. Link it to `dev/measurement/architecture_review.md`. Use the project's own board format. Keep this item outside generated onboarding text.
+
+- **Working code at adoption.** Review it at the first planning opportunity.
+- **Empty project.** Make the first working path from input to result the trigger.
+- **Already installed.** At the next planning session, find the existing row or add it if missing. Use the last assessment to choose the next trigger. Keep project edits. Follow this guide for timing even if an older onboarding task says there is no recurring work.
+
+When choosing work or closing a milestone, check the row against the actual project. If the milestone has arrived or the date has passed, offer the review as the next authorized work. Check a date when work resumes. If the milestone disappears, replace it at the next board update. Bring the review forward when two recent changes touched the same unrelated components or checking one calculation required the whole application. Name the example. Finish the current assignment. A board entry or link grants no authority to act.
+
+Use the method below and the five lenses in the assessment. Record the strongest finding or why the design still fits, the evidence and what remains uncertain. A release assessment covering the same work counts once. A release never waits for a scheduled review. This adds no round of proposal or plan review. Get separate authorization for wider changes, tests or a Consumer pass.
+
+Replace the trigger on the same row. Prefer an existing milestone. Otherwise choose a date that fits the project's pace. For example, a project whose board is in `dev/` could use this row.
+
+```text
+| Work | Next trigger | Record |
+|---|---|---|
+| Review how station observations reach the model | After the second station format lands | [Assessment](measurement/architecture_review.md) |
+```
+
+## Find a design problem before someone names it
+
+Start with what people do. During an architecture or release review, survey the whole project, including unchanged code, notebooks, commands, background jobs and tests. Group the work by the results users need. On an ordinary change, even one without a plan, start with the affected workflow and its closest relative.
+
+1. **Trace two paths.** Follow each entry point to its result. Identify who reads, interprets, decides, calculates and reports. Look for the same decision in two places and for unrelated decisions that have accumulated in one file. Check both a flat group of scripts and the code inside existing packages.
+2. **Find the cost.** Read a recent change and the tests that protect it. Where did the author edit the same rule twice? Where did an unrelated option have to change? Which test needs a whole application to check one calculation? Follow callers across folders and look for a shared tool elsewhere in the project. Use the map commands below for leads. Different names and implementations can hide the same job.
+3. **Compare two designs.** Sketch the current path and the smallest useful change. Identify the inputs, units, outputs, failure behavior, permissions and installation needs of each caller. Share a decision when these agree. Keep each genuine difference with the component that understands it. Split a file when its responsibilities change independently. A long file doing one coherent job can stay together.
+4. **Try the next change on paper.** Retrace the recent change under both designs. Try one credible new variation. Name the files each change would touch and the public Promise a small test could guard. Which end-to-end checks still matter? Check whether a move strands an old command, helper or instruction. If authorized, use the Consumer for leads on obsolete work.
+5. **Bring the strongest finding to the Maintainer.** Show the observed cost, proposed owners, effect on a real change and test, migration cost and reason to leave the design alone. Label estimates. Use the assessment, plan or proposal already in play. On a light change, raise a wider problem directly while continuing the assigned work. Get a Decision before widening scope. Keep a working design when there is no demonstrated gain.
+
+### Example — adding a third weather station
+
+A project has a notebook for plotting observations, a batch model comparison and a directory of station readers. The request is to add a station that records local time. Start at the plot and the batch result. Both turn station times into model hours, but they do so in different places. The last timestamp correction touched both paths. The only way to check a missing hour is to run a model. These are the problems to explain before proposing folders.
+
+| Decision | Current paths | Proposed owner |
+|---|---|---|
+| What does a raw reading mean? | Each entry point interprets the station fields. | Each station reader translates its time zone, missing values and units into agreed observation records. A reader can own extra helpers for side files. |
+| How does a reading match a model hour? | The notebook and batch comparison each choose a match. | One shared function matches observations to model times. Both callers use it. |
+| What should the user see? | The notebook plots results and the batch job writes a table. | Keep each output with its caller. |
+
+If the agreed rule is exact hourly matching, two observations and a model series with one missing hour can check the shared function's Promise that an unmatched observation stays unmatched. Keep the existing checks that both entry points pass the right units. A third station should change its reader and registration. A change to matching should have one owner. Moving callers costs work and can alter old results, so compare the same observations before recommending a switch.
+
+Check the scientific meaning first. A daily total and an instantaneous rate need different treatment even when both carry timestamps. A common file format can have one decoder while each instrument keeps its own missing-value rules. Likewise, an inventory and a retirement review can share the code that finds model inputs and draw different conclusions from the list. A single small parser can remain one function.
 
 ## Applying the frame
 
@@ -33,11 +79,11 @@ At releases using this module, update the assessment in the same record with the
 
 ## How it composes
 
-* With **`codebase-readiness-report`** (the diagnostic companion): the readiness report helps identify architectural debt; this frame helps examine it. Fill out the report first to decide whether to use the frame.
-* The frame is a **rubric**, not a verdict. It is cited by proposals and plans; a *review program* (a proposal + an optional plan) applies the lenses to produce assessment artifacts carrying evidence markers (`[inference]` / `[hypothesis]` / `[unverified]`). Carrying the frame and running a program are separate steps — installing this module does the first, not the second.
+* With **`codebase-readiness-report`** (the diagnostic companion): the readiness report helps identify architectural debt; this frame helps examine it. Use an existing report for leads. No report is required to start.
+* Use the existing assessment for a scheduled review. A wider review program can have its own proposal and plan. Mark its evidence as `[inference]`, `[hypothesis]` or `[unverified]` where appropriate.
 
 ## The deliberation rule
 
 Updating the lenses or the biases is **itself a deliberation** worth a proposal — don't drift the rubric quietly. The rubric stays stable across successive review programs so their findings stay comparable; the artifacts a program produces are not part of the rubric.
 
-Without this module a project still has code review (and, when selected, a security review and a vision); the module adds the **architecture-coherence altitude** for an adopter whose structure accreted rather than was designed.
+Code review still examines individual changes. Keep any required security reviews independent.

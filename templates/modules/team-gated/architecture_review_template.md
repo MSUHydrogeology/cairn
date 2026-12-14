@@ -10,7 +10,7 @@ This document is the **rubric** for top-down architecture review — the lenses 
 > failure signals — replace the bracketed prompts with concrete entries
 > for your codebase. The structure is Cairn's; the content is yours.
 
-It is intended to be cited by:
+Follow the installed `architecture-review` guide in `dev/modules/` for the first review and the next trigger. Use this record for a scheduled review. A wider review program can cite it in the following places.
 
 * **Proposals** that frame an architecture-review program.
 * **Plans** that execute such a program — in-flight assessment artifacts needed to carry out implementation may live alongside the plan only when their evidence cannot reasonably fit in the concise record or its canonical home; explain why and cite each artifact in the plan. Do not create them to provide review evidence.
@@ -19,6 +19,8 @@ It is intended to be cited by:
 When future architecture reviews run, they cite back to this document for the lenses and biases. Updating the lenses or biases is itself a deliberation worth a proposal — don't drift the rubric quietly.
 
 ## Current architectural shape
+
+Trace two related workflows from entry to result. Where did a recent change require duplicate edits or an expensive test? Compare the smallest useful change with keeping the design. Replay the change and one new variation. Name what each caller would still need to test. Record your recommendation, the cost of moving and any uncertainty.
 
 *(Fill: a short map of how the system is organized today — the major components / packages and what each owns. State why the shape is the way it is, and the single question the review most needs to answer about it.)*
 
