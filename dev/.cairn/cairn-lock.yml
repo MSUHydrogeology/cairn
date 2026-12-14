@@ -1275,8 +1275,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:5113ca5745bf5b26287975f8250d531203ff770357534d0ee5e4260930907d7c",
       "dst": "dev/tools/git_read.py",
-      "hash": "sha256:5113ca5745bf5b26287975f8250d531203ff770357534d0ee5e4260930907d7c",
+      "hash": "sha256:dc913ffb4a847cee2e18bea7ad7d99a484418a45d762e1db98fd0266a9fce096",
       "src": "skills/_lib/git_read.py",
       "verbatim": true
     },

@@ -1294,19 +1294,23 @@ def capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
                          exclusions: tuple[str, ...] | None = None,
                          hook_index_snapshot: _Snapshot | None = None,
                          operation: str | None = None) -> ReadResult:
-    # The worker runs this file's own bytes, read afresh at each worker start.
-    # The parent is the only caller here, so it has a real ``__file__``; the
-    # worker's placeholder ``__file__`` is never read. The digest only detects
+    # An independently bound caller supplies the same bytes it already checked.
+    # Other callers still read this file's bytes afresh. The digest below detects
     # damage on the pipe to the worker.
     """Promises:
-    - Run a read-only Git form in the worker that runs this file's own bytes,
-      read afresh, and return its ``ReadResult``.
+    - Run a read-only Git form in the worker using supplied verified source,
+      or this file's own bytes for an unbound caller, and return its ``ReadResult``.
     - Raise ``GitReadError`` before starting the worker for a malformed blob-batch
       or origin-config input, an oversized request, or an interpreter or snapshot
       that changed.
     """
-    source, _identity, _chain = _checked_bytes(
-        os.path.abspath(__file__), HELPER_MAX_BYTES)
+    if "__cairn_bound_source__" in globals():
+        source = __cairn_bound_source__
+        if not isinstance(source, bytes) or not source or len(source) > HELPER_MAX_BYTES:
+            raise GitReadError("invalid verified worker source")
+    else:
+        source, _identity, _chain = _checked_bytes(
+            os.path.abspath(__file__), HELPER_MAX_BYTES)
     pin = hashlib.sha256(source).hexdigest()
     if exclusions is None:
         exclusions = worktree_exclusions(target)
