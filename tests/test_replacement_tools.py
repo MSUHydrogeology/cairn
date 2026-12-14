@@ -5,12 +5,8 @@ Guards:
 - dev.tools.git_read._assert_off_target
 - dev.tools.git_read.select_git
 - tests.audit_report.main
-- tests/gen_legacy_code_review_passes.py
 - dev.tools.board.main
 - dev.tools.git_read.run_git
-
-Whole-file guard reasons:
-tests/gen_legacy_code_review_passes.py — program
 
 Each carries one property the thing it replaces had, and these tests pin that
 property rather than the output format. They import unconditionally: a tool
@@ -21,18 +17,9 @@ from __future__ import annotations
 
 import importlib.util
 import hashlib
-import os
-import subprocess
-from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
-from tests.test_verify_counts import (
-    _assert_public_route_triplet,
-    _assert_bound_member_mutation,
-    _assert_bound_member_positive,
-    _BINDING_MUTATIONS,
-)
 
 from tests._repo_root import repository_root
 
@@ -49,117 +36,6 @@ def _load(name: str):
 
 board = _load("board")
 audit = _load("audit_report")
-
-
-def _load_script(name: str):
-    path = CAIRN_ROOT / "tests" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(f"_cairn_script_{name}", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-legacy_report = _load_script("gen_legacy_code_review_passes")
-
-
-_LEGACY_ROUTE_HEADING = "## Code review -- Route Reviewer -- 2026-11-06"
-
-
-def _seed_legacy_route_repo(root: Path) -> None:
-    root.mkdir()
-    (root / "dev/plans/archive").mkdir(parents=True)
-    (root / "dev/plans/a.md").write_text(
-        "# x\n\n" + _LEGACY_ROUTE_HEADING + "\n\nVerdict: Ship\n",
-        encoding="utf-8")
-    (root / "dev/plans/archive/keep.txt").write_text("keep\n", encoding="utf-8")
-    env = os.environ.copy()
-    env.update({
-        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_AUTHOR_NAME": "Cairn route test",
-        "GIT_AUTHOR_EMAIL": "route-test@example.invalid",
-        "GIT_COMMITTER_NAME": "Cairn route test",
-        "GIT_COMMITTER_EMAIL": "route-test@example.invalid",
-    })
-    subprocess.run(["git", "init", "-q", str(root)], env=env,
-                   check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(root), "add", "dev/plans"], env=env,
-                   check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(root), "commit", "-qm", "seed plans"],
-                   env=env, check=True, capture_output=True)
-    (root / "dev/plans/a.md").unlink()
-    subprocess.run(["git", "-C", str(root), "add", "-u", "dev/plans"], env=env,
-                   check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(root), "commit", "-qm", "empty plan tree"],
-                   env=env, check=True, capture_output=True)
-
-
-def _legacy_route_driver(selected: str, *, refusal: bool = False) -> str:
-    digest = hashlib.sha256(_LEGACY_ROUTE_HEADING.encode("utf-8")).hexdigest()[:16]
-    expected = ("git ls-tree --name-only HEAD~1:dev/plans unavailable"
-                if selected == "ls-tree" else
-                "git show HEAD~1:dev/plans/a.md unavailable")
-    return f'''\
-import os
-import runpy
-module = runpy.run_path(os.environ["CAIRN_TEST_CALLER"], run_name="_route_legacy")
-root = os.environ["CAIRN_TEST_TARGET_ROOT"]
-if {refusal!r}:
-    try:
-        module["main"](["--root", root, "--baseline", "HEAD~1"])
-    except RuntimeError as exc:
-        assert str(exc) == {expected!r}
-        print("route-refused")
-    else:
-        raise AssertionError("hostile PATH became trusted Git")
-else:
-    import contextlib
-    import io
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        assert module["main"](["--root", root, "--baseline", "HEAD~1"]) == 0
-    assert "# 1 record(s) across 1 stem(s)." in out.getvalue()
-    assert {('"a": {"' + digest + '": 1}')!r} in out.getvalue()
-    print(out.getvalue(), end="")
-    empty = io.StringIO()
-    with contextlib.redirect_stdout(empty):
-        assert module["main"](["--root", root, "--baseline", "HEAD"]) == 0
-    assert "# 0 record(s) across 0 stem(s)." in empty.getvalue()
-    try:
-        module["main"](["--root", root, "--baseline", "missing-baseline"])
-    except RuntimeError as exc:
-        assert "git ls-tree" in str(exc) and "unavailable" in str(exc)
-    else:
-        raise AssertionError("invalid baseline produced a clean manifest")
-    print("route-positive")
-'''
-
-
-def _assert_legacy_route_output(result) -> None:
-    digest = hashlib.sha256(_LEGACY_ROUTE_HEADING.encode("utf-8")).hexdigest()[:16]
-    assert "# 1 record(s) across 1 stem(s)." in result.stdout
-    assert f'"a": {{"{digest}": 1}}' in result.stdout
-
-
-@pytest.mark.native("posix")
-def test_legacy_ls_tree_refuses_target_local_path_git_route(tmp_path):
-    clean, _safe, _unsafe = _assert_public_route_triplet(
-        tmp_path / "legacy-ls-tree", "tests/gen_legacy_code_review_passes.py",
-        "_git", ("ls-tree", "--name-only", "HEAD~1:dev/plans"),
-        _legacy_route_driver("ls-tree"),
-        _legacy_route_driver("ls-tree", refusal=True),
-        seed=_seed_legacy_route_repo)
-    _assert_legacy_route_output(clean)
-
-
-@pytest.mark.native("posix")
-def test_legacy_show_refuses_target_local_path_git_route(tmp_path):
-    clean, _safe, _unsafe = _assert_public_route_triplet(
-        tmp_path / "legacy-show", "tests/gen_legacy_code_review_passes.py",
-        "_git", ("show", "HEAD~1:dev/plans/a.md"),
-        _legacy_route_driver("show"),
-        _legacy_route_driver("show", refusal=True),
-        seed=_seed_legacy_route_repo)
-    _assert_legacy_route_output(clean)
 
 
 def _write_artifact(root: Path, rel: str, header: str = "", body: str = "") -> None:
@@ -506,17 +382,3 @@ class TestTheAuditReportKeepsSidefileAttributionHonest:
         output = capsys.readouterr().out
         assert "ambiguous.review.md -> parent unresolved or ambiguous" in output
         assert "1 unresolved" in output
-
-
-class TestLegacyReviewGeneratorPhysicalBinding:
-    def test_real_cli_executes_its_helper(self, tmp_path: Path) -> None:
-        _assert_bound_member_positive(
-            tmp_path, "tests/gen_legacy_code_review_passes.py",
-        )
-
-    @pytest.mark.parametrize("mutation", _BINDING_MUTATIONS)
-    def test_real_cli_refuses_a_missing_helper_and_ignores_the_cache(
-            self, mutation: str, tmp_path: Path) -> None:
-        _assert_bound_member_mutation(
-            tmp_path, "tests/gen_legacy_code_review_passes.py", mutation,
-        )
