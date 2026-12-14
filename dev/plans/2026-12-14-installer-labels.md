@@ -68,3 +68,17 @@ I checked the release command and tests in 9768d2587, 2dddbf173 and 452e49abd ag
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+**Findings:** none.
+
+**Foundations**
+
+1. **What already exists?** The command reuses the installer's checked Git reader and neutral working directory. The former bootstrap scripts' manifest and reconciliation behavior is now in `install/labels.py`. My searches for the planned function names and for origin reading and HTTPS connections found the new command and its Git reader use; I found no second label implementation to reuse.
+2. **Is the arc complete?** I read the command, its public-entry tests and the release tests at `c143bb975`. The handoff records passing both named graph files on macOS with Python 3.13.13. The tests intercept requests for both forges, including later pages, conflicting links, redirects, and write failures. The sibling plan owns installer wiring, retirement and guides.
+3. **Is there a simpler set of changes?** I found no smaller change that preserves host binding, explicit modes and both forge routes. The former helper-level checks have been replaced with public-entry checks. I compared the removed native-marked credential test with the new cross-platform refusal check; the new check covers both forges without the old POSIX-only stub.
+
+**Symbols and promises.** Planned symbols checked: `main`, `_resolve_project`, `_load_manifest`, `_github`, `_gitlab`, `_credentials`, `_run_client`, `_request`, `_next_page`, `_read_labels` and `_reconcile`. `main` has a Promises block. The command calls the installer's private `_engine` and `_git_read_helper` across files as the plan specifies; those are existing interfaces. The added private route and label records and Git-path adapter support these planned functions.
+
+**Coverage and limits.** I read the implementation handoff's graph summary and compared the changed tests with the old tests. I did not run permanent tests or verify a live forge. A disposable local `glab config` probe unexpectedly attempted its automatic update check; DNS failed and no request succeeded. The production wrapper sets the clients' update-disabling environment variables, but I did not verify their effect against the real clients. I did not independently verify the reported graph results or native Windows behavior.
