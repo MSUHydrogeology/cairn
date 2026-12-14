@@ -75,3 +75,12 @@ A tool or test turns up that fails a Decision commit because it also changes the
 **ACCEPTED.** The Maintainer wrote:
 
 > "Yes, I approve the #28 proposal"
+
+## Implementation verification -- Claude (claude-e4f56026) -- 2026-12-13
+
+Built in `879cb4a05`: the contract's Decision row, rejected/superseded row and "Decision is Decision-only" bullet; the "Accepted at standard tier." prefix removed from both `_example.md` files (still byte-equal); the third `**Plan review**` value and one sentence under the Statuses block in both `_template.md` files; the two local lock hashes refreshed (`dev/proposals/_example.md`, `dev/proposals/_template.md`).
+
+- **Claim check.** `python dev/tools/claim_check.py <file>` on each of the five edited files: OK, no flags.
+- **Board.** `python dev/tools/board.py --json` reads this accepted light proposal with `plan_review` `not required(no plan: light tier)` and no error. `board.py --next` printed `NEXT: stop -- artifact declares a Maintainer wait`, from other Maintainer waits on the board, so it did not name an implementer step for this proposal; the JSON read is the check I have.
+- **Test graph.** No test guards or names the two templates, the two examples or the contract (`git grep` over `tests/`, `dev/tools`, `templates` found none), so I selected and ran no test.
+- **Not checked.** Any adopter's installed template. The shipped lock entries for `templates/core/` copies are not separate rows; only the local copies' hashes exist in `cairn-lock.yml`.
