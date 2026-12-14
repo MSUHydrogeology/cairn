@@ -1,11 +1,11 @@
 # Plan: Bring the test-graph documentation up to date
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
-**Reviews**: plan usual d9b5ca17d (Claude (Reviewer), 2026-12-14)
+**Reviews**: plan usual d9b5ca17d (Claude (Reviewer), 2026-12-14); code usual b5390b87f (Claude (Reviewer), 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -87,14 +87,8 @@ Remaining: the 117 stale files need a graph refresh, which is batched into the c
 3. Taken: the claim is the package front door; the figure and page add no "names no language" statement, and item 2 records the module page's caveat.
 4. Taken: "fifteen" replaces "thirteen" in What exists; Shown working says the module page pair is checked by `diff` alone.
 
-## Code review -- Claude (Reviewer) -- 2026-12-14
+Code review `b5390b87f` (Claude (Reviewer), 2026-12-14):
 
-Read commit `73a2496fb` and `ee7c038c7`; ran no test. I checked the core's `languages` imports, the file lists, the optional hooks and the driver files against the tree. Not checked: the rendered figure, and each runner's skip-reason code path beyond `launch.py`.
-
-1. **The figure and its text say every non-Python language has a driver; Rust has none.** `docs/assets/test-graph-layers.svg` labels Rust "reader · runner · driver", its description says "except for Python, a driver", and its header comment says each other language has one. `languages/rust/runner.py` lines 5-7 say cargo's own harness is the driver and the module "has no driver file", and `ls languages/rust` shows only `reader.py` and `runner.py`. C, C++ and Fortran share `languages/harness/` rather than owning a driver, which the module page says correctly. Closes it: relabel Rust "reader · runner", and reword the description, header and note to "a driver for each language but Python and Rust".
-
-2. **`docs/testing.md` leaves out that the non-Python languages run on the Mac only.** The new "Day to day" sentence says the graph "reads tests in" ten languages. The module page (line 90) says JavaScript, Julia, R, Rust, C, C++, Fortran and Java run on the Mac only. A Linux or Windows adopter reads that sentence as a promise. Closes it: add "the other languages run on the Mac only" there.
-
-3. **"Python is the default" in the same sentence contradicts the module page.** Module line 60 says Python "is enabled like any other language, by a `[tool.test_graph.plugins.python]` entry". Closes it: drop "Python is the default" or say that `init` writes Python's entry when it finds a `tests/` folder (confirm against `core/initialize.py` first).
-
-Not a finding: the core boundary holds (every `languages` use in `core/*.py` is a call on the package, such as `languages.runner_for`), the core file list matches `ls core/`, and the docstring change matches the hooks found in `languages/`.
+1. Taken: the figure, its description, header comment and note now say Rust has no driver (cargo's own harness runs its tests), so Python and Rust show "reader · runner" (`docs/assets/test-graph-layers.svg`).
+2. Taken: `docs/testing.md` "Day to day" now says the languages other than Python run on the Mac only.
+3. Taken: "Python is the default" is gone from the same sentence; it says each language is a plugin a project turns on, and that `init` writes Python's when it finds Python tests (`core/initialize.py`, `init_defaults` of the Python runner).

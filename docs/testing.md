@@ -57,7 +57,7 @@ Name the narrowest promise owner the test checks. A function guard follows that 
 
 ## Day to day
 
-The test graph installs with Cairn as the `test-graph` module. It reads tests in Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java, and the promises of Markdown pages. Python is the default; a project turns on each other language in its graph settings. Facts that belong to one language, such as Python's settings, are on the [module page](../dev/modules/test-graph.md).
+The test graph installs with Cairn as the `test-graph` module. It reads tests in Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java, and the promises of Markdown pages. Each language is a plugin that a project turns on in its graph settings (`init` writes Python's when it finds Python tests). The languages other than Python run on the Mac only. Facts that belong to one language, such as Python's settings, are on the [module page](../dev/modules/test-graph.md).
 
 1. **Set it up once.** `python dev/tools/test_graph.py init` writes the graph's settings into `pyproject.toml`.
 2. **See what a change selects.** `python dev/tools/test_graph.py run --preview` lists the test files it would run, and runs nothing.
