@@ -82,6 +82,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 34 | Share language readers and function relationships in `_source_analysis/` so Architecture and the test graph work independently. | Propose from #133 and the reader interface. | [Strategy](strategy/2026-12-14-codex-shared-source-analysis.md) · [Architecture](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [Reader interface](plans/archive/2026-12-09-one-reader-interface.md) |
 | 34 | Group the prose tools, check model choices in Session and move label setup to the installer. | Decide proposal. | [Proposal](proposals/2026-12-14-codex-consolidate-project-tools.md) |
 | 34 | Review Architecture across workflows. | After the shared readers land, check that Architecture and the graph work independently. Set the next trigger. | [Assessment](measurement/architecture_review.md) |
+| 34 | Split `git_read.py` into the `_git_read/` package that every caller loads from checked bytes. | Code review. | [Plan](plans/2026-12-14-split-git-read.md) · [Proposal](proposals/archive/2026-12-14-claude-split-git-read.md) |
 | 35 | Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13. | Keep this row last. Wait until development is complete, before the release cut. | Maintainer, 2026-12-14 |
 
 ## v0.12

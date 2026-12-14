@@ -143,7 +143,7 @@ The VM account's profile directory, `C:\Users\cairn`, is owned by SYSTEM, and Me
 
   The folder also puts Git's `sh.exe` and other POSIX tools ahead of the Windows ones for that process.
 - **PyYAML.** The base ARM64 Python has none, so `test_model_selection_stub.py` fails there. Run Cairn's tests under the `cairn` environment; install nothing into the base Python without the Maintainer's go-ahead.
-- **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe` (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py` reads its own helper file at each worker start, so a Git read through it needs no binding. Some real-Git tests skip with "Git 2.44 or newer is required"; that is a test setup gap, not a missing Git.
+- **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe` (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/_git_read/windows.py` gets the checked bytes of `tool_startup.py` and of each package file from its parent at each worker start, so a Git read through it needs no binding. Some real-Git tests skip with "Git 2.44 or newer is required"; that is a test setup gap, not a missing Git.
 - **Vermin and bandit** come with the `cairn` environment.
 
 ### Compiler, transfers and temporary folders

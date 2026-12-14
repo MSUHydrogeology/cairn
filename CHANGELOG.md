@@ -11,6 +11,7 @@ Notable changes to Cairn, newest first. The format follows [Keep a Changelog](ht
 
 ## Unreleased
 
+- **Changed.** Cairn's Git reader, the single file `git_read.py`, is now the package `dev/tools/_git_read/`, split by job into six files. Every tool builds it from the files' checked bytes through `tool_startup.load_source_package`, and the security commands, the offline sweep and the release check bind all six files. Its public names are unchanged; ten helpers other code used lose their underscore (`checked_bytes`, `lstat_chain`, `base_environment`, `version_probe` and others). `upgrade --remove-retired` removes an unchanged old `git_read.py`. A script that loaded `git_read.py` by path must load the package.
 - **Changed.** Every project now gets `dev/tools/security.py content` to scan untrusted text. The optional `security` module adds offline secret scans, Python code and dependency audits, API and website checks, and local verification. Upgrades preserve existing settings and which checks the project requires. Installing the tools runs no scans and grants no access.
 
 - **Changed.** A test graph run after a committed change to Cairn's own runner files runs the environment-check (canary) files first without `--new-environment`; the graph adds the canaries itself and counts them apart from the caller's files, under a ceiling of their own. A run that cannot start says every reason at once, and a needed approval stays a separate step.
