@@ -196,11 +196,10 @@ copies.
    home: `interpreted.ProgressReader`, keeping `workers` and the header line;
    the Python reader subclasses it and keeps its own `evidence()`. Removes
    about 30 lines. Preserving check: the interpreted and Python progress tests.
-2. `languages/launch.py` `_unique_pairs` and `_constant` repeat
-   `core/store.py` `_refuse_duplicates` and `_refuse_constant`, which the
-   Python runner already imports. Native imports the store pair and keeps its
-   `load_json` wrapper and error text. Removes about 18 lines. Preserving
-   check: the native report tests that expect "invalid native report".
+2. Done in `core/formats.py`: `languages/native.py` `_unique_pairs` and
+   `_constant` repeated `core/store.py` `_refuse_duplicates` and
+   `_refuse_constant`. One `formats.load_json` now serves the store, the
+   interpreted rows, MATLAB and Rust.
 3. `dev/tools/_meter/config.py` `_object` and `_constant` repeat
    `_unique_object` and `_reject_constant` in the same file (carried over from
    `meter.py` at v0.10.0). `readers.py` imports the second pair. Removes about
@@ -217,7 +216,7 @@ language rules); the JavaScript and R runner name builders (one line);
 `_session/contained.py` and `install/_scaffold/security.py` fan-out checks
 (ruled in the Filesystem assessment); the two exception constructors in
 different packages; `layout_migration._encode` and `code_map.json_bytes`,
-`build_engine._sha256_file` and `native.file_sha256`, `_code_map/filesystem`
+`build_engine._sha256_file` and `process.file_sha256`, `_code_map/filesystem`
 and `link_check` Windows APIs (standalone tools); `verify_integrity._squeeze`
 and `slotmerge._normalize_for_compare` (different contracts); the intent
 pre- and post-commit hook blocks (different exit handling). The seven

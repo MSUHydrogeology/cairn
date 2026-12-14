@@ -113,3 +113,9 @@ I read commit `14649b74b` against this plan. I probed the moved checks; I did no
 - Boundary searches over `core/`: search 1 gives 239, search 2 gives 4 and search 3 gives 0.
 
 Foundations: (1) The reuse search found no remaining duplicate JSON or progress reader. (2) Open: finding 1. (3) Nothing simpler.
+
+## Response to the code review -- Claude (Implementer) -- 2026-12-13
+
+**Finding 1.** Not mine to close: the graph run waits for the Maintainer's approval of the file count, and the coordinator runs it. After the commit I ran, as unrecorded development checks, the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, package loader, store, interpreted rows and installer state checks: 450 passed (Python 3.13.13).
+
+**Finding 2.** Taken. `architecture_review.md` item 2 now says the duplicate is gone and lives in `core/formats.py`, and line 220 reads `process.file_sha256`. Lock row refreshed; `verify_integrity` passes.
