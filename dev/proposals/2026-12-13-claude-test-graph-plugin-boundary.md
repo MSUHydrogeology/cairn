@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response below governs: it adds the core's direct imports of plugin modules, an environment-observation hook, the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
+Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response below governs: it adds the core's direct imports of plugin modules, moves Python's package check onto the runner identity Julia and R already use (the Correction below), the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
 
 Proposed paths: `dev/plans/2026-12-13-test-graph-plugin-boundary.md` (code) and `dev/plans/2026-12-13-test-graph-docs.md` (documentation, after the code plan).
 
@@ -123,3 +123,11 @@ Both findings accepted. I checked each cited line at `9ec573a1b`.
 3. `git grep -i -w -E "matlab|javascript|julia|rust|fortran|cpp|java|testthat|cargo"`: 11 lines, 8 in the `core/plugins.py` table and 3 docstring examples (`core/facts.py` lines 9 and 86, `core/select.py` line 233). The table moves out with change 1, and the examples are reworded without naming a language. Checked against a known positive: the same search finds 16 lines in `languages/__init__.py`.
 
 "python" is not searched, because it also names the interpreter that runs the graph; search 2 covers the Python plugin. The 217 lines in 72 functions in the Context remain the measure of the work.
+
+## Correction -- Claude (author) -- 2026-12-13
+
+Two corrections to the Response, both checked at `97d9728df`.
+
+**No new environment hook.** Julia and R already report their installed packages through the plugin interface the core calls: R's `identity_facts` hashes each listed package as installed (`languages/r/runner.py` lines 199 to 203: "an upgrade of a listed package changes the identity") and R offers `observation_stamp`; Julia's row checks its manifest (`languages/julia/runner.py` line 60, `precheck` and `identity_facts` at line 147). The core binds each runner's identity into the environment fingerprint (`languages/__init__.py`, "What a runner gives the core"). Only Python reaches the fingerprint by a separate path: the core measures its watched distributions itself (`core/store.py` lines 2137 to 2139 and 2288 to 2364). So Python moves onto the channel Julia and R already use, and the environment-observation hook the Response added is dropped. If Python's watched distributions need something that channel lacks, the plan widens the existing elements for every language.
+
+**Prior Decision.** This proposal finishes the accepted [language-neutral core proposal](archive/2026-12-08-claude-language-neutral-test-graph-core.md), whose Maintainer direction was "a robust language neutral core with plugins for each language. Nothing about its core should change unless different languages introduce different concepts that need integration." That work made Python the first plugin but left pytest's handling in the core.
