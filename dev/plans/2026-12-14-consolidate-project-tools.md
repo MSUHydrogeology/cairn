@@ -59,3 +59,11 @@ Use the existing Mac graph files for model selection, reference scripts, install
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Security Review) -- 2026-12-14
+
+Findings on `73dde000f`. I read the proposed Session and install changes against the standalone checker, the package loader and the Consumer guard. A disposable run of the committed standalone checker exited 2 and echoed the raw newline in a missing mapping filename.
+
+1. **Moving the parser leaves a required Consumer control missing.** `dev/tools/_architecture/consumer/checks.py:22–29` names `dev/tools/markdown_links.py` as an exact protected path. `_controls` refuses a path absent from the starting tree (`checks.py:171–179`). The new parser location therefore breaks subsequent Consumer runs and leaves the replacement outside that list. Closes it: move the exact protected path in both copies of the Consumer guard under the protection rules. Include an Architecture-only adoption whose installed Consumer guard recognizes the moved parser, and check that a changed parser is still refused.
+2. **Read-only Session diagnostics must escape project text.** The old checker interpolates the mapping path and raw PyYAML exception (`dev/tools/check_model_selection.py:218–224`, `253–259`). Session promises to escape display-unsafe characters and has a shared encoder. Closes it: keep the exit status and actionable diagnostic, using the Session encoder for each project-derived value. Check the public command with a newline in a missing path and a malformed mapping that reaches the YAML diagnostic.
+3. **The existing package initializer imports its leaves eagerly.** `dev/tools/_session/__init__.py:17–30` runs for every Session command and exports each leaf's names. Adding the model checker to that list widens ordinary startup's code imports even if it never parses YAML. Closes it: import the checker from the loaded private package only inside `check-models`. An ordinary Session command should still run when the new leaf is absent. This also covers the interval before the upgrade publishes the new file.
