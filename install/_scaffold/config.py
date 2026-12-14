@@ -544,8 +544,6 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/dev/README.md",                          "dev/README.md"),
     # Project-owned list of the project's own environment settings; ships as {}.
     ("core/dev/environment_settings.json",          "dev/environment_settings.json"),
-    # Project-owned list of the project's own environment settings; ships as {}.
-    ("core/dev/environment_settings.json",          "dev/environment_settings.json"),
     ("core/dev/method-background.md",               "dev/method-background.md"),
     ("core/dev/modules/README.md",                  "dev/modules/README.md"),
     ("core/dev/PLANNING.md",                        "dev/PLANNING.md"),
