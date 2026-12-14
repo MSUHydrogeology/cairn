@@ -70,3 +70,22 @@ Update the installed architecture and Consumer guides, [human guide](../../docs/
 ## Signals the change is wrong
 
 An adopter needs another optional module to run the Consumer, a missing reader makes code look unused, a protected cut passes, an upgrade loses project edits, or a map command changes its results beyond the documented invocation change.
+
+## Review -- Codex (independent Proposal Reviewer) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal would give adopters a reusable way to find obsolete work and account for cuts, while keeping the decision to remove it with people. I read the proposal, Consumer procedure and checker, Code Map reader loading, installer mappings, and protected-surface rules. I did not run an installed project or tests; implementation evidence remains to be produced.
+
+1. **Define the portable protection baseline.** The proposal says to use the starting revision's protected files, settings and project rules, and that a candidate cannot opt out by changing configuration. It does not say how a project declares these controls, how the reviewer establishes that the declaration is complete, or what happens when a project has no machine-readable declaration. The current checker hard-codes the Consumer, security manifest and tier (`dev/tools/consumer.py`, `_PROTECTED` and `check`); the adopter procedure instead requires the reviewer to check security tests, markers and selection settings directly (`dev/modules/consumer.md`, “On an adopter”). Without a defined baseline, a portable check could report success while missing a project-specific security selector. Specify the baseline's source and independent confirmation, and require explicit unverified results and direct comparison where controls cannot be identified or interpreted.
+
+2. **Specify the reader dependency for standalone discovery.** Code Map loads optional non-Python readers from `_test_graph` and reports their absence (`dev/tools/_code_map/analysis.py`, `_reader_languages` and `outline_entries`). The proposal requires discovery without the test graph, preservation of optional outlines, and an Architecture-only install, but does not say whether those readers ship with Architecture or remain optional. State the intended install and behavior for both cases, including incomplete-scan reporting and a check without the graph. Otherwise an Architecture-only project may lose outlines or mistake absent facts for evidence of non-use.
+
+**Foundations**
+
+1. **Should this happen as framed?** A shared entry point and portable checks address the documented manual adopter comparison, provided the baseline and scan limits are explicit.
+2. **How does it fit the project?** It builds on Code Map, the Consumer and installer ownership; it changes their paths and the adopter procedure.
+3. **Best alternative.** Keep the tools separate and retain direct adopter comparisons until a portable checker has an agreed baseline.
+4. **What would show it wrong?** A representative install cannot preserve controls or reliably disclose incomplete evidence without importing project-specific machinery.
+
+**Does any rule weaken or disappear?** The proposal intends to preserve safeguards, but the portable replacement for mandatory graph commands needs the baseline and fallback above before its effect can be judged.
