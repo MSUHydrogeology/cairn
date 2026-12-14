@@ -5,7 +5,7 @@
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: proposal usual dfe6136b7 (Claude Reviewer, 2026-12-13)
+**Reviews**: proposal usual dfe6136b7 (Claude (Reviewer, light), 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md)
 
 ## Decision summary
@@ -79,7 +79,7 @@ It can be got around with `--noconftest`, a fake `--graph-results`, a copied tes
 
 ## Review outcomes
 
-Review `dfe6136b7` (Claude Reviewer, 2026-12-13):
+Review `dfe6136b7` (Claude (Reviewer, light), 2026-12-13):
 
 1. Taken: item 4 now covers everything one search finds, including the 46 docstring "Run:" lines and three `install/` lines.
 2. Taken: item 4 rewrites `tests/README.md` lines 33 to 37.
