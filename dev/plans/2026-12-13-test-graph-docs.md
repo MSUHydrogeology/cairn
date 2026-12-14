@@ -86,3 +86,15 @@ Remaining: the 117 stale files need a graph refresh, which is batched into the c
 2. Taken: Status is `ready-to-implement` with a `Waiting on` line, and the Build summary says implementation starts only after plan 4 archives.
 3. Taken: the claim is the package front door; the figure and page add no "names no language" statement, and item 2 records the module page's caveat.
 4. Taken: "fifteen" replaces "thirteen" in What exists; Shown working says the module page pair is checked by `diff` alone.
+
+## Code review -- Claude (Reviewer) -- 2026-12-14
+
+Read commit `73a2496fb` and `ee7c038c7`; ran no test. I checked the core's `languages` imports, the file lists, the optional hooks and the driver files against the tree. Not checked: the rendered figure, and each runner's skip-reason code path beyond `launch.py`.
+
+1. **The figure and its text say every non-Python language has a driver; Rust has none.** `docs/assets/test-graph-layers.svg` labels Rust "reader · runner · driver", its description says "except for Python, a driver", and its header comment says each other language has one. `languages/rust/runner.py` lines 5-7 say cargo's own harness is the driver and the module "has no driver file", and `ls languages/rust` shows only `reader.py` and `runner.py`. C, C++ and Fortran share `languages/harness/` rather than owning a driver, which the module page says correctly. Closes it: relabel Rust "reader · runner", and reword the description, header and note to "a driver for each language but Python and Rust".
+
+2. **`docs/testing.md` leaves out that the non-Python languages run on the Mac only.** The new "Day to day" sentence says the graph "reads tests in" ten languages. The module page (line 90) says JavaScript, Julia, R, Rust, C, C++, Fortran and Java run on the Mac only. A Linux or Windows adopter reads that sentence as a promise. Closes it: add "the other languages run on the Mac only" there.
+
+3. **"Python is the default" in the same sentence contradicts the module page.** Module line 60 says Python "is enabled like any other language, by a `[tool.test_graph.plugins.python]` entry". Closes it: drop "Python is the default" or say that `init` writes Python's entry when it finds a `tests/` folder (confirm against `core/initialize.py` first).
+
+Not a finding: the core boundary holds (every `languages` use in `core/` names the package, the `languages/` files in `core/*.py` names are `languages.<function>` calls), the core file list matches `ls core/`, and the docstring change matches the hooks found in `languages/`.
