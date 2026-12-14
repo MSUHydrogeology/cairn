@@ -1,0 +1,89 @@
+# Draw the test graph's plugin boundary and move pytest out of the core
+
+**Author**: Claude
+**Status**: proposed
+**Tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-13
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Decision summary
+
+Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same.
+
+Proposed paths: `dev/plans/2026-12-13-test-graph-plugin-boundary.md` (code) and `dev/plans/2026-12-13-test-graph-docs.md` (documentation, after the code plan).
+
+## Context
+
+The Maintainer asked on 2026-12-13 for the plugin architecture to be "sensible", for one proposal to "cover the whole boundary", and for the docs to be included: "I feel like those have fallen behind." On Python they said: "I really don't mind the python side being more robust than the others, but yeah calling pytest shouldn't sit in the core." And: "this plugin architecture needs to be robust to the advanced capabilities of Python, so that might necessitate widening some of the interface elements with the plugins ... if we wanted to improve others." On the default runner: "I don't know about the fallback, it's really just a language--if there's any of these languages that's what we have ready."
+
+At `9ec573a1b`, `dev/tools/_test_graph/` has three layers. The core (`core/`, about 10,800 lines) selects tests, keeps the graph file and runs the commands; it reaches languages through `languages/__init__.py` (`reader_for`, `runner_for`). A toolkit (`scan.py`, `native.py`, `interpreted.py`, `build.py`) holds code the plugins share. Eleven language folders hold a reader, a runner and a driver in their own language. The boundary is crossed in three ways:
+
+1. **The core holds language knowledge.** `core/plugins.py` lines 39 to 50 name the test files of all ten test languages. A search of `core/` for `pytest`, `xdist` or `conftest`, by top-level function, finds 217 lines in 72 functions: `store.py` 134 lines in 39 functions, `select.py` 58 in 17, `release.py` 11 in 6, `roster.py` 4 in 3, `cli.py` 4 in 3, `plugins.py` 3 in 2, `status.py` 2 in 1, `coverage.py` 1 in 1. Some are docstrings. They include the graph file's `pytestIni` key (`store.py` line 127), the `@runner:pytest` fingerprint marks (lines 1672 to 1673), parsing of Python `pytestmark` skips (`store.py` lines 1129 to 1175, `release.py` lines 513 to 543 and 766), pytest settings and startup checks (`store.py` lines 2243 and 2421), xdist refusals (lines 2577 to 2689), `conftest.py`, `pytest_plugins` and fixtures in selection (`select.py` lines 320, 1326 to 1343, 1664), `init` reading `pytest.ini` (`select.py` line 3554), and pytest as the default runner (`store.py` line 2418). The module page says the core "tests no framework name" (`dev/modules/test-graph.md` line 112); the code contradicts it.
+2. **Plugins read formats the core consumes.** The core saves each file's result from the progress file as it finishes (`core/store.py` line 3252), but two plugin-side readers read that file: `interpreted.py` line 386 and `python/runner.py` line 586. The file name is defined three times (`interpreted.py` line 61, `python/runner.py` line 42, `python/plugin.py` line 92). Strict JSON parsing, which refuses a repeated key or a non-finite number, exists in the core (`store.py` lines 378 to 435) and again in `native.py` lines 808 to 827, which the interpreted, MATLAB and Rust runners call.
+3. **Plugins import the core's private names.** `python/runner.py` lines 27 to 29 import eight (`_MAX_SEED`, `_RUN_TOTALS`, `_binding`, `_is_count`, `_mark_expr`, `_refuse_constant`, `_refuse_duplicates`, `_valid_skips`); `interpreted.py` line 340 imports `_binding`.
+
+The docs have fallen behind. `docs/testing.md` describes the graph as "for a Python project" and shows promises only "in Python" and Markdown; the graph reads ten languages. `docs/glossary.md` defines no promise, guard or test graph. The module page's layout section omits the toolkit layer and lists four runner names where `languages/__init__.py` documents more.
+
+The v0.11.1 Sweep F record (`dev/measurement/architecture_review.md`, "v0.11.1 release assessment", items 1 and 2) proposed merging the two progress readers into `interpreted.py` and importing the core's JSON checks into `native.py`. Both keep the crossing; this proposal replaces them. Item 3 (Meter) is separate.
+
+## Proposal
+
+**The boundary.**
+- The core owns what every language shares: selection, the graph file, tiers, the release check, the plugin interface, and the formats the core reads (the progress file and the run report). It names no language or test framework.
+- A plugin is one folder per language. It supplies only what differs: how to read its source, how its test files are named, how to start its test framework, and how to turn that framework's output into the core's report. A plugin may do more than the interface needs, as Python does.
+- The toolkit is shared code plugins may use. It holds no copy of core work.
+
+**The changes.**
+1. **Naming rules move to the plugins, and no language is the default.** Each language folder declares its test-file rule, support-folder prefixes and source suffix. `core/plugins.py` asks the registry instead of holding the table. Python is enabled the way every other language is: the configuration lists each enabled language, and `init` writes an entry for each supported language it finds tests for. Today a table with no plugin entries means Python (`store.py` line 2418, `config.get('runPlugins', ('pytest',))`). An existing table of that shape is converted once to the explicit form. The plan chooses whether `init` or Cairn's upgrade does it, and a project left unconverted gets one line naming the fix, not a silent default.
+2. **The core reads the progress file.** One reader in the core holds the file name, size cap, header and order checks. A plugin supplies only its evidence step; Python's worker reports stay in `python/`.
+3. **One strict JSON parser.** It lives in the core as a public function. The core uses it for the formats it owns. A plugin that reads its own tool's JSON, such as Rust's `cargo metadata`, calls that function. `native.py` keeps no copy.
+4. **pytest leaves the core, through hooks shaped to Python's reach.** Each pytest-specific job becomes an optional hook, named and described without reference to any framework, sized for the most Python does today, and implemented in `languages/python/`. A plugin declares which hooks it offers, as `live_progress` works now, and the core treats a missing hook the same way for every language. Another language gains a capability later by implementing the hook, with no core change. The hooks:
+   - a settings hash per runner, replacing `pytestIni`. Graph format 14 converts a format-13 graph in place, as the current conversion does, keeping saved results;
+   - a pre-launch check: pytest's startup settings, xdist and the project Python;
+   - reading a file's own skip marks for status and release (`pytestmark`, the host marker);
+   - selection facts: a folder setup file that applies to the tests below it (`conftest.py`, `pytest_plugins`) and setup names a test asks for (fixtures). Python's reader supplies them; other readers supply none yet, so no other language's selection changes;
+   - `init`'s settings defaults, the replay tool's JUnit read, and the release environment's pytest names.
+   The tools' own interpreter remains in the core; that is the program running the graph, not a test language.
+
+   The interface already carries some of Python's reach as shared hooks: worker counts (xdist, and parallel files for the interpreted rows), live progress, skip records, `observation_stamp` and the mark expression. The plan inventories every Python capability the core touches. For each, it names the hook or the existing interface element that carries it, and the other languages that could use it later: for example, R's `setup-*.R` and `helper-*.R` files for folder setup, Julia's manifest and R's package list for environment observation, and Rust's `#[ignore]` and testthat's `skip_on_os()` for skip marks. No other language gains behavior in this proposal; widening a language is its own later change.
+5. **Plugins use public names only.** Whatever Python and `interpreted.py` import from the core becomes part of the documented interface or moves to the plugin.
+6. **Clearer names.** `native.py` becomes `launch.py`, and the runner flag `native` becomes `reports_runtime`, so "native" no longer means two things.
+
+The shipped copies under `templates/` change with their sources, and their lock rows are refreshed.
+
+**The docs**, in their own plan after the code:
+- `docs/testing.md`: the languages the graph reads, a short section on how the graph is built with a drawing of the three layers (an SVG in `docs/assets/`, like `promise-to-rerun.svg`), and every statement that no longer matches the code corrected.
+- `docs/glossary.md`: promise, guard, test graph, plugin, reader and runner.
+- `dev/modules/test-graph.md` and its shipped copy: the layout section rewritten to the three layers and the full interface.
+- The Sweep F items 1 and 2 replaced with a pointer to this proposal.
+
+## Rationale
+
+The parity rule (`dev/modules/test-graph.md`, "The parity rule") already says the selector is language-neutral and every plugin gives it the same inputs. Python came first, so the core grew around pytest; later languages copied what the core left to plugins. Moving the shared formats into the core removes the copies at their cause, and moving pytest out makes the parity rule true. Standard tier fits: test tooling is not a high-risk surface (`dev/agent_collaboration.md`, "Proposals"), but the work spans the core, every plugin and the graph format, so each stage gets a review.
+
+## Alternatives considered
+
+- **Sweep F's merge.** Python would build on the interpreted reader, depending on another language family, and the core would still leave its own format to plugins.
+- **Plugins import the core's checks.** The parsing would still happen in plugins as well as in the core.
+- **Leave pytest in the core and document the exception.** The core stays Python-shaped, and each new language meets an uneven interface.
+- **Keep Python as the fallback language.** It keeps one language special in the core; the Maintainer called it "really just a language".
+- **Narrow hooks fitted to today's other languages.** Python's extra capabilities would then need a side channel, which is the crossing this proposal removes.
+- **Separate proposals.** The Maintainer asked for one.
+
+## Documentation / doctrine surface
+
+`docs/testing.md`, `docs/glossary.md`, `docs/assets/`, `dev/modules/test-graph.md` and its shipped copy, the `languages/__init__.py` interface docstring, `dev/measurement/architecture_review.md`, and a `CHANGELOG.md` entry at archive. No rule text changes.
+
+## Evidence / verification plan
+
+- **Selection unchanged.** The protected selection tests named in `dev/rules/protected-surfaces.md` pass with their expected selections unedited, with the selection and reader tests for the changed files.
+- **Every plugin still runs.** `tests/verify_reference_graph.py` runs the reference model through all ten languages, with the graph's runner tests for each changed runner. The plan names the file count for the Maintainer's approval.
+- **Saved results survive.** A copy of a format-13 graph converts to format 14 with the same result entries.
+- **The boundary holds.** A search of `core/` for language and framework names and for imports of `languages/<name>/` modules finds none in code. The same search at `9ec573a1b` is the known positive: 217 lines.
+- **Checks no weaker.** For every moved check, the code review answers what could now pass that failed before.
+- **Docs.** Claim, link, snippet and neutrality gates on each changed page, and each test-graph statement in the changed docs checked against the code at the implementation commit.
+
+## Signals the change is wrong
+
+A change in which tests any edit selects; a saved result lost in conversion; a configured Python project that stops running without a message naming the fix; a plugin importing a private core name; `core/` still naming a test framework, or a hook that only pytest's shape could implement; a progress, report or skip check that accepts something it refused before; or a doc statement the code does not bear out.
