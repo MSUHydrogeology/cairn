@@ -1,11 +1,11 @@
 # Plan: The graph core owns the shared formats
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 9903fc387 (claude-e4f56026 (independent Reviewer), 2026-12-13); code usual 1619fdad2 (Claude (independent Reviewer), 2026-12-13)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -89,3 +89,27 @@ The code landed in `14649b74b` and its follow-up `6e8e846fa`. The split plan has
 Run, as development checks (Mac, Python 3.13.13, at `6e8e846fa`): the select unit tests, the MATLAB reader tests, `test_upgrade_lists_old_paths`, git reads, the package loader, the store, interpreted rows and installer state, 450 passed. The code review's probes of `load_json`, `ProgressReader` and `progress_file_line` refused every bad input listed in "Checks no weaker". Not run, and not by this plan: the graph run over the development files `select` names, plus `tests/release/test_reference_model_graph.py`, `tests/release/test_test_graph_port.py` and `test_graph.py coverage BASE HEAD`.
 
 Remaining: the graph run and the release-only files. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches"). This plan carries the plugin-boundary proposal's costs (`dev/measurement/README.md`); each other plan of the proposal omits them.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19279 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| fold-review | claude-sonnet-5-5 | medium | 8 | 146932.3 | none | unknown | none |
+| code review | claude-sonnet-5-5 | medium | 29 | 585117.9 | none | unknown | none |
+| implement | claude-sonnet-5-5 | medium | 142 | 4197453.7 | none | unknown | none |
+| plan-response | claude-opus-5-5 | high | 7 | 675654.6 | none | unknown | none |
+| write-plan | claude-opus-5-5 | high | 51 | 2711737.6 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 21 | 1424584.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-opus-5-5 | high | 9 | 789819.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-sonnet-5-5 | medium | 9 | 262871 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-opus-5-5 | high | 16 | 1243891.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-sonnet-5-5 | medium | 12 | 375544.5 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment | claude-opus-5-5 | high | 11 | 847621 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; decision | claude-opus-5-5 | high | 3 | 257478.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; response | claude-opus-5-5 | high | 15 | 1184597.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal | claude-opus-5-5 | high | 20 | 1676582.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal-review | claude-opus-5-5 | high | 18 | 610406.4 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
