@@ -74,3 +74,20 @@ Run applicable standing prose gates for prose. Keep canonical runtimes and stand
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude (Reviewer) -- 2026-12-14
+
+I read the plan against `docs/testing.md`, the module page, the `languages/__init__.py` docstring, `core/`, the architecture review and plan 4's file at `fa22b1be9`. I did not run any gate.
+
+**Foundations** (one line each):
+
+1. **What already exists?** The two drawings named as precedent and the claims about `formats.py` line 56 and the stale "Python only" and "Plan 4 fills them" sentences check out against the files. Nothing in the repo already draws the layers.
+2. **Is the arc complete?** Gaps: finding 1 (the drawing and prose claim more than the code shows), finding 2 (the start condition) and finding 3 (the module page's own caveat).
+3. **Is there a simpler set of changes, including fewer tests?** No test is added. Item 6 could shrink to one clause, but the cost is small.
+
+Findings:
+
+1. **The "core calls `reader_for` and `runner_for` only" arrow is false.** `grep -ohE "languages\.[a-z_A-Z]+" core/*.py` finds `BACKENDS`, `test_files`, `definition_digests`, `block_digests`, `guard_declaration`, `summarize`, `FactCache`, `interpreter_version` and others, and `coupling.py`, `coverage.py`, `guards.py`, `index.py`, `keys.py` and `release.py` all import the `languages` package. Item 1's section text and item 2's figure should say the core reaches languages through the package's one front door (`languages/__init__.py`, including its shared helpers), never into a language folder. Plan item "boundary rechecked" should test that wording, not the two-name one.
+2. **The start condition is not met.** The plan says it begins after plan 4 is archived. Plan 4 (`2026-12-13-skips-and-hosts-in-every-language.md`) is `ready-to-implement`. Items 1 and 5 depend on its final code. The plan needs its status held until plan 4 archives; say so in Status.
+3. **"Names no language or framework" overstates.** The module page (parity-rule paragraph) says the coverage report and configuration reader keep some Python and Markdown knowledge, and `core/` still has Python or pytest words in `cli.py` (17 lines), `initialize.py`, `environment.py`, `config.py` and `run.py`. State the claim the way the proposal's Finding 2 searches support it, or the new page contradicts the module page.
+4. **Item 4's counts are off.** The module page lists fifteen core files at line 34, not thirteen; the six omitted ones are right (22 files plus `__init__.py`). Also the `--preview` check names only docstring files, but item 4's twin pair of the module page is covered by `diff` alone; say it.
