@@ -76,3 +76,28 @@ Try each tool alone, both and neither in disposable projects. Add them in both o
 ## Signals the change is wrong
 
 A reader imports a runner, either tool needs the other, a partial result hides a known caller, a package move forces a test rerun, or installing a second tool replaces the first tool's working reader.
+
+## Review -- Claude Opus 5.5 (Reviewer) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal aims to let one reader or resolver fix reach both tools, with neither tool installing the other. I read it at `cbfa91bb4` with the registry, readers, `core/index.py`, `core/guards.py`, `core/release.py`, `core/environment.py`, Code Map, the Consumer and the installer tables. I ran nothing.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. Code Map loads the whole graph package to read nine languages (`code_map/analysis.py:214`).
+2. **How does it fit the project?** It overlaps installer mechanisms it does not name: `module_specs` already installs `markdown_links.py` for either of two modules (`install/_scaffold/config.py:2647`), and `_LAYOUT_MOVES` and `_RETIRED_INSTALLS` handle moved and retired files.
+3. **Best alternative.** Share the readers first and leave caller resolution in the graph until Code Map needs it.
+4. **What would show it wrong.** A graph selection change that the move cannot avoid.
+
+Findings:
+
+1. **The resolver is not named, and it drops misses silently.** Direct callers come from `guards.users` (`core/guards.py:513`), with `index.resolve_member` and `_per_file_reach`. `users` skips test files (line 539) and reads graph settings (`dispatch_file`, `dispatch_prefix`, `reexport_module`). It also skips an import of an unindexed module without recording a gap (line 551). With Code Map's empty `pythonpath`, a `src/` layout could show no callers and no gap. Closes it: name these functions, mark each setting as caller input or graph policy, and report an unresolved import module as a gap.
+2. **Readers hold graph-only parts.** The reader modules define `TEST_FILES`, `file_marks`, `declared_skip`, `guard_declaration` and `test_hash`. `scan.py:589` and `python/marks.py:25` import `core.release`. The signal "a reader imports a runner" misses all of these. Closes it: list what stays in `_test_graph`, and change the signal to "a `_source_analysis` module imports `_test_graph`".
+3. **The release check would stop covering readers.** `lock_report` checks only modules under the `_test_graph` prefix, plus `_git_read` (`core/release.py:73`, `:81`). Moved readers would load without a lock check. Closes it: add `_source_analysis` the way `_git_read` is added, and refuse one planted foreign module at the plan's Security Review.
+4. **"No rerun" conflicts with hashed runner files.** `matlab/runner.py` is MATLAB's hashed bridge and imports from its reader (line 33). Editing that import changes `@files:matlab`, and `canary_parts` then runs the canary (`core/environment.py:233`). Closes it: keep every `RUNNER_FILE_KEYS` file byte-identical, or accept one canary run per affected language.
+5. **A changed selection needs a Decision.** "Investigate ... before proceeding" is weaker than `dev/rules/protected-surfaces.md`. Closes it: stop for a Maintainer Decision on any selection change, and name the three pinned selection tests there as must-pass.
+6. **Splitting a reader can strand an adopter's edit.** A split file has no one-to-one layout move. An edited retired copy stays on disk but no longer runs. Closes it: say which files move and which split, and for a split file, report a local edit as no longer running.
+7. **The Consumer's error direction.** Resolved callers must only add possible uses, never remove an exact-name match (`consumer/discovery.py:38`). One sentence closes it.
+
+Not checked: issue #133, LHM, or the installer's lock and adoption paths.
