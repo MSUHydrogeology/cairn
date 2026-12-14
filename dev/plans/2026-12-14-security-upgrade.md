@@ -2,7 +2,7 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 9ce17a719 (Codex, 2026-12-14)
@@ -11,9 +11,6 @@
 ## Build summary
 
 Upgrade existing projects to the new security commands, keeping each project's earlier checks, review duties and local settings.
-
-Proposed paths:
-- `dev/modules/security.md`
 
 ## What exists
 
