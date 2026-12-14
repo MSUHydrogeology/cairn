@@ -176,7 +176,6 @@ def load_source(name, path, source, *, register=False, attrs=None):
 
 
 _PACKAGE_FILE = re.compile(r"[a-z_][a-z0-9_]*[.]py")
-_STARTUP_MAX_BYTES = 1024 * 1024
 
 
 def _package_files(init_source):
@@ -224,9 +223,9 @@ def load_source_package(name, folder, sources, *, pins=None, startup_source=None
       the disk.
     - Run ``__init__.py`` first and every other file once. If any file fails,
       remove every file registered by this load and re-raise.
-    - Record the supplied bytes on the package as ``__cairn_sources__`` and the
-      startup helper's bytes as ``__cairn_startup_source__``: *startup_source*,
-      or else this file's bytes, read once here.
+    - Record the supplied bytes on the package as ``__cairn_sources__`` and
+      *startup_source* (the caller's checked bytes of this startup helper, or
+      None) as ``__cairn_startup_source__``; it reads no file of its own.
     """
     folder = os.fspath(folder)
     if callable(sources):
@@ -254,12 +253,7 @@ def load_source_package(name, folder, sources, *, pins=None, startup_source=None
         for file_name in files:
             if hashlib.sha256(supplied[file_name]).hexdigest() != pins[file_name]:
                 raise RuntimeError("package source does not match its pin")
-    if startup_source is None:
-        with open(_THIS_FILE, "rb") as handle:
-            startup_source = handle.read(_STARTUP_MAX_BYTES + 1)
-        if len(startup_source) > _STARTUP_MAX_BYTES:
-            raise RuntimeError("startup helper is too large")
-    elif not isinstance(startup_source, bytes):
+    if startup_source is not None and not isinstance(startup_source, bytes):
         raise RuntimeError("startup source is not bytes")
 
     unique = f"{name}_{os.urandom(8).hex()}"
