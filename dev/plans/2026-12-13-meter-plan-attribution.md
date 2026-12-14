@@ -80,3 +80,15 @@ I read plan `90984d954`, the approved-source join, stage decision and archive re
 1. The checked ledger and exact archive paths already bound what the archive can select.
 2. The extension needs an explicit evidence rule for retained contradictions and opening-message links.
 3. Keep the existing join and assignment entry points and extend their focused refresh fixtures.
+
+## Code review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-13
+
+I found no actionable defect in the code I inspected. The archive passes exact plan and proposal paths through the fresh, saved and linked-checkout paths, and the summary selects rows before applying the display rollup (`archive.py:684-705`, `summary.py:137-203`). Oversize output is refused rather than truncated (`summary.py:315-329`). Assignment gives a child's own declaration precedence, stops at a parent end, and extends a launch across a switch only for the corroborating provider readers (`stages.py:225-283`). The delegation join retains conflicts for later refreshes (`delegation.py:33-138`).
+
+I reviewed commit `00aedde48` against the accepted proposal and plan, the changed assignment, join, folding, reporting, archive and installation paths, and the changed tests. I repeated the searches for the existing join and projection and searched their callers, with their definitions as known positives. The old stage-switch test now permits the intended verified switch and still checks an end; the report test changes its expectation for unclassified old detail. I saw no removed security refusal in the changed tests. The implementer reports 114 scoped tests passing on macOS with Cairn Python 3.13.13, the 201-row archive checks, the retained-ledger comparison and conflict probes. The coordinator reports an installer check on the implementation commit: 11 matching Meter files in the solo starter and none in the scientific starter. I did not run these checks, inspect the retained ledger, refresh provider logs, or run another host or the release check. Those results remain reported evidence, and I cannot establish coverage outside the retained sample.
+
+**Foundations:**
+
+1. **What already exists?** The checked ledger, stage log and archive selection provide the inputs; the change reuses the aggregation for folding and reporting.
+2. **Is the arc complete?** The recorded checks cover the requested large selection, saved and fresh reads, fallback, launch conflicts and ends. Historical folded detail remains unclassified, as planned.
+3. **Is there a simpler set of changes, including fewer tests?** The shared projection and existing public checks avoid a second price calculation; the disposable probes address the cases that the archive double cannot establish.
