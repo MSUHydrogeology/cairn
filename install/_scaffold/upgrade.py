@@ -997,7 +997,7 @@ def _security_upgrade_state(target: Path, lock: dict[str, Any], templates_root: 
     requested = set(old_checks)
     profile_path = target / _PROFILE_REL
     _assert_safe_write(profile_path, target)
-    raw = _read_regular_bytes(profile_path, limit=1024 * 1024)
+    raw = _read_regular_bytes(profile_path, limit=1024 * 1024) if os.path.lexists(profile_path) else None
     try:
         cfg = load_config(profile_path, text=raw.decode("utf-8")) if raw is not None else {}
     except (OSError, ValueError):
@@ -1208,13 +1208,17 @@ def _compute_upgrade(
             plans.append(FilePlan(dst, "up-to-date", None,
                                   "existing layout wrapper kept", None, None))
             continue
-        if _is_project_sweep_policy(rec) or dst in _SECURITY_SETTINGS:
+        sweep_policy = _is_project_sweep_policy(rec)
+        project_setting = dst in _SECURITY_SETTINGS
+        if sweep_policy or project_setting:
             _assert_safe_write(dst_abs, target)
-            if _read_regular_bytes(dst_abs) is not None:
+            ours_bytes = _read_regular_bytes(dst_abs)
+            if ours_bytes is not None and (sweep_policy or not verbatim):
                 plans.append(FilePlan(dst, "up-to-date", None,
                                       "project security setting kept", None, None))
                 continue
-        ours_bytes = dst_abs.read_bytes() if dst_abs.exists() else None
+        else:
+            ours_bytes = dst_abs.read_bytes() if dst_abs.exists() else None
         ours: str | None = None
         if ours_bytes is not None and not verbatim:
             try:
@@ -1254,6 +1258,10 @@ def _compute_upgrade(
                         released_b = None
                     if released_b is not None and released_b == ours_bytes:
                         kind = "update"
+            if project_setting and ours_bytes is not None and kind != "locally-modified":
+                plans.append(FilePlan(dst, "up-to-date", None,
+                                      "project security setting kept", None, None))
+                continue
             detail = ""
             if kind == "locally-modified":
                 if ("sha256:" + _sha256_hex(ours_bytes.replace(b"\r\n", b"\n"))

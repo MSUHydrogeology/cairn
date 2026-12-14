@@ -224,9 +224,7 @@ def test_apply_never_creates_a_profile_through_a_link(world, tmp_path, how):
     "dangling-absolute", "dangling-relative", "existing-outside-file",
 ])
 def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world, how):
-    """The profile becomes a link after a clean `--stage`.  The `--stage` check
-    cannot see it, so `--apply` must stop at the self-heal's own containment
-    guard (`_self_heal_profile_config`) with the exit-2 refusal."""
+    """Apply must refuse a profile that becomes a link after a clean stage."""
     profile = world.project / PROFILE_REL
     staged = upgrade(world.project, "--stage")
     assert staged.returncode == 0, (staged.stdout + staged.stderr)[-900:]
@@ -242,7 +240,8 @@ def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world,
     outside_before = snapshot(world.outside)
     proc = upgrade(world.project, "--apply")
     assert_plain_refusal(proc)
-    assert "profile self-heal refused (containment)" in proc.stderr
+    assert "upgrade --apply refused (containment)" in proc.stderr
+    assert PROFILE_REL in proc.stderr.replace("\\", "/")
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert not (world.outside / "new-profile.yml").exists(), "a profile was created through the link"
     assert profile.is_symlink(), "the link must be left as it was"

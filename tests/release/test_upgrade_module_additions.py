@@ -100,7 +100,8 @@ def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
             modified = previous + (b"\n" if rel.endswith(".json") else b"\n# local setting\n")
             path.write_bytes(modified)
             settings[path] = modified
-    _commit_all(project)
+    if settings:
+        _commit_all(project)
     stage = _upgrade(project, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
     if "content-security" not in checks:

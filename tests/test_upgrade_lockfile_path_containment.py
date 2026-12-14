@@ -123,7 +123,8 @@ def pristine(tmp_path_factory) -> Path:
     project.mkdir()
     profile = root / "profile.yml"
     profile.write_text(
-        "project_name: LockPaths\ntest_command: pytest\npreset: solo-greenfield\n",
+        "project_name: LockPaths\ntest_command: pytest\npreset: solo-greenfield\n"
+        "modules_remove:\n  - security-verification\n",
         encoding="utf-8",
     )
     proc = subprocess.run(
@@ -516,6 +517,7 @@ def _plant_stage(world: World) -> Path:
         "expected_absent": ["docs/notes.md"],
         "review_only": [], "module_blocked": [], "verbatim_rehash": [],
         "new_profile": None, "ancestor_evidence": {}, "recovery_bases": {},
+        "security_transition": UP._security_upgrade_state(world.project, lock, TEMPLATES_ROOT),
         "new_entries": {"docs/notes.md": {
             "src": "core/NOTICE.md", "verbatim": True, "base_cache": None,
         }},
