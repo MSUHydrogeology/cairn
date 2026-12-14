@@ -2510,7 +2510,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
     "api-access-security": ("Check authorized cross-principal API access.", "dev/.cairn/api-access-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "web-hosting-security": ("Check authorized web-hosting configuration.", "dev/.cairn/web-hosting-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
-    "architecture-review": ("Choose a review approach for inherited, new, or mixed architecture.", "dev/measurement/architecture_review.md", "Use the installed rubric to choose an approach.", "An adapted rubric; no expanded architecture obligation."),
+    "architecture-review": ("Reviews how the project fits together as it grows.", "dev/measurement/architecture_review.md", "Read dev/modules/architecture-review.md and schedule the first review on the planning board.", "One review row with a concrete trigger and a link to the assessment."),
     "security-verification": ("Find out what the selected security checks report.", "dev/tools/security_verification.py", "When your role and existing permissions allow, run `python dev/tools/security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 
@@ -2524,6 +2524,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
     "architecture-review": (
         "e90ec701e3afd38072a8a9587ca37ce2b274edb1303e6b0dc12036307b8246dc",
         "45c3f52a8657774d04cd8a9fde15c858ddd259e42cefe8933767f3666b652861",
+        "766408e0bf6a42e5a07015ff250aa45f3b03d7b8814ef32ea83cc73d2f2b8293",
     ),
     "benchmarking": ("c4ad605a9bccbb5cedae702fc1036d03e1fac9bbfa75788a4d6ae0f69ebba098",),
     "claim-check": (
