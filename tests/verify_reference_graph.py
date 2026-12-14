@@ -72,8 +72,9 @@ _BREAKS = {
 # One planted skip per copy, in its unaffected file: the edit, the case it skips, the kind and where it is declared
 # (``mark`` or ``call``). The reason is always ``planted skip``.
 _SKIPS = {
-    "python": (("    case = load_case(\"demo.json\")\n    result = solve(case)\n",
-                "    pytest.skip(\"planted skip\")\n    case = load_case(\"demo.json\")\n    result = solve(case)\n"),
+    "python": (("def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):\n",
+                "def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):\n"
+                "    pytest.skip(\"planted skip\")\n"),
                "test_demo_tables", "skipped", "call"),
     "matlab": (("function testDemoTables(testCase)\n", "function testDemoTables(testCase)\ntestCase.assumeFail('planted skip');\n"),
                "testPublic/testDemoTables", "skipped", "call"),
@@ -170,17 +171,25 @@ print(json.dumps(max(records, key=lambda record: record["seq"]).get("skips")))
         raise AssertionError(f"{language}: the planted skip was saved as {skips}")
     _git(project, "revert", "--no-edit", "HEAD")
 
-    # A whole-file mark: this platform's keeps the changed file in the preview; the other platform's leaves it out.
+    # A whole-file mark: this platform's keeps the file among the applicable files; the other platform's leaves it out.
+    def applicable():
+        first = _test_graph(project, "test_graph", "run", "--preview").splitlines()[0]
+        return int(first.split(" of ")[1].split()[0])  # "preview: N initial test file(s) of M applicable"
+
+    every = applicable()
     for host, listed in ((os.name, True), ("nt" if os.name == "posix" else "posix", False)):
         if language == "python":
-            test = "!=" if host == os.name else "=="  # skipif true here leaves the file out
-            edit = ("from support import balance, closeto\n", "from support import balance, closeto\n\npytestmark = "
-                    f"pytest.mark.skipif(sys.platform {test} {sys.platform!r}, reason=\"requires native {host} test host\")\n")
+            # Python's own whole-file form: a skipif after plain imports only; true here leaves the file out.
+            test = "!=" if host == os.name else "=="
+            block = "import csv\nimport json\nfrom math import exp, isfinite, pi, sin\nimport re\nimport subprocess\nimport sys\n\nimport pytest\n"
+            edit = (block, "import csv\nimport json\nimport re\nimport subprocess\nimport sys\n\nimport pytest\n\n"
+                    f"pytestmark = pytest.mark.skipif(sys.platform {test} {sys.platform!r}, "
+                    f"reason=\"requires native {host} test host\")\n\nfrom math import exp, isfinite, pi, sin\n")
         else:
             marker = {"julia": "#", "r": "#", "fortran": "!", "matlab": "%"}.get(language, "//")
             edit = (f"{marker} Guards:\n", f"{marker} Test host: {host}\n{marker} Guards:\n")
         _commit_edit(project, name, *edit, f"Mark the file for {host}")
-        shown = name in _test_graph(project, "test_graph", "run", "--preview")
+        shown = applicable() == every
         _git(project, "revert", "--no-edit", "HEAD")
         if shown != listed:
             raise AssertionError(f"{language}: a {host} file mark {'left out' if listed else 'kept'} {name}")
@@ -270,7 +279,8 @@ def verify(source, language, *, r_library=None):
         if language == "r":
             if r_library is None:
                 row = cli.r_runner.ROW
-                program = cli.native.toolchain(row.env, row.default, row.probe, root=project)
+                launch = importlib.import_module("dev.tools._test_graph.languages.launch")
+                program = launch.toolchain(row.env, row.default, row.probe, root=project)
                 _, _, r_library = program["output"].splitlines()
             cli.configure_r_test_library(project, r_library, temp_parent=directory)
         config = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))

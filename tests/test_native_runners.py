@@ -48,6 +48,8 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::sections
 - dev.tools._test_graph.languages.scan.Reader.file_marks
 - dev.tools._test_graph.languages.scan.Reader.declared_skip
+- dev.tools._test_graph.languages.scan.Language
+- dev.tools._test_graph.languages.scan.case_pattern
 - dev.tools._test_graph.languages.matlab.reader._CASES
 - dev.tools._test_graph.languages.test_files
 - dev.tools._test_graph.core.status.classify_file
