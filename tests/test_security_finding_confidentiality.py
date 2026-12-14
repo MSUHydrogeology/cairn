@@ -56,7 +56,7 @@ per-channel injection row.
 
 **A later addition: the activation dispatcher's own aggregate report.**
 Everything above drives an installed facade directly and has nothing to do
-with ``security_verification.py`` -- the child ``details`` document was a
+with ``security.py verify`` -- the child ``details`` document was a
 JSON object until the fix this addition follows, and the dispatcher's own
 ``_evaluate_capability`` DEGRADED any real leg that reached it, so there was
 no sink there to sweep.  With ``details`` now a single string built by
@@ -1201,7 +1201,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # The child `details` document was a JSON object until the fix this section
 # follows: `_security_net/report.py`'s `child_document(..., details: dict,
 # ...)` and both facades' `_emit` always built it as `{"capability",
-# "findings", "notes", ...}`, while `security_verification.py`'s own
+# "findings", "notes", ...}`, while `security.py verify`'s own
 # `_evaluate_capability` requires `isinstance(details, str)` and DEGRADES
 # otherwise -- so `_safe_render(details)` was NEVER reached by a real leg,
 # and the dispatcher's own aggregate report was not a sink anything could
@@ -1215,7 +1215,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # **Why the reachable leg is the unfilled-policy-stub INCOMPLETE result,
 # never a live FINDINGS run.** Measured directly against the dispatcher's
 # own source:
-#   * `_CHILD_ENV_ALLOWLIST` (`security_verification.py`) is a
+#   * `_CHILD_ENV_ALLOWLIST` (`security.py verify`) is a
 #     CLOSED set -- `PATH`, `HOME`, `LANG`, `TMPDIR`/`TEMP`/`TMP`, a handful
 #     of Windows-minimum names, and an `LC_` prefix. It does not include
 #     `CAIRN_API_P1_CREDENTIAL` / `CAIRN_API_P2_CREDENTIAL` or
@@ -1275,7 +1275,7 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
                         modules: "list[str]") -> None:
     """Lay the REAL dispatcher and a matching, digest-consistent lockfile
     over an already-``install()``-ed capability root, so a subprocess run
-    of ``root/scripts/security_verification.py local`` exercises the
+    of ``root/dev/tools/security.py verify local`` exercises the
     real activation seam end to end.
 
     Hand-assembled to the dispatcher's own documented lockfile contract (a

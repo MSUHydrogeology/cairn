@@ -27,7 +27,7 @@ Covers:
   *absence*, never writing a JSON `null` (the case the original
   `.get()`-chain design gets wrong). Plus a `--finalize` round-trip, which
   preserves but does not backfill.
-* The shipped `security_audit.py` reader (which parses the lockfile
+* The shipped `security.py audit` reader (which parses the lockfile
   itself, not via `read_lockfile`) stays compatible.
 * The emitted lockfile header carries the declared-not-attested wording.
 * Facade-identity coverage for `_cairn_provenance`.
@@ -214,16 +214,14 @@ def test_finalize_preserves_but_does_not_backfill_provenance(tmp_path):
     assert "source_licenses" not in lock_after
 
 
-# --- security_audit.py compatibility ---------------------------------
+# --- security.py audit compatibility ---------------------------------
 
 
 def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
-    """The shipped, hash-tracked security_audit.py reader parses the
+    """The shipped, hash-tracked security.py audit reader parses the
     whole lockfile itself (not via read_lockfile) -- a provenance-bearing
-    lockfile must not change its behavior. This is the actual Cairn-tree
-    source; it installs verbatim into an adopter tree as
-    scripts/security_audit.py, which does not exist in Cairn's own
-    scripts/ (the module is team-gated / optional, not installed here)."""
+    lockfile must not change its behavior. The installer copies this
+    reader verbatim into dev/tools/_security/audit/."""
     from tests.test_security_stack import load_security_source
 
     orch = load_security_source("audit")

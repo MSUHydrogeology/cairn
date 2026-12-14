@@ -845,7 +845,7 @@ def resolve_declared_closure(
     gated on an optional extra is not descended -- installed extras are not
     recoverable from metadata -- so a distribution reached only through an
     extra annotates ``out-of-closure`` rather than ``unknown``. That is a
-    deliberate policy, disclosed in ``python-security.md``, and it is why the
+    deliberate policy, disclosed in ``security.md``, and it is why the
     label is worded as *not on the unconditional path*. The result feeds a *reachability annotation* on a
     report and gates nothing -- no exit code, no tier, no coverage count -- so
     being wrong costs triage order, not coverage. That tolerance exists only

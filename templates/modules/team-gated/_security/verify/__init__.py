@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Local security-verification dispatcher -- the default-on evidence router.
+"""Local security-verification dispatcher -- the optional evidence router.
 
 Runs **no check itself**. It reads which security capabilities the adopter
 has installed, looks each up in a **source-owned registry** (module-level
@@ -22,7 +22,7 @@ evidence mode. ``evidence_mode`` is a closed two-member set
 ``"local"``.
 
 Exit ladder (reused from
-``templates/modules/team-gated/security_audit.py``'s precedent,
+``templates/modules/team-gated/_security/audit/__init__.py``'s precedent,
 precedence ``DEGRADED > FINDINGS > INCOMPLETE > CLEAN``, plus a fifth,
 distinct state):
 
@@ -46,7 +46,7 @@ distinct state):
   ``no vulnerabilities``).
 
 Command separation is not actor authentication (recorded in full in this
-module's shipped doctrine, ``security-verification.md``, and in
+module's shipped doctrine, ``security.md``, and in
 ``install/SAFETY.md``): a shell process cannot prove who invoked it, and an
 agent with the operator's terminal and credentials could run any script
 directly. This dispatcher's authority is strictly narrowing -- it can only
@@ -175,7 +175,7 @@ _LIVING_STATE_DSTS: frozenset[str] = frozenset({
 })
 
 #: The CLOSED allowlist of environment variables a dispatched child inherits.
-#: Mirrors ``templates/modules/team-gated/security_audit.py``'s
+#: Mirrors ``templates/modules/team-gated/_security/audit/__init__.py``'s
 #: ``_ENV_ALLOWLIST`` rationale verbatim: a denylist cannot have the
 #: completeness property under test -- only named variables ever reach a
 #: child, no matter what a future proxy or credential variable is called.
@@ -318,9 +318,8 @@ class RegistryEntry:
 # ---------------------------------------------------------------------------
 # HIGH-RISK SECURITY-REVIEW SURFACE -- verbatim, hash-pinned by the install
 # lockfile (channel 3 of the three-channel designation carried by this
-# module's shipped doctrine, ``security-verification.md``: channel 1 is the
-# customizable ``AGENTS.md`` slot, channel 2 is ``dev/modules/security-
-# verification.md``). This registry, this file's binding-mode schema
+# module's shipped doctrine, ``security.md``: channel 1 is the
+# customizable ``AGENTS.md`` slot, channel 2 is ``dev/modules/security.md``). This registry, this file's binding-mode schema
 # (``RegistryEntry`` above), the child result schema this file validates, and
 # EVERY entry added below are a high-risk Security-Review surface -- an entry
 # cannot be added here without this comment (and the review it names) moving

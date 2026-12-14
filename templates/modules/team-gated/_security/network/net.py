@@ -490,7 +490,7 @@ class Response:
 
     ``reason_withheld``, ``redirect_withheld`` and ``header_tokens`` are *tokens*:
     the peer-supplied reason phrase, ``Location`` value and header values went
-    through :func:`~._security_net.report.sanitize_channel` on the way in and
+    through :func:`~._security.network.report.sanitize_channel` on the way in and
     their content is not retained here.  ``headers`` keeps header *names* and
     the structured facts the checks need (a directive token, a cookie
     attribute's presence), never a raw value.

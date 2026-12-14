@@ -120,7 +120,7 @@ def _worker_bytes(name: str, path: str, limit: int) -> bytes:
 
 # --- the shared aggregate exit space -----------------------------------------
 # Reuses python-security's space (that module installs its orchestrator at
-# dev/tools/security_audit.py) so an adopter reads one exit vocabulary across
+# dev/tools/security.py audit) so an adopter reads one exit vocabulary across
 # every Cairn security module.  Precedence: degraded > findings > incomplete >
 # clean.
 _AGG_CLEAN = 0
@@ -150,7 +150,7 @@ _ADAPTER = "gitleaks"
 #: identifier of its evidence record.  **Where those records live is the
 #: adopting project's choice** -- this module installs no ledger, so this
 #: comment names no path an adopter cannot follow; the installed module
-#: doctrine at ``dev/modules/portable-security-sweeps.md`` states the cadence.
+#: doctrine at ``dev/modules/security.md`` states the cadence.
 #:
 #: **Not policy-controlled, not environment-controlled, and not adopter-
 #: editable without editing reviewed code.**  The digest deliberately does not

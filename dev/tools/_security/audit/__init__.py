@@ -90,7 +90,7 @@ def integrity_preflight(repo_root: Path, lock: dict) -> None:
     a lockfile record MUST exist and the on-disk file MUST be present, a regular
     file, and hash-match. A **missing record fails closed** (it is not skipped):
     otherwise a surviving clean record would let an unrecorded, tampered sibling
-    (e.g. content_scan.py) load. Any failure -> DEGRADED; a self-audit
+    (e.g. the content scanner) load. Any failure -> DEGRADED; a self-audit
     must not run from an unverified apparatus.
 
     Promises:

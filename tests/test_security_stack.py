@@ -756,7 +756,11 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
     _git_repo(root); _seed_apparatus(root)
     # The runner finds its root and the Git reader through tool_startup.py, so it runs from dev/tools/.
     tool_dir = root / "dev" / "tools"
-    shutil.copytree(root / "scripts", tool_dir, dirs_exist_ok=True)
+    tool_dir.mkdir(parents=True)
+    shutil.copy(_TEAM_GATED / "security.py", tool_dir)
+    for component in ("core", "content"):
+        shutil.copytree(_TEAM_GATED / "_security" / component,
+                        tool_dir / "_security" / component)
     (root / "AGENTS.md").touch()
     for helper in ("git_read.py", "tool_startup.py"):
         shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
@@ -765,8 +769,7 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
 
     def scan() -> int:
         return subprocess.run(
-            [sys.executable, str(root / "dev/tools/_security/content/__init__.py"),
-             "--audit"],
+            [sys.executable, str(tool_dir / "security.py"), "content", "--audit"],
             cwd=tmp_path, env=env, capture_output=True, text=True,
             timeout=120).returncode
 
@@ -833,7 +836,7 @@ class TestRunnerUrlRoleBoundary:
 
 
 # ---------------------------------------------------------------------------
-# python-security: the orchestrator (security_audit.py).
+# python-security: the orchestrator (security.py audit).
 # Integrity preflight, authoritative installed-state,
 # single-package validation, the trusted subprocess boundary,
 # egress-off-by-default, the distinct-space exit table.
@@ -1113,7 +1116,7 @@ class TestOrchestrator:
 
     def test_preflight_requires_complete_apparatus_for_installed_module(self, orch, tmp_path):
         # A lockfile that records python-security + content-security but
-        # OMITS the content_scan.py record, with a tampered unrecorded
+        # OMITS the content scanner record, with a tampered unrecorded
         # scanner on disk, must FAIL the preflight (not skip the missing record).
         root, lock = self._adopter(tmp_path)
         lock["files"] = [r for r in lock["files"]
@@ -1125,7 +1128,7 @@ class TestOrchestrator:
 
     @pytest.mark.parametrize("mixed", ["no-audit-mode", "hash-differs-from-lock"])
     def test_a_mixed_tree_makes_the_audit_degraded(self, tmp_path, mixed):
-        # The installed orchestrator loads its sibling content_scan.py as the
+        # The installed orchestrator loads the content scanner as the
         # audit. An older scanner with no audit mode (even one whose lock row
         # matches), or a merged one whose bytes differ from its lock row, must
         # fail closed (exit 20), not run.
@@ -1301,7 +1304,7 @@ class TestOrchestrator:
         root, _ = self._adopter(tmp_path)
         env = {**__import__("os").environ, "PYTHONPATH": ""}
         r = subprocess.run(
-            [sys.executable, "dev/tools/security_audit.py"],
+            [sys.executable, "dev/tools/security.py", "audit"],
             cwd=str(root), capture_output=True, text=True, env=env)
         # A default both-modules run reports EVERY blocking reason.
         # With bandit AND pip-audit present it is INCOMPLETE (5): egress is off,
@@ -1317,7 +1320,7 @@ class TestOrchestrator:
         (root / "dev/tools/_security/content/__init__.py").write_text(
             "x=1\n", encoding="utf-8")
         r2 = subprocess.run(
-            [sys.executable, "dev/tools/security_audit.py"],
+            [sys.executable, "dev/tools/security.py", "audit"],
             cwd=str(root), capture_output=True, text=True, env=env)
         assert r2.returncode == 20, r2.stdout + r2.stderr
 

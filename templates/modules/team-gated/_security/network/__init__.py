@@ -26,7 +26,7 @@ class EngineIncomplete(RuntimeError):
     """A member is absent, is not a regular file, or declares a wrong contract.
 
     Carries the same ``code`` / ``reason`` pair as
-    :class:`~._security_net.report.SecurityRefusal` so a facade's refusal
+    :class:`~._security.network.report.SecurityRefusal` so a facade's refusal
     handler treats the two uniformly.  It is defined here rather than in
     ``report.py`` for a load-bearing reason: ``report.py`` is itself one of the
     members that can be missing, so the exception raised when it is missing

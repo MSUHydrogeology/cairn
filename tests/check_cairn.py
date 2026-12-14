@@ -44,7 +44,7 @@ Three checks, all deterministic and offline by default:
    resolved against the Cairn tree -- the generalized, durable form of
    the per-collision patches that were applied by hand as Cairn grew.
 3. **Content-integrity check (Layer 2).**  Composes the Cairn-internal
-   ``content_scan.py`` over the prose **by file class** (templates ->
+   ``security.py content`` over the prose **by file class** (templates ->
    instruction files strictest, with URL flagging on; doctrine / docs /
    case-study prose lighter).  A **tripwire that forces human review,
    not a safety proof** -- it flags imperative-override / egress /
