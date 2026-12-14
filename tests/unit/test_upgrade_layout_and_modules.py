@@ -1404,7 +1404,7 @@ def _prepare_adoption_project(target: Path, *, modules=(), write_profile=True) -
 def _prepare_security_adoption_project(target: Path, *, write_profile=True) -> None:
     profile = target / "profile.yml"
     if not profile.exists():
-        _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n")
+        _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: scientific-project\n")
     assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
     if not write_profile:
         (target / "dev/.cairn/profile.yml").unlink(missing_ok=True)

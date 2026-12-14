@@ -806,12 +806,12 @@ def _set_inventory_roster(target: Path, modules: list[str]) -> None:
 
 
 @pytest.mark.parametrize(("modules", "expected"), [
-    (["security-review", "work-intents"], ["security-review", "work-intents"]),
-    pytest.param(["security-review", "coordination-tiers"], ["security-review", "work-intents"],
+    (["model-selection", "work-intents"], ["model-selection", "work-intents"]),
+    pytest.param(["model-selection", "coordination-tiers"], ["model-selection", "work-intents"],
                  id="retired-name-reads-as-successor"),
     ([], []),
-    pytest.param(["security-review", "fold-back-ledger", "lifecycle-metrics", "incident-trackers"],
-                 ["security-review"], id="retired-roster"),
+    pytest.param(["model-selection", "security-review", "fold-back-ledger", "lifecycle-metrics",
+                  "incident-trackers"], ["model-selection"], id="retired-roster"),
 ])
 def test_review_inventory_renders_selected_roster_from_current_source(
     review_inventory_project: tuple[Path, Path], modules: list[str], expected: list[str],
@@ -842,7 +842,7 @@ def test_review_inventory_theirs_excludes_local_edit_when_roster_matches(
     review_inventory_project: tuple[Path, Path],
 ) -> None:
     target, _ = review_inventory_project
-    modules = ["security-review"]
+    modules = ["model-selection"]
     _set_inventory_roster(target, modules)
     inventory = target / _INVENTORY
     installed = inventory.read_text(encoding="utf-8").replace(
@@ -867,12 +867,12 @@ def test_missing_installed_inventory_has_no_ours_pair(
     review_inventory_project: tuple[Path, Path],
 ) -> None:
     target, _ = review_inventory_project
-    _set_inventory_roster(target, ["security-review"])
+    _set_inventory_roster(target, ["model-selection"])
     (target / _INVENTORY).unlink()
 
     assert _upgrade_project(review_inventory_project, "--stage") == 0
     review = target / _STAGE_DIRECTORY / "review-only"
-    assert "<!-- cairn:module id=security-review -->" in (
+    assert "<!-- cairn:module id=model-selection -->" in (
         review / f"{_INVENTORY}.theirs"
     ).read_text(encoding="utf-8")
     assert not (review / f"{_INVENTORY}.ours").exists()
@@ -883,9 +883,9 @@ def test_duplicate_upstream_inventory_entries_refuse_and_clean_stage(
     review_inventory_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
 ) -> None:
     target, publisher = review_inventory_project
-    _set_inventory_roster(target, ["security-review"])
+    _set_inventory_roster(target, ["model-selection"])
     source = publisher / "templates" / "core" / _INVENTORY
-    duplicate = _render_module_inventory(["security-review"])
+    duplicate = _render_module_inventory(["model-selection"])
     source.write_bytes(source.read_text(encoding="utf-8").replace(
         _GENERATED_END, duplicate + "\n" + duplicate + "\n" + _GENERATED_END,
     ).encode("utf-8"))
@@ -909,11 +909,11 @@ def test_malformed_upstream_inventory_refuses_without_partial_stage(
     review_inventory_project: tuple[Path, Path], malformation: str,
 ) -> None:
     target, publisher = review_inventory_project
-    _set_inventory_roster(target, ["security-review"])
+    _set_inventory_roster(target, ["model-selection"])
     source = publisher / "templates" / "core" / _INVENTORY
     original = source.read_text(encoding="utf-8")
-    entry = "<!-- cairn:module id=security-review -->\n"
-    end_entry = "<!-- cairn:module-end id=security-review -->\n"
+    entry = "<!-- cairn:module id=model-selection -->\n"
+    end_entry = "<!-- cairn:module-end id=model-selection -->\n"
     if malformation == "missing-template":
         source.unlink()
     elif malformation == "missing-generated":
@@ -961,7 +961,7 @@ def historical_inventory_project(
     review_inventory_project: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[Path, Path]:
     target, publisher = review_inventory_project
-    _set_inventory_roster(target, ["security-review"])
+    _set_inventory_roster(target, ["model-selection"])
     templates = publisher / "templates"
     published = {path.relative_to(templates).as_posix()
                  for path in templates.rglob("*") if path.is_file()}
@@ -988,16 +988,16 @@ def test_matching_historical_renderer_stages_inventory(
     assert _upgrade_project(historical_inventory_project, "--stage", "--to", "HEAD") == 0
     theirs = target / _STAGE_DIRECTORY / "review-only" / f"{_INVENTORY}.theirs"
     text = theirs.read_text(encoding="utf-8")
-    assert "<!-- cairn:module id=security-review -->" in text
-    assert "**security-review**" in text
+    assert "<!-- cairn:module id=model-selection -->" in text
+    assert "**model-selection**" in text
 
 
 def test_historical_inventory_description_is_used_for_theirs(
     historical_inventory_project: tuple[Path, Path],
 ) -> None:
     target, publisher = historical_inventory_project
-    earlier_entry = _render_module_inventory(["security-review"]).replace(
-        "Identify trust boundaries that may need review.", "Historical description.",
+    earlier_entry = _render_module_inventory(["model-selection"]).replace(
+        "Record the team's actual model assignments.", "Historical description.",
     )
     historical = "\n".join(("# Modules", "", _GENERATED_START, earlier_entry, _GENERATED_END, ""))
     (publisher / "templates" / "core" / _INVENTORY).write_bytes(historical.encode("utf-8"))

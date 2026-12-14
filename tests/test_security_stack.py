@@ -202,24 +202,24 @@ class TestFreshInstallPreflight:
 # ---------------------------------------------------------------------------
 
 def test_adopt_module_missing_token_refuses_and_leaves_lockfile(tmp_path):
-    # A normal install (no python-security); its lockfile has no python_package.
+    # The content-only project has no Python package and has not adopted the bundle.
     cfg = tmp_path / "profile.yml"
     cfg.write_text(
-        "project_name: T\ntest_command: pytest\npreset: solo-greenfield\n",
+        "project_name: T\ntest_command: pytest\npreset: scientific-project\n",
         encoding="utf-8",
     )
     assert s.main(_install_args(cfg, tmp_path)) == 0
-    before = sorted(s.read_lockfile(tmp_path).get("modules", []))
+    lock_path = tmp_path / _LOCKFILE_REL
+    before = lock_path.read_bytes()
 
     rc = s.main([
         "upgrade", "--target", str(tmp_path),
         "--adopt-module", _REQ_MODULE, "--cairn-root", str(CAIRN_ROOT),
     ])
     assert rc == 2
-    after = sorted(s.read_lockfile(tmp_path).get("modules", []))
-    assert after == before  # lockfile roster unchanged
-    assert _REQ_MODULE not in after
-    assert not (tmp_path / "dev" / "modules" / "python-security.md").exists()
+    assert lock_path.read_bytes() == before
+    assert _REQ_MODULE not in s.read_lockfile(tmp_path)["security"]["checks"]
+    assert not (tmp_path / "dev" / "tools" / "_security" / "audit" / "__init__.py").exists()
 
 
 # ---------------------------------------------------------------------------
