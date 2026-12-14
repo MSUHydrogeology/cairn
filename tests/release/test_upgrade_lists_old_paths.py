@@ -134,6 +134,10 @@ def test_consolidated_tool_advice_respects_historical_sources_and_keeps_automati
             assert old_checker in detail and "python dev/tools/session.py check-models" in detail
             assert old_labels in detail and "python install/labels.py --target <project> --forge github --dry-run" in detail
             assert "from the Cairn release" in detail
+            mapping = next(line for line in result.stdout.splitlines()
+                           if ascii("dev/.cairn/model-selection-mapping.yml") in line)
+            assert old_checker in mapping and "python dev/tools/session.py check-models" in mapping
+            assert "FILL ME" not in mapping
         assert "pre-commit" in result.stderr and old_checker in result.stderr
         assert "private hook comment" not in result.stderr
         assert makefile.read_bytes() == automation and hook.read_bytes() == hook_text

@@ -6268,7 +6268,8 @@ def _old_path_lines(
             name = os.fsdecode(raw_name)
             path = Path(name)
             if (mode == b"160000" or name in checked or name == "CHANGELOG.md"
-                    or name.startswith(("dev/.cairn/", "dev/proposals/archive/", "dev/plans/archive/"))):
+                    or (name != _MODEL_SELECTION_MAP and name.startswith((
+                        "dev/.cairn/", "dev/proposals/archive/", "dev/plans/archive/")))):
                 continue
             if len(checked) >= max_files or bytes_left == 0:
                 limit_reached = True
