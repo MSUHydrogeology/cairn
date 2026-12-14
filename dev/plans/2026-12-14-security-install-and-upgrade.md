@@ -79,3 +79,17 @@ I found no additional plan finding. I compared the accepted scope with the insta
 1. **What already exists?** The module mappings in `install/_scaffold/config.py` own the current scanner and verifier files. `install.py` already applies `strip_conditional_regions` and reconciles generated inventory blocks. I searched the default security tests and checked the existing removal case as a positive: it currently demonstrates the opt-out that this plan must reverse.
 2. **Is the arc complete?** The plan covers preset and literal selections, one baseline, optional files, settings and documentation. It assigns migration to the companion upgrade plan and execution to the other two plans. The same selection must reach preview, installed files, lock and guide, including its recorded ancestor; the Security Review identifies where the plan needs more detail on that last distinction.
 3. **Is there a simpler set of changes, including fewer tests?** The existing renderer and installer can carry conditional guide text without a second installation system. The six preset comparisons and the empty-list, legacy and full selections cover different selection routes. I found no safe cut by reading the plan.
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+I found one stale instruction in the installed content policy. I read the committed implementation at `0657eaf7a`, the accepted proposal, selection code and changed installation tests. I did not run permanent tests. The plan records the integrated graph batch, Windows checks and missing-promise report as still in progress, so I cannot assess their results.
+
+1. **The installed residual baseline points to a deleted guide and command.** `templates/modules/team-gated/content_scan_residuals.txt` says `content_scan.py --audit` uses the file and points readers to the retired content-security guide. Neither ships after the cutover; `templates/modules/team-gated/security.md` instead documents `security.py content --audit` and the reviewed-residual baseline. A person maintaining the policy is sent to a missing procedure. Update the template and Cairn's installed copy to the active command and guide, and reconcile their integrity records. A direct read of both copies and the target guide settles this finding.
+
+**Foundations**:
+
+1. **What already exists?** I checked `security_modules`, `security_settings`, `security_axes`, preset expansion and the existing conditional guide renderer. The implementation uses the roster and renderer already in place. I searched for retired command and guide paths, using the known retirement entries in `config.py` as a positive, and found the live policy reference above.
+2. **Is the arc complete?** The code retains separate installed modules and selected checks. I compared the changed capability-install assertions: individual network file exclusions become checks that the bundle is present while the corresponding duties remain unselected. The plan's integrated evidence is not yet available, including the guide ancestor and protected verification designations.
+3. **Is there a simpler set of changes?** The shared guide and selection helpers avoid separate installation paths. I found no safe cut by reading the changes. I did not inspect every retired digest or independently reproduce the installer comparisons.
+
+Planned symbols checked: `security_modules`, `security_settings`, `security_axes`, and `capability_install_notice_lines`. I did not complete a whole-tree audit of private cross-module calls.
