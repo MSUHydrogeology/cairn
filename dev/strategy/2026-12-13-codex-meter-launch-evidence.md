@@ -11,7 +11,7 @@
 
 ## Summary
 
-I would teach Meter to recognize the launch records this Codex client actually saves. In a read-only replay, 2,322 replies from children without their own step could inherit a parent's step. That would move the share assigned to any declared work from 70.4% to 79.5% in this sample. It is an estimate from one parent session. The logs establish who launched the child more readily than which plan the child served.
+I would teach Meter to recognize two more launch records. I found 2,322 candidate replies from Codex children and 695 from Claude agents launched by another agent. If both sets qualify, the share assigned to any declared work rises from 70.4% to 82.2% in this sample. That is an estimate from one parent session per tool. The logs establish who launched the child more readily than which plan the child served.
 
 ## What I measured
 
@@ -44,7 +44,7 @@ I supplied the candidate parent and call time to the existing assignment functio
 
 I also hid direct declarations temporarily as a check. Of 1,541 directly assigned child replies, 1,155 would have hit a parent end. Of the remaining 386, only 228 matched both plan and step, 148 matched just the plan and 10 disagreed on the plan. The 2,322 candidates have no comparable independent label. A higher count alone cannot show that they were assigned correctly.
 
-## What the replay still leaves unassigned
+## What the Codex replay still leaves unassigned
 
 After the 2,322 candidate assignments, 5,240 replies remain (20.5% of the original sample). I counted each reply once. I grouped 406 plus 93 replies from the replay with the 1,466 already excluded by an explicit end. I grouped the 16 missing launch steps with the 1,473 already in that category.
 
@@ -56,6 +56,18 @@ After the 2,322 candidate assignments, 5,240 replies remain (20.5% of the origin
 | The remaining Claude children had no declaration or verified launch | 695 |
 
 The records show why Meter stopped. They cannot tell us how much work outside active steps belonged to a plan. Assigning it all would overstate what we know.
+
+## Where the 695 Claude replies came from
+
+I read the approved parent log in 11 bounded pieces and compared the 216 child transcripts in this sample with the saved ledger. The reader reproduced all 206 ordinary links and all 10,425 of their assignment decisions. Keeping request evidence across the pieces found no further ordinary links. The parent log was about 575 MiB and lacked a saved recovery anchor. Increasing a read limit would not supply the missing relationship.
+
+One of the 206 children made ten more Agent calls. The [Claude reader](../tools/_meter/readers.py) skips records marked `isSidechain` when looking for launches. Each nested call had a successful result with matching call ID and source message ID. None supplied the usual structured `toolUseResult.agentId`. Each ended with one child ID and a usage block containing `subagent_tokens`, `tool_uses` and `duration_ms`. I examined just the final 512 characters for that pattern. It shared a text field with the reply. None of the 206 ordinary links supplied this comparison in the same form.
+
+All ten IDs matched distinct child transcripts in the same session and project. The recorded starts spanned 58 milliseconds. Each child's replies fit inside its matched call, but 45 other pairings would also fit by time alone. The usage duration differed from the interval between the child's first record and the result by 4–20 milliseconds. I would use that as a cross-check, never as an identity or a tolerance inferred from one batch.
+
+The intermediate agent had inherited one verified step. I checked its assignment at each nested call and again at each reply. All 695 replies fell within that same assignment. There was no independent child declaration to confirm the intended work. A closing block copied into prose could mislead a text search. Require the native call, result and independently counted child together. Ignore summary usage as a source of counts.
+
+The combined estimate is 21,010 of 25,555 replies, leaving 4,545 unassigned. I did not change any ledger or archive.
 
 ## Options and recommendation
 
