@@ -1,7 +1,7 @@
 # Plan: Let a project record its own environment settings
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-project-environment-settings.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 5292546bb (Reviewer, 2026-12-14); plan security f233e0059 (Security Review, 2026-12-14); code usual 6f80267cf (Reviewer, 2026-12-14)
@@ -86,6 +86,12 @@ Run applicable standing prose gates for prose. Keep canonical runtimes and stand
 16. Taken, code review 4: the test-graph module sentence says a compiled language's compiler children receive the settings too.
 17. Taken, code review 5: closeout record. Planted case, run on the Mac with Node v26.14.0 through a disposable script: the JavaScript runner's `_child` env had no bare `NODE_OPTIONS`, `CAIRN_SETTING_NODE_OPTIONS` held `--require=/tmp/planted.js`, and a real `node -p` saw `[null, "--require=/tmp/planted.js"]`; `execution_environment` held no bare `NODE_OPTIONS`. `python tests/check_cairn.py` reports 6 issues, none in files this plan touches (strategy and release-evidence links, a scanner-allow entry, CHANGELOG line 578). Twins match by `cmp`.
 18. Observation, code review 6: a hand-edited record entry under an undeclared name loads as `undeclared` with its value unchecked, as the plan intends; nothing passes it on. No change.
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-14
+
+It works on the Mac. After the code-review fold (`2891034a2`), the graph ran the 16 files it selected at that commit (Python 3.13.13, clean worktree, 11:07 to 11:14): 13 passed, among them `tests/test_session_environment.py`, `tests/test_interpreted_rows.py`, `tests/test_compiled_runners.py`, `tests/test_session_kernel.py` and `tests/test_session_encoder.py`, which hold the new checks that settings reach every runner and that unprintable values are refused. Three failed on another writer's in-flight security-module work, not on this change: `tests/test_security_lint.py` (Bandit B102 at `dev/release/security_check.py:935` and `templates/modules/team-gated/security.py:104`, both from `c615aa4c1`), `tests/test_security_verification.py` and `tests/unit/test_upgrade_components.py` (module roster and preset expectations). The revision's own scratchpad test copies were run with plain pytest against `dev/rules/testing.md`; they are not counted.
+
+Remaining: Linux and Windows results for the changed files. Home: the coordinator's batched graph refresh before the release check.
 
 ## Plan costs
 
