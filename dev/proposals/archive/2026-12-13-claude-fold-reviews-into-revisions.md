@@ -6,7 +6,7 @@
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: proposal usual 86316c22e (Claude Reviewer, 2026-12-13)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
