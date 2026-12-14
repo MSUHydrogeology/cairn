@@ -72,3 +72,22 @@ Update the guide, preset and module tables, role and verification instructions, 
 ## Signals the change is wrong
 
 A move changes which checks run, widens network or credential use, permits incomplete evidence to count as clean, executes an unverified dependency, drops a protected case, or loses an adopter's instructions.
+
+## Review -- Codex (Security Toolset Proposal Reviewer) -- 2026-12-14
+
+**Tier**: usual
+
+One install choice could simplify selection and upgrades while each check keeps its own trigger. I read the committed proposal and traced the installed-module selection, upgrade and verifier paths at `21778ba8b`. I ran no tests. Three behavior guarantees need sharper boundaries.
+
+1. **Recover duties before collapsing module IDs.** The verifier reads `lock["modules"]` in `templates/modules/default-on/security_verification.py:448-460`. The successor mapping deduplicates names in `install/_scaffold/config.py:2421-2424`. Say what durable record carries the translated duties and opt-outs through finalization, and what governs when the old profile and lock disagree. Use two released installs with different duties that both map to `security`, then run local verification again after finalization.
+2. **Verify the first import.** The verifier starts the child with Python isolated mode (`-I`) in `templates/modules/default-on/security_verification.py:760-768`. Moving child code into a sibling package needs a verified route to those bytes. Require that isolated child startup and direct release loading verify the launcher and every shared dependency before execution. Check each entry with one changed shared dependency, with evidence that its code never ran.
+3. **Carry edited instructions into active use.** The retirement classifier can preserve a changed file under its old name (`install/_scaffold/upgrade.py:985-992`). Keeping its bytes leaves a duty stranded if the new guide becomes the only route. Define how unresolved rules reach the active guide or block finalization. Use an edited review trigger as the upgrade fixture.
+
+**Foundations**
+
+1. **Should this happen as framed?** A single install choice fits if the distribution boundary stays separate from the decision to run a check.
+2. **How does it fit the project?** It builds on bounded upgrade ownership and the verifier's explicit capability registry.
+3. **Best alternative.** Keep existing tool ownership and routes while consolidating discovery in one guide.
+4. **What would show it wrong.** Two prior selections become indistinguishable after migration, or shared code executes before verification.
+
+**Does any rule weaken or disappear?** The proposal preserves independent review in principle. Finding 3 identifies how the move could drop an adopter-specific trigger.
