@@ -23,8 +23,9 @@ for a finished run) and the runner's evidence. The core passes ``workers`` and `
 run totals and compares that runtime with the identity the fingerprint approved. ``fold(root, paths, status, raw, *,
 config, **options)`` returns the per-file rows ``{path: {'outcome', 'skipped', 'seconds'}}`` and ``''``, or
 ``(None, why)`` to record nothing. A row may add ``skips``: each skipped case's outcome, phase, reason and observed
-source, saved with the result so a release can check its skips. Python gives them; a runner that does not leaves its
-no-skip-tier files unpassed at release.
+source, saved with the result so a release can check its skips. Every runner gives them: Python from its plug-in,
+the others from the ``skip`` line of their report (``launch.py``); a file whose skips are not all named stays
+unpassed in a no-skip tier at release.
 
 An optional ``observation_stamp(root, *, config)`` reads installed inputs without running tests or loading project code
 and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from ``fold`` and from its progress
@@ -66,12 +67,15 @@ language that wants the same work later (Julia's manifest, R's installed package
   ``required`` it refuses in its own words instead of returning None. It writes nothing; ``tests`` is the folder to
   use, or None to let the language find its own.
 
-A reader module may offer ``file_marks(path, raw, *, config)``, which says from the source alone whether this host
-leaves the file out (``left_out``), whether it carries the guard mark (``guarded``) and each case's host (``marks``: ``nt``
-or ``posix``, with named variants); and ``declared_skip(raw, node, reason, phase, observed, *, config)``, which returns the
-conditions under which the source declares that skip, or None. Without them a language leaves nothing out and has no
-approved skips. Plan 4 fills them for other languages. ``plugin_module(config)`` (Python only) returns the dotted name
-of the pytest plug-in and refuses a tool folder that is no module path.
+Each test language's reader offers ``file_marks(path, raw, *, config)``, which says from the source alone whether this host
+leaves the file out (``left_out``), whether it carries the guard mark (``guarded``) and the host of each marked case or
+whole file (``marks``: ``nt`` or ``posix``, with named variants, keyed ``path::case`` or by the path alone); and
+``declared_skip(raw, node, reason, phase, observed, *, config)``, which returns the conditions under which the source
+declares that skip, or None. Python reads its marks (``python/marks.py``); every other language reads one
+``Test host: nt`` or ``Test host: posix`` comment, in the file's opening comments for the whole file or directly above
+a case for that case, and returns a skip form's own source text as its one condition (``scan.Reader``).
+``plugin_module(config)`` (Python only) returns the dotted name of the pytest plug-in and refuses a tool folder that is
+no module path.
 
 Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.

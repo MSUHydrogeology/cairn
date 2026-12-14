@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 // Promises:
-// - CAIRN_CASE registers a test case, CAIRN_CHECK records a failed check without stopping the case, CAIRN_SKIP
-//   marks the case incomplete, and CAIRN_CLOSE defines the main that runs every registered case once.
+// - CAIRN_CASE registers a test case, CAIRN_CHECK records a failed check without stopping the case, CAIRN_SKIP(why)
+//   marks the case incomplete with its reason and line, and CAIRN_CLOSE defines the main that runs every registered
+//   case once.
 // - The report writer behind these macros is cairn_test.c, which both C and C++ tests link.
 #ifndef CAIRN_TEST_H
 #define CAIRN_TEST_H
@@ -12,7 +13,7 @@ extern "C" {
 #endif
 void cairn_register(const char *name, void (*body)(void));
 void cairn_check(int ok, const char *text, const char *file, int line);
-void cairn_skip(const char *why);
+void cairn_skip(const char *why, int line);
 int cairn_open(const char *origin, const char *version);
 void cairn_begin(const char *name);
 void cairn_end(void);
@@ -41,7 +42,7 @@ int cairn_run(const char *origin, const char *version);
     static void name(void)
 #endif
 #define CAIRN_CHECK(condition) cairn_check((condition) ? 1 : 0, #condition, __FILE__, __LINE__)
-#define CAIRN_SKIP(why) cairn_skip(why)
+#define CAIRN_SKIP(why) cairn_skip(why, __LINE__)
 #define CAIRN_CLOSE() int main(void) { return cairn_run(__FILE__, __VERSION__); }
 
 #endif

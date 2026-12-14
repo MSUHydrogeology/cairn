@@ -34,6 +34,18 @@ _PREFIX = (r'(?:(?:pure|impure|elemental|recursive|non_recursive|module|integer|
            r'|character|type)(?:\s*\([^)]*\))?(?:\s*\*\s*\d+)?\s+)*')
 _DATA_TYPE = r'(?:integer\b|real\b|logical\b|complex\b|character\b|double\s+precision|type\s*\([^)]*\)|class\s*\([^)]*\))'
 _DECLARATION = re.compile(_DATA_TYPE + r'(.*?)::(.*)')
+_SUBROUTINE = re.compile(_PREFIX + r'subroutine\s+\w+', re.IGNORECASE)
+_BEGIN = re.compile(r'\bcall\s+cairn_begin\s*\(\s*(?P<q>[\'"])(?P<name>[^\'"]*)(?P=q)', re.IGNORECASE)
+
+
+def _case_name(code, first, last, path):
+    """Name a case as the harness reports it: the one ``cairn_begin`` name in a contained subroutine, or None."""
+    if not _SUBROUTINE.match(code[first - 1]):
+        return None
+    names = [found['name'] for line in code[first:last] if line for found in _BEGIN.finditer(line)]
+    return names[0] if len(names) == 1 else None
+
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.f90', comment='!', escape='', fold=True,
     starts=(
@@ -46,6 +58,8 @@ TABLE = scan.Language(
     skip=re.compile(r'(?:use|implicit\s+none|program|module)\b', re.IGNORECASE), doc=re.compile(r'![>!]?'),
     containers=(r'module\s+(?!procedure\b|subroutine\b|function\b)\w+\s*$',),
     members=((_PREFIX + r'(?:subroutine|function)\s+(?P<name>\w+)', 'function'),),
+    skip_forms=re.compile(r'\bcall\s+cairn_skip\s*\(', re.IGNORECASE), case_name=_case_name,
+    case_depth=1,  # a subroutine the test program contains
 )
 
 # Snapshot links use the module's source identity, not a guessed filename.
@@ -189,7 +203,7 @@ def _parse(raw):
     return replace(parsed, definitions=definitions)
 
 
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True, language=TABLE).install(__name__)
 
 
 def snapshot_sources(code, snapshot, config):

@@ -594,14 +594,14 @@ def read_report(raw, code, name, commit, expected):
     A report cut short by a crash is closed, so its unreported cases count failed. The report's commit and runtime
     must be the expected ones, and it may describe only the requested file. No report is no result (the file fails).
     """
-    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
+    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'skips': [], 'error': None}
     if not raw:
         return report
     if code and not raw.endswith(b'end\n'):
         raw = raw[:raw.rfind(b'\n') + 1] + b'end\n'
     found = shared.parse_lines(raw)
     if found['commit'] != commit or found['runtime'] != expected or set(found['files']) - {name} or any(
-            row['file'] != name for row in found['rows']):
+            row['file'] != name for row in [*found['rows'], *found['skips']]):
         raise ValueError('the native report has foreign runtime or acquisition evidence')
     return {**found, 'runtime': expected}
 
@@ -646,7 +646,7 @@ def run(language, root, paths, *, config, **options):
         reported, version = found['java.home'], found['java.version']
     expected = {'path': reported, 'version': version}
     request = launch.request(files)
-    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
+    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'skips': [], 'error': None}
     records = None
     with tempfile.TemporaryDirectory(prefix=f'cairn-{language}-') as scratch:
         state = Build(language, root, config, runtime, tracked, verified, scratch)
@@ -670,6 +670,7 @@ def run(language, root, paths, *, config, **options):
             part = read_report(raw, code, name, commit, expected)
             report['files'].update(part['files'])
             report['rows'] += part['rows']
+            report['skips'] += part['skips']
             report['error'] = report['error'] or part['error']
     for name in sorted(state.verified_prebuilt):
         state.verify(name)

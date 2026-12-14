@@ -15,6 +15,9 @@ Guards:
 - dev.tools._test_graph.languages.launch.toolchain
 - dev.tools._test_graph.languages.launch.validate_report
 - dev/tools/_test_graph/languages/interpreted.py::_note
+- dev.tools._test_graph.languages.interpreted.progress_check
+- dev.tools._test_graph.languages.launch.skip_details
+- dev.tools._test_graph.languages.launch.with_skips
 - dev/tools/_test_graph/core/formats.py::progress_file_line
 - dev/tools/_test_graph/core/paths.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
@@ -43,6 +46,9 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::table_parser
 - dev/tools/_test_graph/languages/scan.py::section_lines
 - dev/tools/_test_graph/languages/scan.py::sections
+- dev.tools._test_graph.languages.scan.Reader.file_marks
+- dev.tools._test_graph.languages.scan.Reader.declared_skip
+- dev.tools._test_graph.languages.matlab.reader._CASES
 - dev.tools._test_graph.languages.test_files
 - dev.tools._test_graph.core.status.classify_file
 - dev.tools._test_graph.languages.julia.runner._REFUSED_NAMES
@@ -131,7 +137,8 @@ def test_valid_report_passes(tmp_path):
 
 @pytest.mark.parametrize("defect", ["foreign-file", "foreign-runtime", "foreign-commit", "foreign-origin",
                                     "duplicate-case", "foreign-case", "malformed", "cut-short", "bad-outcome",
-                                    "refused"])
+                                    "refused", "skip-of-a-pass", "skip-of-a-foreign-case", "skip-kind",
+                                    "repeated-skip"])
 def test_bad_report_is_refused(tmp_path, defect):
     text = _lines(tmp_path)
     if defect == "foreign-file":
@@ -154,6 +161,11 @@ def test_bad_report_is_refused(tmp_path, defect):
         text = _lines(tmp_path, cases=(("one", "skipped"), ("two", "passed")))
     elif defect == "refused":
         text = f"refuse\tcode\nend\n"
+    elif "skip" in defect:
+        skip = {"skip-of-a-pass": "two\tskipped\twhy\t3", "skip-of-a-foreign-case": "ghost\tskipped\twhy\t3",
+                "skip-kind": "one\tbroken\twhy\t3", "repeated-skip": "one\tskipped\twhy\t3"}[defect]
+        lines = f"skip\ttests/a.test\t{skip}\n" * (2 if defect == "repeated-skip" else 1)
+        text = _lines(tmp_path, cases=(("one", "incomplete"), ("two", "passed")), extra=lines)
     with pytest.raises(ValueError):
         _validate(tmp_path, text)
 
@@ -178,9 +190,16 @@ def test_missing_results_never_pass(tmp_path):
 ])
 def test_native_file_outcomes_with_skips(tmp_path, first, second, outcome, status):
     path = "tests/a.test"
-    evidence = _validate(tmp_path, _lines(tmp_path, cases=(("one", first), ("two", second))))
+    named = f"skip\t{path}\tone\tskipped\twhy\t7\n"  # the first case says why it skipped; a second says nothing
+    evidence = _validate(tmp_path, _lines(tmp_path, cases=(("one", first), ("two", second)), extra=named))
     assert layer.failed(evidence) == status
-    assert layer.fold(evidence)[0][path]["outcome"] == outcome
+    row = layer.fold(evidence)[0][path]
+    assert row["outcome"] == outcome
+    expected = {f"{path}::one": {"outcome": "skipped", "phase": "call", "reason": "why",
+                                 "source": {"kind": "call", "path": path, "line": 7}}}
+    if second == "incomplete":
+        expected[f"{path}::two"] = {"outcome": "skipped", "phase": None, "reason": None, "source": None}
+    assert row.get("skips") == expected
     if outcome == "pass":
         from dev.tools._test_graph.languages import interpreted
 
@@ -192,6 +211,7 @@ def test_native_file_outcomes_with_skips(tmp_path, first, second, outcome, statu
         saved_path, collected, outcomes, _seconds = formats.progress_file_line(line, {path})
         result = graph_status.classify_file(collected, outcomes)
         assert saved_path == path and result["outcome"] == "pass" and result["skipped"] == 1
+        assert interpreted.progress_check(line, result, None, None)["skips"] == expected
 
 
 def test_parse_lines_refuses_unknown_and_repeated_lines():
@@ -741,6 +761,158 @@ def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
     assert set(facts["declarations"]) == {member + "#promises", "@__promises__"}
 
 
+# One test file per language: ``{file}`` sits in the opening comments, ``{case}`` directly above the case, ``{stray}``
+# above no case; then the case's name, its skip form's text and where the driver reports it (a line or the mark).
+HOST_REASON = "requires native posix test host"
+HOSTS = {
+    "javascript": ("tests/a.test.js", """\
+        // Guards:
+        // - src/a.js
+        {file}import test from 'node:test';
+
+        {stray}const helper = 1;
+
+        {case}test('first', (t) => {
+          t.skip('requires native posix test host');
+        });
+        """, "first", "t.skip('requires native posix test host')", 8),
+    "r": ("tests/test-a.R", """\
+        # Guards:
+        # - R/a.R
+        {file}source("support.R")
+
+        {stray}helper <- 1
+
+        {case}test_that("first", {
+          skip_if(.Platform$OS.type == "windows", "requires native posix test host")
+        })
+        """, "first", 'skip_if(.Platform$OS.type == "windows", "requires native posix test host")', 8),
+    "julia": ("test/test_a.jl", """\
+        # Guards:
+        # - src/A.jl
+        {file}using Test
+
+        {stray}const helper = 1
+
+        {case}@testset "first" begin
+            @test_skip "requires native posix test host"
+        end
+        """, "first", '@test_skip "requires native posix test host"', None),
+    "rust": ("tests/test_a.rs", """\
+        // Guards:
+        // - src/lib.rs
+        {file}use std::fs;
+
+        {stray}const HELPER: i32 = 1;
+
+        {case}#[test]
+        #[cfg_attr(windows, ignore = "requires native posix test host")]
+        fn first() {}
+        """, "first", '#[cfg_attr(windows, ignore = "requires native posix test host")]', "mark"),
+    "c": ("tests/test_a.c", """\
+        // Guards:
+        // - src/a.c
+        {file}#include "cairn_test.h"
+
+        {stray}static int helper = 1;
+
+        {case}CAIRN_CASE(first) {
+            CAIRN_SKIP("requires native posix test host");
+        }
+        CAIRN_CLOSE()
+        """, "first", 'CAIRN_SKIP("requires native posix test host")', 8),
+    "cpp": ("tests/test_a.cpp", """\
+        // Guards:
+        // - src/a.cpp
+        {file}#include "cairn_test.h"
+
+        {stray}static int helper = 1;
+
+        {case}CAIRN_CASE(first) {
+            CAIRN_SKIP("requires native posix test host");
+        }
+        CAIRN_CLOSE()
+        """, "first", 'CAIRN_SKIP("requires native posix test host")', 8),
+    "fortran": ("tests/test_a.f90", """\
+        ! Guards:
+        ! - src/a.f90
+        {file}program test_a
+          use cairn_test
+          implicit none
+          call cairn_plan('first')
+          call cairn_start(__FILE__)
+          call first()
+          call cairn_finish()
+        contains
+        {stray}  subroutine helper()
+          end subroutine
+
+        {case}  subroutine first()
+            call cairn_begin('first')
+            call cairn_skip('requires native posix test host')
+            call cairn_end()
+          end subroutine
+        end program
+        """, "first", "call cairn_skip('requires native posix test host')", None),
+    "java": ("tests/ATest.java", """\
+        // Guards:
+        // - src/A.java
+        {file}import org.junit.jupiter.api.Test;
+
+        public class ATest {
+        {stray}    private static final int HELPER = 1;
+
+        {case}    @Test
+            @DisabledOnOs(value = OS.WINDOWS, disabledReason = "requires native posix test host")
+            void first() {
+            }
+        }
+        """, "first", '@DisabledOnOs(value = OS.WINDOWS, disabledReason = "requires native posix test host")', "mark"),
+    "matlab": ("tests/testA.m", """\
+        % Guards:
+        % - src/a.m
+        {file}function tests = testA
+        tests = functiontests(localfunctions);
+        end
+
+        {case}function testFirst(testCase)
+        {stray}testCase.assumeFail('requires native posix test host');
+        end
+        """, "testA/testFirst", "assumeFail('requires native posix test host')", 8),
+}
+
+
+@pytest.mark.parametrize("language", HOSTS)
+def test_a_test_host_comment_marks_a_file_or_a_case_and_the_reader_finds_its_skip(language):
+    path, template, case, statement, where = HOSTS[language]
+    reader = importlib.import_module(f"dev.tools._test_graph.languages.{language}.reader")
+    mark = {"julia": "#", "r": "#", "fortran": "!", "matlab": "%"}.get(language, "//")
+    other = "nt" if os.name == "posix" else "posix"
+
+    def source(**slots):
+        text = textwrap.dedent(template)
+        for slot in ("file", "case", "stray"):
+            text = text.replace("{" + slot + "}", f"{mark} Test host: {slots[slot]}\n" if slot in slots else "")
+        return text.encode()
+
+    whole = reader.file_marks(path, source(file=other), config={})
+    assert whole["left_out"] and {key: found.host for key, found in whole["marks"].items()} == {path: other}
+    one = reader.file_marks(path, source(case=other), config={})
+    assert not one["left_out"] and {key: found.host for key, found in one["marks"].items()} == {f"{path}::{case}": other}
+    assert reader.file_marks(path, source(), config={})["marks"] == {}
+    for bad in ({"case": "windows"}, {"file": other, "case": other}, {"stray": other}):
+        with pytest.raises(ValueError):
+            reader.file_marks(path, source(**bad), config={})
+
+    observed = ({"kind": "mark"} if where == "mark" else
+                {"kind": "call", "path": path, **({} if where is None else {"line": where})})
+    phase = "setup" if where == "mark" else "call"
+    node = f"{path}::{case}"
+    assert reader.declared_skip(source(), node, HOST_REASON, phase, observed, config={}) == [(statement,)]
+    other_reason = reader.declared_skip(source(), node, "another reason", phase, observed, config={})
+    assert other_reason == ([(statement,)] if language == "julia" else None)  # Julia's skip keeps no reason
+
+
 def test_plugin_names():
     graph_paths = importlib.import_module("dev.tools._test_graph.core.paths")
     languages = importlib.import_module("dev.tools._test_graph.languages")
@@ -1106,12 +1278,12 @@ RUN = ("running 2 tests\ntest one ... ok\ntest two ... ok\n\n"
 def test_rust_run_output_must_agree_with_its_plan():
     rust = _rust()
     rows, seconds = rust.parse_run(RUN, PLAN, 0)
-    assert rows == [("one", "passed"), ("two", "passed")] and seconds == 0.5
+    assert rows == [("one", "passed", None), ("two", "passed", None)] and seconds == 0.5
     failed = RUN.replace("two ... ok", "two ... FAILED").replace("ok. 2 passed; 0 failed", "FAILED. 1 passed; 1 failed")
     failed = failed.replace("\n\ntest result", "\n\nfailures:\n\n---- two stdout ----\ntest fake ... ok\n\nfailures:\n    two\n\ntest result")
-    assert rust.parse_run(failed, PLAN, 101)[0] == [("one", "passed"), ("two", "failed")]
-    ignored = RUN.replace("two ... ok", "two ... ignored").replace("2 passed; 0 failed; 0 ignored", "1 passed; 0 failed; 1 ignored")
-    assert rust.parse_run(ignored, PLAN, 0)[0] == [("one", "passed"), ("two", "incomplete")]
+    assert rust.parse_run(failed, PLAN, 101)[0] == [("one", "passed", None), ("two", "failed", None)]
+    ignored = RUN.replace("two ... ok", "two ... ignored, why").replace("2 passed; 0 failed; 0 ignored", "1 passed; 0 failed; 1 ignored")
+    assert rust.parse_run(ignored, PLAN, 0)[0] == [("one", "passed", None), ("two", "incomplete", "why")]
 
 
 @pytest.mark.parametrize("defect", ["killed", "count", "foreign-case", "repeated-case", "second-result", "result-from-a-test",

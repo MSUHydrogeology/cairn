@@ -160,7 +160,9 @@ class Candidate:
         """Check whether a skip of one collected case is within the committed policy.
 
         Promises:
-        - Bind native skip reasons to the exact case, its committed marker and the opposite host.
+        - Bind native skip reasons to the exact case, its committed marker and the opposite host: a marked case's
+          skip with the fixed reason is accepted there from its mark at phase ``setup``, or at phase ``call`` when
+          the reader's ``declared_skip`` finds that skip in the case's source.
         - Require the observed phase and committed source to establish every other accepted skip.
         """
         path, _, test = node.partition('::')
@@ -169,26 +171,28 @@ class Candidate:
         marker = phase == 'setup' and observed == {'kind': 'mark'}
         marked = native_host(self.marks, node)
         if marked is not None:
-            this = 'nt' if self.host == 'windows' else 'posix'
-            if marked == this:
+            if marked == platform_of(self.host) or reason != f'requires native {marked} test host':
                 return False
-            return marker and reason == f'requires native {marked} test host'
+            return marker or phase == 'call' and bool(self._declared(path, node, reason, phase, observed))
         if reason in _NATIVE_SKIP_REASONS or path in self.mac_required:
             return False
         approved = {tuple(row['predicates']) for row in self.policy['approved_skips']
                     if (row['host'], row['node'], row['reason']) == (self.host, node, reason)}
         if path in self.protected and not approved:
             return False
-        oid = self.exact_tree.entries[path][1]
-        raw = trees.read_local_blobs(self.root, [oid]).get(oid)
-        reader = languages.reader_for(path)
-        declared = getattr(reader, 'declared_skip', None)
-        if raw is None or declared is None:
-            return False
-        predicates = declared(raw, node, reason, phase, observed, config=self.config)
+        predicates = self._declared(path, node, reason, phase, observed)
         if predicates is None:
             return False
         return any(path not in self.protected or condition in approved for condition in predicates)
+
+    def _declared(self, path, node, reason, phase, observed):
+        """Return what the committed source's reader says declares this skip (``declared_skip``), or None."""
+        oid = self.exact_tree.entries[path][1]
+        raw = trees.read_local_blobs(self.root, [oid]).get(oid)
+        declared = getattr(languages.reader_for(path), 'declared_skip', None)
+        if raw is None or declared is None:
+            return None
+        return declared(raw, node, reason, phase, observed, config=self.config)
 
 
 def open_candidate(root: Path) -> Candidate:
@@ -198,7 +202,8 @@ def open_candidate(root: Path) -> Candidate:
     - Refuse unsupported hosts, changed bytes and malformed roster policy.
     - Check ``release_python`` against the selected interpreter's major and minor version.
       Reuse the saved project Python probe when the roster uses it, without running the interpreter.
-    - Derive test membership from the verified committed tree.
+    - Derive test membership from the verified committed tree; a file whose own ``Test host:`` mark names the
+      other platform is no release file of a host, and a host of its platform must run it.
     """
     from . import roster as test_graph_roster  # loaded here so a command that opens no release candidate never loads it
 
@@ -217,7 +222,7 @@ def open_candidate(root: Path) -> Candidate:
     tool = parsed.get('tool', {})
     table = tool.get('test_graph_roster') if isinstance(tool, dict) else None
     if table is None:
-        files = frozenset(tracked)
+        files = platform_files(frozenset(tracked), marks, host)
         policy = {'no_skip_tiers': [], 'must_pass': {h: [] for h in ('mac', 'linux', 'windows')},
                   'approved_skips': []}
         policy['digest'] = hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -226,8 +231,9 @@ def open_candidate(root: Path) -> Candidate:
         policy = test_graph_roster.release_policy(root / 'pyproject.toml')
         found = [root / path for path in sorted(tracked)]
         def release_files(platform_name):
-            return frozenset(test_graph_roster.release_files(found, host=platform_name, config=root / 'pyproject.toml',
-                              test_dir=root / 'tests', root=root, tracked_paths=tracked, require_tracked=True))
+            return platform_files(frozenset(test_graph_roster.release_files(
+                found, host=platform_name, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
+                tracked_paths=tracked, require_tracked=True)), marks, platform_name)
 
         files = release_files(host)
         if marks:
@@ -441,6 +447,21 @@ NATIVE_HOSTS = ("nt", "posix")
 _NATIVE_SKIP_REASONS = {f'requires native {host} test host' for host in NATIVE_HOSTS}
 
 
+def platform_of(host):
+    """Return the native platform (``nt`` or ``posix``) of a release host name (``windows``, ``mac``, ``linux``)."""
+    return 'nt' if host == 'windows' else 'posix'
+
+
+def platform_files(files, marks, host):
+    """Return ``files`` without those whose own mark (a key with no ``::``) names the other platform than ``host``'s.
+
+    Promises:
+    - Leave out exactly the files a whole-file mark keeps to the other platform; keep every other file.
+    """
+    other = {key for key, mark in marks.items() if '::' not in key and mark.host != platform_of(host)}
+    return frozenset(files) - other
+
+
 class NativeMark(NamedTuple):
     """A source ``native`` mark: its host, and the named variants (bracket
     contents, without the brackets) or ``None`` when it covers every variant."""
@@ -499,15 +520,18 @@ def native_host(marks: Mapping[str, NativeMark], node_id: str) -> str | None:
 
     The bracket ID starts at the first ``[`` of the whole node ID, before any
     ``::`` split, so a parameter ID that contains ``::`` stays whole. A variant
-    mark covers only the bracket IDs it names, as whole strings.
+    mark covers only the bracket IDs it names, as whole strings. A mark keyed
+    by a path alone covers every case of that file.
 
     Promises:
-    - Return the platform for an exact marked function, method or variant, otherwise None.
+    - Return the platform for an exact marked function, method or variant, or for any case of a marked file,
+      otherwise None.
     """
     head, bracket, rest = node_id.partition("[")
     mark = marks.get(head)
     if mark is None:
-        return None
+        whole = marks.get(node_id.partition("::")[0])
+        return None if whole is None else whole.host
     if mark.variants is None:
         return mark.host
     if bracket and rest.endswith("]") and rest[:-1] in mark.variants:
@@ -523,7 +547,8 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
     check.
 
     Promises:
-    - List every marked function, method or exact variant that was not collected within paths.
+    - List every marked function, method or exact variant that was not collected within paths; a mark keyed by a
+      path alone names no case and is never listed.
     """
     present = set(node_ids)
     heads = {node.partition("[")[0] for node in present}
@@ -531,7 +556,7 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
     missing: list[str] = []
     for key in sorted(marks):
         mark = marks[key]
-        if key.split("::", 1)[0] not in scope:
+        if "::" not in key or key.split("::", 1)[0] not in scope:
             continue
         if mark.variants is None:
             if key not in heads:

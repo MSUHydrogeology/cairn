@@ -17,7 +17,8 @@ and live here once:
   ``Container.member``. A definition's block is the comment directly above its first line, or a docstring that
   opens it; its ``Promises:`` list is that definition's. The scanner refuses files it cannot read.
 - ``Reader`` publishes the code reader interface the core calls. A plugin can supply its own parser and canonical
-  inputs for shared digest and layout operations.
+  inputs for shared digest and layout operations. Its two skip hooks read a ``Test host:`` comment (in the opening
+  comments for the whole file, directly above a case for that case) and the table's skip forms.
 
 This module only scans text. It never runs a language and never runs the code it reads.
 
@@ -32,6 +33,7 @@ Promises:
 from dataclasses import dataclass
 import hashlib
 from itertools import chain
+import os
 import posixpath
 import re
 import sys
@@ -279,13 +281,16 @@ class Reader:
     ROLE = 'code'
     SETUP_REGISTRATION_UNIT = None  # the file-level unit whose change alters what a folder setup file registers
 
-    def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False, reach_by_names=None):
+    def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False, reach_by_names=None,
+                 language=None, header=None):
         self.PLUGIN = plugin
         self.suffix = suffix
         self.parse = parse
         self.resolve = resolve
         self.private_reach = private_reach
         self.reach_by_names = private_reach if reach_by_names is None else reach_by_names
+        self.language = language  # the table whose comment, skip forms and case names the two skip hooks read
+        self.header = header  # lines -> (line number, text) of the opening comments, for a language with its own rule
 
     def install(self, module_name):
         """Publish the interface as module-level names.
@@ -302,7 +307,7 @@ class Reader:
         for name in ('handles', 'module_name', 'is_special', 'is_folder_setup', 'is_package_init',
                      'setup_module_candidates', 'setup_kinds', 'normalize_newlines', 'summarize', 'definition_digests',
                      'block_digests', 'file_digest', 'declared_input', 'guard_declaration', 'source_layout',
-                     'lines_hash', 'line_groups', 'owner_hash', 'test_hash'):
+                     'lines_hash', 'line_groups', 'owner_hash', 'test_hash', 'file_marks', 'declared_skip'):
             setattr(module, name, getattr(self, name))
 
     def _parsed(self, raw):
@@ -568,6 +573,79 @@ class Reader:
         """
         return hashlib.sha256(self.test_bytes(raw, layout)).hexdigest()
 
+    def file_marks(self, path, raw, *, config):
+        """Read a test file's ``Test host:`` declarations from its source alone.
+
+        ``Test host: posix`` or ``Test host: nt`` in the comment block directly above a case marks that case (the key
+        is ``path::case``); elsewhere in the file's opening comments it marks the whole file (the key is the path).
+
+        Promises:
+        - Return ``{'left_out', 'guarded': False, 'marks'}``; ``left_out`` is True when the file's own mark names
+          the other platform than this host's.
+        - Raise ``NativeMarkError`` for a host other than ``nt`` or ``posix``, a repeated declaration, or a
+          declaration on a case the reader cannot name as its driver does.
+        """
+        from ..core.release import NativeMark, NativeMarkError  # noqa: PLC0415 (the release module loads readers)
+        found = {'left_out': False, 'guarded': False, 'marks': {}}
+        if self.language is None or not isinstance(raw, bytes) or b'Test host:' not in raw:
+            return found
+        try:
+            source = _CaseSource(self, path, raw)
+        except ValueError as error:
+            raise NativeMarkError(f'native marks: {path} cannot be read', 'marks-malformed') from error
+        opening = {number for number, _text in source.header()}
+        for number, host in source.declarations():
+            if host not in ('nt', 'posix'):
+                raise NativeMarkError(f'native marks: {path} line {number} names a host other than nt or posix',
+                                      'marks-malformed')
+            case = source.declared_case(number)
+            if case is not None:
+                key = f'{path}::{case}'
+            elif number in opening:
+                key = path
+            else:
+                raise NativeMarkError(f'native marks: {path} line {number} is above no case the reader can name',
+                                      'marks-malformed')
+            if key in found['marks'] or path in found['marks'] or key == path and found['marks']:
+                raise NativeMarkError(f'native marks: {path} line {number} repeats a declaration', 'native-shadowed')
+            found['marks'][key] = NativeMark(host, None)
+        whole = found['marks'].get(path)
+        found['left_out'] = whole is not None and whole.host != os.name
+        return found
+
+    def declared_skip(self, raw, node, reason, phase, observed, *, config):
+        """Return ``[(statement,)]`` for the one skip form a case's source holds, or None.
+
+        Promises:
+        - Return the skip form's own source text, whitespace collapsed, when the named case holds exactly one of the
+          language's skip forms with this reason as a string literal (and covering the observed line when the driver
+          gave one); a language whose skip carries no reason matches the case's one skip form whatever the reason.
+        - Return None otherwise; evaluate no condition and read the source only as text.
+        """
+        if self.language is None or self.language.skip_forms is None or not isinstance(raw, bytes):
+            return None
+        path, _, case = node.partition('::')
+        try:
+            source = _CaseSource(self, path, raw)
+        except ValueError:
+            return None
+        spans = [span for span in source.cases() if span[3] == case]
+        if len(spans) != 1:
+            return None
+        lead, first, last, _name = spans[0]
+        forms = source.skip_forms(lead, last)
+        if self.language.skip_reason:
+            if not isinstance(reason, str) or not reason:
+                return None
+            forms = [form for form in forms if any(quote + reason + quote in form[0] for quote in '"\'`')]
+        if len(forms) != 1:
+            return None
+        text, start, end = forms[0]
+        line = observed.get('line') if isinstance(observed, dict) else None
+        if line is not None and not (start <= line <= end or line == first):
+            return None
+        return [(' '.join(text.split()),)]
+
 
 # ---------------------------------------------------------------------------
 # The table-driven scanner
@@ -601,6 +679,11 @@ class Language:
       in its body. A container whose definition names nothing adds no part to its members' names. The member
       visibility callback receives ``(line, name, chain, before)``: the member's statement, its name, the enclosing
       containers as ``(name, line, public)`` from the outermost, and the container body statements before it.
+    - ``skip_forms`` matches the start of the language's skip calls, attributes or annotations; ``skip_reason`` is
+      False where the language's skip carries no reason. ``case_name`` receives ``(code, first, last, path)``: the
+      code lines, a case statement's line, the last line of its span and the file's path, and returns the case's
+      name as the language's driver reports it, or None. A case statement stands at bracket or block depth
+      ``case_depth`` (None: the reader keeps no depth, and a case runs to the next ``starts`` line).
     """
 
     plugin: str
@@ -635,6 +718,10 @@ class Language:
     containers: tuple = ()
     members: tuple = ()
     member_public: object = None
+    skip_forms: re.Pattern = None
+    skip_reason: bool = True
+    case_name: object = None
+    case_depth: int | None = 0
 
 
 SLASH_DOC = re.compile(r'//(?!!)/?')  # ``//`` and ``///`` comments; Rust's ``//!`` documents the enclosing item
@@ -775,6 +862,181 @@ def source_lines(text, language):
     if brackets or blocks:
         raise Refused('an unclosed bracket or block')
     return code, depth
+
+
+# ---------------------------------------------------------------------------
+# Platform declarations and skip forms (the two skip hooks of ``Reader``)
+# ---------------------------------------------------------------------------
+
+
+_HOST = re.compile(r'Test host:(.*)')
+_STATEMENT_LINES = 50  # a skip form longer than this many lines is cut there
+
+
+def case_pattern(pattern, form='{name}', flags=0):
+    """Return a ``case_name`` callable that names the case whose statement ``pattern`` matches.
+
+    Promises:
+    - Return ``form`` filled with the match's ``name`` group and the file's ``stem``, or None when the case
+      statement does not match.
+    """
+    compiled = re.compile(pattern, flags)
+
+    def name(code, first, last, path):
+        found = compiled.match(code[first - 1])
+        if found is None:
+            return None
+        return form.format(name=found['name'], stem=posixpath.splitext(posixpath.basename(path))[0])
+
+    return name
+
+
+class _CaseSource:
+    """One test file's lines, code and depth, as the two skip hooks read them."""
+
+    def __init__(self, reader, path, raw):
+        language = self.language = reader.language
+        self.reader, self.path = reader, path
+        text = decode(raw)
+        self.lines = text.split('\n')
+        if language.case_depth is None:
+            parsed = reader._parsed(raw)
+            if parsed is None:
+                raise Refused('the reader cannot read the file')
+            self.code, self.depth = parsed.code, None
+        else:
+            self.code, self.depth = source_lines(text, language)
+            if language.unit_end is not None:
+                flags = re.IGNORECASE if language.fold else 0
+                self.depth = _unit_depth(self.code, [(re.compile(p, flags), kind) for p, kind in language.starts],
+                                         language)
+
+    def header(self):
+        """Yield ``(line number, text)`` of the file's opening comments."""
+        if self.reader.header is not None:
+            return self.reader.header(self.lines)
+        return _header_lines(self.lines, self.language.comment, self.language.skip)
+
+    def comment_text(self, number):
+        """Return a comment-only line's text without its comment markers, or None for a code or blank line."""
+        raw = self.lines[number - 1].strip()
+        if self.code[number - 1] is not None or not raw:
+            return None
+        language = self.language
+        markers = set(language.comment) | set(''.join(language.block or ())) | {'*', '!'}
+        text = raw.lstrip(''.join(markers)).strip()
+        if language.block and text.endswith(language.block[1]):
+            text = text[:-len(language.block[1])].strip()
+        return text
+
+    def declarations(self):
+        """Yield ``(line number, host)`` for each ``Test host:`` comment line."""
+        for number in range(1, len(self.lines) + 1):
+            text = self.comment_text(number)
+            found = _HOST.fullmatch(text) if text else None
+            if found:
+                yield number, found[1].strip()
+
+    def cases(self):
+        """Return ``[(lead line, statement line, last line, name)]`` for each case the language names.
+
+        The lead line is the first of the attribute or annotation lines (``leading``) directly above the statement.
+        """
+        language, code, depth = self.language, self.code, self.depth
+        if language.case_name is None:
+            return []
+        statements = [number for number, line in enumerate(code, 1)
+                      if line is not None and (depth is None or depth[number - 1] is not None)]
+        flags = re.IGNORECASE if language.fold else 0
+        starts = [re.compile(pattern, flags) for pattern, _kind in language.starts]
+        if depth is None:
+            bounds = [number for number in statements if any(pattern.match(code[number - 1]) for pattern in starts)]
+        else:
+            bounds = [number for number in statements if depth[number - 1] <= language.case_depth]
+        found = []
+        for index, number in enumerate(bounds):
+            if depth is not None and depth[number - 1] != language.case_depth:
+                continue
+            last = bounds[index + 1] - 1 if index + 1 < len(bounds) else len(code)
+            name = language.case_name(code, number, last, self.path)
+            if name is None:
+                continue
+            lead = number
+            position = statements.index(number)
+            while (position and language.leading is not None
+                   and language.leading.match(code[statements[position - 1] - 1])):
+                position -= 1
+                lead = statements[position]
+            found.append((lead, number, last, name))
+        return found
+
+    def declared_case(self, number):
+        """Return the name of the one case whose comment block directly above holds line ``number``, or None.
+
+        The block sits above the case's first attribute or annotation line, or directly above its statement.
+        """
+        cases = self.cases()
+        names = [name for _lead, _first, _last, name in cases]
+        for lead, first, _last, name in cases:
+            for top in {lead, first}:
+                above = top - 1
+                while above >= 1 and above != number and self.comment_text(above) is not None:
+                    above -= 1
+                if above == number and self.comment_text(above) is not None:
+                    return name if names.count(name) == 1 else None
+        return None
+
+    def skip_forms(self, lead, last):
+        """Return ``[(text, first line, last line)]`` of the skip forms written in lines ``lead`` to ``last``."""
+        forms, after = [], (0, 0)
+        for number in range(lead, last + 1):
+            line = self.code[number - 1]
+            if line is None:
+                continue
+            for match in self.language.skip_forms.finditer(line):
+                if (number, match.start()) < after:
+                    continue  # inside the form found before
+                text, end, column = _form_text(self.code, number, match.start())
+                forms.append((text, number, end))
+                after = (end, column)
+        return forms
+
+
+def _form_text(code, number, column):
+    """Return ``(text, last line, end column)`` of the form that starts at ``column`` of line ``number``.
+
+    The form runs to the bracket that closes the first one it opens, or, if it opens none, to the end of its line
+    or a ``,``, ``;`` or closing bracket outside any bracket. Quoted text is passed over; a quote closes at its line's end.
+    """
+    parts, depth, opened = [], 0, False
+    for current in range(number, min(len(code), number + _STATEMENT_LINES - 1) + 1):
+        text = code[current - 1] or ''
+        start = column if current == number else 0
+        quote, index = None, start
+        while index < len(text):
+            char = text[index]
+            if quote:
+                if char == '\\':
+                    index += 1
+                elif char == quote:
+                    quote = None
+            elif char in '"\'`':
+                quote = char
+            elif char in '([{':
+                depth, opened = depth + 1, True
+            elif char in ')]}':
+                if depth == 0:
+                    return ''.join(parts) + text[start:index], current, index
+                depth -= 1
+                if depth == 0:
+                    return ''.join(parts) + text[start:index + 1], current, index + 1
+            elif char in ',;' and depth == 0 and not opened:
+                return ''.join(parts) + text[start:index], current, index
+            index += 1
+        parts.append(text[start:] + ' ')
+        if depth == 0:
+            return ''.join(parts), current, len(text)
+    return ''.join(parts), current, len(code[current - 1] or '')
 
 
 def join_relative(reference, path):

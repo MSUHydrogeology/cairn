@@ -5,6 +5,7 @@ function test_graph_matlab_runner
 % - Collect exactly the requested files through MATLAB's native test API.
 % - Report the observed setup, driver, runtime, and cases as structured data.
 % - Check declared function and test origins before reporting their results.
+% - Give an incomplete case the text of its first assumption failure and that failure's line in the test file.
 request_path = getenv('CAIRN_MATLAB_GRAPH_REQUEST');
 report_path = getenv('CAIRN_MATLAB_GRAPH_REPORT');
 request = jsondecode(fileread(request_path));
@@ -63,7 +64,9 @@ for index = 1:numel(request.files)
     end
     suite = testsuite(file.absolute);
     entry.collected = {suite.Name};
-    results = run(suite);
+    runner = matlab.unittest.TestRunner.withTextOutput;
+    runner.addPlugin(matlab.unittest.plugins.DiagnosticsRecordingPlugin);
+    results = runner.run(suite);
     entry.outcomes = cell(numel(results), 1);
     for number = 1:numel(results)
         result = results(number);
@@ -71,10 +74,33 @@ for index = 1:numel(request.files)
         if isduration(elapsed)
             elapsed = seconds(elapsed);
         end
+        [reason, line] = assumption(result, file.absolute);
         entry.outcomes{number} = struct('name', result.Name, 'passed', result.Passed, ...
-            'failed', result.Failed, 'incomplete', result.Incomplete, 'duration', elapsed);
+            'failed', result.Failed, 'incomplete', result.Incomplete, 'duration', elapsed, ...
+            'reason', reason, 'line', line);
     end
     response.files{index} = entry;
+end
+end
+
+function [reason, line] = assumption(result, source)
+% The text of an incomplete case's first assumption failure and its line in the test file (0: none).
+reason = '';
+line = 0;
+if ~result.Incomplete || result.Failed
+    return
+end
+for record = result.Details.DiagnosticRecord(:)'
+    if strcmp(record.Event, 'AssumptionFailed')
+        reason = char(strjoin(string({record.TestDiagnosticResults.DiagnosticText}), ' '));
+        for frame = record.Stack(:)'
+            if strcmp(frame.file, source)
+                line = frame.line;
+                break
+            end
+        end
+        return
+    end
 end
 end
 

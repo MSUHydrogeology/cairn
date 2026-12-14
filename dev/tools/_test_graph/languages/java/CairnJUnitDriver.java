@@ -6,7 +6,8 @@
 //   test before any runs, one case line per test and a closing end line.
 // - Set the system property cairn.source to the absolute path of the test source, so a test finds its copy's folders.
 // - Refuse a class whose code source is not the build folder given as the first argument.
-// - A successful test is passed, a failed one failed, and an aborted or skipped one incomplete.
+// - A successful test is passed, a failed one failed, and an aborted or skipped one incomplete, with a skip line: a
+//   skipped (disabled) test's reason at its mark, an aborted one's message at the test class's first stack line.
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URISyntaxException;
@@ -33,6 +34,22 @@ public final class CairnJUnitDriver {
     private static void line(String... fields) {
         out.println(String.join("\t", fields));
         out.flush();
+    }
+
+    private static String reason(String text) {
+        String clean = text == null ? "" : text.replaceAll("[\\p{C}\\p{Z}]+", " ").trim();
+        return clean.isEmpty() ? "-" : clean;
+    }
+
+    /** The first line of the test class (or a class nested in it) in an abort's stack, or "-". */
+    private static String where(Throwable error, Class<?> test) {
+        for (StackTraceElement frame : error.getStackTrace()) {
+            String name = frame.getClassName();
+            if ((name.equals(test.getName()) || name.startsWith(test.getName() + "$")) && frame.getLineNumber() > 0) {
+                return String.valueOf(frame.getLineNumber());
+            }
+        }
+        return "-";
     }
 
     private static String caseName(TestIdentifier id) {
@@ -76,7 +93,10 @@ public final class CairnJUnitDriver {
 
             @Override
             public void executionSkipped(TestIdentifier id, String reason) {
-                if (id.isTest()) line("case", file, caseName(id), "incomplete", "0");
+                if (id.isTest()) {
+                    line("case", file, caseName(id), "incomplete", "0");
+                    line("skip", file, caseName(id), "skipped", reason(reason), "mark");
+                }
             }
 
             @Override
@@ -90,6 +110,13 @@ public final class CairnJUnitDriver {
                     result.getThrowable().ifPresent(error -> System.err.println("FAIL " + caseName(id) + ": " + error));
                 }
                 line("case", file, caseName(id), outcome, String.format("%.9f", (System.nanoTime() - begin) / 1e9));
+                if (outcome.equals("incomplete")) {
+                    Throwable error = result.getThrowable().orElse(null);
+                    String message = error == null || error.getMessage() == null ? null
+                            : error.getMessage().replaceFirst("^Assumption failed: ", "");  // JUnit's own prefix
+                    line("skip", file, caseName(id), "skipped", reason(message),
+                            error == null ? "-" : where(error, test));
+                }
             }
         });
         line("end");

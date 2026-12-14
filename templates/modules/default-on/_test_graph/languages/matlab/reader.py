@@ -46,17 +46,18 @@ _ENTRY = re.compile(r'^(function|classdef)\b')
 
 
 def _header_comments(lines, help=True):
-    """Read opening comments, including the help block after an entry declaration unless ``help`` is False."""
+    """Yield ``(line number, text)`` of the opening comments, with the help block after an entry declaration unless
+    ``help`` is False."""
     before_entry = True
     continuation = False
-    for raw in lines:
+    for number, raw in enumerate(lines, 1):
         line = raw.strip()
         if continuation:
             continuation = line.split('%', 1)[0].rstrip().endswith('...')
         elif not line:
             continue
         elif line.startswith('%'):
-            yield line[1:].rstrip()
+            yield number, line[1:].rstrip()
         elif before_entry and help and _ENTRY.match(line):
             before_entry = False
             continuation = line.split('%', 1)[0].rstrip().endswith('...')
@@ -69,7 +70,7 @@ def matlab_declarations(raw):
 
     A ``Guards:`` entry may be ``path/File.m::name``; the runner reads the file part of it.
     """
-    return shared.declarations(_header_comments(shared.decode(raw).split('\n')))
+    return shared.declarations(text for _number, text in _header_comments(shared.decode(raw).split('\n')))
 
 
 # ---------------------------------------------------------------------------
@@ -422,8 +423,8 @@ def _scan(text):
         defs, klass = _structure(tokens, False)
     except _Unterminated:
         defs, klass = _structure(tokens, True)
-    sections, issues = shared.sections(_header_comments(lines))
-    opening = shared.sections(_header_comments(lines, help=False))[0]
+    sections, issues = shared.sections(text for _number, text in _header_comments(lines))
+    opening = shared.sections(text for _number, text in _header_comments(lines, help=False))[0]
     if 'promises' in opening:  # only the comments above the first declaration hold the file's promises
         sections['promises'] = opening['promises']
     else:
@@ -501,7 +502,23 @@ def _parsed(raw):
         return None
 
 
-matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed, private_reach=True)
+_FUNCTION_CASE = shared.case_pattern(r'function\b\s*(?:[^=(]*=\s*)?(?P<name>[A-Za-z]\w*)', '{stem}/{name}')
+
+
+def _case_name(code, first, last, path):
+    """Name a test as MATLAB does, ``<file>/<function>``; the file's own main function is no test."""
+    name = _FUNCTION_CASE(code, first, last, path)
+    stem, _, function = (name or '').partition('/')
+    return None if name is None or function == stem else name
+
+
+# What the two skip hooks read: the comment marker, the assumption calls and a test's name.
+_CASES = shared.Language(
+    plugin=PLUGIN, suffix='.m', comment='%', block=('%{', '%}'), starts=((r'function\b', 'function'),),
+    skip_forms=re.compile(r'\bassume\w*\s*\('), case_name=_case_name, case_depth=None,
+)
+matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed, private_reach=True, language=_CASES,
+                       header=_header_comments)
 matlab.install(__name__)
 
 

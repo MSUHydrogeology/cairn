@@ -67,7 +67,9 @@ TABLE = scan.Language(
         (r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()', 'function'),
     ),
     public=_visible, links=_links, resolve=_resolve, extra_names=_DOTTED_NAME, doc=re.compile(r"#'?"),
+    skip_forms=re.compile(r'\bskip(?:_\w+)?\s*\('),
+    case_name=scan.case_pattern(r'(?:testthat\s*::\s*)?test_that\s*\(\s*(?P<q>["\'])(?P<name>[^"\'\\]*)(?P=q)'),
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
-            private_reach=True).install(__name__)
+            private_reach=True, language=TABLE).install(__name__)

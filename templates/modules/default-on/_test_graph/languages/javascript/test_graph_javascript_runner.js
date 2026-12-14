@@ -4,7 +4,8 @@
 // - Run exactly the requested test files through node:test in this one process and
 //   report every case that was planned and what became of it.
 // - Report skipped and todo cases as incomplete, never as passed, and number a repeated case name so a later
-//   failure is never hidden behind an earlier pass.
+//   failure is never hidden behind an earlier pass. Give each a skip line: skipped or (todo) xfailed, its reason
+//   (- when none) and the line of the test.
 // - The planned list is the cases that reported, so a case that never reports is absent (a hang or abort ends
 //   the run with no closing line, and a file with no events at all counts failed).
 // - Report the runtime's own path and version, and refuse a request that names
@@ -19,6 +20,11 @@ const fs = process.getBuiltinModule('node:fs');
 
 function field(value) {
   return String(value).replace(/[\t\r\n]/g, ' ');
+}
+
+function reason(value) {
+  const text = typeof value === 'string' ? value.replace(/[\p{C}\p{Z}]+/gu, ' ').trim() : '';
+  return text || '-';
 }
 
 function readRequest() {
@@ -48,7 +54,7 @@ async function main() {
   const requested = new Map(request.files.map((file) => [file.absolute, file.path]));
   const files = new Map();
   const entry = (absolute) => {
-    if (!files.has(absolute)) files.set(absolute, { planned: [], rows: new Map(), counts: new Map() });
+    if (!files.has(absolute)) files.set(absolute, { planned: [], rows: new Map(), counts: new Map(), skips: [] });
     return files.get(absolute);
   };
 
@@ -80,6 +86,11 @@ async function main() {
       const unique = seen === 1 ? name : `${name} (${seen})`;
       target.planned.push(unique);
       target.rows.set(unique, { outcome, seconds });
+      if (outcome === 'incomplete') {
+        const why = data.skip ? data.skip : data.todo;
+        const line = Number.isInteger(data.line) && data.line > 0 ? data.line : '-';
+        target.skips.push([unique, data.skip ? 'skipped' : 'xfailed', reason(why), line]);
+      }
     }
   }
   if (foreign) {
@@ -87,12 +98,15 @@ async function main() {
     out.push('refuse\torigin');
     finish();
   }
-  for (const [absolute, { planned, rows }] of files) {
+  for (const [absolute, { planned, rows, skips }] of files) {
     out.push(`file\t${field(requested.get(absolute))}\t${field(absolute)}`);
     for (const name of planned) out.push(`plan\t${field(requested.get(absolute))}\t${field(name)}`);
     for (const name of planned) {
       const row = rows.get(name);
       out.push(`case\t${field(requested.get(absolute))}\t${field(name)}\t${row.outcome}\t${row.seconds}`);
+    }
+    for (const [name, kind, why, line] of skips) {
+      out.push(`skip\t${field(requested.get(absolute))}\t${field(name)}\t${kind}\t${why}\t${line}`);
     }
   }
   finish();

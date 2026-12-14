@@ -92,6 +92,9 @@ def include_candidates(reference, path, config, plugin, source, headers):
 def _resolve(reference, path, config):
     return include_candidates(reference, path, config, PLUGIN, '.c', ('.h',))
 
+# The harness's skip and case macros (``languages/harness/cairn_test.h``), which C and C++ tests share.
+SKIP_FORMS = re.compile(r'\bCAIRN_SKIP\s*\(')
+CASE_NAME = scan.case_pattern(r'CAIRN_CASE\s*\(\s*(?P<name>\w+)\s*\)')
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.c', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
     starts=(
@@ -102,7 +105,8 @@ TABLE = scan.Language(
     ),
     skip=re.compile(r'#'), doc=scan.SLASH_DOC,
     public=definition_is_public, links=include_links, resolve=_resolve,
+    skip_forms=SKIP_FORMS, case_name=CASE_NAME,
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
-            private_reach=True).install(__name__)
+            private_reach=True, language=TABLE).install(__name__)

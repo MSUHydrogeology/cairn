@@ -11,6 +11,8 @@ Guards:
 - dev.tools._test_graph.core.store.save_run_results
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
 - dev.tools._test_graph.core.release.native_roster_problems
+- dev.tools._test_graph.core.release.platform_files
+- dev.tools._test_graph.core.release.native_host
 - dev.tools._test_graph.languages.python.environment.check_observation
 - dev.tools._test_graph.languages.python.plugin.session_kernel
 - dev.tools._test_graph.languages.python.runner.start_pytest
@@ -316,7 +318,7 @@ def test_native_report_requires_complete_case_outcomes(case, expected):
     source = {
         "path": path, "origin": origin, "collected": cases,
         "outcomes": [{"name": name, "passed": True, "failed": False,
-                      "incomplete": False, "duration": 0.01} for name in cases],
+                      "incomplete": False, "duration": 0.01, "reason": "", "line": 0} for name in cases],
     }
     report = {**bound, **runtime, "protocol": 1, "commit": request["commit"], "files": [source]}
 
@@ -530,6 +532,7 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(project):
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
     from dataclasses import replace
 
+    from dev.tools._test_graph import languages
     from dev.tools._test_graph.core import release as graph_release
 
     path = tmp_path / TARGET
@@ -546,10 +549,13 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
 
     reader = graph_release
     policy = {'approved_skips': []}
-    exact = SimpleNamespace(entries={TARGET: ('100644', 'fixture')})
-    monkeypatch.setattr(trees, 'read_local_blobs',
-                        lambda root, ids: {'fixture': path.read_bytes()})
-    candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
+    script = "tests/a.test.js"
+    sources = {'fixture': lambda: path.read_bytes(), 'script': lambda: (
+        b"import test from 'node:test';\n\n// Test host: nt\ntest('first', (t) => {\n"
+        b"  t.skip('requires native nt test host');\n});\n\ntest('second', (t) => {\n  t.skip('no tool');\n});\n")}
+    exact = SimpleNamespace(entries={TARGET: ('100644', 'fixture'), script: ('100644', 'script')})
+    monkeypatch.setattr(trees, 'read_local_blobs', lambda root, ids: {oid: sources[oid]() for oid in ids})
+    candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET, script}),
                                         frozenset(), {}, frozenset(), 4, exact, policy, {})
     node, reason = TARGET + '::test_active', 'native fixture'
     marker = {'kind': 'mark'}
@@ -577,6 +583,28 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup', marker)
     path.write_text(path.read_text(encoding="utf-8").replace(f'os.name == {os.name!r}', 'True'), encoding="utf-8")
     assert not protected.accepts_skip(node, reason, 'setup', marker)
+
+    # Another language: its ``Test host:`` comment marks a case, whose own skip call confirms a call skip there.
+    marks = languages.reader_for(script).file_marks(script, sources['script'](), config={})['marks']
+    first, second = script + '::first', script + '::second'
+    call = {'kind': 'call', 'path': script, 'line': 5}
+    away = replace(candidate, marks=marks)
+    assert away.accepts_skip(first, 'requires native nt test host', 'call', call)
+    assert not away.accepts_skip(first, 'requires native nt test host', 'call', {**call, 'line': 9})
+    assert not replace(away, host='windows').accepts_skip(first, 'requires native nt test host', 'call', call)
+    tier = replace(away, protected=frozenset({script}))
+    assert not tier.accepts_skip(second, 'no tool', 'call', {**call, 'line': 9})
+    tier = replace(tier, policy={'approved_skips': [
+        {'host': 'fixture', 'node': second, 'reason': 'no tool', 'predicates': ["t.skip('no tool')"]}]})
+    assert tier.accepts_skip(second, 'no tool', 'call', {**call, 'line': 9})
+
+    # A file's own mark leaves it out of the other platform's release files; a host of its platform must run it.
+    whole = {script: reader.NativeMark('nt', None)}
+    assert graph_release.platform_files({TARGET, script}, whole, 'mac') == {TARGET}
+    assert graph_release.platform_files({TARGET, script}, whole, 'windows') == {TARGET, script}
+    assert reader.native_host(whole, first) == 'nt'
+    assert graph_release.native_roster_problems(whole, {'mac': {TARGET}, 'linux': {TARGET}, 'windows': {TARGET}})
+    assert not graph_release.native_roster_problems(whole, {'mac': set(), 'linux': set(), 'windows': {script}})
 
 
 _HOST = os.name

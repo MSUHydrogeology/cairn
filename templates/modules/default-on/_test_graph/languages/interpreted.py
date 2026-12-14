@@ -41,7 +41,7 @@ Promises:
 - For a row with an observation stamp, check its installed inputs before and after execution and carry the same
   per-file observation through both the verified report and live progress.
 - Report per-file progress only when the core passed the approved runtime and the runtime measured equals it.
-- Classify native cases the same way in per-file progress and the final report.
+- Classify native cases the same way in per-file progress and the final report, and save the same skips from both.
 """
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -310,7 +310,7 @@ def _one(row, launch, files, extra, stop, options=None, *, stamp=None):
 
 
 def _note(folder, evidence):
-    """Append one progress line per verified file (the form ``core/formats.py`` reads)."""
+    """Append one progress line per verified file (the form ``core/formats.py`` reads), with its skipped cases."""
     with open(folder / formats.PROGRESS_NAME, 'ab') as handle:
         for path, file in evidence['files'].items():
             outcomes = shared.case_outcomes(file['outcomes'])
@@ -319,7 +319,20 @@ def _note(folder, evidence):
                     'outcomes': outcomes, 'seconds': seconds}
             if 'observation' in file:
                 line['observation'] = file['observation']
+            skips = shared.skip_details(path, file)
+            if skips:
+                line['skips'] = skips
             handle.write(json.dumps(line).encode('utf-8') + b'\n')
+
+
+def progress_check(line, result, evidence, workers):
+    """Return a finished file's ``result`` with the skips its progress line saved (``launch.with_skips``).
+
+    Promises:
+    - Add the line's skips only when they describe every skipped case of the line's file; never refuse the result.
+    """
+    skips = line.get('skips', {})
+    return shared.with_skips(line['path'], result, skips if isinstance(skips, dict) else {})
 
 
 def run(row, root, paths, *, config, workers=None, progress=None, approved=None, **options):
@@ -417,7 +430,7 @@ def interface(row):
 
         names['observation_stamp'] = observation_stamp_of
     if not row.one_child:
-        names.update(live_progress=True)
+        names.update(live_progress=True, progress_check=progress_check)
     return shared.interface(identity_of, run_of, **names)
 
 

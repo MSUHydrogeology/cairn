@@ -9,6 +9,8 @@ Promises:
   it restores applicability without rerunning that file.
 - Build and run the compiled copies through the reference CLI and compare their
   tables with the Python copy's within the SPEC.md agreement limits.
+- Show each copy's driver saves a planted skip with its case, kind, reason and source, and that a whole-file
+  platform mark for the other platform leaves the file out of a run.
 """
 
 import argparse
@@ -67,6 +69,32 @@ _BREAKS = {
                                       ("source[i] = m.rechargeMDay * width;", "source[i] = -m.rechargeMDay * width;")]),
 }
 
+# One planted skip per copy, in its unaffected file: the edit, the case it skips, the kind and where it is declared
+# (``mark`` or ``call``). The reason is always ``planted skip``.
+_SKIPS = {
+    "python": (("    case = load_case(\"demo.json\")\n    result = solve(case)\n",
+                "    pytest.skip(\"planted skip\")\n    case = load_case(\"demo.json\")\n    result = solve(case)\n"),
+               "test_demo_tables", "skipped", "call"),
+    "matlab": (("function testDemoTables(testCase)\n", "function testDemoTables(testCase)\ntestCase.assumeFail('planted skip');\n"),
+               "testPublic/testDemoTables", "skipped", "call"),
+    "javascript": (("test('demo tables', () => {\n", "test('demo tables', (t) => {\n  t.skip('planted skip');\n"),
+                   "demo tables", "skipped", "call"),
+    "julia": (("@testset \"demo tables\" begin\n", "@testset \"demo tables\" begin\n    @test_skip \"planted skip\"\n"),
+              "demo tables", "skipped", "call"),
+    "r": (("test_that(\"demo tables\", {\n", "test_that(\"demo tables\", {\n  skip(\"planted skip\")\n"),
+          "demo tables", "skipped", "call"),
+    "rust": (("#[test]\nfn demo_tables() {", "#[test]\n#[ignore = \"planted skip\"]\nfn demo_tables() {"),
+             "demo_tables", "skipped", "mark"),
+    "c": (("CAIRN_CASE(demo_tables) {\n", "CAIRN_CASE(demo_tables) {\n    CAIRN_SKIP(\"planted skip\");\n"),
+          "demo_tables", "skipped", "call"),
+    "cpp": (("CAIRN_CASE(demo_tables) {\n", "CAIRN_CASE(demo_tables) {\n    CAIRN_SKIP(\"planted skip\");\n"),
+            "demo_tables", "skipped", "call"),
+    "fortran": (("    call cairn_begin('demo_tables')\n", "    call cairn_begin('demo_tables')\n    call cairn_skip('planted skip')\n"),
+                "demo_tables", "skipped", "call"),
+    "java": (("    @Test\n    void demoTables()", "    @Test\n    @org.junit.jupiter.api.Disabled(\"planted skip\")\n    void demoTables()"),
+             "demoTables", "skipped", "mark"),
+}
+
 # The only packages the Julia copy's manifest may list: JSON.jl, the LinearAlgebra standard library and what they need
 # (names only; versions are pinned there).
 _JULIA_PACKAGES = {"Artifacts", "CompilerSupportLibraries_jll", "Dates", "Groundwater", "JSON", "Libdl", "LinearAlgebra",
@@ -108,6 +136,54 @@ def _check_breaks(project, language, probe):
     finally:
         if path.read_text(encoding="utf-8") != original:
             raise AssertionError(f"{name} was not restored")
+
+
+def _commit_edit(project, name, old, new, message):
+    path = project / name
+    text = path.read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        raise AssertionError(f"the edit site {old!r} is not unique in {name}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    _git(project, "add", "--", name)
+    _git(project, "commit", "-qm", message)
+
+
+def _check_skips(project, language, probe):
+    """Plant a skip and require its saved record; then a whole-file mark for the other platform must leave the file out."""
+    name = probe["unaffected"]
+    (old, new), case, kind, where = _SKIPS[language]
+    _commit_edit(project, name, old, new, "Plant a skip")
+    _test_graph(project, "test_graph", "run", "--files", name)
+    source = f"""\
+import json
+from pathlib import Path
+from dev.tools._test_graph.core import config as graph_config, store
+root = Path.cwd()
+board = store.read_board(store.find_store(root), config=graph_config.load_config(root / "dev/tools"))
+records = [record for records in board["files"][{name!r}].values() for record in records]
+print(json.dumps(max(records, key=lambda record: record["seq"]).get("skips")))
+"""
+    skips = json.loads(_run(project, sys.executable, "-B", "-c", source))
+    saved = (skips or {}).get(f"{name}::{case}")
+    if (saved is None or saved["outcome"] != kind or saved["reason"] != "planted skip"
+            or (saved["source"] or {}).get("kind") != where):
+        raise AssertionError(f"{language}: the planted skip was saved as {skips}")
+    _git(project, "revert", "--no-edit", "HEAD")
+
+    # A whole-file mark: this platform's keeps the changed file in the preview; the other platform's leaves it out.
+    for host, listed in ((os.name, True), ("nt" if os.name == "posix" else "posix", False)):
+        if language == "python":
+            test = "!=" if host == os.name else "=="  # skipif true here leaves the file out
+            edit = ("from support import balance, closeto\n", "from support import balance, closeto\n\npytestmark = "
+                    f"pytest.mark.skipif(sys.platform {test} {sys.platform!r}, reason=\"requires native {host} test host\")\n")
+        else:
+            marker = {"julia": "#", "r": "#", "fortran": "!", "matlab": "%"}.get(language, "//")
+            edit = (f"{marker} Guards:\n", f"{marker} Test host: {host}\n{marker} Guards:\n")
+        _commit_edit(project, name, *edit, f"Mark the file for {host}")
+        shown = name in _test_graph(project, "test_graph", "run", "--preview")
+        _git(project, "revert", "--no-edit", "HEAD")
+        if shown != listed:
+            raise AssertionError(f"{language}: a {host} file mark {'left out' if listed else 'kept'} {name}")
 
 
 def _check_julia_manifest(project):
@@ -231,6 +307,7 @@ def verify(source, language, *, r_library=None):
             _check_tables(source, Path(directory), project, language)
         if language in _BREAKS:
             _check_breaks(project, language, probe)
+        _check_skips(project, language, probe)
         print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")
 
 

@@ -14,6 +14,7 @@ Promises:
 - Return evidence only for the requested files, independently named cases,
   and verified runtime, setup, and driver.
 - Count a case flagged both Failed and Incomplete as failed. Refuse other combinations with multiple flags.
+- Save an incomplete case's assumption diagnostic as its skip reason, at the test file's line the driver recorded.
 
 Like pytest, this runs the branch's tracked code with your rights; the shared launch code is ``languages/launch.py``.
 """
@@ -172,13 +173,18 @@ def _file_request(root, tracked, name):
             'bindings': bindings}, sources
 
 
-def _rows(file):
-    """Turn one driver file entry's flags into case rows, giving Failed precedence over Incomplete."""
+def _rows(file, skips):
+    """Turn one driver file entry's flags into case rows, giving Failed precedence over Incomplete.
+
+    An incomplete case's ``reason`` and ``line`` (0: none) join ``skips``.
+    """
     if not isinstance(file['outcomes'], list):
         raise ValueError('invalid MATLAB file report')
     rows = []
     for result in file['outcomes']:
-        if not isinstance(result, dict) or set(result) != {'name', 'passed', 'failed', 'incomplete', 'duration'}:
+        if (not isinstance(result, dict)
+                or set(result) != {'name', 'passed', 'failed', 'incomplete', 'duration', 'reason', 'line'}
+                or not isinstance(result['reason'], str) or type(result['line']) is not int or result['line'] < 0):
             raise ValueError('invalid MATLAB case outcome')
         flags = tuple(result[key] for key in ('passed', 'failed', 'incomplete'))
         passed, failed, incomplete = flags
@@ -190,6 +196,10 @@ def _rows(file):
         rows.append({'file': file['path'], 'case': result['name'],
                      'outcome': 'failed' if failed else 'incomplete' if incomplete else 'passed',
                      'seconds': result['duration']})
+        if incomplete and not failed:
+            skips.append({'file': file['path'], 'case': result['name'], 'kind': 'skipped',
+                          'reason': shared.plain_reason(result['reason']),
+                          'where': str(result['line']) if result['line'] else '-'})
     return rows
 
 
@@ -215,18 +225,18 @@ def _shape(raw, request):
         raise ValueError('MATLAB report has foreign runtime, driver, setup or acquisition evidence')
     if not isinstance(report['files'], list):
         raise ValueError('invalid MATLAB report')
-    files, rows = {}, []
+    files, rows, skips = {}, [], []
     for file in report['files']:
         if not isinstance(file, dict) or set(file) != {'path', 'origin', 'collected', 'outcomes'}:
             raise ValueError('invalid MATLAB file report')
         if not isinstance(file['path'], str) or file['path'] in files or not isinstance(file['collected'], list):
             raise ValueError('MATLAB reported a foreign or duplicate test file')
         files[file['path']] = {'origin': file['origin'], 'planned': file['collected']}
-        rows.extend(_rows(file))
+        rows.extend(_rows(file, skips))
     if len(files) != len(request['files']):
         raise ValueError('MATLAB did not report exactly the requested files')
     return {'commit': report['commit'], 'runtime': {key: report[key] for key in _RUNTIME_KEYS},
-            'files': files, 'rows': rows, 'error': None}
+            'files': files, 'rows': rows, 'skips': skips, 'error': None}
 
 
 def _execute(unit):

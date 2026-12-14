@@ -30,9 +30,10 @@ from pathlib import Path
 from ...core import config as test_graph_config, formats, paths as test_graph_paths, process, run as test_graph_run
 from ...core.environment import binding, mark_expr
 from ...core.status import classify_file
-from ...core.store import MAX_SEED, is_count, read_json, valid_skips
+from ...core.store import MAX_SEED, is_count, read_json
 from .. import interpreted
 from .. import launch as shared
+from ..launch import with_skips
 from . import environment as test_graph_environment
 from . import initialize as test_graph_initialize
 from . import marks
@@ -414,14 +415,6 @@ def _check_code_reports(root, results, workers, config):
     return ''
 
 
-def _with_skips(path, result, details):
-    """Add the file's saved skips to ``result`` when the plug-in described every skipped case of ``path``."""
-    skips = {node: detail for node, detail in details.items() if node.split('::', 1)[0] == path}
-    if result['skipped'] and valid_skips(path, skips, result['skipped']):
-        result['skips'] = skips
-    return result
-
-
 def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config, measured=None, unrecorded=None):
     """Return ``({path: {'outcome', 'skipped', 'seconds'[, 'skips']}}, '')``, or ``(None, why)`` to record nothing.
 
@@ -496,7 +489,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         else:
             anyFailed = anyFailed or result['outcome'] == 'fail'
         result['seconds'] = float(sum(results['seconds'].get(i, 0.0) for i in collected))
-        folded[path] = _with_skips(path, result, results['skipDetails'])
+        folded[path] = with_skips(path, result, results['skipDetails'])
     if lost:
         return folded, ''
     if status == 1 and not anyFailed:
@@ -637,7 +630,7 @@ def progress_check(line, result, evidence, workers):
                                                           if i.split('::', 1)[0] == path])):
         return None
     skips = line.get('skips', {})
-    return _with_skips(path, result, skips if isinstance(skips, dict) else {})
+    return with_skips(path, result, skips if isinstance(skips, dict) else {})
 
 
 def _execute(unit):

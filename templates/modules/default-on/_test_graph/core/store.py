@@ -439,12 +439,11 @@ def _is_converted_format(board):
     return isinstance(board, dict) and type(board.get('format')) is int and board['format'] in _CONVERTED_FROM
 
 
-def _without_unnamed_skips(board, config):
-    """Drop each Python record that counts skipped cases without naming them; its file then shows stale."""
+def _without_unnamed_skips(board):
+    """Drop each record that counts skipped cases without naming them; its file then shows stale."""
     files = {}
     for path, entry in board['files'].items():
-        backend = paths.test_plugin(path, config)
-        files[path] = entry if backend != 'python' else {
+        files[path] = {
             outcome: kept for outcome, records in entry.items()
             if (kept := [record for record in records
                          if not (isinstance(record, dict) and record.get('skipped') and not record.get('skips'))])}
@@ -482,8 +481,8 @@ def _convert_format(pathStore, *, config, err):
     Promises:
     - Keep the original bytes as ``graph-<platform>.format-<N>.json`` beside the graph, created only
       when that name is free, before the graph is replaced.
-    - Drop format 12's release receipts, and each Python result that counts skipped cases without naming
-      them, so that file shows stale until it runs again; keep every other result.
+    - Drop format 12's release receipts, and each result that counts skipped cases without naming them, so
+      that file shows stale until it runs again; keep every other result.
     - Check the translation with the reader ``status`` uses before it replaces the file. A translation
       that fails a check, or a backup name already taken, leaves the saved file as it was.
     """
@@ -500,7 +499,7 @@ def _convert_format(pathStore, *, config, err):
         if version in (12, 13):  # both index their keys in one table
             translated = expand_board(translated)
         translated = _runner_names_of_old_graph(deepcopy(translated))
-        translated = _without_unnamed_skips(translated, config)
+        translated = _without_unnamed_skips(translated)
         if not _valid_board(translated, config=config):
             raise ValueError(f'the format {version} graph did not pass its own checks')
         raw = json.dumps(_compact_board(translated), sort_keys=True, allow_nan=False,

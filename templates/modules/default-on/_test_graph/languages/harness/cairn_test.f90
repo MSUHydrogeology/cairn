@@ -2,7 +2,8 @@
 ! Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 ! Promises:
 ! - cairn_plan names every case before cairn_start, which writes the header and plan lines; cairn_begin and
-!   cairn_end bracket a case, cairn_check records a failed check and cairn_finish ends the report and the program.
+!   cairn_end bracket a case, cairn_check records a failed check, cairn_skip(why) marks the case incomplete with its
+!   reason and cairn_finish ends the report and the program.
 ! - The report is written by the C harness cairn_test.c, so Fortran reports the same lines as C and C++.
 module cairn_test
   use, intrinsic :: iso_c_binding
@@ -33,9 +34,10 @@ module cairn_test
       integer(c_int), value :: ok, line
       character(kind=c_char), intent(in) :: text(*), file(*)
     end subroutine
-    subroutine c_skip(why) bind(C, name='cairn_skip')
-      import :: c_char
+    subroutine c_skip(why, line) bind(C, name='cairn_skip')
+      import :: c_char, c_int
       character(kind=c_char), intent(in) :: why(*)
+      integer(c_int), value :: line
     end subroutine
     function c_close() bind(C, name='cairn_close') result(status)
       import :: c_int
@@ -70,7 +72,7 @@ contains
 
   subroutine cairn_skip(why)
     character(*), intent(in) :: why
-    call c_skip(trim(why)//c_null_char)
+    call c_skip(trim(why)//c_null_char, 0_c_int)  ! Fortran gives no line: the skip line says -
   end subroutine
 
   subroutine cairn_finish()

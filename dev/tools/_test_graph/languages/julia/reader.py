@@ -56,10 +56,12 @@ TABLE = scan.Language(
     skip=re.compile(r'(?:module|baremodule|using|import)\b'),
     leading=re.compile(r'"""'), doc=re.compile(r'#(?!=)'),
     containers=(r'(?:bare)?module\s+\w+',), members=_STARTS,
+    skip_forms=re.compile(r'@test_(?:skip|broken)\b'), skip_reason=False,  # Test.Broken keeps no reason
+    case_name=scan.case_pattern(r'@testset\s+"(?P<name>[^"\\$]*)"\s+begin\b'),
 )
 
 _parse = scan.table_parser(TABLE)
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True, language=TABLE).install(__name__)
 _base_summarize = summarize
 
 

@@ -9,7 +9,10 @@ the origin check, the refusals, and the fold of a verified report into the rows 
 
 The child report is lines of tab-separated text (``parse_lines``), because some languages ship no JSON reader:
 ``commit``, ``runtime`` (path, version), ``file`` (path, origin), ``plan`` (path, case), ``case`` (path, case,
-outcome, seconds), ``refuse`` (code) and a closing ``end``. A runner whose driver reports another form turns it into
+outcome, seconds), ``skip`` (path, case, kind, reason, where), ``refuse`` (code) and a closing ``end``. A ``skip``
+line names why an ``incomplete`` case did not finish: ``kind`` is ``skipped`` or ``xfailed`` (an expected failure),
+``reason`` is the framework's text (``-`` when it gave none) and ``where`` is ``mark`` (a declaration skipped the case
+before it ran), the source line of the skip call, or ``-``. A runner whose driver reports another form turns it into
 the same report dictionary and calls ``validate_report``.
 
 Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights.
@@ -23,7 +26,9 @@ Promises:
 - ``read_locked`` and ``read_places`` read a copy's ``packages.csv`` (R's package list) and refuse a malformed one.
 - ``run_child`` bounds time and merged output, stops descendants, and passes the caller's environment and input.
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
-  a planned case with no row, or a requested file with no result or an empty plan, counts as failed.
+  a planned case with no row, or a requested file with no result or an empty plan, counts as failed. A skip may
+  describe only an ``incomplete`` case, once.
+- ``fold`` saves every skipped case of a file with its kind, phase, reason and source (``with_skips``).
 - ``refuse_host`` gives the one host refusal.
 - ``begin`` refuses the host and a file outside the plugin's scope (the last always; a row with no
   driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
@@ -44,12 +49,14 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from ..core import paths as test_graph_paths, process, trees
+from ..core import paths as test_graph_paths, process, store, trees
 
 PROTOCOL = 1
 INPUT_LIMIT = 2 * 1024 * 1024
 FILE_LIMIT = 20_000
 OUTCOMES = ('passed', 'failed', 'incomplete')
+SKIP_KINDS = ('skipped', 'xfailed')
+REASON_LIMIT = 4096  # the longest reason a saved skip keeps
 LAUNCH_PATH = '_test_graph/languages/launch.py'  # this file, below the tool folder
 PROCESS_PATH = '_test_graph/core/process.py'  # the bounded child it starts programs through
 _NAME = re.compile(r'[A-Za-z0-9_+@.-]+')
@@ -431,8 +438,8 @@ def parse_lines(text):
     """Read a child's line report into the report dictionary ``validate_report`` takes.
 
     The lines are ``commit``, ``runtime`` (path, version), ``file`` (path, origin), ``plan`` (path, case), ``case``
-    (path, case, outcome, seconds), ``refuse`` (code) and a closing ``end``. A report with no ``end`` is cut short and
-    refused; any unknown or repeated line is refused.
+    (path, case, outcome, seconds), ``skip`` (path, case, kind, reason, where), ``refuse`` (code) and a closing
+    ``end``. A report with no ``end`` is cut short and refused; any unknown or repeated line is refused.
     """
     if isinstance(text, bytes):
         try:
@@ -441,12 +448,12 @@ def parse_lines(text):
             raise ValueError('invalid native report') from error
     if not text.endswith('\n'):
         raise ValueError('invalid native report')
-    report = {'commit': None, 'runtime': None, 'files': {}, 'rows': [], 'error': None, 'done': False}
+    report = {'commit': None, 'runtime': None, 'files': {}, 'rows': [], 'skips': [], 'error': None, 'done': False}
     for line in text.split('\n')[:-1]:
         if report['done']:
             raise ValueError('invalid native report')
         kind, *fields = line.split('\t')
-        shape = {'commit': 1, 'runtime': 2, 'file': 2, 'plan': 2, 'case': 4, 'refuse': 1, 'end': 0}.get(kind)
+        shape = {'commit': 1, 'runtime': 2, 'file': 2, 'plan': 2, 'case': 4, 'skip': 5, 'refuse': 1, 'end': 0}.get(kind)
         if shape is None or len(fields) != shape or not all(
                 field and field.isprintable() for field in fields) and kind != 'end':
             raise ValueError('invalid native report')
@@ -471,6 +478,8 @@ def parse_lines(text):
             except ValueError as error:
                 raise ValueError('invalid native report') from error
             report['rows'].append({'file': fields[0], 'case': fields[1], 'outcome': fields[2], 'seconds': seconds})
+        elif kind == 'skip':
+            report['skips'].append(dict(zip(('file', 'case', 'kind', 'reason', 'where'), fields)))
         elif kind == 'end':
             report['done'] = True
         else:
@@ -479,6 +488,19 @@ def parse_lines(text):
         raise ValueError('invalid native report')
     del report['done']
     return report
+
+
+def plain_reason(text):
+    """Return a skip reason as one line of printable text for a ``skip`` row, or ``-`` when it is empty.
+
+    Promises:
+    - Replace each character that is not printable (a tab or line end included) with a space and collapse runs of
+      spaces; return ``-`` for text that is not a string or is empty after that.
+    """
+    if not isinstance(text, str):
+        return '-'
+    text = ' '.join(''.join(char if char.isprintable() else ' ' for char in text).split())
+    return text or '-'
 
 
 def check_origins(root, reported):
@@ -499,17 +521,20 @@ def _case_name(case):
 def validate_report(report, request, expected, bound, runtime, *, backend, refusals=None):
     """Return normalized evidence only when the report dictionary matches the bound request.
 
-    ``report`` holds ``commit``, ``runtime``, ``error``, ``files`` and ``rows`` (``parse_lines`` gives it).
+    ``report`` holds ``commit``, ``runtime``, ``error``, ``files``, ``rows`` and ``skips`` (``parse_lines`` gives it).
     ``expected`` is the runtime the identity measured, in the report's own form; ``bound`` is the driver and setup
     binding and ``runtime`` the identity the evidence carries. ``request`` holds ``commit``, ``root`` and ``files``
     (dictionaries with ``path`` and ``absolute``).
 
     Promises:
     - Refuse a report of another commit, runtime or file, a repeated or foreign case, and a malformed row.
+    - Refuse a skip of a case that is not ``incomplete``, a second skip of a case, and a malformed skip; give each
+      file's ``skips`` as ``{case: {'kind', 'reason', 'where'}}``, ``reason`` None for ``-`` and ``where`` ``mark``,
+      a line number or None.
     - A planned case with no row, and a requested file with no result or an empty plan, are failed.
     """
     refusals = refusals or {}
-    if not isinstance(report, dict) or set(report) != {'commit', 'runtime', 'files', 'rows', 'error'}:
+    if not isinstance(report, dict) or set(report) != {'commit', 'runtime', 'files', 'rows', 'skips', 'error'}:
         raise ValueError('invalid native report')
     if report['error'] is not None:
         raise ValueError(refusals.get(report['error'], 'the native driver refused the request'))
@@ -536,11 +561,22 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
         if key in rows or row['case'] not in report['files'][row['file']]['planned']:
             raise ValueError('the native report repeats a case or names a foreign case')
         rows[key] = row
+    skips = {}
+    for skip in report['skips']:
+        key = (skip.get('file'), skip.get('case')) if isinstance(skip, dict) else None
+        where = skip.get('where') if key else None
+        if (key is None or set(skip) != {'file', 'case', 'kind', 'reason', 'where'} or key in skips
+                or rows.get(key, {}).get('outcome') != 'incomplete' or skip['kind'] not in SKIP_KINDS
+                or not isinstance(skip['reason'], str) or not skip['reason'] or not skip['reason'].isprintable()
+                or not isinstance(where, str) or not (where in ('mark', '-') or where.isascii() and where.isdigit() and int(where) > 0)):
+            raise ValueError('the native report has a malformed skip or one for a case that is not incomplete')
+        skips[key] = {'kind': skip['kind'], 'reason': None if skip['reason'] == '-' else skip['reason'],
+                      'where': None if where == '-' else where if where == 'mark' else int(where)}
     files = {}
     for name in wanted:
         entry = report['files'].get(name)
         if entry is None:
-            files[name] = {'collected': [], 'outcomes': {}}  # no result for a requested file: it fails
+            files[name] = {'collected': [], 'outcomes': {}, 'skips': {}}  # no result for a requested file: it fails
             continue
         planned = entry['planned']
         outcomes = {}
@@ -549,7 +585,8 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
             kind = row['outcome'] if row else 'failed'  # a planned case that never reported failed
             outcomes[case] = {'passed': kind == 'passed', 'failed': kind == 'failed',
                               'incomplete': kind == 'incomplete', 'duration': float(row['seconds']) if row else 0.0}
-        files[name] = {'collected': planned, 'outcomes': outcomes}
+        files[name] = {'collected': planned, 'outcomes': outcomes,
+                       'skips': {case: skip for (path, case), skip in skips.items() if path == name}}
     return {'backend': backend, 'runtime': runtime, **bound, 'files': files}
 
 
@@ -723,11 +760,51 @@ def case_outcomes(outcomes):
     return mapped
 
 
+def skip_details(path, file):
+    """Return ``{path::case: detail}`` for every skipped case of one verified file, in the form the graph saves.
+
+    Promises:
+    - Give each ``incomplete`` case that did not fail its kind, a reason cut to ``REASON_LIMIT`` and its source: a
+      ``mark`` skip ran at phase ``setup`` with the source ``{'kind': 'mark'}``, any other at phase ``call`` with
+      ``{'kind': 'call', 'path'[, 'line']}``; a case the driver gave no skip line saves reason and source None.
+    """
+    details = {}
+    for case, result in file['outcomes'].items():
+        if result['failed'] or not result['incomplete']:
+            continue
+        skip = file.get('skips', {}).get(case)
+        if skip is None:
+            detail = {'outcome': 'skipped', 'phase': None, 'reason': None, 'source': None}
+        else:
+            where = skip['where']
+            source = ({'kind': 'mark'} if where == 'mark' else
+                      {'kind': 'call', 'path': path, **({} if where is None else {'line': where})})
+            reason = skip['reason'] if skip['reason'] is None else skip['reason'][:REASON_LIMIT]
+            detail = {'outcome': skip['kind'], 'phase': 'setup' if where == 'mark' else 'call', 'reason': reason,
+                      'source': source}
+        details[f'{path}::{case}'] = detail
+    return details
+
+
+def with_skips(path, result, details):
+    """Add a file's saved skips to ``result`` when ``details`` describes every skipped case of ``path``.
+
+    Promises:
+    - Add ``skips`` (the details of ``path``'s cases) only when they name exactly ``result['skipped']`` cases in
+      the shape the graph saves; return ``result``.
+    """
+    skips = {node: detail for node, detail in details.items() if node.split('::', 1)[0] == path}
+    if result['skipped'] and store.valid_skips(path, skips, result['skipped']):
+        result['skips'] = skips
+    return result
+
+
 def fold(raw):
     """Fold verified cases per file and keep any observation attached to that file.
 
     Promises:
-    - Apply the graph's file classification with incomplete-only native cases counted as skips.
+    - Apply the graph's file classification with incomplete-only native cases counted as skips, and save each
+      skipped case's details (``skip_details``).
     """
     from ..core.status import classify_file  # noqa: PLC0415
     rows = {}
@@ -736,7 +813,7 @@ def fold(raw):
         row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
         if 'observation' in file:
             row['observation'] = file['observation']
-        rows[path] = row
+        rows[path] = with_skips(path, row, skip_details(path, file))
     return rows, ''
 
 

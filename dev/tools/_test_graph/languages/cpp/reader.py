@@ -69,7 +69,8 @@ TABLE = scan.Language(
     members=(*_STARTS, (r'(?:(?:explicit|virtual|inline|constexpr)\s+)*(?P<name>~?\w+)\s*\(', 'function')),
     member_public=_member_public,
     public=c_reader.definition_is_public, links=c_reader.include_links, resolve=_resolve,
+    skip_forms=c_reader.SKIP_FORMS, case_name=c_reader.CASE_NAME,
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
-            private_reach=True).install(__name__)
+            private_reach=True, language=TABLE).install(__name__)

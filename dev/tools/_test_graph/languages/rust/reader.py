@@ -127,10 +127,11 @@ TABLE = scan.Language(
     leading=re.compile(r'#\['),
     skip=re.compile(r'#!\['), public=_public, doc=scan.SLASH_DOC,
     containers=(r'(?:unsafe\s+)?impl\b',), members=((_FN, 'function'),), member_public=_method_public,
+    skip_forms=re.compile(r'#\s*\[\s*(?:cfg_attr\s*\(.*?)?\bignore\b'), case_name=scan.case_pattern(_FN),
 )
 
 _parse = scan.table_parser(TABLE)
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True, language=TABLE).install(__name__)
 
 
 def snapshot_inputs(paths, config):

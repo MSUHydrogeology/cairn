@@ -144,7 +144,9 @@ TABLE = scan.Language(
     members=((r'(?:static\s+)?(?:async\s+)?(?:[gs]et\s+)?\*?\s*(?P<name>#?[A-Za-z_$][\w$]*)\s*\(', 'function'),),
     member_public=_method_public,
     public=_exported, links=_links, resolve=_resolve,
+    skip_forms=re.compile(r'\b[\w$]+\s*\.\s*(?:skip|todo)\s*\(|\b(?:skip|todo)\s*:'),
+    case_name=scan.case_pattern(r'(?:test|it)\s*(?:\.\s*(?:skip|todo|only)\s*)?\(\s*(?P<q>[\'"`])(?P<name>[^\'"`\\$]*)(?P=q)'),
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
-            private_reach=True).install(__name__)
+            private_reach=True, language=TABLE).install(__name__)

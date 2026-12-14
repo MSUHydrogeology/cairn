@@ -24,7 +24,8 @@ Promises:
   target's source, and no target says ``harness = false``.
 - After the build, every source in the dependency-info files lies in the checkout or the host folder's crates.
 - Give no pass unless the ``running N tests`` line, the ``test ... ok`` lines and the one final ``test result`` line
-  agree with the ``--list`` plan and with each other; an ignored test is incomplete; a run with no summary fails.
+  agree with the ``--list`` plan and with each other; an ignored test is incomplete, a skip at its mark with the
+  ``ignored, <reason>`` text as its reason; a run with no summary fails.
 - Return evidence only for the requested files, cases and verified runtime, setup, manifest and lock.
 """
 
@@ -47,7 +48,7 @@ _HOME_FILES = ('config', 'config.toml')
 _LIST_LINE = re.compile(r'(?P<name>.+): test\Z')
 _COUNT_LINE = re.compile(r'(?P<tests>\d+) tests?, 0 benchmarks\Z')
 _RUNNING_LINE = re.compile(r'running (?P<count>\d+) tests?\Z')
-_CASE_LINE = re.compile(r'test (?P<name>.+) \.\.\. (?P<state>ok|FAILED|ignored)(?:, .*)?\Z')
+_CASE_LINE = re.compile(r'test (?P<name>.+) \.\.\. (?P<state>ok|FAILED|ignored)(?:, (?P<reason>.*))?\Z')
 _RESULT_LINE = re.compile(r'test result: (?P<state>ok|FAILED)\. (?P<passed>\d+) passed; (?P<failed>\d+) failed; '
                           r'(?P<ignored>\d+) ignored; \d+ measured; \d+ filtered out; finished in (?P<seconds>[\d.]+)s\Z')
 _OUTCOME = {'ok': 'passed', 'FAILED': 'failed', 'ignored': 'incomplete'}
@@ -188,7 +189,9 @@ def parse_list(text):
 
 
 def parse_run(text, planned, code):
-    """Return the ``[(case, outcome)]`` rows of a ``cargo test`` run, or raise when the output is not trustworthy.
+    """Return the ``[(case, outcome, reason)]`` rows of a ``cargo test`` run, or raise when the output is not trustworthy.
+
+    ``reason`` is an ignored case's ``ignored, <reason>`` text, or None.
 
     The ``running N tests`` line, the case lines before the first ``failures:`` or result line, the one final
     ``test result`` line, the plan and the exit code must all agree. A test's own output cannot add a pass: a repeated
@@ -207,10 +210,11 @@ def parse_run(text, planned, code):
             break
         found = _CASE_LINE.fullmatch(line)
         if found:
-            rows.append((found['name'], _OUTCOME[found['state']]))
+            reason = found['reason'] if found['state'] == 'ignored' else None
+            rows.append((found['name'], _OUTCOME[found['state']], reason or None))
     result = results[0]
-    kinds = [outcome for _, outcome in rows]
-    names = [name for name, _ in rows]
+    kinds = [outcome for _, outcome, _ in rows]
+    names = [name for name, _, _ in rows]
     if (len(rows) != count or len(set(names)) != len(names) or sorted(names) != sorted(planned)
             or (kinds.count('passed'), kinds.count('failed'), kinds.count('incomplete'))
             != (int(result['passed']), int(result['failed']), int(result['ignored']))
@@ -281,7 +285,7 @@ def _execute(unit):
     root, folder = launch.root, shared.folder(launch.config, 'rust')
     lock = _toml(root, launch.tracked, shared.join(folder, 'Cargo.lock'))
     report = {'commit': launch.commit, 'runtime': {'path': runtime['path'], 'version': runtime['version']},
-              'files': {}, 'rows': [], 'error': None}
+              'files': {}, 'rows': [], 'skips': [], 'error': None}
     work = root.joinpath(*([folder] if folder else []))
     target = unit.folder / 'target'
     env = interpreted.scratch_env(unit, {
@@ -305,7 +309,10 @@ def _execute(unit):
             raise _fail(str(error), output) from error
         report['files'][name] = {'origin': str(path), 'planned': planned}
         report['rows'] += [{'file': name, 'case': case, 'outcome': outcome, 'seconds': seconds / len(rows)}
-                           for case, outcome in rows]
+                           for case, outcome, _ in rows]
+        report['skips'] += [{'file': name, 'case': case, 'kind': 'skipped', 'reason': shared.plain_reason(reason),
+                             'where': 'mark'}
+                            for case, outcome, reason in rows if outcome == 'incomplete']  # ``#[ignore]`` marks a case
     check_sources(dependency_sources(target, work), root, runtime['cargo_home'], target)
     return report
 

@@ -58,10 +58,12 @@ TABLE = scan.Language(
         (r'(?P<name>[A-Z][\w$]*)\s*\([^()]*\)\s*(?:throws\s+[\w$.,\s]+)?\{', 'function'),
     ),
     member_public=_member_public,
+    skip_forms=re.compile(r'@(?:Disabled|Enabled)\w*|\b(?:Assumptions\s*\.\s*)?(?:assume(?:True|False|That)|abort)\s*\('),
+    case_name=scan.case_pattern(_MODIFIERS + r'void\s+(?P<name>[\w$]+)\s*\('), case_depth=1,  # a method of the class
 )
 
 _parse = scan.table_parser(TABLE)
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True, language=TABLE).install(__name__)
 
 
 _IDENTIFIER = r'(?:[^\W\d]|\$)[\w$]*'
