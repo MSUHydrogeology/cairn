@@ -3005,7 +3005,7 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
                         sweep_target, module._GIT_READ._base_environment(), 60,
                         stdout_limit=65536, stderr_limit=65536,
                     )
-                assert result.returncode == 0, result.stderr
+                assert result.returncode == 0, result
                 assert b"git version" in result.stdout.lower()
                 rows = [json.loads(line) for line in
                         module._invocation_bytes(record, private).splitlines()]
@@ -3148,6 +3148,7 @@ def _cli_sweep(tmp_path: Path, target: Path, *, tool: dict | None = None,
         env={**_SYSTEM_ENV, "PATH": os.pathsep.join(parts), "HOME": str(target),
              "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"},
     )
+    assert proc.stdout.strip(), f"sweep exited {proc.returncode}: {proc.stderr}"
     summary = json.loads(proc.stdout) if proc.stdout.strip() else {}
     return proc.returncode, summary, log
 
