@@ -61,3 +61,9 @@ Same as the heavy-tier Decision in `f674d5b44`. No change to commands, test sele
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex GPT-6 (ordinary Reviewer) -- 2026-12-14
+
+I found no plan-level finding. The accepted proposal calls for the same reader and scanner moves, preserved direct reader access, checked loading and upgrade protection. The plan assigns those changes and checks to the loader, Session, release check and installer. Its comparison of selections and keys addresses the promise that parsing and test selection stay unchanged.
+
+**Coverage:** I read the plan and accepted proposal at `605f417a0`, the loader and Session source, release-check references, installer mappings, and applicable review, testing and protected-surface rules. I repeated the reuse search for the checked loader and retired-file classifier and searched for existing callers and guards; both searches returned known uses. I checked the proposed scope against the accepted proposal. I did not execute the loader, installation, upgrade, reference-model comparison or tests. The nested import behavior, actual upgrade outcomes and preservation of selections remain to be demonstrated during implementation.
