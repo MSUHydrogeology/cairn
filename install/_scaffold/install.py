@@ -43,6 +43,7 @@ from .config import (
     SCIENTIFIC_STARTER,
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
+    _SOURCE_ANALYSIS_DST,
     module_specs,
     security_axes,
     security_modules,
@@ -1717,6 +1718,8 @@ def install_modules(
     and skipped, and mapped destinations are checked before writing.
     - installs the shared Markdown parser once when either Architecture or
     doc drift is selected.
+    - installs one source reader package when either Architecture or the
+    test graph is selected.
     - skips a forge-specific row whose forge is not the configured one.
     """
     modules_root = templates_root / "modules"
@@ -2062,6 +2065,7 @@ def install_manifest(
     - returns the sorted source/destination/verbatim rows derived from
     installer mappings and refuses duplicate destinations.
     - includes one shared Markdown parser row when either consuming module is selected.
+    - includes one source reader package when either Architecture or the test graph is selected.
     - filters forge-specific rows only when a module list and a *forge* are
     given; ``modules=None`` is always the whole published catalog.
     """
@@ -2381,6 +2385,7 @@ def write_install_lockfile(
 
     Promises:
     - Record selected security checks separately from installed modules.
+    - Require a record for every shared source reader in the selected modules.
     - refuses to attest a tree that differs from its clean installed
     ancestor and writes lockfile plus base cache only when clean-state and
     secret-token checks pass.
@@ -2470,6 +2475,8 @@ def write_install_lockfile(
             modules, optional, preset=preset, forge=forge):
         src = templates_root / src_rel
         if not src.exists():
+            if dst_rel.startswith(_SOURCE_ANALYSIS_DST):
+                diverged.append(dst_rel)
             continue
         raw = src.read_text(encoding="utf-8")
         if verbatim:

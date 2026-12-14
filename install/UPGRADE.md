@@ -150,6 +150,8 @@ If you selected `architecture-review`, change calls to `code_map.py` to `python 
 
 Preview the upgrade. Review local edits to the previous launcher before retiring it. The normal `--remove-retired` step removes recognized unedited releases and reports edited copies for you to reconcile. Check scripts and automation for old command names before removing a copy.
 
+Architecture and the test graph use the same source readers. If you already use `architecture-review` or `test-graph`, stage and apply the upgrade to add `dev/tools/_source_analysis/` and its lockfile records. If you adopt the second module later, it reuses those records. Review any locally modified tool files named by the preview. Carry forward needed parser changes to the shared readers before relying on them, then record your edits with `upgrade --finalize <path>`.
+
 ## Moving to the security toolset
 
 Basic content scanning comes with every upgrade. The preview shows when it adds the scanner or supersedes an earlier removal request. Other duties come from the previous installation record. Projects with an additional security capability receive the bundle. The verification command still runs only selected checks with an admitted local check. A verifier-only project with none still reports `NOT_APPLICABLE`. The upgrade retains your settings and carries forward existing permissions and independent Security Review duties.

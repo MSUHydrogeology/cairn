@@ -105,6 +105,8 @@ Hand-deriving the roster from the six axes is the principled path, but it is als
 
 The [profile files](profiles/) name the install choices. Preview the actual module roster with `python install/scaffold.py --summary --config <profile>` and the managed file list with `python install/scaffold.py --manifest --config <profile>`. `--manifest` by itself remains the full catalog. Ask about credentials, private data, network exposure, and untrusted local input even for a small project. For a legacy project, follow the [bounded assessment](phase-0/project-profile-legacy.md#module-selection-signals) before recommending a profile. Keep the code and its layout in place.
 
+Choose `architecture-review`, `test-graph`, or both according to your project's needs. Each works on its own. If you choose either, the installer copies one set of source readers to `dev/tools/_source_analysis/` and records each file in the lockfile. The readers inspect source without running it.
+
 Consider the optional [benchmarking guide](../templates/modules/team-gated/benchmarking.md) when a project has a benchmark folder or marker, or a change or plan states a speed or memory effect. It helps the project design a case and baseline.
 
 Consider the optional [verification and validation guide](../templates/modules/team-gated/validation.md) when the project uses the Scientific Operator guide, has observation data, or has a comparison command. It helps the project choose checks for its scientific objectives.

@@ -34,6 +34,7 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
+- templates/modules/default-on/_source_analysis/
 - templates/modules/team-gated/architecture.py
 - templates/modules/team-gated/_prose/markdown.py
 - templates/modules/team-gated/_architecture/__init__.py
@@ -57,6 +58,7 @@ install/profiles/solo-greenfield.yml — document
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 templates/core/OPERATOR.md — copy
+templates/modules/default-on/_source_analysis/ — folder
 templates/modules/team-gated/architecture.py — copy
 templates/modules/team-gated/_prose/markdown.py — copy
 templates/modules/team-gated/_architecture/__init__.py — copy
@@ -677,6 +679,35 @@ def test_catalog_stays_whole() -> None:
         assert not any(f"dev/tools/bootstrap_{f}_labels.py" in roster for f in FORGES)
 
 
+@pytest.mark.parametrize("modules", [[], ["architecture-review"], ["test-graph"],
+                                     ["architecture-review", "test-graph"]])
+def test_source_readers_follow_either_tools_selection(tmp_path: Path, modules: list[str]) -> None:
+    from install.scaffold import main
+
+    target = tmp_path / "project"
+    target.mkdir()
+    profile = tmp_path / "profile.yml"
+    roster = "modules:\n" + "".join(f"  - {name}\n" for name in modules) if modules else "modules: []\n"
+    profile.write_text("project_name: Readers\ntest_command: pytest\n" + roster, encoding="utf-8")
+    assert main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
+    prefix = "dev/tools/_source_analysis/"
+    source = TEMPLATES / "modules/default-on/_source_analysis"
+    members = sorted(path.name for path in source.glob("*.py")) if modules else []
+    assert members or not modules
+    expected = [(f"modules/default-on/_source_analysis/{name}", prefix + name, True)
+                for name in members]
+    assert [row for row in install_manifest(modules) if row[1].startswith(prefix)] == expected
+    lock = read_lockfile(target)
+    rows = [(rec["src"], rec["dst"], rec["verbatim"]) for rec in lock["files"]
+            if rec["dst"].startswith(prefix)]
+    assert rows == expected
+    assert sorted(path.name for path in (target / prefix).glob("*.py")) == members
+    for name in members:
+        assert (target / prefix / name).read_bytes() == (source / name).read_bytes()
+    assert (target / "dev/tools/architecture.py").exists() == ("architecture-review" in modules)
+    assert (target / "dev/tools/test_graph.py").exists() == ("test-graph" in modules)
+
+
 @pytest.mark.parametrize("forge", [*FORGES, None, ANY_FORGE])
 def test_issue_capture_manifest_keeps_label_setup_in_the_installer(forge) -> None:
     rows = install_manifest(["issue-capture"], forge=forge)
@@ -765,6 +796,9 @@ class TestInstallLockfileRecordsKeepTheirShape:
         sources = [BOARD_SOURCE, BOARD_TOOL_SOURCE]
         if preset:
             sources.append(f"onboarding/{preset}.md")
+        readers = [row for row in install_manifest(modules)
+                   if row[1].startswith("dev/tools/_source_analysis/")]
+        sources.extend(src for src, _, _ in readers)
         optional = select_optional_templates(axes)
         sources.extend(source for source, _ in optional)
         for relative in sources:
@@ -774,6 +808,10 @@ class TestInstallLockfileRecordsKeepTheirShape:
         tool = target / BOARD_TOOL_DESTINATION
         tool.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(templates / BOARD_TOOL_SOURCE, tool)
+        for src, dst, _ in readers:
+            member = target / dst
+            member.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(templates / src, member)
         install_optional(templates, target, tokens, optional)
 
         assert write_install_lockfile(

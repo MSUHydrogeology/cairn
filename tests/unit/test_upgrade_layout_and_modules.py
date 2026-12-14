@@ -52,7 +52,7 @@ import pytest
 
 from install import scaffold, verify_integrity
 from install._scaffold import upgrade
-from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS, expand_preset
+from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS, expand_preset, module_specs
 from tests._repo_root import repository_root
 from tests._upgrade_fixture import (
     _MODULE,
@@ -1417,6 +1417,32 @@ class TestAdoptModule:
 
     NAME = "architecture-review"  # team-gated, opt-in; not in solo-greenfield
 
+    @pytest.mark.parametrize("first,second", [("architecture-review", "test-graph"),
+                                                ("test-graph", "architecture-review")])
+    def test_adopting_either_tool_reuses_the_existing_shared_readers(
+        self, tmp_path: Path, first: str, second: str,
+    ) -> None:
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        args = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT), "--adopt-module"]
+        prefix = "dev/tools/_source_analysis/"
+
+        assert s.main([*args, first]) == 0
+        installed = [rec for rec in s.read_lockfile(target)["files"]
+                     if rec["dst"].startswith(prefix)]
+        expected = {dst for _, dst, _ in s.install_manifest([first]) if dst.startswith(prefix)}
+        assert {rec["dst"] for rec in installed} == expected
+        assert len(installed) == len(expected) and expected
+        path = target / prefix / "__init__.py"
+        changed = path.read_bytes() + b"\n# local source reader change\n"
+        path.write_bytes(changed)
+
+        assert s.main([*args, second]) == 0
+        lock = s.read_lockfile(target)
+        assert {first, second}.issubset(lock["modules"])
+        assert [rec for rec in lock["files"] if rec["dst"].startswith(prefix)] == installed
+        assert path.read_bytes() == changed
+
     def test_adopt_records_on_disk_content_not_template(self, tmp_path: Path) -> None:
         # The LHM scenario: the module's files are already on disk + customized.
         target = tmp_path.resolve()
@@ -1676,8 +1702,7 @@ class TestAdoptModule:
         # Strip the module back out of the lockfile; the files stay on disk,
         # UNTOUCHED -- still byte-identical to what adoption would install.
         lock = s.read_lockfile(target)
-        dsts = {sp.dst for sp in s._MODULE_MAPPINGS[self.NAME]}
-        dsts.add("dev/tools/_prose/markdown.py")
+        dsts = {spec.dst for _, spec in module_specs([self.NAME], _MODULE_MAPPINGS)}
         lock["modules"] = [m for m in lock["modules"] if m != self.NAME]
         lock["files"] = [r for r in lock["files"] if r["dst"] not in dsts]
         (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
@@ -1727,8 +1752,7 @@ class TestAdoptModule:
         out = capsys.readouterr()
         assert "dev/modules/architecture-review.md" in out.err
         assert "already tracked under another roster entry" in out.err
-        expected_dsts = {spec.dst for spec in _MODULE_MAPPINGS[self.NAME]}
-        expected_dsts.add("dev/tools/_prose/markdown.py")
+        expected_dsts = {spec.dst for _, spec in module_specs([self.NAME], _MODULE_MAPPINGS)}
         recorded = len(expected_dsts - {"dev/modules/architecture-review.md"})
         assert f"recorded {recorded} file(s)" in out.out
         assert "1 already tracked under another roster entry" in out.out

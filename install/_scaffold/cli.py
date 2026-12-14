@@ -73,11 +73,13 @@ from .config import (
     _MODULE_MAPPINGS,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
+    _SOURCE_ANALYSIS_DST,
     _as_str_list,
     expand_preset,
     format_profile_summary,
     load_config,
     missing_required_tokens,
+    module_specs,
     reference_script_token_defaults,
     select_optional_templates,
     security_axes,
@@ -243,6 +245,8 @@ def main(argv: list[str] | None = None) -> int:
       The unrestricted manifest still lists every installable file.
     - An unsupported explicit selection fails before reporting a selected
       roster or changing the target.
+    - A selected source reader missing from the Cairn distribution stops the
+      install before changing the target.
     """
     raw = sys.argv[1:] if argv is None else argv
     # `scaffold.py upgrade ...` routes to the adopter upgrade path, which has
@@ -390,6 +394,13 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+
+    for _, spec in module_specs(modules, _MODULE_MAPPINGS):
+        if (spec.dst.startswith(_SOURCE_ANALYSIS_DST)
+                and not (templates_root / "modules" / spec.src).is_file()):
+            print(f"error: Cairn source is missing the shared reader {spec.src}; restore it before installing.",
+                  file=sys.stderr)
+            return 2
 
     # A linked .gitignore is refused here, before the first write, so the
     # refusal never leaves a half-installed tree and a dry run predicts it.

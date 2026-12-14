@@ -2330,6 +2330,8 @@ def duplicate_destinations(
 
 
 # Module names map to one or more guides, settings or verbatim tool files.
+_SOURCE_ANALYSIS_DST = "dev/tools/_source_analysis/"
+
 _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "reflections": [
         InstallSpec("default-on/reflections.md", "dev/modules/reflections.md"),
@@ -2600,6 +2602,38 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/languages/python/reader.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/python/runner.py",
                     "dev/tools/_test_graph/languages/python/runner.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/__init__.py",
+                    "dev/tools/_source_analysis/__init__.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/c.py",
+                    "dev/tools/_source_analysis/c.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/cpp.py",
+                    "dev/tools/_source_analysis/cpp.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/facts.py",
+                    "dev/tools/_source_analysis/facts.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/fortran.py",
+                    "dev/tools/_source_analysis/fortran.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/java.py",
+                    "dev/tools/_source_analysis/java.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/javascript.py",
+                    "dev/tools/_source_analysis/javascript.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/julia.py",
+                    "dev/tools/_source_analysis/julia.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/markdown.py",
+                    "dev/tools/_source_analysis/markdown.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/matlab.py",
+                    "dev/tools/_source_analysis/matlab.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/python.py",
+                    "dev/tools/_source_analysis/python.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/python_syntax.py",
+                    "dev/tools/_source_analysis/python_syntax.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/r.py",
+                    "dev/tools/_source_analysis/r.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/resolver.py",
+                    "dev/tools/_source_analysis/resolver.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/rust.py",
+                    "dev/tools/_source_analysis/rust.py", verbatim=True),
+        InstallSpec("default-on/_source_analysis/scan.py",
+                    "dev/tools/_source_analysis/scan.py", verbatim=True),
     ],
     "doc-drift-prevention": [
         InstallSpec("team-gated/doc-drift-prevention.md",
@@ -2749,15 +2783,23 @@ def module_specs(
     Promises:
     - yields one Markdown parser row if Architecture or doc drift is selected,
       with the same source and destination in either case.
+    - yields one set of shared source reader rows if Architecture or the test
+      graph is selected, with the same sources and destinations in either case.
     - leaves other competing destination claims visible to the caller.
     """
     parser_dst = "dev/tools/_prose/markdown.py"
     for name in names:
         for spec in mappings.get(name, []):
             yield name, spec
-        if name == "architecture-review" and "doc-drift-prevention" not in names:
+        if name != "architecture-review":
+            continue
+        if "doc-drift-prevention" not in names:
             for spec in mappings.get("doc-drift-prevention", []):
                 if spec.dst == parser_dst:
+                    yield name, spec
+        if "test-graph" not in names:
+            for spec in mappings.get("test-graph", []):
+                if spec.dst.startswith(_SOURCE_ANALYSIS_DST):
                     yield name, spec
 
 

@@ -62,6 +62,7 @@ from .config import (
     _SECURITY_CHECKS,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
+    _SOURCE_ANALYSIS_DST,
     _minimal_yaml_parse,
     duplicate_destinations,
     expand_preset,
@@ -1275,6 +1276,7 @@ def _compute_upgrade(
     - Move a released claim checker default only when the reviewed write set
       and existing installation provide the trusted replacement files.
     - Keep an existing project model mapping as written.
+    - Stage the shared source reader package for Architecture or the test graph.
     """
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
     # Profile-sized assembly: materialize
@@ -1300,6 +1302,11 @@ def _compute_upgrade(
         if to_ref is not None and Path(rec["dst"]).name in _PROJECT_TOOL_RETIREMENTS
         and _theirs_bytes(cairn_root, templates_root, rec["src"], to_ref) is not None
     }
+    lock_modules = set(transition.get("modules", succeed_retired_modules(lock.get("modules") or [])))
+    module_rows = list(module_specs(sorted(lock_modules), _MODULE_MAPPINGS))
+    shared_dsts = {spec.dst for _, spec in module_rows
+                   if spec.dst.startswith(_SOURCE_ANALYSIS_DST)}
+    recorded = {rec["dst"]: rec for rec in lock.get("files", [])}
     retired = {id(r["rec"]): r for r in _classify_retired_records(
         target, lock, templates_root, git_gate=True, selected_old=selected_old)}
     plans: list[FilePlan] = []
@@ -1375,6 +1382,8 @@ def _compute_upgrade(
                     "before retrying the upgrade") from exc
         theirs_b = _theirs_bytes(cairn_root, templates_root, src_rel, to_ref)
         if theirs_b is None:
+            if dst in shared_dsts and to_ref is None:
+                raise ScaffoldSecurityError(f"Cairn source is missing the shared reader {src_rel}")
             plans.append(FilePlan(dst, "removed-upstream", None,
                                   "no longer in upstream templates", None, None))
             continue
@@ -1511,7 +1520,6 @@ def _compute_upgrade(
     # A retired module counts as its successor, so an install that had
     # `coordination-tiers` or `testing-discipline` gains the successor's new
     # files; its existing records keep their `src` and `dst` and are skipped.
-    lock_modules = set(transition.get("modules", succeed_retired_modules(lock.get("modules") or [])))
     # A destination claimed by more than one of
     # the selected core / skills / adopted-module InstallSpecs is a mapping bug
     # -- refuse it globally, before any per-file detection, independent of
@@ -1523,7 +1531,7 @@ def _compute_upgrade(
     # forge.  A row already in the lockfile keeps updating through the ordinary
     # tracked-file path; this loop only decides what is NEW.
     profile_forge = _profile_forge(target)
-    for mod, spec in module_specs(sorted(lock_modules), _MODULE_MAPPINGS):
+    for mod, spec in module_rows:
         if not spec_applies(spec, profile_forge):
             continue
         # Canonical lockfile source key (matches install's
@@ -1531,15 +1539,21 @@ def _compute_upgrade(
         # module-relative ``InstallSpec.src``): used for BOTH the
         # new-upstream test and the recorded lockfile entry.
         canonical_src = f"modules/{spec.src}"
-        if canonical_src in lock_srcs:
+        if canonical_src in lock_srcs and spec.dst not in shared_dsts:
             continue  # already tracked -> not a new-upstream addition
         dst_rel = spec.dst
+        record = recorded.get(dst_rel, {})
+        if (dst_rel in shared_dsts and record.get("src") == canonical_src
+                and record.get("verbatim") is True):
+            continue
         if (dst_rel == ARCHITECTURE_REVIEW_NEW
                 and os.path.lexists(target / ARCHITECTURE_REVIEW_OLD)):
             continue  # the owner must reconcile the hand-created rubric first
         theirs_b = _theirs_bytes(
             cairn_root, templates_root, canonical_src, to_ref)
         if theirs_b is None:
+            if dst_rel in shared_dsts and to_ref is None:
+                raise ScaffoldSecurityError(f"Cairn source is missing the shared reader {canonical_src}")
             continue
         seen_new.add(dst_rel)
         # Under an explicit ``--to <ref>``,
@@ -1614,7 +1628,6 @@ def _compute_upgrade(
 
     # The executable plans decide whether the new command is usable. Render
     # prose only after collision handling has settled their planned bytes.
-    recorded = {rec["dst"]: rec for rec in lock.get("files", [])}
     claim_inputs = _project_tool_inputs("claim_check.py")
     staged_tools = {
         fp.dst: (recorded.get(fp.dst, {"src": fp.src, "verbatim": fp.verbatim}),
@@ -2719,7 +2732,12 @@ def _cmd_init_lock(
     commit = _manifest_cairn_commit(target)
     records: list[dict[str, Any]] = []
     classification: dict[str, list[str]] = {"verbatim": [], "unrecoverable-base": []}
+    modules = set(_MODULE_MAPPINGS) | _SECURITY_CHECKS
+    discovered = {m for m in modules - {"security"}
+                  if (target / "dev" / "modules" / f"{m}.md").is_file()}
     entries = _lock_file_list(list(_MODULE_MAPPINGS), [])
+    if not discovered.intersection({"architecture-review", "test-graph"}):
+        entries = [row for row in entries if not row[1].startswith(_SOURCE_ANALYSIS_DST)]
     mapped_dsts = {dst for _src, dst, _vb in entries}
     entries += [(src, dst, verbatim) for src, dst, verbatim, _, _ in _RETIRED_INSTALLS
                 if _legacy_security_path(dst) and dst not in mapped_dsts]
@@ -2763,9 +2781,6 @@ def _cmd_init_lock(
             classification["unrecoverable-base"].append(dst_rel)
         records.append(rec)
     _source_repository, _source_licenses = _cairn_provenance(cairn_root)
-    modules = set(_MODULE_MAPPINGS) | _SECURITY_CHECKS
-    discovered = {m for m in modules - {"security"}
-                  if (target / "dev" / "modules" / f"{m}.md").is_file()}
     if any(rec["dst"] == "dev/tools/content_scan.py" for rec in records):
         discovered.add("content-security")
     lock = {
@@ -3229,7 +3244,12 @@ def _cmd_adopt_module(
 
     Adds the module to ``modules`` and seeds its ``.gitignore`` entries.
     Fail-closed on an unknown name; a no-op if the module is already
-    locked."""
+    locked.
+
+    Promises:
+    - Either source analysis consumer fills any missing shared reader rows
+      and keeps the first consumer's valid records and local file edits.
+    """
     explicit_python = name == "python-security"
     if explicit_python:
         name = "security"
@@ -3399,8 +3419,32 @@ def _cmd_adopt_module(
     specs = [spec for _, spec in module_specs([name], _MODULE_MAPPINGS)]
     spec_dsts = {spec.dst for spec in specs}
     new_files = [dict(rec) for rec in lock.get("files", [])]
+    records = {rec["dst"]: rec for rec in new_files}
+    sources: dict[str, bytes] = {}
+    for spec in specs:
+        if not spec.dst.startswith(_SOURCE_ANALYSIS_DST):
+            continue
+        src = f"modules/{spec.src}"
+        record = records.get(spec.dst)
+        dst = target / spec.dst
+        if record is not None and (record.get("src") != src or record.get("verbatim") is not True
+                                   or not os.path.lexists(dst)):
+            print(f"error: restore the shared reader {spec.dst} and its lock record before adoption.",
+                  file=sys.stderr)
+            return 2
+        raw = _read_cutover_file(templates_root, src)
+        if raw is None:
+            print(f"error: Cairn source is missing the shared reader {src}; restore it before adoption.",
+                  file=sys.stderr)
+            return 2
+        try:
+            _assert_safe_write(dst, target)
+            _read_regular_bytes(dst, single_link=True, limit=1024 * 1024)
+        except ScaffoldSecurityError as exc:
+            print(f"error: shared reader adoption refused: {_display_name(str(exc))}", file=sys.stderr)
+            return 2
+        sources[spec.dst] = raw
     security_writes: dict[str, bytes] = {}
-    security_sources: dict[str, bytes] = {}
     guide_cache_write: tuple[Path, bytes] | None = None
     if adopted_security is not None:
         try:
@@ -3413,7 +3457,7 @@ def _cmd_adopt_module(
                     raise ScaffoldSecurityError(f"missing security template for {spec.dst}")
                 if spec.dst in lock_dsts or (spec.dst.endswith(".py") and old is not None and old != source):
                     raise ScaffoldSecurityError(f"security adoption has an occupied destination at {spec.dst}")
-                security_sources[spec.dst] = source
+                sources[spec.dst] = source
             guide = target / _SECURITY_GUIDE
             _assert_safe_write(guide, target)
             current = _read_regular_bytes(guide)
@@ -3468,7 +3512,7 @@ def _cmd_adopt_module(
                 file=sys.stderr,
             )
             continue  # already tracked under another roster entry; skip the file
-        theirs_b = (security_sources[dst_rel] if adopted_security is not None
+        theirs_b = (sources[dst_rel] if dst_rel in sources
                     else _theirs_bytes(cairn_root, templates_root, src_rel, None))
         if theirs_b is None:
             print(f"error: upstream template {src_rel!r} for module {name!r} "
@@ -4528,6 +4572,8 @@ def _apply_upgrade(
     - Refuses a staged replacement of the project's existing portable sweep policy.
     - Uses the verified staged checker bytes when migrating a released claim command.
     - Refuses a staged replacement of the project's existing model mapping.
+    - Requires every selected shared source reader and its lock record before
+      applying a staged upgrade from the current Cairn source.
 
     ``force`` (the ``--force`` flag) skips the Layer-3 dirty-tree Git check
     (#56): ``--apply`` refuses when its write-set would overwrite
@@ -4863,6 +4909,35 @@ def _apply_upgrade(
         print(f"error: staged non-advancing file(s) {non_adv} cannot be "
               "applied; re-run `upgrade --stage`.", file=sys.stderr)
         return 1
+    modules = security_transition.get("modules", succeed_retired_modules(lock.get("modules") or []))
+    readers = [spec for _, spec in module_specs(modules, _MODULE_MAPPINGS)
+               if spec.dst.startswith(_SOURCE_ANALYSIS_DST)]
+    by_dst = {rec["dst"]: rec for rec in lock_files}
+    to_ref = meta.get("to_ref")
+    if readers and to_ref is not None and not any(spec.dst in by_dst or spec.dst in staged_meta for spec in readers):
+        # A real historical upgrade may precede the package. Do not use a
+        # ref supplied by stage metadata alone as evidence of that exception.
+        revision = _resolve_commit_oid(cairn_root, to_ref) if isinstance(to_ref, str) else None
+        if revision is not None and _theirs_bytes(
+                cairn_root, templates_root, "modules/default-on/_source_analysis/__init__.py", revision) is None:
+            readers = []
+    if readers:
+        entries = meta.get("new_entries", {})
+        if not isinstance(entries, dict):
+            raise ScaffoldSecurityError("staged lock records are invalid; run --stage again")
+        for spec in readers:
+            dst = spec.dst
+            entry = by_dst.get(dst)
+            if dst in entries and dst in staged_meta:
+                if entry is not None:
+                    raise ScaffoldSecurityError(f"staged upgrade duplicates the lock record for {dst}; "
+                                                "run --stage again")
+                entry = entries[dst]
+            path = f"{_STAGING_REL}/files/{dst}" if dst in staged_meta else dst
+            if (not isinstance(entry, dict) or entry.get("src") != f"modules/{spec.src}"
+                    or entry.get("verbatim") is not True or _read_cutover_file(target, path) is None):
+                raise ScaffoldSecurityError(f"shared reader {dst} or its lock record is missing or invalid; "
+                                            "restore it and run --stage again")
     new_claim_command = None
     if ((lock.get("tokens") or {}).get(_CLAIM_TOKEN) in _OLD_CLAIM_DEFAULTS
             and meta.get("to_ref") is None):
