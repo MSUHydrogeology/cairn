@@ -1,11 +1,11 @@
 # Plan: Split git_read into a package
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-split-git-read.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 3d5500bb0 (Claude (Reviewer), 2026-12-14); plan security bad861866 (Claude (Security Review), 2026-12-14); code usual 0e029d688 (Claude (Reviewer), 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md)
 
 ## Build summary
 
@@ -127,6 +127,21 @@ Remaining: `tests/test_upgrade_edit_check_runs_no_project_programs.py::test_link
 
 ## Plan costs
 
+Project attribution on 2026-12-14 UTC was 80.0% (7,409 of 9,259 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| code-review-revision | claude-opus-5-5 | high | 38 | 1475966.6 | none | unknown | none |
+| 8 | claude-opus-5-5 | high | 32 | 2731684 | none | unknown | none |
+| 7 | claude-opus-5-5 | high | 74 | 5364812 | none | unknown | none |
+| 6 | claude-opus-5-5 | high | 13 | 887705 | none | unknown | none |
+| 5 | claude-opus-5-5 | high | 84 | 5354834.2 | none | unknown | none |
+| 4 | claude-opus-5-5 | high | 85 | 6379186.2 | none | unknown | none |
+| 3 | claude-opus-5-5 | high | 27 | 1742175 | none | unknown | none |
+| 2 | claude-opus-5-5 | high | 22 | 2102158.6 | none | unknown | none |
+| 1 | claude-opus-5-5 | high | 23 | 1416242.8 | none | unknown | none |
+| revise-plan | claude-sonnet-5-5 | medium | 3 | 86201.1 | none | unknown | none |
+| plan-security-review | claude-opus-5-5 | high | 33 | 1574694.4 | none | unknown | none |
+| write-plan | claude-sonnet-5-5 | medium | 3 | 75783.4 | none | unknown | none |
+
+Commits: 28 before the archive commit (changed the plan or name it).

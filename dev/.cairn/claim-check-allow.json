@@ -58,7 +58,7 @@
         "tests/test_vm_tool.py"
       ]
     },
-    "dev/plans/2026-12-14-split-git-read.md": {
+    "dev/plans/archive/2026-12-14-split-git-read.md": {
       "paths": [
         "dev/tools/git_read.py",
         "templates/skills/_lib/git_read.py"
