@@ -46,3 +46,11 @@ This plan carries the proposal's upgrade and retirement work. The companion plan
 <!-- cairn:slot verification-commands -->
 Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 <!-- cairn:end verification-commands -->
+
+## Plan review -- Codex (Security Review) -- 2026-12-14
+
+Findings on `73dde000f`, from the plan, accepted proposal and paths below. I read the existing public upgrade path. The proposed deletion probe awaits implementation.
+
+1. **An adopted collision can become the new default checker.** The existing collision route records a project file as a fork (`install/_scaffold/upgrade.py:3384–3498`). If “carries the new checker” means a mapping or published row exists, a checkout that supplies its own launcher or package leaf can get new instructions pointing at its code. Refusing deletion alone still leaves the generated command pointing there. Closes it: advance the stock token and refresh the generated slot only when the launcher and required claim-check files match the selected trusted source, using apply's verified bytes for staged files. A public upgrade case adopts a different launcher and checks that the stock command stays on the old path.
+2. **A new guide baseline can coexist with old label instructions.** `--ack-review-only` can publish a recovered upstream ancestor while leaving the live file in place (`upgrade.py:4848–4871`, `4941–4945`). A project-controlled guide can therefore still direct agents to the soon-deleted script even with the expected ancestor. Closes it: bind the baseline to the trusted source and require the safely read live setup instruction to name the exact release command for that forge. Check an acknowledged review-only guide with the old instruction and assert the old script stays.
+3. **Pending needs a specific finalization branch.** The finalize loop clears `gone`, handles `blocked`, and otherwise can advance the record hash (`upgrade.py:3751–3787`). Closes it: specify that pending never clears or rehashes an affected row, including in scoped and forced finalization. The absent or linked replacement probe should also check that both finalization forms preserve the affected record.
