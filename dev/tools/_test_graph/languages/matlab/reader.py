@@ -512,9 +512,10 @@ def _case_name(code, first, last, path):
     return None if name is None or function == stem else name
 
 
-# What the two skip hooks read: the comment marker, the assumption calls and a test's name.
+# What the two skip hooks read: the comment marker, the entry line that may open a file, the assumption calls and
+# a test's name.
 _CASES = shared.Language(
-    plugin=PLUGIN, suffix='.m', comment='%', block=('%{', '%}'), starts=((r'function\b', 'function'),),
+    plugin=PLUGIN, suffix='.m', comment='%', block=('%{', '%}'), starts=((r'function\b', 'function'),), skip=_ENTRY,
     skip_forms=re.compile(r'\bassume\w*\s*\('), case_name=_case_name, case_depth=None,
 )
 matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed, private_reach=True, language=_CASES,

@@ -763,8 +763,9 @@ def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
     assert set(facts["declarations"]) == {member + "#promises", "@__promises__"}
 
 
-# One test file per language: ``{file}`` sits in the opening comments, ``{case}`` directly above the case, ``{stray}``
-# above no case; then the case's name, its skip form's text and where the driver reports it (a line or the mark).
+# One test file per language: ``{file}`` sits in the opening comments (a blank line follows it), ``{case}`` directly
+# above the case, ``{stray}`` above no case; then the case's name, its skip form's text and where the driver reports
+# it (a line or the mark).
 HOST_REASON = "requires native posix test host"
 HOSTS = {
     "javascript": ("tests/a.test.js", """\
@@ -884,6 +885,10 @@ HOSTS = {
 }
 
 
+UNNAMED = {"javascript": "describe('suite', () => {\n  test('first', () => {});\n});\n",
+           "julia": '@testset "first $(1)" begin\nend\n'}
+
+
 @pytest.mark.parametrize("language", HOSTS)
 def test_a_test_host_comment_marks_a_file_or_a_case_and_the_reader_finds_its_skip(language):
     path, template, case, statement, where = HOSTS[language]
@@ -894,7 +899,8 @@ def test_a_test_host_comment_marks_a_file_or_a_case_and_the_reader_finds_its_ski
     def source(**slots):
         text = textwrap.dedent(template)
         for slot in ("file", "case", "stray"):
-            text = text.replace("{" + slot + "}", f"{mark} Test host: {slots[slot]}\n" if slot in slots else "")
+            line = f"{mark} Test host: {slots[slot]}\n" + ("\n" if slot == "file" else "") if slot in slots else ""
+            text = text.replace("{" + slot + "}", line)
         return text.encode()
 
     whole = reader.file_marks(path, source(file=other), config={})
@@ -905,6 +911,9 @@ def test_a_test_host_comment_marks_a_file_or_a_case_and_the_reader_finds_its_ski
     for bad in ({"case": "windows"}, {"file": other, "case": other}, {"stray": other}):
         with pytest.raises(ValueError):
             reader.file_marks(path, source(**bad), config={})
+    if language in UNNAMED:  # in the opening comments, directly above a case the driver names otherwise
+        with pytest.raises(ValueError):
+            reader.file_marks(path, f"{mark} Test host: {other}\n{UNNAMED[language]}".encode(), config={})
 
     observed = ({"kind": "mark"} if where == "mark" else
                 {"kind": "call", "path": path, **({} if where is None else {"line": where})})

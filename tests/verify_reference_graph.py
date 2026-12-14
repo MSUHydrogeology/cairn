@@ -187,7 +187,7 @@ print(json.dumps(max(records, key=lambda record: record["seq"]).get("skips")))
                     f"reason=\"requires native {host} test host\")\n\nfrom math import exp, isfinite, pi, sin\n")
         else:
             marker = {"julia": "#", "r": "#", "fortran": "!", "matlab": "%"}.get(language, "//")
-            edit = (f"{marker} Guards:\n", f"{marker} Test host: {host}\n{marker} Guards:\n")
+            edit = (f"{marker} Guards:\n", f"{marker} Test host: {host}\n\n{marker} Guards:\n")  # its own block
         _commit_edit(project, name, *edit, f"Mark the file for {host}")
         shown = applicable() == every
         _git(project, "revert", "--no-edit", "HEAD")

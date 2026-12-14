@@ -95,7 +95,9 @@ public final class CairnJUnitDriver {
             public void executionSkipped(TestIdentifier id, String reason) {
                 if (id.isTest()) {
                     line("case", file, caseName(id), "incomplete", "0");
-                    line("skip", file, caseName(id), "skipped", reason(reason), "mark");
+                    // A condition annotation's reason reads "<condition> ==> <reason>"; keep the author's reason.
+                    line("skip", file, caseName(id), "skipped", reason(reason == null ? null
+                            : reason.replaceFirst("(?s)^.*? ==> ", "")), "mark");
                 }
             }
 

@@ -577,13 +577,14 @@ class Reader:
         """Read a test file's ``Test host:`` declarations from its source alone.
 
         ``Test host: posix`` or ``Test host: nt`` in the comment block directly above a case marks that case (the key
-        is ``path::case``); elsewhere in the file's opening comments it marks the whole file (the key is the path).
+        is ``path::case``). In the file's opening comments, in a block followed by a blank line or by one of the
+        language's opening lines (``Language.skip``, such as imports), it marks the whole file (the key is the path).
 
         Promises:
         - Return ``{'left_out', 'guarded': False, 'marks'}``; ``left_out`` is True when the file's own mark names
           the other platform than this host's.
         - Raise ``NativeMarkError`` for a host other than ``nt`` or ``posix``, a repeated declaration, or a
-          declaration on a case the reader cannot name as its driver does.
+          declaration directly above any other statement, such as a case the reader cannot name as its driver does.
         """
         from ..core.release import NativeMark, NativeMarkError  # noqa: PLC0415 (the release module loads readers)
         found = {'left_out': False, 'guarded': False, 'marks': {}}
@@ -601,7 +602,7 @@ class Reader:
             case = source.declared_case(number)
             if case is not None:
                 key = f'{path}::{case}'
-            elif number in opening:
+            elif number in opening and source.opens_file(number):
                 key = path
             else:
                 raise NativeMarkError(f'native marks: {path} line {number} is above no case the reader can name',
@@ -928,6 +929,16 @@ class _CaseSource:
         if language.block and text.endswith(language.block[1]):
             text = text[:-len(language.block[1])].strip()
         return text
+
+    def opens_file(self, number):
+        """Return True when the comment block holding line ``number`` ends the file or is followed by a blank line
+        or one of the language's opening lines."""
+        below = number
+        while below <= len(self.lines) and self.comment_text(below) is not None:
+            below += 1
+        if below > len(self.lines) or not self.lines[below - 1].strip():
+            return True
+        return self.language.skip is not None and bool(self.language.skip.match(self.lines[below - 1].strip()))
 
     def declarations(self):
         """Yield ``(line number, host)`` for each ``Test host:`` comment line."""
