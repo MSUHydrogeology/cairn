@@ -76,3 +76,9 @@ The accepted proposal governs this work. The install and upgrade plan owns mappi
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-14
+
+I compared the plan with the accepted proposal, the current link and snippet discovery functions, the lock reader and the sibling upgrade plan at `73dde000f`. The two discovery functions are identical in the sections I read, and the shared parser already serves Consumer. I did not run tests or install an adopter project.
+
+1. **The combined check's continuation promise has no distinguishing check.** Step 2 requires every selected bundled check to run even after another fails. The broken-link case in “Shown working” can pass if dispatch returns immediately on that failure, so it cannot establish that a later check ran. Exercise the public command with a failing first selected check and a separately detectable later failure, and require both results and a nonzero exit. This checks that a user receives the full set of findings in one invocation.
