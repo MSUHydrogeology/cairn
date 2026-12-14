@@ -1,7 +1,7 @@
 # Plan: Skips with reasons and platform-only tests in every language
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -117,7 +117,9 @@ Not run: every permanent test file. `select 2413330fb 0bb06e36f` names 15 files:
 
 Review fixes: findings 1 and 2 landed in `53d100e54`, lock rows in `1668e6258`, checked with Python 3.13.13 from the bound environment. Scratch probes refused a `Test host:` comment directly above `describe(...)`, an interpolated Julia testset and a repeated JavaScript name, and kept file marks followed by an import or a blank line. The Java driver, built with the JUnit 1.13.4 console jar, gave `requires native nt test host` for `@DisabledOnOs(value = OS.MAC, disabledReason = ...)`. A graph run at `1668e6258`, from a clean detached worktree, with `--new-environment` (Cairn's Python runner files changed): `tests/test_native_runners.py` and `tests/test_test_graph_store.py` (166 passed) and the six general canary files (455 passed), 8 of 8 green; environment accepted.
 
-Remaining: the graph run of the other selected files and of `tests/release/test_reference_model_graph.py` (the reference verifier), with Julia and Rust once their settings are recorded. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches").
+Finding 3 of the code review is settled by the Maintainer's Plan change (finding 3) of 2026-12-14: no roster change; the note is in `dev/rules/development-environment.md` (`5de2e1283`).
+
+Remaining: the graph run of the other selected files and of `tests/release/test_reference_model_graph.py` (the reference verifier), Julia and Rust included now that their settings are recorded. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches").
 
 ## Plan change -- Maintainer -- 2026-12-14
 
