@@ -1,7 +1,7 @@
 # Plan: Estimate the step for early delegated replies
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-estimate-early-work.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 05147cb82 (GPT-6.1 Terra, 2026-12-13); plan security 6d74c39a9 (GPT-6.2 Sol, 2026-12-13)
