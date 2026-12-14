@@ -44,6 +44,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
@@ -250,12 +251,43 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     return (given if preserve_argv else path), None
 
 
-def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None, project_root=None):
+def host_selection(env_name, default, *, recorded=None, caller=None, anywhere=False):
+    """Return the program the host setting, the environment record or the Mac default names.
+
+    Promises:
+    - Prefer the named setting, then the caller's record entry ``recorded`` (a ``(section, name)`` pair), then
+      ``default`` (a path or a function that returns one or None), used on the Mac only unless ``anywhere`` says
+      the default is derived from another selected tool, not guessed.
+    - Off the Mac, with neither setting nor record, raise ``ValueError`` naming the setting and the command that
+      records the entry.
+    """
+    value = os.environ.get(env_name)
+    if value:
+        return value
+    if recorded is not None and caller is not None:
+        try:
+            value = recorded_program(caller, *recorded, env_name)
+        except RuntimeError:  # the session kernel cannot read a record here: treat it as none
+            value = None
+        if value:
+            return value
+    if anywhere or sys.platform == 'darwin':
+        value = default() if callable(default) else default
+        if value:
+            return value
+    how = f' or record it with: python dev/tools/session.py environment set {recorded[0]} {recorded[1]} \'{{"path": "<path>", "version": "<version>"}}\'' if recorded else ''
+    raise ValueError(f'{env_name} is unset: name the installed program on the host{how}')
+
+
+def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None, project_root=None,
+              recorded=None, anywhere=False):
     """Return the identity of a selected or host-discovered executable.
 
     Promises:
     - Use ``selected`` first, including a project-selected host path, then the named environment variable, then
-      ``default`` (a path or a function that returns one or None).
+      the caller's record entry ``recorded`` (a ``(section, name)`` pair), then ``default`` (a path or a function
+      that returns one or None) on the Mac only. Off the Mac a tool with no setting or record is refused with
+      the setting and the command that records it.
     - Require an absolute, regular executable whose given and resolved paths are outside the checkout. Require a
       plain path when ``plain`` is set and apply ``check`` to the resolved path when supplied.
     - For a program already selected by ``project_program``, allow an untracked executable inside
@@ -269,11 +301,8 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
         ``path`` (the resolved program), ``sha256`` (its bytes), ``version`` (the first line of the output, or
         ``''``), ``output`` (all of it) and ``version_sha256``.
     """
-    value = selected if selected is not None else os.environ.get(env_name)
-    if value is None:
-        value = default() if callable(default) else default
-    if not value:
-        raise ValueError(f'{env_name} is unset: name the installed program on the host')
+    value = selected if selected is not None else host_selection(
+        env_name, default, recorded=recorded, caller=Path(project_root or root).resolve(), anywhere=anywhere)
     given = Path(value)
     if not given.is_absolute():
         raise ValueError(f'{env_name} must name an absolute program')

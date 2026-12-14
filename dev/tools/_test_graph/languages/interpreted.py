@@ -106,7 +106,8 @@ class Row:
     needs: str = ''  # the refusal for a version outside the rule
     plain: bool = False  # refuse a program reached through a link
     check: object = None  # may refuse the program path further
-    recorded: str = ''  # the local interpreter entry to try when the host variable is unset
+    recorded: str = ''  # the local environment entry to try when the host variable is unset
+    section: str = 'interpreters'  # the environment section that holds ``recorded``
     refusals: dict = field(default_factory=dict)  # the driver's refusal codes and their messages
     one_child: bool = False  # one child for every file (start-up or builds are costly)
     precheck: object = None
@@ -138,24 +139,24 @@ def identity(row, root, *, config):
 
     Promises:
     - Bind the row's facts and tool source hashes.
-    - For a row with a recorded launcher, honor the invocation setting first and consult the caller's
-      record before the host default.
+    - For a row with a recorded program, honor the invocation setting first and consult the caller's
+      record before the Mac-only default.
     """
     root = Path(root).resolve()
     if row.env is None:
         facts = project_facts(selected_python(config, root)) if row.plugin == 'python' else {}
     else:
-        selected = None
-        if row.recorded and not os.environ.get(row.env):
-            caller = config.get('environment_root', root)
-            selected = shared.recorded_program(caller, 'interpreters', row.recorded, row.env)
+        caller = config.get('environment_root', root)
+        entry = (row.section, row.recorded) if row.recorded else None
+        from_record = bool(entry and not os.environ.get(row.env)
+                           and shared.recorded_program(caller, *entry, row.env))
         try:
             program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check,
-                                       selected=selected)
+                                       project_root=caller, recorded=entry)
         except ValueError as error:
-            if selected is None:
+            if not from_record:
                 raise
-            raise ValueError(f'the recorded interpreters.{row.recorded} must name the installed launcher '
+            raise ValueError(f'the recorded {row.section}.{row.recorded} must name the installed launcher '
                              f'by its real path. {error}') from error
         if row.version is not None and not row.version.fullmatch(program['version']):
             raise ValueError(row.needs)

@@ -14,8 +14,8 @@ refusal, constrains the crates. Cargo checks a crate's checksum when it unpacks 
 Nothing is downloaded during a run: the crates are fetched once, by hand, into the host folder.
 
 Promises:
-- Find ``cargo`` and ``rustc`` from the host (``CAIRN_CARGO``, ``CAIRN_RUSTC``, else Homebrew's), never from project
-  settings, and give cargo only ``CARGO_HOME``, ``CARGO_NET_OFFLINE``, ``CARGO_TARGET_DIR`` and ``RUSTC``.
+- Find ``cargo`` and ``rustc`` from the host (``CAIRN_CARGO``, ``CAIRN_RUSTC``, else the environment record, else Homebrew's on the Mac), never from
+  project settings, and give cargo only ``CARGO_HOME``, ``CARGO_NET_OFFLINE``, ``CARGO_TARGET_DIR`` and ``RUSTC``.
 - Read no cargo configuration: refuse a ``.cargo`` folder from the checkout root down to the copy folder, a cargo
   configuration file in a folder above the checkout and one in the host folder.
 - Check ``cargo metadata`` before building: the workspace is the copy folder, every package is a registry package whose
@@ -56,7 +56,8 @@ _OUTCOME = {'ok': 'passed', 'FAILED': 'failed', 'ignored': 'incomplete'}
 
 def _facts(root, config, program):
     """Read the installed cargo and rustc, the manifest and lock and the host folder (the identity's fields)."""
-    rustc = shared.toolchain(*RUSTC, root=root)
+    rustc = shared.toolchain(*RUSTC, root=root, project_root=config.get('environment_root', root),
+                             recorded=('compilers', 'rustc'))
     home = _cargo_home(root)
     folder = shared.folder(config, 'rust')
     tracked = shared.head_tracked(root)
@@ -320,6 +321,7 @@ def _execute(unit):
 ROW = interpreted.Row(
     'rust', 'cargo', 'CAIRN_CARGO', '/opt/homebrew/bin/cargo', ['-vV'], _BRIDGE_PATH, _BRIDGE_PATH,
     lambda runtime: {'path': runtime['path'], 'version': runtime['version']}, refused=_FORBIDDEN, one_child=True,
-    identity_facts=_facts, plan=_plan, execute=_execute, shape=lambda raw, request: raw)
+    recorded='cargo', section='compilers', identity_facts=_facts, plan=_plan, execute=_execute,
+    shape=lambda raw, request: raw)
 
 globals().update(interpreted.interface(ROW))
