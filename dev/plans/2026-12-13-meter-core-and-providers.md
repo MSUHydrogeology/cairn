@@ -1,7 +1,7 @@
 # Plan: Separate Meter's provider readers from its accounting
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-core-and-providers.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual c5ddd2bef (GPT-6.1 Terra, 2026-12-13); plan security 82689ee3a (GPT-6.2 Sol, 2026-12-13)
