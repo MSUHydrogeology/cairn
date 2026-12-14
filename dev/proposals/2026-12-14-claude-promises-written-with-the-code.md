@@ -87,3 +87,17 @@ Prose: claim, link and neutrality gates on each changed Markdown file; twins byt
 > "Yes, write it up as a proposal. I accept this proposal at the requisite tier. Go ahead with implementation. If decisions need to be made, use this intent and the project rules to do so."
 
 The requisite tier is light: test tooling and prose rules are not on the high-risk list (`dev/rules/protected-surfaces.md`), and the change alters no test selection.
+
+## Implementation verification -- Claude (coordinator) -- 2026-12-14
+
+Implemented in `3301d2850` (the report, in `core/coverage.py` and its shipped twin, with its test in `tests/unit/test_test_graph_select.py`), `dcecc73c6` (the prose in `dev/rules/testing.md`, `dev/agent_collaboration.md`, `dev/plans/_template.md`, `dev/modules/test-graph.md` and their shipped copies), `3304242e4` (lock hashes) and `e66960205` (the new test expected exit 0 where the fixture's unguarded promise makes it 1, today's unchanged behaviour).
+
+Checked:
+- Through the graph at `e66960205`, by the implementer: `run --new-environment --files tests/unit/test_test_graph_select.py` passed, six files with the canaries, 456 tests, environment accepted. The test covers a new public name, a name made public by a rename, a move listed where it lands and cleared once it has a block, a new file with no block, an untouched name not listed, the rows on standard error and the exit status.
+- By the coordinator at `1a9d24c30`: `coverage d0cf94a9e 2a2af9a26`, the range that added the classes behind this proposal, now prints `missing-symbol-promise` rows for `Blob` and `RuleLoss` in `dev/tools/_architecture/consumer/checks.py` and its twin, on standard error.
+- The implementer ran the claim, link and content-scan gates on the eight changed Markdown files.
+
+Not checked: no separate neutrality gate was found or run.
+
+Remaining: the report names public names and new files without blocks. It does not name the case that started this, a whole-guarded file that needs a top-of-file block; `tests/unit/test_test_graph_select.py` still finds that one, after the commit.
+
