@@ -21,7 +21,6 @@ from __future__ import annotations
 import datetime as _dt
 import importlib.util
 import os
-import runpy
 import re
 import secrets
 import subprocess
@@ -186,9 +185,12 @@ def load_git_read_helper():
     folder = tool_folder()
     package = folder / "_git_read"
     try:
-        startup_source = read_regular_bytes(
-            folder / "tool_startup.py", _GIT_READ_SOURCE_MAX, root=folder)
-        module = runpy.run_path(str(folder / "tool_startup.py"))["load_source_package"](
+        startup_file = folder / "tool_startup.py"
+        startup_path = str(startup_file)
+        startup_source = read_regular_bytes(startup_file, _GIT_READ_SOURCE_MAX, root=folder)
+        startup = {"__file__": startup_path, "__name__": "_cairn_session_startup"}
+        exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+        module = startup["load_source_package"](
             "_cairn_verified_session_git_read", package,
             lambda name: read_regular_bytes(package / name, _GIT_READ_SOURCE_MAX, root=folder),
             startup_source=startup_source)

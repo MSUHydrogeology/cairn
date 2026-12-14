@@ -106,7 +106,6 @@ def _git_read_helper():
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    import runpy
 
     lib = _git_read_lib()
 
@@ -120,7 +119,9 @@ def _git_read_helper():
         startup_path = os.path.join(lib, "tool_startup.py")
         startup_source = read(startup_path)
         folder = os.path.join(lib, "_git_read")
-        module = runpy.run_path(startup_path)["load_source_package"](
+        startup = {"__file__": startup_path, "__name__": "_cairn_engine_startup"}
+        exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+        module = startup["load_source_package"](
             "_cairn_verified_engine_git_read", folder,
             lambda name: read(os.path.join(folder, name)),
             startup_source=startup_source)

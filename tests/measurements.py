@@ -49,7 +49,6 @@ from __future__ import annotations
 import ast
 import importlib.util
 import os
-import runpy
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -70,12 +69,15 @@ def _load_verified_git_read():
     if not folder.exists():
         folder = _REPO_ROOT / "tools"
     try:
-        startup = folder / "tool_startup.py"
+        startup_path = str(folder / "tool_startup.py")
+        startup_source = Path(startup_path).read_bytes()
+        startup = {"__file__": startup_path, "__name__": "_cairn_measurements_startup"}
+        exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
         package = folder / "_git_read"
-        module = runpy.run_path(str(startup))["load_source_package"](
+        module = startup["load_source_package"](
             "_cairn_verified_git_read", package,
             lambda name: (package / name).read_bytes(),
-            startup_source=startup.read_bytes())
+            startup_source=startup_source)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module
