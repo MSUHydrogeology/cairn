@@ -1,10 +1,10 @@
 # Plan: Python's selection facts leave the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13)
+**Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13); code usual 56dabd53d (Claude (Reviewer), 2026-12-14)
 **Proposal costs**: omit
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
@@ -84,13 +84,13 @@ Plan 3 as the proposal lists it, plus three items in the proposal's scope that e
 - **Direct check.** `select` on `0e078f3d4~1 0e078f3d4` and `29cb2f600~1 29cb2f600` (both edit `tests/conftest.py`) prints the same output with base and final code, on one checkout frozen at `5bd8c26bf`. The closeout records both outputs' hashes.
 - **Interpreter input.** A temporary planted check, deleted before commit: in a project with a tracked relative `python_interpreter`, an edit to that file selects the Python tests, with base and final code.
 - **MATLAB's program input.** `test_each_selection_route_selects_exactly_its_tests` gains one route case, `matlab-program-input`: a project with a MATLAB entry whose `python` program is a tracked relative file and one MATLAB test; an edit to that program selects that test, and an unchanged tree selects nothing. No other case's expected selection changes; if the shared fixture cannot take a MATLAB entry without that, the case builds its own project. The Plan change authorizes this edit to a protected test.
-- **`init`.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups`, `test_init_reads_the_one_testpaths_folder_and_refuses_others` and `test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multiline_key` (`tests/unit/test_test_graph_select.py`) pass unedited. After the commit, only `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py` runs (the Maintainer's rule for that file, recorded in plan 2).
+- **`init`.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups`, `test_init_reads_the_one_testpaths_folder_and_refuses_others` and `test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multiline_key` (`tests/unit/test_test_graph_select.py`) pass unedited. After the commit, `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` and `test_a_package_imported_under_another_name_records_from_its_own_folder`, which run `init` through the command line, are the `init` cases of `tests/release/test_test_graph_port.py` that run (the Maintainer's rule for that file, recorded in plan 2: run the port tests that touch changed paths).
 - **Saved results survive.** `test_init_convert_converts_a_format_13_graph_keeping_file_records_and_python_results` and `test_format_11_graph_converts_on_write_and_keeps_its_results` (`tests/test_test_graph_store.py`) pass unedited.
-- **`replay`.** The replay case in `tests/test_test_graph_git_reads.py` passes. A direct run over two commits with Cairn's saved graph prints seconds lines, and one X is compared with a sum computed by hand from the saved records.
+- **`replay`.** `test_named_runs_reuse_passes_and_leave_gaps_not_green` (`tests/release/test_test_graph_port.py`), the one test that runs `replay` over a saved graph, passes; the replay call in `tests/test_test_graph_git_reads.py` runs it with no saved graph and passes. A direct run over two commits with Cairn's saved graph prints seconds lines, and one X is compared with a sum computed by hand from the saved records.
 - **Roster.** `tests/contract/test_test_graph_roster.py` passes with only its fixture changed; a project with no graph table gets the refusal once, by a scratch probe.
 - **Checks no weaker.** A scratch table probes the guard-marker refusal once; the code review answers what could now pass that failed before.
 - **The boundary.** At the last commit, search 1 finds 0 core lines (62 at `5bd8c26bf`), searches 2 and 3 stay 0, `git grep -i fixture` finds 0 (28), and the Python plugin names fall from 11 lines to the 2 named above.
-- **Graph run.** The changed test files join plans 1 and 2's deferred graph run; the count goes to the Maintainer first. Plain `pytest` is never run on them.
+- **Graph run.** The selected test files and the three port cases join plans 1 and 2's graph run, which the coordinator batches into the end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches"). Plain `pytest` is never run on them.
 - **Copies and prose.** Shipped copies match byte for byte; `install/verify_integrity.py`, `claim_check` and `tests/check_cairn.py` pass.
 
 ## Review outcomes
@@ -103,6 +103,11 @@ Plan review `a2b666d4d` (Claude (independent Reviewer), 2026-12-13):
 4. Taken: `convert_table` uses the runner's existing `program_keys`; `entry_from_moved` is dropped.
 5. Taken: the `FORMAT_13_NAMES` row and The work item 6 say search 1 reaches 0 there by relocation, and tie its removal to the `_CONVERTED_FROM` rule.
 6. Taken: the summary and index row names the Code Map reader of `FACTS_FORMAT` and maps `setupProviders` to `index['fixtureModules']`.
+
+Code review `56dabd53d` (Claude (Reviewer), 2026-12-14):
+
+1. Taken: Shown working's `init` bullet adds `test_a_package_imported_under_another_name_records_from_its_own_folder`, its `replay` bullet names `test_named_runs_reuse_passes_and_leave_gaps_not_green` in the port file, and the closeout's run list carries both. The `tests/test_test_graph_git_reads.py` file does call `replay` (line 180), with no saved graph; the bullet now says so.
+2. Taken: the closeout records `accept` for the three `new uncovered` rows, with the reason.
 
 ## Plan change -- Maintainer -- 2026-12-13
 
@@ -122,19 +127,8 @@ Items 1 to 8 landed in `346a5d0bb`, with lock rows in `2ba58c061`. One finding c
 
 Checks, all by temporary scripts deleted after use: the 39 key cases of `tests/unit/test_test_graph_select.py` gave identical selections and stale sets at base and final code; `select` on `0e078f3d4` and `29cb2f600` in a clone frozen at `5bd8c26bf` printed identical output with both (stdout SHA-256 `6996b6b222fc9d00...` and `8baf175d728ccb23...`); `init` wrote the same table for a `src/` and a flat layout, refused a project with no package and removed its canary when the write failed; `init --convert` and the guard-marker refusals matched base. `replay` over `921cbe57b` and `c825a7f1a` printed `seconds 1704.3 of 9813.4`; the same sums computed from the raw saved graph gave 1704.3 and 9813.4. An absent graph printed `no saved graph: no seconds`; an unreadable one exited 2. The roster refused a project with no graph table. Search 1 and `git grep -i fixture` find 0 core lines; search 2 finds no import beyond the registry; the Python plugin names left are `release.py` line 244 and `store.py` line 447. `verify_integrity` passes for 194 files; shipped copies match byte for byte.
 
-Two test edits beyond the plan: the roster fixture also needed `test_a_missing_roster_table_refuses_the_release_roster` to write its table before listing tests, since a project with no table is now refused; Guards lines move to `setup_closure`, `is_folder_setup`, both runners' `project_inputs` and `init_defaults`. `coverage 4eea2d221 2ba58c061` exits 1 on three rows: the reworded top-of-file promise blocks of `core/guards.py`, `core/initialize.py` and `core/select.py` have no guarding test.
+Two test edits beyond the plan: the roster fixture also needed `test_a_missing_roster_table_refuses_the_release_roster` to write its table before listing tests, since a project with no table is now refused; Guards lines move to `setup_closure`, `is_folder_setup`, both runners' `project_inputs` and `init_defaults`. `coverage 4eea2d221 2ba58c061` exits 1 on three rows: the reworded top-of-file promise blocks of `core/guards.py`, `core/initialize.py` and `core/select.py` have no guarding test. Disposition: `accept`. The `guards.py` and `select.py` blocks change wording only (setup names, and `replay` without `--junit`); the `initialize.py` block restates `init_table`'s own `Promises:` list. Each behavior the blocks name is guarded on its function: `init_table` and `guards.tests_below`, `setup_closure` and `plugin_test_guards` by `tests/unit/test_test_graph_select.py`, `select.replay` by `tests/test_test_graph_git_reads.py`.
 
-Not run: every permanent test file. `select 4eea2d221 2ba58c061` names 31 files for the coordinator's graph run, plus `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py`.
+Not run: every permanent test file. `select 4eea2d221 2ba58c061` names 31 files, plus three cases of `tests/release/test_test_graph_port.py`: `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green`, `test_a_package_imported_under_another_name_records_from_its_own_folder` and `test_named_runs_reuse_passes_and_leave_gaps_not_green`. No run over ten files was launched here.
 
-Remaining: the graph run of those files, count to the Maintainer first. Home: the Maintainer's quoted word in plan 2's "Every plugin still runs".
-
-## Code review -- Claude (Reviewer) -- 2026-12-14
-
-1. Two port tests run the rewritten `init` and `replay` through the command line, and the graph-run list in Remaining leaves both out. `test_named_runs_reuse_passes_and_leave_gaps_not_green` (`tests/release/test_test_graph_port.py` line 540) is the only permanent check that runs `replay` over a saved graph (line 592). "Shown working" places the replay case in `tests/test_test_graph_git_reads.py`, but that file has none. `test_a_package_imported_under_another_name_records_from_its_own_folder` (line 196) runs `init` and edits the canary text it writes. Plan 2 records the Maintainer's rule for this file: run the port tests that touch changed paths. Closes it: add both tests to Remaining beside `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green`, and name the port file in the replay bullet.
-2. The handoff coverage run exits 1, and the closeout gives no disposition. I reran `coverage 4eea2d221 2ba58c061` and got the same result: three `new uncovered` rows, the reworded top-of-file promise blocks of `core/guards.py`, `core/initialize.py` and `core/select.py`. Closes it: add one closeout line that records `accept` (the edits change wording only) or names a home.
-
-What I checked. I read the full diff of `346a5d0bb` for the core, the Python reader, runner and initialize, `scan.py` and the two tests. All 19 changed tool files match their shipped twins byte for byte. A search at `62e114495` for the old names (`is_support`, `fixture_kinds`, `fixtureArgs`, `python_input`, `_junit_seconds`, `fixture-request`) finds none in code or tests. Planned symbols checked: all 15 rows. C++ and Fortran share `build.py`'s `project_inputs` (line 767) with C and Java, which the Implementer's probe covered.
-
-What could now pass that failed before? Nothing, from my reading. Every `init` refusal text survives in `languages/python/initialize.py`. The guard-marker set equals the old one for Python. A project with no roster table now fails where it passed before. The `input:` filter in `_edited_owner_tests` selects a superset of the old tests. The three edited tests keep their assertions.
-
-Still uncertain: no permanent test has run. I rely on the Implementer's deleted scripts for the claim that selection is unchanged. A native input that cannot be verified now selects its tests on every run (`keys.key_mismatch`, lines 415 to 425). I confirmed this by reading the code, not by running it.
+Remaining: the graph run of those files. Home: the coordinator's end-of-board run (`dev/rules/testing.md` "Refresh graph evidence in batches"), which refreshes the saved results for every file plans 1 to 3 changed; this archive does not wait for it.
