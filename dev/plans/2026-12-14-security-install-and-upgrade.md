@@ -1,7 +1,7 @@
 # Plan: Install content scanning everywhere and offer one security toolset
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 1a9d24c30 (Codex, 2026-12-14)
