@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""The stage log: which plan step a run declared, and which replies it ties to.
-
-Promises:
-- Tie a reply to the step its run declared before it, and to nothing else.
-- Leave replies after a run's archive stage ends untied until it declares another stage.
-"""
+"""Plan declarations and the assignment of replies to steps."""
 from __future__ import annotations
 
 import json
@@ -203,9 +198,6 @@ def _merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
     )
 
 
-_MISSING_STAGE_RUN = object()
-
-
 def _build_stage_index(stages):
     """Map (project_alias, run_key) -> sorted [(dt, plan, step)] or None if timestamp collides."""
     grouped = {}
@@ -230,46 +222,60 @@ def _stage_at(timeline, instant_dt):
     return next((entry for entry in reversed(timeline) if entry[0] <= instant_dt), None)
 
 
-def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, scoped=False):
-    """Determine (tie_status, plan, step) at UTC instant_dt under run tie rules."""
-    if run_kind is None:
-        return ("before_run_tracking", None, None)
-    if project_alias is None or run_key is None or run_kind == "unknown" or instant_dt is None:
-        return ("untied", None, None)
-    timeline = stage_index.get((project_alias, run_key), _MISSING_STAGE_RUN)
-    if timeline is _MISSING_STAGE_RUN or timeline is None:
-        return ("untied", None, None)
-    chosen = _stage_at(timeline, instant_dt)
-    if chosen is None and run_kind == "subagent" and not scoped:
-        chosen = timeline[0]
-    if chosen is None or chosen[2] == ARCHIVE_STAGE_END:
-        return ("untied", None, None)
-    return ("tied", chosen[1], chosen[2])
+def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
+    """Return status, plan, step and a fixed reason for an unassigned reply.
 
-
-def _tie_record(project_alias, record, instant_dt, stage_index):
+    Promises:
+    - Prefer a run's own declaration. An explicit end stops inheritance.
+    - A corroborated launch keeps the parent's step at launch across later
+      switches. A child message alone cannot establish that continuity.
+    - Never inherit through missing, conflicting or out-of-order evidence.
+    """
+    kind = record["run_kind"]
+    if kind is None:
+        return "before_run_tracking", None, None, "before_run_tracking"
     scope = record.get("run_scope")
-    direct = _tie_instant(project_alias, scope or record["run_key"], record["run_kind"],
-                          instant_dt, stage_index, scoped=scope is not None)
+    key = scope or record["run_key"]
+    if not project_alias or not key or kind == "unknown" or instant_dt is None:
+        return "untied", None, None, "missing_context"
+    timeline = stage_index.get((project_alias, key), ())
+    if timeline is None:
+        return "untied", None, None, "conflict"
+    own = _stage_at(timeline, instant_dt)
+    if own is None and timeline and kind == "subagent" and not scope:
+        own = timeline[0]  # Preserve the original unscoped subagent convention.
+    if own is not None:
+        if own[2] == ARCHIVE_STAGE_END:
+            return "untied", None, None, "ended"
+        return "tied", own[1], own[2], None
+
+    if "delegation_conflict" in record["reasons"]:
+        return "untied", None, None, "conflict"
     link = record.get("delegation")
-    if direct[0] == "tied" or link is None or instant_dt is None or project_alias is None:
-        return direct
-    own_timeline = stage_index.get((project_alias, scope), _MISSING_STAGE_RUN)
-    if own_timeline is None:
-        return direct
-    own_stage = _stage_at(own_timeline, instant_dt) if own_timeline is not _MISSING_STAGE_RUN else None
-    if own_stage is not None and own_stage[2] == ARCHIVE_STAGE_END:
-        return direct
+    if not link:
+        reason = "before_declaration" if timeline else (
+            "no_launch" if kind == "subagent" else "no_declaration")
+        return "untied", None, None, reason
+
     start = _parse_utc_instant(link["started_at"])
-    timeline = stage_index.get((project_alias, link["parent_scope"]))
-    if not timeline or instant_dt < start:
-        return direct
-    _, plan, step = _tie_instant(project_alias, link["parent_scope"], "session", start,
-                                 stage_index, scoped=True)
-    if plan is None or any((other_plan, other_step) != (plan, step)
-                           for stamp, other_plan, other_step in timeline if start < stamp <= instant_dt):
-        return direct
-    return "tied", plan, step
+    parent = stage_index.get((project_alias, link["parent_scope"]), ())
+    if parent is None or instant_dt < start:
+        return "untied", None, None, "conflict"
+    launch = _stage_at(parent, start)
+    if launch is None or launch[2] == ARCHIVE_STAGE_END:
+        return "untied", None, None, "no_launch_step"
+    _, plan, step = launch
+    switched = False
+    for stamp, other_plan, other_step in parent:
+        if start < stamp <= instant_dt:
+            if other_step == ARCHIVE_STAGE_END:
+                return "untied", None, None, "parent_ended"
+            switched |= (other_plan, other_step) != (plan, step)
+    if switched:
+        tools = {source_tools.get(alias) for alias in record["source_aliases"]}
+        if tools not in ({"claude"}, {"codex"}):  # vendor-ok: only these readers corroborate both sides
+            return "untied", None, None, "unverified_switch"
+    return "tied", plan, step, None
 
 
 def _scope_conflicts(prior, incoming):

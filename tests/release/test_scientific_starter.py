@@ -42,8 +42,10 @@ USAGE_TOOLS = {
     "dev/tools/_meter/stages.py",
     "dev/tools/_meter/pricing.py",
     "dev/tools/_meter/ledger.py",
+    "dev/tools/_meter/summary.py",
     "dev/tools/_meter/scan.py",
     "dev/tools/_meter/readers.py",
+    "dev/tools/_meter/delegation.py",
 }
 NOTEBOOK = json.dumps({
     "nbformat": 4, "nbformat_minor": 5, "metadata": {},

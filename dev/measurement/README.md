@@ -27,6 +27,8 @@ them.
   worktree is unconfigured, the archiver uses the verified main checkout's
   report when that checkout is registered. This recovers only costs already
   attributed to that project; it does not attribute worktree usage to it.
+  The archive requests all matching plan and eligible proposal rows before the display limit. If the Meter cannot return them within its byte limit, the archive warns and preserves saved costs.
+  The full report counts replies by cause, such as a missing launch or an ended step. Older daily totals without that detail stay unclassified.
   A saved report reads the ledger without collection. An explicit refresh reads
   the sources and projects covered by existing consent, once per batch.
   A linked worktree can share its claim log while Meter reads that checkout's
@@ -156,16 +158,15 @@ them.
   unavailable. Aggregate coverage remains globally unknown; the output does not
   claim complete project history.
 
-  Instead of matching file claims by time window, a reply counts toward a plan
-  only when the project's own record declares the run that made it
+  Meter uses a recorded plan step for the run or its verified parent
   (`python dev/tools/intent.py stage --plan <plan> --step <step>`, storing only
   a one-way SHA-256 `run` fingerprint). Let the agent running the step use
   its native session identity. When the runtime does not supply it, use
   `--provider`, `--run-kind` and `--run` with the provider's native ID.
-  A delegated sub-agent also needs `--parent-session`. Where a runtime's sub-agent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the sub-agent returns; the Meter then ties the sub-agent's replies to that step. If the parent moves to another step while the sub-agent runs, that sub-agent's later replies stay untied, because the Meter refuses to guess. A background sub-agent's Agent call returns its `agentId` at launch, so the parent may instead stage it with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`; a foreground call returns the ID only when the sub-agent ends, so it cannot be staged in time. A sub-agent on a different plan replies to the parent's plan until it is staged, so start such a sub-agent in the background and stage it at once. When a step's work is done and the session goes on to other work, run `python dev/tools/intent.py stage --plan <plan> --end` after any sub-agent launched under that step returns (replies after `--end` are untied, including a running sub-agent's); a delegated sub-agent without its own ID must not run `--end`. For work outside any plan, declare a plain name such as `--plan maintenance --step upgrade`, and use `stage --current` to check this run's active or ended step. Each summary (`cairn-meter-project/4`)
+  A delegated sub-agent also needs `--parent-session`. Where a runtime's sub-agent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the sub-agent returns; the Meter then ties the sub-agent's replies to that step. If the parent switches steps, the Meter keeps the launch step only when the parent and child records agree on one launch in the same approved project. A child message alone cannot carry that assignment across a switch. Conflicting evidence or an explicit end by either run stops inheritance. A later parent declaration cannot restart it. The child's own declaration takes precedence. A background sub-agent's Agent call returns its `agentId` at launch, so the parent may instead stage it with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`; a foreground call returns the ID only when the sub-agent ends, so it cannot be staged in time. A sub-agent on a different plan replies to the parent's plan until it is staged, so start such a sub-agent in the background and stage it at once. When a step's work is done and the session goes on to other work, run `python dev/tools/intent.py stage --plan <plan> --end` after any sub-agent launched under that step returns (replies after `--end` are untied, including a running sub-agent's); a delegated sub-agent without its own ID must not run `--end`. For work outside any plan, declare a plain name such as `--plan maintenance --step upgrade`, and use `stage --current` to check this run's active or ended step. Each summary (`cairn-meter-project/4`)
   replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
   `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
-  entries plus an `other` overflow rollup), `by_plan`, `untied`,
+  entries plus an `other` overflow rollup for display), `by_plan`, `untied`, `untied_reasons`,
   `before_run_tracking`, `stage_skipped_lines`, and `session` (the latest session), and
   keeps capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   the model maker's public list prices, in US dollars per million tokens, from

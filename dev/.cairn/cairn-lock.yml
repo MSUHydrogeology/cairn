@@ -145,7 +145,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:4534b932325697fea126dd97727d2df5b4ef54b7b57eafd83924e634a589192f",
+      "hash": "sha256:b966d561db37bd513163e90c6b4c7cb1b0e229f2644ba257d508f96ed4da71ca",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -443,7 +443,7 @@
     },
     {
       "dst": "dev/tools/_meter/__init__.py",
-      "hash": "sha256:1e3ea5a7ecdf18ab4f4cb489bee4fb02230c2ec70b7341a7218cf7ddd55cbf4c",
+      "hash": "sha256:732dd5a9f3ee2e2f8f8a8d906a0fddb096c015bd402b27be6a9cf6c0965360ba",
       "src": "skills/_lib/_meter/__init__.py",
       "verbatim": true
     },
@@ -455,9 +455,15 @@
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_meter/delegation.py",
+      "hash": "sha256:92fe6c1ab0c99faa2a4cf57128715cfb11ec6b555b851360d303c30a3a0c3d36",
+      "src": "skills/_lib/_meter/delegation.py",
+      "verbatim": true
+    },
+    {
       "base_hash": "sha256:f3c3f3ff05e190bc348ddf4e1e41cc695f1cb4f3a49f9f500d9bf1f211c2e344",
       "dst": "dev/tools/_meter/ledger.py",
-      "hash": "sha256:39fbe003a0bcc7238d51978e702741445ae4c4ab0fe51256badcffbe72cfee8b",
+      "hash": "sha256:9c3266c2eca7a550469935b9b4f50fc18458e4e39ff770692443ffe6adf732f3",
       "src": "skills/_lib/_meter/ledger.py",
       "verbatim": true
     },
@@ -478,28 +484,34 @@
     {
       "base_hash": "sha256:9b5425682773dc4b01ec4545371e5d89a90412c5be97f6f65974717c07eaa42c",
       "dst": "dev/tools/_meter/readers.py",
-      "hash": "sha256:4f2436c46ce126b3fb608ace0cd954a0a4ef7faeecbf1f5469c7c5496a4d6626",
+      "hash": "sha256:78e8cd773c4eb0608fb71ef6607821ef5598ca7e3a39c292d301ed7f56863362",
       "src": "skills/_lib/_meter/readers.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:22eeb57dbc34f3740f3064179d53581deeb42ea27641fbda6187756aa9a66a87",
       "dst": "dev/tools/_meter/report.py",
-      "hash": "sha256:96666ec038515e6b1a67e0f65ff846b2093fc5f0c300b2b56c9f198ed26bed61",
+      "hash": "sha256:d08f516b174d1f6bbe1627b75a6b0e8b157b0627e8bbd7a074723f0fd11be7ae",
       "src": "skills/_lib/_meter/report.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:e0a0f791fa41492d41e1e2cc09546a2ec7da4683d0c20082d255e12c047e7489",
+      "hash": "sha256:e2394668e2081af66b65549fddedc110c8378fe26150d5b9a77df2d68669b1f0",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_meter/stages.py",
-      "hash": "sha256:e63d0ef1825eb0eb915d51eb97cc154cec234479bb5621c9f5d21c062fa97ced",
+      "hash": "sha256:d705d86d4f40bfaf040d270df4086b15d11462cbaefeed3377cf1aec86428fa3",
       "src": "skills/_lib/_meter/stages.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_meter/summary.py",
+      "hash": "sha256:3fe096b838f79ece50a3e247fb6170ac3f6669c3ff3626be2cee30de71669194",
+      "src": "skills/_lib/_meter/summary.py",
       "verbatim": true
     },
     {
@@ -992,7 +1004,7 @@
     {
       "base_hash": "sha256:2fb25ad6a20212bd46de223243a917a21109a8f7a192113d6ca0e274fc3335d8",
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:6cd16d320b54aac4f801937e2354d6bfdac8f18b9812c53fecffb76cdd0a2a68",
+      "hash": "sha256:62fd0660de99f114cc20383329d8bcb38fc547c6c4501cfa2a90a7a2e77516e7",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },

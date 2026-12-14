@@ -80,7 +80,7 @@ def archive_runner(root, monkeypatch):
 
 def run_archive(root, monkeypatch, report=None):
     archive = archive_runner(root, monkeypatch)
-    archive.__globals__["_plan_costs"] = lambda _root, _refresh: (
+    archive.__globals__["_plan_costs"] = lambda _root, _refresh, _sources: (
         (report, "Saved Meter ledger. Overall coverage is unknown.", None) if report
         else (None, "Meter collection is disabled", "Meter collection is disabled"))
     return archive(root, [PLAN])
@@ -164,7 +164,7 @@ def test_test_files_run_counts_distinct_names_and_keeps_turnaround_in_its_own_co
         {"plan": PLAN, "step": step, "model": "m", "tier": "high", "events": 1, "reference_tokens": {"total": 5}}
         for step in ("C1", "C2", "C3", "C4")]}
     archive = archive_runner(repo, monkeypatch)
-    archive.__globals__["_plan_costs"] = lambda _root, _refresh: (report, "Saved Meter ledger.", None)
+    archive.__globals__["_plan_costs"] = lambda _root, _refresh, _sources: (report, "Saved Meter ledger.", None)
     archive.__globals__["_turnaround_cells"] = lambda _root, path: (
         {("C1", "m", "high"): "7 s (1 run)"} if path == PLAN else {})
     archive(repo, [PLAN])
@@ -200,7 +200,7 @@ def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
     commit_plan(repo, "ready-to-archive", {other: "**Status**: implementing\n"})
     archive = archive_runner(repo, monkeypatch)
     monkeypatch.setitem(archive.__globals__, "_plan_costs",
-                        lambda _root, _refresh: pytest.fail("readiness must precede refresh"))
+                        lambda _root, _refresh, _sources: pytest.fail("readiness must precede refresh"))
     with pytest.raises(ValueError, match="not ready to archive"):
         archive(repo, [PLAN, other], refresh_meter=True)
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
@@ -212,7 +212,7 @@ def test_a_destination_created_during_refresh_refuses_the_whole_move(repo, monke
     commit_plan(repo, "ready-to-archive", {other: "**Status**: ready-to-archive\n"})
     archive = archive_runner(repo, monkeypatch)
 
-    def refresh(_root, _refresh):
+    def refresh(_root, _refresh, _sources):
         other_archive.mkdir(parents=True, exist_ok=True)
         return None, "synthetic report", "no fresh rows"
 
@@ -261,7 +261,8 @@ def test_archive_merges_exact_rows_and_uses_the_meters_own_report(repo, monkeypa
 
     calls = []
 
-    def plan_costs(_root, refresh):
+    def plan_costs(_root, refresh, sources):
+        assert sources == {PLAN, other, source, archived_source}
         calls.append(refresh)
         if not refresh:
             return make_report(301), "Saved Meter ledger. Overall coverage is unknown.", None
@@ -297,7 +298,7 @@ def test_archive_says_why_an_unconfigured_checkout_has_no_costs(repo, monkeypatc
     commit_plan(repo, "ready-to-archive")
     archive = archive_runner(repo, monkeypatch)
     reason = "checkout is not configured for Meter"
-    synthetic_meter(archive, repo, monkeypatch, lambda _root, _refresh: (None, reason, reason))
+    synthetic_meter(archive, repo, monkeypatch, lambda _root, _refresh, _sources: (None, reason, reason))
     archive(repo, [PLAN], refresh_meter=True)
     assert "checkout is not configured for Meter" in capsys.readouterr().err
     assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")

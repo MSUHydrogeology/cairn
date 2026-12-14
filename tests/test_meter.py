@@ -10,16 +10,19 @@ Guards:
 - dev.tools._meter.scan.main
 - dev.tools._meter.scan._main
 - dev.tools._meter.scan.plan_costs
+- dev.tools._meter.summary.project_export_bytes
+- dev.tools._meter.ledger.recover_retained
 - dev.tools._meter.readers.read_records
 - dev.tools._meter.report.build_report
 - dev.tools._meter.config.load_config
 - dev.tools._meter.pricing.load_project_models
 - dev.tools._meter.linereader.enumerate_jsonl
 - dev.tools._meter.stages.capture_project_stages
-- dev.tools._meter.ledger._session_block
+- dev.tools._meter.summary._session_block
 - dev/tools/meter.py
 - dev.tools._meter.ledger._fill_unknown_cache_reads
-- dev.tools._meter.ledger._load_ledger
+- dev.tools._meter.ledger.load_ledger
+- dev.tools._meter.ledger.aggregate_events
 - dev.tools._meter.ledger._set_aside_old_ledger
 - dev.tools._meter.report.render_day
 - dev.tools._meter.report.render_report
@@ -27,9 +30,9 @@ Guards:
 - dev.tools._meter.scan._run_explicit_refresh
 - dev.tools._meter.scan._run_saved_day
 - dev.tools._meter.scan._verify_copied_forks
-- dev.tools._meter.stages._tie_record
+- dev.tools._meter.stages.assign_reply
 - dev.tools._meter.scan._read_delegation_context
-- dev.tools._meter.readers._attach_delegations
+- dev.tools._meter.delegation.attach_delegations
 
 Whole-file guard reasons:
 dev/tools/meter.py — program
@@ -282,6 +285,7 @@ def test_a_plan_with_no_recorded_stages_has_unknown_cost_and_nothing_fails(
     assert code == 0
     assert [g["plan"] for g in report["all_by_plan"]] == ["outside plans"]
     assert report["untied"][0]["replies"] == 2
+    assert report["untied"][0]["causes"][0]["replies"] == 2
 
 
 def test_a_malformed_stage_line_is_skipped_and_the_refresh_still_succeeds(

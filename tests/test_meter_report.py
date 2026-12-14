@@ -50,7 +50,8 @@ def test_a_plan_is_named_the_same_whether_bare_or_archived_and_untied_work_says_
     assert [g["replies"] for g in report["untied"]] == [3, 4]
     text = render(report)
     assert "2,000+" in text and "unknown" in text and "|" not in text
-    assert "no plan step was declared" in text
+    assert report["untied"][0]["causes"][0]["replies"] == 3
+    assert "no assignment detail" in text
 
 
 def test_render_day_bounds_large_tables_and_preserves_latest_day_totals():

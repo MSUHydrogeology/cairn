@@ -103,7 +103,7 @@ def _status(text, path):
     raise ValueError(f"document is not ready to archive (Status: {value}): {path}")
 
 
-def _plan_costs(root, refresh):
+def _plan_costs(root, refresh, sources):
     """The Meter's cost report for this checkout as `(report, note, reason)`.
 
     The Meter picks this checkout's project from the consent file and builds the
@@ -115,7 +115,7 @@ def _plan_costs(root, refresh):
         reason = "the meter is not installed"
         return None, reason, reason
     try:
-        return meter.plan_costs(root, refresh)
+        return meter.plan_costs(root, refresh, sources)
     except Exception:
         reason = "Meter report could not be built"
         return None, reason, reason
@@ -655,6 +655,7 @@ def archive(root, names, *, refresh_meter=False):
       again before moving files.
     - Use the verified main checkout report only when the local checkout is
       unconfigured; keep that checkout for a saved retry after refresh failure.
+    - Request all exact plan and eligible proposal rows before display limits.
     - Write matched plan and source-proposal costs by row. Preserve earlier
       measured usage if the export was not refreshed or lacks that row.
       Keep independent timing when new measurements are unavailable.
@@ -684,10 +685,11 @@ def archive(root, names, *, refresh_meter=False):
                 existing = _existing_costs(text, path)
         plan.append((path, target, raw, text, existing))
     report, note, problem = None, "", None
-    has_plans = any(path.parts[1] == "plans" for path in documents)
-    if has_plans:
+    sources = {source for path, _, _, text, existing in plan if existing is not None
+               for source in (str(path), *_proposal_sources(text, str(path)))}
+    if sources:
         selected = root
-        report, note, problem = _plan_costs(selected, refresh_meter)
+        report, note, problem = _plan_costs(selected, refresh_meter, sources)
         if problem == "checkout is not configured for Meter":
             logs = _stage_logs(root)
             if len(logs) == 2:
@@ -695,11 +697,11 @@ def archive(root, names, *, refresh_meter=False):
                     main = Path(os.fsdecode(_git(logs[1].parent, "rev-parse", "--show-toplevel")).strip())
                     if main.is_absolute() and main / "dev" / "intents.jsonl" == logs[1]:
                         selected = main
-                        report, note, problem = _plan_costs(selected, refresh_meter)
+                        report, note, problem = _plan_costs(selected, refresh_meter, sources)
                 except (OSError, ValueError, git_read.GitReadError):
                     pass
         if refresh_meter and report is None:
-            saved, saved_note, _ = _plan_costs(selected, False)
+            saved, saved_note, _ = _plan_costs(selected, False, sources)
             if saved is not None:
                 report, note = saved, saved_note
         elif not refresh_meter:
@@ -710,7 +712,7 @@ def archive(root, names, *, refresh_meter=False):
             text = _cost_table(root, text, str(path), report, note, problem, existing)
         data = text.encode("utf-8") if text is not None else None
         rendered.append((path, target, data if data != raw else None))
-    if has_plans and refresh_meter:
+    if sources and refresh_meter:
         if _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths)):
             raise ValueError("named archive files changed during Meter refresh")
         for _path, target, _data in rendered:

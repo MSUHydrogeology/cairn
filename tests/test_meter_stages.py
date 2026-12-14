@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """How the Meter ties a reply to a plan step from the work log.
 
-A delegated reply stays untied if the parent's step changed during the sub-agent's run
-(that it ties to the parent's earlier step is shown by `test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label` in `test_meter.py`).
+A verified launch keeps its original step across parent switches. An explicit
+end stops inheritance even if the parent later starts a different step.
 The stage read follows a linked project root
 but refuses a linked folder or file below it, and an append to the log while it is
 read does not drop the capture.
@@ -10,7 +10,7 @@ read does not drop the capture.
 Guards:
 - dev.tools._meter.stages.capture_project_stages
 - dev/tools/meter.py
-- dev.tools._meter.stages._tie_record
+- dev.tools._meter.stages.assign_reply
 
 Whole-file guard reasons:
 dev/tools/meter.py — computed-load
@@ -27,22 +27,20 @@ from tests.meter_support import CLAUDE_SESSION, METER, Setup, run_key
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="the meter keeps its files private by POSIX modes")
 
 
-def _delegated_record(started_at):
-    return {"run_scope": "child", "run_key": "child", "run_kind": "agent",
-            "delegation": {"parent_scope": "parent", "started_at": started_at}}
-
-
-def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
-    """Promises:
-
-    - A reply from a sub-agent is not tied to any plan step when the parent's step changed while the sub-agent ran, so cost is never charged to the wrong step.
-    """
-    tie = runpy.run_path(str(METER), run_name="meter_tie_test")["_tie_record"]
+def test_a_verified_launch_keeps_its_step_until_an_explicit_end():
+    assign = runpy.run_path(str(METER), run_name="meter_stage_test")["assign_reply"]
+    record = {"run_scope": "child", "run_key": "child", "run_kind": "subagent",
+              "source_aliases": ["local"], "reasons": [],
+              "delegation": {"parent_scope": "parent", "started_at": "2026-12-02T10:00:00Z"}}
+    start = datetime(2026, 12, 2, 10, tzinfo=timezone.utc)
     stages = {("proj", "parent"): [
-        (datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc), "planA", "s1"),
-        (datetime(2026, 12, 2, 10, 0, 10, tzinfo=timezone.utc), "planA", "s2")]}
-    reply = datetime(2026, 12, 2, 10, 0, 30, tzinfo=timezone.utc)
-    assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages)[0] == "untied"
+        (start, "planA", "s1"),
+        (start.replace(second=10), "planB", "s2"),
+        (start.replace(second=20), "planB", "cairn-internal/archive-stage-end"),
+        (start.replace(second=30), "planC", "s3")]}
+    sources = {"local": "codex"}
+    assert assign("proj", record, start.replace(second=15), stages, sources)[:3] == ("tied", "planA", "s1")
+    assert assign("proj", record, start.replace(second=35), stages, sources)[0] == "untied"
 
 
 def test_the_stage_read_follows_a_linked_project_root_but_refuses_a_linked_folder_or_file_below_it(tmp_path):

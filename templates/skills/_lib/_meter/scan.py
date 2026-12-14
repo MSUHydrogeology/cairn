@@ -81,22 +81,22 @@ from .ledger import (
     _fork_sequence_compare,
     _fork_sequence_identity,
     _gather_agent_runs,
-    _load_ledger,
+    load_ledger,
     _meter_area,
     _new_ledger,
     _parse_fold_day,
     _parse_start,
-    _project_export_bytes,
-    _recover_retained,
+    recover_retained,
     _beat,
     _release_lock,
     _set_aside_old_ledger,
     _start_stamp,
     _take_lock,
 )
+from .delegation import attach_delegations
+from .summary import project_export_bytes
 from .readers import (
     _antigravity_conversation_id,
-    _attach_delegations,
     _merge_event_batches,
     read_records,
 )
@@ -1215,7 +1215,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                                           | {"conflicting_binding"})
     claude_aliases = {source["alias"] for source in config["sources"] if source["tool"] == "claude"}
     codex_aliases = {source["alias"] for source in config["sources"] if source["tool"] == "codex"}  # vendor-ok: source adapter
-    retained_delegations = _attach_delegations(
+    retained_delegations = attach_delegations(
         batches + context_batches, retained, claude_aliases, codex_aliases)
     for batch in batches:
         # Counting is decided only now, after every fork was verified on whole batches.
@@ -1249,7 +1249,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
              for alias in sorted(start_rows)])
 
 
-def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False):
+def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False, archive_paths=None):
     """Run one explicit refresh, optionally returning fresh usage bytes in memory.
 
     The Meter writes nothing into a project: the report is built from the ledger.
@@ -1276,7 +1276,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             raise Unavailable("ledger_invalid") from None
         now = _now_utc()
         old_raw = _set_aside_old_ledger(area, ledger_path, old_raw, now)
-        prior = _load_ledger(old_raw, now)
+        prior = load_ledger(old_raw, now)
         (incoming_stages, project_remotes, capture_status,
          stage_skipped_by_alias) = _capture_all_stages(config)
         old_remotes = {row["alias"]: row["remote"] for row in prior["project_remotes"]}
@@ -1304,7 +1304,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         if repair is not None:
             prior = _fill_unknown_cache_reads(prior, repair)
         if recovery is not None:
-            prior, incomplete = _recover_retained(prior, recovery, scan_stages, changed_remotes)
+            prior, incomplete = recover_retained(prior, recovery, scan_stages, changed_remotes, config)
             if incomplete:
                 scan_reasons.add("retained_recovery_partial")
         elif "retained_recovery_partial" in prior["coverage"]["reasons"]:
@@ -1321,9 +1321,8 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         for project in sorted(config["projects"], key=lambda item: item["alias"]):
             _check_project_remote(project, candidate)
             if report_project is not None and project["alias"] == report_project["alias"]:
-                current_aggregate = _project_export_bytes(candidate, config,
-                                                          project["alias"],
-                                                          _models_for(models, project["alias"]))
+                current_aggregate = project_export_bytes(
+                    candidate, config, project["alias"], _models_for(models, project["alias"]), archive_paths)
         partial_reason = next((name for name in ("catching_up", "source_too_large",
                                                  "retained_recovery_partial")
                                if name in candidate["coverage"]["reasons"]
@@ -1406,7 +1405,7 @@ def _run_explicit_refresh(*, report=False, recover_recent=False):
     return result if report else _closed_refresh_receipt(result)
 
 
-def plan_costs(root, refresh):
+def plan_costs(root, refresh, archive_paths=None):
     """The cost report for the checkout at `root`, as `(report, note, reason)`.
 
     With `refresh` the Meter reads the logs first. `reason` is None when the report
@@ -1419,6 +1418,8 @@ def plan_costs(root, refresh):
     - Return no report, with a plain-words reason, when collection is disabled,
       the checkout is not configured, or a refresh does not produce one.
     - With ``refresh``, read the logs first; never raise for a failed read.
+    - For exact archive paths, return every matching plan-step row from
+      either a fresh or saved read, or report that costs were unavailable.
     """
     try:
         home = _fixed_user_home()
@@ -1430,7 +1431,7 @@ def plan_costs(root, refresh):
             reason = "checkout is not configured for Meter"
             return None, reason, reason
         if refresh:
-            result = _refresh_ledger(home, report_current_directory=root)
+            result = _refresh_ledger(home, report_current_directory=root, archive_paths=archive_paths)
             receipt = _closed_refresh_receipt(result)
             aggregate = result.get("current_project_aggregate")
             if aggregate is None:
@@ -1446,11 +1447,11 @@ def plan_costs(root, refresh):
             if not ledger_path.exists():
                 reason = "the Meter has no usage ledger yet"
                 return None, reason, reason
-            ledger = _load_ledger(_kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
+            ledger = load_ledger(_kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
                                                                 follow_links=True), _now_utc())
             _check_project_remote(project, ledger)
-            report = json.loads(_project_export_bytes(ledger, config, project["alias"],
-                                                      _models_for(models, project["alias"])))
+            report = json.loads(project_export_bytes(
+                ledger, config, project["alias"], _models_for(models, project["alias"]), archive_paths))
             note = "Saved Meter ledger. Overall coverage is unknown."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
             note += " Recent attribution recovery was partial."
@@ -1475,7 +1476,7 @@ def _run_saved_day():
         ledger_path = _meter_area(home) / LEDGER_NAME
         if not ledger_path.exists():
             return "meter day: ledger_missing\n", 5
-        ledger = _load_ledger(
+        ledger = load_ledger(
             _kernel().read_regular_bytes(
                 ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True),
             _now_utc())
@@ -1488,7 +1489,7 @@ def _run_saved_day():
                 f"The price file dev/.cairn/meter-models.json was refused at "
                 f"{refused_parts['models_config_refused']}. "
                 "See dev/measurement/README.md for the required form.")
-        aggregate = _project_export_bytes(
+        aggregate = project_export_bytes(
             ledger, config, project["alias"], _models_for(models, project["alias"]))
         report = _report.build_report(json.loads(aggregate), notes)
         return _report.render_day(report), 0

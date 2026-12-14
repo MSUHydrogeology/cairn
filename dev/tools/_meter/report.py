@@ -3,7 +3,7 @@
 
 """The Meter's report: replies and weighted tokens, in plain columns.
 
-``core.py`` hands this file the project aggregate it has just built from the
+``summary.py`` hands this file the project aggregate it has just built from the
 ledger (``cairn-meter-project/4``); this file only groups and prints it.
 
 Promises:
@@ -42,7 +42,17 @@ _REPORT_BENIGN_REASONS = frozenset({
 _UNNAMED_SESSION_REASON = ("the provider names no session for these replies, made during "
                            "this session's time span")
 _UNTIED_REASONS = {
-    "untied": "no plan step was declared when the reply was made",
+    "untied": "no plan assignment was recorded",
+    "unclassified": "the saved summary has no assignment detail",
+    "missing_context": "the run or reply time is unknown",
+    "conflict": "the stage or launch evidence conflicts",
+    "ended": "the run had ended its step",
+    "parent_ended": "the parent had ended its step",
+    "no_launch": "the subagent had no declaration or verified launch",
+    "before_declaration": "the reply preceded the first recorded step",
+    "no_declaration": "the run had no recorded step",
+    "no_launch_step": "the parent had no recorded step at launch",
+    "unverified_switch": "the parent switched steps without a corroborated launch",
     "before_run_tracking": "the reply came before runs were tracked",
 }
 
@@ -109,6 +119,7 @@ def build_report(aggregate, notes=()):
     Promises:
     - Takes the latest day in the aggregate as "the day", so an old ledger never
       shows an empty table.
+    - Explain unassigned counts from recorded evidence, leaving missing detail unclassified.
     - Sums only the rows it is given; a row without a price adds to the reply
       count and to ``unpriced_replies``, never to the weighted total.
     """
@@ -129,6 +140,13 @@ def build_report(aggregate, notes=()):
             if row["tie_status"] == status:
                 _add(group, row)
         if group["replies"]:
+            if status == "untied":
+                counts = aggregate.get("untied_reasons") or {"unclassified": group["replies"]}
+                group["causes"] = [
+                    {"reason": _UNTIED_REASONS.get(code, _UNTIED_REASONS["unclassified"]),
+                     "replies": count}
+                    for code, count in sorted(counts.items())
+                ]
             untied.append(_finish(group))
     reasons = aggregate["coverage"]["reasons"]
     session = aggregate.get("session") or {"named": False, "rows": [], "unnamed_rows": []}
@@ -335,7 +353,11 @@ def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
 
 
 def render_report(report):
-    """Plain text for one report record; one short line per row."""
+    """Render one report record.
+
+    Promises:
+    - Show counts by assignment cause without identifying runs or source logs.
+    """
     out = [f"Meter report for {report['project_alias']}"]
     day = report["day"]
     if day is None:
@@ -356,7 +378,9 @@ def render_report(report):
             out.append(f"  not counted above, {unnamed['replies']:,} replies: {unnamed['reason']}")
     if report["untied"]:
         out += ["", "Replies tied to no plan, by reason"]
-        out += [f"  {g['replies']:,} replies: {g['reason']}" for g in report["untied"]]
+        for group in report["untied"]:
+            for cause in group.get("causes", [group]):
+                out.append(f"  {cause['replies']:,} replies: {cause['reason']}")
     out.append("")
     out.append(_coverage_line(report))
     out.append("Weighted tokens are about the list price in US dollars times 1,000,000; "
