@@ -42,8 +42,9 @@ receipt-owned copy refresh and has no preview mode.
 
 Standard-library only, vendor-neutral.  Usage:
 
-    python tools/session.py session-start
-    python tools/session.py session-end \
+    python dev/tools/session.py check-models [--mapping PATH] [--quiet]
+    python dev/tools/session.py session-start
+    python dev/tools/session.py session-end \
         [--prepare-handoff | --handoff] [--dry-run]
 
 Promises:
@@ -176,7 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the session command's argument parser.
 
     Promises:
-    - Register the session and environment commands with their named handlers.
+    - Register the session, environment and check-models commands with their handlers.
     """
     parser = argparse.ArgumentParser(
         prog="session",
@@ -187,6 +188,13 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    models = sub.add_parser("check-models", help="Check the tier-to-model mapping.")
+    models.add_argument("--mapping", type=Path,
+                        default=Path("dev/.cairn/model-selection-mapping.yml"),
+                        help="Mapping path relative to the current directory.")
+    models.add_argument("--quiet", action="store_true", help="Suppress diagnostics.")
+    models.set_defaults(func=cmd_check_models)
 
     p_start = sub.add_parser(
         "session-start",
@@ -286,6 +294,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def cmd_check_models(args: argparse.Namespace) -> int:
+    """Check the selected model mapping on request.
+
+    Promises:
+    - Load the checker only for check-models. Pass through the mapping path,
+      quiet flag and checker exit status.
+    """
+    checker = importlib.import_module(".model_selection", _PACKAGE_NAME)
+    return checker.check_mapping(args.mapping, quiet=args.quiet)
+
+
 def cmd_environment_init(args: argparse.Namespace) -> int:
     """Preview or write the interpreter binding at the current worktree root.
 
@@ -344,6 +363,12 @@ def cmd_environment_set(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Run a Session command.
+
+    Promises:
+    - Parse the supplied arguments or command line and return the chosen
+      command's status. Report a lifecycle refusal on stderr and return 1.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

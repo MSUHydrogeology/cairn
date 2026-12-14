@@ -13,8 +13,10 @@ Guards:
 - install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.security._read_regular_bytes
 - install._scaffold.security._assert_safe_write
-- templates/modules/team-gated/check_model_selection.py::check_mapping
-- templates/modules/team-gated/check_model_selection.py::main
+- templates.skills._lib._session.model_selection.check_mapping
+- templates.skills._lib.session.cmd_check_models
+- templates.skills._lib.session.build_parser
+- templates.skills._lib.session.main
 - install._scaffold.install._mapping_is_unfilled
 - install._scaffold.install._yaml_dq
 - templates/modules/team-gated/model_selection_mapping_stub.yml
@@ -49,7 +51,8 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 _TEAM_GATED = TEMPLATES_ROOT / "modules" / "team-gated"
-_CHECKER_SRC = _TEAM_GATED / "check_model_selection.py"
+_SESSION_SRC = TEMPLATES_ROOT / "skills" / "_lib" / "session.py"
+_CHECKER_SRC = _SESSION_SRC.parent / "_session" / "model_selection.py"
 _STUB_SRC = _TEAM_GATED / "model_selection_mapping_stub.yml"
 
 sys.path.insert(0, str(CAIRN_ROOT))
@@ -58,22 +61,13 @@ from install._scaffold.install import (  # noqa: E402
     capture_model_selection_mapping,
 )
 from install._scaffold.security import ScaffoldSecurityError  # noqa: E402
+from templates.skills._lib import session
+from templates.skills._lib._session import model_selection
 from tests._windows_programs import make_symlink
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
 )
-
-
-def _load_checker(name: str = "_cairn_check_model_sel_under_test") -> ModuleType:
-    if not _CHECKER_SRC.exists():
-        pytest.skip("check_model_selection.py template not available")
-    spec = importlib.util.spec_from_file_location(name, _CHECKER_SRC)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def _run_bare_checker(checker: ModuleType, mapping: Path, monkeypatch) -> int:
@@ -118,10 +112,10 @@ class TestInstallPath:
 
     def test_checker_installed_on_scaffold(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path) == 0
-        checker = tmp_path / "dev" / "tools" / "check_model_selection.py"
-        assert checker.is_file(), "check_model_selection.py not installed"
+        checker = tmp_path / "dev" / "tools" / "_session" / "model_selection.py"
+        assert checker.is_file(), "model_selection.py not installed"
         assert checker.read_bytes() == _CHECKER_SRC.read_bytes(), (
-            "Installed check_model_selection.py differs from template"
+            "Installed model_selection.py differs from template"
         )
 
 
@@ -139,7 +133,7 @@ class TestSeedVsGate:
         stub = tmp_path / "dev" / ".cairn" / "model-selection-mapping.yml"
         assert stub.is_file()
 
-        checker = _load_checker()
+        checker = model_selection
         # A fresh, unfilled mapping carries FILL ME -> the gate FAILS,
         # forcing the adopter to record their assignments (not silent-empty).
         rc = checker.check_mapping(stub, quiet=True)
@@ -156,7 +150,7 @@ class TestSeedVsGate:
 class TestFidelityCheck:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     def test_filled_mapping_passes(self, tmp_path: Path, checker) -> None:
         mapping = tmp_path / "model-selection-mapping.yml"
@@ -206,11 +200,11 @@ class TestFidelityCheck:
         assert rc == 1, f"Partial fill with FILL ME should fail; got {rc}"
 
     def test_cli_failure_message_mentions_fill_me(
-        self, tmp_path: Path, checker, capsys
+        self, tmp_path: Path, capsys
     ) -> None:
         mapping = tmp_path / "model-selection-mapping.yml"
         mapping.write_text("mapping:\n  - tier: high\n    model: FILL ME\n")
-        rc = checker.main(["--mapping", str(mapping)])
+        rc = session.main(["check-models", "--mapping", str(mapping)])
         assert rc == 1
         err = capsys.readouterr().err
         assert "FILL ME" in err
@@ -228,9 +222,9 @@ class TestFidelityCheck:
             "    task_family: strategy\n"
             "    source: benchmark\n"
         )
-        installed = tmp_path / "dev" / "tools" / "check_model_selection.py"
+        installed = tmp_path / "dev" / "tools" / "session.py"
         result = subprocess.run(
-            [sys.executable, str(installed), "--mapping", str(mapping)],
+            [sys.executable, str(installed), "check-models", "--mapping", str(mapping)],
             cwd=tmp_path, text=True, capture_output=True, check=False,
         )
         assert result.returncode == 0, result.stderr
@@ -248,7 +242,7 @@ class TestCommentsAreNotPlaceholders:
 
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     def test_hand_filled_stub_with_comments_kept_passes(
         self, tmp_path: Path, checker, monkeypatch
@@ -316,7 +310,7 @@ class TestCommentsAreNotPlaceholders:
 class TestAMappingNeedsAtLeastOneRow:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     def test_empty_mapping_list_with_comments_fails_on_both_paths(
         self, tmp_path: Path, checker, monkeypatch, capsys
@@ -365,7 +359,7 @@ class TestAMappingNeedsAtLeastOneRow:
 class TestParsedValuesAreScannedWhenYamlIsPresent:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     @pytest.mark.parametrize(
         "body",
@@ -395,7 +389,7 @@ class TestParsedValuesAreScannedWhenYamlIsPresent:
 class TestMergeKeysAreRefused:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     def test_merge_key_chain_exits_3_within_timeout(self, tmp_path: Path) -> None:
         lines = ["l0: &l0 {k0: 1}"]
@@ -407,7 +401,7 @@ class TestMergeKeysAreRefused:
         mapping.write_text("\n".join(lines), encoding="utf-8")
 
         proc = subprocess.run(
-            [sys.executable, str(_CHECKER_SRC), "--mapping", str(mapping)],
+            [sys.executable, str(_SESSION_SRC), "check-models", "--mapping", str(mapping)],
             capture_output=True,
             text=True,
             timeout=5,
@@ -428,7 +422,7 @@ class TestValueScanVisitsEachObjectOnce:
         mapping.write_text("\n".join(lines), encoding="utf-8")
 
         proc = subprocess.run(
-            [sys.executable, str(_CHECKER_SRC), "--mapping", str(mapping)],
+            [sys.executable, str(_SESSION_SRC), "check-models", "--mapping", str(mapping)],
             capture_output=True,
             text=True,
             timeout=5,
@@ -439,13 +433,12 @@ class TestValueScanVisitsEachObjectOnce:
     def test_deep_flow_sequence_exits_3_without_traceback(
         self, tmp_path: Path, capsys
     ) -> None:
-        checker = _load_checker()
         mapping = tmp_path / "model-selection-mapping.yml"
         mapping.write_text(
             "mapping:\n  - tier: high\n    extra: " + ("[" * 5000) + ("]" * 5000) + "\n",
             encoding="utf-8",
         )
-        rc = checker.main(["--mapping", str(mapping)])
+        rc = session.main(["check-models", "--mapping", str(mapping)])
         assert rc == 3
         err = capsys.readouterr().err
         assert "not valid YAML" in err
@@ -460,13 +453,12 @@ class TestCheckerMessagesCarryNoParsedValue:
     def test_escape_sequences_in_values_never_reach_output(
         self, tmp_path: Path, capsys
     ) -> None:
-        checker = _load_checker()
         mapping = tmp_path / "model-selection-mapping.yml"
         mapping.write_text(
             'mapping:\n  - tier: high\n    model: "\\e]0;PWNED\\aFILL\\x20ME"\n',
             encoding="utf-8",
         )
-        assert checker.main(["--mapping", str(mapping)]) == 1
+        assert session.main(["check-models", "--mapping", str(mapping)]) == 1
         captured = capsys.readouterr()
         assert "\x1b" not in captured.out and "\x1b" not in captured.err
         assert "\x07" not in captured.out and "\x07" not in captured.err
@@ -476,7 +468,7 @@ class TestCheckerMessagesCarryNoParsedValue:
             'mapping: []\nnote: "\\e]0;PWNED\\a"\n',
             encoding="utf-8",
         )
-        assert checker.main(["--mapping", str(no_row)]) == 1
+        assert session.main(["check-models", "--mapping", str(no_row)]) == 1
         captured_no_row = capsys.readouterr()
         assert "\x1b" not in captured_no_row.out and "\x1b" not in captured_no_row.err
         assert "\x07" not in captured_no_row.out and "\x07" not in captured_no_row.err
@@ -716,7 +708,7 @@ _NAMED_SPELLINGS: tuple[tuple[str, str, int, int, bool, str], ...] = (
 class TestEngineAndCheckerAgreeOnUnfilled:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
     def test_generated_108_corpus_on_bare_checker(
         self, tmp_path: Path, checker, monkeypatch
@@ -764,7 +756,7 @@ class TestEngineAndCheckerAgreeOnUnfilled:
 class TestStructuralValidity:
     @pytest.fixture(scope="class")
     def checker(self) -> ModuleType:
-        return _load_checker()
+        return model_selection
 
 
     def test_malformed_yaml_filled_fails_3(
@@ -791,11 +783,11 @@ class TestStructuralValidity:
         assert rc == 3, f"Non-mapping top level should exit 3, got {rc}"
 
     def test_malformed_message_is_clean(
-        self, tmp_path: Path, checker, capsys
+        self, tmp_path: Path, capsys
     ) -> None:
         mapping = tmp_path / "model-selection-mapping.yml"
         mapping.write_text("mapping: [unclosed\n")
-        rc = checker.main(["--mapping", str(mapping)])
+        rc = session.main(["check-models", "--mapping", str(mapping)])
         assert rc == 3
         err = capsys.readouterr().err
         assert "not valid YAML" in err
@@ -892,7 +884,7 @@ class TestInteractiveCapture:
             settled = mapping.read_bytes()
             assert install(["other/model", "", "", "", "", "", "", "", "", ""]) == 0
             assert mapping.read_bytes() == settled
-        assert _load_checker().main(["--mapping", str(mapping)]) == 0
+        assert session.main(["check-models", "--mapping", str(mapping)]) == 0
         if case == "hard-linked":
             assert other_name.read_bytes() == _STUB_SRC.read_bytes()
             assert mapping.stat().st_nlink == 1
