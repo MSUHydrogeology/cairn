@@ -1,7 +1,7 @@
 # Refuse plain pytest on Cairn's permanent tests
 
 **Author**: Claude (coordinator, claude-e4f56026)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn's `tests/conftest.py` refuses a pytest run that the test graph did not start, before any test runs, with one line naming `python -B dev/tools/test_graph.py run --files <paths>`. The tests and documents that start or teach plain pytest on Cairn's tests change with it. The direct-pytest approval route (`CAIRN_APPROVED_TEST_FILES` set by hand) goes away with plain runs; the graph's own approval of a larger run keeps the same bound.
+Accepted at light tier. Cairn's `tests/conftest.py` refuses a pytest run that the test graph did not start, before any test runs, with one line naming `python -B dev/tools/test_graph.py run --files <paths>`. The tests and documents that start or teach plain pytest on Cairn's tests change with it. The direct-pytest approval route (`CAIRN_APPROVED_TEST_FILES` set by hand) goes away with plain runs; the graph's own approval of a larger run keeps the same bound.
 
 ## Context
 
@@ -86,3 +86,11 @@ Review `dfe6136b7` (Claude Reviewer, 2026-12-13):
 3. Taken: item 3 names each part of the guard and why it stays; nothing is removed.
 4. Taken: item 4 states that none of these files ships to adopters.
 Rule-weakening answer taken: the Decision summary says the hand-set approval route goes away and the graph's bound stays.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer wrote:
+
+> "Yes, I accept the plain-pytest refusal proposal at light"
