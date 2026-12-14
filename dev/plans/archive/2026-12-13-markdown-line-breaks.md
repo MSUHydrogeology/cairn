@@ -1,7 +1,7 @@
 # Plan: put each Markdown paragraph on one source line
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-markdown-line-breaks.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 1fa817fcf (Codex, 2026-12-13); plan security 49b88dbeb (Codex, 2026-12-13); code usual ecbeab17e (Codex, 2026-12-14)
@@ -71,6 +71,28 @@ The advisory prose report reached its 120-second limit. Reading verified Git blo
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19202 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 66475.2 | none | unknown | none |
+| code-revision | gpt-6.3-astra | frontier | 3 | 222808 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 30 | 456180 | none | 241.697 s (1 run) | none |
+| code-review | gpt-6.3-astra | frontier | 34 | 2261496 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 24 | 1464196.8 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 29 | 1723947.2 | none | unknown | none |
+| implementation | gpt-6.1-terra | medium | 18 | 82008.2 | none | 223.243 s (1 run) | none |
+| plan-revision | gpt-6.3-astra | frontier | 2 | 120350.4 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 32 | 1480080 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 22 | 409060 | none | 160.43 s (1 run) | none |
+| plan-review | gpt-6.1-terra | medium | 13 | 61599.2 | none | 60.536 s (1 run) | none |
+| plan | gpt-6.3-astra | frontier | 3 | 164553.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-markdown-line-breaks.md&#58; decision | gpt-6.3-astra | frontier | 1 | 43920 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-markdown-line-breaks.md&#58; proposal-revision | gpt-6.3-astra | frontier | 4 | 187833.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-markdown-line-breaks.md&#58; proposal-review | gpt-6.3-astra | frontier | 14 | 620788.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-markdown-line-breaks.md&#58; proposal-review | gpt-6.1-terra | medium | 11 | 66051.6 | none | 68.512 s (1 run) | none |
+| dev&#47;proposals&#47;2026-12-13-codex-markdown-line-breaks.md&#58; proposal | gpt-6.3-astra | frontier | 15 | 571254.4 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
