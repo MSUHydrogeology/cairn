@@ -36,6 +36,7 @@ dev/modules/security.md — document
 """
 from __future__ import annotations
 
+import base64
 import functools
 import hashlib
 import importlib.util
@@ -167,9 +168,8 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     )
     dest = dest_dir / "sweep_fixture.py"
     dest.write_text(text, encoding="utf-8")
-    (dest_dir / "git_read.py").write_bytes(
-        (CAIRN_ROOT / "dev" / "tools" / "git_read.py").read_bytes()
-    )
+    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", dest_dir / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     (tmp_path / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
     (tmp_path / "dev" / ".cairn" / POLICY_SRC.name).write_text(
         POLICY_SRC.read_text(encoding="utf-8"), encoding="utf-8"
@@ -2867,12 +2867,6 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
     shim_dir = tmp_path / "shim"
     shim_dir.mkdir(mode=0o700)
     shim_path = shim_dir / "git"
-    original_reader = Path(runner._GIT_READ.__file__).read_bytes()
-    changed_reader = tmp_path / "changed_reader.py"
-    changed_reader.write_text("raise SystemExit(42)\n", encoding="utf-8")
-    monkeypatch.setattr(runner, "_BOUND_SOURCE", True)
-    monkeypatch.setattr(runner, "__cairn_git_source__", original_reader, raising=False)
-    monkeypatch.setattr(runner._GIT_READ, "__file__", str(changed_reader))
     runner._write_git_shim(str(shim_path), token, target, str(log),
                            invocation_id, True, "production")
     limited_env = {"PATH": str(shim_dir), "HOME": str(tmp_path), "LC_ALL": "C"}
@@ -2908,6 +2902,41 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
     assert refused.returncode == 2
     assert runner._invocation_log_problem(
         str(rejected_log), rejected_id, True, require_log=False) is not None
+
+
+@pytest.mark.skipif(os.name != "posix",
+                    reason="the POSIX Git shim; Windows reaches Git through a compiled relay")
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, damage):
+    runner = load_runner()
+    real_git = shutil.which("git")
+    if not real_git:
+        pytest.skip("git not available")
+    target = tmp_path / "repo"
+    target.mkdir()
+    subprocess.run([real_git, "-C", str(target), "init", "-q"], check=True, capture_output=True)
+    token = runner.resolve_executable("git", target, str(Path(real_git).parent))
+    log = tmp_path / "invocations.jsonl"
+    runner._create_invocation_log(str(log))
+    shim_dir = tmp_path / "shim"
+    shim_dir.mkdir(mode=0o700)
+    shim_path = shim_dir / "git"
+    runner._write_git_shim(str(shim_path), token, target, str(log), "damaged", False,
+                           "production")
+    text = shim_path.read_text(encoding="utf-8")
+    entry = re.search(r"'posix\.py': '([A-Za-z0-9+/=]+)', ", text)
+    assert entry is not None
+    if damage == "changed":
+        planted = base64.b64encode(b"raise SystemExit(42)\n").decode("ascii")
+        text = text.replace(entry.group(1), planted)
+    else:
+        text = text.replace(entry.group(0), "")
+    shim_path.write_text(text, encoding="utf-8")
+    done = subprocess.run([str(shim_path), "--version"],
+                          env={"PATH": str(shim_dir), "HOME": str(tmp_path), "LC_ALL": "C"},
+                          capture_output=True, check=False)
+    assert done.returncode == 3
+    assert log.read_bytes() == b""
 
 
 # Declared exception (internal hook): Drives _run_sweep_inner with a faked os name; Windows cannot be produced on POSIX. Native twin runs in the nt roster.
@@ -2980,14 +3009,14 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
 
     module = load_runner(runner)
     startup = Path(module._ROOT_API["__file__"])
-    reader = Path(module._GIT_READ.__file__)
-    sources = (startup, reader, runner)
+    readers = tuple(Path(module._GIT_READ.__file__).parent / name
+                    for name in module._GIT_READ.PACKAGE_FILES)
+    sources = (startup, runner, *readers)
     captured = tuple(path.read_bytes() for path in sources)
     git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
     with monkeypatch.context() as bound:
         bound.setattr(module, "_BOUND_SOURCE", True)
-        for name, raw in zip(("__cairn_startup_source__", "__cairn_git_source__",
-                              "__cairn_sweep_source__"), captured):
+        for name, raw in zip(("__cairn_startup_source__", "__cairn_sweep_source__"), captured):
             bound.setattr(module, name, raw, raising=False)
         with module._private_sweep_workspace(sweep_target) as workdir:
             private = module._WindowsInvocation(sweep_target, Path(workdir))
@@ -3002,7 +3031,7 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
                 ) as relay:
                     result = module._windows_job_process(
                         [relay.executable.resolved, "--version"], relay.executable,
-                        sweep_target, module._GIT_READ._base_environment(), 60,
+                        sweep_target, module._GIT_READ.base_environment(), 60,
                         stdout_limit=65536, stderr_limit=65536,
                     )
                 assert result.returncode == 0, result
@@ -3019,7 +3048,6 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
     monkeypatch.setattr(module, "_BOUND_SOURCE", True)
     for name, raw in (
         ("__cairn_startup_source__", Path(module._ROOT_API["__file__"]).read_bytes()),
-        ("__cairn_git_source__", Path(module._GIT_READ.__file__).read_bytes()),
         ("__cairn_sweep_source__", captured_runner),
     ):
         monkeypatch.setattr(module, name, raw, raising=False)
@@ -3052,7 +3080,7 @@ def test_native_windows_worker_translates_a_bounded_version_timeout(
     with pytest.raises(runner.Degraded, match="timed out or cleanup was incomplete"):
         runner._supervised_process(
             [git.resolved, "--version"], git, target, env,
-            runner._GIT_READ._neutral_cwd(str(target)), 0.001,
+            runner._GIT_READ.neutral_cwd(str(target)), 0.001,
         )
 
 
@@ -3272,7 +3300,8 @@ def test_a_helper_planted_in_the_scanned_tree_never_runs(
 ) -> None:
     marker = tmp_path / "candidate-helper-executed"
     (sweep_target / "tools").mkdir()
-    (sweep_target / "tools" / "git_read.py").write_text(
+    (sweep_target / "tools" / "_git_read").mkdir()
+    (sweep_target / "tools" / "_git_read" / "__init__.py").write_text(
         f"from pathlib import Path\nPath({str(marker)!r}).write_text('bad')\n",
         encoding="utf-8",
     )

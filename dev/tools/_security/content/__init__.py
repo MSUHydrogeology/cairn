@@ -225,7 +225,7 @@ scanner is a human-review tripwire, not a proof that prose is safe.
 
 *Nothing runs at import.* The audit's paths (``tool_startup.py``, the project
 root, tool folder and settings files) are computed on first use, and the
-sibling ``git_read.py`` is loaded by file path on first use, in audit and
+sibling ``_git_read/`` package is loaded from its files on first use, in audit and
 dispatcher mode only. Importing this file runs no sibling file; a plain scan
 runs ``tool_startup.py`` only to find the default allowlist.
 
@@ -241,8 +241,8 @@ Promises:
   and returns the documented fail-closed exit classes; scanner, manifest and
   residual helpers enforce containment, budgets and baseline authority. The
   audit never claims the manifest is complete.
-- ``_load_verified_git_read`` loads the sibling ``git_read.py`` helper by file
-  path, on first use in audit mode only.
+- ``_load_verified_git_read`` loads the sibling ``_git_read/`` package from the
+  bytes of its files, on first use in audit mode only.
 - ``home_path_pattern`` and ``check_commit_text`` give the commit-time and
   release checks one shared home-path scan; see their promises.
 """
@@ -1121,7 +1121,8 @@ class _AuditPaths:
     def __init__(self) -> None:
         api = _root_api()
         self.repo_root = Path(api["repo_root"]())
-        self.git_path = Path(api["tool_dir"]()) / "git_read.py"
+        self.git_folder = Path(api["tool_dir"]()) / "_git_read"
+        self.startup_path = Path(api.get("__cairn_startup_file__", api["__file__"]))
         settings = Path(api["settings_dir"]())
         self.roots_manifest = settings / "content_scan_roots.txt"
         self.residual_baseline = settings / "content_scan_residuals.txt"
@@ -1138,12 +1139,18 @@ def _audit_paths() -> _AuditPaths:
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader by its file path."""
-    path = os.path.abspath(_audit_paths().git_path)
-    try:
+    """Load this delivery's sibling Git reader package from the bytes read here."""
+    folder = os.path.abspath(_audit_paths().git_folder)
+
+    def read(path):
         with open(path, "rb") as handle:
-            source = handle.read()
-        module = _root_api()["load_source"]("_cairn_verified_git_read", path, source)
+            return handle.read()
+
+    try:
+        module = _root_api()["load_source_package"](
+            "_cairn_verified_git_read", folder,
+            lambda name: read(os.path.join(folder, name)),
+            startup_source=read(_audit_paths().startup_path))
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module
@@ -1153,8 +1160,9 @@ _GIT_READ = globals().get("__cairn_git_read__")
 
 
 def _git_read():
-    """The verified Git reader, loaded by path on first use; the result is kept
-    here and ``sys.modules`` is never read or filled."""
+    """The verified Git reader, loaded from its files' bytes on first use; the
+    result is kept here, and ``sys.modules`` is never read and is filled only
+    under a name unique to the load."""
     global _GIT_READ
     if _GIT_READ is None:
         if globals().get("__cairn_security_sources__") is not None:

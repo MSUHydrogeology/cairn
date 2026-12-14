@@ -85,16 +85,23 @@ if _ROOT_API is None:
         _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
     _ROOT_API = runpy.run_path(str(_ROOT_HELPER))
 _REPO_ROOT = Path(_ROOT_API["repo_root"]())
-_GIT_PATH = Path(_ROOT_API["tool_dir"]()) / "git_read.py"
+_GIT_FOLDER = Path(_ROOT_API["tool_dir"]()) / "_git_read"
+
+
+def _read_file(path: str) -> bytes:
+    with open(path, "rb") as handle:
+        return handle.read()
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader by its file path."""
-    path = os.path.abspath(_GIT_PATH)
+    """Load this delivery's sibling Git reader package from the bytes read here."""
+    folder = os.path.abspath(_GIT_FOLDER)
+    startup_path = str(_ROOT_API.get("__cairn_startup_file__", _ROOT_API["__file__"]))
     try:
-        with open(path, "rb") as handle:
-            source = handle.read()
-        module = _ROOT_API["load_source"]("_cairn_verified_portable_git_read", path, source)
+        module = _ROOT_API["load_source_package"](
+            "_cairn_verified_portable_git_read", folder,
+            lambda name: _read_file(os.path.join(folder, name)),
+            startup_source=_read_file(startup_path))
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module
@@ -115,7 +122,7 @@ def _worker_bytes(name: str, path: str, limit: int) -> bytes:
         if not isinstance(source, bytes) or not source or len(source) > limit:
             raise Degraded("verified worker source is missing or exceeds its byte cap")
         return source
-    source, _, _ = _GIT_READ._checked_bytes(path, limit)
+    source, _, _ = _GIT_READ.checked_bytes(path, limit)
     return source
 
 # --- the shared aggregate exit space -----------------------------------------
@@ -754,7 +761,7 @@ def probe_version(exe: Resolved, env: dict[str, str], target: Path) -> str:
     try:
         proc = _supervised_process(
             [exe.resolved, "--version"], exe, target, env,
-            _GIT_READ._neutral_cwd(str(target)), _VERSION_TIMEOUT,
+            _GIT_READ.neutral_cwd(str(target)), _VERSION_TIMEOUT,
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise Degraded(f"{exe.name!r} --version could not be run: {exc}") from None
@@ -1905,11 +1912,11 @@ def _win_private_ancestors(
             or value != os.path.normpath(value) or "\x00" in value):
         raise Degraded("a Windows private path must use canonical local spelling")
     try:
-        chain = _GIT_READ._component_chain(value)
+        chain = _GIT_READ.component_chain(value)
         target_path = os.path.abspath(target)
         exclusions = (*_GIT_READ.worktree_exclusions(target_path), target_path,
                       os.path.realpath(target_path, strict=True))
-        _GIT_READ._assert_off_target(value, value, exclusions)
+        _GIT_READ.assert_off_target(value, value, exclusions)
     except (_GIT_READ.GitReadError, OSError) as exc:
         raise Degraded("the Windows private path failed the off-target check") from exc
     if len(chain) < 2 or any(
@@ -2069,9 +2076,9 @@ def _invocation_bytes(path: str, private: _WindowsInvocation | None) -> bytes:
             raise Degraded("the Windows invocation record requires a private workspace")
         with _win_private_open(path, target=private.target, directory=False,
                                protected_root=private.root, require_protected=True):
-            raw, _, _ = _GIT_READ._checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
+            raw, _, _ = _GIT_READ.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
             return raw
-    raw, _, _ = _GIT_READ._checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
+    raw, _, _ = _GIT_READ.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
     return raw
 
 
@@ -2231,9 +2238,12 @@ def _write_git_shim(path: str, git: Resolved, target: Path,
     shebang = f"#!{python.resolved} -ISB\n"
     if len(shebang.encode("utf-8")) > 127:
         raise Degraded("the isolated shim interpreter exceeds the kernel shebang limit")
-    source = _worker_bytes("__cairn_git_source__",
-                           os.path.abspath(_GIT_READ.__file__), _GIT_READ.HELPER_MAX_BYTES)
-    pin = hashlib.sha256(source).hexdigest()
+    startup = _GIT_READ.__cairn_startup_source__
+    sources = dict(_GIT_READ.__cairn_sources__)
+    if not isinstance(startup, bytes) or not startup:
+        raise Degraded("the verified Git reader was bound without its startup helper")
+    files = {name: base64.b64encode(data).decode("ascii") for name, data in sources.items()}
+    pins = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
     expected = (git.lexical, git.resolved, git.digest)
     shim_source = r'''@@SHEBANG@@
 import base64, hashlib, json, os, signal, sys, types
@@ -2246,13 +2256,20 @@ for _sig in (signal.SIGTERM, signal.SIGINT, getattr(signal, "SIGHUP", signal.SIG
         signal.signal(_sig, _cancel)
     except (OSError, ValueError):
         pass
-_SOURCE = base64.b64decode("@@SOURCE@@", validate=True)
-_PIN = "@@PIN@@"
-if hashlib.sha256(_SOURCE).hexdigest() != _PIN:
+_STARTUP = base64.b64decode("@@STARTUP@@", validate=True)
+if hashlib.sha256(_STARTUP).hexdigest() != "@@STARTUP_PIN@@":
     raise SystemExit(3)
-_git_read = types.ModuleType("_cairn_sweep_git_read")
-_git_read.__file__ = "<verified embedded Git reader>"
-exec(compile(_SOURCE, _git_read.__file__, "exec", dont_inherit=True), _git_read.__dict__)
+_startup = types.ModuleType("_cairn_sweep_startup")
+_startup.__file__ = "tool_startup.py"
+exec(compile(_STARTUP, "<verified embedded startup helper>", "exec", dont_inherit=True),
+     _startup.__dict__)
+try:
+    _git_read = _startup.load_source_package(
+        "_cairn_sweep_git_read", "<verified embedded Git reader>",
+        {_name: base64.b64decode(_data, validate=True) for _name, _data in @@FILES@@.items()},
+        pins=@@PINS@@, startup_source=_STARTUP)
+except Exception:
+    raise SystemExit(3)
 _TARGET = @@TARGET@@
 _RECORD = @@RECORD@@
 _RUN = @@RUN@@
@@ -2262,7 +2279,7 @@ _REMOTE_URLS = @@REMOTE@@
 _MAX_BYTES = 1048576
 _MAX_RECORDS = 4096
 _MAX_RECORD = 4096
-_git_read._CANCEL_CHECK = lambda: _cancelled
+_git_read.set_cancel_check(lambda: _cancelled)
 def _record(operation, phase, state="", code=None, reason=""):
     row = {"id": _RUN, "source": "shim", "operation": operation,
            "phase": phase, "scenario": _SCENARIO}
@@ -2271,7 +2288,7 @@ def _record(operation, phase, state="", code=None, reason=""):
     data = json.dumps(row, ensure_ascii=True, sort_keys=True).encode("ascii") + b"\n"
     if len(data) > _MAX_RECORD:
         raise SystemExit(3)
-    prior, _key, _chain = _git_read._checked_bytes(_RECORD, _MAX_BYTES)
+    prior, _key, _chain = _git_read.checked_bytes(_RECORD, _MAX_BYTES)
     if len(prior) + len(data) > _MAX_BYTES or prior.count(b"\n") >= _MAX_RECORDS:
         raise SystemExit(3)
     fd = os.open(_RECORD, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0))
@@ -2309,10 +2326,10 @@ def _run():
         return 2
     try:
         token = _git_read.select_git(_TARGET, path_value=os.path.dirname(_GIT[0]))
-        if not _same_git(token) or not _git_read._snapshot_still_matches(token):
+        if not _same_git(token) or not _git_read.snapshot_still_matches(token):
             raise RuntimeError("git-identity-changed")
         if operation == "version":
-            result = _git_read._version_probe(token, _TARGET, timeout=30)
+            result = _git_read.version_probe(token, _TARGET, timeout=30)
         else:
             limit = (_git_read.HISTORY_MAX_BYTES if operation == "log"
                      else _git_read.ROOTS_MAX_BYTES)
@@ -2339,8 +2356,10 @@ if __name__ == "__main__":
     raise SystemExit(_run())
 '''
     shim_source = (shim_source.replace("@@SHEBANG@@", shebang)
-                   .replace("@@SOURCE@@", base64.b64encode(source).decode("ascii"))
-                   .replace("@@PIN@@", pin)
+                   .replace("@@STARTUP@@", base64.b64encode(startup).decode("ascii"))
+                   .replace("@@STARTUP_PIN@@", hashlib.sha256(startup).hexdigest())
+                   .replace("@@FILES@@", repr(files))
+                   .replace("@@PINS@@", repr(pins))
                    .replace("@@TARGET@@", repr(str(target)))
                    .replace("@@RECORD@@", repr(invocation_log))
                    .replace("@@RUN@@", repr(invocation_id))
@@ -2370,23 +2389,23 @@ def _materialize_sweep_git_shim(workdir: str, target: Path, git: Resolved,
         raise Degraded("full Git mediation is unavailable on this platform")
     parent = os.path.realpath(workdir, strict=True)
     exclusions = _GIT_READ.worktree_exclusions(str(target))
-    _GIT_READ._assert_off_target(workdir, parent, exclusions)
-    _GIT_READ._lstat_chain(parent)
+    _GIT_READ.assert_off_target(workdir, parent, exclusions)
+    _GIT_READ.lstat_chain(parent)
     directory = os.path.join(parent, "git-shim")
     os.mkdir(directory, 0o700)
-    rows = _GIT_READ._lstat_chain(directory)
+    rows = _GIT_READ.lstat_chain(directory)
     leaf = rows[-1]
     if (not stat.S_ISDIR(leaf.st_mode) or leaf.st_mode & 0o077
             or os.path.realpath(directory) != directory):
         raise Degraded("the owned Git shim directory failed validation")
-    _GIT_READ._assert_off_target(directory, os.path.realpath(directory), exclusions)
+    _GIT_READ.assert_off_target(directory, os.path.realpath(directory), exclusions)
     shim = os.path.join(directory, "git")
     python = _write_git_shim(shim, git, target, invocation_log, invocation_id,
                              remote_urls_present, scenario)
-    _GIT_READ._checked_bytes(shim, 1 << 20)
+    _GIT_READ.checked_bytes(shim, 1 << 20)
     lexical = os.path.abspath(shim)
     resolved = os.path.realpath(lexical, strict=True)
-    _GIT_READ._assert_off_target(lexical, resolved, exclusions)
+    _GIT_READ.assert_off_target(lexical, resolved, exclusions)
     executable = Resolved("git", lexical, resolved, os.path.dirname(resolved),
                           file_digest(resolved))
     revalidate(executable, target)
@@ -2443,7 +2462,7 @@ def _windows_shim_operation(
         else:
             token = select_git_reader_token(git, private.target)
             if operation == "version":
-                result = _GIT_READ._version_probe(token, str(private.target), timeout=30)
+                result = _GIT_READ.version_probe(token, str(private.target), timeout=30)
             else:
                 result = _GIT_READ.run_git(
                     str(private.target), ("ls-remote", "--quiet", "--get-url"),
@@ -2619,18 +2638,18 @@ def _windows_job_process(
 ):
     """Use the verified Windows Job capture without the origin-config input protocol."""
     revalidate(exe, target)
-    snapshot = _GIT_READ._snapshot_executable(exe.lexical)
+    snapshot = _GIT_READ.snapshot_executable(exe.lexical)
     if (snapshot is None or snapshot.resolved != exe.resolved
-            or snapshot.digest != exe.digest or not _GIT_READ._snapshot_still_matches(snapshot)):
+            or snapshot.digest != exe.digest or not _GIT_READ.snapshot_still_matches(snapshot)):
         raise Degraded("the supervised executable changed before launch")
     exclusions = _GIT_READ.worktree_exclusions(str(target))
-    _GIT_READ._assert_off_target(exe.lexical, exe.resolved, exclusions)
-    for key, value in _GIT_READ._base_environment().items():
+    _GIT_READ.assert_off_target(exe.lexical, exe.resolved, exclusions)
+    for key, value in _GIT_READ.base_environment().items():
         if key in {"SystemRoot", "WINDIR"}:
             env[key] = value
     try:
-        result = _GIT_READ._capture_process(
-            argv, env, _GIT_READ._neutral_cwd(str(target), exclusions), timeout,
+        result = _GIT_READ.capture_process(
+            argv, env, _GIT_READ.neutral_cwd(str(target), exclusions), timeout,
             stdout_limit, stderr_limit, snapshot, str(target), exclusions=exclusions)
     except _GIT_READ.GitReadError as exc:
         raise Degraded("the Windows Job could not supervise the private process") from exc
@@ -2646,9 +2665,10 @@ def _windows_worker_source(
     runner_path = os.path.abspath(__file__)
     runner = _worker_bytes("__cairn_sweep_source__", runner_path, _WINDOWS_WORKER_MAX)
     startup_path = str(_ROOT_API.get("__cairn_startup_file__", _ROOT_API["__file__"]))
-    git_path = os.path.abspath(_GIT_READ.__file__)
+    git_folder = os.path.dirname(os.path.abspath(_GIT_READ.__file__))
     startup_source = _worker_bytes("__cairn_startup_source__", startup_path, _WINDOWS_WORKER_MAX)
-    git_source = _worker_bytes("__cairn_git_source__", git_path, _GIT_READ.HELPER_MAX_BYTES)
+    git_sources = {name: base64.b64encode(data).decode("ascii")
+                   for name, data in _GIT_READ.__cairn_sources__.items()}
     history_expr = "None"
     if history is not None:
         repo, root, authority = map(str, (history.repository, history.root, history.authority))
@@ -2660,15 +2680,15 @@ startup_path = {startup_path!r}
 startup = {{"__file__": startup_path, "__name__": "_cairn_windows_startup"}}
 startup_source = base64.b64decode({base64.b64encode(startup_source).decode("ascii")!r})
 exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
-git_source = base64.b64decode({base64.b64encode(git_source).decode("ascii")!r})
-git_read = startup["load_source"]("_cairn_windows_git", {git_path!r}, git_source,
-                                  attrs={{"__cairn_bound_source__": git_source}})
+git_sources = {{name: base64.b64decode(data, validate=True)
+               for name, data in {git_sources!r}.items()}}
+git_read = startup["load_source_package"]("_cairn_windows_git", {git_folder!r}, git_sources,
+                                          startup_source=startup_source)
 runner = types.ModuleType("_cairn_windows_sweep")
 runner.__file__ = {runner_path!r}
 runner.__cairn_startup_api__ = startup
 runner.__cairn_startup_source__ = startup_source
 runner.__cairn_git_read__ = git_read
-runner.__cairn_git_source__ = git_source
 runner.__cairn_sweep_source__ = base64.b64decode({base64.b64encode(runner).decode("ascii")!r})
 sys.modules[runner.__name__] = runner
 exec(compile(runner.__cairn_sweep_source__, runner.__file__, "exec", dont_inherit=True), runner.__dict__)
@@ -2704,7 +2724,7 @@ def _windows_relay_source(
         "PYTHON": json.dumps(python.resolved, ensure_ascii=True),
         "DIGEST": json.dumps(python.digest, ensure_ascii=True),
         "ARGS": json.dumps(arguments, ensure_ascii=True),
-        "CWD": json.dumps(_GIT_READ._neutral_cwd(str(private.target)), ensure_ascii=True),
+        "CWD": json.dumps(_GIT_READ.neutral_cwd(str(private.target)), ensure_ascii=True),
     }
     return re.sub(r"@@([A-Z]+)@@", lambda match: replacements[match[1]],
                   _WINDOWS_RELAY_SOURCE).encode("ascii")
@@ -2786,7 +2806,7 @@ def _windows_git_relay(
     revalidate(git, target)
     python = resolve_executable(sys.executable, target, os.path.dirname(sys.executable))
     revalidate(python, target)
-    env = _GIT_READ._base_environment()
+    env = _GIT_READ.base_environment()
     if not env.get("SystemRoot"):
         raise MissingExecutable("the Windows compiler root is unavailable")
     framework = _windows_framework_directory(Path(env["SystemRoot"]))
@@ -2797,7 +2817,7 @@ def _windows_git_relay(
     if not all(path.is_file() for path in runtime_files):
         raise MissingExecutable("the Windows compiler framework assemblies are unavailable")
     for path in (compiler_path, *runtime_files):
-        _GIT_READ._lstat_chain(str(path), leaf_regular=True)
+        _GIT_READ.lstat_chain(str(path), leaf_regular=True)
     directory = private.root / ("relay-" + secrets.token_hex(8))
     hold_history = nullcontext()
     if history is not None:
@@ -2814,7 +2834,7 @@ def _windows_git_relay(
             python, worker, digest, private), private)
         relay = directory / "git.exe"
         env.update({"TMP": str(directory), "TEMP": str(directory)})
-        _GIT_READ._assert_off_target(str(relay), str(relay),
+        _GIT_READ.assert_off_target(str(relay), str(relay),
                                      _GIT_READ.worktree_exclusions(str(target)))
         with _win_private_open(source, target=target, directory=False, protected_root=private.root,
                                require_protected=True):
@@ -2923,26 +2943,26 @@ def _supervised_process(argv: list[str], exe: Resolved, target: Path,
         revalidate(shim, target)
     if interpreter is not None:
         revalidate(interpreter, target)
-    snapshot = _GIT_READ._snapshot_executable(exe.lexical)
+    snapshot = _GIT_READ.snapshot_executable(exe.lexical)
     if (snapshot is None or snapshot.resolved != exe.resolved
             or snapshot.digest != exe.digest
-            or not _GIT_READ._snapshot_still_matches(snapshot)):
+            or not _GIT_READ.snapshot_still_matches(snapshot)):
         raise Degraded("the supervised executable changed before launch")
     exclusions = _GIT_READ.worktree_exclusions(str(target))
-    _GIT_READ._assert_off_target(exe.lexical, exe.resolved, exclusions)
+    _GIT_READ.assert_off_target(exe.lexical, exe.resolved, exclusions)
     if os.name == "nt":
         try:
-            cwd = _GIT_READ._neutral_cwd(str(target), exclusions)
+            cwd = _GIT_READ.neutral_cwd(str(target), exclusions)
         except _GIT_READ.GitReadError:
             raise Degraded("the neutral Windows working directory is unavailable") from None
         windows_env = dict(env)
-        base_env = _GIT_READ._base_environment()
+        base_env = _GIT_READ.base_environment()
         for key in ("SystemRoot", "WINDIR"):
             if key in base_env:
                 windows_env[key] = base_env[key]
         env = windows_env
     try:
-        result = _GIT_READ._capture_process(
+        result = _GIT_READ.capture_process(
             argv, env, cwd, timeout, 8 * 1024 * 1024, 64 * 1024,
             snapshot, str(target), exclusions=exclusions,
         )
@@ -3117,7 +3137,7 @@ def cmd_verify_version_support(args: argparse.Namespace) -> int:
                 git_token = select_git_reader_token(git_identity, Path(fixture))
                 probe = _recorded_read(
                     "runner", "version",
-                    lambda: _GIT_READ._version_probe(
+                    lambda: _GIT_READ.version_probe(
                         git_token, fixture, timeout=_VERSION_TIMEOUT))
                 if probe.state != "completed" or probe.returncode != 0:
                     return refuse("the runner could not confirm the selected Git version")
@@ -3558,7 +3578,7 @@ def _run_sweep_inner(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         if git_token is not None:
             version = _recorded_read(
                 "runner", "version",
-                lambda: _GIT_READ._version_probe(
+                lambda: _GIT_READ.version_probe(
                     git_token, str(target), timeout=_VERSION_TIMEOUT))
             if version.state != "completed" or version.returncode != 0:
                 legs = [LegOutcome(

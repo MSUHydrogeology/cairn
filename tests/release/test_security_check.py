@@ -2,7 +2,7 @@
 
 Guards:
 - dev/tools/security.py
-- dev/tools/git_read.py
+- dev.tools.tool_startup.load_source_package
 - dev.release.security_check._RepoStateError
 - dev.release.security_check._load_portable_sweeps_runner
 - dev.release.security_check._verify_committed_checkout
@@ -919,7 +919,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     (repo / "dev" / "release").mkdir()
     for rel in (
         "dev/tools/security.py", "dev/tools/_security/sweep/__init__.py",
-        "dev/tools/tool_startup.py", "dev/tools/git_read.py",
+        "dev/tools/tool_startup.py", *security_check._GIT_READER_PATHS,
         "dev/.cairn/portable_security_policy.json",
     ):
         dst = repo / rel
@@ -941,6 +941,9 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
 
     def load_for_cut(root, sources):
         runner = real_loader(root, sources)
+        bound = runner._GIT_READ.__cairn_sources__
+        assert set(bound) == set(runner._GIT_READ.PACKAGE_FILES)
+        assert all(bound[name] == sources["dev/tools/_git_read/" + name] for name in bound)
         assert runner._ROOT_API["tool_dir"]() == root / "dev/tools"
         assert runner._ROOT_API["repo_root"]() == root
         real_main = runner.main
@@ -971,7 +974,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
     marker = tmp_path / "unexpected-source-ran"
-    for rel in ("dev/tools/tool_startup.py", "dev/tools/git_read.py"):
+    for rel in ("dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py"):
         helper = repo / rel
         original = helper.read_bytes()
         helper.write_bytes(original + f"\nfrom pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n".encode())

@@ -924,7 +924,9 @@ def run_bandit() -> int:
 _SWEEP_RUNNER_PATH = "dev/tools/_security/sweep/__init__.py"
 _SECURITY_LAUNCHER_PATH = "dev/tools/security.py"
 _STARTUP_PATH = "dev/tools/tool_startup.py"
-_GIT_READER_PATH = "dev/tools/git_read.py"
+_GIT_READER_DIR = "dev/tools/_git_read/"
+_GIT_READER_PATHS = tuple(_GIT_READER_DIR + name for name in (
+    "__init__.py", "paths.py", "posix.py", "windows.py", "reads.py", "hook_index.py"))
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 
 
@@ -939,16 +941,15 @@ def _load_portable_sweeps_runner(root: Path, sources: Mapping[str, bytes]):
         helper.write_bytes(startup_source)
         startup = runpy.run_path(
             str(helper), init_globals={"__cairn_startup_file__": startup_path})
-    git_source = sources[_GIT_READER_PATH]
-    git_read = startup["load_source"](
-        "_cairn_release_git_read", root / _GIT_READER_PATH, git_source,
-        attrs={"__cairn_bound_source__": git_source})
+    git_read = startup["load_source_package"](
+        "_cairn_release_git_read", root / _GIT_READER_DIR,
+        {rel.removeprefix(_GIT_READER_DIR): sources[rel] for rel in _GIT_READER_PATHS},
+        startup_source=startup_source)
     runner_source = sources[_SWEEP_RUNNER_PATH]
     return startup["load_source"](
         "_cairn_portable_sweeps", root / _SWEEP_RUNNER_PATH, runner_source, register=True,
         attrs={"__cairn_startup_api__": startup, "__cairn_startup_source__": startup_source,
-               "__cairn_git_read__": git_read, "__cairn_git_source__": git_source,
-               "__cairn_sweep_source__": runner_source})
+               "__cairn_git_read__": git_read, "__cairn_sweep_source__": runner_source})
 
 
 def _verified_release_sweep_inputs(root: Path, head: str):
@@ -956,7 +957,7 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     root = root.resolve(strict=True)
     committed = _committed_blobs(root, head)
     executable_paths = (_SECURITY_LAUNCHER_PATH, _SWEEP_RUNNER_PATH, _STARTUP_PATH,
-                        _GIT_READER_PATH)
+                        *_GIT_READER_PATHS)
     for rel in (*executable_paths, _RELEASE_SWEEP_POLICY_PATH):
         entry = committed.get(rel)
         path = root / rel
