@@ -3,7 +3,7 @@
 **Author**: Codex / Strategy
 **Model**: GPT-6.3 Astra (selected model in this session's Meter records)
 **Date**: 2026-12-13
-**Status**: settled
+**Status**: promoted (→ [Meter proposal](../proposals/2026-12-13-codex-meter-launch-and-reporting.md))
 **Type**: design-exploration
 **Surfaces this would feed**: Meter launch evidence, stage declarations and saved reports
 
