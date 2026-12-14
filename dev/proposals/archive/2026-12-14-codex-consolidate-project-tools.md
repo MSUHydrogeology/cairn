@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual e644905e7 (Codex, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Decision summary
 
@@ -24,7 +24,7 @@ Proposed paths:
 
 The Maintainer finds a directory difficult to navigate beyond about 10 to 15 entries and wants standalone tools or matching command and folder pairs. At `5ab5c31b9` I counted 26 tracked names immediately under `dev/tools/`. Nine files account for 6,027 lines by `wc -l`. Those files do three jobs. The proposal would leave 19 visible entries there on that tree, representing 12 tool names. The count includes a command and its folder separately. Other work on the board can change it.
 
-I compared [link checking](../tools/link_check.py) with [snippet synchronization](../tools/sync_doc_snippets.py). Both define the same functions to read Git's index and find tracked Markdown. The [Consumer](../tools/_architecture/consumer/checks.py) already shares [Markdown parsing](../tools/markdown_links.py) with link checking. The [GitHub](../tools/bootstrap_github_labels.py) and [GitLab](../tools/bootstrap_gitlab_labels.py) scripts follow the same steps to compare a label list with a hosted project. The [installer](../../install/_scaffold/config.py) currently selects only the script for that project's host.
+I compared [link checking](../../tools/link_check.py) with [snippet synchronization](../../tools/sync_doc_snippets.py). Both define the same functions to read Git's index and find tracked Markdown. The [Consumer](../../tools/_architecture/consumer/checks.py) already shares [Markdown parsing](../../tools/markdown_links.py) with link checking. The [GitHub](../../tools/bootstrap_github_labels.py) and [GitLab](../../tools/bootstrap_gitlab_labels.py) scripts follow the same steps to compare a label list with a hosted project. The [installer](../../../install/_scaffold/config.py) currently selects only the script for that project's host.
 
 ## Proposal
 
