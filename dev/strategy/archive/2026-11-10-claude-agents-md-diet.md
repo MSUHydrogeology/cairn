@@ -74,9 +74,7 @@ Paragraph numbers are blocks in the shipped `templates/core/AGENTS.md` (4,343 wo
 2. **Already stated elsewhere?** Only block 47 (tree-certification record) is fully in a shipped file (the plan template, 100% of its six-word runs). The other blocks are 0 to 44% covered, so they move; they are not duplicates.
 3. **Seven plans being implemented name `AGENTS.md` in their Scope:** `functional-prose-editing`, `promise-unit-testing` (its chunk C3 rewrites the Verification rule), `achievable-plan-prerequisites`, `local-development-notes`, `person-facing-documentation`, `metered-cost`, `safe-git-reads`. I read their Scope sentences only, not their chunk lists.
 
-**Wave 1, no plan names these passages (to my reading):** blocks 20-23, 25-27 (Review), 31 (retries), 39, 40, 42, 43 (working tree and commits). 1,353 words move exactly to `dev/agent_collaboration.md`, each with a pointer; shipped `AGENTS.md` falls to about 3,000.
-**Wave 2, after the owning plans finish or their owners agree:** 6-7 (functional prose), 14-16 (plan goal and finishing), 19, 34-37 (local note, goodnight), 45-52 (Verification; 47 is deleted as covered). 1,737 words; about 1,300 would remain.
-**Then the rewrite pass** takes what remains to about 1,000, and rewrites the moved text shorter.
+**Wave 1, no plan names these passages (to my reading):** blocks 20-23, 25-27 (Review), 31 (retries), 39, 40, 42, 43 (working tree and commits). 1,353 words move exactly to `dev/agent_collaboration.md`, each with a pointer; shipped `AGENTS.md` falls to about 3,000. **Wave 2, after the owning plans finish or their owners agree:** 6-7 (functional prose), 14-16 (plan goal and finishing), 19, 34-37 (local note, goodnight), 45-52 (Verification; 47 is deleted as covered). 1,737 words; about 1,300 would remain. **Then the rewrite pass** takes what remains to about 1,000, and rewrites the moved text shorter.
 
 Open: whether moving text that an accepted plan delivered needs that plan's Scope delta; the Maintainer's call.
 

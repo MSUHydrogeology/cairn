@@ -116,8 +116,4 @@ Scribed by Codex.
 
 ## Delivery
 
-The `solo-greenfield` install inventory and lock matched the example.
-The linked water-budget command produced six balanced rows. A fresh reader
-identified what ships, chose both starting routes, named a useful practice and
-found the runnable example. The guide now places the existing-code assessment
-before choosing a profile and points directly to the example commands.
+The `solo-greenfield` install inventory and lock matched the example. The linked water-budget command produced six balanced rows. A fresh reader identified what ships, chose both starting routes, named a useful practice and found the runnable example. The guide now places the existing-code assessment before choosing a profile and points directly to the example commands.

@@ -82,10 +82,7 @@ Coverage: read the proposal and committed A-t1, A-t4, A-t6 and runner status and
 
 ## Review -- Codex (gpt-6.1-sol) -- 2026-11-02
 
-Reviewed commit: def5e6890fccc229443fb8efb394eb2ccab6ff8a
-Target: proposal and committed A-t1/A-t4/A-t6 and runner boundary
-Prior findings: none
-Assurance path: high-assurance
+Reviewed commit: def5e6890fccc229443fb8efb394eb2ccab6ff8a Target: proposal and committed A-t1/A-t4/A-t6 and runner boundary Prior findings: none Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none

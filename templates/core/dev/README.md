@@ -6,10 +6,7 @@ Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 
 [Cairn method background](method-background.md)
 
-`dev/` is {{project_name}}'s **deliberation layer**: where the
-project's direction is argued, decided, and recorded. Except for ignored scratch, it holds durable coordination state,
-and a cold-starting agent should be able to reconstruct *what the
-project is doing, and why* from this tree alone.
+`dev/` is {{project_name}}'s **deliberation layer**: where the project's direction is argued, decided, and recorded. Except for ignored scratch, it holds durable coordination state, and a cold-starting agent should be able to reconstruct *what the project is doing, and why* from this tree alone.
 
 ## The tree
 
@@ -34,32 +31,16 @@ project is doing, and why* from this tree alone.
 | `rules/` | Project-owned agent rules listed in `rules/README.md`. Cairn supplies the folder and its index. The adopter adds any project-specific rule files. |
 | `strategy/` | Stage-0 exploration notes — comparative research, tool analysis, product strategy — written before a commitment is ready to propose. See `strategy/README.md`. |
 
-The project's **vision** / charter belongs in the descriptive
-layer rather than the deliberation tree — see Cairn's published
-doc-governance method > "Common homes for project vision / charter
-material" for the choices. The reference points to Cairn's published
-methodology, not a file in the adopter's tree.
+The project's **vision** / charter belongs in the descriptive layer rather than the deliberation tree — see Cairn's published doc-governance method > "Common homes for project vision / charter material" for the choices. The reference points to Cairn's published methodology, not a file in the adopter's tree.
 
 ## How this relates to other docs
 
 <!-- cairn:slot cross-layer-doc-pointers -->
-*(Empty at adoption — wire the project's cross-layer pointers here: links
-from this `dev/` entry point to the repo's documentation map, test plan,
-vision, or descriptive-layer references a cold-starting agent or contributor
-should reach in one hop. Replace this placeholder when filling.)*
+*(Empty at adoption — wire the project's cross-layer pointers here: links from this `dev/` entry point to the repo's documentation map, test plan, vision, or descriptive-layer references a cold-starting agent or contributor should reach in one hop. Replace this placeholder when filling.)*
 <!-- cairn:end cross-layer-doc-pointers -->
 
 ## How to use it
 
-* **Read it on entry.** The session-start orientation pass (see
-  `AGENTS.md`) begins here.
-* **Coordinate through it, not around it.** Agents coordinate by
-  reading and updating these artifacts, not by exchanging messages.
-  Nothing load-bearing lives only in a
-  conversation; if it matters, it is written here and committed.
-* **Put a file in the right place.** A deliberation goes in
-  `proposals/`; an execution plan in `plans/`; roadmap status in
-  `PLANNING.md`. The `dev/` tree is about the project's
-  *becoming* — aspiration, decisions in progress, the method of
-  deciding — not about the software as it exists today (that is
-  the descriptive `docs/` layer).
+* **Read it on entry.** The session-start orientation pass (see `AGENTS.md`) begins here.
+* **Coordinate through it, not around it.** Agents coordinate by reading and updating these artifacts, not by exchanging messages. Nothing load-bearing lives only in a conversation; if it matters, it is written here and committed.
+* **Put a file in the right place.** A deliberation goes in `proposals/`; an execution plan in `plans/`; roadmap status in `PLANNING.md`. The `dev/` tree is about the project's *becoming* — aspiration, decisions in progress, the method of deciding — not about the software as it exists today (that is the descriptive `docs/` layer).

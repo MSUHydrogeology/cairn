@@ -50,23 +50,11 @@ Generate a throwaway measurement and verify Git ignores it. Locate an earlier re
 
 #### Security preflight
 
-1. The previously signed release rules supply the record-path authority.
-   The committed candidate and record supply evidence, with the packet
-   and launcher bound to the candidate. Candidate content cannot select
-   the record path.
-2. Keep the missing-record, wrong-candidate and wrong-digest controls in
-   `tests/test_repin_ceremony.py`. The transition check must also reject
-   a record at the wrong path or at both paths. The plan will exercise
-   those cases on a disposable ceremony fixture.
-3. At the existing ceremony trigger, `release/repin.py transition-packet`
-   and `release/repin.py ceremony --transition` use the signed predecessor
-   and the exact committed candidate and record. The archive remains usable
-   without Cairn's `dev/` tree, including the development record.
-4. A path or binding disagreement stops the ceremony before signing.
-   Missing or unreadable data cannot select a fallback path.
-5. Control of candidate content alone cannot choose the record path.
-   Compromise of the trusted predecessor or its signing authority remains
-   outside the protection this move adds.
+1. The previously signed release rules supply the record-path authority. The committed candidate and record supply evidence, with the packet and launcher bound to the candidate. Candidate content cannot select the record path.
+2. Keep the missing-record, wrong-candidate and wrong-digest controls in `tests/test_repin_ceremony.py`. The transition check must also reject a record at the wrong path or at both paths. The plan will exercise those cases on a disposable ceremony fixture.
+3. At the existing ceremony trigger, `release/repin.py transition-packet` and `release/repin.py ceremony --transition` use the signed predecessor and the exact committed candidate and record. The archive remains usable without Cairn's `dev/` tree, including the development record.
+4. A path or binding disagreement stops the ceremony before signing. Missing or unreadable data cannot select a fallback path.
+5. Control of candidate content alone cannot choose the record path. Compromise of the trusted predecessor or its signing authority remains outside the protection this move adds.
 
 ### Independent scientific check
 
@@ -127,10 +115,7 @@ Add under Tests required: “Give the transition reader records at both paths an
 
 ## Response -- Codex -- 2026-11-25
 
-Usual and Security blocking findings accepted. The signed predecessor selects
-the one valid path, and the plan must exercise the compatible transition and
-its refusals. The five preflight answers name the authority, commands,
-evidence and limits. The context now gives the board's actual record move.
+Usual and Security blocking findings accepted. The signed predecessor selects the one valid path, and the plan must exercise the compatible transition and its refusals. The five preflight answers name the authority, commands, evidence and limits. The context now gives the board's actual record move.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
@@ -158,9 +143,6 @@ authoritative path require a separate Maintainer approval.
 
 > To be clear there I meant that we will need to approve a recordkeeping, but I am fine with moving it
 
-This clarifies the preceding Decision. Moving the ceremony record to
-`dev/release/` is approved. The recordkeeping arrangement requires
-separate Maintainer approval before the new path becomes authoritative.
-The proposal's reviewed transition and release checks apply.
+This clarifies the preceding Decision. Moving the ceremony record to `dev/release/` is approved. The recordkeeping arrangement requires separate Maintainer approval before the new path becomes authoritative. The proposal's reviewed transition and release checks apply.
 
 **Elapsed**: unknown. **Tokens**: unknown.

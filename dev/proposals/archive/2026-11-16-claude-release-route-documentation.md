@@ -93,7 +93,6 @@ The strongest case: a person who follows only the installer's list should run th
 1. **Should this happen as framed?** Yes, once the wording is fixed. The order (verify before any slot or rename) agrees with the committed docs, and no test or second copy pins the printed text. -- `bootstrap/BOOTSTRAP.md` II-2 ("verify before you edit anything"); `bootstrap/PROVENANCE.md` "Record the selection"; `git grep "Next steps for a real adoption"` hits only `install.py:2000`
 2. **Best alternative.** Print the line unnumbered, above item 3, rather than as item 2. -- finding 2
 3. **What would show it wrong.** A fresh Windows run in Git Bash fails at a route command with no shared fix; or a fresh install prints the line and the lockfile write is then refused. -- `bootstrap/_scaffold/cli.py:665` and `:804`
-
 1. **Blocking.** Item 1 says to skip "if the report above says the lockfile was NOT written". `print_report` runs at `cli.py:665`, before the lockfile write at `cli.py:804`; the warning prints afterward, on stderr, and `print_report` takes no lockfile argument. Say "if the install ends with `cairn-lock.yml NOT written`", unconditionally, or admit the conditional form moves the call (more than one line). Closes with: corrected wording.
 2. **Non-blocking.** "One printed line" is not all. Five places say the installer prints "four steps" (`docs/quickstart.md:572`, `on-ramp/README.md:30`, `docs/solo-legacy-recipe.md:60`, `docs/index.html:274`, the SVG), and `install.py:2006` says the shakedown "skips 3-5". An unnumbered lead-in leaves all true. Also say it is for the official-release route, as II-2 does.
 3. **Non-blocking.** I listed Git's `usr\bin` on the VM (read-only): `sh`, `awk`, `mktemp`, `ssh-keygen` are present, but none of `sh`, `bash`, `awk`, `mktemp` is on the SSH login `PATH`. The implementer must start Git Bash explicitly. No route command was run by me. If a fix needs the frozen `test_verify_ref.py` to change, that is a gate re-anchor; fence it in the plan.
@@ -191,11 +190,6 @@ After the implementer's record, the neutrality sub-gate (`python scripts/quality
 
 ## Implementation closeout -- Codex Terra, coordinator -- 2026-11-17
 
-Complete on the recorded focused results, reusing evidence for unchanged
-behavior. The combined revision includes the reviewed Windows receipt/ledger
-repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite
-is repeated for this Boundary B record. Existing skips and omissions remain
-unpassed; the grouped re-anchor stays a separate Maintainer wait on
-`dev/PLANNING.md`, not an archive prerequisite.
+Complete on the recorded focused results, reusing evidence for unchanged behavior. The combined revision includes the reviewed Windows receipt/ledger repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite is repeated for this Boundary B record. Existing skips and omissions remain unpassed; the grouped re-anchor stays a separate Maintainer wait on `dev/PLANNING.md`, not an archive prerequisite.
 
 Elapsed: approximately ten minutes for the grouped closeout; tokens unknown.

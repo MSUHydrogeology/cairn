@@ -47,13 +47,7 @@ Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and
 Not run by this plan's author: anything.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Plan review -- Claude Sonnet 5.5 (medium) -- 2026-12-09

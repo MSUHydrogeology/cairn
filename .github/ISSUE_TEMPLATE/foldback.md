@@ -55,7 +55,5 @@ assignees: []
 
 Follow the shared protocol in `dev/upstream/foldback.md` before filing.
 
-- [ ] I checked the complete body and attachments for unpublished data or hints,
-  proprietary project or customer detail, and credentials, and reread them
-  after writing.
+- [ ] I checked the complete body and attachments for unpublished data or hints, proprietary project or customer detail, and credentials, and reread them after writing.
 - [ ] The Human Maintainer approved this actual issue and its destination.

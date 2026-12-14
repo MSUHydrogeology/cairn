@@ -79,14 +79,11 @@ Scribed by Codex.
 
 ## Scope decision -- Maintainer -- 2026-12-04
 
-In response to whether Meter should stop collecting command timing from
-provider logs:
+In response to whether Meter should stop collecting command timing from provider logs:
 
 > Timing should exclusively come from intents--because that works. And the pulse should use meter logs onlyt
 
 **Scope delta**: accepted reduction. Retire provider-log timing instead of
-compacting and retaining it. Preserve usage and its plan attribution. Plan
-timing uses the existing measurements linked to intent stages. Pulse's usage
-and wait view comes from the sanitized Meter report.
+compacting and retaining it. Preserve usage and its plan attribution. Plan timing uses the existing measurements linked to intent stages. Pulse's usage and wait view comes from the sanitized Meter report.
 
 Scribed by Codex.

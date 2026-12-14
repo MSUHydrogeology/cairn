@@ -24,118 +24,58 @@ register or routine is proposed.
 
 ## Context
 
-Target release: **v0.7**, as directed by the Maintainer on 2026-11-03.
-This does not gate or widen the v0.6.1 implementation.
+Target release: **v0.7**, as directed by the Maintainer on 2026-11-03. This does not gate or widen the v0.6.1 implementation.
 
-Cross-checkout evidence: the repair plan cited below lives on `0.61-dev` at
-`10d98e18`, not in this checkout. Read its committed Git object; the imported
-review's citation is retained unchanged.
+Cross-checkout evidence: the repair plan cited below lives on `0.61-dev` at `10d98e18`, not in this checkout. Read its committed Git object; the imported review's citation is retained unchanged.
 External-repo paths: `dev/plans/2026-11-03-v061-upgrade-repairs.md`
 
-The repair plan's C5 required a Maintainer ceremony after both code reads had
-accepted the source. Its code could not finish its lifecycle without a human
-operation. `dev/plans/2026-11-03-v061-upgrade-repairs.md` records the problem
-and the Maintainer's explicit transfer to the release board.
+The repair plan's C5 required a Maintainer ceremony after both code reads had accepted the source. Its code could not finish its lifecycle without a human operation. `dev/plans/2026-11-03-v061-upgrade-repairs.md` records the problem and the Maintainer's explicit transfer to the release board.
 
-This recurs, rather than deriving doctrine from one incident. Within
-2026-10-28 through 2026-11-03, two committed records show occurred impact:
-`dev/plans/archive/2026-10-28-scoped-change-verification.md` records clean code
-held for a frozen-file ceremony and the Maintainer's eventual scope amendment;
-the current repair plan repeats the hold. These are the recurrence basis for
-the doctrine-evolution rule, not a claimed high-risk bypass.
+This recurs, rather than deriving doctrine from one incident. Within 2026-10-28 through 2026-11-03, two committed records show occurred impact: `dev/plans/archive/2026-10-28-scoped-change-verification.md` records clean code held for a frozen-file ceremony and the Maintainer's eventual scope amendment; the current repair plan repeats the hold. These are the recurrence basis for the doctrine-evolution rule, not a claimed high-risk bypass.
 
-Current instructions actively teach the coupling: the plan templates'
-Sequence sections prescribe Maintainer-only chunks; their Waiting-line and
-code-review instructions reinforce it. `templates/core/dev/PLANNING.md`
-already supports separate human-operation waits. `tools/board.py::_roadmap_waits`
-reads standalone markers, not markers hidden in table cells.
+Current instructions actively teach the coupling: the plan templates' Sequence sections prescribe Maintainer-only chunks; their Waiting-line and code-review instructions reinforce it. `templates/core/dev/PLANNING.md` already supports separate human-operation waits. `tools/board.py::_roadmap_waits` reads standalone markers, not markers hidden in table cells.
 
 ## Rationale
 
-Separate two outcomes: delivering reviewed code and authorizing its use.
-One human operation can cover several completed implementations without
-keeping every implementation plan open. The board retains the outstanding
-work, its owner, source and required evidence.
+Separate two outcomes: delivering reviewed code and authorizing its use. One human operation can cover several completed implementations without keeping every implementation plan open. The board retains the outstanding work, its owner, source and required evidence.
 
-Direction and permission are not execution. Proposal Decisions, scope
-concessions and unexpected-boundary stops remain the Maintainer's. A plan
-must still pause if the agent lacks authority or understanding. The rule
-forbids designing a routine human operation into plan completion; it does
-not promise that agents never consult people.
+Direction and permission are not execution. Proposal Decisions, scope concessions and unexpected-boundary stops remain the Maintainer's. A plan must still pause if the agent lacks authority or understanding. The rule forbids designing a routine human operation into plan completion; it does not promise that agents never consult people.
 
-**Documentation / doctrine surface:** update live and shipped `AGENTS.md`,
-both plan templates, the shipped roadmap template and corresponding
-methodology (`docs/methodology/plans.md`, `docs/methodology/lifecycle.md`).
-Update proposal guidance only where needed to stop assigning human
-operations as implementation acceptance criteria. Preserve scientific,
-functional and security verification requirements.
+**Documentation / doctrine surface:** update live and shipped `AGENTS.md`, both plan templates, the shipped roadmap template and corresponding methodology (`docs/methodology/plans.md`, `docs/methodology/lifecycle.md`). Update proposal guidance only where needed to stop assigning human operations as implementation acceptance criteria. Preserve scientific, functional and security verification requirements.
 
 ## Alternatives considered
 
-Keep the current fence inside every plan: no editing cost, but recurring
-human waits obscure finished code and repeat the handoff. A separate release
-plan still needs a human to finish and recreates this problem. Existing board
-rows are enough; another workflow engine would add unnecessary burden.
+Keep the current fence inside every plan: no editing cost, but recurring human waits obscure finished code and repeat the handoff. A separate release plan still needs a human to finish and recreates this problem. Existing board rows are enough; another workflow engine would add unnecessary burden.
 
-The proposed split costs a small amount of board upkeep and careful wording.
-Its main risk is using a handoff to hide unfinished implementation. Retain
-the accepted scope floor and all agent-owned checks. No unresolved code
-defect, missing functional/scientific evidence or required review becomes
-an operational row merely to close a plan. Classify by the actual pending
-human operation and its evidence, not the word "trust". Reviewed source
-awaiting human baseline installation stays explicitly unpassed under that
-named operation; an unexplained integrity failure stays implementation work.
-The handoff never makes an arbitrary failed check transferable or green.
+The proposed split costs a small amount of board upkeep and careful wording. Its main risk is using a handoff to hide unfinished implementation. Retain the accepted scope floor and all agent-owned checks. No unresolved code defect, missing functional/scientific evidence or required review becomes an operational row merely to close a plan. Classify by the actual pending human operation and its evidence, not the word "trust". Reviewed source awaiting human baseline installation stays explicitly unpassed under that named operation; an unexplained integrity failure stays implementation work. The handoff never makes an arbitrary failed check transferable or green.
 
 ## Evidence / verification plan
 
-Extend an existing shipped-doctrine test home, not a new checker. Exercise
-fresh installation through `bootstrap/scaffold.py` and inspect emitted
-doctrine, plan and roadmap instructions. A deletion or contrary-instruction
-mutation must fail for each required surface. Existing scope-floor,
-verification-boundary and release-gate controls must still pass.
+Extend an existing shipped-doctrine test home, not a new checker. Exercise fresh installation through `bootstrap/scaffold.py` and inspect emitted doctrine, plan and roadmap instructions. A deletion or contrary-instruction mutation must fail for each required surface. Existing scope-floor, verification-boundary and release-gate controls must still pass.
 
-Run `tools/test_tiers.py for` changed paths with the reviewed range; use
-scoped claim/link/content, snippet and neutrality gates. Final change
-verification uses one clean committed copy after code review. No certifying
-suite or ceremony is added. Current repair work retains its own verification.
+Run `tools/test_tiers.py for` changed paths with the reviewed range; use scoped claim/link/content, snippet and neutrality gates. Final change verification uses one clean committed copy after code review. No certifying suite or ceremony is added. Current repair work retains its own verification.
 
 ### Security preflight
 
-**S1:** The Maintainer supplies policy authority in chat; authors supply
-plans/board text and reviewers assess committed evidence. Board text is not
-authentication, execution authority or proof that an operation passed.
+**S1:** The Maintainer supplies policy authority in chat; authors supply plans/board text and reviewers assess committed evidence. Board text is not authentication, execution authority or proof that an operation passed.
 
-**S2:** Proposed test mutations remove the split, delete preserved-check
-wording, or reinstall a human-only completion criterion. They have not run
-yet; implementation must record their failures before claiming coverage.
-Text tests cannot establish honest agent behavior by themselves.
+**S2:** Proposed test mutations remove the split, delete preserved-check wording, or reinstall a human-only completion criterion. They have not run yet; implementation must record their failures before claiming coverage. Text tests cannot establish honest agent behavior by themselves.
 
-**S3:** The existing affected-test selector supplies the iteration input set;
-the installed-tree checks exercise the scaffold's real output. Intended
-adopter sentence: "Human-run trust and release operations belong on the
-planning board, not in an implementation plan's completion criteria."
+**S3:** The existing affected-test selector supplies the iteration input set; the installed-tree checks exercise the scaffold's real output. Intended adopter sentence: "Human-run trust and release operations belong on the planning board, not in an implementation plan's completion criteria."
 
-**S4:** No parser, fallback or execution authority changes. A missing handoff
-or unmet applicable code check keeps implementation incomplete. A pending
-trust/release obligation keeps that operation blocked, never silently green.
+**S4:** No parser, fallback or execution authority changes. A missing handoff or unmet applicable code check keeps implementation incomplete. A pending trust/release obligation keeps that operation blocked, never silently green.
 
-**S5:** This assumes a cooperative team. A dishonest agent can still falsify
-a board entry; this documentation is not containment or automated release
-enforcement. Existing ceremony and release controls remain authoritative.
+**S5:** This assumes a cooperative team. A dishonest agent can still falsify a board entry; this documentation is not containment or automated release enforcement. Existing ceremony and release controls remain authoritative.
 
 **Independent scientific check:** N/A; no scientific assumption or result changes.
 
 ## Signals the change is wrong
 
-Plans still end in human-only chores; adopters receive contradictory advice;
-or an agent treats archive as authority to skip a check, sign or publish.
+Plans still end in human-only chores; adopters receive contradictory advice; or an agent treats archive as authority to skip a check, sign or publish.
 
 ## Scope delta
 
-Preserved: all implementation outcomes and existing human authority. This
-changes the home and completion dependency of operational work, not whether
-it is owed. No global retroactive rewrite of archived records.
+Preserved: all implementation outcomes and existing human authority. This changes the home and completion dependency of operational work, not whether it is owed. No global retroactive rewrite of archived records.
 
 ## Assurance path
 
@@ -162,21 +102,14 @@ Assurance path: high-assurance
 **Tier**: usual
 **Findings**: none
 
-The split preserves every code goal and applicable check. An unpassed trust
-result remains unpassed; archive grants no release authority. Live doctrine
-and adopter templates are both in scope, with contrary-instruction mutations
-owed during implementation.
+The split preserves every code goal and applicable check. An unpassed trust result remains unpassed; archive grants no release authority. Live doctrine and adopter templates are both in scope, with contrary-instruction mutations owed during implementation.
 
 **Elapsed**: approximately 4 minutes. **Tokens**: unknown.
 
 **Coverage**: Read committed recurrence records, both plan templates and
-methodology. On an isolated copy, Python 3.13.13 passed one targeted board
-contract test; the real board command displayed the standalone wait, while a
-table-cell mutation hid it. Repeatable probe:
-`/private/tmp/cairn-usual-completion-board-probe.py`.
+methodology. On an isolated copy, Python 3.13.13 passed one targeted board contract test; the real board command displayed the standalone wait, while a table-cell mutation hid it. Repeatable probe: `/private/tmp/cairn-usual-completion-board-probe.py`.
 **Not covered / low confidence**: Security Review, future implementation,
-installed-output mutations, scientific execution and release ceremonies;
-no full suite run.
+installed-output mutations, scientific execution and release ceremonies; no full suite run.
 
 ## Review -- Codex Security Reviewer (inherited runtime; exact model identifier unavailable) -- 2026-11-03
 
@@ -198,26 +131,15 @@ Assurance path: high-assurance
 
 The split preserves permission, checks and outstanding obligations.
 
-On a separate clean copy of `1273e3f7`, Python 3.13.13 `repin.py status`
-reproduced 11 changed baseline symbols, two known-new rekeys, six frozen
-modifications and 0/12 changed authority files. Source diff, AST test bodies
-and AST runbook support pending trust accounting, not a generic exception
-for failing code checks. Results remain unpassed; final agent-owned Boundary B
-remains owed.
+On a separate clean copy of `1273e3f7`, Python 3.13.13 `repin.py status` reproduced 11 changed baseline symbols, two known-new rekeys, six frozen modifications and 0/12 changed authority files. Source diff, AST test bodies and AST runbook support pending trust accounting, not a generic exception for failing code checks. Results remain unpassed; final agent-owned Boundary B remains owed.
 
-S1/S4/S5 preserve board-as-data, Maintainer authority and unexpected-boundary
-stops. S2/S3 are prospective: installed-output coverage and per-surface
-mutations remain implementation obligations.
+S1/S4/S5 preserve board-as-data, Maintainer authority and unexpected-boundary stops. S2/S3 are prospective: installed-output coverage and per-surface mutations remain implementation obligations.
 
-Latest Maintainer direction assigns policy implementation to v0.7. This
-review does not gate v0.6.1 or replace its directly authorized scope amendment.
+Latest Maintainer direction assigns policy implementation to v0.7. This review does not gate v0.6.1 or replace its directly authorized scope amendment.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
-**Coverage:** committed doctrine, templates, recurrence, source/status evidence
-and scratch board command. **Not covered:** implementation-test reruns, future
-mutations, full suite, native reruns, cryptographic authentication or
-ceremonies; no operational authority granted.
+**Coverage:** committed doctrine, templates, recurrence, source/status evidence and scratch board command. **Not covered:** implementation-test reruns, future mutations, full suite, native reruns, cryptographic authentication or ceremonies; no operational authority granted.
 
 ## Review -- Codex gpt-6.1-terra (Maintainer-called Reviewer) -- 2026-11-03
 
@@ -249,16 +171,9 @@ Clarify in implementation guidance that a failed check is not transferable merel
 
 ## Response -- Codex -- 2026-11-03
 
-The usual and separate Security passes accepted without findings. Terra's
-non-blocking recommendation is accepted: Alternatives now classifies by the
-actual pending human operation, keeps its result unpassed, and contrasts
-reviewed source awaiting baseline installation with an unexplained integrity
-failure that remains implementation work. No agent-owned check or defect
-can be transferred merely because it concerns trust.
+The usual and separate Security passes accepted without findings. Terra's non-blocking recommendation is accepted: Alternatives now classifies by the actual pending human operation, keeps its result unpassed, and contrasts reviewed source awaiting baseline installation with an unexplained integrity failure that remains implementation work. No agent-owned check or defect can be transferred merely because it concerns trust.
 
-Implementation is for v0.7, not the v0.6.1 patch. The neighboring continuation
-proposal selects next work; this proposal defines completion, so neither
-absorbs or widens the other.
+Implementation is for v0.7, not the v0.6.1 patch. The neighboring continuation proposal selects next work; this proposal defines completion, so neither absorbs or widens the other.
 
 ### Withdrawn / superseded commitments
 

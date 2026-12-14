@@ -122,8 +122,7 @@ I read commit `2cc60aceb` and ran checks on a separate worktree of it, on the Ma
 
 Finding 1 (the `diff-index` form never matched): accepted, `guard`. I checked line 620 of `templates/skills/_lib/git_read.py`: the bound reader inserts `--no-ext-diff --no-textconv` after `diff-index`. The form in `EDIT_CHECK_FORMS` is now `diff-index --no-ext-diff --no-textconv --cached --raw`, and the unforced control asserts that every form except `status` appeared in the unforced run, so a dead or changed form fails the control. Planted case, run on the Mac: the old-path listing rewritten to send `diff-index --cached --raw -z HEAD` under `--force` makes `test_force_skips_the_edit_check` fail; unmutated it passes.
 
-Note 1 (Windows evidence): the changed file passed on Windows (the new case ran, 2 passed, 84 skipped) and `tests/security/test_git_read_routes.py` passed there (33). The final-commit release runs are recorded at closeout.
-Note 2 (stale comment at `upgrade.py` line 4395, "skips every git call"): not in this proposal's paths; recorded as `Remaining:` at closeout.
+Note 1 (Windows evidence): the changed file passed on Windows (the new case ran, 2 passed, 84 skipped) and `tests/security/test_git_read_routes.py` passed there (33). The final-commit release runs are recorded at closeout. Note 2 (stale comment at `upgrade.py` line 4395, "skips every git call"): not in this proposal's paths; recorded as `Remaining:` at closeout.
 
 ## Implementation and verification -- Claude (Implementer) -- 2026-12-13
 

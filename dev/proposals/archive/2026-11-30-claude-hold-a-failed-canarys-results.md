@@ -159,8 +159,7 @@ Reviewed commit: f4ef968f5a640d50eb0c4fe24914e980f0d9f1bc
 3. **Fixed.** The 17-tests-in-6-seconds figure and a definition of the writer lock are in.
 4. **Fixed.** The run-limit test, the format-number test change and the older-code behaviour are restored.
 5. **Fixed.** The signing wait is named in Delivery.
-6. **Fixed.** A board over 16 MiB saves without `held`.
-The record-level alternative from Foundations 1 is added to Alternatives.
+6. **Fixed.** A board over 16 MiB saves without `held`. The record-level alternative from Foundations 1 is added to Alternatives.
 
 The Security Review pass is still owed, on this revised text.
 
@@ -210,8 +209,7 @@ Reviewed commit: a9f1f482
 3. **Fixed (blocking).** Part 8 says both format changes land in one commit that creates step 10, or the second takes step 11.
 4. **Fixed.** Part 6 says which saves add to the receipt list.
 5. **Fixed.** Part 7 states the ordinary-versus-release fingerprint difference and its cost.
-6. **Fixed.** S4 and S5 are corrected.
-The changed refusal test carries the reviewer's list of what it must still assert.
+6. **Fixed.** S4 and S5 are corrected. The changed refusal test carries the reviewer's list of what it must still assert.
 
 Both required passes are answered. The status is `awaiting-decision`.
 

@@ -48,11 +48,7 @@ An old plan is still needed to follow a shipped instruction, or a replacement lo
 
 **Tier**: usual
 
-**ACCEPT.** Replacing expired development references with current rules makes
-shipped guidance usable without Cairn's development records. I read the
-proposal and `dev/rules/conventions.md` at `55cec6b22`; I found no material
-objection to the proposed inventory and exceptions. I did not inventory every
-file or run the proposed searches or checks.
+**ACCEPT.** Replacing expired development references with current rules makes shipped guidance usable without Cairn's development records. I read the proposal and `dev/rules/conventions.md` at `55cec6b22`; I found no material objection to the proposed inventory and exceptions. I did not inventory every file or run the proposed searches or checks.
 
 **Foundations**:
 
@@ -61,8 +57,7 @@ file or run the proposed searches or checks.
 3. **Best alternative.** Keep references that still serve a documented purpose and otherwise leave existing text alone.
 4. **What would show it wrong.** Losing a rule, condition, check or meaningful provenance in the replacement.
 
-No rule text is proposed for deletion. The actual replacements need their
-normal review; their effect on instructions cannot be judged before they exist.
+No rule text is proposed for deletion. The actual replacements need their normal review; their effect on instructions cannot be judged before they exist.
 
 ## Response -- Codex (Strategy) -- 2026-12-03
 

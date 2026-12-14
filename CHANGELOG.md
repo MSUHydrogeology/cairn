@@ -5,8 +5,7 @@
 
 **Written in [Cairn Plain Language 1.1](docs/plain-language.md).**
 
-Notable changes to Cairn, newest first. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Notable changes to Cairn, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 **Adding an entry.** Add each notable change under `## Unreleased`.
 
@@ -121,14 +120,7 @@ Change any script, scheduled job, hook or CI line that calls an old name. `upgra
 
 ## 0.10.1 — 2026-12-07
 
-This release brings MATLAB into Cairn's test graph alongside Python, so
-mixed-language scientific teams can run selective, promise-checked tests through
-the same workflow. For everyday work, the test graph is also faster, far smaller
-on disk (format 12 cuts Cairn's own store from 8.67 MB to 0.61 MB), and no
-longer tripped up by Git-ignored files sitting in the checkout. Around the
-graph, plan archives now capture complete cost records including source-proposal
-work, daily session-end reflections are lighter, retired incident tracking is
-cleaned out, and the installable release ZIP is back.
+This release brings MATLAB into Cairn's test graph alongside Python, so mixed-language scientific teams can run selective, promise-checked tests through the same workflow. For everyday work, the test graph is also faster, far smaller on disk (format 12 cuts Cairn's own store from 8.67 MB to 0.61 MB), and no longer tripped up by Git-ignored files sitting in the checkout. Around the graph, plan archives now capture complete cost records including source-proposal work, daily session-end reflections are lighter, retired incident tracking is cleaned out, and the installable release ZIP is back.
 
 ### Major changes
 
@@ -145,18 +137,9 @@ cleaned out, and the installable release ZIP is back.
 
 ## 0.10.0 — 2026-12-04
 
-Cairn is now designed to work well on projects as small as a notebook, giving
-you the tools to guide your agents and speed the development of robust
-scientific code. As the work grows, teams can add review, use the Scientific
-Operator guide to turn a documented workflow into repeatable runs, and
-prepare their own releases.
+Cairn is now designed to work well on projects as small as a notebook, giving you the tools to guide your agents and speed the development of robust scientific code. As the work grows, teams can add review, use the Scientific Operator guide to turn a documented workflow into repeatable runs, and prepare their own releases.
 
-This release also debuts the Consumer, a tool designed to help trim unused
-tests and rules and identify abandoned code. In its first pass, Cairn used
-the Consumer to retire unused records and consolidate overlapping tests.
-The tests it kept still had to catch the same faults. We will continue to
-develop and test the Consumer internally and plan to package it in a future
-release.
+This release also debuts the Consumer, a tool designed to help trim unused tests and rules and identify abandoned code. In its first pass, Cairn used the Consumer to retire unused records and consolidate overlapping tests. The tests it kept still had to catch the same faults. We will continue to develop and test the Consumer internally and plan to package it in a future release.
 
 ### Major changes
 

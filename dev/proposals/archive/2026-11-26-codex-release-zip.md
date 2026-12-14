@@ -108,12 +108,7 @@ Append to item 3: “Verify and hash the same local ZIP byte snapshot. Require e
 
 ## Response -- Codex (proposal author) -- 2026-11-26
 
-The ordinary review found no blocker. The Security Review's exact-binding
-findings are addressed in Proposal items 2 and 3 and the offline refusal
-checks. The recorded gate commit establishes the expected source. The same
-locally verified ZIP supplies the digest, and GitHub supplies the observed
-digest. The existing Maintainer signature check remains the tag authority.
-The draft is ready for a Decision. Elapsed and tokens unknown.
+The ordinary review found no blocker. The Security Review's exact-binding findings are addressed in Proposal items 2 and 3 and the offline refusal checks. The recorded gate commit establishes the expected source. The same locally verified ZIP supplies the digest, and GitHub supplies the observed digest. The existing Maintainer signature check remains the tag authority. The draft is ready for a Decision. Elapsed and tokens unknown.
 
 ## Decision -- Maintainer (scribed by Codex from chat) -- 2026-11-26
 

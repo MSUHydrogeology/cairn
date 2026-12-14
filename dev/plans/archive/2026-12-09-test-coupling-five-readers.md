@@ -33,7 +33,6 @@ The original plan measured and shipped coupling for five other languages. Its re
    | Julia | Record module members and declared exports and `public` where supported by the source. Follow literal local `include` and named local modules, then explicit imports or module-qualified member use. | A test accesses an exported member and an unexported, non-public member through the linked module. |
    | MATLAB | Keep the existing entry and method visibility facts. Resolve a statically named project class, explicit superclass or callable where source provides its identity. Interpret `private/` access relative to the caller when the production owner is in graph scope. | A subclass test invokes an inherited protected method and a public one. A local function or `Access=private` method is inaccessible from a separate test file. |
    | Rust | Derive the crate name and library entry from `[lib]`, with Cargo's package-name and default-path fallback for a simple local package. Resolve explicit named and grouped `use` and qualified references, plus literal `#[path]` or unambiguous `mod` links. Distinguish unrestricted `pub` from restricted and absent `pub`. | An integration test resolves a public library import through the manifest. A test in a lawfully linked module uses a restricted item and an unrestricted `pub` item. An ordinary separate integration crate cannot reach restricted library items. |
-
 4. **Wire reach and document the limits.** In `core/coupling.py`, consume the existing public facts and resolved links, with a generic unavailable-answer path where needed. Keep declaration reporting, strict mode and the original plan's relevant-source refusal handling. Each language's policy stays in its `reader.py`. The shared reader may expose the context its language rows need to emit facts, including nested definitions, while existing digest and guard ownership behavior remains compatible. Update `dev/modules/test-graph.md` and `templates/modules/default-on/test-graph.md` with covered forms and how to read the unavailable answer.
 
 **File set.** Within `dev/tools/_test_graph/`, the shared paths are `core/select.py`, `core/facts.py`, `core/coupling.py`, `core/coverage.py`, `languages/scan.py` and `languages/__init__.py`. The five language paths are `languages/fortran/reader.py`, `languages/java/reader.py`, `languages/julia/reader.py`, `languages/matlab/reader.py` and `languages/rust/reader.py`. Each changed package file has the identical relative path under `templates/modules/default-on/_test_graph/`. Tests use `tests/test_test_graph_coupling.py` and `tests/test_test_graph_git_reads.py`. Refresh the touched install lock entries in `dev/.cairn/cairn-lock.yml` through the existing finalizer. The doctrine surface is the descriptive module page and its installed twin.
@@ -41,13 +40,7 @@ The original plan measured and shipped coupling for five other languages. Its re
 **Promises and guards.** Update the public owners' `Promises:` blocks for snapshot input and replay behavior, pure reader facts, and resolved or unavailable report answers where those contracts change. Name any new cross-module callable publicly and give it a `Promises:` block. Guard those owners from the scoped tests using exact `Guards:` entries. Exercise the graph commands and public reader contracts. Use whole-file guards only where the combined file behavior is what the test verifies, with a stated reason.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Scope check

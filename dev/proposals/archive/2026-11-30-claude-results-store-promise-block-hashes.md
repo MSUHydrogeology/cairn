@@ -189,8 +189,7 @@ Both reviews are answered by exact replacement in the operative text. Every bloc
 2. **Fixed (blocking).** The question to the Maintainer states what each answer costs.
 3. **Fixed.** Part 3 says the stored key is the pre-run key.
 4. **Fixed.** Plain `certify` uses keys; release decisions do not. A record with no key yields to a newer keyed record.
-5. **Fixed.** A guarded Markdown file with no block enters the key as its blob ID.
-Cut suggestion: the Costs paragraph no longer repeats Delivery.
+5. **Fixed.** A guarded Markdown file with no block enters the key as its blob ID. Cut suggestion: the Costs paragraph no longer repeats Delivery.
 
 **Security Review.**
 1. **Fixed (blocking).** `certify --release`, the spot check and `gap_reason` stay on the snapshot comparison, with a test that a key change alone moves no release gap.

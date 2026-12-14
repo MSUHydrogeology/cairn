@@ -28,7 +28,6 @@ Measured at `3bdfffd8`:
 1. **Shipped `AGENTS.md`**, section "Working tree and commits", after the sentence on explicit paths, add:
 
    > Never commit a credential, key, token or private data. If one is committed, stop and tell the person: history keeps it, so it must be revoked, not just deleted.
-
 2. **Cairn's own `RULES.md`**, under "Bright lines", add the same rule as one bullet.
 3. **Order.** Both land on `0.8-dev`. The shipped sentence lands after the template-trim plan's edits to the shipped `AGENTS.md`, written against the trimmed text, and within that plan's word budget. Cairn's `RULES.md` line can land as soon as `0.8-dev` exists.
 4. **What "private data" means** is left to each project's rules (unpublished data, personal information). The sentence names the category; it does not define it.
@@ -119,12 +118,6 @@ Reviewed commit: c3f5c1d4
 
 ## Implementation closeout -- Codex Terra, coordinator -- 2026-11-17
 
-Complete on the recorded focused results, reusing evidence for unchanged
-behavior. The combined revision includes the reviewed Windows receipt/ledger
-repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite
-is repeated for this Boundary B record. Existing skips and omissions remain
-unpassed; the grouped re-anchor stays a separate Maintainer wait on
-`dev/PLANNING.md`, not an archive prerequisite. The shipped rule includes the revocation step (`75f02e2d`).
+Complete on the recorded focused results, reusing evidence for unchanged behavior. The combined revision includes the reviewed Windows receipt/ledger repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite is repeated for this Boundary B record. Existing skips and omissions remain unpassed; the grouped re-anchor stays a separate Maintainer wait on `dev/PLANNING.md`, not an archive prerequisite. The shipped rule includes the revocation step (`75f02e2d`).
 
-Elapsed: approximately ten minutes for the grouped closeout; tokens unknown.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-template-trim-and-rules.md`.
+Elapsed: approximately ten minutes for the grouped closeout; tokens unknown. Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-template-trim-and-rules.md`.

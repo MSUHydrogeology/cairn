@@ -45,8 +45,7 @@ The v0.11.1 Sweep F record (`dev/measurement/architecture_review.md`, "v0.11.1 r
    - a pre-launch check: pytest's startup settings, xdist and the project Python;
    - reading a file's own skip marks for status and release (`pytestmark`, the host marker);
    - selection facts: a folder setup file that applies to the tests below it (`conftest.py`, `pytest_plugins`) and setup names a test asks for (fixtures). Python's reader supplies them; other readers supply none yet, so no other language's selection changes;
-   - `init`'s settings defaults, the replay tool's JUnit read, and the release environment's pytest names.
-   The tools' own interpreter remains in the core; that is the program running the graph, not a test language.
+   - `init`'s settings defaults, the replay tool's JUnit read, and the release environment's pytest names. The tools' own interpreter remains in the core; that is the program running the graph, not a test language.
 
    The interface already carries some of Python's reach as shared hooks: worker counts (xdist, and parallel files for the interpreted rows), live progress, skip records, `observation_stamp` and the mark expression. The plan inventories every Python capability the core touches. For each, it names the hook or the existing interface element that carries it, and the other languages that could use it later: for example, R's `setup-*.R` and `helper-*.R` files for folder setup, Julia's manifest and R's package list for environment observation, and Rust's `#[ignore]` and testthat's `skip_on_os()` for skip marks. No other language gains behavior in this proposal; widening a language is its own later change.
 5. **Plugins use public names only.** Whatever Python and `interpreted.py` import from the core becomes part of the documented interface or moves to the plugin.

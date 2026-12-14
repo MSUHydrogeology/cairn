@@ -6,20 +6,9 @@
 
 <!-- promises: Supplies the preset's day-one seed tasks, each becoming one plain checkbox task on the adopter's board. Leaves no seed marker and no preset note in the adopter's installed task list. -->
 
-This file ships **one kind of content**: `[seed; id: <name>]`
-lines, the day-one PLANNING entries. The scaffold inlines them into
-`dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and
-nothing reads this file afterward.
+This file ships **one kind of content**: `[seed; id: <name>]` lines, the day-one PLANNING entries. The scaffold inlines them into `dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and nothing reads this file afterward.
 
-The `high-rigor-legacy` preset assumes the heaviest shape: 5+
-humans + multiple agent types on a legacy codebase with multi-
-language modules + real domain logic + security boundaries that
-matter. The tasks are calibrated for that scale -- the
-codebase-readiness-report pre-pass shapes the first weeks of
-adoption; the security-review + dual-language-tests modules are
-load-bearing from day one; the existing-maintainer authority
-needs explicit confirmation before any apparatus customization
-goes live.
+The `high-rigor-legacy` preset assumes the heaviest shape: 5+ humans + multiple agent types on a legacy codebase with multi- language modules + real domain logic + security boundaries that matter. The tasks are calibrated for that scale -- the codebase-readiness-report pre-pass shapes the first weeks of adoption; the security-review + dual-language-tests modules are load-bearing from day one; the existing-maintainer authority needs explicit confirmation before any apparatus customization goes live.
 
 ## Tasks
 

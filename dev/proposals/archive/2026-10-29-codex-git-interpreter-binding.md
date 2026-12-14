@@ -82,50 +82,15 @@ Assurance path: high-assurance
 2. **Best alternative.** Using the current interpreter exclusively removes the binding reader and migration burden, but loses persistent environment selection when shell activation is absent; retaining that benefit justifies a small local binding -- `bootstrap/_scaffold/install.py::write_local_env`.
 3. **What would show it wrong.** A routine first install cannot complete, a nested target writes its parent's binding, or a delivered folder still selects an executable despite the advertised protection -- `bootstrap/tests/test_skills_install.py::scaffolded`, proposal Signals section.
 
-The strongest benefit is practical: a patch or checkout cannot silently turn a
-local environment preference into a command launcher. Per-worktree storage also
-keeps independent environments independent. Avoiding automatic migration is the
-right default; re-running install needs a precise, usable rebinding path.
+The strongest benefit is practical: a patch or checkout cannot silently turn a local environment preference into a command launcher. Per-worktree storage also keeps independent environments independent. Avoiding automatic migration is the right default; re-running install needs a precise, usable rebinding path.
 
-**U1 -- blocking: settle the repository-less and nested-target install contract.**
-The existing `scaffolded` fixture installs successfully before `git init`;
-`test_installed_cli_runs_read_only` initializes Git afterwards. The proposal
-requires a repository for the new writer without saying whether ordinary install
-now fails, succeeds without a binding, or initializes Git. Git discovery can
-also find an ancestor repository when the target is merely its subdirectory.
-“From the target” does not establish that the discovered repository belongs to
-that target. **Satisfier:** specify first-install and nested-target behavior,
-including the visible result and exact later rebinding step. Require tests for
-both through scaffold `main`, proving no ancestor binding is changed. This
-preserves the outcome; it makes its prerequisites explicit.
+**U1 -- blocking: settle the repository-less and nested-target install contract.** The existing `scaffolded` fixture installs successfully before `git init`; `test_installed_cli_runs_read_only` initializes Git afterwards. The proposal requires a repository for the new writer without saying whether ordinary install now fails, succeeds without a binding, or initializes Git. Git discovery can also find an ancestor repository when the target is merely its subdirectory. “From the target” does not establish that the discovered repository belongs to that target. **Satisfier:** specify first-install and nested-target behavior, including the visible result and exact later rebinding step. Require tests for both through scaffold `main`, proving no ancestor binding is changed. This preserves the outcome; it makes its prerequisites explicit.
 
-**U2 -- blocking: narrow the delivered-folder claim accurately.**
-The In brief promises that a “copied project” cannot supply the program, while
-the Rationale correctly limits the separation to ordinary checkout, patch and
-archive. Copying a working folder including its Git administration directory
-copies the new binding too. `bootstrap/SAFETY.md` explicitly includes copying
-the whole working folder among today's five routes. **Satisfier:** distinguish
-content-only delivery from delivery of Git administrative state in the current
-contract and revised safety guidance; record the latter as a remaining trust
-assumption, including linked-worktree pointer delivery. Do not describe all
-five routes as closed. This corrects the claim; accepting the residual belongs
-to the Maintainer.
+**U2 -- blocking: narrow the delivered-folder claim accurately.** The In brief promises that a “copied project” cannot supply the program, while the Rationale correctly limits the separation to ordinary checkout, patch and archive. Copying a working folder including its Git administration directory copies the new binding too. `bootstrap/SAFETY.md` explicitly includes copying the whole working folder among today's five routes. **Satisfier:** distinguish content-only delivery from delivery of Git administrative state in the current contract and revised safety guidance; record the latter as a remaining trust assumption, including linked-worktree pointer delivery. Do not describe all five routes as closed. This corrects the claim; accepting the residual belongs to the Maintainer.
 
-**U3 -- blocking: make Windows coverage explicit.**
-Both named binding test modules skip the entire module on Windows because their
-stand-in interpreter is a shell script. Naming those files does not cover new
-Git-directory discovery, junction/reparse handling, or native path behavior on
-Windows. **Satisfier:** require portable production-entry tests and state which
-native-platform evidence is required before implementation acceptance; retain
-an explicit gap for any unsupported link case.
+**U3 -- blocking: make Windows coverage explicit.** Both named binding test modules skip the entire module on Windows because their stand-in interpreter is a shell script. Naming those files does not cover new Git-directory discovery, junction/reparse handling, or native path behavior on Windows. **Satisfier:** require portable production-entry tests and state which native-platform evidence is required before implementation acceptance; retain an explicit gap for any unsupported link case.
 
-**Covered:** claims/design/failure behavior/domain scope: U1–U3; production
-paths: the cited install fixture and both binding modules; consistency/drift:
-`bootstrap/SAFETY.md`, `bootstrap/UPGRADE.md`; lifecycle: proposal security and
-plan declarations; satisfiers: each finding above. **Not covered / low
-confidence:** no implementation exists to execute; no native Windows or HFS+
-run; no full suite; executable provenance and Git-administration compromise
-remain outside this usual pass. The separate Security Review remains open.
+**Covered:** claims/design/failure behavior/domain scope: U1–U3; production paths: the cited install fixture and both binding modules; consistency/drift: `bootstrap/SAFETY.md`, `bootstrap/UPGRADE.md`; lifecycle: proposal security and plan declarations; satisfiers: each finding above. **Not covered / low confidence:** no implementation exists to execute; no native Windows or HFS+ run; no full suite; executable provenance and Git-administration compromise remain outside this usual pass. The separate Security Review remains open.
 
 
 ## Review -- Codex gpt-6.1-sol Security -- 2026-10-29
@@ -146,49 +111,13 @@ Assurance path: high-assurance
 2. **Best alternative.** Always using the running interpreter eliminates this executable-selection file; retain a binding only for persistent environment selection without shell activation -- `tools/session.py:947-993`, `bootstrap/_scaffold/install.py:435-467`.
 3. **What would show it wrong.** A nested target consumes its ancestor's binding, or an admitted Git pointer selects checkout-owned state, defeats the intended separation -- proposal Proposal and Security preflight S1/S5.
 
-The strongest version separates a useful machine-local choice from ordinary
-project content without automatically promoting the old, unauthenticated file.
-Per-worktree storage is appropriate: sharing through the common directory would
-make independently installed environments interfere. Explicit rebinding and
-keeping the legacy ignore rule are sound.
+The strongest version separates a useful machine-local choice from ordinary project content without automatically promoting the old, unauthenticated file. Per-worktree storage is appropriate: sharing through the common directory would make independently installed environments interfere. Explicit rebinding and keeping the legacy ignore rule are sound.
 
-**S1 -- blocking: state where administrative authority begins.** Agree with
-U1/U2: “from the target” and “unsafe links” do not yet specify whether a
-repository subdirectory, a nested repository, or a regular `.git` pointer is
-accepted. Git's answer identifies a directory; it does not prove an operator
-created it. A copied directory including administration or a delivered worktree
-pointer still supplies administrative authority. The opening summary's copied
-project claim therefore exceeds S5's threat model. **Satisfier:** define the
-accepted relationship between install/session root, worktree root and private
-Git directory; explicitly distinguish normal linked-worktree pointers from
-untrusted delivered administration. State whether external separate Git
-directories and submodules are supported or visibly refused. Require real
-entry-point cases proving no ancestor binding is consumed or changed, no
-content-only delivered file becomes authority, and copied administration
-remains an explicit residual rather than a closed route. This specifies the
-boundary; it does not authorize dropping an outcome.
+**S1 -- blocking: state where administrative authority begins.** Agree with U1/U2: “from the target” and “unsafe links” do not yet specify whether a repository subdirectory, a nested repository, or a regular `.git` pointer is accepted. Git's answer identifies a directory; it does not prove an operator created it. A copied directory including administration or a delivered worktree pointer still supplies administrative authority. The opening summary's copied project claim therefore exceeds S5's threat model. **Satisfier:** define the accepted relationship between install/session root, worktree root and private Git directory; explicitly distinguish normal linked-worktree pointers from untrusted delivered administration. State whether external separate Git directories and submodules are supported or visibly refused. Require real entry-point cases proving no ancestor binding is consumed or changed, no content-only delivered file becomes authority, and copied administration remains an explicit residual rather than a closed route. This specifies the boundary; it does not authorize dropping an outcome.
 
-**S2 -- blocking: give refusal and containment an observable contract.** The
-proposal promises both existing fallbacks “where applicable” and refusal of
-unsafe or unreadable state. Today's missing-file shortcut precedes the link
-and index checks (`tools/session.py:995-997`); copying that order could classify
-a dangling binding link as absence. The existing writer confines writes to the
-target (`bootstrap/_scaffold/install.py:462-466`), whereas linked-worktree
-administration normally lies outside it. **Satisfier:** distinguish true
-absence from dangling links, wrong file types and unreadable state before
-fallback, and define containment against the verified per-worktree directory,
-without broadly relaxing the scaffold's existing target guard. Require
-non-clobber and force cases for unsafe existing destinations, with no escaped
-write or selected-executable launch. As U3 notes, portable tests must not all
-skip Windows; state native junction/reparse evidence and any remaining gap.
+**S2 -- blocking: give refusal and containment an observable contract.** The proposal promises both existing fallbacks “where applicable” and refusal of unsafe or unreadable state. Today's missing-file shortcut precedes the link and index checks (`tools/session.py:995-997`); copying that order could classify a dangling binding link as absence. The existing writer confines writes to the target (`bootstrap/_scaffold/install.py:462-466`), whereas linked-worktree administration normally lies outside it. **Satisfier:** distinguish true absence from dangling links, wrong file types and unreadable state before fallback, and define containment against the verified per-worktree directory, without broadly relaxing the scaffold's existing target guard. Require non-clobber and force cases for unsafe existing destinations, with no escaped write or selected-executable launch. As U3 notes, portable tests must not all skip Windows; state native junction/reparse evidence and any remaining gap.
 
-**Coverage:** claims, design, fail-closed behavior and scope: S1/S2; production
-path and consistency/drift: cited reader/writer and safety text; lifecycle:
-required separate Security plan pass; satisfiers: above. Scientific validity:
-not applicable. **Not covered:** implementation does not exist; no executable
-probe, native Windows/HFS+ run or suite was performed. Git executable provenance,
-same-user races and compromised local administration are not authenticated by
-this relocation. The Security obligation remains open pending these satisfiers.
+**Coverage:** claims, design, fail-closed behavior and scope: S1/S2; production path and consistency/drift: cited reader/writer and safety text; lifecycle: required separate Security plan pass; satisfiers: above. Scientific validity: not applicable. **Not covered:** implementation does not exist; no executable probe, native Windows/HFS+ run or suite was performed. Git executable provenance, same-user races and compromised local administration are not authenticated by this relocation. The Security obligation remains open pending these satisfiers.
 
 ## Response -- Codex gpt-6.1-sol -- 2026-10-29
 
@@ -235,28 +164,11 @@ Assurance path: high-assurance
 2. **Best alternative.** Always use the running interpreter; the retained binding buys persistent environment choice, now with explicit repository prerequisites and safe rebinding -- Current contract, paragraphs 1–3; `tools/session.py:947-993`.
 3. **What would show it wrong.** Ancestor access, redirected writes or launch from an unsafe binding falsifies the contract; the required entry-point cases now name those observations -- Current contract, paragraphs 3–5.
 
-**S1 closed at proposal stage.** The contract requires exact worktree-root
-identity; explicitly supports linked, separate-directory and submodule roots;
-and distinguishes absent repositories from discovery errors. Nested targets
-cannot consume or change ancestor bindings. Copied administration and delivered
-Git pointers are explicitly trusted inputs, not authenticated by discovery.
-The withdrawal ledger correctly replaces the opening overclaim without
-pretending the residual was closed. The Maintainer still judges that residual.
+**S1 closed at proposal stage.** The contract requires exact worktree-root identity; explicitly supports linked, separate-directory and submodule roots; and distinguishes absent repositories from discovery errors. Nested targets cannot consume or change ancestor bindings. Copied administration and delivered Git pointers are explicitly trusted inputs, not authenticated by discovery. The withdrawal ledger correctly replaces the opening overclaim without pretending the residual was closed. The Maintainer still judges that residual.
 
-**S2 closed at proposal stage.** True absence is distinct from dangling links,
-wrong types and unreadable state. Force cannot override destination safety.
-Containment uses a dedicated administrative-directory guard and leaves the
-scaffold's target guard intact. The contract requires portable entry-point
-tests plus native Windows discovery and junction/reparse evidence before
-implementation acceptance; an unmet required case stays open.
+**S2 closed at proposal stage.** True absence is distinct from dangling links, wrong types and unreadable state. Force cannot override destination safety. Containment uses a dedicated administrative-directory guard and leaves the scaffold's target guard intact. The contract requires portable entry-point tests plus native Windows discovery and junction/reparse evidence before implementation acceptance; an unmet required case stays open.
 
-**Coverage:** discovery, trust, containment, absence/refusal, copied-state claims,
-portability and withdrawal accounting: the cited revised contract. No new
-blocker found within this obligation. **Not covered:** no implementation exists
-to establish those properties; no executable probe, suite or native-platform
-run was performed. Executable provenance, trusted-administration compromise
-and same-user races remain explicit assumptions. This clears the proposal
-Security obligation only; plan and implementation evidence remain owed.
+**Coverage:** discovery, trust, containment, absence/refusal, copied-state claims, portability and withdrawal accounting: the cited revised contract. No new blocker found within this obligation. **Not covered:** no implementation exists to establish those properties; no executable probe, suite or native-platform run was performed. Executable provenance, trusted-administration compromise and same-user races remain explicit assumptions. This clears the proposal Security obligation only; plan and implementation evidence remain owed.
 
 
 ## Response -- Codex gpt-6.1-sol -- 2026-10-29

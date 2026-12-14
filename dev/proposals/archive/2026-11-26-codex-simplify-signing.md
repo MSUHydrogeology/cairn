@@ -22,100 +22,43 @@ takes effect. The switch requires a separately approved transition.
 
 ## Context
 
-`release/REANCHOR_RUNBOOK.md` already describes both prompting paths.
-Ordinary signing requires a terminal. Baseline installation and tag
-signing already support the local pop-up. Preparation takes several paths.
+`release/REANCHOR_RUNBOOK.md` already describes both prompting paths. Ordinary signing requires a terminal. Baseline installation and tag signing already support the local pop-up. Preparation takes several paths.
 
-The [earlier simplification plan](../../plans/archive/2026-11-20-simpler-reanchor-ceremony.md)
-made named, reviewed pin updates work for the transition route. It
-explicitly left the ordinary route's refusals in place. The
-[record move decision](2026-11-24-codex-local-measurements.md)
-approves the destination and reserves recordkeeping for a separate decision.
-The current driver and the maintained layout check still expect the old path.
+The [earlier simplification plan](../../plans/archive/2026-11-20-simpler-reanchor-ceremony.md) made named, reviewed pin updates work for the transition route. It explicitly left the ordinary route's refusals in place. The [record move decision](2026-11-24-codex-local-measurements.md) approves the destination and reserves recordkeeping for a separate decision. The current driver and the maintained layout check still expect the old path.
 
 ## Proposal
 
-1. **One place to work.** Use the existing commands and path arguments with
-   one Maintainer-selected folder outside the checkout for a signing attempt.
-   Put temporary evidence, values, packet, launcher, package and run output
-   in it, with the new-path and no-overwrite checks intact. Give the operator
-   one short command card. Start with Python 3.13 and keep that interpreter.
-   Keep proof of reviewed pin writes when preparing fresh packet files.
-2. **One clear point to type.** Before signing, tell the operator where the
-   passphrase should appear, what to do if no prompt appears, and when to
-   stop. Use the existing early terminal check for the actual signing run.
-   Keep check-only noninteractive. Keep ordinary signing on its direct terminal
-   path with no prompt program supplied by the candidate, and retain the
-   documented pop-up option for baseline installation and manual tag signing.
-   Keep secrets with the operator and existing signer.
-3. **Ordinary updates with scope.** Reproduce the routine-lock stop in its
-   existing fixture. Guide reviewed corrections through the current pin
-   commands and retain their proof in the same folder when preparing the
-   next packet. Reuse the independent reader's exact digests and final-change
-   display for the named lock and AST files. Keep the single-parent,
-   exact-path and exact-blob checks for each intervening pin commit. Matching
-   final bytes cannot replace a missing or mismatched stop record or excuse
-   an extra path. A change to what decides signing authority still requires
-   the reviewed transition.
-4. **One authoritative record location.** Move the committed record to
-   `dev/release/ceremony-record.md`. Preserve the independent reader and
-   the record-only commit directly after the reviewed candidate. Each
-   procedure gets its path from its verified version of the signing rules.
-   Until the separately authorized transition takes effect, the old procedure
-   checks the transition reader's single-parent commit, which changes only
-   the old path. The path-rule change and removal of the old file stay outside
-   that reader commit. The newly signed procedure uses the new path in its own
-   single-parent record-only commit. The authenticated procedure fixes the
-   path with no discovery, override or fallback. Test each version refusing
-   the other location and extra changed paths. Keep the earlier record in Git
-   history. Stop if the transition cannot prove this sequence.
+1. **One place to work.** Use the existing commands and path arguments with one Maintainer-selected folder outside the checkout for a signing attempt. Put temporary evidence, values, packet, launcher, package and run output in it, with the new-path and no-overwrite checks intact. Give the operator one short command card. Start with Python 3.13 and keep that interpreter. Keep proof of reviewed pin writes when preparing fresh packet files.
+2. **One clear point to type.** Before signing, tell the operator where the passphrase should appear, what to do if no prompt appears, and when to stop. Use the existing early terminal check for the actual signing run. Keep check-only noninteractive. Keep ordinary signing on its direct terminal path with no prompt program supplied by the candidate, and retain the documented pop-up option for baseline installation and manual tag signing. Keep secrets with the operator and existing signer.
+3. **Ordinary updates with scope.** Reproduce the routine-lock stop in its existing fixture. Guide reviewed corrections through the current pin commands and retain their proof in the same folder when preparing the next packet. Reuse the independent reader's exact digests and final-change display for the named lock and AST files. Keep the single-parent, exact-path and exact-blob checks for each intervening pin commit. Matching final bytes cannot replace a missing or mismatched stop record or excuse an extra path. A change to what decides signing authority still requires the reviewed transition.
+4. **One authoritative record location.** Move the committed record to `dev/release/ceremony-record.md`. Preserve the independent reader and the record-only commit directly after the reviewed candidate. Each procedure gets its path from its verified version of the signing rules. Until the separately authorized transition takes effect, the old procedure checks the transition reader's single-parent commit, which changes only the old path. The path-rule change and removal of the old file stay outside that reader commit. The newly signed procedure uses the new path in its own single-parent record-only commit. The authenticated procedure fixes the path with no discovery, override or fallback. Test each version refusing the other location and extra changed paths. Keep the earlier record in Git history. Stop if the transition cannot prove this sequence.
 
 Proposed paths:
 - `dev/release/ceremony-record.md`
 
 ## Rationale
 
-The reader and signing driver already do the verification. Clearer inputs
-and fewer places to look remove manual work while retaining evidence and
-the points where the Maintainer acts.
+The reader and signing driver already do the verification. Clearer inputs and fewer places to look remove manual work while retaining evidence and the points where the Maintainer acts.
 
 ## Alternatives considered
 
-An ordinary pop-up would add another credential-handling program, so keep
-the terminal prompt. Accepting both record paths would leave two possible
-sources for one decision, so move once under the reviewed transition.
+An ordinary pop-up would add another credential-handling program, so keep the terminal prompt. Accepting both record paths would leave two possible sources for one decision, so move once under the reviewed transition.
 
 ## Documentation / doctrine surface
 
-Update the operator card and reference in the release runbook, the local
-signing guidance, and the release-record index. The signing driver and
-affected checks carry their changed Promises and Guards. No adopter
-workflow changes.
+Update the operator card and reference in the release runbook, the local signing guidance, and the release-record index. The signing driver and affected checks carry their changed Promises and Guards. No adopter workflow changes.
 
 ## Evidence / verification plan
 
-Use the existing disposable ceremony and layout fixtures. Check the short
-card against the actual command, an ordinary reviewed lock change, refusal
-without its matching record, and exact record selection before and after
-transition. Observe signer entry and environment with a stub and no live
-private key. Check only changed public behavior. Real signing, approval of
-the transition and release verification stay with the existing release work.
+Use the existing disposable ceremony and layout fixtures. Check the short card against the actual command, an ordinary reviewed lock change, refusal without its matching record, and exact record selection before and after transition. Observe signer entry and environment with a stub and no live private key. Check only changed public behavior. Real signing, approval of the transition and release verification stay with the existing release work.
 
 #### Security preflight
 
-- **S1.** The Maintainer supplies the working folder and interpreter.
-  Verified signing rules supply the authoritative record path. The independent
-  reader supplies the exact candidate and evidence digests.
-- **S2.** Use the existing stale-record and stage-boundary controls. Check
-  that a superseded path cannot stand in for the current record.
-- **S3.** Exercise `release/repin.py` through preparation and ceremony's
-  existing disposable adapter. The operator card promises one record for
-  the checked candidate and direct prompting only at signing.
-- **S4.** Missing authority, wrong inputs or a missing terminal stop before
-  signing. No automatic terminal-to-popup switch or legacy record fallback.
-- **S5.** The procedure addresses mistaken inputs and stale evidence. It
-  relies on the operator's trusted host and cannot contain code running as
-  that operator.
+- **S1.** The Maintainer supplies the working folder and interpreter. Verified signing rules supply the authoritative record path. The independent reader supplies the exact candidate and evidence digests.
+- **S2.** Use the existing stale-record and stage-boundary controls. Check that a superseded path cannot stand in for the current record.
+- **S3.** Exercise `release/repin.py` through preparation and ceremony's existing disposable adapter. The operator card promises one record for the checked candidate and direct prompting only at signing.
+- **S4.** Missing authority, wrong inputs or a missing terminal stop before signing. No automatic terminal-to-popup switch or legacy record fallback.
+- **S5.** The procedure addresses mistaken inputs and stale evidence. It relies on the operator's trusted host and cannot contain code running as that operator.
 
 ### Independent scientific check
 
@@ -123,9 +66,7 @@ N/A. No scientific result changes.
 
 ## Signals the change is wrong
 
-The operator must assemble several temporary locations by hand, a verified
-routine pin still triggers an unexplained stop, or either procedure accepts
-a record from the wrong path or candidate.
+The operator must assemble several temporary locations by hand, a verified routine pin still triggers an unexplained stop, or either procedure accepts a record from the wrong path or candidate.
 
 ## Scope delta
 
@@ -173,11 +114,7 @@ In item 4 after “transition takes effect,” insert: “The old authorized pro
 
 ## Response -- Codex (proposal author) -- 2026-11-26
 
-The ordinary review accepted. Item 3 retains proof of each pin commit
-through packet refresh and keeps the existing history checks. Item 4 fixes
-the record to one path per verified procedure and separates both reader
-commits from the path-rule change. Sources and completion checks now state
-the old and new paths' order. No signing or activation took place.
+The ordinary review accepted. Item 3 retains proof of each pin commit through packet refresh and keeps the existing history checks. Item 4 fixes the record to one path per verified procedure and separates both reader commits from the path-rule change. Sources and completion checks now state the old and new paths' order. No signing or activation took place.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 

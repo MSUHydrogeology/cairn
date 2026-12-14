@@ -4,104 +4,42 @@
 
 <!-- promises: Defines session start and handoff work and the conditions that trigger each routine. -->
 
-A unit of work in Cairn is a **session** — one agent, one stretch
-of context. Sessions end; context is lost or compacted; a
-different agent, or the same agent later, picks the work up. Two
-routines bracket a session so the handoff is clean: a
-**session-start** orientation and a **goodnight** routine. They are
-part of the invariant kernel — every adoption runs them — because
-the methodology's whole premise is that work survives handoff, and
-handoff is exactly where it is most fragile.
+A unit of work in Cairn is a **session** — one agent, one stretch of context. Sessions end; context is lost or compacted; a different agent, or the same agent later, picks the work up. Two routines bracket a session so the handoff is clean: a **session-start** orientation and a **goodnight** routine. They are part of the invariant kernel — every adoption runs them — because the methodology's whole premise is that work survives handoff, and handoff is exactly where it is most fragile.
 
 ## Session start — orient before asserting
 
-Run a short orientation pass at the moments where conversational
-memory and the repository's actual state fall out of sync:
+Run a short orientation pass at the moments where conversational memory and the repository's actual state fall out of sync:
 
-* a true cold start — a new working day, or picking up after time
-  away;
-* **after a context-loss event** — in a harness that compacts long
-  sessions, right after compaction, when substantive prior work
-  happened in the dropped window;
+* a true cold start — a new working day, or picking up after time away;
+* **after a context-loss event** — in a harness that compacts long sessions, right after compaction, when substantive prior work happened in the dropped window;
 * when the user asks to "get oriented" or "catch up".
 
 The pass has four moves:
 
-1. **Re-anchor on shared context.** Skim the governing doctrine
-   and the deliberation record — the `dev/` tree, the roadmap
-   boards, the process doctrine.
-2. **Catch up on what landed.** Read the commit log back to the
-   last handoff; note commits from other contributors.
-3. **Note in-flight threads.** Open proposals and plans are live
-   multi-agent threads; surface them. *If the `work-intents`
-   module is installed*, also **read the active work-intent set**
-   (`python dev/tools/intent.py list`) and confirm the hooks are present
-   (`python dev/tools/intent.py hooks-status`): a starting session sees who holds
-   which paths before its first edit. This is the *read* half of the
-   work-intent convention — the complement to claiming before you edit
-   (`work-intents`); skipping it is how a session collides with an
-   active claim it never saw.
+1. **Re-anchor on shared context.** Skim the governing doctrine and the deliberation record — the `dev/` tree, the roadmap boards, the process doctrine.
+2. **Catch up on what landed.** Read the commit log back to the last handoff; note commits from other contributors.
+3. **Note in-flight threads.** Open proposals and plans are live multi-agent threads; surface them. *If the `work-intents` module is installed*, also **read the active work-intent set** (`python dev/tools/intent.py list`) and confirm the hooks are present (`python dev/tools/intent.py hooks-status`): a starting session sees who holds which paths before its first edit. This is the *read* half of the work-intent convention — the complement to claiming before you edit (`work-intents`); skipping it is how a session collides with an active claim it never saw.
 
-   When `dev/tools/board.py` is available, use the **board** as an orientation
-   view before reading the relevant artifacts:
+   When `dev/tools/board.py` is available, use the **board** as an orientation view before reading the relevant artifacts:
 
    ```
    python dev/tools/board.py
    ```
 
-   One row per active proposal and plan: its kind and name, then the
-   header fields its author wrote — status, the Plan
-   review line, opened date, source proposal. The board judges nothing: who holds a row,
-   what blocks it, and whether a review's findings were answered are read from the artifact
-   itself, never inferred from an empty column.
-   **Run the board, choose the row you need, then read that artifact and
-   the evidence it cites** — not every active record. That ordering is the
-   point of the view: it replaces "open everything under `dev/` and
-   reconstruct the state" with one derived summary and one targeted read.
+   One row per active proposal and plan: its kind and name, then the header fields its author wrote — status, the Plan review line, opened date, source proposal. The board judges nothing: who holds a row, what blocks it, and whether a review's findings were answered are read from the artifact itself, never inferred from an empty column. **Run the board, choose the row you need, then read that artifact and the evidence it cites** — not every active record. That ordering is the point of the view: it replaces "open everything under `dev/` and reconstruct the state" with one derived summary and one targeted read.
 
-   The board is *derived*, and its own footer says so — the artifact is
-   authoritative, and a row that looks wrong is a reason to open the
-   artifact, not to trust the row. It is an **optional orientation aid**:
-   it reports header fields, attests nothing about authenticity, and
-   **mutates nothing** — never a mandate to act. The structural scan and
-   the per-artifact transition report that once sat beside it were retired
-   with the lifecycle planner; what they enforced now lives in review.
-4. **Confirm role and starting point** (`roles.md`) before
-   committing to substantive work.
+   The board is *derived*, and its own footer says so — the artifact is authoritative, and a row that looks wrong is a reason to open the artifact, not to trust the row. It is an **optional orientation aid**: it reports header fields, attests nothing about authenticity, and **mutates nothing** — never a mandate to act. The structural scan and the per-artifact transition report that once sat beside it were retired with the lifecycle planner; what they enforced now lives in review.
+4. **Confirm role and starting point** (`roles.md`) before committing to substantive work.
 
-The failure mode this prevents is expensive and specific: the
-session's first load-bearing assertion, built on a stale mental
-model. A compaction summary is lossy by design — re-anchoring on
-the durable artifacts is cheaper than rediscovering them through a
-wrong assertion.
+The failure mode this prevents is expensive and specific: the session's first load-bearing assertion, built on a stale mental model. A compaction summary is lossy by design — re-anchoring on the durable artifacts is cheaper than rediscovering them through a wrong assertion.
 
-The mirror failure mode is treating orientation as a mandate to
-*act*: session start is orientation, not execution. Surface the
-candidate next steps, name your role, and **await the operator's
-direction** — which may already be in their opening message —
-before beginning substantive work (implementing, editing, staging,
-or committing). The only write the routine itself makes is the
-tool's idempotent skills self-heal, not the agent's.
+The mirror failure mode is treating orientation as a mandate to *act*: session start is orientation, not execution. Surface the candidate next steps, name your role, and **await the operator's direction** — which may already be in their opening message — before beginning substantive work (implementing, editing, staging, or committing). The only write the routine itself makes is the tool's idempotent skills self-heal, not the agent's.
 
 ### Staying aligned through long sessions — the rules refresh
 
-Long sessions drift. When a harness compacts its context, the
-summary keeps the task but loses detail of the rules, and an agent
-deep in a long session starts following its own habits instead of
-the project's. Cairn's countermeasure is cheap: have the harness
-re-read the role's rule files right after each compaction —
-`AGENTS.md`, plus `dev/agent_collaboration.md` for a Developer or
-`OPERATOR.md` for an Operator.
+Long sessions drift. When a harness compacts its context, the summary keeps the task but loses detail of the rules, and an agent deep in a long session starts following its own habits instead of the project's. Cairn's countermeasure is cheap: have the harness re-read the role's rule files right after each compaction — `AGENTS.md`, plus `dev/agent_collaboration.md` for a Developer or `OPERATOR.md` for an Operator.
 
-At an attended session start, the session-start skill offers to set
-this up in the tool's own local, uncommitted settings if the tool
-can do it and is not already set up. The skill lists its setup offers, with
-this one first, as one numbered list in its summary, and keeps drain mode in
-`drain.md`, read only with `--drain`. The agent checks its tool's
-documentation for how, rather than Cairn prescribing a mechanism,
-so the offer works across harnesses (for example a hook that fires
-after compaction). Nothing is committed and nothing is recorded; a
-person who declines is simply asked again at a later session start.
+At an attended session start, the session-start skill offers to set this up in the tool's own local, uncommitted settings if the tool can do it and is not already set up. The skill lists its setup offers, with this one first, as one numbered list in its summary, and keeps drain mode in `drain.md`, read only with `--drain`. The agent checks its tool's documentation for how, rather than Cairn prescribing a mechanism, so the offer works across harnesses (for example a hook that fires after compaction). Nothing is committed and nothing is recorded; a person who declines is simply asked again at a later session start.
 
 Tried on 2026-12-09: the session-start skill ran, and the refresh was
 set up and worked, in Claude Code, Antigravity and Codex, each tool <!-- vendor-ok: identifies the three tools in the reported 2026-12-09 trial -->
@@ -109,261 +47,82 @@ setting it up its own way.
 
 ## Goodnight — leave a clean handoff
 
-The session-end skill runs only on an explicit wrap-up request; ordinary
-chatter does not invoke it. Its default is reflection-only, including for a
-solo agent. A clear end-of-workday message can prompt one offer of this mode.
-An ordinary pause or an unattended session makes no offer. Execution and file
-edits require explicit direction. A designated owner prepares a full handoff
-only when requested. Treat the codebase as shared territory: do not sweep
-up another contributor's work-in-progress, do not speak for them,
-do not silently resolve threads they hold.
+The session-end skill runs only on an explicit wrap-up request; ordinary chatter does not invoke it. Its default is reflection-only, including for a solo agent. A clear end-of-workday message can prompt one offer of this mode. An ordinary pause or an unattended session makes no offer. Execution and file edits require explicit direction. A designated owner prepares a full handoff only when requested. Treat the codebase as shared territory: do not sweep up another contributor's work-in-progress, do not speak for them, do not silently resolve threads they hold.
 
-The routine has **two modes**, and no agent infers which applies
-from "my session is ending":
+The routine has **two modes**, and no agent infers which applies from "my session is ending":
 
-* **Reflection-only participant** — on an explicit wrap-up request, an agent
-  surveys the session, posts a status summary, writes its own
-  reflection (below), notes open threads, and **stops**.
-* **Designated full-handoff owner** — exactly one agent, named by
-  the Maintainer, additionally summarizes what the outstanding
-  reflections show (see *Goodnight-time synthesis*), scrubs the roadmap boards, verifies
-  the docs and changelog, and lands the handoff commit.
+* **Reflection-only participant** — on an explicit wrap-up request, an agent surveys the session, posts a status summary, writes its own reflection (below), notes open threads, and **stops**.
+* **Designated full-handoff owner** — exactly one agent, named by the Maintainer, additionally summarizes what the outstanding reflections show (see *Goodnight-time synthesis*), scrubs the roadmap boards, verifies the docs and changelog, and lands the handoff commit.
 
 Reflection-only participants acquire no test obligation.
 
-Slow tests remain due at release and whenever an accepted plan, safety or
-security requirement, or the Maintainer requires them. Change-specific checks,
-the release check remain due on their existing schedules;
-goodnight neither replaces nor defers them. The project's concrete
-close-out steps belong in `dev/rules/custom_session_routines.md`, not in this generic
-routine.
+Slow tests remain due at release and whenever an accepted plan, safety or security requirement, or the Maintainer requires them. Change-specific checks, the release check remain due on their existing schedules; goodnight neither replaces nor defers them. The project's concrete close-out steps belong in `dev/rules/custom_session_routines.md`, not in this generic routine.
 
-Applicable roadmap and changelog entries belong at the commit or archive that
-finishes work, under their existing ownership and serialization rules. The
-session-end routine checks for omissions; it is not the normal time to rebuild
-entries due earlier.
+Applicable roadmap and changelog entries belong at the commit or archive that finishes work, under their existing ownership and serialization rules. The session-end routine checks for omissions; it is not the normal time to rebuild entries due earlier.
 
-The full scrub happens once per session-day, by one owner — that
-keeps the shared communication files a single-writer surface at
-handoff time. **The handoff commit is part of the routine** — the
-full-handoff owner lands it without Maintainer approval — there is no
-per-commit approval gate to clear (`templates/core/AGENTS.md` >
-*Working tree and commits*), and the handoff is a routine step rather
-than a deviation. It is still **path-scoped**, listing the routine
-artifacts, because the git index is shared. **Pushing always waits on explicit
-Maintainer approval** — the commit makes the roadmap scrub durable.
-A goodnight
-whose scrub changes nothing makes no commit, so `session-start` then
-reads from the previous handoff commit and its range is longer than the last
-session's work. The push is the
-Maintainer's call on cadence.
+The full scrub happens once per session-day, by one owner — that keeps the shared communication files a single-writer surface at handoff time. **The handoff commit is part of the routine** — the full-handoff owner lands it without Maintainer approval — there is no per-commit approval gate to clear (`templates/core/AGENTS.md` > *Working tree and commits*), and the handoff is a routine step rather than a deviation. It is still **path-scoped**, listing the routine artifacts, because the git index is shared. **Pushing always waits on explicit Maintainer approval** — the commit makes the roadmap scrub durable. A goodnight whose scrub changes nothing makes no commit, so `session-start` then reads from the previous handoff commit and its range is longer than the last session's work. The push is the Maintainer's call on cadence.
 
 ### The staleness sweep — keep the roadmap honest
 
-Part of the full-handoff owner's roadmap scrub is a **staleness
-sweep**: flag board items that have aged out by their date-markers.
-The reference windows are **adopter-tunable defaults, not hard
-constants** — `queued` / `deferred` items older than ~2 months, and
-`active` / `blocked` items with no update for ~1 month. For each
-flagged item, do one of four things: **reaffirm** it (refresh its
-date-marker), **reframe** it, **defer** it with explicit revival
-conditions, or **remove** it (clearing the removal preconditions
-first). When in doubt, surface it to the Maintainer rather than
-scrubbing silently.
+Part of the full-handoff owner's roadmap scrub is a **staleness sweep**: flag board items that have aged out by their date-markers. The reference windows are **adopter-tunable defaults, not hard constants** — `queued` / `deferred` items older than ~2 months, and `active` / `blocked` items with no update for ~1 month. For each flagged item, do one of four things: **reaffirm** it (refresh its date-marker), **reframe** it, **defer** it with explicit revival conditions, or **remove** it (clearing the removal preconditions first). When in doubt, surface it to the Maintainer rather than scrubbing silently.
 
-Two things make the sweep cheap and honest. First, the **date-marker
-convention** on board items (`docs/methodology/lifecycle.md` and the roadmap
-template) lets the owner perform the sweep by *reading the file*
-rather than running `git blame` or trusting memory. Second, **sweep
-any cross-cutting follow-up backlogs every session-day**, not only at
-the staleness windows: their items go stale fastest, because the
-parent decision has already shipped and the ship-time context fades
-the longer they sit unrevisited.
+Two things make the sweep cheap and honest. First, the **date-marker convention** on board items (`docs/methodology/lifecycle.md` and the roadmap template) lets the owner perform the sweep by *reading the file* rather than running `git blame` or trusting memory. Second, **sweep any cross-cutting follow-up backlogs every session-day**, not only at the staleness windows: their items go stale fastest, because the parent decision has already shipped and the ship-time context fades the longer they sit unrevisited.
 
 ## Invoking the routines — the lifecycle skills
 
-The routines above are also **invokable skills**, installed at scaffold time as
-the agentskills.io `SKILL.md` pair under `.agents/skills/` (`session-start` and
-`session-end`, invoked as `/session-start` / `/session-end`), backed by a
-deterministic CLI
-(`dev/tools/session.py`). The skill bodies orchestrate the *mechanizable* steps
-(gather git state, scaffold the reflection, prepare the handoff, and surface
-intents). The designated owner prepares and records the handoff, then gives the
-user the guarded prune command. This doctrine stays the single source of *what*
-each routine is and *why*, and the *judgment* steps remain the agent's.
+The routines above are also **invokable skills**, installed at scaffold time as the agentskills.io `SKILL.md` pair under `.agents/skills/` (`session-start` and `session-end`, invoked as `/session-start` / `/session-end`), backed by a deterministic CLI (`dev/tools/session.py`). The skill bodies orchestrate the *mechanizable* steps (gather git state, scaffold the reflection, prepare the handoff, and surface intents). The designated owner prepares and records the handoff, then gives the user the guarded prune command. This doctrine stays the single source of *what* each routine is and *why*, and the *judgment* steps remain the agent's.
 
 Two invariants are load-bearing and structural, not stylistic:
 
-* **Manual-only.** A routine fires only on an explicit operator request, never
-  from conversational chatter — "goodnight, talk tomorrow" must not scrub a
-  roadmap. The skill carries a best-effort suppress flag, but the **portable**
-  guarantee is the CLI's reflection-only default: `session-end` does only
-  non-destructive work by default; `--prepare-handoff` adds non-destructive
-  evidence gathering, and only `--handoff` enters the guarded prune path.
-* **Single-owner full handoff.** The designated owner runs
-  `--prepare-handoff`, completes the reflection, roadmap scrub,
-  custom steps and handoff commit, then gives the user
-  `CAIRN_HANDOFF_OWNER=1 python dev/tools/session.py session-end --handoff`
-  in bash or zsh, or `$env:CAIRN_HANDOFF_OWNER = '1'; python
-  dev/tools/session.py session-end --handoff; Remove-Item
-  Env:CAIRN_HANDOFF_OWNER` in PowerShell.
-  The user's command may repeat non-destructive output; only its prune step
-  removes eligible records. A listing of the intent log is a snapshot, not
-  proof that no session is appending or will append later, so the owner and
-  user establish quiet at the time of pruning. The destructive prune runs only
-  behind `--handoff` **plus** a maintainer-designation marker **and** a
-  fail-closed concurrent-handoff lock, so the "once per session-day, by one
-  owner" rule above is enforced mechanically, not merely remembered: a second
-  concurrent handoff fails closed rather than producing a double scrub. The
-  marker is an **anti-accidental-run gate, not an authorization control** (it
-  is trivially self-set); it stops an *unbidden* run, not a malicious local
-  actor.
+* **Manual-only.** A routine fires only on an explicit operator request, never from conversational chatter — "goodnight, talk tomorrow" must not scrub a roadmap. The skill carries a best-effort suppress flag, but the **portable** guarantee is the CLI's reflection-only default: `session-end` does only non-destructive work by default; `--prepare-handoff` adds non-destructive evidence gathering, and only `--handoff` enters the guarded prune path.
+* **Single-owner full handoff.** The designated owner runs `--prepare-handoff`, completes the reflection, roadmap scrub, custom steps and handoff commit, then gives the user `CAIRN_HANDOFF_OWNER=1 python dev/tools/session.py session-end --handoff` in bash or zsh, or `$env:CAIRN_HANDOFF_OWNER = '1'; python dev/tools/session.py session-end --handoff; Remove-Item Env:CAIRN_HANDOFF_OWNER` in PowerShell. The user's command may repeat non-destructive output; only its prune step removes eligible records. A listing of the intent log is a snapshot, not proof that no session is appending or will append later, so the owner and user establish quiet at the time of pruning. The destructive prune runs only behind `--handoff` **plus** a maintainer-designation marker **and** a fail-closed concurrent-handoff lock, so the "once per session-day, by one owner" rule above is enforced mechanically, not merely remembered: a second concurrent handoff fails closed rather than producing a double scrub. The marker is an **anti-accidental-run gate, not an authorization control** (it is trivially self-set); it stops an *unbidden* run, not a malicious local actor.
 
 ### Project-owned routine customization — `custom_session_routines.md`
 
-The skills + `dev/tools/session.py` carry the *universal* routine — the
-invocation, the mechanizable gather/scaffold/prune, and the judgment steps every
-adopter runs. The *tail* — a project's **concrete** steps (which doc-build
-command, which test environment, the changelog cadence, a foldback-capture
-protocol) — is **project-owned**, and lives in a single adopter file:
+The skills + `dev/tools/session.py` carry the *universal* routine — the invocation, the mechanizable gather/scaffold/prune, and the judgment steps every adopter runs. The *tail* — a project's **concrete** steps (which doc-build command, which test environment, the changelog cadence, a foldback-capture protocol) — is **project-owned**, and lives in a single adopter file:
 
 ```
 dev/rules/custom_session_routines.md
 ```
 
-with two headed sections, `## Session start` and `## Goodnight`. The two shipped
-skills carry a **generic pointer** to it — an identical string for every adopter,
-so it ships from Cairn cleanly while the file's *contents* stay the adopter's.
-Cairn ships the pointer. An adopter who wants a custom routine creates and
-fills the file and lists applicable rule files in `dev/rules/README.md`.
+with two headed sections, `## Session start` and `## Goodnight`. The two shipped skills carry a **generic pointer** to it — an identical string for every adopter, so it ships from Cairn cleanly while the file's *contents* stay the adopter's. Cairn ships the pointer. An adopter who wants a custom routine creates and fills the file and lists applicable rule files in `dev/rules/README.md`.
 
-This is what lets an adopter **slim its always-loaded `AGENTS.md` routine
-section** to a pointer rather than carrying the full procedure in every-session
-context (the token-efficiency payoff — procedures load on-demand, not always-on).
-It also resolves a contract gap: the shipped skills can point at a real,
-installable, project-owned convention file instead of this Cairn-internal
-doctrine (which is **not** in the adopter install set, so a direct reference to
-it dangles in every adopter).
+This is what lets an adopter **slim its always-loaded `AGENTS.md` routine section** to a pointer rather than carrying the full procedure in every-session context (the token-efficiency payoff — procedures load on-demand, not always-on). It also resolves a contract gap: the shipped skills can point at a real, installable, project-owned convention file instead of this Cairn-internal doctrine (which is **not** in the adopter install set, so a direct reference to it dangles in every adopter).
 
 Three rules make the convention safe:
 
-* **No bare pointer.** When an adopter slims its `AGENTS.md` routine section, it
-  **MUST** retain a one-line inline routine summary *beside* the pointer — never
-  a bare link. Routines are agent-followed, not mechanically enforced; a bare
-  pointer is too easy to skip, which would silently drop the adopter's steps. The
-  one-line summary keeps the routine legible in always-loaded context even if the
-  pointer is missed.
-* **Absent file or section = no custom steps.** If `custom_session_routines.md`
-  is absent, *or* present but missing the section for the routine being run, the
-  agent treats it as "no project-specific steps" — the same graceful no-op. The
-  generic pointer reads "if present" precisely so an adopter that never creates
-  the file loses nothing.
-* **One file, two sections — with a documented fallback.** A single file with
-  two headed sections is the default. The headings tell each skill which
-  steps to read. A project
-  whose start/end routines diverge enough to warrant it MAY instead split into
-  `dev/rules/custom_session_start.md` / `dev/rules/custom_session_end.md`; the
-  single-file form is the recommended starting point.
+* **No bare pointer.** When an adopter slims its `AGENTS.md` routine section, it **MUST** retain a one-line inline routine summary *beside* the pointer — never a bare link. Routines are agent-followed, not mechanically enforced; a bare pointer is too easy to skip, which would silently drop the adopter's steps. The one-line summary keeps the routine legible in always-loaded context even if the pointer is missed.
+* **Absent file or section = no custom steps.** If `custom_session_routines.md` is absent, *or* present but missing the section for the routine being run, the agent treats it as "no project-specific steps" — the same graceful no-op. The generic pointer reads "if present" precisely so an adopter that never creates the file loses nothing.
+* **One file, two sections — with a documented fallback.** A single file with two headed sections is the default. The headings tell each skill which steps to read. A project whose start/end routines diverge enough to warrant it MAY instead split into `dev/rules/custom_session_start.md` / `dev/rules/custom_session_end.md`; the single-file form is the recommended starting point.
 
 ## The reflections channel
 
-Each agent, at goodnight, writes a short **reflection** — what it
-shipped, what went well, what went wrong and the lesson, what
-threads remain open — to a per-session file in an untracked
-reflections directory. “How Cairn worked” asks what in its rules, skills or
-tools helped, cost time or was missing. Route lasting Maintainer corrections
-through the applicable shared rule or proposal. An agent that saved a note to
-its harness's private memory offers one that would guide other agents as a
-candidate for a shared rule, by the same route, and removes from that memory
-what a shared rule already states. If the Maintainer wants to
-share an adopter observation, prepare an issue draft stripped of private facts
-for them to file. The channel is:
+Each agent, at goodnight, writes a short **reflection** — what it shipped, what went well, what went wrong and the lesson, what threads remain open — to a per-session file in an untracked reflections directory. “How Cairn worked” asks what in its rules, skills or tools helped, cost time or was missing. Route lasting Maintainer corrections through the applicable shared rule or proposal. An agent that saved a note to its harness's private memory offers one that would guide other agents as a candidate for a shared rule, by the same route, and removes from that memory what a shared rule already states. If the Maintainer wants to share an adopter observation, prepare an issue draft stripped of private facts for them to file. The channel is:
 
-* **per-agent, per-session** — each agent writes its own, and each
-  *session* writes a **distinct** file (`<date>-<agent>-<session>.md`)
-  so concurrent same-agent sessions never share a path and cannot
-  clobber one another. `<session>` is the harness session id where the
-  tool exposes one, else a short **random** token fixed at session start
-  (≥4 hex chars from random bytes, or a hash of the session id) — **never
-  a minute-resolution timestamp**, which re-collides under concurrent
-  start. No agent writes or edits another's;
-* **ephemeral** — reflections are untracked and periodically
-  pruned; durable observations migrate out into doctrine or the
-  roadmap;
-* **a cross-agent handoff surface** — the full-handoff owner reads
-  every outstanding reflection, across all dates and from *every*
-  session, not just the last writer's — to
-  understand every agent's experience before writing the next plan
-  and before the prune.
+* **per-agent, per-session** — each agent writes its own, and each *session* writes a **distinct** file (`<date>-<agent>-<session>.md`) so concurrent same-agent sessions never share a path and cannot clobber one another. `<session>` is the harness session id where the tool exposes one, else a short **random** token fixed at session start (≥4 hex chars from random bytes, or a hash of the session id) — **never a minute-resolution timestamp**, which re-collides under concurrent start. No agent writes or edits another's;
+* **ephemeral** — reflections are untracked and periodically pruned; durable observations migrate out into doctrine or the roadmap;
+* **a cross-agent handoff surface** — the full-handoff owner reads every outstanding reflection, across all dates and from *every* session, not just the last writer's — to understand every agent's experience before writing the next plan and before the prune.
 
-A reflection is a retrospective, not a deliberation surface: a
-point that belongs in a proposal does not live in a reflection.
+A reflection is a retrospective, not a deliberation surface: a point that belongs in a proposal does not live in a reflection.
 
 ### Goodnight-time synthesis
 
-Agents describe problems and lessons in their ordinary private reflections.
-At handoff, the designated owner summarizes what they show in the
-project file `dev/rules/agent_observations.md` before the reflections are pruned.
-Each problem gets one short entry: the observation in a sentence or two, then
-its evidence in brief. A recurrence adds a date to the entry. The entries are
-evidence for a rule or a fix; they are not rules, and an entry leaves when a
-rule, plan or issue takes it up.
+Agents describe problems and lessons in their ordinary private reflections. At handoff, the designated owner summarizes what they show in the project file `dev/rules/agent_observations.md` before the reflections are pruned. Each problem gets one short entry: the observation in a sentence or two, then its evidence in brief. A recurrence adds a date to the entry. The entries are evidence for a rule or a fix; they are not rules, and an entry leaves when a rule, plan or issue takes it up.
 
-This is how a project learns from its own sessions. A reflection is private
-and is pruned; a rule is public and lasts. The observations file sits between
-them, so what any agent learned, in any tool, reaches one tracked file that
-every later session and every reviewer can read, with private details left
-out. [Learning from each session](../learning-from-sessions.md) describes the
-value for an adopter. When several
-observations point to the same problem, the owner may bring them together
-in one proposal. The proposal explains the evidence without quoting private
-reflections. The Maintainer decides under the
-[doctrine-change rule](rationale.md#how-the-doctrine-evolves-under-evidence).
+This is how a project learns from its own sessions. A reflection is private and is pruned; a rule is public and lasts. The observations file sits between them, so what any agent learned, in any tool, reaches one tracked file that every later session and every reviewer can read, with private details left out. [Learning from each session](../learning-from-sessions.md) describes the value for an adopter. When several observations point to the same problem, the owner may bring them together in one proposal. The proposal explains the evidence without quoting private reflections. The Maintainer decides under the [doctrine-change rule](rationale.md#how-the-doctrine-evolves-under-evidence).
 
 ### Goodnight foldback-capture
 
-A project may configure its full-handoff owner to scan the
-session-day's doctrine activity for **Cairn-portable** candidates —
-generalizable improvements that should fold *up* into Cairn — and
-capture each as a draft fold-back issue using the installed
-`dev/upstream/foldback.md` template and its
-[publication protocol](../../templates/core/dev/upstream/foldback.md#publication-protocol).
-Capture never lapses; an **empty capture is success** (do not
-manufacture marginal candidates). Filing remains separate: follow that protocol
-for duplicate checks, export safety and approval of the actual report and
-destination. It permits an agent to file an individually approved Cairn issue;
-the Human Maintainer submits a Cairn pull request by hand.
+A project may configure its full-handoff owner to scan the session-day's doctrine activity for **Cairn-portable** candidates — generalizable improvements that should fold *up* into Cairn — and capture each as a draft fold-back issue using the installed `dev/upstream/foldback.md` template and its [publication protocol](../../templates/core/dev/upstream/foldback.md#publication-protocol). Capture never lapses; an **empty capture is success** (do not manufacture marginal candidates). Filing remains separate: follow that protocol for duplicate checks, export safety and approval of the actual report and destination. It permits an agent to file an individually approved Cairn issue; the Human Maintainer submits a Cairn pull request by hand.
 
 ### Project rule maintenance
 
-A project may use its custom session routine to review its conventions in
-`AGENTS.md`, run rules in `OPERATOR.md`, and rule index in `dev/rules/README.md`.
+A project may use its custom session routine to review its conventions in `AGENTS.md`, run rules in `OPERATOR.md`, and rule index in `dev/rules/README.md`.
 
 ### Adoption drift surfacing — when the upgrade tooling is installed
 
-The adoption→canonical checkpoint of loop-fidelity (see `lifecycle.md` >
-"Loop-fidelity verification") is surfaced, not enforced: `upgrade --plan`
-reports a one-line **adoption-drift** message — how far the adopter's installed
-Cairn ref is behind canonical (the `cairn-lock.yml` commit vs the source HEAD).
-A session-start or goodnight pass that runs `upgrade --plan` therefore sees, at
-a glance, whether the per-change fold-back loop is closed *continuously* rather
-than only on the periodic harvest cadence. It is **informational and
-fail-open** — it surfaces drift, never blocks work, and **degrades gracefully**:
-when the git metadata is missing or the Cairn source is a packaged release (no
-git), it prints an explicit "unavailable" line rather than failing. Acting on
-the drift (running the upgrade) stays a deliberate, separately-approved step.
+The adoption→canonical checkpoint of loop-fidelity (see `lifecycle.md` > "Loop-fidelity verification") is surfaced, not enforced: `upgrade --plan` reports a one-line **adoption-drift** message — how far the adopter's installed Cairn ref is behind canonical (the `cairn-lock.yml` commit vs the source HEAD). A session-start or goodnight pass that runs `upgrade --plan` therefore sees, at a glance, whether the per-change fold-back loop is closed *continuously* rather than only on the periodic harvest cadence. It is **informational and fail-open** — it surfaces drift, never blocks work, and **degrades gracefully**: when the git metadata is missing or the Cairn source is a packaged release (no git), it prints an explicit "unavailable" line rather than failing. Acting on the drift (running the upgrade) stays a deliberate, separately-approved step.
 
 ## Adaptation
 
-The routines are invariant, but their *weight* tracks the team. A
-solo, single-agent project still runs both — orientation after
-context loss and a goodnight handoff matter even with one agent —
-but the two-mode goodnight collapses (the sole agent is always the
-full-handoff owner), and the **reflections channel** is a
-default-on module a solo project may keep as a personal log or
-omit entirely (the cross-agent handoff function the channel exists
-for only earns its keep with a multi-agent team). A multi-agent
-team runs the full two-mode routine. The harness-specific details
-— what counts as a "context-loss event", where an agent's scratch
-area lives — are filled in by the bootstrap from the adopting
-team's agent tools.
+The routines are invariant, but their *weight* tracks the team. A solo, single-agent project still runs both — orientation after context loss and a goodnight handoff matter even with one agent — but the two-mode goodnight collapses (the sole agent is always the full-handoff owner), and the **reflections channel** is a default-on module a solo project may keep as a personal log or omit entirely (the cross-agent handoff function the channel exists for only earns its keep with a multi-agent team). A multi-agent team runs the full two-mode routine. The harness-specific details — what counts as a "context-loss event", where an agent's scratch area lives — are filled in by the bootstrap from the adopting team's agent tools.

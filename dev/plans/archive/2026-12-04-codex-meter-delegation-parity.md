@@ -42,22 +42,13 @@ The project-attribution boundary needs a negative parity check. I read the accep
 
 ## Plan review response
 
-Show through public refresh that a child without its own Antigravity project
-evidence inherits neither the parent's project nor its stage. A matching
-parent with an active stage serves as the positive control.
+Show through public refresh that a child without its own Antigravity project evidence inherits neither the parent's project nor its stage. A matching parent with an active stage serves as the positive control.
 
 ## Implementation
 
-Antigravity preserves its bookmark when the source is replaced or the opening
-line cannot be verified. Claude compares new proof with existing links for
-the same approved source, child and project. Replies after the result can
-still inherit the verified parent stage, and a conflicting result clears
-that attribution.
+Antigravity preserves its bookmark when the source is replaced or the opening line cannot be verified. Claude compares new proof with existing links for the same approved source, child and project. Replies after the result can still inherit the verified parent stage, and a conflicting result clears that attribution.
 
-Ten focused macOS cases passed with Python 3.13. They cover incremental and
-full-read parity, independent project evidence, a child message in its parent
-log, invalid opening lines and file identity, later Claude replies, and
-contradictory links. The shipped reader matches the local reader.
+Ten focused macOS cases passed with Python 3.13. They cover incremental and full-read parity, independent project evidence, a child message in its parent log, invalid opening lines and file identity, later Claude replies, and contradictory links. The shipped reader matches the local reader.
 
 ## Code review -- Codex (Reviewer) -- 2026-12-04
 
@@ -73,9 +64,7 @@ The changed checks cover Antigravity parity and parent non-inversion, an unnamed
 
 ## Closeout
 
-The live Meter refresh completed and still reports overall coverage unknown.
-The focused cases and ordinary review are complete. Graph results can refresh
-with the next batch.
+The live Meter refresh completed and still reports overall coverage unknown. The focused cases and ordinary review are complete. Graph results can refresh with the next batch.
 
 ## Plan costs
 

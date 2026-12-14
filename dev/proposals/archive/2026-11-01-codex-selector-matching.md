@@ -10,89 +10,39 @@
 
 ## Context
 
-`tools/test_tiers.py` selects a test when its source contains any candidate
-needle; for Python files one needle is the bare stem. Thus `upgrade.py` matches
-unrelated uses of “upgrade” as a substring. The collision plan's Boundary B
-record reports 51 selected files, 3,130 passing tests and 344.62 seconds across
-five test commands on Python 3.13.13; its seven explicitly mapped files account
-for 517 tests and 85.80 seconds. Those seven are not an exhaustive consumer
-inventory. The broad remainder includes incidental prose and fixtures, but its
-cost cannot all be attributed to false matches without inspecting it.
+`tools/test_tiers.py` selects a test when its source contains any candidate needle; for Python files one needle is the bare stem. Thus `upgrade.py` matches unrelated uses of “upgrade” as a substring. The collision plan's Boundary B record reports 51 selected files, 3,130 passing tests and 344.62 seconds across five test commands on Python 3.13.13; its seven explicitly mapped files account for 517 tests and 85.80 seconds. Those seven are not an exhaustive consumer inventory. The broad remainder includes incidental prose and fixtures, but its cost cannot all be attributed to false matches without inspecting it.
 
 ## Proposal
 
-Correct `for` matching so incidental stem substrings do not select a test, while
-retaining genuine imports, file-name and path citations, and known indirect
-command-line consumers. Preserve the governing rule's scope: a test names a
-file when it imports it or cites its path or file name. Search the actual
-selected tests and callers before choosing the matching rules; retain any
-ambiguous real consumer unless its exclusion is justified. Keep changed-test
-selection, the `AGENTS.md` reviewed-range and omission behavior, and required
-security and integration checks intact. Do not introduce a new diagnostic tool,
-per-probe evidence ledger, or changes to the full-suite authorization.
+Correct `for` matching so incidental stem substrings do not select a test, while retaining genuine imports, file-name and path citations, and known indirect command-line consumers. Preserve the governing rule's scope: a test names a file when it imports it or cites its path or file name. Search the actual selected tests and callers before choosing the matching rules; retain any ambiguous real consumer unless its exclusion is justified. Keep changed-test selection, the `AGENTS.md` reviewed-range and omission behavior, and required security and integration checks intact. Do not introduce a new diagnostic tool, per-probe evidence ledger, or changes to the full-suite authorization.
 
-The change succeeds only if it removes demonstrated incidental matches and
-preserves the identified real consumers. If that cannot be done reliably with
-a small, reviewable rule, stop for reassessment rather than silently dropping
-coverage. This proposal does not claim complete dependency discovery.
+The change succeeds only if it removes demonstrated incidental matches and preserves the identified real consumers. If that cannot be done reliably with a small, reviewable rule, stop for reassessment rather than silently dropping coverage. This proposal does not claim complete dependency discovery.
 
 ## Rationale
 
-A narrower interpretation of a Python stem can reduce repeated testing while
-keeping references that explain why a test belongs in scope. Real CLI consumers
-may refer indirectly to the implementation, so a simple path-only filter can
-lose coverage. Exact matching rules must follow the inspected examples rather
-than an assumption that every bare word is either a dependency or irrelevant.
+A narrower interpretation of a Python stem can reduce repeated testing while keeping references that explain why a test belongs in scope. Real CLI consumers may refer indirectly to the implementation, so a simple path-only filter can lose coverage. Exact matching rules must follow the inspected examples rather than an assumption that every bare word is either a dependency or irrelevant.
 
 ## Alternatives considered
 
-Keep the current selector: safest against this class of missed lexical match,
-but retains a measured broad run and its repeated cost. Inspect current matches
-and retain the selector unchanged if a reliable small rule is not found. Use
-paths only: smaller, but misses legitimate imports and indirect command consumers. Manually curate a
-permanent fast set: it can drift and changes the existing file-based rule.
+Keep the current selector: safest against this class of missed lexical match, but retains a measured broad run and its repeated cost. Inspect current matches and retain the selector unchanged if a reliable small rule is not found. Use paths only: smaller, but misses legitimate imports and indirect command consumers. Manually curate a permanent fast set: it can drift and changes the existing file-based rule.
 
 ## Documentation / doctrine surface
 
-No governing rule or shipped template change is proposed. Describe any actual
-selector behavior change in its existing tool documentation if needed; the
-proposal and its decision belong in `dev/`. Any necessary change to governing
-prescription or a protected surface requires reassessment before proceeding.
+No governing rule or shipped template change is proposed. Describe any actual selector behavior change in its existing tool documentation if needed; the proposal and its decision belong in `dev/`. Any necessary change to governing prescription or a protected surface requires reassessment before proceeding.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Use `bootstrap/tests/test_test_tiers.py` and the real `tools/test_tiers.py for`
-entry point to test imports, dotted modules, file-name and path references,
-changed tests, incidental prose and substring collisions, plus identified real
-indirect CLI consumers. Retain the reviewed-range and omission regressions.
-Inspect selector results for the collision plan's changed files, documenting
-which representative exclusions are incidental and which real consumers remain;
-do not claim all omitted files are irrelevant without evidence. Search for
-callers, readers and pins and run the mapped checks. A lost known consumer, a
-changed security obligation, or no demonstrated reduction falsifies the change.
+Use `bootstrap/tests/test_test_tiers.py` and the real `tools/test_tiers.py for` entry point to test imports, dotted modules, file-name and path references, changed tests, incidental prose and substring collisions, plus identified real indirect CLI consumers. Retain the reviewed-range and omission regressions. Inspect selector results for the collision plan's changed files, documenting which representative exclusions are incidental and which real consumers remain; do not claim all omitted files are irrelevant without evidence. Search for callers, readers and pins and run the mapped checks. A lost known consumer, a changed security obligation, or no demonstrated reduction falsifies the change.
 
 ### Examples / smoke checks
 
-Compare selection on the collision plan's recorded input paths before and after
-on committed bytes. Record file counts, representative differences and the
-limits of the comparison; counts alone do not prove coverage. No full suite is
-authorized by this proposal.
+Compare selection on the collision plan's recorded input paths before and after on committed bytes. Record file counts, representative differences and the limits of the comparison; counts alone do not prove coverage. No full suite is authorized by this proposal.
 
 #### Security preflight — five questions, answered in writing
 
-S1: The operator supplies changed paths and optionally a reviewed range; test
-source supplies the references being classified. The classified tests thus
-supply their own lexical evidence. S2: A test with a real import or identified
-CLI consumer removed from selection should fail its regression; this mutation
-has not been run and must be checked in implementation. S3: The `for` command
-selects files for the scoped run; the governing rule says a test names a file
-when it “imports it or cites its path or file name.” Verify the selected cases
-against that rule and the actual invocation. S4: An ambiguous reference should
-remain selected; a failure to establish a safe exclusion stops the change, since
-omission reduces verification. S5: A consumer with no recognized reference
-can still be missed; lexical matching is not complete dependency analysis.
+S1: The operator supplies changed paths and optionally a reviewed range; test source supplies the references being classified. The classified tests thus supply their own lexical evidence. S2: A test with a real import or identified CLI consumer removed from selection should fail its regression; this mutation has not been run and must be checked in implementation. S3: The `for` command selects files for the scoped run; the governing rule says a test names a file when it “imports it or cites its path or file name.” Verify the selected cases against that rule and the actual invocation. S4: An ambiguous reference should remain selected; a failure to establish a safe exclusion stops the change, since omission reduces verification. S5: A consumer with no recognized reference can still be missed; lexical matching is not complete dependency analysis.
 
 ### Independent scientific check
 
@@ -100,9 +50,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-Withdraw or revise if a known consumer is omitted, a required security check
-is weakened, incidental matches cannot be distinguished reliably, or the
-maintenance cost exceeds the demonstrated savings.
+Withdraw or revise if a known consumer is omitted, a required security check is weakened, incidental matches cannot be distinguished reliably, or the maintenance cost exceeds the demonstrated savings.
 
 ## Scope delta
 
@@ -111,11 +59,7 @@ maintenance cost exceeds the demonstrated savings.
 ## Assurance path
 
 **Assurance path**: high-assurance, proposed as a precaution because selection
-can omit required checks. Neither review identified a named high-risk surface
-or an added or widened trust boundary. Heavy remains the proposed tier until
-the Maintainer decides; the Maintainer may choose light, retaining the same
-consumer-preservation criteria and required checks. If implementation needs a
-protected surface or a new boundary, stop for reassessment.
+can omit required checks. Neither review identified a named high-risk surface or an added or widened trust boundary. Heavy remains the proposed tier until the Maintainer decides; the Maintainer may choose light, retaining the same consumer-preservation criteria and required checks. If implementation needs a protected surface or a new boundary, stop for reassessment.
 
 ## Proposal review -- Codex GPT-6.1 -- 2026-11-01
 
@@ -129,8 +73,7 @@ protected surface or a new boundary, stop for reassessment.
 
 ## Security Review -- Codex GPT-6.1 -- 2026-11-01
 
-Reviewed commit: 4fd95510b07d193f0616705b82643d4504964d41.
-Target: consumer preservation. Prior findings: none. Assurance path: high-assurance.
+Reviewed commit: 4fd95510b07d193f0616705b82643d4504964d41. Target: consumer preservation. Prior findings: none. Assurance path: high-assurance.
 
 **Tier**: Security Review
 **Foundations**:
@@ -147,11 +90,8 @@ Target: consumer preservation. Prior findings: none. Assurance path: high-assura
 
 ## Response -- Codex GPT-6.1 -- 2026-11-01
 
-- Ordinary advisory, tier: accepted the distinction; no concrete mandatory
-  heavy trigger was established. The proposal now states that heavy is a
-  precaution and light is a Maintainer option with the same safeguards.
-- Security S1, tier rationale: accepted for the same reason; the proposed
-  tier remains heavy pending the Maintainer's Decision.
+- Ordinary advisory, tier: accepted the distinction; no concrete mandatory heavy trigger was established. The proposal now states that heavy is a precaution and light is a Maintainer option with the same safeguards.
+- Security S1, tier rationale: accepted for the same reason; the proposed tier remains heavy pending the Maintainer's Decision.
 
 **Elapsed**: approximately 2 minutes. **Tokens**: unknown.
 

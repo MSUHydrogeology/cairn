@@ -111,8 +111,7 @@ Folded all 5 findings from Neon (`5d95fb08`):
 2. Added `raw is None` fast-paths, `reader.__name__` in `FactCache.entry_key`, foreign-code pruning, and LRU byte-cap trimming under `FACTS_LIMIT` in `FactCache.to_bytes`.
 3. Gated `result_keys` (`core/select.py:2500-2508`) on `languages.test_hash(..., opaque=path in opaque)` before `languages.guard_declaration` so warm runs skip `reader.source_layout`.
 4. Placed `with store.persisted_facts(...)` after `root = config['root']` in `_selector_command` (with `writable=args.verb != 'coupling'` preserving `core/coupling.py:18`) and after `roster` in `_store_command`, and aligned `core/store.py` docstring lines 11–12 and 22 with `cli.main`.
-5. Added `Promises:` text for the 11 public symbols and rows for `_encode_fact`, `_decode_fact`, `_bytes_hash`, and `_settings_digest` in `### Planned symbols`.
-Status set to `ready-to-implement`.
+5. Added `Promises:` text for the 11 public symbols and rows for `_encode_fact`, `_decode_fact`, `_bytes_hash`, and `_settings_digest` in `### Planned symbols`. Status set to `ready-to-implement`.
 
 ## Implementation evidence -- Antigravity -- 2026-12-11
 

@@ -75,23 +75,14 @@ Run: `test_graph.py run --files` on those files, then `select` (over ten Python 
 **Not planned:** WSL, Linux, a mapped drive (residual risk accepted), Rust and Julia graph runs, LHM.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->

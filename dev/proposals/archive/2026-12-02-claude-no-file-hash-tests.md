@@ -23,7 +23,6 @@ Cairn has legitimate hashes: digests that shipped code verifies (the lockfile, t
 1. In `templates/core/dev/rules/testing.md`, "What to keep", insert one bullet after "Prefer properties to snapshots":
 
    > - Do not test a file by its hash or exact bytes. Such a test fails on every edit, comments included, cannot say what broke, and is updated rather than read. Check what the file promises through its reader instead. Assert a hash only where the hash is itself the contract: a digest that code verifies, or two files that must stay byte-identical.
-
 2. In Cairn's own `dev/rules/testing.md`, "Where promises live", insert the same sentence after the sentence about installed twins, so Cairn's developers read it too.
 
 Both edits are exact insertions; no existing rule text changes. Existing hash-pinning tests are not swept here: the v0.9.1 guard audit (step 4) and later cuts remove them as they are found, under their own review routes (protected tests through a Security Review).
@@ -82,5 +81,4 @@ Gates on this revision: claim_check and check_cairn.
 
 ## Closeout -- Claude Opus 5.5 (Developer) -- 2026-12-02
 
-Implemented in bc9d77f3: the shipped bullet and Cairn's own sentence, by exact insertion, with the prose gates passing (claim_check, content scan, neutrality, link and snippet checks). The sweep of existing hash-pinning tests is v0.9.1 board row 9 (Maintainer's Decision). Remaining: none.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-02-v091-test-guard-audit.md`.
+Implemented in bc9d77f3: the shipped bullet and Cairn's own sentence, by exact insertion, with the prose gates passing (claim_check, content scan, neutrality, link and snippet checks). The sweep of existing hash-pinning tests is v0.9.1 board row 9 (Maintainer's Decision). Remaining: none. Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-02-v091-test-guard-audit.md`.

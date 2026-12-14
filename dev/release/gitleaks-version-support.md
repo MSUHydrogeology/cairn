@@ -2,10 +2,7 @@
 
 <!-- promises: Records one admitted-artifact section for each artifact admitted by the shipped runners, with matching version, platform and binary digest. -->
 
-**What this file is.** The durable record behind the `portable-security-sweeps`
-module's *admitted-artifact set*. One section per admitted
-`(version, platform, architecture)`, each embedding **verbatim** the record
-emitted by
+**What this file is.** The durable record behind the `portable-security-sweeps` module's *admitted-artifact set*. One section per admitted `(version, platform, architecture)`, each embedding **verbatim** the record emitted by
 
 ```
 python dev/tools/portable_security_sweeps.py \
@@ -13,58 +10,30 @@ python dev/tools/portable_security_sweeps.py \
     --confirm-executing-an-unadmitted-binary
 ```
 
-plus a retirement log. The [release evidence index](README.md#retained-records)
-identifies this ledger as the source for adapter version-support decisions.
+plus a retirement log. The [release evidence index](README.md#retained-records) identifies this ledger as the source for adapter version-support decisions.
 
-**Why it is a gate, not a document.** `tests/release/test_portable_security_sweeps.py`
-asserts a **bijection** between the runner's source-owned admitted-artifact set
-and the sections below: adding a version in source without a section here turns
-that node red, and leaving a retired version in the active list turns its
-reverse red. The test is run by a person typing
-`python -B dev/tools/test_graph.py run --files <paths>` — **Cairn has no CI**, so nothing runs it
-automatically.
+**Why it is a gate, not a document.** `tests/release/test_portable_security_sweeps.py` asserts a **bijection** between the runner's source-owned admitted-artifact set and the sections below: adding a version in source without a section here turns that node red, and leaving a retired version in the active list turns its reverse red. The test is run by a person typing `python -B dev/tools/test_graph.py run --files <paths>` — **Cairn has no CI**, so nothing runs it automatically.
 
 ## How a version is admitted
 
-1. The Maintainer supplies a candidate binary at a **stable** path with its
-   publisher checksum verified. An implementing agent does not download, fetch
-   or install one.
-2. `--verify-version-support` runs the admission matrix against it and emits a
-   record. Its exit code distinguishes *matrix passed, record emitted* (`0`)
-   from *matrix failed, do not admit* (`20`); a refusing record carries
-   `"admit": false` and its reasons.
+1. The Maintainer supplies a candidate binary at a **stable** path with its publisher checksum verified. An implementing agent does not download, fetch or install one.
+2. `--verify-version-support` runs the admission matrix against it and emits a record. Its exit code distinguishes *matrix passed, record emitted* (`0`) from *matrix failed, do not admit* (`20`); a refusing record carries `"admit": false` and its reasons.
 3. A **security-lens review** reads the recorded evidence.
-4. Only then does a reviewed source change add the
-   `(version, platform, architecture)` key and its measured SHA-256 to the
-   runner's admitted-artifact set, and a section here carrying the record.
+4. Only then does a reviewed source change add the `(version, platform, architecture)` key and its measured SHA-256 to the runner's admitted-artifact set, and a section here carrying the record.
 
-Nothing the runner does at scan time can admit a version. The subcommand never
-mutates the set.
+Nothing the runner does at scan time can admit a version. The subcommand never mutates the set.
 
 ## What the matrix establishes, and what it does not
 
-* **Establishes**: the candidate accepts the runner-owned argv on both legs;
-  its report validates against the output schema; it invokes no Git subcommand
-  outside the accounted set (`config` runner-owned, `log` and `ls-remote`
-  adapter-owned); it did not reach the network canary; and the runner's own
-  pre-execution refusals fired.
-* **Does not establish**: absence of egress. The network observation is a
-  loopback canary advertised through the proxy variables plus the Git-shim
-  subcommand log. It is **not a sandbox**, and the record says so in its own
-  `network_observation.bound` field.
-* **Does not establish**: anything about a platform other than the one recorded.
-  Each admitted key is one `(version, platform, architecture)` triple.
+* **Establishes**: the candidate accepts the runner-owned argv on both legs; its report validates against the output schema; it invokes no Git subcommand outside the accounted set (`config` runner-owned, `log` and `ls-remote` adapter-owned); it did not reach the network canary; and the runner's own pre-execution refusals fired.
+* **Does not establish**: absence of egress. The network observation is a loopback canary advertised through the proxy variables plus the Git-shim subcommand log. It is **not a sandbox**, and the record says so in its own `network_observation.bound` field.
+* **Does not establish**: anything about a platform other than the one recorded. Each admitted key is one `(version, platform, architecture)` triple.
 
 ## What a record must contain before it can be reviewed
 
-The runner **depends** on the candidate's exit contract: it pins `--exit-code`
-so a findings result and a usage error are different codes, and a candidate
-that ignores that flag would make every other row unreadable. That contract is
-therefore **measured per candidate**, not assumed from its major — one
-candidate and a source read are evidence about a candidate.
+The runner **depends** on the candidate's exit contract: it pins `--exit-code` so a findings result and a usage error are different codes, and a candidate that ignores that flag would make every other row unreadable. That contract is therefore **measured per candidate**, not assumed from its major — one candidate and a source read are evidence about a candidate.
 
-A record a security-lens review can act on carries, for **each** subcommand
-(`current-tree` → `dir`, `history` → `git`), three rows under `end_to_end`:
+A record a security-lens review can act on carries, for **each** subcommand (`current-tree` → `dir`, `history` → `git`), three rows under `end_to_end`:
 
 | Row | Fixture | What must hold |
 |---|---|---|
@@ -72,53 +41,22 @@ A record a security-lens review can act on carries, for **each** subcommand
 | `planted_finding` | a fresh high-entropy value in the `generic-api-key` shape | the **pinned** findings exit, **and** a report that validates with at least one finding |
 | `invalid_argv` | the clean fixture, with `--timeout` given a non-integer | an exit that is neither `0` nor the pinned findings value |
 
-A record missing any row **does not admit**: an incomplete measurement of the
-exit contract is not a weaker admission, it is no admission. The record shows
-the rows it did measure, so a reader can tell *this candidate failed the
-matrix* from *the matrix never ran*.
+A record missing any row **does not admit**: an incomplete measurement of the exit contract is not a weaker admission, it is no admission. The record shows the rows it did measure, so a reader can tell *this candidate failed the matrix* from *the matrix never ran*.
 
-**The planted value is generated, never a published example.** Measured on
-8.30.1 darwin/arm64 (2026-08-31): the default ruleset **allowlists** AWS's own
-documented `AKIAIOSFODNN7EXAMPLE`, so a matrix planted with it scans clean and
-the findings row reads as a passing scan of a tree that had nothing in it —
-a silently wrong measurement, which is worse than a missing one.
+**The planted value is generated, never a published example.** Measured on 8.30.1 darwin/arm64 (2026-08-31): the default ruleset **allowlists** AWS's own documented `AKIAIOSFODNN7EXAMPLE`, so a matrix planted with it scans clean and the findings row reads as a passing scan of a tree that had nothing in it — a silently wrong measurement, which is worse than a missing one.
 
-**Known gap, measured 2026-08-31 on 8.30.1 darwin/arm64.** Against the real
-adapter the `planted_finding` row does **not** complete: `--redact=100` empties
-`Secret` to `REDACTED` but leaves `Match` as `api_key = "REDACTED"` — the
-redacted secret inside its surrounding context — and the runner's
-redaction check requires the whole field to be `REDACTED`. The matrix
-therefore refuses with `admit: false` and the reason
-`carries an unredacted 'Match'`. **This is the runner's own pre-existing
-control, not a matrix defect**, and it means an ordinary sweep would also
-DEGRADE on a real finding. Reconciling the check with what the adapter
-actually emits is outside the change that added these rows and is not decided
-here.
+**Known gap, measured 2026-08-31 on 8.30.1 darwin/arm64.** Against the real adapter the `planted_finding` row does **not** complete: `--redact=100` empties `Secret` to `REDACTED` but leaves `Match` as `api_key = "REDACTED"` — the redacted secret inside its surrounding context — and the runner's redaction check requires the whole field to be `REDACTED`. The matrix therefore refuses with `admit: false` and the reason `carries an unredacted 'Match'`. **This is the runner's own pre-existing control, not a matrix defect**, and it means an ordinary sweep would also DEGRADE on a real finding. Reconciling the check with what the adapter actually emits is outside the change that added these rows and is not decided here.
 
 ## Admitted artifacts
 
-*One `### <evidence-id>` section per admitted triple, each with the emitted
-record in a fenced `json` block. The evidence-id is the identifier the runner's
-admitted-artifact set carries.*
+*One `### <evidence-id>` section per admitted triple, each with the emitted record in a fenced `json` block. The evidence-id is the identifier the runner's admitted-artifact set carries.*
 
 Historical disposition (preserved for auditability):
 
-* Measured `as_of 2026-08-05`: the admitted-artifact set shipped **empty** —
-  `gitleaks` was **not on this host's `PATH`**, and the plan's second
-  Maintainer fence forbade an implementing agent acquiring one.
-* Superseded `as_of 2026-08-31`: `gitleaks 8.30.1` **was** on this host's
-  `PATH`, at `/opt/homebrew/bin/gitleaks`. **The disposition did not change and
-  the set stayed empty** — availability was never the control. What admission
-  required was a *Maintainer-supplied, checksum-verified* binary and a
-  security-lens review of the record measured against it; a binary an agent
-  found on `PATH` satisfied neither, and the fence above still forbade
-  acquiring one.
+* Measured `as_of 2026-08-05`: the admitted-artifact set shipped **empty** — `gitleaks` was **not on this host's `PATH`**, and the plan's second Maintainer fence forbade an implementing agent acquiring one.
+* Superseded `as_of 2026-08-31`: `gitleaks 8.30.1` **was** on this host's `PATH`, at `/opt/homebrew/bin/gitleaks`. **The disposition did not change and the set stayed empty** — availability was never the control. What admission required was a *Maintainer-supplied, checksum-verified* binary and a security-lens review of the record measured against it; a binary an agent found on `PATH` satisfied neither, and the fence above still forbade acquiring one.
 
-Superseded `as_of 2026-11-18`: the Maintainer supplied and verified the two
-`8.30.1` builds below (`darwin/arm64` and `windows/arm64`), and `--verify-version-support`
-emitted `"admit": true` on both. Unmeasured `(version, platform, architecture)`
-triples remain in **reduced-provenance** mode (`INCOMPLETE` rather than `0`);
-full mode is reachable on the two admitted triples below.
+Superseded `as_of 2026-11-18`: the Maintainer supplied and verified the two `8.30.1` builds below (`darwin/arm64` and `windows/arm64`), and `--verify-version-support` emitted `"admit": true` on both. Unmeasured `(version, platform, architecture)` triples remain in **reduced-provenance** mode (`INCOMPLETE` rather than `0`); full mode is reachable on the two admitted triples below.
 
 ### GL-2026-11-18-darwin-arm64-8.30.1
 
@@ -144,25 +82,14 @@ full mode is reachable on the two admitted triples below.
 
 ## Retirement log
 
-*A triple leaves the active list by moving here, with the reason and the date.
-A retired triple does not linger above.*
+*A triple leaves the active list by moving here, with the reason and the date. A retired triple does not linger above.*
 
 **Empty.** Nothing has been retired yet.
 
 ## Known gaps, per admitted triple
 
-* **Resolution of the `2026-08-31` `Match` redaction gap.** The `release-secrets-scanning`
-  work (archived at commit `f68f5dba`) resolved the redaction gap noted above:
-  the runner now checks `Secret == "REDACTED"` and `"REDACTED" in Match` and
-  discards `Match` wholesale so surrounding context is not retained. Both
-  `GL-2026-11-18-darwin-arm64-8.30.1` and `GL-2026-11-18-windows-arm64-8.30.1`
-  passed `planted_finding` under that control.
-* **Cross-platform coverage.** Only `("8.30.1", "darwin", "arm64")` and
-  `("8.30.1", "windows", "arm64")` are admitted. Other platforms and
-  architectures (such as `linux/x86_64`, `linux/arm64`, `darwin/x86_64`, and
-  `windows/x86_64`) remain unmeasured and therefore run in reduced-provenance
-  mode until a Maintainer-supplied, checksum-verified build is measured and
-  reviewed under the cadence above.
+* **Resolution of the `2026-08-31` `Match` redaction gap.** The `release-secrets-scanning` work (archived at commit `f68f5dba`) resolved the redaction gap noted above: the runner now checks `Secret == "REDACTED"` and `"REDACTED" in Match` and discards `Match` wholesale so surrounding context is not retained. Both `GL-2026-11-18-darwin-arm64-8.30.1` and `GL-2026-11-18-windows-arm64-8.30.1` passed `planted_finding` under that control.
+* **Cross-platform coverage.** Only `("8.30.1", "darwin", "arm64")` and `("8.30.1", "windows", "arm64")` are admitted. Other platforms and architectures (such as `linux/x86_64`, `linux/arm64`, `darwin/x86_64`, and `windows/x86_64`) remain unmeasured and therefore run in reduced-provenance mode until a Maintainer-supplied, checksum-verified build is measured and reviewed under the cadence above.
 
 ## Security-lens review of 2026-11-18 admissions -- Argon (Security Review, High) -- 2026-11-18
 

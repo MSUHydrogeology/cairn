@@ -163,25 +163,14 @@ A refresh sets aside `cairn-meter-ledger/6`, `/7` and `/8` in the private ledger
 
 `dev/measurement/` is **measurement**, and the boundary is two-sided:
 
-* **Not an archive.** Historical / closed records live under `dev/**/archive/`.
-  This folder is live measurement, not a graveyard of finished work.
-* **Not framework-adopter state.** The Cairn lockfile, base cache, and
-  `profile.yml` live in `dev/.cairn/` — scaffold-tool /
-  framework-relationship machinery, not process-health measurement.
+* **Not an archive.** Historical / closed records live under `dev/**/archive/`. This folder is live measurement, not a graveyard of finished work.
+* **Not framework-adopter state.** The Cairn lockfile, base cache, and `profile.yml` live in `dev/.cairn/` — scaffold-tool / framework-relationship machinery, not process-health measurement.
 
 Two calls that are **tempting but excluded** (the guard made concrete):
 
-* **The work-intent log is active coordination state** — who is editing what,
-  right now — not a kept measurement record. It **stays put** (wherever the
-  coordination tooling homes it), it does not move here.
-* **`dev/reflections/` is ephemeral** — per-session, pruned — not a durable
-  measurement record. It **stays put**.
+* **The work-intent log is active coordination state** — who is editing what, right now — not a kept measurement record. It **stays put** (wherever the coordination tooling homes it), it does not move here.
+* **`dev/reflections/` is ephemeral** — per-session, pruned — not a durable measurement record. It **stays put**.
 
-The two-sided exclusion — *not an archive, not adopter state* — is what keeps
-this folder from becoming a miscellaneous junk drawer. A file that is neither an
-aggregate metric nor a measurement-feeding operational ledger does not belong
-here.
+The two-sided exclusion — *not an archive, not adopter state* — is what keeps this folder from becoming a miscellaneous junk drawer. A file that is neither an aggregate metric nor a measurement-feeding operational ledger does not belong here.
 
-New folders under `dev/`, and committed briefs or reports used to evade length
-limits, require the Maintainer’s permission. This README records purpose; it
-does not grant permission.
+New folders under `dev/`, and committed briefs or reports used to evade length limits, require the Maintainer’s permission. This README records purpose; it does not grant permission.

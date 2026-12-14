@@ -1,76 +1,37 @@
 # Consolidation review -- the manual half of the redundancy gate
 
-The redundancy check in `scripts/quality_gate.py` automatically runs
-**R1**, which finds similar passages by comparing short sequences of
-words, and **R6**, which finds Python function definitions that the
-scanned code does not reference, using Python's built-in syntax-tree
-reader. Two parts of the original
-Sweep-G consolidation review remain **manual** because a static tool
-cannot make these judgments reliably:
+The redundancy check in `scripts/quality_gate.py` automatically runs **R1**, which finds similar passages by comparing short sequences of words, and **R6**, which finds Python function definitions that the scanned code does not reference, using Python's built-in syntax-tree reader. Two parts of the original Sweep-G consolidation review remain **manual** because a static tool cannot make these judgments reliably:
 
-* **R7 -- capability necessity.** Per dimension, are all the listed
-  capabilities still warranted, or has the surface accumulated noise
-  that should be pruned?  Answering well requires judgment about
-  what each capability is *for*; the R6 detector finds dead defs,
-  not dead capabilities.
+* **R7 -- capability necessity.** Per dimension, are all the listed capabilities still warranted, or has the surface accumulated noise that should be pruned?  Answering well requires judgment about what each capability is *for*; the R6 detector finds dead defs, not dead capabilities.
+* **R1's layer-contract filter.** R1 lists passages that may overlap. Some overlap is **expected**: L1 is the governing rule, and L2 is a shorter version of that rule for a particular module or use. L2 may repeat L1's wording. R1's adjustable threshold reduces noise, but a person must decide whether each listed overlap is appropriate.
 
-* **R1's layer-contract filter.** R1 lists passages that may overlap.
-  Some overlap is **expected**: L1 is the governing rule, and L2 is a
-  shorter version of that rule for a particular module or use. L2 may
-  repeat L1's wording. R1's adjustable threshold reduces noise, but a
-  person must decide whether each listed overlap is appropriate.
-
-This document contains the **manual review checklists** and a dated
-log of how reviewers resolved findings from Cairn's own runs of the
-gate. The log keeps each reason after the shorter commit summary is no
-longer easy to find.
+This document contains the **manual review checklists** and a dated log of how reviewers resolved findings from Cairn's own runs of the gate. The log keeps each reason after the shorter commit summary is no longer easy to find.
 
 ## R7 -- capability necessity (per-dimension checklist)
 
-Run this review before a major-version cut and before the gate review
-below. For each dimension file under `dimensions/`:
+Run this review before a major-version cut and before the gate review below. For each dimension file under `dimensions/`:
 
 1. **List the capabilities** the dimension currently advertises.
 2. For each capability, answer:
-   * **Is it load-bearing?**  Cite at least one Cairn surface
-     (template, doctrine, scaffold path) that depends on it.
-   * **Is its surface area justified?**  A 5-line capability with
-     no dependents is a stronger removal candidate than a 50-line
-     capability with five dependents.
-   * **Has it been demonstrated end-to-end?**  An undemonstrated
-     capability is a Layer 5 candidate, not a Layer 3 promise.
+   * **Is it load-bearing?**  Cite at least one Cairn surface (template, doctrine, scaffold path) that depends on it.
+   * **Is its surface area justified?**  A 5-line capability with no dependents is a stronger removal candidate than a 50-line capability with five dependents.
+   * **Has it been demonstrated end-to-end?**  An undemonstrated capability is a Layer 5 candidate, not a Layer 3 promise.
 3. **Decide**: keep / shrink / remove / promote / demote.
 
-Use R7 results to plan the next major-version cut. Do not use them to
-change a 0.2.x point release.
+Use R7 results to plan the next major-version cut. Do not use them to change a 0.2.x point release.
 
 ## R1 layer-contract filter (per-candidate checklist)
 
-For each pair of passages R1 lists as a possible overlap,
-ask:
+For each pair of passages R1 lists as a possible overlap, ask:
 
-1. **Are both passages prescriptive doctrine (both L1)?**  If yes,
-   one is redundant -- consolidate.
-2. **Is one L1 and the other an L2 condensed instantiation?**  If
-   yes, the overlap follows the layer contract and is expected;
-   leave it.  Note the candidate in the dogfood disposition log
-   below with status `accepted-layer-contract`.
-3. **Are both L2?**  Two condensed instantiations of the same L1
-   may be redundant: do both serve distinct *roles* (different
-   modules, different audiences)?  If yes, leave.  If no, merge.
-4. **Is one prose and the other a code comment quoting it?**
-   Comments-quoting-prose is the standard pattern -- leave it
-   unless the prose has drifted and the comment hasn't.
+1. **Are both passages prescriptive doctrine (both L1)?**  If yes, one is redundant -- consolidate.
+2. **Is one L1 and the other an L2 condensed instantiation?**  If yes, the overlap follows the layer contract and is expected; leave it.  Note the candidate in the dogfood disposition log below with status `accepted-layer-contract`.
+3. **Are both L2?**  Two condensed instantiations of the same L1 may be redundant: do both serve distinct *roles* (different modules, different audiences)?  If yes, leave.  If no, merge.
+4. **Is one prose and the other a code comment quoting it?** Comments-quoting-prose is the standard pattern -- leave it unless the prose has drifted and the comment hasn't.
 
 ## Dogfood disposition log
 
-Each dogfood pass of `quality_gate.py` appends a dated table row
-naming the per-finding disposition.  This is the **durable audit
-trail**: commit bodies summarize totals, this log carries the
-per-finding rationale (the gate will surface false-positives + noise
-between true findings; without the log, the next reader cannot tell
-which the prior pass dispositioned as which).
-Historical paths in the table resolve in the [pre-layout tree](https://github.com/MSUHydrogeology/cairn/tree/5f3ab8b2c74e5c8277674ab163a6852b744f02cb).
+Each dogfood pass of `quality_gate.py` appends a dated table row naming the per-finding disposition.  This is the **durable audit trail**: commit bodies summarize totals, this log carries the per-finding rationale (the gate will surface false-positives + noise between true findings; without the log, the next reader cannot tell which the prior pass dispositioned as which). Historical paths in the table resolve in the [pre-layout tree](https://github.com/MSUHydrogeology/cairn/tree/5f3ab8b2c74e5c8277674ab163a6852b744f02cb).
 
 <!-- vendor-ok-begin: dispositions log -- the "Token / Candidate" column legitimately quotes the tokens that the gate surfaced; not a vendor leak in framework doctrine but a literal audit of what was reviewed and how -->
 | Date | Sub-gate | File:line | Token / Candidate | Disposition | Rationale |
@@ -95,20 +56,11 @@ Historical paths in the table resolve in the [pre-layout tree](https://github.co
 
 Disposition vocabulary:
 
-* **fixed** -- the gate caught a real drift; the implementing
-  commit corrects it.
-* **accepted-layer-contract** -- R1 overlap that is the layer
-  contract working (L1 + L2); no code change.
-* **accepted-noise** -- the gate's heuristic flagged a non-issue
-  this iteration; left as-is (and noted here so the next
-  reader sees the prior disposition).
+* **fixed** -- the gate caught a real drift; the implementing commit corrects it.
+* **accepted-layer-contract** -- R1 overlap that is the layer contract working (L1 + L2); no code change.
+* **accepted-noise** -- the gate's heuristic flagged a non-issue this iteration; left as-is (and noted here so the next reader sees the prior disposition).
 * **accepted-exemption-added** -- a sanctioned exception (a
   `vendor-ok` directive added in this commit; cite the diff).
-* **wontfix** -- the gate is wrong for this finding's shape and
-  the cost of fixing the gate exceeds the value here; ledger as a
-  candidate `quality_gate.py` follow-up.
+* **wontfix** -- the gate is wrong for this finding's shape and the cost of fixing the gate exceeds the value here; ledger as a candidate `quality_gate.py` follow-up.
 
-The dogfood log is **not** a commit-message substitute -- the
-commit body still summarizes the totals (count fixed, count
-accepted, count wontfix) for the `git log` skim.  This log carries
-the per-finding rationale that does not fit in a commit body.
+The dogfood log is **not** a commit-message substitute -- the commit body still summarizes the totals (count fixed, count accepted, count wontfix) for the `git log` skim.  This log carries the per-finding rationale that does not fit in a commit body.

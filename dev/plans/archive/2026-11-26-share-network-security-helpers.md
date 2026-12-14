@@ -8,45 +8,25 @@
 
 ## Build summary
 
-Put the common API and web result writer and local-only address check in
-the network package that already ships with both commands.
+Put the common API and web result writer and local-only address check in the network package that already ships with both commands.
 
 The installed commands, reports and access rules stay the same.
 
 ## Source proposal
 
-Deliver item 2. Share routines with the same job while preserving each
-command's installation and checks. The policy split has its own closed plan.
+Deliver item 2. Share routines with the same job while preserving each command's installation and checks. The policy split has its own closed plan.
 
 ## Scope
 
-In `templates/modules/team-gated/_security_net/report.py`, add one result
-writer using the body shared by the facade emitters. It accepts the current
-capability, contract and label as keyword arguments from the two facades.
-Keep the two closed labels, sorted fields, note scrubbing, refusal code and
-reason, report path placement, child JSON and integer exit status. Replace
-each facade's emitter body with a call to this writer using its existing
-verified report module and fixed values. Keep engine-incomplete output in
-the facades, where it works before the report module loads.
+In `templates/modules/team-gated/_security_net/report.py`, add one result writer using the body shared by the facade emitters. It accepts the current capability, contract and label as keyword arguments from the two facades. Keep the two closed labels, sorted fields, note scrubbing, refusal code and reason, report path placement, child JSON and integer exit status. Replace each facade's emitter body with a call to this writer using its existing verified report module and fixed values. Keep engine-incomplete output in the facades, where it works before the report module loads.
 
-In the same package's `net.py`, add `require_loopback(host)`. Keep the
-existing normalized inputs and decision order. Permit a loopback address
-literal or the existing `localhost` name, and otherwise raise the same
-`SecurityRefusal` before any DNS or credential read on the local leg.
-Replace the facade helpers with calls at the same control points. Leave
-deployed authorization, engine loading and peer validation alone.
+In the same package's `net.py`, add `require_loopback(host)`. Keep the existing normalized inputs and decision order. Permit a loopback address literal or the existing `localhost` name, and otherwise raise the same `SecurityRefusal` before any DNS or credential read on the local leg. Replace the facade helpers with calls at the same control points. Leave deployed authorization, engine loading and peer validation alone.
 
-**Reuse.** Comparing top-level function bodies and longer matching
-blocks in the two facades, portable sweep, audit and release checker
-found the common report and local checks in the facades. The larger
-tools' report formats and scan lifecycles differ. They have no coherent
-common unit to extract from this inventory. Keep the existing one-source,
-two-destination network package and the independently selectable modules.
+**Reuse.** Comparing top-level function bodies and longer matching blocks in the two facades, portable sweep, audit and release checker found the common report and local checks in the facades. The larger tools' report formats and scan lifecycles differ. They have no coherent common unit to extract from this inventory. Keep the existing one-source, two-destination network package and the independently selectable modules.
 
 ### Documentation / doctrine surface
 
-No doctrine change. Update source-owned Promises and add the exact network
-and report file Guards where the API tests lack them.
+No doctrine change. Update source-owned Promises and add the exact network and report file Guards where the API tests lack them.
 
 ## Sequence
 
@@ -56,10 +36,7 @@ and report file Guards where the API tests lack them.
 
 ## Acceptance criteria
 
-Each installed facade retains its human and dispatcher output, private
-report behavior and exit status. Each still refuses a non-loopback
-local target before any network or credential read. The same admissible
-loopback fixtures pass, and neither command gains a file or dependency.
+Each installed facade retains its human and dispatcher output, private report behavior and exit status. Each still refuses a non-loopback local target before any network or credential read. The same admissible loopback fixtures pass, and neither command gains a file or dependency.
 
 ## Scope delta
 
@@ -67,14 +44,7 @@ loopback fixtures pass, and neither command gains a file or dependency.
 
 ## Verification
 
-Use the existing API dispatcher and non-loopback cases, and the existing
-web local child evidence and non-loopback cases. Their positive loopback
-fixtures and before-contact refusals are the controls; do not add tests.
-Read the changed call sites for report privacy and deployed authority.
-Only the existing activation route consumes the child document, whose
-schema and labels stay the same. Run these focused cases once on a host
-with the existing TLS fixture dependencies, then obtain ordinary and
-Security Code Reviews. No release sweep or broader integration run.
+Use the existing API dispatcher and non-loopback cases, and the existing web local child evidence and non-loopback cases. Their positive loopback fixtures and before-contact refusals are the controls; do not add tests. Read the changed call sites for report privacy and deployed authority. Only the existing activation route consumes the child document, whose schema and labels stay the same. Run these focused cases once on a host with the existing TLS fixture dependencies, then obtain ordinary and Security Code Reviews. No release sweep or broader integration run.
 
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
 
@@ -110,16 +80,10 @@ Reviewed commit: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
 
 ## Implementation verification -- Codex -- 2026-11-26
 
-`aa07257d` moved the common emitter and local-only rule into the
-installed engine. On macOS Python 3.13.5, 37 refusal cases passed and
-the two loopback output cases passed once local sockets were available.
-The disposable copy used the Step 2 roster from `36afe457`. No scans,
-other platforms, or certification ran.
+`aa07257d` moved the common emitter and local-only rule into the installed engine. On macOS Python 3.13.5, 37 refusal cases passed and the two loopback output cases passed once local sockets were available. The disposable copy used the Step 2 roster from `36afe457`. No scans, other platforms, or certification ran.
 
 **Benefit versus cost**: worth it -- four code files are 56 lines shorter in
-total; verification cost four named cases with parameters; remaining burden
-uses the same shipped package and two independent commands. Revisit if
-the two report formats diverge.
+total; verification cost four named cases with parameters; remaining burden uses the same shipped package and two independent commands. Revisit if the two report formats diverge.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
@@ -160,18 +124,12 @@ Verification record: 76facebca6f7f43349d0141de2528a1895113075
 
 ## Implementation closeout -- Codex -- 2026-11-26
 
-Both installed commands kept their outputs and pre-contact local refusals.
-Code reviews accepted the deployed, reporting and engine boundaries.
-No additional files, public commands or dependencies ship.
+Both installed commands kept their outputs and pre-contact local refusals. Code reviews accepted the deployed, reporting and engine boundaries. No additional files, public commands or dependencies ship.
 
-No real scans, other hosts, or certification were checked here. No
-follow-ups remain in this scope.
+No real scans, other hosts, or certification were checked here. No follow-ups remain in this scope.
 
 
-Meter was unavailable at archive preparation. A 2026-11-26 refresh
-recovered the usage tied to this plan through archive commit `6ea9480f`.
-Later activity is outside the table. Coverage is partial. Independent
-review usage and meter-measured test wait are unreported. Test runtime was unrecorded.
+Meter was unavailable at archive preparation. A 2026-11-26 refresh recovered the usage tied to this plan through archive commit `6ea9480f`. Later activity is outside the table. Coverage is partial. Independent review usage and meter-measured test wait are unreported. Test runtime was unrecorded.
 
 Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 

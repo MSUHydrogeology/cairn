@@ -83,10 +83,7 @@ None.
 
 ## Review -- Codex Sol -- 2026-10-30
 
-Reviewed commit: 96029ff8
-Target: proposal, including security preflight and verification scope
-Prior findings: none
-Assurance path: high-assurance
+Reviewed commit: 96029ff8 Target: proposal, including security preflight and verification scope Prior findings: none Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none

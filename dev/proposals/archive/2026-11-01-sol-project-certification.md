@@ -17,122 +17,55 @@ boundaries and project operations. Improve guidance; add no infrastructure. Requ
 
 ## Context
 
-[Issue #33](https://github.com/MSUHydrogeology/cairn/issues/33) reports roughly
-an hour each for unit and engine suites, plus long model runs. These are
-reported timings, not measured here. Accepted scoped-verification and
-model-evidence proposals retain universal full-suite tree certification.
-The Maintainer rejected delegated design in chat, 2026-11-01:
+[Issue #33](https://github.com/MSUHydrogeology/cairn/issues/33) reports roughly an hour each for unit and engine suites, plus long model runs. These are reported timings, not measured here. Accepted scoped-verification and model-evidence proposals retain universal full-suite tree certification. The Maintainer rejected delegated design in chat, 2026-11-01:
 
 > "Instead, shouldn't this be dictated by good testing architecture provided by Cairn?"
 
-Testing-discipline supplies tiers, contracts, budgets and simulation timescales. Architecture-review examines accumulated structure. Neither supplies a
-complete scoped-certification default.
-Cairn's own `tools/test_tiers.py` is repository-specific; it is not an adopter
-coverage oracle.
+Testing-discipline supplies tiers, contracts, budgets and simulation timescales. Architecture-review examines accumulated structure. Neither supplies a complete scoped-certification default. Cairn's own `tools/test_tiers.py` is repository-specific; it is not an adopter coverage oracle.
 
 ## Proposal
 
-Supply the following practical default in core verification guidance, with
-examples expanding existing testing-discipline guidance. Use existing runners, directories and dependency information. Reuse existing guides; do not require a new manifest, selector,
-service, ledger or architecture-review program.
+Supply the following practical default in core verification guidance, with examples expanding existing testing-discipline guidance. Use existing runners, directories and dependency information. Reuse existing guides; do not require a new manifest, selector, service, ledger or architecture-review program.
 
-**Organize around promises and boundaries.** Explain component ownership;
-unit checks for local behavior; contract checks for public interfaces and data
-formats; integration checks for connected components; and small workflow
-checks through real entry points. For simulations, retain real equations on small domains, analytical or
-convergence benchmarks when relevant, and work-specific long-run evidence.
-Runtime cannot prove coverage.
+**Organize around promises and boundaries.** Explain component ownership; unit checks for local behavior; contract checks for public interfaces and data formats; integration checks for connected components; and small workflow checks through real entry points. For simulations, retain real equations on small domains, analytical or convergence benchmarks when relevant, and work-specific long-run evidence. Runtime cannot prove coverage.
 
-**Select by effects.** The implementing agent searches changed behavior,
-callers, imports, configuration/data readers and public entry points, then
-maps existing checks to affected components and consumers in the current
-implementation record. Run applicable standing gates too. Add or extend a
-test only for a plausible uncovered fault. A local change defaults to these
-checks, not the entire codebase. Independent review challenges the selection
-within the existing lifecycle; trivial work retains author-owned evidence.
-No extra approval.
+**Select by effects.** The implementing agent searches changed behavior, callers, imports, configuration/data readers and public entry points, then maps existing checks to affected components and consumers in the current implementation record. Run applicable standing gates too. Add or extend a test only for a plausible uncovered fault. A local change defaults to these checks, not the entire codebase. Independent review challenges the selection within the existing lifecycle; trivial work retains author-owned evidence. No extra approval.
 
-**Widen for shared effects.** A changed contract, common infrastructure,
-cross-language seam, solver/physics behavior or uncertain dependency requires
-owning test families and relevant consumer/integration paths. State uncertainty. Missing known required evidence keeps the work open. If tangled
-architecture prevents defensible selection, agents explain the missing seam
-and propose the smallest useful remedy; the existing optional architecture
-review is available, not imposed for each change or adoption. Do not hide gaps or automatically demand all tests.
+**Widen for shared effects.** A changed contract, common infrastructure, cross-language seam, solver/physics behavior or uncertain dependency requires owning test families and relevant consumer/integration paths. State uncertainty. Missing known required evidence keeps the work open. If tangled architecture prevents defensible selection, agents explain the missing seam and propose the smallest useful remedy; the existing optional architecture review is available, not imposed for each change or adoption. Do not hide gaps or automatically demand all tests.
 
-**Certify a stated scope.** Existing records name tested commit, components,
-checks, results and omissions. Scoped certification covers those behaviors;
-unrelated components and untested combined behavior remain unclaimed. It does
-not certify every preceding change. A later discovered failure that
-contradicts the claim reopens it.
+**Certify a stated scope.** Existing records name tested commit, components, checks, results and omissions. Scoped certification covers those behaviors; unrelated components and untested combined behavior remain unclaimed. It does not certify every preceding change. A later discovered failure that contradicts the claim reopens it.
 
-**Separate project operations.** Cairn's starting guidance recommends affected
-checks for routine changes and a representative cross-component workflow at
-integration/release boundaries. Agents adapt this once to existing project
-commands and dependencies, identifying required security, safety, scientific
-and release checks. The Maintainer sets high-level operational needs and
-material exceptions, using an agent's concrete recommendation and costs.
-Whole-suite runs are optional unless an applicable project requirement makes
-them mandatory. No universal full-suite trigger. Failures block applicable claims or operations.
+**Separate project operations.** Cairn's starting guidance recommends affected checks for routine changes and a representative cross-component workflow at integration/release boundaries. Agents adapt this once to existing project commands and dependencies, identifying required security, safety, scientific and release checks. The Maintainer sets high-level operational needs and material exceptions, using an agent's concrete recommendation and costs. Whole-suite runs are optional unless an applicable project requirement makes them mandatory. No universal full-suite trigger. Failures block applicable claims or operations.
 
-Existing accepted criteria, required suite checks, scientific controls and
-release/security ceremonies remain owed until explicitly changed through the
-applicable lifecycle. Splitting or renaming a suite does not waive them.
-Preserve historical records and unrevised plans. Cairn itself retains its
-full-tree certification pair, triggers, release/re-anchor and security checks.
+Existing accepted criteria, required suite checks, scientific controls and release/security ceremonies remain owed until explicitly changed through the applicable lifecycle. Splitting or renaming a suite does not waive them. Preserve historical records and unrevised plans. Cairn itself retains its full-tree certification pair, triggers, release/re-anchor and security checks.
 
 ## Rationale
 
-For LHM-like software, a local input-reader fix can check malformed inputs,
-the data contract and a small consuming workflow without an unrelated engine
-suite. A shared solver change needs relevant numerical benchmarks and
-connected workflows. Illustrative; LHM dependencies uninspected.
-Cairn supplies the reasoning pattern; agents establish the actual mapping.
+For LHM-like software, a local input-reader fix can check malformed inputs, the data contract and a small consuming workflow without an unrelated engine suite. A shared solver change needs relevant numerical benchmarks and connected workflows. Illustrative; LHM dependencies uninspected. Cairn supplies the reasoning pattern; agents establish the actual mapping.
 
 ## Alternatives considered
 
-Keep current rules: free, but universally full-suite. Let each Maintainer design policy: less Cairn
-guidance, but transfers testing expertise and maintenance to scientists.
-Automated impact analysis: potentially useful where already available, but
-building it here adds infrastructure and cannot establish all dynamic effects.
+Keep current rules: free, but universally full-suite. Let each Maintainer design policy: less Cairn guidance, but transfers testing expertise and maintenance to scientists. Automated impact analysis: potentially useful where already available, but building it here adds infrastructure and cannot establish all dynamic effects.
 
-Recommendation: practical defaults applied by agents using existing tools.
-Cost is aligning guidance and examples, plus ordinary coverage reasoning;
-Maintainers handle meaningful project choices, not routine test selection.
+Recommendation: practical defaults applied by agents using existing tools. Cost is aligning guidance and examples, plus ordinary coverage reasoning; Maintainers handle meaningful project choices, not routine test selection.
 
 ## Documentation / doctrine surface
 
-Align core and self-hosted `AGENTS.md`, plan/proposal templates and
-`docs/methodology/plans.md`, `docs/methodology/dual-review.md` and lifecycle
-wording. Align testing-discipline and its self-hosted copy; reference
-architecture-review without changing its optional selection. Search consumers
-and examples. Core must remain usable without optional modules. Leave engine,
-installer and ceremony commands unchanged. Prescription ships; deliberation
-stays here.
+Align core and self-hosted `AGENTS.md`, plan/proposal templates and `docs/methodology/plans.md`, `docs/methodology/dual-review.md` and lifecycle wording. Align testing-discipline and its self-hosted copy; reference architecture-review without changing its optional selection. Search consumers and examples. Core must remain usable without optional modules. Leave engine, installer and ceremony commands unchanged. Prescription ships; deliberation stays here.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Map changed files with `tools/test_tiers.py`; search direct readers/pins,
-including certifying-rule, verification-boundary and shipped-rule tests in
-`bootstrap/tests/`. Preserve Cairn-specific ceremony assertions. No automatic coverage guarantee.
+Map changed files with `tools/test_tiers.py`; search direct readers/pins, including certifying-rule, verification-boundary and shipped-rule tests in `bootstrap/tests/`. Preserve Cairn-specific ceremony assertions. No automatic coverage guarantee.
 
 ### Examples / smoke checks
 
-Exercise installed guidance for local reader, shared solver, uncertain
-cross-component dependency, and existing mandatory release-check cases.
-A reviewer must find sufficient coverage without scientist-designed policy,
-no unrelated suite forced, no missing known consumer accepted and no existing
-requirement waived. Also exercise core without optional modules. Run applicable
-claim, link, snippet and neutrality gates; final implementation gets wide
-Boundary B. No proposal suite.
+Exercise installed guidance for local reader, shared solver, uncertain cross-component dependency, and existing mandatory release-check cases. A reviewer must find sufficient coverage without scientist-designed policy, no unrelated suite forced, no missing known consumer accepted and no existing requirement waived. Also exercise core without optional modules. Run applicable claim, link, snippet and neutrality gates; final implementation gets wide Boundary B. No proposal suite.
 
 #### Security preflight — five questions, answered in writing
 
-S1: Agents supply mappings; Maintainers own direction. S2: Omission examples
-challenge gaps; not run yet. S3: Existing authors/reviewers apply coverage at
-existing stages. S4: Missing required evidence keeps work open. S5: Plausible
-incomplete mappings can miss dependencies; no automatic guarantee.
+S1: Agents supply mappings; Maintainers own direction. S2: Omission examples challenge gaps; not run yet. S3: Existing authors/reviewers apply coverage at existing stages. S4: Missing required evidence keeps work open. S5: Plausible incomplete mappings can miss dependencies; no automatic guarantee.
 
 ### Independent scientific check
 
@@ -140,13 +73,11 @@ N/A: no scientific result changes.
 
 ## Signals the change is wrong
 
-Scientists must design routine coverage; tiny changes force unrelated suites;
-a scoped claim implies whole-tree assurance; or required checks disappear.
+Scientists must design routine coverage; tiny changes force unrelated suites; a scoped claim implies whole-tree assurance; or required checks disappear.
 
 ## Scope delta
 
-Widened: replace self-designed policy with supplied architecture and defaults.
-Fresh usual and Security reviews required. Earlier reviews remain historical.
+Widened: replace self-designed policy with supplied architecture and defaults. Fresh usual and Security reviews required. Earlier reviews remain historical.
 
 ## Assurance path
 
@@ -156,10 +87,7 @@ Revision: approximately 8 minutes; tokens unknown. No suites run.
 
 ## Review -- Codex Sol (Reviewer) -- 2026-11-01
 
-Reviewed commit: 8bfeb9f6
-Target: proposal and verification guidance
-Prior findings: none
-Assurance path: high-assurance
+Reviewed commit: 8bfeb9f6 Target: proposal and verification guidance Prior findings: none Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
@@ -200,32 +128,20 @@ Coverage: read committed proposal, ordinary review, current proposal template, s
 
 **Elapsed**: approximately 2 minutes. **Tokens**: unknown.
 
-Usual review: no findings; accepted. Security S1: accepted. The scoped-claim
-paragraph now says unrelated components and untested combined behavior remain
-unclaimed until the project's broader checks run. Their scope and frequency
-remain project choices; no project-wide suite is assumed or added.
+Usual review: no findings; accepted. Security S1: accepted. The scoped-claim paragraph now says unrelated components and untested combined behavior remain unclaimed until the project's broader checks run. Their scope and frequency remain project choices; no project-wide suite is assumed or added.
 
-No scope widened or requirement waived. Both independent reviews support the
-proposal with no blocking findings. Claim check passed; no suites or adopter
-software run. **Waiting on**: Maintainer Decision.
+No scope widened or requirement waived. Both independent reviews support the proposal with no blocking findings. Claim check passed; no suites or adopter software run. **Waiting on**: Maintainer Decision.
 
 
 ## Revision -- Codex Sol (Strategy) -- 2026-11-01
 
 **Elapsed**: approximately 8 minutes. **Tokens**: unknown.
 
-Accepted the Maintainer direction: Cairn supplies architecture and defaults;
-agents map effects and recommend checks. Maintainers handle high-level project
-needs and meaningful exceptions, not coverage design per proposal. Added
-module integration and core-only examples; no new infrastructure or Decision.
-Scope widened, so fresh usual and Security reviews read this revision.
+Accepted the Maintainer direction: Cairn supplies architecture and defaults; agents map effects and recommend checks. Maintainers handle high-level project needs and meaningful exceptions, not coverage design per proposal. Added module integration and core-only examples; no new infrastructure or Decision. Scope widened, so fresh usual and Security reviews read this revision.
 
 ## Review -- Codex Sol (Reviewer) -- 2026-11-01
 
-Reviewed commit: 55637307b6284f6bef3eff6c0958139f7bd2299f
-Target: widened architecture and scoped-certification default
-Prior findings: none
-Assurance path: high-assurance
+Reviewed commit: 55637307b6284f6bef3eff6c0958139f7bd2299f Target: widened architecture and scoped-certification default Prior findings: none Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
@@ -267,14 +183,9 @@ Coverage: examined committed widened proposal, ordinary review, current proposal
 
 **Elapsed**: under 1 minute. **Tokens**: unknown.
 
-Both fresh reviews accept the widened proposal without findings. No operative
-revision is needed. Cairn supplies testing architecture and defaults; agents
-map actual effects and explain coverage. Maintainers decide high-level needs
-and meaningful exceptions, not routine test selections. Required checks and
-Cairn's local ceremonies remain owed; no infrastructure is added.
+Both fresh reviews accept the widened proposal without findings. No operative revision is needed. Cairn supplies testing architecture and defaults; agents map actual effects and explain coverage. Maintainers decide high-level needs and meaningful exceptions, not routine test selections. Required checks and Cairn's local ceremonies remain owed; no infrastructure is added.
 
-Claim check passed. No suites or adopter software run. **Waiting on**:
-Maintainer Decision.
+Claim check passed. No suites or adopter software run. **Waiting on**: Maintainer Decision.
 
 ## Decision -- Maintainer -- 2026-11-01
 

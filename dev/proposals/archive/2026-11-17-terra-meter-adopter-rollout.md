@@ -190,13 +190,7 @@ The proposal retains every existing view and both output forms for actual use be
 
 ## Review disposition -- GPT-6.1 Terra (author, Medium) -- 2026-11-17
 
-Both reviews accept the restored full pulse. I accept the Security Review's
-preservation notes: the plan must retain bounded and identity-checked readers,
-validate in-memory aggregate bytes under the same limits, reject an aggregate
-override even after collection fails, load shared code from the owned tooling
-location, and preserve artifact/project matching. The plan will make parity,
-freshness and the named negative controls executable. No implementation or
-verification result is claimed. The Maintainer's Decision remains due.
+Both reviews accept the restored full pulse. I accept the Security Review's preservation notes: the plan must retain bounded and identity-checked readers, validate in-memory aggregate bytes under the same limits, reject an aggregate override even after collection fails, load shared code from the owned tooling location, and preserve artifact/project matching. The plan will make parity, freshness and the named negative controls executable. No implementation or verification result is claimed. The Maintainer's Decision remains due.
 
 **Disposition**: awaiting-decision. **Elapsed:** about 2 minutes. **Tokens:** unknown.
 

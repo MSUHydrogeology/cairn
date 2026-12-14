@@ -28,9 +28,7 @@ Not measured: I ran no refresh or prune, so I did not test a real partial run. C
 
 1. `_meter_refresh_receipt` (session.py:1873-1905) also accepts `status: partial` with reason in {`catching_up`, `source_too_large`, `retained_recovery_partial`}, and exit code 5 for that receipt only. Exit 0 for ok and disabled stays as is; every other exit code, shape or reason still fails. The `proc.returncode != 0` test at :1980 is relaxed the same way, and the receipt check decides.
 2. `_meter_refresh_before_prune` returns a result word (ok, partial, or none for failure) instead of a bool, so the caller can tell partial from ok. The one test caller (`tests/test_session_writes_contained.py:423`) is updated.
-3. In the handoff (:2325-2328), partial prints, then both prunes run:
-   `Meter refresh was partial (<reason>): stage attribution was saved, usage coverage is incomplete; continuing the prune.`
-   A real failure prints: `Meter refresh failed or was not recognised; both prune steps were skipped.` (replacing "was unavailable").
+3. In the handoff (:2325-2328), partial prints, then both prunes run: `Meter refresh was partial (<reason>): stage attribution was saved, usage coverage is incomplete; continuing the prune.` A real failure prints: `Meter refresh failed or was not recognised; both prune steps were skipped.` (replacing "was unavailable").
 4. The twin `templates/skills/_lib/session.py` gets the identical edit; the two stay byte-identical (the protected-surfaces rule).
 5. One new test next to the timeout test: a stub Meter printing a partial receipt and exiting 5 lets the prune proceed; a stub with an unknown reason or exit 7 does not.
 
@@ -85,8 +83,7 @@ Reviewed commit: `9355f9f8`
 * The receipt comes from a fixed sibling helper, not from outside input.
 * `_closed_refresh_receipt` in `meter.py` already restricts partial to exactly these three reasons.
 * The shape check (five fixed keys, one line, ASCII, no duplicate keys) stays as is.
-* No new input source appears.
-This is a judgment on a literal reading; only the Maintainer lowers or confirms a tier. Say so in the Decision.
+* No new input source appears. This is a judgment on a literal reading; only the Maintainer lowers or confirms a tier. Say so in the Decision.
 
 **Finding 1 -- Should fix: bind the status and exit code together, both ways.** Accept ok or disabled only with exit 0, and partial only with exit 5. The current code checks `returncode != 0` in two places (`_meter_refresh_receipt` and the `proc.returncode != 0` test in `_meter_refresh_before_prune`). Relax both, or the second one still blocks. The test should include "partial receipt with exit 0" and "ok receipt with exit 5" and expect refusal.
 

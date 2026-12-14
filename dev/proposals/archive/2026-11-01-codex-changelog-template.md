@@ -67,9 +67,7 @@ N/A: no scientific assumption or published scientific result changes.
 
 ## Review -- Codex GPT-6 -- 2026-11-01
 
-Reviewed commit: `818b6758`; target: whole proposal; prior findings: none.
-Tier: usual; verdict: **PROCEED**; findings: none.
-Elapsed: approximately 2 minutes; tokens: unknown.
+Reviewed commit: `818b6758`; target: whole proposal; prior findings: none. Tier: usual; verdict: **PROCEED**; findings: none. Elapsed: approximately 2 minutes; tokens: unknown.
 
 **Foundations**
 
@@ -81,9 +79,7 @@ Elapsed: approximately 2 minutes; tokens: unknown.
 
 ## Security Review -- Codex GPT-6 -- 2026-11-01
 
-Reviewed commit: `842b0065`; target: whole proposal; prior Security findings: none.
-Tier: Internal; Obligation: Security Review; verdict: **PROCEED**; findings: none.
-Elapsed: approximately 4 minutes; tokens: unknown.
+Reviewed commit: `842b0065`; target: whole proposal; prior Security findings: none. Tier: Internal; Obligation: Security Review; verdict: **PROCEED**; findings: none. Elapsed: approximately 4 minutes; tokens: unknown.
 
 **Foundations**
 
@@ -107,9 +103,7 @@ Elapsed: approximately 3 minutes; tokens: unknown.
 
 ## Focused review -- Codex GPT-6 -- 2026-11-01
 
-Reviewed commit: `0d952125`; target: widened collision guidance; prior ordinary findings: none.
-Tier: usual; verdict: **PROCEED**; one non-blocking recommendation.
-Elapsed: approximately 2 minutes; tokens: unknown.
+Reviewed commit: `0d952125`; target: widened collision guidance; prior ordinary findings: none. Tier: usual; verdict: **PROCEED**; one non-blocking recommendation. Elapsed: approximately 2 minutes; tokens: unknown.
 
 **Foundations**
 

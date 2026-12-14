@@ -12,5 +12,4 @@
 
 ### Not blocking
 
-<Confirmation that current workflows work without this. If they
-don't, the issue is a Gap not a Wish.>
+<Confirmation that current workflows work without this. If they don't, the issue is a Gap not a Wish.>

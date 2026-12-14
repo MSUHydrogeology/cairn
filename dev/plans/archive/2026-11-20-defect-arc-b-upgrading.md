@@ -44,8 +44,7 @@ New files, both of which now exist: the root `.gitattributes` and `tests/test_re
 - `install/verify_integrity.py` (frozen in the manifest under its pre-layout path): a missing file is accepted only for a vendor wrapper the adopter retired.
 - `.gitattributes` (new, functional configuration): Windows checkouts keep the LF bytes that Cairn's pinned helper and the gate expect.
 - `dev/.cairn/profile.yml`: Cairn's own test command names the real folder.
-- `dev/.cairn/cairn-lock.yml`: refreshed by the repository's own tool, never by hand.
-No dispatcher, `install/scaffold.py` or `git_read.py` change. `config.py` is cascade-mutable (no HOLD).
+- `dev/.cairn/cairn-lock.yml`: refreshed by the repository's own tool, never by hand. No dispatcher, `install/scaffold.py` or `git_read.py` change. `config.py` is cascade-mutable (no HOLD).
 
 **Staleness (read, not run).** Four baselined symbols change: `cmd_upgrade`, `_compute_upgrade`, `_cmd_finalize_lockfile` and `main` in `install/_scaffold/cli.py`. The AST baseline then fails `test_ast_attest` until the Maintainer's baseline operation (`release/AST_BASELINE_RUNBOOK.md`; an agent does not perform it). New functions are allowed. After C5 run the runbook's Step 1 listing: any other CHANGED symbol is implementation work. The manifest and roster already name pre-layout paths. The install lock changes only through `--heal-layout` (C5).
 
@@ -197,8 +196,7 @@ Both reviews said REVISE. Every blocking finding is applied with its reviewer's 
 3. Blocking (X): accepted; replaces C1's test sentence.
 4. Blocking (Y): accepted; the `old_proved` expression is in C3.
 5. Non-blocking, shallow test: applied (`file://<path>`, C3).
-6. Non-blocking: the "no `/`" test gives way to Z1; `_GIT_READ_MAX_BYTES` is in C1.
-7 and 8: no change asked.
+6. Non-blocking: the "no `/`" test gives way to Z1; `_GIT_READ_MAX_BYTES` is in C1. 7 and 8: no change asked.
 
 **Security Review**
 
@@ -483,8 +481,7 @@ Reviewed commit: `e4cf7523a2096c5dcca9fe327e404016cede38f5`; range `ecc1a913..HE
 
 ### Exact code that closes finding 1
 
-In `install/_scaffold/upgrade.py`, `_cmd_finalize_lockfile`, replace
-`        if _wrapper_retired(rec, files, target):` with
+In `install/_scaffold/upgrade.py`, `_cmd_finalize_lockfile`, replace `        if _wrapper_retired(rec, files, target):` with
 ```
         if (_wrapper_retired(rec, files, target)
                 and _resolve_vendor_wrapper(target, mapped) is None):
@@ -538,8 +535,7 @@ Reviewed commit: `1dbdaa1e12e23dfc1fb2f7e8ca21dcee343f3140`; range `ecc1a913..HE
 
 ### Exact code that closes finding 2 (Security Review)
 
-In `install/_scaffold/upgrade.py`, `_layout_heal_findings`, replace
-`    for name, value in settings.items():` followed by `        for _, _, old, _, _, new in _LAYOUT_MOVES:` with
+In `install/_scaffold/upgrade.py`, `_layout_heal_findings`, replace `    for name, value in settings.items():` followed by `        for _, _, old, _, _, new in _LAYOUT_MOVES:` with
 ```
     for name, value in settings.items():
         if not (isinstance(name, str) and re.fullmatch(r"\w+", name, re.ASCII)):
@@ -607,8 +603,7 @@ Found on the way and fixed: the review point's blocking finding (`074b74fd`); a 
 
 The branch, 24 commits changing 16 files, merged into `0.9-dev` at `87ca4d4c` with no conflict. On the merged tree with plan C (`92fad349`), the seven test files that hold both plans' new tests and the tier test: 121 passed and 2 skipped in the Linux subsystem; on the Windows Server machine, 107 passed, 8 skipped and 8 failed, and each of the 8 also fails at the starting commit. `install/verify_integrity.py --target .` reports OK for 70 files there.
 
-Not run: anything on the canonical runtime (Python 3.13 on the Mac), and the 102-file selection as one run. Home: `dev/PLANNING.md`, section 1, "What the joined run owes".
-Not reviewed: the coordinator's change that a wrapper name holding `:` is never a retired wrapper (two conditions and one test, in `029532a0`). Home: `dev/PLANNING.md`, section 1, "What the one signing will show": `install/verify_integrity.py` is a frozen file, so the Maintainer reads that change at the signing.
+Not run: anything on the canonical runtime (Python 3.13 on the Mac), and the 102-file selection as one run. Home: `dev/PLANNING.md`, section 1, "What the joined run owes". Not reviewed: the coordinator's change that a wrapper name holding `:` is never a retired wrapper (two conditions and one test, in `029532a0`). Home: `dev/PLANNING.md`, section 1, "What the one signing will show": `install/verify_integrity.py` is a frozen file, so the Maintainer reads that change at the signing.
 Remaining: the Maintainer's baseline step for four changed installer symbols, and one frozen file at the signing. Home: the same entry.
 Remaining: reads with no size limit, in the merge and the heal. Home: the register of triggered residuals in `dev/strategy/2026-08-05-codex-security-strategy.md`.
 Seen and left as specified, with no follow-up owed: a repeat of `--retire-wrapper` prints its message again though nothing changed; `verify_integrity` suggests retiring a wrapper that was only renamed and not yet finalized, and the command then refuses because the file exists.

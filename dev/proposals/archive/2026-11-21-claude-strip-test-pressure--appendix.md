@@ -77,10 +77,7 @@ Undecided: none.
 
 ### Words before -> after
 
-AGENTS.md 1051 -> 1034; templates/core/AGENTS.md 1262 -> 1243; RULES.md 230 -> 232;
-custom_session_routines.md 413 -> 323; working-agreements.md 945 -> 932;
-session-start SKILL (each copy) 2333 -> 2336; session-end SKILL (each copy) 1047 -> 943.
-conventions.md and development-environment.md unchanged.
+AGENTS.md 1051 -> 1034; templates/core/AGENTS.md 1262 -> 1243; RULES.md 230 -> 232; custom_session_routines.md 413 -> 323; working-agreements.md 945 -> 932; session-start SKILL (each copy) 2333 -> 2336; session-end SKILL (each copy) 1047 -> 943. conventions.md and development-environment.md unchanged.
 
 ## Group G2
 

@@ -78,41 +78,16 @@ Assurance path: high-assurance
 2. **Best alternative.** Put the option in the release suite and quality-gate pytest argument lists, retaining unconditional refusal. This avoids an environment exception but changes two launchers and propagation expectations; the proposed literal exception is smaller -- `bootstrap/security_check.py:1034-1037`, `scripts/quality_gate.py:158-175`.
 3. **What would show it wrong.** A changed collected node set under the admitted value, or producer execution after an appended selector, defeats the safety claim; compare node identities, not counts -- `bootstrap/tests/_gate_manifest.py:498-523`, proposal Examples / smoke checks.
 
-The strongest case is a narrow repair of a real release blocker. Doing nothing
-preserves a refusal but leaves the release command unable to complete under
-its own environment; the recorded waiver covers only 0.5.0
-(`dev/PLANNING.md:125`). The trigger is the Maintainer running
-`python bootstrap/security_check.py`, whose suite and quality-gate subprocesses
-receive `_release_child_env`; `_run_order_independence` copies that environment
-to pytest. This is not an automatic release check.
+The strongest case is a narrow repair of a real release blocker. Doing nothing preserves a refusal but leaves the release command unable to complete under its own environment; the recorded waiver covers only 0.5.0 (`dev/PLANNING.md:125`). The trigger is the Maintainer running `python bootstrap/security_check.py`, whose suite and quality-gate subprocesses receive `_release_child_env`; `_run_order_independence` copies that environment to pytest. This is not an automatic release check.
 
-**R1 — blocking: supply the security preflight's failing experiment.** S2
-explicitly says its mutation has not been run, whereas
-`dev/proposals/_template.md` requires confirming the failing probe was run.
-The recorded unset/exact conflict proves the defect, not that the selector
-refusal still stops execution. Before Decision, record a scoped control and
-an appended-selector refusal through `gather_evidence`, including the
-producer-not-started observation. Existing
-`bootstrap/tests/test_gate_preflight.py::TestEvidenceStage::test_a_variable_that_steers_collection_refuses_and_runs_no_producer`
-shows an available marker-based instrument. The future implementation's
-exception-specific mutation remains required; no whole-suite run is needed
-to close this proposal finding.
+**R1 — blocking: supply the security preflight's failing experiment.** S2 explicitly says its mutation has not been run, whereas `dev/proposals/_template.md` requires confirming the failing probe was run. The recorded unset/exact conflict proves the defect, not that the selector refusal still stops execution. Before Decision, record a scoped control and an appended-selector refusal through `gather_evidence`, including the producer-not-started observation. Existing `bootstrap/tests/test_gate_preflight.py::TestEvidenceStage::test_a_variable_that_steers_collection_refuses_and_runs_no_producer` shows an available marker-based instrument. The future implementation's exception-specific mutation remains required; no whole-suite run is needed to close this proposal finding.
 
-**Non-blocking simplification.** The producer already supplies
-`-p no:cacheprovider` explicitly in `_gate_manifest._collect`. Consider removing
-the admitted literal from its child environment after validation rather than
-forwarding it redundantly (`bootstrap/tests/_gate_manifest.py:518-522`). This
-preserves every proposed outcome and confines compatibility handling to the
-boundary; it does not justify accepting any additional value.
+**Non-blocking simplification.** The producer already supplies `-p no:cacheprovider` explicitly in `_gate_manifest._collect`. Consider removing the admitted literal from its child environment after validation rather than forwarding it redundantly (`bootstrap/tests/_gate_manifest.py:518-522`). This preserves every proposed outcome and confines compatibility handling to the boundary; it does not justify accepting any additional value.
 
 **Covered**: claims and production path (launch sites above); completeness and
-fail-closed behavior (Proposal and R1); consistency and drift
-(`dev/PLANNING.md:125`, `_gate_manifest._collect`); lifecycle placement
-(Security preflight and pinning requirement); domain/scope (no scientific
-change; literal exception only); satisfier (R1's recorded probe).
+fail-closed behavior (Proposal and R1); consistency and drift (`dev/PLANNING.md:125`, `_gate_manifest._collect`); lifecycle placement (Security preflight and pinning requirement); domain/scope (no scientific change; literal exception only); satisfier (R1's recorded probe).
 **Not covered / low confidence**: no independent execution or complete release
-run; no implementation exists to assess. This usual pass does not clear the
-separate Security Review obligation.
+run; no implementation exists to assess. This usual pass does not clear the separate Security Review obligation.
 
 
 ## Review -- Codex (gpt-6.1-sol), Security Review -- 2026-10-29
@@ -133,90 +108,30 @@ Assurance path: high-assurance
 2. **Best alternative.** Validate then remove the admitted variable before producer launch, retaining the producer's explicit cache suppression; this keeps the exception at one boundary and preserves all opened outcomes -- `bootstrap/tests/_gate_manifest.py:514-523`.
 3. **What would show it wrong.** Producer execution after any rejected environment, or different node identities under the admitted cache-only value, defeats the boundary claim; missing proof remains a Decision blocker -- proposal Tests required, Examples / smoke checks, and ordinary R1.
 
-The proposed compatibility exception is appropriately exact. Presence-based
-refusal remains necessary for both plugin variables, including empty values:
-plugin loading can change collection without a selector. Rejecting empty,
-whitespace-variant and appended `PYTEST_ADDOPTS` values avoids an option parser
-becoming a new admission mechanism. The current launch checks the actual child
-environment after scrubbing, immediately before `subprocess.run`; preserve that
-placement (`bootstrap/tests/_gate_preflight.py:1900-1939`). No broader environment
-allowlist or launcher refactor is needed to deliver the proposed result.
+The proposed compatibility exception is appropriately exact. Presence-based refusal remains necessary for both plugin variables, including empty values: plugin loading can change collection without a selector. Rejecting empty, whitespace-variant and appended `PYTEST_ADDOPTS` values avoids an option parser becoming a new admission mechanism. The current launch checks the actual child environment after scrubbing, immediately before `subprocess.run`; preserve that placement (`bootstrap/tests/_gate_preflight.py:1900-1939`). No broader environment allowlist or launcher refactor is needed to deliver the proposed result.
 
-**S1 — blocking: state the collection authority accurately.** The preflight's
-S5 calls the producer explicitly non-authoritative. The actual residual warning
-makes an essential exception: static fields are independently re-derived, but
-pytest collection and interpreter remain trusted to the evidence stage
-(`bootstrap/tests/_gate_preflight.py:1846-1850`, `_EXECUTABLE_ONLY_FIELDS`). A
-candidate that manipulates its collection hook can therefore affect the evidence
-that the checker cannot independently derive. Correct S5 to name that remaining
-authority and retain the trusted-contributor assumption. This is a correction to
-the threat description, not a request to close the pre-existing code-execution
-boundary or expand the implementation.
+**S1 — blocking: state the collection authority accurately.** The preflight's S5 calls the producer explicitly non-authoritative. The actual residual warning makes an essential exception: static fields are independently re-derived, but pytest collection and interpreter remain trusted to the evidence stage (`bootstrap/tests/_gate_preflight.py:1846-1850`, `_EXECUTABLE_ONLY_FIELDS`). A candidate that manipulates its collection hook can therefore affect the evidence that the checker cannot independently derive. Correct S5 to name that remaining authority and retain the trusted-contributor assumption. This is a correction to the threat description, not a request to close the pre-existing code-execution boundary or expand the implementation.
 
-**S2 — blocking, shared satisfier with ordinary R1:** the security preflight
-explicitly leaves its required failing experiment unrun. Record the control and
-appended-selector refusal through `gather_evidence`, with proof the producer did
-not start, before Decision. Existing marker instrumentation in
-`bootstrap/tests/test_gate_preflight.py::TestEvidenceStage::test_a_variable_that_steers_collection_refuses_and_runs_no_producer`
-is sufficient; do not repeat a full suite. The future exception-specific tests
-must additionally prove empty plugin values still refuse and that the exact
-cache option cannot mask a simultaneously present plugin variable. The refusal
-message should identify offending variable names without echoing their values.
+**S2 — blocking, shared satisfier with ordinary R1:** the security preflight explicitly leaves its required failing experiment unrun. Record the control and appended-selector refusal through `gather_evidence`, with proof the producer did not start, before Decision. Existing marker instrumentation in `bootstrap/tests/test_gate_preflight.py::TestEvidenceStage::test_a_variable_that_steers_collection_refuses_and_runs_no_producer` is sufficient; do not repeat a full suite. The future exception-specific tests must additionally prove empty plugin values still refuse and that the exact cache option cannot mask a simultaneously present plugin variable. The refusal message should identify offending variable names without echoing their values.
 
 **Covered**: claims and residual authority (S1); real launch and fail-closed
-placement (preflight lines above); completeness (literal comparison and combined
-plugin case); consistency/drift (producer's explicit cache flag); lifecycle
-(proposal Security preflight and required pinning ceremony); scope (existing
-trusted-contributor boundary preserved); satisfiers (S1 correction, S2 probe).
+placement (preflight lines above); completeness (literal comparison and combined plugin case); consistency/drift (producer's explicit cache flag); lifecycle (proposal Security preflight and required pinning ceremony); scope (existing trusted-contributor boundary preserved); satisfiers (S1 correction, S2 probe).
 **Not covered / low confidence**: no execution, plugin-package audit, old-anchor
-check, full suite or release ceremony; implementation does not yet exist. This
-Security Review obligation remains open pending the two satisfiers.
+check, full suite or release ceremony; implementation does not yet exist. This Security Review obligation remains open pending the two satisfiers.
 
 
 ## Response and revision -- Codex (gpt-6.1-sol) -- 2026-10-29
 
-**R1 and S2 accepted.** On the current tree, a targeted Python 3.13.13
-probe called `gather_evidence` with a synthetic repository and marker-bearing
-stub producer from `bootstrap/tests/test_gate_preflight.py`: with
-`PYTEST_ADDOPTS` absent the producer ran and returned evidence; with
-`-p no:cacheprovider --ignore=bootstrap/tests` it raised `PreflightError`
-naming `PYTEST_ADDOPTS` and the marker showed the producer did not start.
-An initial control stub without JSON output failed after starting; adding the
-existing valid stub made the control complete. This tests today's refusal;
-implementation must repeat the exception-specific challenge against its change.
+**R1 and S2 accepted.** On the current tree, a targeted Python 3.13.13 probe called `gather_evidence` with a synthetic repository and marker-bearing stub producer from `bootstrap/tests/test_gate_preflight.py`: with `PYTEST_ADDOPTS` absent the producer ran and returned evidence; with `-p no:cacheprovider --ignore=bootstrap/tests` it raised `PreflightError` naming `PYTEST_ADDOPTS` and the marker showed the producer did not start. An initial control stub without JSON output failed after starting; adding the existing valid stub made the control complete. This tests today's refusal; implementation must repeat the exception-specific challenge against its change.
 
-**S1 accepted.** Static manifest fields are independently re-derived, but
-pytest collection and the interpreter remain trusted to the evidence stage.
-Candidate code can manipulate collection and therefore influence evidence the
-checker cannot independently derive. The existing trusted-contributor assumption
-remains; this proposal does not close that code-execution boundary.
+**S1 accepted.** Static manifest fields are independently re-derived, but pytest collection and the interpreter remain trusted to the evidence stage. Candidate code can manipulate collection and therefore influence evidence the checker cannot independently derive. The existing trusted-contributor assumption remains; this proposal does not close that code-execution boundary.
 
-**Current contract.** At the existing producer-launch boundary, accept
-`PYTEST_ADDOPTS` only absent or exactly `-p no:cacheprovider`; after validating
-the exact value, remove it from the producer environment because
-`bootstrap/tests/_gate_manifest.py` already supplies that cache option. Refuse
-every other value, including empty, whitespace variants, and appended options.
-Refuse `PYTEST_PLUGINS` and `PYTEST_DISABLE_PLUGIN_AUTOLOAD` by presence,
-including empty values and combinations with the accepted cache value. Refusal
-identifies offending variable names without echoing values. Keep the other
-environment protections, release token, phases, and cache suppression intact.
-Carry protected changes through the required pinning ceremony before release.
+**Current contract.** At the existing producer-launch boundary, accept `PYTEST_ADDOPTS` only absent or exactly `-p no:cacheprovider`; after validating the exact value, remove it from the producer environment because `bootstrap/tests/_gate_manifest.py` already supplies that cache option. Refuse every other value, including empty, whitespace variants, and appended options. Refuse `PYTEST_PLUGINS` and `PYTEST_DISABLE_PLUGIN_AUTOLOAD` by presence, including empty values and combinations with the accepted cache value. Refusal identifies offending variable names without echoing values. Keep the other environment protections, release token, phases, and cache suppression intact. Carry protected changes through the required pinning ceremony before release.
 
-The plan maps readers and callers, affected preflight, security-check and
-ceremony-report test families, and standing security gates. Tests must show
-producer execution for the accepted value and absence, no launch for rejected
-values and plugin combinations, and equal actual pytest node identities with
-and without the cache option; an `--ignore` positive control must remove a known
-node while the boundary refuses it. Exercise direct and real quality-gate
-grandchild paths and retain release-mode enforcement. A different accepted node
-set or a producer started on a rejected value falsifies the design. No scoped
-result claims a full release pass. Documentation routes descriptive updates to
-the affected code or descriptive home, with no doctrine change; run applicable
-claim and documentation checks. No scientific assumption is touched.
+The plan maps readers and callers, affected preflight, security-check and ceremony-report test families, and standing security gates. Tests must show producer execution for the accepted value and absence, no launch for rejected values and plugin combinations, and equal actual pytest node identities with and without the cache option; an `--ignore` positive control must remove a known node while the boundary refuses it. Exercise direct and real quality-gate grandchild paths and retain release-mode enforcement. A different accepted node set or a producer started on a rejected value falsifies the design. No scoped result claims a full release pass. Documentation routes descriptive updates to the affected code or descriptive home, with no doctrine change; run applicable claim and documentation checks. No scientific assumption is touched.
 
 **Scope delta**: preserved. **Assurance path**: high-assurance. The usual
-review finding is answered; the separate Security Review obligation remains
-open until a Security Review clears it.
+review finding is answered; the separate Security Review obligation remains open until a Security Review clears it.
 
 
 ## Review -- Codex (gpt-6.1-sol), Security closure -- 2026-10-29
@@ -237,47 +152,24 @@ Assurance path: high-assurance
 2. **Best alternative.** Validate and remove the exact cache value at the boundary, reusing the producer's explicit option; the revision now adopts this simpler path without removing an outcome -- Current contract; `bootstrap/tests/_gate_manifest.py:514-523`.
 3. **What would show it wrong.** A producer starting on a rejected value or unequal node identities under the admitted value would defeat the design; the revision retains both falsifiers and records today's control and rejection -- Response and revision, R1 and S2 accepted, and verification paragraph.
 
-**S1 closed.** The revision distinguishes independently derived static fields
-from collection and interpreter evidence, which remain trusted to execution of
-the candidate. It names collection manipulation as a remaining capability and
-keeps the existing trusted-contributor assumption. This matches the actual
-residual warning rather than claiming containment.
+**S1 closed.** The revision distinguishes independently derived static fields from collection and interpreter evidence, which remain trusted to execution of the candidate. It names collection manipulation as a remaining capability and keeps the existing trusted-contributor assumption. This matches the actual residual warning rather than claiming containment.
 
-**S2 closed at proposal stage.** The author's Python 3.13.13 probe record
-reports a completed absent-variable control and an appended-selector refusal
-through `gather_evidence`, with marker evidence of no producer launch. The
-initial invalid control and corrected valid stub are disclosed. This supplies
-the previously missing executed experiment; it does not claim an implemented
-exception was tested. The revised contract separately requires repeating the
-exception-specific challenge, empty plugin values, combined plugin/cache
-values, equal collected identities, and the selector positive control during
-implementation. Diagnostic values will not be echoed.
+**S2 closed at proposal stage.** The author's Python 3.13.13 probe record reports a completed absent-variable control and an appended-selector refusal through `gather_evidence`, with marker evidence of no producer launch. The initial invalid control and corrected valid stub are disclosed. This supplies the previously missing executed experiment; it does not claim an implemented exception was tested. The revised contract separately requires repeating the exception-specific challenge, empty plugin values, combined plugin/cache values, equal collected identities, and the selector positive control during implementation. Diagnostic values will not be echoed.
 
-The Security Review obligation on this proposal is cleared. This is advice for
-the Maintainer's Decision, not a Decision or permission to skip plan review,
-implementation verification, or the protected-file pinning ceremony.
+The Security Review obligation on this proposal is cleared. This is advice for the Maintainer's Decision, not a Decision or permission to skip plan review, implementation verification, or the protected-file pinning ceremony.
 
 **Covered**: prior security findings and their satisfiers, fail-closed literal
-admission, plugin combinations, diagnostics, residual authority and preserved
-scope -- revised Current contract and probe record, against the production
-paths cited above.
+admission, plugin combinations, diagnostics, residual authority and preserved scope -- revised Current contract and probe record, against the production paths cited above.
 **Not covered / low confidence**: no independent probe rerun, implementation,
-plugin audit, full suite, old-anchor check or release ceremony. Future checks
-remain implementation obligations, not results established by this proposal.
+plugin audit, full suite, old-anchor check or release ceremony. Future checks remain implementation obligations, not results established by this proposal.
 
 ## Author correction -- Codex (gpt-6.1-sol) -- 2026-10-29
 
-The response omitted the required withdrawal ledger. This corrects the record
-without changing the revised contract or its scope.
+The response omitted the required withdrawal ledger. This corrects the record without changing the revised contract or its scope.
 
 ### Withdrawn / superseded commitments
 
-The opening description that the producer is non-authoritative without
-qualification is superseded: collection and interpreter remain trusted to the
-evidence stage, as the response explains. The opening approach of forwarding
-the accepted cache value is superseded by validating and removing it before
-producer launch; the producer already supplies the cache option itself. No
-outcome was withdrawn.
+The opening description that the producer is non-authoritative without qualification is superseded: collection and interpreter remain trusted to the evidence stage, as the response explains. The opening approach of forwarding the accepted cache value is superseded by validating and removing it before producer launch; the producer already supplies the cache option itself. No outcome was withdrawn.
 
 
 ## Decision -- Maintainer -- 2026-10-29

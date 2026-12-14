@@ -86,30 +86,11 @@ This lookup is the doctrine's stage table, not a check that a status is current 
 
 ## Advisory `--next` output
 
-`python dev/tools/board.py --next` is separate from `cairn-board/1`. It reads the
-written status, review headings, Decision and proposal-plan join, then prints
-one advisory role, tier, full artifact path and move. `--next --json` uses the
-separate `cairn-board-next/1` schema with `role`, `tier`, `artifact` and `move`,
-or a `stop` reason. It grants no authority and does not prove that a step is
-complete. A missing, duplicate, conflicting, unreadable or unrecognized piece
-of authority stops rather than guessing. A `Waiting on Maintainer` line and a
-Maintainer Decision stop.
+`python dev/tools/board.py --next` is separate from `cairn-board/1`. It reads the written status, review headings, Decision and proposal-plan join, then prints one advisory role, tier, full artifact path and move. `--next --json` uses the separate `cairn-board-next/1` schema with `role`, `tier`, `artifact` and `move`, or a `stop` reason. It grants no authority and does not prove that a step is complete. A missing, duplicate, conflicting, unreadable or unrecognized piece of authority stops rather than guessing. A `Waiting on Maintainer` line and a Maintainer Decision stop.
 
-For a recorded `REVISE`, a later nonempty author response is required before
-the applicable folded stage can advance to implementation or archive. This
-checks written coverage and ordering only: it does not authenticate the author
-or establish that findings or accepted checks are satisfied. The owner must
-read the findings and response and check the accepted requirements before acting.
-A verification heading alone does not establish archive readiness.
+For a recorded `REVISE`, a later nonempty author response is required before the applicable folded stage can advance to implementation or archive. This checks written coverage and ordering only: it does not authenticate the author or establish that findings or accepted checks are satisfied. The owner must read the findings and response and check the accepted requirements before acting. A verification heading alone does not establish archive readiness.
 
-Before display, active filenames must fully match
-`YYYY-MM-DD-<lowercase-hyphen-words>.md`; an invalid name is not echoed. When
-the optional work-intent module is installed, NEXT uses only the installed
-trusted claims reader, strictly validates its ledger and stops on resolver
-fallbacks, foreign roots or another agent's conflicting claim. A claim grants
-no role and is not a lock. Without that module, output says claim checking is
-unavailable; it does not claim there are no conflicts. Target-repository code
-is never imported to make this decision.
+Before display, active filenames must fully match `YYYY-MM-DD-<lowercase-hyphen-words>.md`; an invalid name is not echoed. When the optional work-intent module is installed, NEXT uses only the installed trusted claims reader, strictly validates its ledger and stops on resolver fallbacks, foreign roots or another agent's conflicting claim. A claim grants no role and is not a lock. Without that module, output says claim checking is unavailable; it does not claim there are no conflicts. Target-repository code is never imported to make this decision.
 
 | Status | Advisory owner and move |
 |---|---|
@@ -126,9 +107,7 @@ is never imported to make this decision.
 | plan `ready-to-archive` | implementer, low; complete archive preparation after checking evidence |
 | plan `archived` | stop: terminal |
 
-For `revising-plan` and `revising-code`, an outstanding required Security
-Review precedes author/implementer work. A claim, a status alone, or a
-verification heading does not establish authority or completion.
+For `revising-plan` and `revising-code`, an outstanding required Security Review precedes author/implementer work. A claim, a status alone, or a verification heading does not establish authority or completion.
 
 ## What the data can and cannot show
 

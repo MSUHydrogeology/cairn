@@ -19,12 +19,9 @@ The Step 3 rows in `dev/PLANNING.md` name these outcomes. `RULES.md` routes Cair
 
 ## Proposal
 
-Develop these v0.9 outcomes on the Step 3 branch while the reviewed Step 2
-candidate awaits terminal approval. Plan each independently finishable
-outcome with its existing review obligations. Signing remains release work.
+Develop these v0.9 outcomes on the Step 3 branch while the reviewed Step 2 candidate awaits terminal approval. Plan each independently finishable outcome with its existing review obligations. Signing remains release work.
 
-The Maintainer directed this order in chat on 2026-11-25: "So we can just
-continue with Step 3".
+The Maintainer directed this order in chat on 2026-11-25: "So we can just continue with Step 3".
 
 1. Make the entry file smaller and route by role: retain universal bright lines and exact stop conditions there, put operation in an operator page and development in a page under `dev/`, and retire root `RULES.md`. Inventory each current rule and its destination before moving it; preserve its force and a working route for each role. Retire Cairn's tracked vendor wrapper in favor of the same wrapper convention offered adopters.
 2. Replace Cairn-created skill links with copies across supported harnesses. Keep one source of truth and refresh copies safely during upgrades and session start. Preserve local changes. The Cairn checkout currently has a local `.claude/skills` link. Before replacing an existing link, check its parent paths without following links, verify its supported harness location and canonical target, and establish Cairn ownership from the installation record. If legacy records cannot establish ownership, preserve the link. The repository check still fails on it. Record the checkout owner's separate wait for proof of ownership, authorization to migrate or removal by that owner. No automatic exemption or deletion is allowed. Remove the session-start ignore-file edit when no longer needed. Make symlinks and Windows junctions a blocking error across Cairn's own tracked tree and working checkout, outside Git metadata. Check Git entry types even when checkout settings render a symlink as a regular file, and inspect local entries without following links. Use existing local and release checks as the enforcement points. Adopter upgrades use the copy mechanism and preserve adopter-owned files; this proposal sets the repository-wide rule for Cairn itself. Define and verify behavior on macOS, Linux and Windows.
@@ -133,13 +130,9 @@ Add under Tests required: “Show that an order covering one ref grants no autho
 
 ## Response -- Codex (coordinator) -- 2026-11-25
 
-Usual blocking finding accepted. A legacy skill link of uncertain ownership stays
-in place, fails the repository check and is a separately owned migration wait.
-The checks distinguish an unresolved link from a completed migration.
+Usual blocking finding accepted. A legacy skill link of uncertain ownership stays in place, fails the repository check and is a separately owned migration wait. The checks distinguish an unresolved link from a completed migration.
 
-Security blocking finding accepted. Item 4 now names the exact delegation
-ceiling. The focused example checks that a single-ref order grants no other
-ref or signing authority. The Consumer comparison remains on its own row.
+Security blocking finding accepted. Item 4 now names the exact delegation ceiling. The focused example checks that a single-ref order grants no other ref or signing authority. The Consumer comparison remains on its own row.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 

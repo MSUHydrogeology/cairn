@@ -33,13 +33,7 @@ Doctrine surface: descriptive and deliberation layers only (the register row, `C
 7. **Added scope: `git_read.py` cached copy (Security Review S4).** The Maintainer's words in chat, 2026-12-09: "Fix the git_read cached-copy thing". In `content_scan.py` and its byte-identical twin, make `_load_verified_git_read` compile `git_read.py` from the bytes it reads, never from `__pycache__`, the approach `_BoundSourceLoader` takes in `security_verification.py`. The scan runs standalone, so it cannot import the dispatcher's class; it uses the same read-then-`compile` steps in place. Add one test with a planted unchecked-hash `.pyc` beside `git_read.py`: the planted code must not run and the scan must still load the real source. Step 5's S4 row is changed to closed, and the `CHANGELOG.md` line covers it. Scope delta: Maintainer-authorized, 2026-12-09. Its files take lock-row refreshes by `upgrade --finalize`, and `install/verify_integrity.py --target .` must report OK.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Scope check
@@ -51,8 +45,7 @@ Same as the proposal (scope delta: none). One reading for the reviewer: the prop
 `tests/test_security_verification.py` (the new `repo_root.py` members; `control-content` is the clean-install control), `tests/test_security_stack.py` (the audit preflight case), and the planted-edit run in step 4. Signals the change is wrong: the registry fails on import (a repeated path), or `control-content` or the scratch install reports DEGRADED. Not run by this plan: the full certification.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
   - **Prose-integrity gate** — `python tests/check_cairn.py` for any Markdown change.
   - **Link check** — `python dev/tools/link_check.py` for the broader sweep.
   <!-- cairn:end acceptance-doc-tooling -->

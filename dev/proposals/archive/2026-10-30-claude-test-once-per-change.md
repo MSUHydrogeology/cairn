@@ -10,120 +10,60 @@
 
 ## Context
 
-Issue [#41](https://github.com/MSUHydrogeology/cairn/issues/41): one adopter
-plan ran its tests about six times, 5 to 6.6 minutes each. The Maintainer
-asked for this change (chat, 2026-10-30):
+Issue [#41](https://github.com/MSUHydrogeology/cairn/issues/41): one adopter plan ran its tests about six times, 5 to 6.6 minutes each. The Maintainer asked for this change (chat, 2026-10-30):
 
 > "1) Only iterate on tests of the files touched
 > 2) When reviewing, only the tightest possible scope
 > 3) Only one, narrowly-scoped integration suite after code review. Very
 > little reason to run a full code suite."
 
-Cairn's rules force the repeat and contradict each other. `AGENTS.md:196-197`
-runs Boundary B "before code review" and `AGENTS.md:215` says "Changed
-implementation invalidates the record", so a review fix forces a second run.
-`dev/plans/_template.md:308` says Boundary B "runs once after the final
-implementation commit", yet its Boundary C (`:362`) verifies that record.
+Cairn's rules force the repeat and contradict each other. `AGENTS.md:196-197` runs Boundary B "before code review" and `AGENTS.md:215` says "Changed implementation invalidates the record", so a review fix forces a second run. `dev/plans/_template.md:308` says Boundary B "runs once after the final implementation commit", yet its Boundary C (`:362`) verifies that record.
 
-Scope also leaks: iteration searches for "owning tests and readers"
-(`AGENTS.md:191`), and 64 test files read templates in general. The
-certifying run took 24 minutes 55 seconds against its 10-minute budget.
+Scope also leaks: iteration searches for "owning tests and readers" (`AGENTS.md:191`), and 64 test files read templates in general. The certifying run took 24 minutes 55 seconds against its 10-minute budget.
 
 ## Proposal
 
-**1. Iteration (A): the tests that name a changed file.** A test names a
-file when it imports it or cites its path or file name. Run those, plus the
-standing prose gates for prose. `python tools/test_tiers.py for <paths>`
-lists them, and the list is not widened by judgment. For most changes it is
-a few files.
-For governing text, pass the complete reviewed commit range with
-`--range BASE..HEAD`. Narrow readers to tests pinning changed passages only
-when the broad reader list exceeds 40, and report every omitted reader.
-Folder sweepers are caught at the release run.
+**1. Iteration (A): the tests that name a changed file.** A test names a file when it imports it or cites its path or file name. Run those, plus the standing prose gates for prose. `python tools/test_tiers.py for <paths>` lists them, and the list is not widened by judgment. For most changes it is a few files. For governing text, pass the complete reviewed commit range with `--range BASE..HEAD`. Narrow readers to tests pinning changed passages only when the broad reader list exceeds 40, and report every omitted reader. Folder sweepers are caught at the release run.
 
-**2. Review (C): the tightest scope.** The reviewer reads the change and the
-author's iteration evidence, then runs targeted checks that try to break it.
-Never a suite. Where a check is missing, the reviewer names the specific test
-to add; the author adds it.
+**2. Review (C): the tightest scope.** The reviewer reads the change and the author's iteration evidence, then runs targeted checks that try to break it. Never a suite. Where a check is missing, the reviewer names the specific test to add; the author adds it.
 
-**3. Integration (B): once, last.** After the final change, including review
-fixes, run on a clean commit: the iteration list for every file changed in
-the range, plus the integration and workflow tests (by the tier map) that
-name those files. It records the mode and `Implementation verified at <SHA>`
-as now. Because it runs last, a review fix invalidates nothing; the clause
-saying it does is deleted. The record is read at archive, which requires a
-passing record. A fix made after a failed run that changes more than the
-failing test goes back to the same reviewer for a targeted look. A wider run is owed only when no valid record
-exists, a cross-surface dependency surfaces, a skip, xfail or xpass is
-undisposed, a trust ceremony prescribes one, or there is a concrete reason
-to distrust the evidence (as #41 lists). `WIDER RUN REQUIRED` becomes the
-reviewer naming one of those reasons.
+**3. Integration (B): once, last.** After the final change, including review fixes, run on a clean commit: the iteration list for every file changed in the range, plus the integration and workflow tests (by the tier map) that name those files. It records the mode and `Implementation verified at <SHA>` as now. Because it runs last, a review fix invalidates nothing; the clause saying it does is deleted. The record is read at archive, which requires a passing record. A fix made after a failed run that changes more than the failing test goes back to the same reviewer for a targeted look. A wider run is owed only when no valid record exists, a cross-surface dependency surfaces, a skip, xfail or xpass is undisposed, a trust ceremony prescribes one, or there is a concrete reason to distrust the evidence (as #41 lists). `WIDER RUN REQUIRED` becomes the reviewer naming one of those reasons.
 
-**4. The full suite: rarely.** A certifying run is made before a release
-cut, before a re-anchor ceremony, before a push when the Maintainer requires
-one, and when the Maintainer asks; never per change. A break between distant parts
-of the code is then found at the release run and bisected over the range
-since the last good run.
+**4. The full suite: rarely.** A certifying run is made before a release cut, before a re-anchor ceremony, before a push when the Maintainer requires one, and when the Maintainer asks; never per change. A break between distant parts of the code is then found at the release run and bisected over the range since the last good run.
 
-**5. Unchanged:** trust-ceremony checks, the `CAIRN_FULL_SUITE=1` rule and
-the broad-run guard.
+**5. Unchanged:** trust-ceremony checks, the `CAIRN_FULL_SUITE=1` rule and the broad-run guard.
 
 **6. Open plans may switch** by one line in their record.
 
-**7. Timing targets for the suite, not scores for agents.** Cairn's timing log
-of 188 suite runs sets these targets: iteration run 30 seconds; any one test
-file 10 seconds; integration run 3 minutes; certifying run 10 minutes, its
-existing budget. In the widest logged run (70 files, 710 seconds), the median
-file took 2.0 seconds and the 20 files over 10 seconds took 89% of the time. A
-missed target never blocks a change: the record notes it, and a file over 10
-seconds joins the consolidation list, slowest first.
+**7. Timing targets for the suite, not scores for agents.** Cairn's timing log of 188 suite runs sets these targets: iteration run 30 seconds; any one test file 10 seconds; integration run 3 minutes; certifying run 10 minutes, its existing budget. In the widest logged run (70 files, 710 seconds), the median file took 2.0 seconds and the 20 files over 10 seconds took 89% of the time. A missed target never blocks a change: the record notes it, and a file over 10 seconds joins the consolidation list, slowest first.
 
 No new files: `for` is a subcommand of the existing `tools/test_tiers.py`.
 
 ## Rationale
 
-One run on the final code replaces two or more; a tool-made starting list
-stops caution from widening every run. A late cross-surface break costs a
-bisect and a revert; the present rules cost minutes on every plan.
+One run on the final code replaces two or more; a tool-made starting list stops caution from widening every run. A late cross-surface break costs a bisect and a revert; the present rules cost minutes on every plan.
 
 ## Alternatives considered
 
-Boundary B before review: two runs per plan, as #41 measured. A parallel
-runner still re-runs unchanged checks. Issue #41 alone keeps the "readers"
-search that widens scope.
+Boundary B before review: two runs per plan, as #41 measured. A parallel runner still re-runs unchanged checks. Issue #41 alone keeps the "readers" search that widens scope.
 
 ## Documentation / doctrine surface
 
-`AGENTS.md` and `templates/core/AGENTS.md` (verification section, including
-`AGENTS.md:185`); `dev/plans/_template.md` and its shipped copy (Boundary
-A, B and C); `doctrine/plans.md:316`, `:326` and `:348`;
-`doctrine/dual-review.md` where it describes Boundary C;
-`tools/test_tiers.py` (`for`). Edits replace wording in place and add none
-net to `AGENTS.md`. The doctrine edits clear the rate-limit gate
-(`doctrine/rationale.md:458`) by recurrence: issue #41, the Maintainer's
-request, and Cairn's own contradiction. The two pinned tests are frozen in
-the gate manifest, so editing them owes a re-anchor, batched with the
-forward-baseline ceremony already on the board.
+`AGENTS.md` and `templates/core/AGENTS.md` (verification section, including `AGENTS.md:185`); `dev/plans/_template.md` and its shipped copy (Boundary A, B and C); `doctrine/plans.md:316`, `:326` and `:348`; `doctrine/dual-review.md` where it describes Boundary C; `tools/test_tiers.py` (`for`). Edits replace wording in place and add none net to `AGENTS.md`. The doctrine edits clear the rate-limit gate (`doctrine/rationale.md:458`) by recurrence: issue #41, the Maintainer's request, and Cairn's own contradiction. The two pinned tests are frozen in the gate manifest, so editing them owes a re-anchor, batched with the forward-baseline ceremony already on the board.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-`bootstrap/tests/test_test_tiers.py`: `for` lists a test that imports a
-module and one that cites a template path, and omits a folder sweeper.
-`bootstrap/tests/test_verification_boundaries.py` and
-`test_review_and_verification_rules_ship.py` pin the old phrases; update
-them to pin the new rules.
+`bootstrap/tests/test_test_tiers.py`: `for` lists a test that imports a module and one that cites a template path, and omits a folder sweeper. `bootstrap/tests/test_verification_boundaries.py` and `test_review_and_verification_rules_ship.py` pin the old phrases; update them to pin the new rules.
 
 ### Examples / smoke checks
 
-Implement this change under its own rules: one iteration run, one
-Boundary B run.
+Implement this change under its own rules: one iteration run, one Boundary B run.
 
 #### Security preflight
 
-N/A: no trust boundary added, moved, or widened; trust-ceremony checks and
-the broad-run guard are unchanged.
+N/A: no trust boundary added, moved, or widened; trust-ceremony checks and the broad-run guard are unchanged.
 
 ### Independent scientific check
 
@@ -131,9 +71,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-Release runs keep finding breaks a per-change run would have caught; a
-reviewer misses a defect an earlier run would have shown; timing targets
-stay missed for a release.
+Release runs keep finding breaks a per-change run would have caught; a reviewer misses a defect an earlier run would have shown; timing targets stay missed for a release.
 
 ## Scope delta
 
@@ -176,43 +114,24 @@ Assurance path: high-assurance
 
 ## Response -- Claude Opus 5.5 -- 2026-10-30
 
-Answers the usual review at `d3adc1bf` (REVISE, four non-blocking). The
-operative sections are revised in place; the review is unchanged. Status
-moves to `awaiting-decision`.
+Answers the usual review at `d3adc1bf` (REVISE, four non-blocking). The operative sections are revised in place; the review is unchanged. Status moves to `awaiting-decision`.
 
-- **1, accept.** `for` gives a starting list the author may extend with a
-  reason. Most lists are a few files; governing text is the stated
-  exception (`AGENTS.md` is cited by 50 of 132 files), narrowed to the tests
-  that pin the changed passages with the rest recorded as an omission.
-  Folder-sweeping tests are caught at the release run.
-- **2, accept.** The record is read at archive, which requires a passing
-  record. A fix after a failed run that changes more than the failing test
-  returns to the same reviewer for a targeted look.
-- **3, accept.** The full suite also runs before a push when the Maintainer
-  requires one; `AGENTS.md:185` and `doctrine/plans.md:326` join the
-  surface list.
-- **4, accept.** The rate-limit gate is cleared by recurrence (#41, the
-  Maintainer's request, Cairn's own contradiction). The two pinned test
-  files are frozen, so their edit owes a re-anchor, batched with the
-  forward-baseline ceremony.
+- **1, accept.** `for` gives a starting list the author may extend with a reason. Most lists are a few files; governing text is the stated exception (`AGENTS.md` is cited by 50 of 132 files), narrowed to the tests that pin the changed passages with the rest recorded as an omission. Folder-sweeping tests are caught at the release run.
+- **2, accept.** The record is read at archive, which requires a passing record. A fix after a failed run that changes more than the failing test returns to the same reviewer for a targeted look.
+- **3, accept.** The full suite also runs before a push when the Maintainer requires one; `AGENTS.md:185` and `doctrine/plans.md:326` join the surface list.
+- **4, accept.** The rate-limit gate is cleared by recurrence (#41, the Maintainer's request, Cairn's own contradiction). The two pinned test files are frozen, so their edit owes a re-anchor, batched with the forward-baseline ceremony.
 
 ### Withdrawn / superseded commitments
 
-- "The list comes from the tool, not from judgment": replaced by a tool-made
-  starting list the author may extend with a reason.
+- "The list comes from the tool, not from judgment": replaced by a tool-made starting list the author may extend with a reason.
 - "Not per change or per push": the push case is restored.
 
 ## Response addendum -- Claude Opus 5.5 -- 2026-10-30
 
-Two further in-place revisions at the Maintainer's request (chat,
-2026-10-30: "Please do"), after "There needs to be targets for timing
-too, right?":
+Two further in-place revisions at the Maintainer's request (chat, 2026-10-30: "Please do"), after "There needs to be targets for timing too, right?":
 
-- **Item 1 returns to tool-only.** The `for` list is no longer extended by
-  judgment; anything it misses is caught at the release run.
-- **Item 7 added:** timing targets for the suite (iteration 30 seconds, any
-  test file 10 seconds, the integration run 3 minutes, the certifying run 10
-  minutes), read from the existing timing log; a miss never blocks a change.
+- **Item 1 returns to tool-only.** The `for` list is no longer extended by judgment; anything it misses is caught at the release run.
+- **Item 7 added:** timing targets for the suite (iteration 30 seconds, any test file 10 seconds, the integration run 3 minutes, the certifying run 10 minutes), read from the existing timing log; a miss never blocks a change.
 
 ### Withdrawn / superseded commitments
 
@@ -236,8 +155,7 @@ The accepted text is the operative sections as revised at `cd8aa3ee`.
 ## Maintainer authorization -- 2026-10-30
 
 **Source**: Maintainer chat, 2026-10-30. The Maintainer explicitly resolved
-the tier conflict and waived the additional Security Review for this accepted
-implementation. The gate baseline update remains batched with the v0.6 cut.
+the tier conflict and waived the additional Security Review for this accepted implementation. The gate baseline update remains batched with the v0.6 cut.
 
 > "Keep light; waive the extra Security Review"
 
@@ -262,11 +180,7 @@ Recorded by the implementation author in the commit carrying this authorization.
 **Coverage**: inspected the committed selector, accepted proposal, plan verification text and selector tests; ran the selector and counted direct AGENTS references. Did not run a suite, inspect every changed prose surface, or perform Security Review. Boundary B remains pending after fixes and review.
 
 **Author response -- fix commit `61e0353d`**: Both blocking findings were
-addressed. The selector now requires and consumes the complete reviewed commit
-range for `AGENTS.md`, retains matching tests when the range is followed by an
-unrelated commit, narrows only above 40 broad readers, and reports every
-omitted reader. Regression coverage checks below and above the guard and CLI
-omission output. Focused Python 3.13.5 checks passed: 152 tests in 0.39s.
+addressed. The selector now requires and consumes the complete reviewed commit range for `AGENTS.md`, retains matching tests when the range is followed by an unrelated commit, narrows only above 40 broad readers, and reports every omitted reader. Regression coverage checks below and above the guard and CLI omission output. Focused Python 3.13.5 checks passed: 152 tests in 0.39s.
 
 ## Implementation verification -- Codex GPT-6 Sol -- 2026-10-30
 

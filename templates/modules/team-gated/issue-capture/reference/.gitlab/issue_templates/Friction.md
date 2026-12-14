@@ -8,8 +8,7 @@
 
 ### Where it got rough
 
-<The friction point: confusing error, multi-step manual workaround,
-non-obvious config, slow path, etc.>
+<The friction point: confusing error, multi-step manual workaround, non-obvious config, slow path, etc.>
 
 ### What would help
 

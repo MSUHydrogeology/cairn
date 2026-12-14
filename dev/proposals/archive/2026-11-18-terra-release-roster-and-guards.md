@@ -123,10 +123,7 @@ Reviewed commit: cad52724f43cb26e7c12066caf0ec2e18c5929b2
 
 ## Response -- Terra (author) -- 2026-11-18
 
-The ordinary and Security reviews accepted the proposal without findings. The
-choice between retaining the 28 guards and conditionally retiring eligible
-ones remains the Maintainer's; neither review authorizes an extra pass on
-capped code. No implementation or Decision is claimed.
+The ordinary and Security reviews accepted the proposal without findings. The choice between retaining the 28 guards and conditionally retiring eligible ones remains the Maintainer's; neither review authorizes an extra pass on capped code. No implementation or Decision is claimed.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 

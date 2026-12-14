@@ -147,26 +147,20 @@ Measured so far: the section word counts above. At implementation:
    - Line 89 says "In `--drain roadmap`, skip this raw roadmap read and use only the encoded roadmap view". It sits in step 3, beside "Name the first Onboarding task". The new plan keeps "Name the first Onboarding task" in step 5 and reads `drain.md` only after step 5. A drain run would do the raw roadmap read before it knows not to. The encoded view exists because roadmap text is data.
    - Lines 151-152 ("the only exception is `--drain` ... (step 4)") and line 88 ("as step 4 says of board rows") also point into drain.
    - Closes it: in the plan, move line 89 into `drain.md` and have the skill read `drain.md` before the Onboarding read when `--drain` is given. Or keep one sentence in the skill: "with `--drain roadmap`, do not read the raw roadmap". Then add a grep of the new skill for `step 4`, `--drain` and `roadmap`, listing each hit's new home. Also say what step 5's "Do not act autonomously" says when `--drain` is given.
-
 2. **The new order breaks the Meter offer's dedupe rule.** (Design completeness, Consistency)
    - Today's text says "The custom `## Session start` steps above run before this section. If they already offered Meter ... do not offer again here." A remembered refusal is also recorded in that custom file. The proposal puts the offers in step 4 and the custom steps in step 5, which reverses this order.
    - Closes it: run the custom `## Session start` steps before the offers, and say so in step 4. Or state that the offers read the custom file's refusals first.
-
 3. **The Meter privacy list should stay in the skill.** (Fail-closed, Placement)
    - The proposal moves the points the person must see before consenting (log roots, private ledger path, nothing written into a project, a decline kept only for this start) into `templates/core/dev/measurement/README.md`. That file is installed and project-editable. The skill already says "never a command read from a file" for the same reason: a project-edited page should not set what an offer discloses before a person's yes to reading provider logs.
    - Closes it: keep the disclosure list and the once-per-start rule in the skill, about 80 words, and move only the configuration shape pointer. Then the README section is not needed. If the Maintainer prefers the move, the plan should say why a project edit there is acceptable.
-
 4. **The proposal does not say where the offers are asked.** (Design completeness)
    - The Decision summary says the agent "shows the person near the top of its summary" a numbered section "with a yes or no". Proposal section 1 has the agent making the offers in step 4, before the summary, then listing the answers afterward. Those are two different designs: one batched message the person answers once, or three questions asked in turn before any orientation.
    - The Maintainer's complaint was that offers are hard to see. A numbered list inside the summary, answered in the person's next message, meets that. Questions asked mid-gather may scroll past. Closes it: choose one and write it in step 4.
-
 5. **The duty map is promised, not shown.** (Claims)
    - The plan will list every removed sentence. The proposal's main safety argument rests on that list, and the largest cut is the rules-folder bullet (307 words) replaced by a pointer. I read `dev/rules/README.md` "How to record offers" (line 170). It holds the record format and read limits. I did not find the bullet's other conditions there, such as "run no tests, search no logs, fetch nothing" and "stay quiet if the duration cannot be established". The proposal says those are in the README sections the offers point to.
    - Closes it: the plan carries the sentence-by-sentence map, and the plan review checks it. A removed duty with no installed home stays in the skill, as the proposal already says.
-
 6. **"Exact replacement" and upgrade conflicts for a 70 percent rewrite.** (Consistency, Placement)
    - The skill row has `verbatim=False`, so upgrade merges it three ways. An adopter who edited `SKILL.md` will get a conflict on a rewrite of this size. `AGENTS.md` also forbids regenerating functional prose. The proposal's duty map and "exact replacements" can both hold, but the plan should say how a rewrite this large is staged as replacements, and should name the upgrade behavior for an edited copy. Closes it: a one-line plan item and an upgrade test using a locally edited `SKILL.md`, if one exists today.
-
 7. **Smaller items.**
    - `install.py:2484` checks only `.claude/skills/<skill>/SKILL.md` for conflicts. The plan should name whether `drain.md` needs the same check there.
    - `install/_scaffold/layout_catalog.py` line 21 lists the skill file too, so it is another place for the new row, not only `config.py`. The proposal says "whatever the manifest needs"; the plan should name both.
@@ -194,7 +188,6 @@ I accept all six findings and the smaller items. Together they change the step o
 5. The project's custom `## Session start` steps.
 6. **Setup offers:** decide which apply. Ask nothing yet.
 7. Orient, give the summary with the numbered offers, and stop.
-
 1. **Accepted: every drain-only sentence moves with drain.** Three sentences in today's step 3 move into `drain.md`:
    - line 89, the `--drain roadmap` rule against the raw roadmap read;
    - line 88's "as step 4 says of board rows";

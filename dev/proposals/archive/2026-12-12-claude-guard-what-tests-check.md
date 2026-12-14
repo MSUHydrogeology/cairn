@@ -101,18 +101,13 @@ The testing rule already says a broad guard "wastes test time". The direct-use d
 ## Review record
 
 Security Review of the protected batch (4aace3cbe), by Claude Opus 5.5 (Security Reviewer):
-1. **Finding:** `2fa7fcb15` silently reversed five guards that `877508eb4` added to `tests/test_skills_security.py`.
-   **Closed by wording:** the removal stands and is recorded here. The file's refusals live in the session kernel, which stays guarded, and the five installer functions only build its project.
-2. **Finding:** the planted-git install tests in `tests/security/test_git_read_routes.py` guarded nothing they check.
-   **Closed by `5a270aded`:** it added `git_provenance_warning` and `_cairn_commit` there. It also fixed the same gap in six more files, by guarding `cli._fresh_selection` or `_LIVING_STATE_DSTS`.
+1. **Finding:** `2fa7fcb15` silently reversed five guards that `877508eb4` added to `tests/test_skills_security.py`. **Closed by wording:** the removal stands and is recorded here. The file's refusals live in the session kernel, which stays guarded, and the five installer functions only build its project.
+2. **Finding:** the planted-git install tests in `tests/security/test_git_read_routes.py` guarded nothing they check. **Closed by `5a270aded`:** it added `git_provenance_warning` and `_cairn_commit` there. It also fixed the same gap in six more files, by guarding `cli._fresh_selection` or `_LIVING_STATE_DSTS`.
 
 Proposal Review (d413cdde9), by Claude Opus 5.5 (independent Proposal Reviewer):
-1. **Finding:** the pass did not apply rule 2.
-   **Closed by `1f83f1e92`:** it restored the mapping-table guard in the 11 of 22 files whose assertions check an installed path.
-2. **Finding:** rule 1 contradicted the direct-use sentence it followed.
-   **Closed by wording:** the new sentence now replaces that sentence, and `docs/testing.md` and `tests/README.md` change with it.
-3. **Finding:** the Decision summary omitted the release cost.
-   **Closed by wording:** "What it costs" states it.
+1. **Finding:** the pass did not apply rule 2. **Closed by `1f83f1e92`:** it restored the mapping-table guard in the 11 of 22 files whose assertions check an installed path.
+2. **Finding:** rule 1 contradicted the direct-use sentence it followed. **Closed by wording:** the new sentence now replaces that sentence, and `docs/testing.md` and `tests/README.md` change with it.
+3. **Finding:** the Decision summary omitted the release cost. **Closed by wording:** "What it costs" states it.
 
 **Consolidation.** The Maintainer allowed this rewrite before the Decision: "Yes, consolidate it". The earlier text, the two reviews and the two Responses are in git history at `4084b49d0`.
 

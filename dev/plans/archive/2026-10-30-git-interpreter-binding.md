@@ -9,31 +9,17 @@
 
 ## Source proposal
 
-The accepted contract relocates the executable selection from checkout content
-into trusted per-worktree Git administration, without migrating the old file.
-It preserves explicit rebinding, records copied administration as a residual
-trust assumption, and requires native Windows evidence.
+The accepted contract relocates the executable selection from checkout content into trusted per-worktree Git administration, without migrating the old file. It preserves explicit rebinding, records copied administration as a residual trust assumption, and requires native Windows evidence.
 
 ## Scope
 
-Change the installer, session resolver and shipped copies, their consumers and
-owning tests; retain the legacy ignore rule. The reviewed reader, writer and
-shipped-copy inventory is in `dev/plans/archive/2026-10-30-git-interpreter-binding/coverage.md`. Update `AGENTS.md`, its shipped equivalent,
-`bootstrap/UPGRADE.md` and `bootstrap/SAFETY.md`, including rebinding and the
-copied-administration and delivered-pointer residual. Same-user races and
-executable provenance remain outside the boundary. No scientific check applies.
+Change the installer, session resolver and shipped copies, their consumers and owning tests; retain the legacy ignore rule. The reviewed reader, writer and shipped-copy inventory is in `dev/plans/archive/2026-10-30-git-interpreter-binding/coverage.md`. Update `AGENTS.md`, its shipped equivalent, `bootstrap/UPGRADE.md` and `bootstrap/SAFETY.md`, including rebinding and the copied-administration and delivered-pointer residual. Same-user races and executable provenance remain outside the boundary. No scientific check applies.
 
-**Reuse.** Searching `tools/session.py` and `bootstrap/_scaffold/install.py`
-for `local-env`, `local_env` and `interpreter` found `_resolve_interpreter`,
-`write_local_env`, existing path and tracked-executable checks; reuse or adapt
-them and the existing scrubbed Git invocation where applicable. The inventory records the search and maps its hits to checks.
+**Reuse.** Searching `tools/session.py` and `bootstrap/_scaffold/install.py` for `local-env`, `local_env` and `interpreter` found `_resolve_interpreter`, `write_local_env`, existing path and tracked-executable checks; reuse or adapt them and the existing scrubbed Git invocation where applicable. The inventory records the search and maps its hits to checks.
 
 ### Documentation / doctrine surface
 
-`AGENTS.md` and its shipped equivalent carry governing instructions; safety and
-upgrade guides describe operation. Route changes under
-`docs/DOCUMENTATION_PLAN.md`. Do not change other doctrine without establishing
-its evolution trigger and recording the evidence.
+`AGENTS.md` and its shipped equivalent carry governing instructions; safety and upgrade guides describe operation. Route changes under `docs/DOCUMENTATION_PLAN.md`. Do not change other doctrine without establishing its evolution trigger and recording the evidence.
 
 ## Sequence
 
@@ -46,31 +32,13 @@ its evolution trigger and recording the evidence.
 
 ### C1
 
-Discovery uses a scrubbed Git environment and requires the supplied root to be
-the exact worktree root. Normal, linked, separate-directory and submodule
-repositories work independently. Non-repository and nested targets install
-without a binding, report this and give Git initialization and rerun guidance;
-session falls back with guidance. Discovery errors and unsafe state refuse.
-Never read or migrate the legacy file. Only true absence falls back; dangling
-links, reparse points, wrong types and unreadable state refuse before launch.
-Preserve schema, executable-shape, tracked in-project executable and warned
-stale-executable behavior. Writes stay inside verified per-worktree
-administration through a dedicated guard; unsafe destinations cannot be
-clobbered even with force. Existing safe bindings survive unless forced. Do
-not relax the target-tree guard. Guidance explains that copied administration
-or a delivered pointer can supply a binding and must be trusted or rebound.
+Discovery uses a scrubbed Git environment and requires the supplied root to be the exact worktree root. Normal, linked, separate-directory and submodule repositories work independently. Non-repository and nested targets install without a binding, report this and give Git initialization and rerun guidance; session falls back with guidance. Discovery errors and unsafe state refuse. Never read or migrate the legacy file. Only true absence falls back; dangling links, reparse points, wrong types and unreadable state refuse before launch. Preserve schema, executable-shape, tracked in-project executable and warned stale-executable behavior. Writes stay inside verified per-worktree administration through a dedicated guard; unsafe destinations cannot be clobbered even with force. Existing safe bindings survive unless forced. Do not relax the target-tree guard. Guidance explains that copied administration or a delivered pointer can supply a binding and must be trusted or rebound.
 
-S2: a marker test through the real entry point detects deliberate redirection
-to the legacy file; record control and mutant outcomes. S3: mapped tests and
-gates below exercise the revised guidance and implementation.
+S2: a marker test through the real entry point detects deliberate redirection to the legacy file; record control and mutant outcomes. S3: mapped tests and gates below exercise the revised guidance and implementation.
 
 ### C2
 
-Record clean tested commit, range, canonical interpreter, pre/post state,
-commands, counts, timing, non-pass dispositions and omissions. Native Windows
-must demonstrate discovery and junction/reparse handling before acceptance;
-name any unsupported link case and leave a required unchecked case open. Hand
-implementation and evidence to independent usual and Security code reviews.
+Record clean tested commit, range, canonical interpreter, pre/post state, commands, counts, timing, non-pass dispositions and omissions. Native Windows must demonstrate discovery and junction/reparse handling before acceptance; name any unsupported link case and leave a required unchecked case open. Hand implementation and evidence to independent usual and Security code reviews.
 
 ## Scope delta
 
@@ -78,35 +46,13 @@ implementation and evidence to independent usual and Security code reviews.
 
 ## Verification
 
-Boundary A runs the mapping while iterating; Boundary B repeats it on the final
-clean committed tree under canonical Python 3.13 in **wide** mode for the
-trust boundary, with `Certified by: pending`. Split selections within the
-pytest guard's file limit and reconcile their union. No full certification run
-is authorized by this plan.
+Boundary A runs the mapping while iterating; Boundary B repeats it on the final clean committed tree under canonical Python 3.13 in **wide** mode for the trust boundary, with `Certified by: pending`. Split selections within the pytest guard's file limit and reconcile their union. No full certification run is authorized by this plan.
 
-* Add and run `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py`
-  (proposed), including the control and deliberate legacy-redirection mutant.
-  The inventory maps the entry points, layout, link, refusal, force and
-  containment cases and the same native Windows command and required cases.
-* Run owning families `bootstrap/tests/test_session_binding_untracked.py`,
-  `bootstrap/tests/test_session_binding_gate_and_printing_hold.py`,
-  `bootstrap/tests/test_session_kernel.py`, `bootstrap/tests/test_session_failsafe.py`,
-  `bootstrap/tests/test_session_writes_contained.py`,
-  `bootstrap/tests/test_install_module.py`, `bootstrap/tests/test_skills_install.py`,
-  `bootstrap/tests/test_skills_security.py`, `bootstrap/tests/test_security_leaf.py`
-  and `bootstrap/tests/test_security_stack.py`, plus
-  `bootstrap/tests/test_claim_check_module.py` for the exclusion consumer.
-* Run `python scripts/claim_check.py` on changed documents,
-  `python scripts/check_cairn.py`, `python scripts/link_check.py`,
-  `python scripts/quality_gate.py --sub neutrality --sub redundancy`, and
-  `python -m pytest bootstrap/tests/test_security_lint.py` for the engine
-  security lint; a skip does not satisfy it. Run snippet sync if a synced source
-  changes. Preserve applicable frozen-file and AST re-anchor ceremonies; do not
-  compare against a historical anchor as change verification.
+* Add and run `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py` (proposed), including the control and deliberate legacy-redirection mutant. The inventory maps the entry points, layout, link, refusal, force and containment cases and the same native Windows command and required cases.
+* Run owning families `bootstrap/tests/test_session_binding_untracked.py`, `bootstrap/tests/test_session_binding_gate_and_printing_hold.py`, `bootstrap/tests/test_session_kernel.py`, `bootstrap/tests/test_session_failsafe.py`, `bootstrap/tests/test_session_writes_contained.py`, `bootstrap/tests/test_install_module.py`, `bootstrap/tests/test_skills_install.py`, `bootstrap/tests/test_skills_security.py`, `bootstrap/tests/test_security_leaf.py` and `bootstrap/tests/test_security_stack.py`, plus `bootstrap/tests/test_claim_check_module.py` for the exclusion consumer.
+* Run `python scripts/claim_check.py` on changed documents, `python scripts/check_cairn.py`, `python scripts/link_check.py`, `python scripts/quality_gate.py --sub neutrality --sub redundancy`, and `python -m pytest bootstrap/tests/test_security_lint.py` for the engine security lint; a skip does not satisfy it. Run snippet sync if a synced source changes. Preserve applicable frozen-file and AST re-anchor ceremonies; do not compare against a historical anchor as change verification.
 
-Boundary C independently falsifies the reviewed change and verification record;
-its reviewer records bounding and a targeted ledger, without running the full
-suite.
+Boundary C independently falsifies the reviewed change and verification record; its reviewer records bounding and a targeted ledger, without running the full suite.
 
 
 ## Plan review -- Codex gpt-6.1-sol -- 2026-10-30
@@ -152,40 +98,11 @@ Assurance path: high-assurance
 2. **Best alternative.** Retain the two chunks and dedicated administration guard; finish the security mapping rather than weaken the existing target-tree guard or omit supported layouts -- plan Sequence and C1; `bootstrap/_scaffold/install.py::write_local_env`.
 3. **What would show it wrong.** An ordinary Git pointer is rejected, a filesystem link redirects binding access, an unsafe forced write escapes administration, or an untested required Windows case is accepted -- source proposal Current contract; plan C1–C2.
 
-The strongest feature is separation of delivered content from a local executable
-choice without silently migrating the old authority. The plan correctly keeps
-copied administration and delivered Git pointers as explicit trust assumptions;
-this relocation does not authenticate either administration or the executable.
+The strongest feature is separation of delivered content from a local executable choice without silently migrating the old authority. The plan correctly keeps copied administration and delivered Git pointers as explicit trust assumptions; this relocation does not authenticate either administration or the executable.
 
-**S1 -- blocking: map the security boundary to discriminating checks.** The
-Verification list names broad families and “unsafe destinations,” but does not
-map the accepted distinction between a regular Git pointer and a filesystem
-link or reparse point in that pointer or its binding path. A final-file-only
-check would miss an unsafe ancestor; a blanket external-path refusal would
-break linked, separate-directory and submodule support. The accepted Current
-contract explicitly requires both sides. Existing security helpers are not
-proof of the future path: `tools/session.py::_binding_git_env` scrubs overrides,
-while `bootstrap/_scaffold/install.py::write_local_env` currently writes under
-the checkout guard. **Satisfier:** extend P1's reviewed mapping with exact test
-files/nodes and commands through both real entry points, distinguishing valid
-regular pointers from linked/reparse pointer and binding-path components,
-true absence from dangling/unreadable/wrong-type state, and hostile discovery
-from non-repository/nested targets. Map force and non-force containment and
-no-launch assertions, independent worktree bindings, and the legacy marker
-control/mutant command. Name the native Windows command and required
-junction/reparse cases; an unavailable required case stays open as C2 already
-requires. Proposed tests may be identified as such. This specifies the accepted
-checks and removes no outcome.
+**S1 -- blocking: map the security boundary to discriminating checks.** The Verification list names broad families and “unsafe destinations,” but does not map the accepted distinction between a regular Git pointer and a filesystem link or reparse point in that pointer or its binding path. A final-file-only check would miss an unsafe ancestor; a blanket external-path refusal would break linked, separate-directory and submodule support. The accepted Current contract explicitly requires both sides. Existing security helpers are not proof of the future path: `tools/session.py::_binding_git_env` scrubs overrides, while `bootstrap/_scaffold/install.py::write_local_env` currently writes under the checkout guard. **Satisfier:** extend P1's reviewed mapping with exact test files/nodes and commands through both real entry points, distinguishing valid regular pointers from linked/reparse pointer and binding-path components, true absence from dangling/unreadable/wrong-type state, and hostile discovery from non-repository/nested targets. Map force and non-force containment and no-launch assertions, independent worktree bindings, and the legacy marker control/mutant command. Name the native Windows command and required junction/reparse cases; an unavailable required case stays open as C2 already requires. Proposed tests may be identified as such. This specifies the accepted checks and removes no outcome.
 
-**Coverage:** claims/design/fail-closed behavior: C1 and S1; production paths
-and reuse: the two reader/writer helpers cited above and the plan's named
-entry points; consistency/drift: source proposal Current contract against plan
-Scope and C1–C2; lifecycle: separate Security obligation and C2's Windows fence;
-scope/scientific validity: accepted residuals preserved, no scientific surface;
-satisfier: S1. **Not covered:** no implementation exists, and no tests or native
-Windows probes were run during active certification. Same-user races and
-executable provenance remain outside the accepted boundary. Existing P1 also
-remains for the author's response; this pass does not clear it.
+**Coverage:** claims/design/fail-closed behavior: C1 and S1; production paths and reuse: the two reader/writer helpers cited above and the plan's named entry points; consistency/drift: source proposal Current contract against plan Scope and C1–C2; lifecycle: separate Security obligation and C2's Windows fence; scope/scientific validity: accepted residuals preserved, no scientific surface; satisfier: S1. **Not covered:** no implementation exists, and no tests or native Windows probes were run during active certification. Same-user races and executable provenance remain outside the accepted boundary. Existing P1 also remains for the author's response; this pass does not clear it.
 
 
 ## Response to plan review -- Codex gpt-6.1-sol -- 2026-10-30
@@ -198,10 +115,7 @@ remains for the author's response; this pass does not clear it.
 ## Implementation verification -- Codex GPT-6 -- 2026-10-30
 
 **Boundary B mode**: wide. This changes a trust boundary and user-facing
-installer/resolver paths. The clean run covered the portable real-entry-point
-control/mutant, Git layouts and worktree isolation, refusal and containment,
-binding consumers, tracked-executable checks, installed copies, security
-families, claim-check exclusions, and required prose gates.
+installer/resolver paths. The clean run covered the portable real-entry-point control/mutant, Git layouts and worktree isolation, refusal and containment, binding consumers, tracked-executable checks, installed copies, security families, claim-check exclusions, and required prose gates.
 
 **Certified by**: pending
 
@@ -224,28 +138,13 @@ families, claim-check exclusions, and required prose gates.
 | `python scripts/claim_check.py <each changed document>` | 0 | all five documents OK; existing allowlisted paths reported | <1s |
 
 **Legacy assertion mapping**: tests that proved `dev/.cairn/local-env.json`
-could not be replaced or reinterpreted through Git tracking, spelling aliases,
-hard links, inode identity, or index flags enforced authority of the old
-checkout file. That authority is the accepted changed behavior: the file is
-never read or migrated. `test_legacy_checkout_file_is_never_read` and the
-real-entry-point control/mutant now prove that boundary. Binding path links,
-wrong types, dangling state, unreadable state, discovery failures and timeout
-refusal are exercised against Git administration. The distinct promise that a
-selected in-project executable tracked by Git is refused remains exercised by
-the retained tracked-executable and submodule-executable tests. Existing
-malformed/stale binding, terminal encoding, child framing, containment,
-scrubbed Git invocation and warning behavior tests remain in the mapped run.
+could not be replaced or reinterpreted through Git tracking, spelling aliases, hard links, inode identity, or index flags enforced authority of the old checkout file. That authority is the accepted changed behavior: the file is never read or migrated. `test_legacy_checkout_file_is_never_read` and the real-entry-point control/mutant now prove that boundary. Binding path links, wrong types, dangling state, unreadable state, discovery failures and timeout refusal are exercised against Git administration. The distinct promise that a selected in-project executable tracked by Git is refused remains exercised by the retained tracked-executable and submodule-executable tests. Existing malformed/stale binding, terminal encoding, child framing, containment, scrubbed Git invocation and warning behavior tests remain in the mapped run.
 
 **Non-pass disposition**: none in the mapped run. The control passes without
-launching the legacy marker; its deliberate redirection mutant launches the
-marker and is detected by the same assertion.
+launching the legacy marker; its deliberate redirection mutant launches the marker and is detected by the same assertion.
 
 **Known omissions and open criterion**: native Windows was not available.
-Discovery and junction/reparse handling were therefore not demonstrated on
-Windows; a POSIX skip is not accepted as evidence. C2 and the required Windows
-acceptance criterion remain open, so this record does not assert
-`Implementation verified at` and the plan remains `implementing`. No full-suite
-certification, code review, or push occurred.
+Discovery and junction/reparse handling were therefore not demonstrated on Windows; a POSIX skip is not accepted as evidence. C2 and the required Windows acceptance criterion remain open, so this record does not assert `Implementation verified at` and the plan remains `implementing`. No full-suite certification, code review, or push occurred.
 
 ## Interim code review -- Codex GPT-6 -- 2026-10-30
 
@@ -299,19 +198,12 @@ The Maintainer clarified in chat, relayed by the coordinating agent:
 
 > The plan should not require that
 
-Accordingly, earlier statements in this plan that require repinning or
-re-anchoring are superseded as plan requirements. Neither ceremony is a
-prerequisite for completing or archiving this plan. The new baseline is a
-v0.6 board item; repinning and re-anchoring occur at a version cut or when
-the Maintainer asks. This amendment does not authorize a ceremony or waive
-other checks, reviews, or acceptance criteria. Earlier evidence remains a
-record of what was known and done at the time.
+Accordingly, earlier statements in this plan that require repinning or re-anchoring are superseded as plan requirements. Neither ceremony is a prerequisite for completing or archiving this plan. The new baseline is a v0.6 board item; repinning and re-anchoring occur at a version cut or when the Maintainer asks. This amendment does not authorize a ceremony or waive other checks, reviews, or acceptance criteria. Earlier evidence remains a record of what was known and done at the time.
 
 ## Implementation verification -- Codex GPT-6 -- 2026-10-30
 
 **Boundary B mode**: wide. The mapped owning families and gates cover the
-trust boundary, installed copies and consumers described in the earlier
-record; unknown dependencies are not claimed covered.
+trust boundary, installed copies and consumers described in the earlier record; unknown dependencies are not claimed covered.
 
 **Certified by**: pending
 
@@ -323,27 +215,12 @@ record; unknown dependencies are not claimed covered.
 
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
-The 13 pytest files named in Verification, including the portable file and
-security lint, ran together: **568 passed in 38.98s**, with no skips or other
-non-pass results. The legacy control and deliberate mutant both behaved as
-expected within that portable run. `scripts/check_cairn.py` and
-`scripts/link_check.py` passed on 197 Markdown files; the latter did not probe
-103 external links. `scripts/quality_gate.py --sub neutrality --sub redundancy`
-passed with zero failures (43 and 1 informational notices). `scripts/claim_check.py`
-passed separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`,
-`bootstrap/SAFETY.md`, this plan and its coverage inventory; existing allowlisted
-paths were reported. All commands used the interpreter above.
+The 13 pytest files named in Verification, including the portable file and security lint, ran together: **568 passed in 38.98s**, with no skips or other non-pass results. The legacy control and deliberate mutant both behaved as expected within that portable run. `scripts/check_cairn.py` and `scripts/link_check.py` passed on 197 Markdown files; the latter did not probe 103 external links. `scripts/quality_gate.py --sub neutrality --sub redundancy` passed with zero failures (43 and 1 informational notices). `scripts/claim_check.py` passed separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`, `bootstrap/SAFETY.md`, this plan and its coverage inventory; existing allowlisted paths were reported. All commands used the interpreter above.
 
-An earlier run on `367d1176` found one failure (567 passed): the shipped session
-copy lacked the malformed-administration fix. `1acf7ecc` synchronized it and
-the mapped rerun above passed. A first claim-check invocation incorrectly passed
-multiple paths and exited 2; the separate invocations above replaced it.
+An earlier run on `367d1176` found one failure (567 passed): the shipped session copy lacked the malformed-administration fix. `1acf7ecc` synchronized it and the mapped rerun above passed. A first claim-check invocation incorrectly passed multiple paths and exited 2; the separate invocations above replaced it.
 
 **Open criterion**: native Windows discovery and junction/reparse handling remain
-unverified. No Windows runtime was available on this host, and the portable file
-does not explicitly create junctions. The plan remains `implementing`; this
-record does not claim implementation verification or handoff readiness. No full
-certification run occurred.
+unverified. No Windows runtime was available on this host, and the portable file does not explicitly create junctions. The plan remains `implementing`; this record does not claim implementation verification or handoff readiness. No full certification run occurred.
 
 ## Interim code review follow-up -- Codex GPT-6 -- 2026-10-30
 
@@ -371,31 +248,17 @@ certification run occurred.
 ## Implementation verification -- Codex GPT-6 -- 2026-10-30
 
 **Boundary B mode**: wide; the trust-boundary mapping and known consumer
-coverage are as described in the earlier records. Unknown dependencies are not
-claimed covered. **Certified by**: pending.
+coverage are as described in the earlier records. Unknown dependencies are not claimed covered. **Certified by**: pending.
 
 **Tested commit**: `13fae5bbd9a0e2aad6722f9cf21ef9ee2da9202a`.
 **Reviewed range**: `49e6a59123b88bf954d1b5ee4e7a6a6ba2b0fc05`..`13fae5bbd9a0e2aad6722f9cf21ef9ee2da9202a`.
 **Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
-The 13 pytest files listed in Verification ran together: **569 passed in
-37.99s**, with no skips or other non-pass results. The portable test now drives
-the malformed-administration handoff through `main()` for both source and
-shipped copies and asserts no sub-tool launches. The legacy control and mutant
-also passed their assertions. `scripts/check_cairn.py` and `scripts/link_check.py`
-passed on 197 Markdown files; link-check did not probe 103 external links.
-`scripts/quality_gate.py --sub neutrality --sub redundancy` passed with zero
-failures (43 and 1 informational notices). `scripts/claim_check.py` passed
-separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`,
-`bootstrap/SAFETY.md`, this plan and its coverage inventory, with existing
-allowlisted paths reported. All commands used the interpreter above.
+The 13 pytest files listed in Verification ran together: **569 passed in 37.99s**, with no skips or other non-pass results. The portable test now drives the malformed-administration handoff through `main()` for both source and shipped copies and asserts no sub-tool launches. The legacy control and mutant also passed their assertions. `scripts/check_cairn.py` and `scripts/link_check.py` passed on 197 Markdown files; link-check did not probe 103 external links. `scripts/quality_gate.py --sub neutrality --sub redundancy` passed with zero failures (43 and 1 informational notices). `scripts/claim_check.py` passed separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`, `bootstrap/SAFETY.md`, this plan and its coverage inventory, with existing allowlisted paths reported. All commands used the interpreter above.
 
 **Open criterion**: native Windows discovery and junction/reparse handling
-remain unverified; no Windows runtime is available here and the portable file
-does not explicitly create junctions. The plan remains `implementing`; this
-record does not claim implementation verification or handoff readiness. No
-full certification run occurred.
+remain unverified; no Windows runtime is available here and the portable file does not explicitly create junctions. The plan remains `implementing`; this record does not claim implementation verification or handoff readiness. No full certification run occurred.
 
 ## Interim code review follow-up -- Codex GPT-6 -- 2026-10-30
 
@@ -468,26 +331,19 @@ full certification run occurred.
 
 ## Maintainer allowance -- 2026-10-30
 
-After being told that native Windows execution is missing but the tests and
-runner are prepared and reviewed, the Maintainer said in chat, relayed by the
-coordinating agent:
+After being told that native Windows execution is missing but the tests and runner are prepared and reviewed, the Maintainer said in chat, relayed by the coordinating agent:
 
 > Just put that as a plan follow-up if it's otherwise done. If the tests are built and you think they're correct, that's got to be good enough.
 
 **Scope delta**: native Windows execution is deferred as a follow-up, with the
-loss of measured Windows discovery and junction/reparse evidence explicitly
-accepted. Run `python scripts/run_windows_interpreter_binding.py` on native
-Windows with Python 3.13 and record the result, including unsupported or
-privilege-blocked cases. This allowance does not claim those tests passed or
-remove the remaining verification and review obligations.
+loss of measured Windows discovery and junction/reparse evidence explicitly accepted. Run `python scripts/run_windows_interpreter_binding.py` on native Windows with Python 3.13 and record the result, including unsupported or privilege-blocked cases. This allowance does not claim those tests passed or remove the remaining verification and review obligations.
 
 **Elapsed / tokens**: unknown / unknown.
 
 ## Implementation verification -- Codex GPT-6 -- 2026-10-30
 
 **Boundary B mode**: wide; the earlier mapping covers the installer, source and
-shipped resolver, their consumers and security boundary. Windows test and
-runner preparation are included. Unknown dependencies are not claimed covered.
+shipped resolver, their consumers and security boundary. Windows test and runner preparation are included. Unknown dependencies are not claimed covered.
 **Certified by**: pending.
 
 **Tested commit**: `a2f7bbf9a31bf55b6b90841805c0823585a406f3`.
@@ -495,22 +351,9 @@ runner preparation are included. Unknown dependencies are not claimed covered.
 **Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
-The 13 pytest files named in Verification ran together: **569 passed, 8
-skipped in 36.70s**. The eight skips are native Windows cases, deferred by the
-Maintainer allowance above; they are not Windows evidence. The legacy control
-and mutant passed their assertions. `scripts/check_cairn.py` and
-`scripts/link_check.py` passed on 199 Markdown files; link-check did not probe
-99 external links. `scripts/quality_gate.py --sub neutrality --sub redundancy`
-passed with zero failures (43 and 1 informational notices). `scripts/claim_check.py`
-passed separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`,
-`bootstrap/SAFETY.md`, this plan and its coverage inventory; existing allowlisted
-paths were reported. All commands used the interpreter above.
+The 13 pytest files named in Verification ran together: **569 passed, 8 skipped in 36.70s**. The eight skips are native Windows cases, deferred by the Maintainer allowance above; they are not Windows evidence. The legacy control and mutant passed their assertions. `scripts/check_cairn.py` and `scripts/link_check.py` passed on 199 Markdown files; link-check did not probe 99 external links. `scripts/quality_gate.py --sub neutrality --sub redundancy` passed with zero failures (43 and 1 informational notices). `scripts/claim_check.py` passed separately on `AGENTS.md`, `templates/core/AGENTS.md`, `bootstrap/UPGRADE.md`, `bootstrap/SAFETY.md`, this plan and its coverage inventory; existing allowlisted paths were reported. All commands used the interpreter above.
 
-The preceding run at `9cdf9dcf` had 568 passed, 8 Windows skips and one
-security-lint failure: Bandit flagged parsing the pytest XML report. The
-runner now marks that call with its private, locally generated report rationale;
-the mapped rerun passed the security lint. Native Windows remains a follow-up,
-not a passing result. No full certification run occurred.
+The preceding run at `9cdf9dcf` had 568 passed, 8 Windows skips and one security-lint failure: Bandit flagged parsing the pytest XML report. The runner now marks that call with its private, locally generated report rationale; the mapped rerun passed the security lint. Native Windows remains a follow-up, not a passing result. No full certification run occurred.
 
 **Implementation verified at**: `a2f7bbf9a31bf55b6b90841805c0823585a406f3`, subject to the Maintainer's recorded Windows follow-up allowance. Handed to independent usual and Security code reviews.
 

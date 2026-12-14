@@ -80,31 +80,13 @@ Reviewed commit: f8b02eea
 
 **Foundations**
 
-1. **Should this happen?** Yes: it supplies the requested starter through the
-   existing core install path while making preservation, collision adoption,
-   deletion and the combined word cap observable. Evidence: board direction,
-   proposal outcomes and the existing changelog flow in `bootstrap/UPGRADE.md`.
-2. **Best alternative.** Keep the optional convention and let teams create a
-   router themselves. That is cheaper to implement but omits the starter the
-   Maintainer expressly requested; reusing living-state delivery is the smaller
-   mechanism that delivers it.
-3. **What would show it wrong?** A public install overwriting existing rules,
-   an upgrade restoring a deliberate deletion, or an arbitrary lock record
-   obtaining the exemption. The proposed public checks target each fault;
-   RULES-specific outcomes remain unmeasured, as the author states.
+1. **Should this happen?** Yes: it supplies the requested starter through the existing core install path while making preservation, collision adoption, deletion and the combined word cap observable. Evidence: board direction, proposal outcomes and the existing changelog flow in `bootstrap/UPGRADE.md`.
+2. **Best alternative.** Keep the optional convention and let teams create a router themselves. That is cheaper to implement but omits the starter the Maintainer expressly requested; reusing living-state delivery is the smaller mechanism that delivers it.
+3. **What would show it wrong?** A public install overwriting existing rules, an upgrade restoring a deliberate deletion, or an arbitrary lock record obtaining the exemption. The proposed public checks target each fault; RULES-specific outcomes remain unmeasured, as the author states.
 
-Two small clarifications would help the Decision: state that existing
-`--force` overwrite behavior is retained (`bootstrap/UPGRADE.md:571`), and name
-`docs/methodology/doc-governance.md` among the pages whose no-stub description
-must change. The stated consistency scope already covers both; neither needs
-another review pass.
+Two small clarifications would help the Decision: state that existing `--force` overwrite behavior is retained (`bootstrap/UPGRADE.md:571`), and name `docs/methodology/doc-governance.md` among the pages whose no-stub description must change. The stated consistency scope already covers both; neither needs another review pass.
 
-**Audience:** Ownership, collision and deletion are person-level choices;
-agent installation duties remain in operative homes. No governing rule is
-removed by this proposal. **Coverage:** Read committed proposal, template,
-board direction and existing delivery documentation. Did not establish actual
-RULES collision behavior, run implementation checks, perform Security Review
-or make a Decision.
+**Audience:** Ownership, collision and deletion are person-level choices; agent installation duties remain in operative homes. No governing rule is removed by this proposal. **Coverage:** Read committed proposal, template, board direction and existing delivery documentation. Did not establish actual RULES collision behavior, run implementation checks, perform Security Review or make a Decision.
 
 ## Response -- GPT-6.1 Terra (Author) -- 2026-11-12
 
@@ -120,38 +102,13 @@ Reviewed commit: 8188e7e5c7ad3eb5431aedb099dda6bc5fa5e408
 
 **Foundations**
 
-1. **Should this happen as framed?** Yes: an explicitly project-owned starter
-   can reuse existing delivery without granting its contents source authority.
-   The proposal limits the exemption to adopter content and retains source and
-   merge-ancestor checks; current policy rejects arbitrary opt-outs --
-   `bootstrap/verify_integrity.py:445`.
-2. **Best alternative.** Leave the router optional and untracked. That removes
-   collision work but omits the requested starter; reuse is credible because
-   public changelog adoption stages both versions and retains the exact adopter
-   bytes as a tracked fork --
-   `bootstrap/tests/test_upgrade_module_additions.py:1033`.
-3. **What would show it wrong?** Public stage/apply restoring deleted rules,
-   replacing edited rules, accepting changed collision evidence or exempting a
-   script would falsify the design. Existing adoption and integrity workflows
-   supply the test homes; RULES-specific outcomes remain prospective --
-   proposal verification plan; `bootstrap/tests/test_upgrade.py:2413`.
+1. **Should this happen as framed?** Yes: an explicitly project-owned starter can reuse existing delivery without granting its contents source authority. The proposal limits the exemption to adopter content and retains source and merge-ancestor checks; current policy rejects arbitrary opt-outs -- `bootstrap/verify_integrity.py:445`.
+2. **Best alternative.** Leave the router optional and untracked. That removes collision work but omits the requested starter; reuse is credible because public changelog adoption stages both versions and retains the exact adopter bytes as a tracked fork -- `bootstrap/tests/test_upgrade_module_additions.py:1033`.
+3. **What would show it wrong?** Public stage/apply restoring deleted rules, replacing edited rules, accepting changed collision evidence or exempting a script would falsify the design. Existing adoption and integrity workflows supply the test homes; RULES-specific outcomes remain prospective -- proposal verification plan; `bootstrap/tests/test_upgrade.py:2413`.
 
-The proposal correctly treats preservation as implementation work. Living-state
-status skips content attestation, not upgrade processing; missing tracked
-mergeable files currently become review-only, and ancestors are verified before
-merging -- `bootstrap/_scaffold/upgrade.py:866` and
-`bootstrap/_scaffold/upgrade.py:905`. Collision adoption records separate
-upstream and adopter hashes; new-core ownership conflicts remain blocked --
-`bootstrap/_scaffold/upgrade.py:1910` and
-`bootstrap/_scaffold/upgrade.py:995`.
+The proposal correctly treats preservation as implementation work. Living-state status skips content attestation, not upgrade processing; missing tracked mergeable files currently become review-only, and ancestors are verified before merging -- `bootstrap/_scaffold/upgrade.py:866` and `bootstrap/_scaffold/upgrade.py:905`. Collision adoption records separate upstream and adopter hashes; new-core ownership conflicts remain blocked -- `bootstrap/_scaffold/upgrade.py:1910` and `bootstrap/_scaffold/upgrade.py:995`.
 
-**Covered:** Committed clarified proposal, existing install preservation/force,
-collision adoption, deletion classification, ancestor binding and allowlist
-enforcement, with public workflow controls. Ownership/force documentation
-clarifications preserve agent duties and name the changed doctrine home.
-**Not covered:** No RULES implementation, public-command rerun, mutation,
-suite, release attestation or Decision. This exemption cannot authenticate the
-meaning of project-authored agent instructions, as the proposal states.
+**Covered:** Committed clarified proposal, existing install preservation/force, collision adoption, deletion classification, ancestor binding and allowlist enforcement, with public workflow controls. Ownership/force documentation clarifications preserve agent duties and name the changed doctrine home. **Not covered:** No RULES implementation, public-command rerun, mutation, suite, release attestation or Decision. This exemption cannot authenticate the meaning of project-authored agent instructions, as the proposal states.
 
 ## Decision -- Human Maintainer -- 2026-11-12
 

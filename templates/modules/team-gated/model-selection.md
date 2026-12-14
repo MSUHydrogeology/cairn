@@ -3,30 +3,11 @@
 
 <!-- promises: The local and shipped model-selection guides carry the same text. -->
 
-**Selected when:** the project sits at **moderate or complex** on
-the Complexity axis (`install/dimensions/complexity.md`) — Review weight
-and verification depth are non-trivial, capability-floor failures
-have real cost. A greenfield experimental project at low
-complexity does not install this module; if its complexity
-placement moves up later the bootstrap re-evaluates.
-**Adds to:** the role-and-capability discipline in
-`docs/methodology/roles.md` (the "Capability floors" section), plus
-adopter-local configuration mapping the tier labels to specific
-models.
+**Selected when:** the project sits at **moderate or complex** on the Complexity axis (`install/dimensions/complexity.md`) — Review weight and verification depth are non-trivial, capability-floor failures have real cost. A greenfield experimental project at low complexity does not install this module; if its complexity placement moves up later the bootstrap re-evaluates. **Adds to:** the role-and-capability discipline in `docs/methodology/roles.md` (the "Capability floors" section), plus adopter-local configuration mapping the tier labels to specific models.
 
-(The module's file lives under `team-gated/` per Cairn's catch-all
-convention for conditional modules; the actual gating axis —
-Complexity — is named in the Selected-when header above. Other
-modules follow the same pattern: `legacy-agent` gates on Age;
-`dual-language-tests` gates on Language.)
+(The module's file lives under `team-gated/` per Cairn's catch-all convention for conditional modules; the actual gating axis — Complexity — is named in the Selected-when header above. Other modules follow the same pattern: `legacy-agent` gates on Age; `dual-language-tests` gates on Language.)
 
-A project at moderate or complex on the Complexity axis cannot
-afford to leave the capability-floor question implicit. The
-doctrine names the floor as adopter-local tier labels (high /
-medium / low capability); this module gives the adopter the
-rubric, the per-role default mapping, and a mapping file
-(`dev/.cairn/model-selection-mapping.yml`) they fill in with the
-models they actually use.
+A project at moderate or complex on the Complexity axis cannot afford to leave the capability-floor question implicit. The doctrine names the floor as adopter-local tier labels (high / medium / low capability); this module gives the adopter the rubric, the per-role default mapping, and a mapping file (`dev/.cairn/model-selection-mapping.yml`) they fill in with the models they actually use.
 
 ## Template content
 
@@ -78,10 +59,7 @@ Merged into the adopter's role/configuration documentation:
 
 ## Orchestrated work — tiering the fan-out (template content)
 
-The role→tier table above governs the **human-role roster**. Orchestrated
-sub-agents — the fan-out a single call can spawn — use the same **task floors**,
-not the orchestrator's tier or the lifecycle lane. A leaf's assignment does
-not transfer the orchestrator's authority or its review obligations.
+The role→tier table above governs the **human-role roster**. Orchestrated sub-agents — the fan-out a single call can spawn — use the same **task floors**, not the orchestrator's tier or the lifecycle lane. A leaf's assignment does not transfer the orchestrator's authority or its review obligations.
 
 > **Tier the fan-out by task, not by inheritance.** A sub-agent gets its
 > capability floor from *its own task* and does not silently inherit the
@@ -169,22 +147,8 @@ not transfer the orchestrator's authority or its review obligations.
 > Add a row for each additional family assigned to a tier. The mapping is an
 > assignment, not a benchmark claim, and no routine authenticates it.
 
-**Filling the mapping.** The adopter-local mapping is
-`dev/.cairn/model-selection-mapping.yml`: at least one row per tier you populate (high, medium, low, frontier), copying the shape of the seeded row. In `model`, name the model family,
-never a version; add another row for every additional family assigned to that tier. Put
-the Maintainer assignment and date in `source` and `date_verified`. The assignment does
-not claim benchmark evidence. `python dev/tools/check_model_selection.py` exits 0 once no
-placeholder remains and at least one row exists. It checks shape, not truth or
-authorization, and nothing reads `date_verified`; a person checks the assignment. The
-installing agent runs the check at acceptance; after that a person runs it because
-nothing does so automatically.
+**Filling the mapping.** The adopter-local mapping is `dev/.cairn/model-selection-mapping.yml`: at least one row per tier you populate (high, medium, low, frontier), copying the shape of the seeded row. In `model`, name the model family, never a version; add another row for every additional family assigned to that tier. Put the Maintainer assignment and date in `source` and `date_verified`. The assignment does not claim benchmark evidence. `python dev/tools/check_model_selection.py` exits 0 once no placeholder remains and at least one row exists. It checks shape, not truth or authorization, and nothing reads `date_verified`; a person checks the assignment. The installing agent runs the check at acceptance; after that a person runs it because nothing does so automatically.
 
 ## Notes on the gating
 
-This module is **conditionally installed**: the gate is the `Selected when:`
-header above (moderate-or-complex on Complexity), mirroring `legacy-agent` (Age)
-and `dual-language-tests` (Language). A project at low complexity does not
-install it. A solo team still has tiers to choose between within one maker's
-lineup, and the tier rule in `AGENTS.md` covers every profile, with or without
-this module. The module is **doctrine-tracked**, not a config schema: the
-adopter's tier-to-model assignment lives in its own mapping file.
+This module is **conditionally installed**: the gate is the `Selected when:` header above (moderate-or-complex on Complexity), mirroring `legacy-agent` (Age) and `dual-language-tests` (Language). A project at low complexity does not install it. A solo team still has tiers to choose between within one maker's lineup, and the tier rule in `AGENTS.md` covers every profile, with or without this module. The module is **doctrine-tracked**, not a config schema: the adopter's tier-to-model assignment lives in its own mapping file.

@@ -103,13 +103,7 @@ Same as the proposal: preserved. Four readings, for the reviewer to confirm. (1)
 - Not run: Windows and Linux; any R, Rust or MATLAB toolchain; the full `test_interpreted_rows.py` after step 5 (see the closeout).
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.

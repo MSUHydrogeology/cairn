@@ -27,64 +27,33 @@ adding a separate plan and plan reviews. Required code reviews and checks stay.
 
 ## Context
 
-At `fbb53ebb`, the release-test implementer reports Bandit's B314 finding at
-`templates/skills/_lib/pulse.py:166`, failing the security-lint check and the
-connected public release-record fixture. Sol's read-only comparison found the
-bounded reader and parser identical to their pre-extraction implementation in
-`8cec9b83^:tools/gauge.py`; shipping Pulse brought that call into the scanner.
-This assessment covers document-definition and entity expansion, not all XML
-resource-exhaustion risks.
-The first Security Review also identified a Windows defect: `_rel` returns
-backslash-separated relative paths there, while exception keys use forward
-slashes. Without correcting that, the exception would not match on Windows.
+At `fbb53ebb`, the release-test implementer reports Bandit's B314 finding at `templates/skills/_lib/pulse.py:166`, failing the security-lint check and the connected public release-record fixture. Sol's read-only comparison found the bounded reader and parser identical to their pre-extraction implementation in `8cec9b83^:tools/gauge.py`; shipping Pulse brought that call into the scanner. This assessment covers document-definition and entity expansion, not all XML resource-exhaustion risks. The first Security Review also identified a Windows defect: `_rel` returns backslash-separated relative paths there, while exception keys use forward slashes. Without correcting that, the exception would not match on Windows.
 
 ## Proposal
 
-For v0.8, add only the existing `bootstrap/security_check.py` allowlist key
-`("templates/skills/_lib/pulse.py", "B314")`, with this rationale:
+For v0.8, add only the existing `bootstrap/security_check.py` allowlist key `("templates/skills/_lib/pulse.py", "B314")`, with this rationale:
 
 > `_parse_pulse_report` parses only bounded UTF-8 text after rejecting NUL,
 > non-UTF-8 declarations, DOCTYPE and ENTITY; the input checks precede its
 > sole ElementTree call. Reassess this path/rule allowance if that changes.
 
-Update the adjacent comment describing the entries so it also names guarded
-XML parsing. Leave scanner targets, blocking severity, other findings,
-exception liveness, and Pulse's guards unchanged. Keep the expected frozen-file
-change with the existing release-cut baseline wait; it does not block archive.
+Update the adjacent comment describing the entries so it also names guarded XML parsing. Leave scanner targets, blocking severity, other findings, exception liveness, and Pulse's guards unchanged. Keep the expected frozen-file change with the existing release-cut baseline wait; it does not block archive.
 
-In `_rel`, replace only
-`str(Path(filename).resolve().relative_to(CAIRN_ROOT))` with
-`Path(filename).resolve().relative_to(CAIRN_ROOT).as_posix()`. Preserve resolution,
-repository containment and the outside-repository fallback. This uses the same
-forward-slash keys on every host; no new finding is allowed beyond those keys.
-Extend `test_a_live_allowlist_entry_passes` to exercise its public `run_bandit`
-route with both ordinary and Windows-style relative path representations. The
-Windows case must fail with the old conversion. This models path rendering;
-it does not claim a native Windows scanner run or full release record.
+In `_rel`, replace only `str(Path(filename).resolve().relative_to(CAIRN_ROOT))` with `Path(filename).resolve().relative_to(CAIRN_ROOT).as_posix()`. Preserve resolution, repository containment and the outside-repository fallback. This uses the same forward-slash keys on every host; no new finding is allowed beyond those keys. Extend `test_a_live_allowlist_entry_passes` to exercise its public `run_bandit` route with both ordinary and Windows-style relative path representations. The Windows case must fail with the old conversion. This models path rendering; it does not claim a native Windows scanner run or full release record.
 
-The coordinator owns this post-archive repair. The ordinary and Security code
-reviews of the release-test changes must explicitly cover this correction too;
-neither the archived Pulse plan nor its completed reviews are reopened.
-If the Maintainer does not explicitly grant the limited plan exception, open
-a plan with both required plan reviews before implementation. No current plan
-is claimed to have already approved this allowance.
+The coordinator owns this post-archive repair. The ordinary and Security code reviews of the release-test changes must explicitly cover this correction too; neither the archived Pulse plan nor its completed reviews are reopened. If the Maintainer does not explicitly grant the limited plan exception, open a plan with both required plan reviews before implementation. No current plan is claimed to have already approved this allowance.
 
 ## Rationale
 
-Classifying the reported finding retains the scanner and the existing parser
-protections without rewriting working code merely to evade a scanner pattern.
+Classifying the reported finding retains the scanner and the existing parser protections without rewriting working code merely to evade a scanner pattern.
 
 ## Alternatives considered
 
-Keep the finding blocking: no policy change, but the connected release checks
-remain broken. Replacing the XML parser adds implementation burden unrelated
-to the demonstrated scanner limitation. Inline suppression hides the finding
-from the existing live-exception check.
+Keep the finding blocking: no policy change, but the connected release checks remain broken. Replacing the XML parser adds implementation burden unrelated to the demonstrated scanner limitation. Inline suppression hides the finding from the existing live-exception check.
 
 ## Documentation / doctrine surface
 
-One rationale and adjacent comment in the existing security command; this
-proposal records the decision. No methodology or shipped guidance changes.
+One rationale and adjacent comment in the existing security command; this proposal records the decision. No methodology or shipped guidance changes.
 
 ## Evidence / verification plan
 
@@ -94,35 +63,23 @@ Use the existing public checks, with canonical Python 3.13:
 
 - `bootstrap/tests/test_security_lint.py::test_no_blocking_security_findings`;
 - `bootstrap/tests/test_security_check.py::test_run_bandit_clean_with_bandit_present`;
-- `bootstrap/tests/test_security_check.py::test_a_live_allowlist_entry_passes`,
-  extended as specified above, plus the existing stale-entry and unallowlisted
-  finding controls;
+- `bootstrap/tests/test_security_check.py::test_a_live_allowlist_entry_passes`, extended as specified above, plus the existing stale-entry and unallowlisted finding controls;
 - `bootstrap/tests/integration/test_gauge.py::test_invalid_xml_and_impossible_counts_fail_without_echoing_input`;
 - `bootstrap/tests/integration/test_gauge.py::test_utf16_and_nul_are_rejected_before_xml_parsing`.
 
-After the correction commits, retry only the blocked
-`bootstrap/tests/test_security_check.py::test_committed_fixture_connects_real_record_and_join_entrypoints`.
-No new permanent tests or broad suite. Retain failures as failures until these pass.
+After the correction commits, retry only the blocked `bootstrap/tests/test_security_check.py::test_committed_fixture_connects_real_record_and_join_entrypoints`. No new permanent tests or broad suite. Retain failures as failures until these pass.
 
 ### Examples / smoke checks
 
-Claim and link checks on this proposal; the real scanner checks above establish
-that the exception is live rather than relying on an invented finding.
+Claim and link checks on this proposal; the real scanner checks above establish that the exception is live rather than relying on an invented finding.
 
 #### Security preflight
 
-- **S1:** The gate reads its committed allowance and Bandit's report; the report
-  being classified does not set the allowance.
-- **S2:** Existing hostile XML and UTF-16/NUL public cases must still reject.
-  Existing scanner tests exercise unallowlisted findings and stale allowances.
-- **S3:** The security-lint test and release command run Bandit over its existing
-  targets, including shipped Pulse. No target is removed.
-- **S4:** Scanner errors, unrelated findings and stale allowances still fail;
-  this one matching path/rule is permitted. Separator conversion happens only
-  after the existing resolved-repository-relative operation succeeds; outside
-  paths retain their existing unmatched fallback.
-- **S5:** A future unsafe B314 call in this file would share the allowance;
-  source review must reassess it. No general XML-safety claim is made.
+- **S1:** The gate reads its committed allowance and Bandit's report; the report being classified does not set the allowance.
+- **S2:** Existing hostile XML and UTF-16/NUL public cases must still reject. Existing scanner tests exercise unallowlisted findings and stale allowances.
+- **S3:** The security-lint test and release command run Bandit over its existing targets, including shipped Pulse. No target is removed.
+- **S4:** Scanner errors, unrelated findings and stale allowances still fail; this one matching path/rule is permitted. Separator conversion happens only after the existing resolved-repository-relative operation succeeds; outside paths retain their existing unmatched fallback.
+- **S5:** A future unsafe B314 call in this file would share the allowance; source review must reassess it. No general XML-safety claim is made.
 
 ### Independent scientific check
 
@@ -130,8 +87,7 @@ N/A: no scientific assumption or result changes.
 
 ## Signals the change is wrong
 
-A forbidden XML input is accepted, another finding stops blocking, or the
-scanner no longer reports the allowed finding while the gate passes.
+A forbidden XML input is accepted, another finding stops blocking, or the scanner no longer reports the allowed finding while the gate passes.
 
 ## Scope delta
 
@@ -208,21 +164,11 @@ Reviewed commit: da4e057fd296ea65f38691a9d9df6276ef872bbf
 
 ## Author response -- Terra Medium -- 2026-11-17
 
-1. **Ordinary routing finding:** accepted. Plan reviews remain required unless
-   the Maintainer explicitly authorizes this proposal's exact one-entry repair
-   and path normalization under the ongoing ordinary and Security code reviews
-   instead of a separate plan. No agent waives that requirement.
-2. **Windows finding:** accepted in the operative text at da4e057f. Both targeted
-   reviews accept the exact normalization and public control; native Windows
-   execution is not claimed.
-3. **Summary wording:** clarified that the installed Pulse tool and parser stay
-   unchanged; the existing Cairn security command and one test do change.
+1. **Ordinary routing finding:** accepted. Plan reviews remain required unless the Maintainer explicitly authorizes this proposal's exact one-entry repair and path normalization under the ongoing ordinary and Security code reviews instead of a separate plan. No agent waives that requirement.
+2. **Windows finding:** accepted in the operative text at da4e057f. Both targeted reviews accept the exact normalization and public control; native Windows execution is not claimed.
+3. **Summary wording:** clarified that the installed Pulse tool and parser stay unchanged; the existing Cairn security command and one test do change.
 
-**Recommendation:** accept both corrections and the limited plan exception.
-The exact source edits and required checks are specified above; another plan
-adds no missing implementation design. If the exception is declined, open and
-review that plan before code changes. The proposed scanner allowance remains
-unapplied pending the Maintainer's Decision.
+**Recommendation:** accept both corrections and the limited plan exception. The exact source edits and required checks are specified above; another plan adds no missing implementation design. If the exception is declined, open and review that plan before code changes. The proposed scanner allowance remains unapplied pending the Maintainer's Decision.
 
 **Elapsed:** approximately 2 minutes. **Tokens:** unknown.
 

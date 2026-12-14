@@ -64,8 +64,7 @@ No new public symbol.
 - **Budget.** A repair read that does not fit the run's remaining bytes adds `catching_up` and is retried next refresh; its targets are not marked.
 - **The fill (`ledger.py` `_fill_unknown_cache_reads`).** `_refresh_ledger` runs it after the scan and before `_recover_retained` and `_new_ledger`, so a `--recover-recent` replay in the same refresh compares a filled count with a known one instead of reporting a count difference. For each target whose conversation had a complete re-read:
   - a re-read reply with the same key, time, fresh input and output, a known cache-read count and no `conflicting_usage` fills that one count;
-  - otherwise the target gets the tried marker and stays unknown.
-  A re-read that was not complete (identity or digest differs) marks its targets tried and fills nothing. Nothing else on a held reply changes. The fill never adds a reply, never passes through `_merge_retained_event`, and leaves folded days alone.
+  - otherwise the target gets the tried marker and stays unknown. A re-read that was not complete (identity or digest differs) marks its targets tried and fills nothing. Nothing else on a held reply changes. The fill never adds a reply, never passes through `_merge_retained_event`, and leaves folded days alone.
 - **Module promise (`scan.py` docstring).** Add: "Fill a held reply's unknown cache-read count only from an exact match in its own re-read transcript, at most once per field setting; never change a known count or add a reply."
 - **Docs.** Both measurement READMEs: one sentence that a refresh fills in a held Antigravity reply's unknown cache-read count once per field setting, before the day folds. In `dev/measurement/README.md` line 108, keep "`rebuild` does not back-fill" and add that exception.
 

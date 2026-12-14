@@ -2,32 +2,19 @@
 
 <!-- promises: Shows readers how Cairn phrases decisions, explanations, and procedure steps clearly. -->
 
-**Cairn Plain Language is a one-page writing standard for what an AI agent
-writes to a person.** It has 17 numbered rules and ships in every Cairn
-install. Its aim is that a scientist can understand what the agent wrote,
-check it, and act on it. This is version 1.1.
+**Cairn Plain Language is a one-page writing standard for what an AI agent writes to a person.** It has 17 numbered rules and ships in every Cairn install. Its aim is that a scientist can understand what the agent wrote, check it, and act on it. This is version 1.1.
 
-This page has three jobs: it shows the rules and their evidence, it gives a
-block you can paste into your own project, and it lists every source it
-cites, with what was checked about each.
+This page has three jobs: it shows the rules and their evidence, it gives a block you can paste into your own project, and it lists every source it cites, with what was checked about each.
 
 ## Why it exists
 
-A Maintainer cannot review what they cannot follow. Without a method, "write
-plainly" means whatever each agent decides, and the same failure came back
-three times in Cairn's own record: opaque terms in a proposal, test names that
-only made sense inside one plan, and reader-facing pages full of undefined
-internal codes.
+A Maintainer cannot review what they cannot follow. Without a method, "write plainly" means whatever each agent decides, and the same failure came back three times in Cairn's own record: opaque terms in a proposal, test names that only made sense inside one plan, and reader-facing pages full of undefined internal codes.
 
-Agents add a second problem: they sound surer than they are. In one study, on
-average 47% of a model's confident answers were wrong (Zhou et al., 2024).
-Fluent prose from an agent therefore raises a reader's trust without showing
-that the work was checked.
+Agents add a second problem: they sound surer than they are. In one study, on average 47% of a model's confident answers were wrong (Zhou et al., 2024). Fluent prose from an agent therefore raises a reader's trust without showing that the work was checked.
 
 ## What it asks
 
-The rules sit in four groups. The full text is in the block under "Using it in
-your own project", below.
+The rules sit in four groups. The full text is in the block under "Using it in your own project", below.
 
 | Group | Rules | What it asks of the writer |
 | --- | --- | --- |
@@ -36,8 +23,7 @@ your own project", below.
 | Instructions | 10 to 12 | One action per step. Say what the reader should see afterwards. Error messages say what to do next, without blame. |
 | Scientific reasoning | 13 to 17 | Distinguish observed or measured, simulated, assumed and expected claims. Give numbers with units and cite the source actually checked; disclose abstract-only or secondary checks when readers might infer a full-text primary check. State uncertainty as a number, not "likely", and say what you checked when relevant. |
 
-The rules limit how text is built, not which words it uses. A hydrologist's
-"hydraulic conductivity" stays; the writer defines it.
+The rules limit how text is built, not which words it uses. A hydrologist's "hydraulic conductivity" stays; the writer defines it.
 
 ## Two examples
 
@@ -73,11 +59,7 @@ After:
 
 ## What backs it
 
-The evidence is strongest where scientists are served worst today, and weakest
-for the general writing rules. No study tested these 17 rules as a set. Each
-row below says what supports one group of rules, and how strong that support
-is. Citations such as "(Budescu et al., 2014)" are listed in the References
-section at the foot of the page.
+The evidence is strongest where scientists are served worst today, and weakest for the general writing rules. No study tested these 17 rules as a set. Each row below says what supports one group of rules, and how strong that support is. Citations such as "(Budescu et al., 2014)" are listed in the References section at the foot of the page.
 
 | Rules | Studies | Standards and guides | Cairn's own record | Strength |
 | --- | --- | --- | --- | --- |
@@ -92,67 +74,22 @@ section at the foot of the page.
 | 15, 16 (uncertainty as a number; uncertainty versus variability) | Readers give probability words very different meanings, and numbers do better than words (Budescu et al., 2009, 2014; Mandel & Irwin, 2021; Dhami & Mandel, 2022; Wintle et al., 2019). A protocol for stating the sources of uncertainty (Fischhoff & Davis, 2014). A book-length study of hedging in research articles (Hyland, 1998) | EFSA (2019) | None | Strong for 15, replicated across studies; indirect for 16 |
 | 17 (say how sure you are) | First-person hedges reduced reliance on wrong answers (Kim et al., 2024); users relied on output whether or not it was marked uncertain (Zhou et al., 2024); an automated-science system's papers held hallucinated results its reviewer only partly caught (Lu et al., 2024) | Journal policy that humans answer for AI-assisted work (ICMJE, 2026; COPE, 2023) | None | Mixed. A second ground does not depend on the studies: the rule makes the agent's checks auditable |
 
-The ISO clause numbers come from a read of a licensed copy, which the
-standard's terms forbid copying. They were not re-checked on the open web.
-ISO 24495-1 says plain-language text should be tested with its readers over
-time (clause 5.4). This standard has not yet had that test (see Limits).
+The ISO clause numbers come from a read of a licensed copy, which the standard's terms forbid copying. They were not re-checked on the open web. ISO 24495-1 says plain-language text should be tested with its readers over time (clause 5.4). This standard has not yet had that test (see Limits).
 
 ### Four findings that shaped the wording
 
-1. **Probability words fail, even beside numbers (rule 15).** In 25 samples
-   across 24 countries and 17 languages, readers took IPCC probability terms
-   as nearer 50% than the authors meant. Adding numeric ranges raised
-   agreement with the IPCC guidelines only from 27% to 40% (Budescu et al.,
-   2014). Words plus numbers did no better than numbers alone (N = 1,202;
-   Mandel & Irwin, 2021). Numeric ranges in brackets raised overlap with the
-   intended ranges from 32% to 66% (924 participants; Wintle et al., 2019). A
-   review found that attaching imprecise numbers to words does little to
-   reduce misunderstanding, and that readers prefer precise numbers for
-   consequential decisions (Dhami & Mandel, 2022).
-2. **Simpler text can cost credibility with experts (rule 5).** Simply
-   written AI summaries gave lay readers better comprehension, and made the
-   scientists they described seem more credible and trustworthy but less
-   intelligent (Markowitz, 2024). That study did not test expert readers'
-   comprehension. Cairn keeps established field terms as a design choice, not as a
-   tested result.
-3. **Fluent agent prose misleads, and a first-person hedge helps a little
-   (rule 17).** Readers overestimate a model's accuracy, and longer
-   explanations raise their confidence without raising accuracy (Steyvers et
-   al., 2025). Models rarely voice doubt unprompted, and an average of 47% of
-   their confident answers were wrong (Zhou et al., 2024). In a pre-registered
-   study of 404 people, a first-person "I'm not sure, but..." lowered
-   agreement with the model and improved accuracy; over-reliance fell but did
-   not disappear, and impersonal hedges had weaker effects that were not
-   statistically significant (Kim et al., 2024).
-4. **Language models change how scientific prose looks, and invent
-   references (rules 2, 14 and 17).** In more than 15 million PubMed
-   abstracts, words such as "delves", "underscores" and "showcasing" rose
-   sharply; the rise implies that at least 13.5% of 2024 abstracts were
-   processed with a language model (Kobak et al., 2025). Across 1,121,912
-   preprints and papers, estimated modification reached up to 22% for
-   computer-science papers and up to 9% for mathematics and the Nature
-   portfolio (Liang et al., 2025). In a test of two widely used commercial
-   language models, 55% and 18% of the references they wrote for literature
-   reviews were fabricated, and 43% and 24% of the real ones had substantive
-   errors (636 references in 84 reviews on 42 topics; Walters & Wilder,
-   2023). These studies describe the problem. None tested whether Cairn's
-   rules fix it.
+1. **Probability words fail, even beside numbers (rule 15).** In 25 samples across 24 countries and 17 languages, readers took IPCC probability terms as nearer 50% than the authors meant. Adding numeric ranges raised agreement with the IPCC guidelines only from 27% to 40% (Budescu et al., 2014). Words plus numbers did no better than numbers alone (N = 1,202; Mandel & Irwin, 2021). Numeric ranges in brackets raised overlap with the intended ranges from 32% to 66% (924 participants; Wintle et al., 2019). A review found that attaching imprecise numbers to words does little to reduce misunderstanding, and that readers prefer precise numbers for consequential decisions (Dhami & Mandel, 2022).
+2. **Simpler text can cost credibility with experts (rule 5).** Simply written AI summaries gave lay readers better comprehension, and made the scientists they described seem more credible and trustworthy but less intelligent (Markowitz, 2024). That study did not test expert readers' comprehension. Cairn keeps established field terms as a design choice, not as a tested result.
+3. **Fluent agent prose misleads, and a first-person hedge helps a little (rule 17).** Readers overestimate a model's accuracy, and longer explanations raise their confidence without raising accuracy (Steyvers et al., 2025). Models rarely voice doubt unprompted, and an average of 47% of their confident answers were wrong (Zhou et al., 2024). In a pre-registered study of 404 people, a first-person "I'm not sure, but..." lowered agreement with the model and improved accuracy; over-reliance fell but did not disappear, and impersonal hedges had weaker effects that were not statistically significant (Kim et al., 2024).
+4. **Language models change how scientific prose looks, and invent references (rules 2, 14 and 17).** In more than 15 million PubMed abstracts, words such as "delves", "underscores" and "showcasing" rose sharply; the rise implies that at least 13.5% of 2024 abstracts were processed with a language model (Kobak et al., 2025). Across 1,121,912 preprints and papers, estimated modification reached up to 22% for computer-science papers and up to 9% for mathematics and the Nature portfolio (Liang et al., 2025). In a test of two widely used commercial language models, 55% and 18% of the references they wrote for literature reviews were fabricated, and 43% and 24% of the real ones had substantive errors (636 references in 84 reviews on 42 topics; Walters & Wilder, 2023). These studies describe the problem. None tested whether Cairn's rules fix it.
 
-**Limits.** The rules were tried on three real passages of Cairn's own
-writing before they shipped. No one has yet evaluated them with outside readers
-over time, which ISO 24495-1 asks for. The reasoning rules rest on the
-literature, not on an incident in Cairn's record. The Maintainer's own read,
-about three months after release, is the check.
+**Limits.** The rules were tried on three real passages of Cairn's own writing before they shipped. No one has yet evaluated them with outside readers over time, which ISO 24495-1 asks for. The reasoning rules rest on the literature, not on an incident in Cairn's record. The Maintainer's own read, about three months after release, is the check.
 
 ## Using it in your own project
 
-The standard is versioned, licensed MIT, and its rules name nothing
-specific to Cairn. Rule numbers never change between versions, so "rule 15"
-means the same thing in any project.
+The standard is versioned, licensed MIT, and its rules name nothing specific to Cairn. Rule numbers never change between versions, so "rule 15" means the same thing in any project.
 
-**What the standard owns, and what your templates own.** The standard governs
-how prose, numbers, uncertainty and checks are written inside a record. Your
-own templates govern what the record must contain or prove.
+**What the standard owns, and what your templates own.** The standard governs how prose, numbers, uncertainty and checks are written inside a record. Your own templates govern what the record must contain or prove.
 
 | Question | The standard governs | Your project's templates govern |
 | --- | --- | --- |
@@ -162,9 +99,7 @@ own templates govern what the record must contain or prove.
 | Uncertainty | A number with its source; uncertainty versus variability (rules 15, 16) | Which statistics a report must give |
 | Accountability | For relevant deliberation and results, say in the first person what you checked and what remains uncertain (rule 17) | Who is named as author, reviewer or replicator |
 
-To adopt the standard, copy the block below into your agent instructions or
-prompts. It is written for any project: it names no Cairn file, process or
-tool, and you can use it without editing it. Keep the rule numbers.
+To adopt the standard, copy the block below into your agent instructions or prompts. It is written for any project: it names no Cairn file, process or tool, and you can use it without editing it. Keep the rule numbers.
 
 ````markdown
 ## Cairn Plain Language
@@ -265,140 +200,56 @@ ASD-STE100 (instruction rules); and the empirical literature cited in the
 Cairn Plain Language documentation.
 ````
 
-A standalone release with its own DOI is planned after about three months of
-use.
+A standalone release with its own DOI is planned after about three months of use.
 
 ## References
 
 There are 30 sources. Each carries a tag that says what was read:
 
-* **[Full text]**: the Cairn authors read the work in full from a supplied
-  copy (six sources).
-* **[Abstract]**: the abstract, and the publisher, registry or preprint
-  record, were read.
-* **[Record or page]**: only a bibliographic record or a web page was read, not
-  the work itself.
+* **[Full text]**: the Cairn authors read the work in full from a supplied copy (six sources).
+* **[Abstract]**: the abstract, and the publisher, registry or preprint record, were read.
+* **[Record or page]**: only a bibliographic record or a web page was read, not the work itself.
 
-On 2026-10-27, every entry's authors, year, title, venue and identifier were
-also checked against the publisher, the DOI registry (Crossref), or the
-preprint server. The 27% and 40% figures from Budescu et al. (2014) come from
-the full-text read and were not found on any open web page.
+On 2026-10-27, every entry's authors, year, title, venue and identifier were also checked against the publisher, the DOI registry (Crossref), or the preprint server. The 27% and 40% figures from Budescu et al. (2014) come from the full-text read and were not found on any open web page.
 
 <!-- vendor-ok-begin: published paper titles and publisher names in bibliography -->
 
-* AeroSpace, Security and Defence Industries Association of Europe. (2025).
-  *ASD-STE100 Simplified Technical English, Issue 9*.
-  https://www.asd-europe.org/news-media/news-events/news/simplified-technical-english-asd-ste100-issue-9
-  [Record or page]
-* Blake, C. (2010). Beyond genes, proteins, and abstracts: Identifying
-  scientific claims from full-text biomedical articles. *Journal of Biomedical
-  Informatics*, 43(2), 173–189. doi:10.1016/j.jbi.2009.11.001 [Abstract]
-* Budescu, D. V., Broomell, S., & Por, H.-H. (2009). Improving communication
-  of uncertainty in the reports of the Intergovernmental Panel on Climate
-  Change. *Psychological Science*, 20(3), 299–308.
-  doi:10.1111/j.1467-9280.2009.02284.x [Full text]
-* Budescu, D. V., Por, H.-H., Broomell, S. B., & Smithson, M. (2014). The
-  interpretation of IPCC probabilistic statements around the world. *Nature
-  Climate Change*, 4(6), 508–512. doi:10.1038/nclimate2194 [Full text]
-* Committee on Publication Ethics. (2023). *Authorship and AI tools: COPE
-  position statement*.
-  https://publicationethics.org/guidance/cope-position/authorship-and-ai-tools
-  [Record or page]
-* Dhami, M. K., & Mandel, D. R. (2022). Communicating uncertainty using words
-  and numbers. *Trends in Cognitive Sciences*, 26(6), 514–526.
-  doi:10.1016/j.tics.2022.03.002 [Abstract]
-* EFSA Scientific Committee, Hart, A., Maxim, L., Siegrist, M., Von Goetz, N.,
-  da Cruz, C., Merten, C., Mosbach-Schulz, O., Lahaniatis, M., Smith, A., &
-  Hardy, A. (2019). Guidance on communication of uncertainty in scientific
-  assessments. *EFSA Journal*, 17(1), e05520. doi:10.2903/j.efsa.2019.5520
-  [Abstract]
-* Fischhoff, B., & Davis, A. L. (2014). Communicating scientific uncertainty.
-  *Proceedings of the National Academy of Sciences*, 111(Suppl. 4),
-  13664–13671. doi:10.1073/pnas.1317504111 [Abstract]
-* Google. (n.d.). *Google developer documentation style guide*.
-  https://developers.google.com/style [Record or page]
-* Gopen, G. D., & Swan, J. A. (1990). The science of scientific writing.
-  *American Scientist*, 78(6), 550–558. [Record or page]
-* Hyland, K. (1998). *Hedging in scientific research articles*. John
-  Benjamins. doi:10.1075/pbns.54 [Record or page]
-* International Committee of Medical Journal Editors. (2026). *Recommendations
-  for the conduct, reporting, editing, and publication of scholarly work in
-  medical journals* (updated January 2026), section V.A, Use of AI by Authors.
-  https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html
-  [Record or page]
-* International Organization for Standardization. (2023). *ISO 24495-1:2023
-  Plain language — Part 1: Governing principles and guidelines* (1st ed.).
-  [Full text]
-* Kim, S. S. Y., Liao, Q. V., Vorvoreanu, M., Ballard, S., & Vaughan, J. W.
-  (2024). "I'm not sure, but...": Examining the impact of large language
-  models' uncertainty expression on user reliance and trust. *Proceedings of
-  the 2024 ACM Conference on Fairness, Accountability, and Transparency*,
-  822–835. doi:10.1145/3630106.3658941 [Abstract]
-* Kobak, D., González-Márquez, R., Horvát, E.-Á., & Lause, J. (2025). Delving
-  into LLM-assisted writing in biomedical publications through excess
-  vocabulary. *Science Advances*, 11(27), eadt3813.
-  doi:10.1126/sciadv.adt3813 (preprint arXiv:2406.07016) [Abstract]
-* Kuhn, T. (2014). A survey and classification of controlled natural
-  languages. *Computational Linguistics*, 40(1), 121–170.
-  doi:10.1162/COLI_a_00168 [Full text]
-* Liang, W., Zhang, Y., Wu, Z., Lepp, H., Ji, W., Zhao, X., Cao, H., Liu, S.,
-  He, S., Huang, Z., Yang, D., Potts, C., Manning, C. D., & Zou, J. (2025).
-  Quantifying large language model usage in scientific papers. *Nature Human
-  Behaviour*, 9(12), 2599–2609. doi:10.1038/s41562-025-02273-8 (preprint
-  arXiv:2404.01268, titled "Mapping the increasing use of LLMs in scientific
-  papers") [Abstract]
-* Lu, C., Lu, C., Lange, R. T., Foerster, J., Clune, J., & Ha, D. (2024). The
-  AI Scientist: Towards fully automated open-ended scientific discovery.
-  arXiv:2408.06292. doi:10.48550/arXiv.2408.06292 [Abstract]
-* Mandel, D. R., & Irwin, D. (2021). Facilitating sender-receiver agreement in
-  communicated probabilities: Is it best to use words, numbers or both?
-  *Judgment and Decision Making*, 16(2), 363–393.
-  doi:10.1017/s1930297500008603 (preprint 2020, doi:10.31234/osf.io/hm7zu)
-  [Abstract]
-* Markowitz, D. M. (2024). From complexity to clarity: How AI enhances
-  perceptions of scientists and the public's understanding of science. *PNAS
-  Nexus*, 3(9), pgae387. doi:10.1093/pnasnexus/pgae387 [Abstract]
-* Messeri, L., & Crockett, M. J. (2024). Artificial intelligence and illusions
-  of understanding in scientific research. *Nature*, 627, 49–58.
-  doi:10.1038/s41586-024-07146-0 [Abstract]
-* Neusesser, T., & Sunwall, E. (2023). *Error-message guidelines*. Nielsen
-  Norman Group. https://www.nngroup.com/articles/error-message-guidelines/
-  [Record or page]
-* Olarte Parra, C., Bertizzolo, L., Schroter, S., Dechartres, A., &
-  Goetghebeur, E. (2021). Consistency of causal claims in observational
-  studies: A review of papers published in a general medical journal. *BMJ
-  Open*, 11(5), e043339. doi:10.1136/bmjopen-2020-043339 [Abstract]
-* Plain Language Action and Information Network. (2011). *Federal plain
-  language guidelines* (Revision 1, May 2011). Current successor pages:
-  https://digital.gov/guides/plain-language [Record or page]
-* Procida, D. (n.d.). *Diátaxis documentation framework*. https://diataxis.fr/
-  [Record or page]
-* Robillard, M. P., & DeLine, R. (2011). A field study of API learning
-  obstacles. *Empirical Software Engineering*, 16(6), 703–732.
-  doi:10.1007/s10664-010-9150-8 [Full text]
-* Steyvers, M., Tejeda, H., Kumar, A., Belem, C., Karny, S., Hu, X., Mayer, L.
-  W., & Smyth, P. (2025). What large language models know and what people
-  think they know. *Nature Machine Intelligence*, 7(2), 221–231.
-  doi:10.1038/s42256-024-00976-7 [Full text]
-* Walters, W. H., & Wilder, E. I. (2023). Fabrication and errors in the
-  bibliographic citations generated by ChatGPT. *Scientific Reports*, 13,
+* AeroSpace, Security and Defence Industries Association of Europe. (2025). *ASD-STE100 Simplified Technical English, Issue 9*. https://www.asd-europe.org/news-media/news-events/news/simplified-technical-english-asd-ste100-issue-9 [Record or page]
+* Blake, C. (2010). Beyond genes, proteins, and abstracts: Identifying scientific claims from full-text biomedical articles. *Journal of Biomedical Informatics*, 43(2), 173–189. doi:10.1016/j.jbi.2009.11.001 [Abstract]
+* Budescu, D. V., Broomell, S., & Por, H.-H. (2009). Improving communication of uncertainty in the reports of the Intergovernmental Panel on Climate Change. *Psychological Science*, 20(3), 299–308. doi:10.1111/j.1467-9280.2009.02284.x [Full text]
+* Budescu, D. V., Por, H.-H., Broomell, S. B., & Smithson, M. (2014). The interpretation of IPCC probabilistic statements around the world. *Nature Climate Change*, 4(6), 508–512. doi:10.1038/nclimate2194 [Full text]
+* Committee on Publication Ethics. (2023). *Authorship and AI tools: COPE position statement*. https://publicationethics.org/guidance/cope-position/authorship-and-ai-tools [Record or page]
+* Dhami, M. K., & Mandel, D. R. (2022). Communicating uncertainty using words and numbers. *Trends in Cognitive Sciences*, 26(6), 514–526. doi:10.1016/j.tics.2022.03.002 [Abstract]
+* EFSA Scientific Committee, Hart, A., Maxim, L., Siegrist, M., Von Goetz, N., da Cruz, C., Merten, C., Mosbach-Schulz, O., Lahaniatis, M., Smith, A., & Hardy, A. (2019). Guidance on communication of uncertainty in scientific assessments. *EFSA Journal*, 17(1), e05520. doi:10.2903/j.efsa.2019.5520 [Abstract]
+* Fischhoff, B., & Davis, A. L. (2014). Communicating scientific uncertainty. *Proceedings of the National Academy of Sciences*, 111(Suppl. 4), 13664–13671. doi:10.1073/pnas.1317504111 [Abstract]
+* Google. (n.d.). *Google developer documentation style guide*. https://developers.google.com/style [Record or page]
+* Gopen, G. D., & Swan, J. A. (1990). The science of scientific writing. *American Scientist*, 78(6), 550–558. [Record or page]
+* Hyland, K. (1998). *Hedging in scientific research articles*. John Benjamins. doi:10.1075/pbns.54 [Record or page]
+* International Committee of Medical Journal Editors. (2026). *Recommendations for the conduct, reporting, editing, and publication of scholarly work in medical journals* (updated January 2026), section V.A, Use of AI by Authors. https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html [Record or page]
+* International Organization for Standardization. (2023). *ISO 24495-1:2023 Plain language — Part 1: Governing principles and guidelines* (1st ed.). [Full text]
+* Kim, S. S. Y., Liao, Q. V., Vorvoreanu, M., Ballard, S., & Vaughan, J. W. (2024). "I'm not sure, but...": Examining the impact of large language models' uncertainty expression on user reliance and trust. *Proceedings of the 2024 ACM Conference on Fairness, Accountability, and Transparency*, 822–835. doi:10.1145/3630106.3658941 [Abstract]
+* Kobak, D., González-Márquez, R., Horvát, E.-Á., & Lause, J. (2025). Delving into LLM-assisted writing in biomedical publications through excess vocabulary. *Science Advances*, 11(27), eadt3813. doi:10.1126/sciadv.adt3813 (preprint arXiv:2406.07016) [Abstract]
+* Kuhn, T. (2014). A survey and classification of controlled natural languages. *Computational Linguistics*, 40(1), 121–170. doi:10.1162/COLI_a_00168 [Full text]
+* Liang, W., Zhang, Y., Wu, Z., Lepp, H., Ji, W., Zhao, X., Cao, H., Liu, S., He, S., Huang, Z., Yang, D., Potts, C., Manning, C. D., & Zou, J. (2025). Quantifying large language model usage in scientific papers. *Nature Human Behaviour*, 9(12), 2599–2609. doi:10.1038/s41562-025-02273-8 (preprint arXiv:2404.01268, titled "Mapping the increasing use of LLMs in scientific papers") [Abstract]
+* Lu, C., Lu, C., Lange, R. T., Foerster, J., Clune, J., & Ha, D. (2024). The AI Scientist: Towards fully automated open-ended scientific discovery. arXiv:2408.06292. doi:10.48550/arXiv.2408.06292 [Abstract]
+* Mandel, D. R., & Irwin, D. (2021). Facilitating sender-receiver agreement in communicated probabilities: Is it best to use words, numbers or both? *Judgment and Decision Making*, 16(2), 363–393. doi:10.1017/s1930297500008603 (preprint 2020, doi:10.31234/osf.io/hm7zu) [Abstract]
+* Markowitz, D. M. (2024). From complexity to clarity: How AI enhances perceptions of scientists and the public's understanding of science. *PNAS Nexus*, 3(9), pgae387. doi:10.1093/pnasnexus/pgae387 [Abstract]
+* Messeri, L., & Crockett, M. J. (2024). Artificial intelligence and illusions of understanding in scientific research. *Nature*, 627, 49–58. doi:10.1038/s41586-024-07146-0 [Abstract]
+* Neusesser, T., & Sunwall, E. (2023). *Error-message guidelines*. Nielsen Norman Group. https://www.nngroup.com/articles/error-message-guidelines/ [Record or page]
+* Olarte Parra, C., Bertizzolo, L., Schroter, S., Dechartres, A., & Goetghebeur, E. (2021). Consistency of causal claims in observational studies: A review of papers published in a general medical journal. *BMJ Open*, 11(5), e043339. doi:10.1136/bmjopen-2020-043339 [Abstract]
+* Plain Language Action and Information Network. (2011). *Federal plain language guidelines* (Revision 1, May 2011). Current successor pages: https://digital.gov/guides/plain-language [Record or page]
+* Procida, D. (n.d.). *Diátaxis documentation framework*. https://diataxis.fr/ [Record or page]
+* Robillard, M. P., & DeLine, R. (2011). A field study of API learning obstacles. *Empirical Software Engineering*, 16(6), 703–732. doi:10.1007/s10664-010-9150-8 [Full text]
+* Steyvers, M., Tejeda, H., Kumar, A., Belem, C., Karny, S., Hu, X., Mayer, L. W., & Smyth, P. (2025). What large language models know and what people think they know. *Nature Machine Intelligence*, 7(2), 221–231. doi:10.1038/s42256-024-00976-7 [Full text]
+* Walters, W. H., & Wilder, E. I. (2023). Fabrication and errors in the bibliographic citations generated by ChatGPT. *Scientific Reports*, 13,
   14045. doi:10.1038/s41598-023-41032-5 [Abstract]
-* Wintle, B. C., Fraser, H., Wills, B. C., Nicholson, A. E., & Fidler, F.
-  (2019). Verbal probabilities: Very likely to be somewhat more confusing than
-  numbers. *PLOS ONE*, 14(4), e0213522. doi:10.1371/journal.pone.0213522
-  [Abstract]
-* Zhou, K., Hwang, J. D., Ren, X., & Sap, M. (2024). Relying on the unreliable:
-  The impact of language models' reluctance to express uncertainty.
-  *Proceedings of the 62nd Annual Meeting of the Association for Computational
-  Linguistics (Volume 1: Long Papers)*, 3623–3643.
-  doi:10.18653/v1/2024.acl-long.198 (preprint arXiv:2401.06730) [Abstract]
+* Wintle, B. C., Fraser, H., Wills, B. C., Nicholson, A. E., & Fidler, F. (2019). Verbal probabilities: Very likely to be somewhat more confusing than numbers. *PLOS ONE*, 14(4), e0213522. doi:10.1371/journal.pone.0213522 [Abstract]
+* Zhou, K., Hwang, J. D., Ren, X., & Sap, M. (2024). Relying on the unreliable: The impact of language models' reluctance to express uncertainty. *Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)*, 3623–3643. doi:10.18653/v1/2024.acl-long.198 (preprint arXiv:2401.06730) [Abstract]
 
 <!-- vendor-ok-end -->
 
 ## Where to read more
 
-* The accepted proposal, with the full evidence and the review record:
-  [`dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md`](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md).
-* The reasoning behind it, in [the rationale](methodology/rationale.md), under
-  "The comprehension floor".
+* The accepted proposal, with the full evidence and the review record: [`dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md`](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md).
+* The reasoning behind it, in [the rationale](methodology/rationale.md), under "The comprehension floor".
 * The [glossary](glossary.md) for any Cairn term used above.

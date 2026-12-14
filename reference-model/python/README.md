@@ -1,20 +1,13 @@
 # Python groundwater reference project
 
-The CSV writer and SVG plot use the Python 3.11+ standard library. The solver uses NumPy and SciPy's LAPACK tridiagonal routines (`dpttrf` factors once, `dpttrs` solves each step), pinned by hash in `requirements.txt`. `build` makes the venv in `<modeling folder>/packages/python`, outside the repository, from `build.json`; `{python}` is that venv's interpreter for every action and language.
-Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
+The CSV writer and SVG plot use the Python 3.11+ standard library. The solver uses NumPy and SciPy's LAPACK tridiagonal routines (`dpttrf` factors once, `dpttrs` solves each step), pinned by hash in `requirements.txt`. `build` makes the venv in `<modeling folder>/packages/python`, outside the repository, from `build.json`; `{python}` is that venv's interpreter for every action and language. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
 
 ```sh
 python -B reference-model/reference_cli.py python run
 python -B reference-model/reference_cli.py python plot
 ```
 
-The run writes `heads.csv` and `budget.csv` to the output folder. The plot uses
-solid lines for simulated heads and dashed lines for the exact transient at
-the matching times. Use `groundwater.solve(case)` with a dictionary loaded
-from a case JSON file to run in memory. Its result contains cell centers
-`x_m`, the output `steps`, a 2-D `heads` array with one row per output step
-(`result.head(step)` picks one), a `budget` array with one row per step in
-CSV column order after the step and time columns, and `phase_seconds`.
+The run writes `heads.csv` and `budget.csv` to the output folder. The plot uses solid lines for simulated heads and dashed lines for the exact transient at the matching times. Use `groundwater.solve(case)` with a dictionary loaded from a case JSON file to run in memory. Its result contains cell centers `x_m`, the output `steps`, a 2-D `heads` array with one row per output step (`result.head(step)` picks one), a `budget` array with one row per step in CSV column order after the step and time columns, and `phase_seconds`.
 
 Run the native tests (the import canary and the public, steady, transient, benchmark and validation files) through the exported graph tools, which record results against the committed source and case data.
 

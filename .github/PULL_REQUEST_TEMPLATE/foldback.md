@@ -38,8 +38,5 @@
 
 Follow the shared protocol in `dev/upstream/foldback.md` before submitting.
 
-- [ ] I checked the complete body, attachments and every changed file for
-  unpublished data or hints, proprietary project or customer detail, and
-  credentials, and reread the full payload and diff after writing.
-- [ ] The Human Maintainer approved this actual pull request and destination
-  and submits it by hand.
+- [ ] I checked the complete body, attachments and every changed file for unpublished data or hints, proprietary project or customer detail, and credentials, and reread the full payload and diff after writing.
+- [ ] The Human Maintainer approved this actual pull request and destination and submits it by hand.

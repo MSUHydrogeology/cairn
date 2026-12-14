@@ -25,13 +25,7 @@ The [accepted audit proposal](../../proposals/archive/2026-12-09-codex-test-runt
 **Doctrine surface.** None. The changes are limited to existing tests and their guard declarations in the three named files. No graph behavior, shipped runtime, template or governing rule changes.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Timing inventory and first experiment — 2026-12-09
@@ -64,33 +58,17 @@ Use Cairn's canonical Python and the scoped timing and selection commands record
 
 **Verdict:** Resolve the timing-gap scope before implementation.
 
-I read the accepted proposal, plan, testing and protected-surface rules, plan
-template, and the two-worker case at `1e3ae5426`. I did not run tests, the
-graph, or timing experiments. I did not inspect the saved timing store.
+I read the accepted proposal, plan, testing and protected-surface rules, plan template, and the two-worker case at `1e3ae5426`. I did not run tests, the graph, or timing experiments. I did not inspect the saved timing store.
 
 **Foundations**
 
-1. **What already exists?** The saved timings rank candidates, and the graph
-   can report selections. The plan reuses both without adding audit tooling.
-2. **Is the arc complete?** The plan preserves the named process, host and
-   refusal boundaries, but the timing-gap instruction below needs resolution.
-3. **Is there a simpler set of changes, including fewer tests?** The plan can
-   close without test changes if no experiment meets the saving threshold.
-   It retains existing tests and requires approval and justification for new
-   ones, as the Maintainer directed.
+1. **What already exists?** The saved timings rank candidates, and the graph can report selections. The plan reuses both without adding audit tooling.
+2. **Is the arc complete?** The plan preserves the named process, host and refusal boundaries, but the timing-gap instruction below needs resolution.
+3. **Is there a simpler set of changes, including fewer tests?** The plan can close without test changes if no experiment meets the saving threshold. It retains existing tests and requires approval and justification for new ones, as the Maintainer directed.
 
 **Finding**
 
-1. **Resolve the accepted timing-gap work.** The accepted proposal's Proposal
-   step 1 says to fill meaningful timing gaps in batches under existing run
-   rules. Its Response 2 also caps experiments at six named cases and 12
-   minutes and requires outstanding timings to remain visible. This plan's
-   Inventory step instead leaves every file outside those experiments unrun.
-   That can leave a meaningful gap unfilled solely because it is outside the
-   three experiment files. Specify how meaningful gaps will be filled within
-   the accepted limits, or record the scope delta and obtain the Maintainer's
-   explicit allowance for leaving them unfilled. Recording the gaps alone does
-   not establish that the accepted gap-filling outcome was met.
+1. **Resolve the accepted timing-gap work.** The accepted proposal's Proposal step 1 says to fill meaningful timing gaps in batches under existing run rules. Its Response 2 also caps experiments at six named cases and 12 minutes and requires outstanding timings to remain visible. This plan's Inventory step instead leaves every file outside those experiments unrun. That can leave a meaningful gap unfilled solely because it is outside the three experiment files. Specify how meaningful gaps will be filled within the accepted limits, or record the scope delta and obtain the Maintainer's explicit allowance for leaving them unfilled. Recording the gaps alone does not establish that the accepted gap-filling outcome was met.
 
 ## Implementation response to plan review — 2026-12-09
 

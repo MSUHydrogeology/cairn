@@ -19,8 +19,7 @@ Python: (e.g. 3.12.4)
 OS: (e.g. macOS 14.5)
 ```
 
-Add any other version details that affect reproducibility (CUDA, libc,
-driver version, compiler, etc.).
+Add any other version details that affect reproducibility (CUDA, libc, driver version, compiler, etc.).
 
 ## Reproduction
 
@@ -38,13 +37,11 @@ What should happen.
 
 ## Actual behavior
 
-What actually happens. Sanitize error messages, tracebacks and other evidence
-before inserting them into this draft; never copy sensitive content verbatim.
+What actually happens. Sanitize error messages, tracebacks and other evidence before inserting them into this draft; never copy sensitive content verbatim.
 
 ## Analysis
 
-(Optional) What you believe is the root cause. Useful for the upstream
-maintainer; skip if you are not yet sure.
+(Optional) What you believe is the root cause. Useful for the upstream maintainer; skip if you are not yet sure.
 
 ## Filing status
 
@@ -55,5 +52,4 @@ maintainer; skip if you are not yet sure.
 
 ---
 
-*Update the Status field and move this file to `dev/upstream/archive/` once
-filed, resolved, superseded or abandoned.*
+*Update the Status field and move this file to `dev/upstream/archive/` once filed, resolved, superseded or abandoned.*

@@ -14,14 +14,11 @@
 
 ## Context
 
-The toy `greet` CLI always greets `"world"`. A user asked to greet a
-named person.
+The toy `greet` CLI always greets `"world"`. A user asked to greet a named person.
 
 ## Proposal
 
-Add an optional `name` argument, `greet(name="world")`, returning
-`"Hello, <name>!"`. The CLI passes `sys.argv[1]` through when present.
-The change lands with a test covering the default and the named case.
+Add an optional `name` argument, `greet(name="world")`, returning `"Hello, <name>!"`. The CLI passes `sys.argv[1]` through when present. The change lands with a test covering the default and the named case.
 
 ## Alternatives considered
 
@@ -30,8 +27,7 @@ The change lands with a test covering the default and the named case.
 
 ## Evidence / verification plan
 
-`test_greet.py` checks that `greet()` still returns `"Hello, world!"`
-and that `greet("Ada")` returns `"Hello, Ada!"`.
+`test_greet.py` checks that `greet()` still returns `"Hello, world!"` and that `greet("Ada")` returns `"Hello, Ada!"`.
 
 ## Signals the change is wrong
 
@@ -54,12 +50,9 @@ Assurance path: standard
 
 **Foundations**:
 
-1. **Should this happen as framed?** Yes: one optional argument, and the
-   default keeps today's behaviour -- `greet.py`.
-2. **Best alternative.** Doing nothing, which leaves users editing the
-   source; the proposal is the smaller cost -- *Alternatives considered*.
-3. **What would show it wrong.** `greet()` returning anything other than
-   `"Hello, world!"`; the default-case test pins it -- `test_greet.py`.
+1. **Should this happen as framed?** Yes: one optional argument, and the default keeps today's behaviour -- `greet.py`.
+2. **Best alternative.** Doing nothing, which leaves users editing the source; the proposal is the smaller cost -- *Alternatives considered*.
+3. **What would show it wrong.** `greet()` returning anything other than `"Hello, world!"`; the default-case test pins it -- `test_greet.py`.
 
 No findings. A plan is not needed at this size.
 

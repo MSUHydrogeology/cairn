@@ -142,11 +142,7 @@ Not done: nobody has checked the draft against the code. That is what the correc
 
 > Go ahead yes. That human usability question can be postponed to the release cut as a manual check.
 
-Run the paired comparison using the existing draft and one existing task.
-The separate pre-cut check uses the original page-correction question, the
-same 60-minute limit and the original stop rule. The result stays outside
-this plan's completion criteria. The draft, tasks, code and evidence stay
-within their original approved boundary. Elapsed and tokens: unknown.
+Run the paired comparison using the existing draft and one existing task. The separate pre-cut check uses the original page-correction question, the same 60-minute limit and the original stop rule. The result stays outside this plan's completion criteria. The draft, tasks, code and evidence stay within their original approved boundary. Elapsed and tokens: unknown.
 
 ## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
 
@@ -162,18 +158,11 @@ within their original approved boundary. Elapsed and tokens: unknown.
 
 **Coverage and limits.** Static read only of the public plan and board changes at the reviewed commit. Did not read the project or private trial artifacts, run tests, or verify the original vendor authorization independently. Elapsed: unknown. Tokens: unknown.
 
-**Amendment response.** Restored the original explicit privacy search
-and its positive control in Verification. The comparison keeps its
-original vendor and private workspace limits. Elapsed and tokens: unknown.
+**Amendment response.** Restored the original explicit privacy search and its positive control in Verification. The comparison keeps its original vendor and private workspace limits. Elapsed and tokens: unknown.
 
 ## Resume check -- Codex -- 2026-11-26
 
-The amended comparison is ready. The existing private draft, tasks and
-key are unavailable on the reachable project checkouts. Resume on the
-original approved trial workspace when it is reachable. The manual
-usability observation remains scheduled at the release cut. No private
-trial material was read, moved or sent to another vendor.
-Elapsed and tokens: unknown.
+The amended comparison is ready. The existing private draft, tasks and key are unavailable on the reachable project checkouts. Resume on the original approved trial workspace when it is reachable. The manual usability observation remains scheduled at the release cut. No private trial material was read, moved or sent to another vendor. Elapsed and tokens: unknown.
 
 ## Parked -- Claude (Developer) -- 2026-12-01
 

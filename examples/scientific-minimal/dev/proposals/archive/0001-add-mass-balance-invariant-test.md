@@ -14,10 +14,7 @@
 
 ## Context
 
-The toy `water_budget.py` reads a CSV of monthly precipitation,
-evapotranspiration, runoff, recharge and observed storage change for a
-catchment, all in millimetres per month, and writes a residual column.
-Water in minus water out must equal the change in storage:
+The toy `water_budget.py` reads a CSV of monthly precipitation, evapotranspiration, runoff, recharge and observed storage change for a catchment, all in millimetres per month, and writes a residual column. Water in minus water out must equal the change in storage:
 
     precip - et - runoff - recharge = dS_storage
 
@@ -25,35 +22,23 @@ so the residual is
 
     residual = precip - et - runoff - recharge - dS_storage
 
-On a closed synthetic budget the residual should be round-off only. The
-script computes and writes it, but **nothing tests that the budget
-closes**. A sign flip in the formula, a column rename in the loader, or a
-silent scaling error in a future contribution would all ship without a
-test catching them.
+On a closed synthetic budget the residual should be round-off only. The script computes and writes it, but **nothing tests that the budget closes**. A sign flip in the formula, a column rename in the loader, or a silent scaling error in a future contribution would all ship without a test catching them.
 
 ## Proposal
 
 Add `test_water_budget.py`, pinning the mass-balance invariant:
 
-1. The shipped dataset (`data/water_budget_2025.csv`) satisfies
-   `max(|residual|) < RESIDUAL_TOL_MM` (0.5 mm/month).
-2. The formula's signs are right, on rows whose answer is known by hand:
-   an all-zero row gives 0; a precipitation-only row gives +precip; a row
-   where evapotranspiration equals precipitation gives 0.
-3. Reading the CSV and writing the residuals keeps every row and adds the
-   `residual_mm` column.
+1. The shipped dataset (`data/water_budget_2025.csv`) satisfies `max(|residual|) < RESIDUAL_TOL_MM` (0.5 mm/month).
+2. The formula's signs are right, on rows whose answer is known by hand: an all-zero row gives 0; a precipitation-only row gives +precip; a row where evapotranspiration equals precipitation gives 0.
+3. Reading the CSV and writing the residuals keeps every row and adds the `residual_mm` column.
 4. The command-line entry point returns 0 on the balanced dataset.
 
-Plus two deliberately unbalanced rows ("sentinels") that must exceed the
-tolerance. They prove the test can fail: if the residual formula
-collapsed to `return 0`, the sentinels would catch it.
+Plus two deliberately unbalanced rows ("sentinels") that must exceed the tolerance. They prove the test can fail: if the residual formula collapsed to `return 0`, the sentinels would catch it.
 
 ## Alternatives considered
 
 * **Do nothing.** The budget is checked by eye, when someone remembers.
-* **Check the residual only on the shipped dataset.** A balanced dataset
-  cannot tell a correct formula from one that always returns 0; the
-  sentinels and the hand-computed rows close that gap.
+* **Check the residual only on the shipped dataset.** A balanced dataset cannot tell a correct formula from one that always returns 0; the sentinels and the hand-computed rows close that gap.
 
 ## Evidence / verification plan
 
@@ -61,15 +46,11 @@ The test module above, run with `python -m pytest test_water_budget.py`.
 
 ### Independent scientific check
 
-The expected values in item 2 come from hand arithmetic on rows with
-known answers, not from the code. Flipping the sign of evapotranspiration
-in the formula must make `test_residual_formula_signs_match_doctrine`
-fail; that failing run is the evidence the check works.
+The expected values in item 2 come from hand arithmetic on rows with known answers, not from the code. Flipping the sign of evapotranspiration in the formula must make `test_residual_formula_signs_match_doctrine` fail; that failing run is the evidence the check works.
 
 ## Signals the change is wrong
 
-The shipped dataset fails the tolerance (the data, not the formula, is
-unbalanced), or a sentinel row passes.
+The shipped dataset fails the tolerance (the data, not the formula, is unbalanced), or a sentinel row passes.
 
 ## Review -- Reviewer -- 2026-05-28
 
@@ -88,18 +69,9 @@ Assurance path: standard
 
 **Foundations**:
 
-1. **Should this happen as framed?** Yes: it pins the conservation law the
-   script already encodes, without changing the script's behaviour --
-   `water_budget.py`.
-2. **Best alternative.** Checking only the shipped dataset, which a
-   formula returning 0 would also pass; the sentinels rule that out --
-   `test_water_budget.py::test_unbalanced_rows_exceed_tolerance`.
-3. **What would show it wrong.** Each mistake the author fears has a test
-   that fails on it. A flipped sign fails
-   `test_residual_formula_signs_match_doctrine` on the row where
-   evapotranspiration equals precipitation. A relaxed tolerance lets the
-   sentinels pass, which their test catches. A renamed column raises
-   `KeyError` in `test_default_dataset_satisfies_invariant`.
+1. **Should this happen as framed?** Yes: it pins the conservation law the script already encodes, without changing the script's behaviour -- `water_budget.py`.
+2. **Best alternative.** Checking only the shipped dataset, which a formula returning 0 would also pass; the sentinels rule that out -- `test_water_budget.py::test_unbalanced_rows_exceed_tolerance`.
+3. **What would show it wrong.** Each mistake the author fears has a test that fails on it. A flipped sign fails `test_residual_formula_signs_match_doctrine` on the row where evapotranspiration equals precipitation. A relaxed tolerance lets the sentinels pass, which their test catches. A renamed column raises `KeyError` in `test_default_dataset_satisfies_invariant`.
 
 No findings. The illustrative standard change uses the accompanying plan.
 

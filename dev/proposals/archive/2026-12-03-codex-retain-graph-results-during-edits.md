@@ -48,21 +48,9 @@ A valid unrelated pass is lost, an ambiguous run turns green, or an older result
 
 **Tier**: usual
 
-**REVISE.** Retaining results whose actual inputs remain applicable would save
-work without relaxing certification. I read the proposal, the testing and
-certification rules, and the ordinary writer and launch checks at
-`dev/tools/test_graph_run.py:3377`, `:3471`, and `:3835` at commit `55cec6b22`.
-I did not run tests or reproduce a concurrent edit.
+**REVISE.** Retaining results whose actual inputs remain applicable would save work without relaxing certification. I read the proposal, the testing and certification rules, and the ordinary writer and launch checks at `dev/tools/test_graph_run.py:3377`, `:3471`, and `:3835` at commit `55cec6b22`. I did not run tests or reproduce a concurrent edit.
 
-**Finding:** The proposed comparison cannot by itself establish what a test
-read. An input can change after acquisition, be read by the test, and be
-restored before publication; the two snapshots then agree. The proposal says
-not to accept that case, but does not say how it will detect it or establish
-an equivalent stable acquisition. Specify a feasible way to establish the
-test's inputs throughout its run, or define a conservative refusal when that
-cannot be established. Add a public-route check that changes and restores a
-guarded input while the test is running and shows that its result is withheld.
-Without this, the stated benefit and the refusal cannot both be assessed.
+**Finding:** The proposed comparison cannot by itself establish what a test read. An input can change after acquisition, be read by the test, and be restored before publication; the two snapshots then agree. The proposal says not to accept that case, but does not say how it will detect it or establish an equivalent stable acquisition. Specify a feasible way to establish the test's inputs throughout its run, or define a conservative refusal when that cannot be established. Add a public-route check that changes and restores a guarded input while the test is running and shows that its result is withheld. Without this, the stated benefit and the refusal cannot both be assessed.
 
 **Foundations**:
 
@@ -71,9 +59,7 @@ Without this, the stated benefit and the refusal cannot both be assessed.
 3. **Best alternative.** Keep the present refusal; it loses work but has a simpler publication boundary.
 4. **What would show it wrong.** An ambiguous result becoming green, a newer applicable failure being displaced, or the added machinery costing more than the runs it saves.
 
-The proposed guidance update has no rule text yet, so I cannot assess whether
-any existing rule weakens or disappears. The release route and cross-platform
-behavior remain unverified by this review.
+The proposed guidance update has no rule text yet, so I cannot assess whether any existing rule weakens or disappears. The release route and cross-platform behavior remain unverified by this review.
 
 ## Response -- Codex (Strategy) -- 2026-12-03
 

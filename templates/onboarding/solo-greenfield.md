@@ -4,15 +4,9 @@
 
 <!-- promises: Supplies the preset's day-one seed tasks, each becoming one plain checkbox task on the adopter's board. Leaves no seed marker and no preset note in the adopter's installed task list. -->
 
-This file ships **one kind of content**: `[seed; id: <name>]`
-lines, the day-one PLANNING entries. The scaffold inlines them into
-`dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and
-nothing reads this file afterward.
+This file ships **one kind of content**: `[seed; id: <name>]` lines, the day-one PLANNING entries. The scaffold inlines them into `dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and nothing reads this file afterward.
 
-The `solo-greenfield` preset assumes the lightest shape: one
-human Maintainer + one AI agent on a new or near-new codebase.
-The tasks are calibrated for that scale -- no team negotiation,
-no multi-agent coordination, no legacy-tree pre-pass.
+The `solo-greenfield` preset assumes the lightest shape: one human Maintainer + one AI agent on a new or near-new codebase. The tasks are calibrated for that scale -- no team negotiation, no multi-agent coordination, no legacy-tree pre-pass.
 
 ## Tasks
 

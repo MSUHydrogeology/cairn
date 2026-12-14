@@ -9,100 +9,43 @@
 
 ## Context
 
-The upgrade already labels a clean merge of a locally edited file
-`clean-locally-modified` (`bootstrap/_scaffold/upgrade.py:806-824`) and
-advances it automatically. A clean text merge can still carry incompatible
-policy. Reproduction through the real `merge_file` entry point: start with
-“every change gets review” and “Owner: maintainer”; let the adopter change
-the first line to “local lead decides review” and upstream change the
-separated owner line to “Owner: security lead.” The result is `clean` and
-contains both statements. The merge resolved text placement, not authority.
-This is the distinct gap queued as issue #35 in `dev/PLANNING.md`; the
-current install-integrity plan protects merge ancestors, not policy adoption.
+The upgrade already labels a clean merge of a locally edited file `clean-locally-modified` (`bootstrap/_scaffold/upgrade.py:806-824`) and advances it automatically. A clean text merge can still carry incompatible policy. Reproduction through the real `merge_file` entry point: start with “every change gets review” and “Owner: maintainer”; let the adopter change the first line to “local lead decides review” and upstream change the separated owner line to “Owner: security lead.” The result is `clean` and contains both statements. The merge resolved text placement, not authority. This is the distinct gap queued as issue #35 in `dev/PLANNING.md`; the current install-integrity plan protects merge ancestors, not policy adoption.
 
 ## Proposal
 
-For a mergeable Markdown file where both the adopter and upstream changed
-content since the saved base, keep the clean merged preview but do not let
-`--apply` silently advance that file or its base. Report the old, local,
-upstream and merged text as a review surface. To complete the upgrade for
-that file, require a named-path disposition: either accept the preview after
-checking that the upstream change is incorporated, or retain a deliberate
-local policy and record that exception. A blanket acknowledgement across all
-files cannot clear these decisions. Other files may advance independently;
-an unresolved file stays pending and keeps its old base.
+For a mergeable Markdown file where both the adopter and upstream changed content since the saved base, keep the clean merged preview but do not let `--apply` silently advance that file or its base. Report the old, local, upstream and merged text as a review surface. To complete the upgrade for that file, require a named-path disposition: either accept the preview after checking that the upstream change is incorporated, or retain a deliberate local policy and record that exception. A blanket acknowledgement across all files cannot clear these decisions. Other files may advance independently; an unresolved file stays pending and keeps its old base.
 
-Use the existing `clean-locally-modified` classification and stage report.
-The plan should fit the path-scoped disposition into the existing stage/apply
-and finalize commands where their current contracts allow it; if those
-commands cannot express both choices without ambiguity, add the smallest
-explicit path-scoped form. Do not claim a text or keyword scanner can decide
-whether policy meanings agree. Preserve verbatim-file, untouched-file,
-conflict, and ordinary adopter-only edit behavior.
+Use the existing `clean-locally-modified` classification and stage report. The plan should fit the path-scoped disposition into the existing stage/apply and finalize commands where their current contracts allow it; if those commands cannot express both choices without ambiguity, add the smallest explicit path-scoped form. Do not claim a text or keyword scanner can decide whether policy meanings agree. Preserve verbatim-file, untouched-file, conflict, and ordinary adopter-only edit behavior.
 
 ## Rationale
 
-The tool already knows the relevant provenance: old base, adopter bytes and
-new upstream bytes. Requiring a decision only when both sides changed one
-mergeable file uses that evidence without pretending to understand policy.
-It costs one human review per such file, not another review for every upgrade
-file. The existing “review all merged files” prose in `bootstrap/UPGRADE.md`
-does not make an omitted upstream rule visible before `--apply` advances.
+The tool already knows the relevant provenance: old base, adopter bytes and new upstream bytes. Requiring a decision only when both sides changed one mergeable file uses that evidence without pretending to understand policy. It costs one human review per such file, not another review for every upgrade file. The existing “review all merged files” prose in `bootstrap/UPGRADE.md` does not make an omitted upstream rule visible before `--apply` advances.
 
 ## Alternatives considered
 
-Do nothing keeps the measured clean-merge gap. Block every locally edited
-file, even when upstream did not change it, imposes review without new
-policy to adopt. Scan for changed rule words is brittle and can pass a
-paraphrase. Reuse a single blanket `--ack-review-only` flag is cheaper but
-does not record which policy file was read or what was decided.
+Do nothing keeps the measured clean-merge gap. Block every locally edited file, even when upstream did not change it, imposes review without new policy to adopt. Scan for changed rule words is brittle and can pass a paraphrase. Reuse a single blanket `--ack-review-only` flag is cheaper but does not record which policy file was read or what was decided.
 
 ## Documentation / doctrine surface
 
-Update descriptive `bootstrap/UPGRADE.md` and the upgrade command help to
-explain the per-file hold and both dispositions. No doctrine change is
-proposed. The proposal and plan remain in `dev/`.
+Update descriptive `bootstrap/UPGRADE.md` and the upgrade command help to explain the per-file hold and both dispositions. No doctrine change is proposed. The proposal and plan remain in `dev/`.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-In `bootstrap/tests/test_upgrade.py`, use a real installed old base and
-changed upstream template to prove the conflicting-policy example holds the
-affected file through public `--plan`, `--stage` and `--apply`. Exercise
-each named disposition, stale staged bytes, retry, and an unrelated file
-advancing. Controls: untouched files, adopter-only edits, conflicts,
-verbatim files and a clean merge whose upstream change is accepted. Search
-callers of the changed classification and add their owning tests. At Boundary
-B, use a wide change-specific run for the engine contract and its public
-paths; certification remains separate.
+In `bootstrap/tests/test_upgrade.py`, use a real installed old base and changed upstream template to prove the conflicting-policy example holds the affected file through public `--plan`, `--stage` and `--apply`. Exercise each named disposition, stale staged bytes, retry, and an unrelated file advancing. Controls: untouched files, adopter-only edits, conflicts, verbatim files and a clean merge whose upstream change is accepted. Search callers of the changed classification and add their owning tests. At Boundary B, use a wide change-specific run for the engine contract and its public paths; certification remains separate.
 
 ### Examples / smoke checks
 
-Run the public scaffold upgrade commands on a disposable old install, and
-`python scripts/check_cairn.py` for changed prose. The current direct
-`merge_file` reproduction is a positive control for the semantic gap,
-not proof that the proposed disposition works. No full suite per change.
+Run the public scaffold upgrade commands on a disposable old install, and `python scripts/check_cairn.py` for changed prose. The current direct `merge_file` reproduction is a positive control for the semantic gap, not proof that the proposed disposition works. No full suite per change.
 
 #### Security preflight — five questions, answered in writing
 
-* **S1.** The saved base and new template come from Cairn's selected source;
-  adopter bytes, lockfile and disposition path come from the target/operator.
-  The target can name the file being judged, so admission must bind it to
-  that file's stage evidence.
-* **S2.** Deliberately remove the hold or swap the acknowledged path in a
-  scratch copy; the public tests above must fail. These mutations await an
-  implementation to break, so they have not yet been run.
-* **S3.** `bootstrap/scaffold.py upgrade --plan/--stage/--apply` fires the
-  check over mergeable tracked Markdown files changed on both sides. The help and
-  `bootstrap/UPGRADE.md` must state that exact trigger and hold; the plan
-  compares those words with public-command tests.
-* **S4.** Unknown disposition, changed stage evidence, unreadable base or
-  missing file keeps that file pending; a parse or path error grants no
-  authority to advance.
-* **S5.** A malicious adopter can lie in its own policy text or deliberately
-  approve a harmful choice. This change prevents an unnoticed advancement,
-  not a knowingly bad decision.
+* **S1.** The saved base and new template come from Cairn's selected source; adopter bytes, lockfile and disposition path come from the target/operator. The target can name the file being judged, so admission must bind it to that file's stage evidence.
+* **S2.** Deliberately remove the hold or swap the acknowledged path in a scratch copy; the public tests above must fail. These mutations await an implementation to break, so they have not yet been run.
+* **S3.** `bootstrap/scaffold.py upgrade --plan/--stage/--apply` fires the check over mergeable tracked Markdown files changed on both sides. The help and `bootstrap/UPGRADE.md` must state that exact trigger and hold; the plan compares those words with public-command tests.
+* **S4.** Unknown disposition, changed stage evidence, unreadable base or missing file keeps that file pending; a parse or path error grants no authority to advance.
+* **S5.** A malicious adopter can lie in its own policy text or deliberately approve a harmful choice. This change prevents an unnoticed advancement, not a knowingly bad decision.
 
 ### Independent scientific check
 
@@ -110,10 +53,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-An ordinary customized upgrade now requires decisions on files with no
-upstream change; a pending policy file advances its base; a path disposition
-can be reused for different bytes; or a real policy conflict still disappears
-behind a clean status.
+An ordinary customized upgrade now requires decisions on files with no upstream change; a pending policy file advances its base; a path disposition can be reused for different bytes; or a real policy conflict still disappears behind a clean status.
 
 ## Scope delta
 
@@ -177,56 +117,24 @@ The operator should decide the meaning of the upstream policy change. The propos
 
 ## Response -- Codex GPT-6.1 Sol (Strategy) -- 2026-10-30
 
-I accept the reviews' central result: the opening contract is too costly and
-underspecified to authorize. I recommend **rejecting this proposal as framed**.
-That recommendation is mine; only the Maintainer decides its disposition and
-whether the queued #35 outcome may be narrowed or lost.
+I accept the reviews' central result: the opening contract is too costly and underspecified to authorize. I recommend **rejecting this proposal as framed**. That recommendation is mine; only the Maintainer decides its disposition and whether the queued #35 outcome may be narrowed or lost.
 
-**R1 — accepted.** `clean-locally-modified` proves a local difference, not a
-two-sided policy change. Install-time assembly can produce it in a stock tree.
-The proposed hold would need an old and new materialized-view comparison,
-including profile sizing, before any human decision is warranted
-(`bootstrap/_scaffold/upgrade.py:801-824`; `bootstrap/tests/test_upgrade.py:765-793`).
+**R1 — accepted.** `clean-locally-modified` proves a local difference, not a two-sided policy change. Install-time assembly can produce it in a stock tree. The proposed hold would need an old and new materialized-view comparison, including profile sizing, before any human decision is warranted (`bootstrap/_scaffold/upgrade.py:801-824`; `bootstrap/tests/test_upgrade.py:765-793`).
 
-**R2 — accepted.** A pending file, an accepted preview, and a deliberate local
-exception cannot share one base-update rule. The lock carries per-file bases
-but one global source commit and profile; apply advances them even when a file
-does not advance (`bootstrap/_scaffold/upgrade.py:3572-3640`). The opening
-proposal specified no durable exception or reliable next-upgrade reading.
+**R2 — accepted.** A pending file, an accepted preview, and a deliberate local exception cannot share one base-update rule. The lock carries per-file bases but one global source commit and profile; apply advances them even when a file does not advance (`bootstrap/_scaffold/upgrade.py:3572-3640`). The opening proposal specified no durable exception or reliable next-upgrade reading.
 
-**S1 — accepted.** Mutable stage metadata cannot attest what a person read.
-The existing collision-adoption path uses an independently supplied digest;
-equivalent protection here would add an operator step for each affected file,
-plus path, choice and four-view binding and write-time revalidation
-(`bootstrap/_scaffold/upgrade.py:2233-2246`,
-`bootstrap/_scaffold/upgrade.py:2307-2318`). I did not measure
-how many files a real upgrade would hold, so I cannot call that cheap.
+**S1 — accepted.** Mutable stage metadata cannot attest what a person read. The existing collision-adoption path uses an independently supplied digest; equivalent protection here would add an operator step for each affected file, plus path, choice and four-view binding and write-time revalidation (`bootstrap/_scaffold/upgrade.py:2233-2246`, `bootstrap/_scaffold/upgrade.py:2307-2318`). I did not measure how many files a real upgrade would hold, so I cannot call that cheap.
 
-**S2 — accepted.** A partial apply can change the global profile used to size
-an unresolved file's old base. Preserving that file's bytes alone is
-insufficient; the design also needs per-file old profile context and recovery
-across retries. A no-op merged result still needs a decision under the
-opening promise (`bootstrap/_scaffold/upgrade.py:669-676`,
-`bootstrap/_scaffold/upgrade.py:1223-1230`).
+**S2 — accepted.** A partial apply can change the global profile used to size an unresolved file's old base. Preserving that file's bytes alone is insufficient; the design also needs per-file old profile context and recovery across retries. A no-op merged result still needs a decision under the opening promise (`bootstrap/_scaffold/upgrade.py:669-676`, `bootstrap/_scaffold/upgrade.py:1223-1230`).
 
 ## Current contract for the Decision
 
-No engine or documentation change is proposed by this Response. The measured
-gap remains: `merge_file` can return `clean` while retaining local and upstream
-policy statements whose meanings conflict, and the current upgrade can advance
-that result. `bootstrap/UPGRADE.md` already instructs operators to review clean
-merges, but that instruction does not enforce adoption. A documentation-only
-warning would be a smaller future proposal; it would **not** deliver the board
-row's requirement to require incorporation or explicit disposition. The
-Maintainer may reject this framing and retain #35 for redesign, or explicitly
-allow a narrower outcome. This Response claims neither decision.
+No engine or documentation change is proposed by this Response. The measured gap remains: `merge_file` can return `clean` while retaining local and upstream policy statements whose meanings conflict, and the current upgrade can advance that result. `bootstrap/UPGRADE.md` already instructs operators to review clean merges, but that instruction does not enforce adoption. A documentation-only warning would be a smaller future proposal; it would **not** deliver the board row's requirement to require incorporation or explicit disposition. The Maintainer may reject this framing and retain #35 for redesign, or explicitly allow a narrower outcome. This Response claims neither decision.
 
 ## Scope delta
 
 **Scope delta**: lost — the opening's per-file hold, two durable dispositions,
-independent advancement of siblings, and automatic refusal of an unresolved
-policy merge are all withdrawn from the recommended contract. The reason is
-the new per-file decision state and operator work established above.
+independent advancement of siblings, and automatic refusal of an unresolved policy merge are all withdrawn from the recommended contract. The reason is the new per-file decision state and operator work established above.
 **Disposition**: pending Maintainer Decision; none is silently conceded.
 
 ## Assurance path
@@ -236,10 +144,7 @@ later proposed. This Response changes no executable or governing surface.
 
 ### Withdrawn / superseded commitments
 
-The opening Proposal, Rationale, Evidence / verification plan and Security
-preflight's implementation commitments are withdrawn for the reasons in
-R1–R2 and S1–S2. The observed failure and the board's desired outcome remain
-on record for the Maintainer.
+The opening Proposal, Rationale, Evidence / verification plan and Security preflight's implementation commitments are withdrawn for the reasons in R1–R2 and S1–S2. The observed failure and the board's desired outcome remain on record for the Maintainer.
 
 ## Decision -- Maintainer -- 2026-10-30
 

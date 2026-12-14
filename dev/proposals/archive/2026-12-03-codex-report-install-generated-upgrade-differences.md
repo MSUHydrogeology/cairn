@@ -50,22 +50,9 @@ An adopter is still told they edited Cairn-generated content, a genuine differen
 
 **Tier**: usual
 
-The proposal gives adopters an accurate account of a clean merge without
-claiming to know who made a difference. I found no blocking issue. I read the
-proposal at `d83bdda1f`, the Consumer record, the classification and report
-paths in `install/_scaffold/upgrade.py`, and the existing public report cases
-in `tests/test_upgrade.py`. I did not run an upgrade or tests. The proposed
-public-path checks must establish the stock module-slot case and preservation
-of a real edit; my source read does not establish those outcomes.
+The proposal gives adopters an accurate account of a clean merge without claiming to know who made a difference. I found no blocking issue. I read the proposal at `d83bdda1f`, the Consumer record, the classification and report paths in `install/_scaffold/upgrade.py`, and the existing public report cases in `tests/test_upgrade.py`. I did not run an upgrade or tests. The proposed public-path checks must establish the stock module-slot case and preservation of a real edit; my source read does not establish those outcomes.
 
-The implementation should also correct the attribution in the comments at
-`install/_scaffold/upgrade.py:618` and `:1174` and the report-case comments in
-`tests/test_upgrade.py:947`: they currently equate a difference with an
-adopter customization. The existing comparison at `upgrade.py:1185` checks
-the rendered ancestor against the current file, and the report maps its kind
-to the label at `:633`; the proposed change can leave that decision intact.
-The protected-surface rule requires the proposed plan Security Review even
-for a one-line engine change.
+The implementation should also correct the attribution in the comments at `install/_scaffold/upgrade.py:618` and `:1174` and the report-case comments in `tests/test_upgrade.py:947`: they currently equate a difference with an adopter customization. The existing comparison at `upgrade.py:1185` checks the rendered ancestor against the current file, and the report maps its kind to the label at `:633`; the proposed change can leave that decision intact. The protected-surface rule requires the proposed plan Security Review even for a one-line engine change.
 
 **Foundations**:
 

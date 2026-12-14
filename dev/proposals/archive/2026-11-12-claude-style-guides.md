@@ -104,7 +104,6 @@ The strongest case is to give people the reasoning behind local code conventions
 1. **Should this happen as framed?** The outcome is useful, but the guidance destination and conflicting-authority behavior need clarification before acceptance. -- `bootstrap/_scaffold/config.py` documentation-plan mapping; proposal items 1-6
 2. **Best alternative.** Keep a concise agent-owned rules list and an explanatory guide, with an explicit resolution for disagreement and an installed reference to the guidance; no pin is needed. -- `dev/rules/README.md` lines 10-22; proposal item 3
 3. **What would show it wrong?** In fresh installs of all three presets, follow the seeded task from the board to the guidance and produce both files; a missing or inaccessible destination falsifies the onboarding outcome. -- `templates/onboarding/solo-greenfield.md`; `bootstrap/_scaffold/config.py` documentation-plan mapping
-
 1. **Non-blocking.** Item 4 places guidance in the module, while the installer separately installs that module as `dev/modules/documentation-plan.md` and the forkable plan as `docs/DOCUMENTATION_PLAN.md`. Item 6 must identify the installed section, not merely its source; specify the adopter-facing path and test the board reference on each fresh install. -- `bootstrap/_scaffold/config.py` documentation-plan mapping
 2. **Non-blocking.** The guide is called the source of truth, yet drift is acceptable and the short rules are the agent's routed instructions. A disagreement has no stated operational resolution. Specify which governs a coding decision and how to handle a discrepancy without requiring a pin. -- proposal items 2-5; `dev/rules/README.md` lines 10-22
 3. **Non-blocking.** The summary cites a 1,500-word cap, but the reviewed `RULES.md` sets 2,000. Correct the figure and remeasure the three files at implementation; do not treat the old figure as a current rule. -- `RULES.md` Bright lines; proposal item 2
@@ -125,44 +124,19 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 **Tokens**: unknown
 **Model basis**: coordinator's explicit Sol High assignment.
 
-The strongest case gives humans explanations and agents compact operational
-guidance, seeding both through existing onboarding without synchronization
-machinery.
+The strongest case gives humans explanations and agents compact operational guidance, seeding both through existing onboarding without synchronization machinery.
 
 **Foundations**
 
-1. **Should this happen as framed?** The split is useful, but authority needs
-   clarification. -- `docs/DOCUMENTATION_PLAN.md`, installed-authority rule
-2. **Best alternative.** Keep both documents and advisory synchronization,
-   distinguishing style preferences from binding development constraints. --
-   `dev/rules/conventions.md`, dependency, licensing and placement duties
-3. **What would show it wrong.** A missing seed or reinstall changing
-   project-owned board text falsifies delivery. --
-   `bootstrap/tests/test_onboarding_slot_substitution.py`,
-   `TestInstallPath::test_preset_install_inlines_seeds_only`;
-   `bootstrap/tests/test_onboarding_seed_roster.py`,
-   `test_reinstall_never_reconciles_board_and_updates_inventory`
+1. **Should this happen as framed?** The split is useful, but authority needs clarification. -- `docs/DOCUMENTATION_PLAN.md`, installed-authority rule
+2. **Best alternative.** Keep both documents and advisory synchronization, distinguishing style preferences from binding development constraints. -- `dev/rules/conventions.md`, dependency, licensing and placement duties
+3. **What would show it wrong.** A missing seed or reinstall changing project-owned board text falsifies delivery. -- `bootstrap/tests/test_onboarding_slot_substitution.py`, `TestInstallPath::test_preset_install_inlines_seeds_only`; `bootstrap/tests/test_onboarding_seed_roster.py`, `test_reinstall_never_reconciles_board_and_updates_inventory`
+1. **Blocking: preflight incorrectly N/A.** Current protected-surface rules include shipped templates; the pending exemption grants nothing. Close with S1-S5 covering seed parsing/rendering, installed guidance and retained installer protections. -- `dev/rules/protected-surfaces.md`; `dev/proposals/_template.md`, Security preflight
+2. **Non-blocking: bound acceptable drift.** Items 2-5 could make descriptive guidance appear to override operative conventions. Close by stating that drift tolerance concerns style preferences, preserves existing binding duties and grants no security or dependency exception. -- `dev/rules/conventions.md`; proposal items 2-5
 
-1. **Blocking: preflight incorrectly N/A.** Current protected-surface rules
-   include shipped templates; the pending exemption grants nothing. Close with
-   S1-S5 covering seed parsing/rendering, installed guidance and retained
-   installer protections. -- `dev/rules/protected-surfaces.md`;
-   `dev/proposals/_template.md`, Security preflight
-2. **Non-blocking: bound acceptable drift.** Items 2-5 could make descriptive
-   guidance appear to override operative conventions. Close by stating that
-   drift tolerance concerns style preferences, preserves existing binding
-   duties and grants no security or dependency exception. --
-   `dev/rules/conventions.md`; proposal items 2-5
+**Audience / rule loss:** A short agent extract is reasonable. Keep actionable duties in conventions, not solely behind human-guide links; preserve the README's remaining exclusions.
 
-**Audience / rule loss:** A short agent extract is reasonable. Keep actionable
-duties in conventions, not solely behind human-guide links; preserve the
-README's remaining exclusions.
-
-**Coverage:** I traced preset extraction and onboarding delivery, confirmed
-default-on module registration, the 117-word conventions figure and sibling
-guides' 2,080/1,616 lines from committed files. Not covered: proposed wording,
-future layout, install execution or sibling revision provenance. This records
-the initial pass after ordinary-review serialization, not another pass.
+**Coverage:** I traced preset extraction and onboarding delivery, confirmed default-on module registration, the 117-word conventions figure and sibling guides' 2,080/1,616 lines from committed files. Not covered: proposed wording, future layout, install execution or sibling revision provenance. This records the initial pass after ordinary-review serialization, not another pass.
 
 ## Response -- Sol High -- 2026-11-12
 

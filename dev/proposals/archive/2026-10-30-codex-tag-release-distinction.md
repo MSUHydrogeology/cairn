@@ -9,112 +9,49 @@
 
 ## Context
 
-The release guide's cut list names GitHub release notes and a pushed annotated
-tag but does not explicitly tell the Maintainer to publish or check the GitHub
-Release page (`docs/release-process.md:121-145`). The v0.6 board records a
-missed Release after a tag update, but its assertion that force-pushing a tag
-cannot update source tarballs is too strong. GitHub says tag-named source
-archives are generated on request and later downloads **may differ if the
-tag moves** ([source archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)).
-GitHub separately documents creating and editing a Release
-([managing releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)).
-An immutable Release may forbid moving its tag, so neither a forced tag push
-nor “re-save the Release” is a general archive-repair step.
+The release guide's cut list names GitHub release notes and a pushed annotated tag but does not explicitly tell the Maintainer to publish or check the GitHub Release page (`docs/release-process.md:121-145`). The v0.6 board records a missed Release after a tag update, but its assertion that force-pushing a tag cannot update source tarballs is too strong. GitHub says tag-named source archives are generated on request and later downloads **may differ if the tag moves** ([source archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)). GitHub separately documents creating and editing a Release ([managing releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)). An immutable Release may forbid moving its tag, so neither a forced tag push nor “re-save the Release” is a general archive-repair step.
 
 ## Proposal
 
-Add a step in `docs/release-process.md` > “The cut” after the tag push: the
-Maintainer creates the GitHub Release, or edits the existing Release for that
-tag, using the prepared notes. The Maintainer checks the notes and opens the
-source-download links, then runs a small read-only publication check. A pushed
-tag alone does not create or update a GitHub Release. Link availability and
-remote tag identity do not verify cached archive contents; neither force-push
-nor editing Release metadata is prescribed as archive repair.
+Add a step in `docs/release-process.md` > “The cut” after the tag push: the Maintainer creates the GitHub Release, or edits the existing Release for that tag, using the prepared notes. The Maintainer checks the notes and opens the source-download links, then runs a small read-only publication check. A pushed tag alone does not create or update a GitHub Release. Link availability and remote tag identity do not verify cached archive contents; neither force-push nor editing Release metadata is prescribed as archive repair.
 
 Proposed paths:
 * `scripts/check_release_publication.py`
 * `bootstrap/tests/test_check_release_publication.py`
 
-`scripts/check_release_publication.py` takes the repository, tag and
-**independently recorded full commit
-id from the release security gate** as arguments. Using public GitHub Release
-metadata and the remote Git tag ref, it refuses an absent or draft Release, a
-wrong Release tag, a missing or ambiguous remote peeled tag, a different
-peeled commit, and failed or malformed responses. It reports only publication
-state and remote tag identity; it does not publish, edit, authenticate tag
-signatures, read notes for correctness or inspect archive bytes. A missing
-read-only response is incomplete, never success. No publishing credential is
-needed. The plan defines the exact endpoint and Git invocation before code.
+`scripts/check_release_publication.py` takes the repository, tag and **independently recorded full commit id from the release security gate** as arguments. Using public GitHub Release metadata and the remote Git tag ref, it refuses an absent or draft Release, a wrong Release tag, a missing or ambiguous remote peeled tag, a different peeled commit, and failed or malformed responses. It reports only publication state and remote tag identity; it does not publish, edit, authenticate tag signatures, read notes for correctness or inspect archive bytes. A missing read-only response is incomplete, never success. No publishing credential is needed. The plan defines the exact endpoint and Git invocation before code.
 
-In the same guide edit, replace its “signed or on a Maintainer-approved
-release commit” alternative (`docs/release-process.md:142-143`) with the
-existing signed-tag requirement. `bootstrap/PROVENANCE.md:29` and
-`bootstrap/PROVENANCE.md:398` require `git tag -s` after the gate on the
-same commit; the accepted
-release-authenticity record retired the approved-commit alternative
-(`dev/proposals/archive/2026-08-03-claude-release-authenticity.md:314`).
-This correction and the script widen the opened scope and require a fresh
-review and Maintainer Decision. No push or publication is authorized here.
+In the same guide edit, replace its “signed or on a Maintainer-approved release commit” alternative (`docs/release-process.md:142-143`) with the existing signed-tag requirement. `bootstrap/PROVENANCE.md:29` and `bootstrap/PROVENANCE.md:398` require `git tag -s` after the gate on the same commit; the accepted release-authenticity record retired the approved-commit alternative (`dev/proposals/archive/2026-08-03-claude-release-authenticity.md:314`). This correction and the script widen the opened scope and require a fresh review and Maintainer Decision. No push or publication is authorized here.
 
 ## Rationale
 
-The guide already prepares notes. A short script makes the release-state and
-remote-commit comparison repeatable while leaving publication and note reading
-with the Maintainer. It needs only public reads and no stored release state.
-GitHub's archive caching prevents an archive-content claim from this check.
+The guide already prepares notes. A short script makes the release-state and remote-commit comparison repeatable while leaving publication and note reading with the Maintainer. It needs only public reads and no stored release state. GitHub's archive caching prevents an archive-content claim from this check.
 
 ## Alternatives considered
 
-Keep the guide unchanged: a Maintainer can push a tag and think the Release
-was updated. Copy the board's “force-push then re-save” sentence: it would
-teach an unverified archive guarantee and may conflict with immutable
-releases. Automate publication: it needs write credentials and failure modes
-for a Maintainer action. Rely only on manual comparison: repeated hand checks
-can miss a draft or wrong tag; the read-only script is narrower.
+Keep the guide unchanged: a Maintainer can push a tag and think the Release was updated. Copy the board's “force-push then re-save” sentence: it would teach an unverified archive guarantee and may conflict with immutable releases. Automate publication: it needs write credentials and failure modes for a Maintainer action. Rely only on manual comparison: repeated hand checks can miss a draft or wrong tag; the read-only script is narrower.
 
 ## Documentation / doctrine surface
 
-This changes the release cut in `docs/release-process.md` and adds an internal
-read-only script with owning tests. It also corrects that guide's contradictory
-tag sentence to match the accepted provenance contract. No doctrine or
-adopter template changes. The Maintainer's Decision authorizes both additions.
+This changes the release cut in `docs/release-process.md` and adds an internal read-only script with owning tests. It also corrects that guide's contradictory tag sentence to match the accepted provenance contract. No doctrine or adopter template changes. The Maintainer's Decision authorizes both additions.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Test `bootstrap/tests/test_check_release_publication.py` through the public
-script command with local Git refs and stubbed Release replies:
-published matching control; absent, draft, wrong tag, wrong commit, missing or
-ambiguous peeled ref, malformed and failed response. The expected full commit
-must come from a separate argument, not the Release. Search for guide readers
-and byte pins before implementation. Review the guide against the accepted
-signed-tag contract and current GitHub documentation. Implementation checks
-follow the reviewed plan; no full suite is run for proposal prose.
+Test `bootstrap/tests/test_check_release_publication.py` through the public script command with local Git refs and stubbed Release replies: published matching control; absent, draft, wrong tag, wrong commit, missing or ambiguous peeled ref, malformed and failed response. The expected full commit must come from a separate argument, not the Release. Search for guide readers and byte pins before implementation. Review the guide against the accepted signed-tag contract and current GitHub documentation. Implementation checks follow the reviewed plan; no full suite is run for proposal prose.
 
 ### Examples / smoke checks
 
-Run `python scripts/claim_check.py docs/release-process.md`,
-`python scripts/link_check.py docs/release-process.md`, and
-`python scripts/check_cairn.py docs/release-process.md`. Check the script's
-public invocation against recorded gate and remote inputs in an isolated
-fixture; no live Release, tag, push or publication is made for the proposal.
+Run `python scripts/claim_check.py docs/release-process.md`, `python scripts/link_check.py docs/release-process.md`, and `python scripts/check_cairn.py docs/release-process.md`. Check the script's public invocation against recorded gate and remote inputs in an isolated fixture; no live Release, tag, push or publication is made for the proposal.
 
 #### Security preflight — five questions, answered in writing
 
-* **S1.** The Maintainer supplies the expected gate commit and tag separately;
-  GitHub supplies Release metadata and the remote tag ref. Neither expected
-  commit nor tag is derived from the Release being checked.
-* **S2.** A wrong peeled ref or draft/missing Release must fail. Fixture
-  mutations for these cases are planned, not yet run; no script exists now.
-* **S3.** The human cut invokes the script after the tag push for one named
-  repository, tag and expected commit. The guide will say it checks published
-  Release state and remote tag identity, not cached archive contents.
-* **S4.** Missing, malformed, ambiguous or failed remote replies refuse. No
-  fallback to the local tag, Release target or guessed commit is allowed.
-* **S5.** A compromised GitHub response or falsely transcribed gate commit can
-  still pass. The script checks omission and mismatch, not provenance
-  authentication or archive bytes.
+* **S1.** The Maintainer supplies the expected gate commit and tag separately; GitHub supplies Release metadata and the remote tag ref. Neither expected commit nor tag is derived from the Release being checked.
+* **S2.** A wrong peeled ref or draft/missing Release must fail. Fixture mutations for these cases are planned, not yet run; no script exists now.
+* **S3.** The human cut invokes the script after the tag push for one named repository, tag and expected commit. The guide will say it checks published Release state and remote tag identity, not cached archive contents.
+* **S4.** Missing, malformed, ambiguous or failed remote replies refuse. No fallback to the local tag, Release target or guessed commit is allowed.
+* **S5.** A compromised GitHub response or falsely transcribed gate commit can still pass. The script checks omission and mismatch, not provenance authentication or archive bytes.
 
 ### Independent scientific check
 
@@ -122,9 +59,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-The guide lets a tag push stand in for a GitHub Release, retains the retired
-unsigned-tag alternative, implies cached archive identity, or the script
-passes a draft/missing Release or a remote tag on the wrong gate commit.
+The guide lets a tag push stand in for a GitHub Release, retains the retired unsigned-tag alternative, implies cached archive identity, or the script passes a draft/missing Release or a remote tag on the wrong gate commit.
 
 ## Scope delta
 
@@ -185,72 +120,33 @@ Assurance path: high-assurance
 
 ### Findings
 
-**SR1 (blocking) — Separate archive availability from content identity.** A
-remote peeled tag and working download links do not establish which tree a
-cached archive contains. The rationale says the Release presents the intended
-source commit, while S3 excludes checking cached downloads. Specify that the
-check proves only the remote tag's relationship to the recorded gate commit and
-that links are available; do not describe archive contents as verified. If
-archive identity is an intended outcome, specify an independent content check
-and its failure case instead. This preserves the proposed publication check
-without claiming protection it does not provide. Evidence: proposal Proposal,
-Rationale and S1-S3; `bootstrap/PROVENANCE.md:359-375`.
+**SR1 (blocking) — Separate archive availability from content identity.** A remote peeled tag and working download links do not establish which tree a cached archive contains. The rationale says the Release presents the intended source commit, while S3 excludes checking cached downloads. Specify that the check proves only the remote tag's relationship to the recorded gate commit and that links are available; do not describe archive contents as verified. If archive identity is an intended outcome, specify an independent content check and its failure case instead. This preserves the proposed publication check without claiming protection it does not provide. Evidence: proposal Proposal, Rationale and S1-S3; `bootstrap/PROVENANCE.md:359-375`.
 
-**SR2 (blocking) — Resolve the signing conflict at the cut.** The proposal
-preserves the guide's existing alternative of an annotated tag on an approved
-commit, but `bootstrap/PROVENANCE.md:29-32` and `:396-406` require a signed
-release tag and explicitly retire that alternative. A newly explicit
-publication step could complete a release that fails the published provenance
-contract. Recommend making the cut refer to the signed-tag requirement and
-retaining the security-gate commit comparison; this repairs an existing
-inconsistency and requires the Maintainer's decision on the expanded scope.
+**SR2 (blocking) — Resolve the signing conflict at the cut.** The proposal preserves the guide's existing alternative of an annotated tag on an approved commit, but `bootstrap/PROVENANCE.md:29-32` and `:396-406` require a signed release tag and explicitly retire that alternative. A newly explicit publication step could complete a release that fails the published provenance contract. Recommend making the cut refer to the signed-tag requirement and retaining the security-gate commit comparison; this repairs an existing inconsistency and requires the Maintainer's decision on the expanded scope.
 
-A read-only helper, if adopted, should reject absent, draft and mismatched
-Releases and failed or ambiguous remote responses, take the gate commit as an
-independent input, and avoid publishing credentials. The plan should define its
-actual endpoint, tag peeling and negative tests; a remote response and the
-expected commit are different trust inputs. This is a design recommendation,
-not evidence that such a helper already exists.
+A read-only helper, if adopted, should reject absent, draft and mismatched Releases and failed or ambiguous remote responses, take the gate commit as an independent input, and avoid publishing credentials. The plan should define its actual endpoint, tag peeling and negative tests; a remote response and the expected commit are different trust inputs. This is a design recommendation, not evidence that such a helper already exists.
 
 **Covered**: release identity and provenance (`bootstrap/PROVENANCE.md:26-58`,
-`:387-420`); cut ordering (`docs/release-process.md:120-150`); proposal's five
-security answers and expected failure behavior; feasible read-only alternative.
+`:387-420`); cut ordering (`docs/release-process.md:120-150`); proposal's five security answers and expected failure behavior; feasible read-only alternative.
 **Not covered**: no live Release, network response, archive bytes, tag signing,
 or publishing credentials were exercised; no implementation exists to test.
 
 ## Response -- Codex GPT-6.1 Sol (Strategy) -- 2026-10-30
 
-**PR1 — accepted with widened scope.** The operative proposal now names a
-read-only script, independent expected gate commit, public Release-state and
-remote peeled-tag checks, refusal cases, and a create-or-edit path for an
-existing Release. The Maintainer still publishes and reads the notes. This
-adds code and tests, but no publishing credential or automated publication.
-The endpoint and Git command are plan questions; the public command and
-negative fixtures are acceptance evidence.
+**PR1 — accepted with widened scope.** The operative proposal now names a read-only script, independent expected gate commit, public Release-state and remote peeled-tag checks, refusal cases, and a create-or-edit path for an existing Release. The Maintainer still publishes and reads the notes. This adds code and tests, but no publishing credential or automated publication. The endpoint and Git command are plan questions; the public command and negative fixtures are acceptance evidence.
 
-**PR2 and SR1 — accepted.** The guide will separate opened source links from
-the remote tag comparison. Neither proves cached archive contents. I removed
-the opening's claim that the Release “presents the intended source commit.”
+**PR2 and SR1 — accepted.** The guide will separate opened source links from the remote tag comparison. Neither proves cached archive contents. I removed the opening's claim that the Release “presents the intended source commit.”
 
-**SR2 — accepted as a named scope expansion for Decision.** The current guide
-offers an unsigned approved-commit path while the accepted provenance contract
-requires `git tag -s` for v0.4.0 onward. The revised proposal recommends
-correcting that sentence in the same guide edit, citing both the controlling
-text and its accepted proposal. I have not made that Decision or changed the
-guide. Publication guidance must not ship with the conflict unresolved.
+**SR2 — accepted as a named scope expansion for Decision.** The current guide offers an unsigned approved-commit path while the accepted provenance contract requires `git tag -s` for v0.4.0 onward. The revised proposal recommends correcting that sentence in the same guide edit, citing both the controlling text and its accepted proposal. I have not made that Decision or changed the guide. Publication guidance must not ship with the conflict unresolved.
 
-The two expansions require a fresh ordinary review and second Security Review
-of the widened proposal before a Maintainer Decision. The script's network and
-Git reads need that review; no live call or implementation was run here.
+The two expansions require a fresh ordinary review and second Security Review of the widened proposal before a Maintainer Decision. The script's network and Git reads need that review; no live call or implementation was run here.
 
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
 ### Withdrawn / superseded commitments
 
-The opening's doc-only approach and its implication that a Release presents
-the intended source commit are superseded. The publication distinction,
-Maintainer action, note and link read-back, and remote commit comparison remain.
+The opening's doc-only approach and its implication that a Release presents the intended source commit are superseded. The publication distinction, Maintainer action, note and link read-back, and remote commit comparison remain.
 
 ## Review -- Codex GPT-6.1 Sol (Reviewer) -- 2026-10-30
 
@@ -296,33 +192,16 @@ Assurance path: high-assurance
 2. **Best alternative.** Keep the Maintainer's publication and notes inspection, with a read-only check; manual comparison alone leaves repeatable omission and mismatch checks to memory. -- proposal Alternatives and Tests required
 3. **What would show it wrong?** A published-state check passing a draft, missing Release or mismatched tag, or identifying the expected commit from the response itself, would defeat the stated boundary. -- proposal S1-S4 and Tests required
 
-SR1 is closed: the revision explicitly limits the link check and disclaims
-cached archive verification. SR2 is closed in the proposed contract: the cut
-will require a signed tag on the gate-checked commit, consistent with
-`bootstrap/PROVENANCE.md:398-407`. The withdrawal ledger accounts for the
-superseded doc-only approach and archive implication while retaining the
-original publication outcome. The exact endpoint, Git invocation and executable
-negative tests remain for the plan and implementation; their results are not
-claimed here.
+SR1 is closed: the revision explicitly limits the link check and disclaims cached archive verification. SR2 is closed in the proposed contract: the cut will require a signed tag on the gate-checked commit, consistent with `bootstrap/PROVENANCE.md:398-407`. The withdrawal ledger accounts for the superseded doc-only approach and archive implication while retaining the original publication outcome. The exact endpoint, Git invocation and executable negative tests remain for the plan and implementation; their results are not claimed here.
 
 **Covered**: prior findings, trust inputs and refusal paths, release cut and
-signing consistency (`docs/release-process.md:133-143`,
-`bootstrap/PROVENANCE.md:398-415`), and withdrawal ledger. **Not covered**: no
-live GitHub, network, tag, archive or implementation test was performed.
+signing consistency (`docs/release-process.md:133-143`, `bootstrap/PROVENANCE.md:398-415`), and withdrawal ledger. **Not covered**: no live GitHub, network, tag, archive or implementation test was performed.
 
 ## Response -- Codex GPT-6.1 Sol (Strategy) -- 2026-10-30
 
-The widened proposal is ready for the Maintainer's Decision. The second
-ordinary review (`39a04c6d`) raised no findings and confirms that the
-read-only script, existing-Release path, manual notes check and bounded archive
-claim answer PR1–PR2. The second Security Review (`9ee5ecc4`) raised no
-findings and closes SR1–SR2 against the proposed signed-tag correction. No
-further operative change is needed.
+The widened proposal is ready for the Maintainer's Decision. The second ordinary review (`39a04c6d`) raised no findings and confirms that the read-only script, existing-Release path, manual notes check and bounded archive claim answer PR1–PR2. The second Security Review (`9ee5ecc4`) raised no findings and closes SR1–SR2 against the proposed signed-tag correction. No further operative change is needed.
 
-If accepted, the reviewed plan must specify the exact GitHub endpoint and Git
-invocation, failure output, and public-command tests for absent, draft,
-malformed, ambiguous and mismatched responses. The Maintainer still makes the
-release publication and signed-tag Decision; this response authorizes neither.
+If accepted, the reviewed plan must specify the exact GitHub endpoint and Git invocation, failure output, and public-command tests for absent, draft, malformed, ambiguous and mismatched responses. The Maintainer still makes the release publication and signed-tag Decision; this response authorizes neither.
 
 **Elapsed**: about 2 minutes
 **Tokens**: unknown

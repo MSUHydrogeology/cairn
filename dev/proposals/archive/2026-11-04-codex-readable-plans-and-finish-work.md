@@ -22,130 +22,45 @@ tests, review, coordination and delay for each follow-up.
 
 ## Context
 
-The board groups [issues 46-50](../PLANNING.md) as item 3. Their reports are
-adopter accounts, not measurements of all projects: [46](https://github.com/MSUHydrogeology/cairn/issues/46)
-reports delayed entries; [47](https://github.com/MSUHydrogeology/cairn/issues/47)
-an unreadable proposal top; [48](https://github.com/MSUHydrogeology/cairn/issues/48)
-explanations trimmed to a perceived cap; [49](https://github.com/MSUHydrogeology/cairn/issues/49)
-underspecified plan chunks; and [50](https://github.com/MSUHydrogeology/cairn/issues/50)
-cheap items deferred. Their issue bodies were read on 2026-11-04.
+The board groups [issues 46-50](../PLANNING.md) as item 3. Their reports are adopter accounts, not measurements of all projects: [46](https://github.com/MSUHydrogeology/cairn/issues/46) reports delayed entries; [47](https://github.com/MSUHydrogeology/cairn/issues/47) an unreadable proposal top; [48](https://github.com/MSUHydrogeology/cairn/issues/48) explanations trimmed to a perceived cap; [49](https://github.com/MSUHydrogeology/cairn/issues/49) underspecified plan chunks; and [50](https://github.com/MSUHydrogeology/cairn/issues/50) cheap items deferred. Their issue bodies were read on 2026-11-04.
 
-The accepted [leaner-reviews proposal](archive/2026-11-03-claude-leaner-reviews.md)
-already makes proposal and plan budgets targets and allows revisions to grow
-for accepted findings. The current templates reflect that; this proposal adds
-what to preserve when trimming, not another budget. The accepted
-[completion proposal](archive/2026-11-03-codex-implementation-plan-completion.md)
-separates human trust and release operations from agent-owned completion; it
-does not excuse unfinished agent-owned work. The plan template already requires
-Maintainer authorization and one of three reasons for a deferral. The reported
-gap is that this limit appears late, without an earlier duty to finish cheap
-work. Issue 46 also notes parallel changelog lockfile conflicts; this proposal
-does not change that separate mechanism.
+The accepted [leaner-reviews proposal](archive/2026-11-03-claude-leaner-reviews.md) already makes proposal and plan budgets targets and allows revisions to grow for accepted findings. The current templates reflect that; this proposal adds what to preserve when trimming, not another budget. The accepted [completion proposal](archive/2026-11-03-codex-implementation-plan-completion.md) separates human trust and release operations from agent-owned completion; it does not excuse unfinished agent-owned work. The plan template already requires Maintainer authorization and one of three reasons for a deferral. The reported gap is that this limit appears late, without an earlier duty to finish cheap work. Issue 46 also notes parallel changelog lockfile conflicts; this proposal does not change that separate mechanism.
 
 ## Proposal
 
-1. At the commit or plan archive that finishes work, update the applicable
-   roadmap and changelog, coordinating their existing shared-file ownership.
-   The end-of-session routine checks for omissions; it is not the normal time
-   to reconstruct entries. Do not require an entry for work the project's
-   existing rules do not record. Coordinate this wording with the accepted
-   completion work; human-only operations remain separately tracked and
-   unpassed until performed.
-2. Before reading the body or code, a proposal reviewer reads the title,
-   one-line summary and decision summary cold, states the gist in one or two
-   sentences, and names as a finding where the body was needed to understand
-   the top. After each revision, the author rereads and, where needed, revises
-   the top as a whole. This is a reading judgment, not a score or new field.
-3. In proposal and plan templates, preserve the accepted target and revision
-   rules. When shortening, remove detail already available elsewhere, such as
-   identifiers, file-level specifics and citable evidence, before explanation;
-   shorten the decision summary last. A modest overrun that preserves clarity
-   is preferable to obscure compression.
-4. Plan review asks whether each chunk can be executed at its assigned tier
-   without the implementer making design decisions, and names the missing
-   specification. Return an underspecified chunk to the plan author, not a
-   higher tier as a substitute for a complete plan. Preserve model floors,
-   authority boundaries and the existing one-tier-up retry after a failed check.
-5. State near chunks and code-review response that cheap follow-ups are done
-   before archive; deferring one is a plan defect. Define cheap as a few
-   person-steps, no new Decision, no new public name beyond the plan's, and a
-   test fitting its existing test files. Count person-steps, not machine time.
-   Code review identifies cheap findings and advice; the response accounts for
-   each as fixed or under an existing deferral reason. A defer without the
-   Maintainer's verbatim authorization is invalid. This does not authorize
-   scope expansion, a boundary crossing, or waiving a required check: stop for
-   the existing authority when needed. Non-cheap advice retains its existing
-   disposition routes.
+1. At the commit or plan archive that finishes work, update the applicable roadmap and changelog, coordinating their existing shared-file ownership. The end-of-session routine checks for omissions; it is not the normal time to reconstruct entries. Do not require an entry for work the project's existing rules do not record. Coordinate this wording with the accepted completion work; human-only operations remain separately tracked and unpassed until performed.
+2. Before reading the body or code, a proposal reviewer reads the title, one-line summary and decision summary cold, states the gist in one or two sentences, and names as a finding where the body was needed to understand the top. After each revision, the author rereads and, where needed, revises the top as a whole. This is a reading judgment, not a score or new field.
+3. In proposal and plan templates, preserve the accepted target and revision rules. When shortening, remove detail already available elsewhere, such as identifiers, file-level specifics and citable evidence, before explanation; shorten the decision summary last. A modest overrun that preserves clarity is preferable to obscure compression.
+4. Plan review asks whether each chunk can be executed at its assigned tier without the implementer making design decisions, and names the missing specification. Return an underspecified chunk to the plan author, not a higher tier as a substitute for a complete plan. Preserve model floors, authority boundaries and the existing one-tier-up retry after a failed check.
+5. State near chunks and code-review response that cheap follow-ups are done before archive; deferring one is a plan defect. Define cheap as a few person-steps, no new Decision, no new public name beyond the plan's, and a test fitting its existing test files. Count person-steps, not machine time. Code review identifies cheap findings and advice; the response accounts for each as fixed or under an existing deferral reason. A defer without the Maintainer's verbatim authorization is invalid. This does not authorize scope expansion, a boundary crossing, or waiving a required check: stop for the existing authority when needed. Non-cheap advice retains its existing disposition routes.
 
 ## Rationale
 
-These additions put existing intentions where authors and reviewers can act
-on them. They cost a cold read and finish-time coordination, but avoid a new
-record, scoring system or routine. Even small fixes can repeatedly require
-tests and review before archive, with coordination and delay; their frequency
-and total cost are unmeasured. The duty trades author discretion over cheap
-advice for finishing it. The cheap-work definition is a practical boundary,
-not permission to make unreviewed changes outside the plan.
+These additions put existing intentions where authors and reviewers can act on them. They cost a cold read and finish-time coordination, but avoid a new record, scoring system or routine. Even small fixes can repeatedly require tests and review before archive, with coordination and delay; their frequency and total cost are unmeasured. The duty trades author discretion over cheap advice for finishing it. The cheap-work definition is a practical boundary, not permission to make unreviewed changes outside the plan.
 
 ## Alternatives considered
 
-Do nothing costs no edits but leaves the reported timing and readability gaps.
-Only repeat the existing deferral and word-budget rules is cheaper to write but
-does not establish the earlier duty, cold read or trimming priority. A new
-checklist or runner adds upkeep without proving comprehension.
-Retaining the existing one-line author disposition for nonblocking advice is
-lighter and preserves discretion, but loses the duty to finish cheap advice.
+Do nothing costs no edits but leaves the reported timing and readability gaps. Only repeat the existing deferral and word-budget rules is cheaper to write but does not establish the earlier duty, cold read or trimming priority. A new checklist or runner adds upkeep without proving comprehension. Retaining the existing one-line author disposition for nonblocking advice is lighter and preserves discretion, but loses the duty to finish cheap advice.
 
 ## Documentation / doctrine surface
 
-Route cross-cutting instructions to `AGENTS.md` and its shipped twin; author
-and reviewer guidance to `dev/agent_collaboration.md` and its shipped twin;
-proposal and plan wording to their live and shipped templates. Update relevant
-`docs/methodology/` descriptions and session guidance where needed to avoid
-contradiction, and coordinate shared edits with item 4. Do not edit archived
-records. Apply the doctrine-evolution gate and retain existing authority,
-review and verification requirements.
+Route cross-cutting instructions to `AGENTS.md` and its shipped twin; author and reviewer guidance to `dev/agent_collaboration.md` and its shipped twin; proposal and plan wording to their live and shipped templates. Update relevant `docs/methodology/` descriptions and session guidance where needed to avoid contradiction, and coordinate shared edits with item 4. Do not edit archived records. Apply the doctrine-evolution gate and retain existing authority, review and verification requirements.
 
 ## Evidence / verification plan
 
-The plan maps each changed instruction, reader and byte pin, including live
-and installed twins, to existing test homes and public entry points. Extend
-existing `bootstrap/tests/` doctrine, template or install tests only for
-plausible uncovered faults; no per-function quota. Exercise a fresh scaffold
-installation and inspect the actual emitted instructions. In separate copies,
-remove or reverse each new obligation and show the relevant existing-home
-behavior or assertion fails; a text match alone cannot establish that a person
-understood the prose. Preserve the completion proposal's own required controls.
-Run affected tests selected by `tools/test_tiers.py for`, plus applicable
-claim, link, snippet and neutrality gates; final Boundary B is wide for this
-doctrine surface after review. Certification remains at its existing triggers,
-not an automatic full-suite run for this proposal.
+The plan maps each changed instruction, reader and byte pin, including live and installed twins, to existing test homes and public entry points. Extend existing `bootstrap/tests/` doctrine, template or install tests only for plausible uncovered faults; no per-function quota. Exercise a fresh scaffold installation and inspect the actual emitted instructions. In separate copies, remove or reverse each new obligation and show the relevant existing-home behavior or assertion fails; a text match alone cannot establish that a person understood the prose. Preserve the completion proposal's own required controls. Run affected tests selected by `tools/test_tiers.py for`, plus applicable claim, link, snippet and neutrality gates; final Boundary B is wide for this doctrine surface after review. Certification remains at its existing triggers, not an automatic full-suite run for this proposal.
 
 ### Tests required
 
-The plan identifies exact existing nodes and scaffold entry points after mapping
-the final changed files; missing coverage is added to their existing homes.
-An installed twin retaining contrary wording, or a negative control that does
-not fail, falsifies the coverage claim.
+The plan identifies exact existing nodes and scaffold entry points after mapping the final changed files; missing coverage is added to their existing homes. An installed twin retaining contrary wording, or a negative control that does not fail, falsifies the coverage claim.
 
 ### Examples / smoke checks
 
-Use `python scripts/check_cairn.py`, the relevant prose gates and a fresh
-`bootstrap/scaffold.py` install in a disposable copy. Verify finish-time and
-session wording together, including absence of contradictory instructions.
+Use `python scripts/check_cairn.py`, the relevant prose gates and a fresh `bootstrap/scaffold.py` install in a disposable copy. Verify finish-time and session wording together, including absence of contradictory instructions.
 
 #### Security preflight
 
-**S1:** The Maintainer supplies Decisions; authors supply plans, records and
-prose, and reviewers read committed evidence. Those records confer no new
-authority. **S2:** Deletion and contrary-wording mutations are proposed above;
-they have not been run. **S3:** The affected-test selector and scaffold install
-select the implementation's mapped surfaces; the intended adopter instruction
-is to update applicable roadmap and changelog entries when work finishes.
-Implementation must show the selected checks and installed wording agree.
-**S4:** No parser or execution fallback changes; missing permission or required
-evidence still stops work. **S5:** This assumes cooperative agents; a dishonest
-agent can misstate a review or record, so existing controls remain necessary.
+**S1:** The Maintainer supplies Decisions; authors supply plans, records and prose, and reviewers read committed evidence. Those records confer no new authority. **S2:** Deletion and contrary-wording mutations are proposed above; they have not been run. **S3:** The affected-test selector and scaffold install select the implementation's mapped surfaces; the intended adopter instruction is to update applicable roadmap and changelog entries when work finishes. Implementation must show the selected checks and installed wording agree. **S4:** No parser or execution fallback changes; missing permission or required evidence still stops work. **S5:** This assumes cooperative agents; a dishonest agent can misstate a review or record, so existing controls remain necessary.
 
 ### Independent scientific check
 
@@ -153,10 +68,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-Readers still need the body to explain the top, plan chunks require unplanned
-design, cheap work accumulates at archive, or finish-time entries cause
-uncoordinated overwrites. Installed instructions contradict the live rules or
-the new wording is used to bypass authority or checks.
+Readers still need the body to explain the top, plan chunks require unplanned design, cheap work accumulates at archive, or finish-time entries cause uncoordinated overwrites. Installed instructions contradict the live rules or the new wording is used to bypass authority or checks.
 
 ## Scope delta
 
@@ -210,39 +122,21 @@ Append base: 1eb95c2dbb6977f8e590b171ecf0d446d47410a6
 **Tier**: Security Review
 **Findings**: none
 
-S1/S4 preserve Maintainer Decisions, permission stops and required evidence;
-author-written records are not authority. S5 correctly leaves dishonest
-records outside this wording's protection. S2/S3 describe future mutations
-and installed-output mapping, not completed checks.
+S1/S4 preserve Maintainer Decisions, permission stops and required evidence; author-written records are not authority. S5 correctly leaves dishonest records outside this wording's protection. S2/S3 describe future mutations and installed-output mapping, not completed checks.
 
-I tried contrary readings: cheapness permitting a new private function under
-the narrow defect-fix exception; archive making a baseline operation passed;
-and model escalation substituting for specification. Proposal 5 retains
-existing authority, item 1 retains unpassed operations, and item 4 expressly
-rejects the substitution. `AGENTS.md` retains the narrower defect exception,
-review caps and data-governance floor. Board parsing only displays declarations
-(`tools/board.py::_roadmap_waits`); the accepted completion contract forbids
-transferring agent-owned failures.
+I tried contrary readings: cheapness permitting a new private function under the narrow defect-fix exception; archive making a baseline operation passed; and model escalation substituting for specification. Proposal 5 retains existing authority, item 1 retains unpassed operations, and item 4 expressly rejects the substitution. `AGENTS.md` retains the narrower defect exception, review caps and data-governance floor. Board parsing only displays declarations (`tools/board.py::_roadmap_waits`); the accepted completion contract forbids transferring agent-owned failures.
 
-Mandatory cheap advice reduces discretion, but does not authorize recursive
-review or scope expansion. The usual review's cost concern remains; this pass
-does not dispose of it. No baseline outcome is removed. Live/shipped routing
-and contrary-wording controls remain owed, not demonstrated.
+Mandatory cheap advice reduces discretion, but does not authorize recursive review or scope expansion. The usual review's cost concern remains; this pass does not dispose of it. No baseline outcome is removed. Live/shipped routing and contrary-wording controls remain owed, not demonstrated.
 
 **Elapsed**: approximately 5 minutes. **Tokens**: unknown.
 
 **Coverage**: Separate committed copy, S1-S5, current templates and live/shipped
-safeguards, issue bodies 46-50 and both accepted contracts. Not covered: genuine
-cold-read comprehension, implementation, installed-output mutations, suites,
-baseline authentication or release operations; no authority granted.
+safeguards, issue bodies 46-50 and both accepted contracts. Not covered: genuine cold-read comprehension, implementation, installed-output mutations, suites, baseline authentication or release operations; no authority granted.
 
 ## Response -- Codex Terra (proposal author, medium) -- 2026-11-04
 
-- **Decision cost:** Accepted. The summary and rationale now name the recurring
-  cost and reduced discretion; Alternatives states the lighter one-line
-  disposition and what it loses. No estimate of the cost is claimed.
-- **Security Review:** No findings; its implementation challenges remain
-  evidence to address, not completed checks.
+- **Decision cost:** Accepted. The summary and rationale now name the recurring cost and reduced discretion; Alternatives states the lighter one-line disposition and what it loses. No estimate of the cost is claimed.
+- **Security Review:** No findings; its implementation challenges remain evidence to address, not completed checks.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
@@ -299,48 +193,16 @@ access or other hard-to-undo action. Those operations remain with the Maintainer
 
 ## Doctrine gate disposition -- GPT-6.1 Sol (High) -- 2026-11-06
 
-**Disposition:** allow this accepted five-outcome bundle (`27300e1e`) to proceed
-through reversible local planning, implementation, review and verification,
-including every named local/shipped copy, despite the unmet doctrine-rate-limit
-evidence prerequisite. This is my one-bundle exception under the Maintainer's
-temporary delegation, not a finding that the gate passed or the incident was
-high-risk. The original status, reviews and Decision remain intact.
+**Disposition:** allow this accepted five-outcome bundle (`27300e1e`) to proceed through reversible local planning, implementation, review and verification, including every named local/shipped copy, despite the unmet doctrine-rate-limit evidence prerequisite. This is my one-bundle exception under the Maintainer's temporary delegation, not a finding that the gate passed or the incident was high-risk. The original status, reviews and Decision remain intact.
 
 **Authority:** Maintainer chat, 2026-11-06:
 
 > I specifically authorize you to use a Sol agent to make decisions in my stead until I return (excepting anything that cannot be undone easily). Keep track of these decisions for review. Let the other agent know to ask you if they need it, and you will spawn the Sol review and track its outcome.
 
-**Evidence:** the [doctrine-evolution gate](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence)
-requires qualifying recurrence within a deployment-pinned tracker window or
-genuine routine-close synthesis.
-The recorded issue bodies do not establish either: #47/#48 may describe one
-proposal episode; #46 is one report, #49 has no occurrence count, and #50 names
-two plans without the qualifying window/close record. No security/data-loss
-basis supports the high-risk bypass. No synthesis or tracker is fabricated.
+**Evidence:** the [doctrine-evolution gate](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence) requires qualifying recurrence within a deployment-pinned tracker window or genuine routine-close synthesis. The recorded issue bodies do not establish either: #47/#48 may describe one proposal episode; #46 is one report, #49 has no occurrence count, and #50 names two plans without the qualifying window/close record. No security/data-loss basis supports the high-risk bypass. No synthesis or tracker is fabricated.
 
-**Options and reason:** keeping the gate queues these outcomes until qualifying
-evidence or an already-authorized routine close supplies the prerequisite; it
-preserves the anti-churn safeguard but delays accepted work for unknown time.
-Summary-only work can proceed independently, but repeats template coordination
-later. I choose the named exception: the existing heavy reviews and one combined
-window bound a coherent, reversible change without inventing a collection
-process or requesting a special session-end. Benefit and recurring cost remain
-unmeasured, especially the new mandatory cheap-advice duty; that is substantive
-policy, not mere clarification.
+**Options and reason:** keeping the gate queues these outcomes until qualifying evidence or an already-authorized routine close supplies the prerequisite; it preserves the anti-churn safeguard but delays accepted work for unknown time. Summary-only work can proceed independently, but repeats template coordination later. I choose the named exception: the existing heavy reviews and one combined window bound a coherent, reversible change without inventing a collection process or requesting a special session-end. Benefit and recurring cost remain unmeasured, especially the new mandatory cheap-advice duty; that is substantive policy, not mere clarification.
 
-**Grouped Scope delta:** degraded assurance -- waive only this bundle's
-recurrence/window-or-routine-synthesis prerequisite for local preparation.
-Remove none of the five outcomes; do not weaken them to evade the gate. Keep the
-unmet evidence and this exception visible here and in the resulting combined
-plan, with return review in the existing board section. The normal gate revives
-for any widened scope or later doctrine bundle; no permanent rule change or
-standing exception is authorized. Summary enhancement `6801982a` is requested
-design, not an incident-remedy gate failure.
+**Grouped Scope delta:** degraded assurance -- waive only this bundle's recurrence/window-or-routine-synthesis prerequisite for local preparation. Remove none of the five outcomes; do not weaken them to evade the gate. Keep the unmet evidence and this exception visible here and in the resulting combined plan, with return review in the existing board section. The normal gate revives for any widened scope or later doctrine bundle; no permanent rule change or standing exception is authorized. Summary enhancement `6801982a` is requested design, not an incident-remedy gate failure.
 
-Both plan reviews precede Low implementation; both code reviews, mapped prose/
-installed-copy/mutation checks, model floors, safety fences and final wide
-Boundary B remain due. The exception adds zero routine human operations or new
-approval steps. Publication/release, private access and hard-to-undo actions
-remain outside delegation. No new proposal, tracker, trial, source change or
-review clearance is made here. **Elapsed:** approximately 3 minutes through
-judgment; finalization additional/unknown. **Tokens:** unknown.
+Both plan reviews precede Low implementation; both code reviews, mapped prose/ installed-copy/mutation checks, model floors, safety fences and final wide Boundary B remain due. The exception adds zero routine human operations or new approval steps. Publication/release, private access and hard-to-undo actions remain outside delegation. No new proposal, tracker, trial, source change or review clearance is made here. **Elapsed:** approximately 3 minutes through judgment; finalization additional/unknown. **Tokens:** unknown.

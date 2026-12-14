@@ -167,33 +167,18 @@ Tests with no network and no real CMake, in `tests/test_test_graph_project_trust
 **An independent scientific check is accepted scope.** The proposal names one: the two-compiler stub build above, which fails if a wrong or swapped compiler is recorded first. It is kept as written.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->
@@ -217,8 +202,7 @@ existing homes.
    - Fix: pick one order for all four plans and say it once. The least costly: fold first; environment reader second (so step 1 reads one more source rather than leaving a hook); this plan; release certification last, as its own plan already says. Then step 7 no longer waits on release certification, and release certification handles the parity this plan produces. Replace the "written at the same time" paragraph with what the sibling plans actually say, and ask the Maintainer to confirm the order, since three plans are involved.
 2. **Step 5 lists too few edit sites (blocking).** `pytest_config` is read in more places than "Part G" and the `select.py` checks:
    - `core/store.py` line 1071 (`_pytest_settings` reads the file with no guard), lines 1322 to 1341 (`pytest_hash`), and line 2449.
-   - `languages/python/runner.py` line 203 passes `-c <root>/<pytest_config>` to pytest.
-   Making the key optional means each of these takes the no-file case. Name them in the step and add `languages/python/runner.py` to its file list; the "non-Python project runs with no `pytest_config`" test in "Shown working" only covers them if they are all reached. Check by reading each site, not by a wide run.
+   - `languages/python/runner.py` line 203 passes `-c <root>/<pytest_config>` to pytest. Making the key optional means each of these takes the no-file case. Name them in the step and add `languages/python/runner.py` to its file list; the "non-Python project runs with no `pytest_config`" test in "Shown working" only covers them if they are all reached. Check by reading each site, not by a wide run.
 3. **Step 0 pushes design decisions to the implementer (should fix).** The build contract (what variables the build gets, what it must leave behind) and the program-naming rule are the interface that adopters will write projects against, so they are the Maintainer's to see before step 2, not a paragraph the implementer writes mid-flight. The plan already recommends answers; move them from "recommendation" into a short "Contract" section of this plan, flagged as the open question, so the Maintainer can accept it with the plan. Also name two spike risks in step 0 (b): CMake and `make` probe the compiler with `--version` and `-dM -E` before the real build, so the wrapper must pass those through unlogged and unchanged; and a wrapper run as `CC` needs an executable with an absolute interpreter in its first line, so it cannot use `/usr/bin/env`. The plan says "`/usr/bin/env`-free" but not why; one clause would help the implementer.
 4. **A Decision is written as settled (should fix).** Step 3 labels `strict_inputs` "(Decision)". Only the Maintainer decides, and line 89 lists it as an open question. Relabel it "Recommendation". My read: keep the key, because the Maintainer's words ("They can tighten it if they want") ask for a way to tighten, and a project test or build script cannot refuse an input the graph already read. If the Maintainer wants no key, step 3 shrinks.
 5. **Step 7 rests on one reply (should confirm).** "Yes, widen group 3 that way" is the only word for removing `refuse_host`; the plan itself says the survey reads those refusals as "not yet tested elsewhere", and nothing here has run on a non-Mac host. Put the open question to the Maintainer in these words: "Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?" and name the list it refers to, so the answer is unambiguous.
@@ -351,85 +335,25 @@ Commits: 34 before the archive commit (changed the plan or name it).
 
 ## Security Review -- GPT-6.2 Sol (high), installer registration -- 2026-12-09
 
-**Verdict.** Pass for the one registration authorized at `75b54e70`. I
-checked the committed decision and installer at that revision. The proposed
-`verbatim=True` row maps
-`templates/modules/default-on/_test_graph/languages/harness/cairn_cc_wrap.py`
-to `dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py`. It has the same
-source and destination directories as the three existing harness rows
-(`install/_scaffold/config.py:1765`). A case-insensitive search of the installer
-and lockfile found the `cairn_test.c` row and no existing wrapper claim.
+**Verdict.** Pass for the one registration authorized at `75b54e70`. I checked the committed decision and installer at that revision. The proposed `verbatim=True` row maps `templates/modules/default-on/_test_graph/languages/harness/cairn_cc_wrap.py` to `dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py`. It has the same source and destination directories as the three existing harness rows (`install/_scaffold/config.py:1765`). A case-insensitive search of the installer and lockfile found the `cairn_test.c` row and no existing wrapper claim.
 
-The row adds one fixed write for adopters who select `test-graph`. Both paths
-are fixed relative paths. Install uses the existing verbatim copy and path
-containment check. Upgrade uses the existing module roster, destination
-ownership, collision and linked-path checks. The copy paths read and write
-the wrapper as data. The published manifest includes the row and the existing
-Layer 4 security scan takes verbatim Python sources from that manifest.
-I found no change to those protections in the authorized row.
-(`install/_scaffold/install.py:1855`,
-`install/_scaffold/upgrade.py:1366`,
-`dev/release/security_check.py:653`.)
+The row adds one fixed write for adopters who select `test-graph`. Both paths are fixed relative paths. Install uses the existing verbatim copy and path containment check. Upgrade uses the existing module roster, destination ownership, collision and linked-path checks. The copy paths read and write the wrapper as data. The published manifest includes the row and the existing Layer 4 security scan takes verbatim Python sources from that manifest. I found no change to those protections in the authorized row. (`install/_scaffold/install.py:1855`, `install/_scaffold/upgrade.py:1366`, `dev/release/security_check.py:653`.)
 
-**Smallest delivery check.** From the implementation commit, install once into
-a disposable target with a preset that includes `test-graph`, such as
-`solo-greenfield`. Check the `--manifest` output for one verbatim row and check
-that the installed file has the source bytes and a single matching lockfile
-record with the canonical `modules/` source, `verbatim: true` and the installed
-digest. In that same disposable target, remove only the file and its lock
-record to model an adopter from before the wrapper. Run ordinary
-`upgrade --stage` and `upgrade --apply` from the implementation tree and repeat
-the file and lockfile checks. This exercises the existing new-module-file
-path. That path stages UTF-8 text, so the byte comparison also checks that
-the wrapper survives the upgrade copy. The existing occupied-destination and
-linked-path guards remain applicable.
-(`tests/test_upgrade_module_additions.py:324` and
-`tests/test_upgrade_module_additions.py:385`.)
+**Smallest delivery check.** From the implementation commit, install once into a disposable target with a preset that includes `test-graph`, such as `solo-greenfield`. Check the `--manifest` output for one verbatim row and check that the installed file has the source bytes and a single matching lockfile record with the canonical `modules/` source, `verbatim: true` and the installed digest. In that same disposable target, remove only the file and its lock record to model an adopter from before the wrapper. Run ordinary `upgrade --stage` and `upgrade --apply` from the implementation tree and repeat the file and lockfile checks. This exercises the existing new-module-file path. That path stages UTF-8 text, so the byte comparison also checks that the wrapper survives the upgrade copy. The existing occupied-destination and linked-path guards remain applicable. (`tests/test_upgrade_module_additions.py:324` and `tests/test_upgrade_module_additions.py:385`.)
 
-**Coverage.** I read the committed installer and the authorization at
-`75b54e70`. I checked that `32fe0587b` holds the source and its installed
-twin as identical regular files with UTF-8 text and LF line endings. The
-registration was still pending at that commit. I did not run installation,
-upgrade, the wrapper, the test graph or a test suite. This review covers
-delivery of the file.
+**Coverage.** I read the committed installer and the authorization at `75b54e70`. I checked that `32fe0587b` holds the source and its installed twin as identical regular files with UTF-8 text and LF line endings. The registration was still pending at that commit. I did not run installation, upgrade, the wrapper, the test graph or a test suite. This review covers delivery of the file.
 
 ## Code review -- Codex (Internal Code Reviewer) -- 2026-12-10
 
-**Verdict: REVISE.** I found stale promises and two issues named by the code
-review template in the implementation handed off at `d9287c2b`.
+**Verdict: REVISE.** I found stale promises and two issues named by the code review template in the implementation handed off at `d9287c2b`.
 
-1. **The compiled runner still promises host-only selection.**
-   `dev/tools/_test_graph/languages/build.py:20` says compilers, the JDK and
-   jars never come from project settings, but its `_compiler`, `_jdk` and
-   `_jar` functions accept those settings. `native.py:18` and the `toolchain`
-   docstring also say host settings alone choose the program, although
-   `build.py:141` and `build.py:184` pass a project-selected host path through
-   `selected`. Update these promises and docstring to describe the actual
-   selection and retained checkout rules, and update the shipped twins and
-   lockfile entries. A direct read settles the discrepancy.
-2. **A changed public function has no Promise block.**
-   `languages/python/runner.py:196` changes `launch_pytest` to accept the
-   project interpreter, but its docstring has no `Promises:` block. Add the
-   outward contract, or record the Maintainer's disposition.
-3. **New cross-module calls use a private name.**
-   `languages/native.py:232` and `languages/interpreted.py:176` call
-   `select._kernel()` from outside its module. Expose or reuse an appropriate
-   public access path, or record the Maintainer's disposition.
+1. **The compiled runner still promises host-only selection.** `dev/tools/_test_graph/languages/build.py:20` says compilers, the JDK and jars never come from project settings, but its `_compiler`, `_jdk` and `_jar` functions accept those settings. `native.py:18` and the `toolchain` docstring also say host settings alone choose the program, although `build.py:141` and `build.py:184` pass a project-selected host path through `selected`. Update these promises and docstring to describe the actual selection and retained checkout rules, and update the shipped twins and lockfile entries. A direct read settles the discrepancy.
+2. **A changed public function has no Promise block.** `languages/python/runner.py:196` changes `launch_pytest` to accept the project interpreter, but its docstring has no `Promises:` block. Add the outward contract, or record the Maintainer's disposition.
+3. **New cross-module calls use a private name.** `languages/native.py:232` and `languages/interpreted.py:176` call `select._kernel()` from outside its module. Expose or reuse an appropriate public access path, or record the Maintainer's disposition.
 
-**Foundations.** The implementation reuses `native.run_child`, `child_env`,
-`host_folder` and `build.dependencies`; I found each by name. The runner and
-module documentation have shipped twins; finding 1 identifies a contract that
-did not follow the behavior. I did not identify a smaller mechanism that
-preserves the accepted outcomes.
+**Foundations.** The implementation reuses `native.run_child`, `child_env`, `host_folder` and `build.dependencies`; I found each by name. The runner and module documentation have shipped twins; finding 1 identifies a contract that did not follow the behavior. I did not identify a smaller mechanism that preserves the accepted outcomes.
 
-**Coverage and limits.** I read the committed plan, closeout and selected
-implementation paths for program selection, Python execution, the compiler
-wrapper and R package reporting. I searched the program and helper names and
-the host-only wording, including known positives. I did not inventory every
-changed public function or cross-module call, run the implementation tests,
-or run CMake, Linux or Windows. I relied on the plan's recorded focused tests
-and disposable public-path checks; Linux PATH prerequisites remain unverified.
-The wrapper records only calls routed through it, as the implementation states.
+**Coverage and limits.** I read the committed plan, closeout and selected implementation paths for program selection, Python execution, the compiler wrapper and R package reporting. I searched the program and helper names and the host-only wording, including known positives. I did not inventory every changed public function or cross-module call, run the implementation tests, or run CMake, Linux or Windows. I relied on the plan's recorded focused tests and disposable public-path checks; Linux PATH prerequisites remain unverified. The wrapper records only calls routed through it, as the implementation states.
 
 ## Code-review response — Codex (Implementation) — 2026-12-10
 

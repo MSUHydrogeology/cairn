@@ -1,16 +1,8 @@
 # Module: dual-review
 
-**Selected when:** the team has two agent types, or multiple
-humans — i.e. it can staff a read from a different agent type or
-from a different person.
-**Adds to:** the review section of `dev/agent_collaboration.md`.
+**Selected when:** the team has two agent types, or multiple humans — i.e. it can staff a read from a different agent type or from a different person. **Adds to:** the review section of `dev/agent_collaboration.md`.
 
-Every install already carries the review, the nine-lens reading aid
-and the scope-reduction trap, in
-`dev/agent_collaboration.md` > "The review sweep". This module adds
-one thing: how a team with two agent types, or several people,
-staffs a read the Maintainer has called. `AGENTS.md` > "Review"
-holds the one definition of that call.
+Every install already carries the review, the nine-lens reading aid and the scope-reduction trap, in `dev/agent_collaboration.md` > "The review sweep". This module adds one thing: how a team with two agent types, or several people, staffs a read the Maintainer has called. `AGENTS.md` > "Review" holds the one definition of that call.
 
 ## Template content
 
@@ -26,5 +18,4 @@ Merged into `dev/agent_collaboration.md`:
 > available to be asked. It never lets an agent pick a reviewer or
 > add a read.
 
-Without this module a project still reviews: the one review, the
-sweep and the trap are in every install.
+Without this module a project still reviews: the one review, the sweep and the trap are in every install.

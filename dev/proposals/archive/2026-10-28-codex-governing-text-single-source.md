@@ -9,113 +9,43 @@
 
 ## Context
 
-Cairn's four internal governing files now total 1,838 lines (`wc -l` on
-`AGENTS.md`, `dev/agent_collaboration.md`, and the two `_template.md` files,
-2026-10-28). Their shipped counterparts add 1,731 lines. The recovery strategy
-calls for shorter templates and less wording-sensitive prose tests
-(`dev/strategy/2026-08-21-claude-nimbleness-recovery.md` > item 1).
+Cairn's four internal governing files now total 1,838 lines (`wc -l` on `AGENTS.md`, `dev/agent_collaboration.md`, and the two `_template.md` files, 2026-10-28). Their shipped counterparts add 1,731 lines. The recovery strategy calls for shorter templates and less wording-sensitive prose tests (`dev/strategy/2026-08-21-claude-nimbleness-recovery.md` > item 1).
 
-The present split needs explanation before editing: `doctrine/README.md` says
-published doctrine explains the method, while `bootstrap/_scaffold/config.py`
-maps `templates/core/AGENTS.md` to installed `AGENTS.md` and likewise installs
-the collaboration file and both templates from `templates/core/dev/`. It does
-not install `doctrine/`. The adopter can read published
-doctrine in Cairn's repository, but a `doctrine/` citation in an installed file
-is not a local rule. `docs/DOCUMENTATION_PLAN.md` calls the former methodology
-authority and the latter adopter-facing operating text. The existing tests
-explicitly guard this distinction (`bootstrap/tests/test_review_and_verification_rules_ship.py`,
-`test_scope_reduction_trap.py`). Which parts truly need each home, and whether
-the published doctrine should remain separate from `docs/`, have not yet been
-established for this compression.
+The present split needs explanation before editing: `doctrine/README.md` says published doctrine explains the method, while `bootstrap/_scaffold/config.py` maps `templates/core/AGENTS.md` to installed `AGENTS.md` and likewise installs the collaboration file and both templates from `templates/core/dev/`. It does not install `doctrine/`. The adopter can read published doctrine in Cairn's repository, but a `doctrine/` citation in an installed file is not a local rule. `docs/DOCUMENTATION_PLAN.md` calls the former methodology authority and the latter adopter-facing operating text. The existing tests explicitly guard this distinction (`bootstrap/tests/test_review_and_verification_rules_ship.py`, `test_scope_reduction_trap.py`). Which parts truly need each home, and whether the published doctrine should remain separate from `docs/`, have not yet been established for this compression.
 
 ## Proposal
 
-The plan starts with a rule-by-rule routing audit of these eight internal and
-shipped governing files. For each operative rule, record its current source,
-adopter-installed location, pointer and published explanation; identify exact
-duplicates, wording-pinned tests, and rules without an installed home. Check
-the installer mapping and real installed output for a small and a fuller
-profile, including where `doctrine/` references lead. Distinguish operational
-rules, deliberation procedure, template fields, and explanatory rationale.
+The plan starts with a rule-by-rule routing audit of these eight internal and shipped governing files. For each operative rule, record its current source, adopter-installed location, pointer and published explanation; identify exact duplicates, wording-pinned tests, and rules without an installed home. Check the installer mapping and real installed output for a small and a fuller profile, including where `doctrine/` references lead. Distinguish operational rules, deliberation procedure, template fields, and explanatory rationale.
 
-Before relocating or deleting a rule, a MAINTAINER-GATED plan fence presents
-the audit and a recommended routing map. It compares retaining published
-`doctrine/` as rationale with consolidating suitable explanation into `docs/`,
-and keeps adopter obligations in an installed canonical home. The Maintainer
-chooses that routing; this proposal does not pre-decide the doctrine/docs split.
+Before relocating or deleting a rule, a MAINTAINER-GATED plan fence presents the audit and a recommended routing map. It compares retaining published `doctrine/` as rationale with consolidating suitable explanation into `docs/`, and keeps adopter obligations in an installed canonical home. The Maintainer chooses that routing; this proposal does not pre-decide the doctrine/docs split.
 
-Then remove duplicated exposition from the four governing files and their
-shipped twins. Keep an imperative operating rule in installed `AGENTS.md` when
-a cold agent needs it; keep deliberation detail in installed
-`dev/agent_collaboration.md`; keep template fields, short triggers and pointers
-beside authoring. Aim for 80–120 lines per template where the rule inventory
-allows it, but do not drop an adopted obligation to hit a line count. Replace
-paragraph-shaped regex pins only with checks of the same obligation in its
-installed home, real entry-point reachability, and a deletion or inversion
-control. Retain tests that protect distinct semantics. No new directory or
-general-purpose routing tool is proposed.
+Then remove duplicated exposition from the four governing files and their shipped twins. Keep an imperative operating rule in installed `AGENTS.md` when a cold agent needs it; keep deliberation detail in installed `dev/agent_collaboration.md`; keep template fields, short triggers and pointers beside authoring. Aim for 80–120 lines per template where the rule inventory allows it, but do not drop an adopted obligation to hit a line count. Replace paragraph-shaped regex pins only with checks of the same obligation in its installed home, real entry-point reachability, and a deletion or inversion control. Retain tests that protect distinct semantics. No new directory or general-purpose routing tool is proposed.
 
 ## Rationale
 
-Inventory first makes “single source” a testable routing decision. It avoids
-turning an explanatory citation into a missing adopted instruction. Shorter
-loaded files reduce reading and editing cost; rule-preservation checks let
-wording change without silently changing the method.
+Inventory first makes “single source” a testable routing decision. It avoids turning an explanatory citation into a missing adopted instruction. Shorter loaded files reduce reading and editing cost; rule-preservation checks let wording change without silently changing the method.
 
 ## Alternatives considered
 
-Move all detail into `doctrine/`: shortest installed templates, but required
-rules would live outside the adopter tree. Keep all copies: no migration risk,
-but duplication and wording freezes remain. Merge all doctrine into `docs/`:
-perhaps simpler navigation, but governing rationale could become merely
-descriptive; the audit must show which content can move without that loss.
+Move all detail into `doctrine/`: shortest installed templates, but required rules would live outside the adopter tree. Keep all copies: no migration risk, but duplication and wording freezes remain. Merge all doctrine into `docs/`: perhaps simpler navigation, but governing rationale could become merely descriptive; the audit must show which content can move without that loss.
 
 ## Documentation / doctrine surface
 
-This proposal occupies `dev/`. The audit may lead to paired changes in
-`doctrine/`, `docs/`, internal governing files, and `templates/core/` twins;
-`docs/DOCUMENTATION_PLAN.md` and its forkable template govern the placement
-decision and would update together if their structural routing changes.
+This proposal occupies `dev/`. The audit may lead to paired changes in `doctrine/`, `docs/`, internal governing files, and `templates/core/` twins; `docs/DOCUMENTATION_PLAN.md` and its forkable template govern the placement decision and would update together if their structural routing changes.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-The plan maps every changed paragraph to its owning test, especially
-`bootstrap/tests/test_review_and_verification_rules_ship.py`,
-`test_scope_reduction_trap.py`, `test_writing_rules_ship.py`,
-`test_model_tier_rule_ships.py`, and `test_review_sweep_ships.py`. Each revised
-guard must pass on the rule and fail when the operative clause is removed from
-the installed output. Check the eight source files for parity. Test counts,
-interpreter and any unowned surface go into the implementation record; the
-frozen-test and doctrine ceremonies follow their existing runbooks.
+The plan maps every changed paragraph to its owning test, especially `bootstrap/tests/test_review_and_verification_rules_ship.py`, `test_scope_reduction_trap.py`, `test_writing_rules_ship.py`, `test_model_tier_rule_ships.py`, and `test_review_sweep_ships.py`. Each revised guard must pass on the rule and fail when the operative clause is removed from the installed output. Check the eight source files for parity. Test counts, interpreter and any unowned surface go into the implementation record; the frozen-test and doctrine ceremonies follow their existing runbooks.
 
 ### Examples / smoke checks
 
-Use the scaffold's real install path on representative profiles, inspect its
-output and cited destinations, and run `scripts/claim_check.py`,
-`scripts/link_check.py`, and applicable `scripts/quality_gate.py` subsets.
-This proposal's path claims are checked before commit. A pointer that only
-resolves in Cairn's repository must be labeled as published guidance, never
-presented as an installed mandatory home.
+Use the scaffold's real install path on representative profiles, inspect its output and cited destinations, and run `scripts/claim_check.py`, `scripts/link_check.py`, and applicable `scripts/quality_gate.py` subsets. This proposal's path claims are checked before commit. A pointer that only resolves in Cairn's repository must be labeled as published guidance, never presented as an installed mandatory home.
 
 #### Security preflight
 
-**S1 — Inputs.** The routing decision reads committed source files, the
-installer mapping, installed output, and existing tests; the files under
-review also supply the pointers being judged, so check them against the
-installer's independent mapping.
-**S2 — Failure.** Removing an installed obligation must fail its guard;
-restoring it must pass. Two existing deletion controls in the named tests
-passed on 2026-10-28 (`pytest`, 2 passed); the new mapping's controls run
-during implementation.
-**S3 — Trigger.** Scoped pytest nodes, run by the implementer and reviewer,
-invoke `scaffold.py` on named profiles and inspect installed output. No CI
-trigger is claimed. Installed text will describe any manual trigger accurately.
-**S4 — Failures.** An unresolved home or pointer blocks relocation; no
-fallback treats a published citation as installed text.
-**S5 — Limit.** This protects against accidental rule loss, not a deliberately
-misstated rule; human review compares the meaning with the inventory.
+**S1 — Inputs.** The routing decision reads committed source files, the installer mapping, installed output, and existing tests; the files under review also supply the pointers being judged, so check them against the installer's independent mapping. **S2 — Failure.** Removing an installed obligation must fail its guard; restoring it must pass. Two existing deletion controls in the named tests passed on 2026-10-28 (`pytest`, 2 passed); the new mapping's controls run during implementation. **S3 — Trigger.** Scoped pytest nodes, run by the implementer and reviewer, invoke `scaffold.py` on named profiles and inspect installed output. No CI trigger is claimed. Installed text will describe any manual trigger accurately. **S4 — Failures.** An unresolved home or pointer blocks relocation; no fallback treats a published citation as installed text. **S5 — Limit.** This protects against accidental rule loss, not a deliberately misstated rule; human review compares the meaning with the inventory.
 
 ### Independent scientific check
 
@@ -123,9 +53,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-An adopter install omits an operative rule, a mandatory pointer has no
-reachable installed target, a changed guard passes after its clause is deleted,
-or compression leaves the templates harder to use despite fewer lines.
+An adopter install omits an operative rule, a mandatory pointer has no reachable installed target, a changed guard passes after its clause is deleted, or compression leaves the templates harder to use despite fewer lines.
 
 ## Scope delta
 
@@ -164,76 +92,33 @@ The proposal corrects the recovery strategy's risky shortcut: it checks the adop
 
 ## Response -- Codex (Proposal author, gpt-6-sol) -- 2026-10-28
 
-I accept F1 and F2. The complete current contract follows. Security Review
-remains open, so status returns to
-`awaiting-review` (`doctrine/proposals.md` > "Append one complete current
-contract with the Response, every time").
+I accept F1 and F2. The complete current contract follows. Security Review remains open, so status returns to `awaiting-review` (`doctrine/proposals.md` > "Append one complete current contract with the Response, every time").
 
 ## Revised proposal -- Codex (Proposal author, gpt-6-sol) -- 2026-10-28
 
 ### Purpose and baseline
 
-Reduce governing-text editing effort while preserving every adopted rule.
-The 2026-10-28 baseline is 1,838 internal lines and 1,731 shipped lines; size
-is not editing effort. `doctrine/README.md` says published doctrine explains
-the invariant method; `bootstrap/_scaffold/config.py` installs operating files
-and no `doctrine/` tree. Test that stated purpose against actual files and
-installs before choosing a new arrangement.
+Reduce governing-text editing effort while preserving every adopted rule. The 2026-10-28 baseline is 1,838 internal lines and 1,731 shipped lines; size is not editing effort. `doctrine/README.md` says published doctrine explains the invariant method; `bootstrap/_scaffold/config.py` installs operating files and no `doctrine/` tree. Test that stated purpose against actual files and installs before choosing a new arrangement.
 
 ### Plan inventory and Maintainer routing fence
 
-The plan inventories every `doctrine/` section by stated purpose, recorded
-history, prescription versus explanation, and relationship to `docs/`. This is
-plan work, not another lifecycle review. It reads
-`docs/DOCUMENTATION_PLAN.md`, its forkable
-`templates/modules/default-on/documentation_plan_template.md`, and
-`doctrine/doc-governance.md`; compares their routing claims with the installer,
-two real installs, and adopter-reachable citations. For each proposed cut or
-move, record the installed rule home, explanation, pointers, affected boards
-and modules, owning tests, and duplication. Separate source claims from install
-observations.
+The plan inventories every `doctrine/` section by stated purpose, recorded history, prescription versus explanation, and relationship to `docs/`. This is plan work, not another lifecycle review. It reads `docs/DOCUMENTATION_PLAN.md`, its forkable `templates/modules/default-on/documentation_plan_template.md`, and `doctrine/doc-governance.md`; compares their routing claims with the installer, two real installs, and adopter-reachable citations. For each proposed cut or move, record the installed rule home, explanation, pointers, affected boards and modules, owning tests, and duplication. Separate source claims from install observations.
 
-A MAINTAINER-GATED plan chunk presents the inventory and recommends whether to
-keep published `doctrine/` separate, move suitable material into `docs/`, or
-use another evidenced routing. The Maintainer chooses before any rule move or
-deletion. A published citation alone cannot carry an adopted obligation.
+A MAINTAINER-GATED plan chunk presents the inventory and recommends whether to keep published `doctrine/` separate, move suitable material into `docs/`, or use another evidenced routing. The Maintainer chooses before any rule move or deletion. A published citation alone cannot carry an adopted obligation.
 
 ### Conditional edits and evidence
 
-After that choice, cut or move only proven redundant or misplaced passages in
-the governing files and shipped twins, plus affected doctrine, docs, forkable
-plan, board or module. If no safe cut exists, seek Maintainer disposition;
-do not claim success. The 80–120-line template aim cannot authorize lost
-rules. Keep operational imperatives in an installed home, reachable process
-detail, and template fields and short triggers, subject to chosen routing.
+After that choice, cut or move only proven redundant or misplaced passages in the governing files and shipped twins, plus affected doctrine, docs, forkable plan, board or module. If no safe cut exists, seek Maintainer disposition; do not claim success. The 80–120-line template aim cannot authorize lost rules. Keep operational imperatives in an installed home, reachable process detail, and template fields and short triggers, subject to chosen routing.
 
-Compare one operating-rule and one template-instruction edit before and after:
-files touched, tests and ceremonies, and whether an installed reader can act.
-At least one edit must become simpler without lost reach or meaning. Replace
-wording pins only where a property check covers the same obligation in the
-installed output and fails on a removed or inverted clause. Keep distinct
-semantic guards. The plan maps owning tests, source/twin parity, claim and
-link checks, neutrality and redundancy gates, and real installs. Frozen-test
-and doctrine ceremonies remain; no new tool or directory is proposed.
+Compare one operating-rule and one template-instruction edit before and after: files touched, tests and ceremonies, and whether an installed reader can act. At least one edit must become simpler without lost reach or meaning. Replace wording pins only where a property check covers the same obligation in the installed output and fails on a removed or inverted clause. Keep distinct semantic guards. The plan maps owning tests, source/twin parity, claim and link checks, neutrality and redundancy gates, and real installs. Frozen-test and doctrine ceremonies remain; no new tool or directory is proposed.
 
 ### Risk, alternatives, and falsification
 
-Moving every rule into published doctrine fails adopter reach; keeping every
-copy preserves editing cost; moving all doctrine into `docs/` may obscure
-governing rationale. The audit judges these rather than assuming a winner.
-Security preflight remains as opened: check the installer independently of
-self-described pointers; deletion controls must fail, positive controls pass;
-name manual triggers; unresolved homes stop relocation; human review checks
-semantic truth. High-assurance and both Security Review obligations remain.
-Withdraw a cut if an install loses a rule, a mandatory pointer has no installed
-home, a deletion control stays green, or editing effort does not improve.
-No science changes.
+Moving every rule into published doctrine fails adopter reach; keeping every copy preserves editing cost; moving all doctrine into `docs/` may obscure governing rationale. The audit judges these rather than assuming a winner. Security preflight remains as opened: check the installer independently of self-described pointers; deletion controls must fail, positive controls pass; name manual triggers; unresolved homes stop relocation; human review checks semantic truth. High-assurance and both Security Review obligations remain. Withdraw a cut if an install loses a rule, a mandatory pointer has no installed home, a deletion control stays green, or editing effort does not improve. No science changes.
 
 ### Withdrawn / superseded commitments
 
-The opening's unconditional “Then remove duplicated exposition” is replaced
-by evidence-conditional cuts. Its 80–120-line template aim is advisory because
-rule reachability and lower editing effort, not length, govern success.
+The opening's unconditional “Then remove duplicated exposition” is replaced by evidence-conditional cuts. Its 80–120-line template aim is advisory because rule reachability and lower editing effort, not length, govern success.
 
 ## Review -- Codex (Security Review, gpt-6-astra) -- 2026-10-28
 
@@ -253,52 +138,20 @@ Assurance path: high-assurance
 2. **Best alternative.** Retain the existing layout wherever consolidation does not reduce editing effort safely; change only demonstrated duplication. Keeping everything avoids migration risk but retains repeated rule edits, while moving everything into published doctrine loses the installed operating surface -- `bootstrap/_scaffold/config.py` > `_CORE_MAPPINGS`; `doctrine/README.md` > “How to read this tree”.
 3. **What would show it wrong.** An installed reader loses a rule, its trigger, or usable access; a weakened guard still passes its deletion/inversion control; or neither representative edit becomes simpler -- revised proposal, “Conditional edits and evidence”; `bootstrap/tests/test_scope_reduction_trap.py` > `_REVIEW_LOOP`.
 
-The strongest result is fewer places to edit one rule while retaining the
-instruction where an adopter needs it. This design is sufficient for the
-proposal's governing-doctrine/template Security Review obligation, which this
-pass clears. It does not approve a routing map or certify future edits.
+The strongest result is fewer places to edit one rule while retaining the instruction where an adopter needs it. This design is sufficient for the proposal's governing-doctrine/template Security Review obligation, which this pass clears. It does not approve a routing map or certify future edits.
 
-The source inventory and installation observations answer different questions.
-`_CORE_MAPPINGS` identifies delivery, not the meaning of an obligation; comparing
-committed rules with the inventory and revised prose remains a human review
-job. The revision explicitly separates those claims, inventories every doctrine
-section, and brings affected boards, modules and the forkable documentation
-plan to the routing fence. That addresses F1 without assuming the present
-`doctrine/` split is right.
+The source inventory and installation observations answer different questions. `_CORE_MAPPINGS` identifies delivery, not the meaning of an obligation; comparing committed rules with the inventory and revised prose remains a human review job. The revision explicitly separates those claims, inventories every doctrine section, and brings affected boards, modules and the forkable documentation plan to the routing fence. That addresses F1 without assuming the present `doctrine/` split is right.
 
-The existing tests demonstrate why mere link resolution or source parity is
-insufficient: `_REVIEW_LOOP` records a rule deletion hidden by a surviving
-citation; `test_the_shipped_copy_makes_claiming_conditional` protects a necessary
-adopter-specific difference. Parity must preserve that difference. The proposed
-installed-output checks, positive controls and removed/inverted-clause controls
-address this failure class; a green regex cannot establish semantic truth.
-Unresolved homes stop relocation, and existing security, frozen-test and
-doctrine ceremonies remain in force. No additional gate is needed here.
+The existing tests demonstrate why mere link resolution or source parity is insufficient: `_REVIEW_LOOP` records a rule deletion hidden by a surviving citation; `test_the_shipped_copy_makes_claiming_conditional` protects a necessary adopter-specific difference. Parity must preserve that difference. The proposed installed-output checks, positive controls and removed/inverted-clause controls address this failure class; a green regex cannot establish semantic truth. Unresolved homes stop relocation, and existing security, frozen-test and doctrine ceremonies remain in force. No additional gate is needed here.
 
-F2's response and withdrawal ledger are consistent: conditional cuts replace
-the unconditional cut, the line target cannot override obligations, and a safe
-no-cut result returns for Maintainer disposition instead of claiming success.
-The two representative edits now measure effort and retained usability. No
-accepted outcome is waived by this review.
+F2's response and withdrawal ledger are consistent: conditional cuts replace the unconditional cut, the line target cannot override obligations, and a safe no-cut result returns for Maintainer disposition instead of claiming success. The two representative edits now measure effort and retained usability. No accepted outcome is waived by this review.
 
-**Covered:** #1 claims and #2 delivery: committed `_CORE_MAPPINGS` and the named
-shipped-rule tests; #3 design and #4 failure: revised proposal and S1-S5;
-#5 consistency and #6 drift: `doctrine/doc-governance.md`,
-`docs/DOCUMENTATION_PLAN.md`, and the conditional-claiming test; #7 placement:
-Maintainer routing fence; #8 scope: revision and withdrawal ledger; #9
-satisfiers: F1-F2 against their Response. **Not covered / low confidence:** no
-new install, mutation or test run; I did not independently reproduce the
-opening's two-test figure, audit every doctrine section, or establish future
-semantic guards. Those implementation results do not exist yet.
+**Covered:** #1 claims and #2 delivery: committed `_CORE_MAPPINGS` and the named shipped-rule tests; #3 design and #4 failure: revised proposal and S1-S5;
+#5 consistency and #6 drift: `doctrine/doc-governance.md`, `docs/DOCUMENTATION_PLAN.md`, and the conditional-claiming test; #7 placement: Maintainer routing fence; #8 scope: revision and withdrawal ledger; #9 satisfiers: F1-F2 against their Response. **Not covered / low confidence:** no new install, mutation or test run; I did not independently reproduce the opening's two-test figure, audit every doctrine section, or establish future semantic guards. Those implementation results do not exist yet.
 
 ## Response -- Codex (Proposal author, gpt-6-sol) -- 2026-10-28
 
-The Security Review at `c75dc9d1` accepted the revised proposal with no
-findings and cleared its separate obligation. No contract changes follow that
-read; the complete current contract is the `## Revised proposal` above. The
-Maintainer now decides whether to accept the inventory-first approach and its
-later routing fence. That Decision does not choose the eventual rule homes;
-the inventory will inform the fenced choice during a derived plan.
+The Security Review at `c75dc9d1` accepted the revised proposal with no findings and cleared its separate obligation. No contract changes follow that read; the complete current contract is the `## Revised proposal` above. The Maintainer now decides whether to accept the inventory-first approach and its later routing fence. That Decision does not choose the eventual rule homes; the inventory will inform the fenced choice during a derived plan.
 
 ## Decision -- Anthony Kendall (Maintainer) -- 2026-10-28
 

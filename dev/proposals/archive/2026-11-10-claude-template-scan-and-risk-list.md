@@ -117,7 +117,6 @@ The strongest case is less friction for prose edits while checking the entire sh
 1. **Should this happen as framed?** Not yet: the proposed replacement needs a defined boundary for unreleased installs and a realizable control (findings 1-2). -- `docs/quickstart.md` Steps 1-2; `scripts/check_cairn.py`
 2. **Best alternative.** Retain the per-change instruction review until the release-only boundary and its residual exposure are explicit; still add the full release read. -- `bootstrap/SAFETY.md` Rule 7
 3. **What would show it wrong?** Try the stated positive control in both a tracked `.md` and `.txt` template through both public scanners; inability to detect the planted instruction would falsify the promised control. -- `scripts/content_scan_runner.py`; `scripts/check_cairn.py`
-
 1. **Blocking.** Release review does not cover a development checkout: the quickstart clones the default branch and runs that copy for its exercise; real projects are directed to a verified release. Removing per-change review therefore exposes the former path before the proposed read. Close by specifying the intended protection or explicit residual and how users are told which bytes were reviewed. -- `docs/quickstart.md` Steps 1-2; `bootstrap/SAFETY.md` Rule 7
 2. **Non-blocking.** The positive control requires both scanners to flag one template, but `check_cairn.py` skips `.txt`, four files in the stated inventory. Specify separate `.md` and `.txt` controls and which scanner must catch each; do not imply both cover the latter. -- proposal Context and Evidence / verification plan
 3. **Non-blocking.** Define the release read's enumeration, reviewer record and failure handling, including new prose formats, rather than relying on a file count. This also matters to the separate style-guides proposal, whose shipped prose would enter that inventory. Close with a reproducible inventory and release-step ownership. -- proposal B; `docs/release-process.md`
@@ -138,45 +137,20 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 **Tokens**: unknown
 **Model basis**: coordinator's explicit Sol High assignment.
 
-The strongest case replaces repeated prose-edit security reviews with one
-complete, commit-bound release read, retaining protection for code and installer
-structure.
+The strongest case replaces repeated prose-edit security reviews with one complete, commit-bound release read, retaining protection for code and installer structure.
 
 **Foundations**
 
-1. **Should this happen as framed?** Only with complete coverage and operative
-   rule changes; the high-risk authority moved. --
-   `dev/rules/protected-surfaces.md`, high-risk list
-2. **Best alternative.** Keep A-D, explicitly reconciling existing duties with
-   the release read. -- `bootstrap/SAFETY.md`, Rule 7
-3. **What would show it wrong.** A shipped instruction source missing from the
-   recorded read falsifies completeness. -- `bootstrap/_scaffold/install.py`,
-   `_ONBOARDING_DOC_NAMES`
+1. **Should this happen as framed?** Only with complete coverage and operative rule changes; the high-risk authority moved. -- `dev/rules/protected-surfaces.md`, high-risk list
+2. **Best alternative.** Keep A-D, explicitly reconciling existing duties with the release read. -- `bootstrap/SAFETY.md`, Rule 7
+3. **What would show it wrong.** A shipped instruction source missing from the recorded read falsifies completeness. -- `bootstrap/_scaffold/install.py`, `_ONBOARDING_DOC_NAMES`
+1. **Blocking: wrong authoritative home.** A targets a high-risk list no longer in `AGENTS.md`. Close by specifying the change in `dev/rules/protected-surfaces.md` and reconciling template declarations.
+2. **Blocking: substitution coverage is ambiguous.** B enumerates only `templates/`; Rule 7 also governs other agent-loaded prose. Close by including the two onboarding documents shipped from `docs/` and explicitly preserving existing duties outside the replacement set. -- `bootstrap/_scaffold/install.py`, `install_onboarding`
+3. **Blocking: required preflight absent.** No new execution path does not exempt a named high-risk change. Close with S1-S5, including scan-selection inputs, failure controls and remaining attacker capabilities. -- `dev/proposals/_template.md`, Security preflight
 
-1. **Blocking: wrong authoritative home.** A targets a high-risk list no longer
-   in `AGENTS.md`. Close by specifying the change in
-   `dev/rules/protected-surfaces.md` and reconciling template declarations.
-2. **Blocking: substitution coverage is ambiguous.** B enumerates only
-   `templates/`; Rule 7 also governs other agent-loaded prose. Close by including
-   the two onboarding documents shipped from `docs/` and explicitly preserving
-   existing duties outside the replacement set. --
-   `bootstrap/_scaffold/install.py`, `install_onboarding`
-3. **Blocking: required preflight absent.** No new execution path does not exempt
-   a named high-risk change. Close with S1-S5, including scan-selection inputs,
-   failure controls and remaining attacker capabilities. --
-   `dev/proposals/_template.md`, Security preflight
+**Audience / rule loss:** Per-edit Security Review deliberately disappears; release instructions must explicitly replace it. Removing `CLAUDE.md` also removes exact-replacement protection.
 
-**Audience / rule loss:** Per-edit Security Review deliberately disappears;
-release instructions must explicitly replace it. Removing `CLAUDE.md` also
-removes exact-replacement protection.
-
-**Coverage:** I verified historical counts: 116 templates, 68 prose files,
-68,234 words; 150 frozen files, including 28 Python templates, at cited ancestor
-1d21845dccc1019d86d32e48ea0240b5c9020770. A bidi-character positive control
-triggered `scripts/content_scan.py`; ordinary prose did not. Not covered:
-complete release scan, dispatcher execution or semantic attack detection.
-This records the initial pass after ordinary-review serialization, not another
-pass. Any word-target overrun preserves the three closures and coverage evidence.
+**Coverage:** I verified historical counts: 116 templates, 68 prose files, 68,234 words; 150 frozen files, including 28 Python templates, at cited ancestor 1d21845dccc1019d86d32e48ea0240b5c9020770. A bidi-character positive control triggered `scripts/content_scan.py`; ordinary prose did not. Not covered: complete release scan, dispatcher execution or semantic attack detection. This records the initial pass after ordinary-review serialization, not another pass. Any word-target overrun preserves the three closures and coverage evidence.
 
 ## Response -- Sol High -- 2026-11-12
 

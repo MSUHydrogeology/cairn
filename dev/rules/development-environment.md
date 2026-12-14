@@ -4,39 +4,19 @@
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
-For environment entries needed by a task, follow the confirmation and recording
-rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to
-see which entries are settled or stale.
+For environment entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to see which entries are settled or stale.
 
 ## Refuse links in Cairn's own checkout
 
-Cairn's checkout must contain no symbolic links or Windows junctions outside
-the root `.git` entry (a directory or linked-worktree gitfile). The layout
-check also rejects tracked Git symlink entries and checks ignored local
-entries without reading their targets. Run
-`python tests/check_cairn.py --layout-only` to check a local checkout. If it
-reports an entry, leave the target untouched and ask its owner to remove or
-replace the link. The unresolved legacy skill link remains a failing checkout
-condition until its owner acts.
+Cairn's checkout must contain no symbolic links or Windows junctions outside the root `.git` entry (a directory or linked-worktree gitfile). The layout check also rejects tracked Git symlink entries and checks ignored local entries without reading their targets. Run `python tests/check_cairn.py --layout-only` to check a local checkout. If it reports an entry, leave the target untouched and ask its owner to remove or replace the link. The unresolved legacy skill link remains a failing checkout condition until its owner acts.
 
 ## Preserve local measurement files before updating Cairn
 
-To keep local measurement files, save the script below as `copy-regular.py`
-in a private directory outside the checkout, and pause tools that write
-measurement files while you copy or restore. Use Python 3.12 or newer. It
-copies to a new destination without following links or junctions.
+To keep local measurement files, save the script below as `copy-regular.py` in a private directory outside the checkout, and pause tools that write measurement files while you copy or restore. Use Python 3.12 or newer. It copies to a new destination without following links or junctions.
 
-1. From the old checkout, run
-   `python copy-regular.py <checkout>/dev/measurement <private-backup>/measurement`,
-   using the actual path to the saved script. Keep the source until the script
-   reports a verified copy. A refused or partial copy leaves the source in place.
-2. Pull the change. If Git refuses because a tracked local file changed, keep
-   the verified backup and update a clean checkout.
-3. Restore needed files using the same script, giving the backed-up file as
-   the source and its absent path below `dev/measurement/` as the destination.
-   Create any needed parent directories under a verified regular directory.
-   Keep the backup if anything is unreadable, linked, unsupported or already
-   present at the destination.
+1. From the old checkout, run `python copy-regular.py <checkout>/dev/measurement <private-backup>/measurement`, using the actual path to the saved script. Keep the source until the script reports a verified copy. A refused or partial copy leaves the source in place.
+2. Pull the change. If Git refuses because a tracked local file changed, keep the verified backup and update a clean checkout.
+3. Restore needed files using the same script, giving the backed-up file as the source and its absent path below `dev/measurement/` as the destination. Create any needed parent directories under a verified regular directory. Keep the backup if anything is unreadable, linked, unsupported or already present at the destination.
 
 ```python
 import hashlib
@@ -94,30 +74,17 @@ print(f"Verified copy: {backup}")
 
 ## macOS
 
-The canonical project interpreter is
-`$HOME/conda_envs/cairn/bin/python3.13` (Python 3.13.13), from the `cairn`
-environment that `environment.yml` at the project root describes. Create it
-with `mamba env create -p ~/conda_envs/cairn -f environment.yml`. It holds
-pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit. Invoke that
-interpreter explicitly rather than the shell's `python`, and keep Python and
-pytest at the versions in `environment.yml`: the test graph's saved results are
-tied to them.
+The canonical project interpreter is `$HOME/conda_envs/cairn/bin/python3.13` (Python 3.13.13), from the `cairn` environment that `environment.yml` at the project root describes. Create it with `mamba env create -p ~/conda_envs/cairn -f environment.yml`. It holds pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit. Invoke that interpreter explicitly rather than the shell's `python`, and keep Python and pytest at the versions in `environment.yml`: the test graph's saved results are tied to them.
 
-For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
-is not the release-check interpreter.
+For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12` is not the release-check interpreter.
 
 ### Parallel graph runs
 
-`pytest-xdist` is in the `cairn` environment, and only there. From the
-checkout root, run the graph with `python dev/tools/test_graph.py run -n 2`.
-The runner records a result only when pytest and each worker report complete
-collection, outcomes and checkout-local origins.
+`pytest-xdist` is in the `cairn` environment, and only there. From the checkout root, run the graph with `python dev/tools/test_graph.py run -n 2`. The runner records a result only when pytest and each worker report complete collection, outcomes and checkout-local origins.
 
 ### Graphical signing prompt
 
-The local Homebrew installation includes `ssh-askpass` 1.5.1. For
-manual release-tag signing, select it in the
-Maintainer's Terminal before running the signing command:
+The local Homebrew installation includes `ssh-askpass` 1.5.1. For manual release-tag signing, select it in the Maintainer's Terminal before running the signing command:
 
 ```sh
 export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
@@ -128,42 +95,13 @@ The Maintainer alone signs the tag.
 
 ## The VMs: Transfer, Code and the `cairn` environment
 
-Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
-(see "Test VMs" in that project's developer environment page).
+Both VMs use one layout for the VM user `cairn`, shared with modflow_tools (see "Test VMs" in that project's developer environment page).
 
-- **`Transfer`** (`C:\Users\cairn\Transfer`, `/home/cairn/Transfer`) holds files
-  moved from the Mac: Git bundles and copies of environment files. Leave other
-  projects' files there alone.
-- **`Code`** holds each project's one long-lived checkout, here
-  `C:\Users\cairn\Code\cairn` and `/home/cairn/Code/cairn`. Do not leave
-  per-run checkouts, copies, archives or logs in the user's folder; remove what
-  you made when its result is committed, and delete nothing else without the
-  Maintainer's approved list.
-- **Moving code.** On the Mac run `git bundle create <name>.bundle <branch> --tags` (`python dev/tools/remote.py sync <host>` does all of this for the current branch),
-  `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
-  bundle the first time. To update, copy a new bundle into `Transfer`, run
-  `git fetch <new bundle> <branch> 'refs/tags/*:refs/tags/*'` (some upgrade tests read release tags) and `git merge --ff-only FETCH_HEAD` in the
-  checkout, then delete the older bundle, so `Transfer` holds only Cairn's
-  newest. On Windows clone with `-c core.autocrlf=false` and keep it false
-  (issue #95).
-- **Environment.** Each VM's Miniconda (Windows `C:\ProgramData\miniconda3`,
-  Linux `/home/cairn/miniconda3`) holds an environment named `cairn`, made from
-  `environment.yml` at the project root: conda-forge only, with `nodefaults`.
-  Call its Python by absolute path, because conda is not on the SSH `PATH`:
-  Linux `/home/cairn/miniconda3/envs/cairn/bin/python3.13`, Windows
-  `C:\ProgramData\miniconda3\envs\cairn\python.exe`. If `conda env create` does
-  not accept channel flags, use `conda create --override-channels -c conda-forge`
-  with the file's package list. **Windows is the exception:** it is native ARM64,
-  and conda-forge has no ARM64 CPython 3.13, so its `cairn` environment is a
-  clone of the base Miniconda's ARM64 Python (3.13.17) with the file's tools
-  added from conda-forge (`conda create --clone base`, then `conda install
-  --freeze-installed --override-channels -c conda-forge ...`), run with a
-  process-only `CONDARC` file that names conda-forge, so the base config stays
-  unchanged. Python's patch version differs from the Mac and Linux; the minor
-  version and pytest match.
-- **Shared Miniconda.** Do not change a base `.condarc` or accept Anaconda's
-  channel terms. Run one `conda create` at a time per Miniconda. Leave the
-  `modflow_tools` environment alone.
+- **`Transfer`** (`C:\Users\cairn\Transfer`, `/home/cairn/Transfer`) holds files moved from the Mac: Git bundles and copies of environment files. Leave other projects' files there alone.
+- **`Code`** holds each project's one long-lived checkout, here `C:\Users\cairn\Code\cairn` and `/home/cairn/Code/cairn`. Do not leave per-run checkouts, copies, archives or logs in the user's folder; remove what you made when its result is committed, and delete nothing else without the Maintainer's approved list.
+- **Moving code.** On the Mac run `git bundle create <name>.bundle <branch> --tags` (`python dev/tools/remote.py sync <host>` does all of this for the current branch), `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the bundle the first time. To update, copy a new bundle into `Transfer`, run `git fetch <new bundle> <branch> 'refs/tags/*:refs/tags/*'` (some upgrade tests read release tags) and `git merge --ff-only FETCH_HEAD` in the checkout, then delete the older bundle, so `Transfer` holds only Cairn's newest. On Windows clone with `-c core.autocrlf=false` and keep it false (issue #95).
+- **Environment.** Each VM's Miniconda (Windows `C:\ProgramData\miniconda3`, Linux `/home/cairn/miniconda3`) holds an environment named `cairn`, made from `environment.yml` at the project root: conda-forge only, with `nodefaults`. Call its Python by absolute path, because conda is not on the SSH `PATH`: Linux `/home/cairn/miniconda3/envs/cairn/bin/python3.13`, Windows `C:\ProgramData\miniconda3\envs\cairn\python.exe`. If `conda env create` does not accept channel flags, use `conda create --override-channels -c conda-forge` with the file's package list. **Windows is the exception:** it is native ARM64, and conda-forge has no ARM64 CPython 3.13, so its `cairn` environment is a clone of the base Miniconda's ARM64 Python (3.13.17) with the file's tools added from conda-forge (`conda create --clone base`, then `conda install --freeze-installed --override-channels -c conda-forge ...`), run with a process-only `CONDARC` file that names conda-forge, so the base config stays unchanged. Python's patch version differs from the Mac and Linux; the minor version and pytest match.
+- **Shared Miniconda.** Do not change a base `.condarc` or accept Anaconda's channel terms. Run one `conda create` at a time per Miniconda. Leave the `modflow_tools` environment alone.
 
 Use `python dev/tools/remote.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `remote.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
 
@@ -171,9 +109,7 @@ Run the graph on a VM one way: `python dev/tools/test_graph.py run --launcher ca
 
 ## Windows VM
 
-UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`.
-Authentication stays in the host's SSH configuration. Transfers to and from the VMs are authorized (Maintainer, chat
-2026-11-12: "All transfers to and from VM are authorized").
+UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`. Authentication stays in the host's SSH configuration. Transfers to and from the VMs are authorized (Maintainer, chat 2026-11-12: "All transfers to and from VM are authorized").
 
 The existing base Miniconda interpreter is:
 
@@ -181,68 +117,37 @@ The existing base Miniconda interpreter is:
 C:\ProgramData\miniconda3\python.exe
 ```
 
-It reports Python 3.13.17 (ARM64) and pytest 9.2.0; Git reports
-2.56.0.windows.4. Miniconda is not on the SSH login's command path: plain
-`python` reaches the Windows Store alias and `py` is absent. Use the explicit
-interpreter path, for example:
+It reports Python 3.13.17 (ARM64) and pytest 9.2.0; Git reports 2.56.0.windows.4. Miniconda is not on the SSH login's command path: plain `python` reaches the Windows Store alias and `py` is absent. Use the explicit interpreter path, for example:
 
 ```sh
 ssh cairn-windows "C:\ProgramData\miniconda3\python.exe -m pytest --version"
 ```
 
-Run Cairn's tests with the `cairn` environment above, not the base Python (it
-has no PyYAML). The `cairn` environment is native ARM64; a run on the emulated
-x64 build is a separate compatibility check and is recorded as one (see
-`dev/measurement/windows-native-rerun-2026-11-13.md`). Run files with `-rfsE`
-so setup errors are listed with the failures.
+Run Cairn's tests with the `cairn` environment above, not the base Python (it has no PyYAML). The `cairn` environment is native ARM64; a run on the emulated x64 build is a separate compatibility check and is recorded as one (see `dev/measurement/windows-native-rerun-2026-11-13.md`). Run files with `-rfsE` so setup errors are listed with the failures.
 
-Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder
-only for a measurement that must not touch it, and delete it afterward. Record
-the Windows interpreter separately from the macOS one; a simulated Windows path
-test is not native Windows evidence.
+Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder only for a measurement that must not touch it, and delete it afterward. Record the Windows interpreter separately from the macOS one; a simulated Windows path test is not native Windows evidence.
 
 ### Meter profile ownership
 
-The VM account's profile directory, `C:\Users\cairn`, is owned by SYSTEM, and
-Meter requires it to be owned by the account, so Meter refuses on this VM.
-Native Meter validation uses disposable account-owned synthetic profiles.
+The VM account's profile directory, `C:\Users\cairn`, is owned by SYSTEM, and Meter requires it to be owned by the account, so Meter refuses on this VM. Native Meter validation uses disposable account-owned synthetic profiles.
 
 ### Tools and packages the VM does not put on `PATH`
 
-- **OpenSSL.** Certificate fixtures need `openssl`; with none on `PATH` the
-  tests stop with "openssl is required to generate the A-7 certificate
-  fixtures". The only copy is the one Git for Windows ships:
-  `C:\Program Files\Git\usr\bin\openssl.exe`. `test_web_hosting_security.py`
-  looks there itself, but the helper in `test_security_net.py` does not, so for
-  that file put the folder on `PATH` for the pytest process only, never
-  system-wide:
+- **OpenSSL.** Certificate fixtures need `openssl`; with none on `PATH` the tests stop with "openssl is required to generate the A-7 certificate fixtures". The only copy is the one Git for Windows ships: `C:\Program Files\Git\usr\bin\openssl.exe`. `test_web_hosting_security.py` looks there itself, but the helper in `test_security_net.py` does not, so for that file put the folder on `PATH` for the pytest process only, never system-wide:
 
   ```sh
   ssh cairn-windows 'cd /d C:\Users\cairn\Code\cairn && set "PATH=C:\Program Files\Git\usr\bin;%PATH%" && C:\ProgramData\miniconda3\envs\cairn\python.exe -m pytest -q -p no:cacheprovider -rfsE <nodes>'
   ```
 
-  The folder also puts Git's `sh.exe` and other
-  POSIX tools ahead of the Windows ones for that process.
-- **PyYAML.** The base ARM64 Python has none, so
-  `test_model_selection_stub.py` fails there. Run Cairn's tests under the
-  `cairn` environment; install nothing into the base Python without the
-  Maintainer's go-ahead.
-- **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe`
-  (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py`
-  reads its own helper file at each worker start, so a Git read through it
-  needs no binding. Some real-Git tests skip with "Git 2.44 or newer is
-  required"; that is a test setup gap, not a missing Git.
+  The folder also puts Git's `sh.exe` and other POSIX tools ahead of the Windows ones for that process.
+- **PyYAML.** The base ARM64 Python has none, so `test_model_selection_stub.py` fails there. Run Cairn's tests under the `cairn` environment; install nothing into the base Python without the Maintainer's go-ahead.
+- **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe` (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py` reads its own helper file at each worker start, so a Git read through it needs no binding. Some real-Git tests skip with "Git 2.44 or newer is required"; that is a test setup gap, not a missing Git.
 - **Vermin and bandit** come with the `cairn` environment.
 
 ### Compiler, transfers and temporary folders
 
-- **.NET compiler.** `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`
-  exists. It accepts C# 5 only (no string interpolation, no `?.`). The native
-  Git fixture in `test_git_read.py` and the stand-in in
-  `test_git_read_routes.py` compile with it.
-- **Transfers.** `scp <file> cairn-windows:C:/Users/cairn/<name>` works, and
-  `tar.exe` is on the SSH login's path. A clean tree for a commit is
-  `git archive --format=tar <commit>`, `scp`, then `tar -xf` inside a new folder.
+- **.NET compiler.** `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` exists. It accepts C# 5 only (no string interpolation, no `?.`). The native Git fixture in `test_git_read.py` and the stand-in in `test_git_read_routes.py` compile with it.
+- **Transfers.** `scp <file> cairn-windows:C:/Users/cairn/<name>` works, and `tar.exe` is on the SSH login's path. A clean tree for a commit is `git archive --format=tar <commit>`, `scp`, then `tar -xf` inside a new folder.
 
 Record the interpreter used for compatibility checks.
 
@@ -254,12 +159,7 @@ Verified 2026-11-12. Start **Linux Development** in UTM, then connect from the M
 ssh linux-dev
 ```
 
-This is a general development VM for projects on this Mac. The SSH alias
-selects the `cairn` guest account, dedicated key and loopback-only connection
-at `127.0.0.1:2228`. Concurrent SSH sessions work; keep each project's checkout
-under `~/Code/<project>` and its environment in Miniconda, as above. Use
-separate working folders for independent test runs, and coordinate shutdown
-with other users.
+This is a general development VM for projects on this Mac. The SSH alias selects the `cairn` guest account, dedicated key and loopback-only connection at `127.0.0.1:2228`. Concurrent SSH sessions work; keep each project's checkout under `~/Code/<project>` and its environment in Miniconda, as above. Use separate working folders for independent test runs, and coordinate shutdown with other users.
 
 | Tool / resource | Verified value |
 |---|---|
@@ -270,8 +170,6 @@ with other users.
 | Git | 2.56.1, selected in SSH sessions |
 | Capacity | 2 CPU cores, 3 GiB RAM, 64 GiB virtual disk; use `-n 2` for parallel runs |
 
-Git is built from checksum-verified upstream source in `~/opt/git-2.56.1` and
-selected by the guest's `.bashrc`; Ubuntu's package updater does not update it.
-No host directory is shared. Move files through `Transfer` and `Code`, as above.
+Git is built from checksum-verified upstream source in `~/opt/git-2.56.1` and selected by the guest's `.bashrc`; Ubuntu's package updater does not update it. No host directory is shared. Move files through `Transfer` and `Code`, as above.
 
 Cairn's Linux Python 3.12 compatibility checks use this VM.

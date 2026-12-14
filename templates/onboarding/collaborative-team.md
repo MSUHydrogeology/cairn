@@ -4,18 +4,9 @@
 
 <!-- promises: Supplies the preset's day-one seed tasks, each becoming one plain checkbox task on the adopter's board. Leaves no seed marker and no preset note in the adopter's installed task list. -->
 
-This file ships **one kind of content**: `[seed; id: <name>]`
-lines, the day-one PLANNING entries. The scaffold inlines them into
-`dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and
-nothing reads this file afterward.
+This file ships **one kind of content**: `[seed; id: <name>]` lines, the day-one PLANNING entries. The scaffold inlines them into `dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and nothing reads this file afterward.
 
-The `collaborative-team` preset assumes a richer shape than
-solo-greenfield: 2-4 humans + 1-2 agent types on a greenfield or
-near-greenfield codebase. The tasks are calibrated for that scale
--- team coordination matters from day one; the second agent type
-is part of the expected baseline, not a future upgrade; a team
-this size has the standing capacity to notice and file fold-back
-candidates upstream early, rather than letting the practice lapse.
+The `collaborative-team` preset assumes a richer shape than solo-greenfield: 2-4 humans + 1-2 agent types on a greenfield or near-greenfield codebase. The tasks are calibrated for that scale -- team coordination matters from day one; the second agent type is part of the expected baseline, not a future upgrade; a team this size has the standing capacity to notice and file fold-back candidates upstream early, rather than letting the practice lapse.
 
 ## Tasks
 

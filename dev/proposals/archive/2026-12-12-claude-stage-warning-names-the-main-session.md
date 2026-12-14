@@ -32,8 +32,7 @@ Both copies of `identity.py` and `cli.py` (`dev/tools/_intent/` and `templates/m
 2. **Pass the outcome to the warning.** `stage_identity` reports one of three outcomes for a Claude session step:
    - *matched a subagent:* recorded as that agent, as today;
    - *matched the main session:* recorded as the session, no warning;
-   - *matched neither:* recorded as the session, with a warning.
-   `cli.py` prints the warning only for the third outcome.
+   - *matched neither:* recorded as the session, with a warning. `cli.py` prints the warning only for the third outcome.
 3. **Reword the warning.** It states the outcome first: the step was recorded against the session. Then it gives the condition and the action: if the caller is a subagent, the step may have replaced the parent's step, and the parent should declare before launching it. Without Meter consent nothing can be matched, so the existing "no agent log was read" note covers that case and the warning is not added on top of it.
 4. **Tests.** Change the existing test in `tests/test_intents.py`:
    - a declaration whose command is the latest one in a fixture main transcript prints no warning, and the step is recorded against the session;
@@ -114,8 +113,7 @@ All four findings are accepted. This Response governs where it differs from the 
    - *Meter consent off:* no transcript is read. The step is recorded as the session with one warning that the caller could not be identified. It replaces today's separate "no agent log was read" note, so one message, not two.
    - *Consent on, subagent transcript matches:* recorded as that agent, no warning. As today, this is tried only when `CLAUDE_CODE_CHILD_SESSION` is set and a subagent transcript was written in the last five minutes.
    - *Consent on, no subagent match, main transcript matches an unanswered declaration:* recorded as the session, no warning. This read runs whether or not `CLAUDE_CODE_CHILD_SESSION` is set. A terminal session that does not set it is identified the same way.
-   - *Consent on, neither matches:* recorded as the session, with the warning.
-   The Cost paragraph's "only for a Claude session with Meter consent and a recent subagent" is replaced by these cases. The main-transcript read is one bounded tail read per declaration.
+   - *Consent on, neither matches:* recorded as the session, with the warning. The Cost paragraph's "only for a Claude session with Meter consent and a recent subagent" is replaced by these cases. The main-transcript read is one bounded tail read per declaration.
 3. **Consent off.** Covered by the first case above: the warning stays whenever the caller is not positively identified. No coverage is lost.
 4. **Lock rows and the live check.** The two lock rows are those of `dev/tools/_intent/identity.py` and `dev/tools/_intent/cli.py`, which change with their shipped twins under `templates/modules/team-gated/_intent/`. The live check runs in the Claude desktop app on macOS with Meter consent on, from a main session. The commit message records the environment and the output.
 

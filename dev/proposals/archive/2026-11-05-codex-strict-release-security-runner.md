@@ -19,162 +19,53 @@ suite runs on each host, a bounded node list, and a narrow evidence reader.
 
 ## Context
 
-`dev/PLANNING.md` item 7a requires a corrected strict run on the final v0.7
-candidate. The v0.6.1-only exception explicitly left this runner unpassed
-(`dev/plans/archive/2026-11-03-baseline-checker-alignment.md`, Maintainer
-dispositions). `bootstrap/security_check.py::run_suite` runs all
-`bootstrap/tests` in default collection order. Its `run_quality_gate` invokes
-the order-independence sub-gate, whose default seed 0 starts a second
-whole-suite pytest process. Both child processes inherit release
-mode, where `bootstrap/tests/conftest.py` refuses actual skips, xfails and
-xpasses. The tree has native-Windows junction and POSIX-only cases, so neither
-host can pass every case. Earlier focused runs are not a strict runner pass at
-the final v0.7 SHA. No full-suite reproduction ran for this proposal.
+`dev/PLANNING.md` item 7a requires a corrected strict run on the final v0.7 candidate. The v0.6.1-only exception explicitly left this runner unpassed (`dev/plans/archive/2026-11-03-baseline-checker-alignment.md`, Maintainer dispositions). `bootstrap/security_check.py::run_suite` runs all `bootstrap/tests` in default collection order. Its `run_quality_gate` invokes the order-independence sub-gate, whose default seed 0 starts a second whole-suite pytest process. Both child processes inherit release mode, where `bootstrap/tests/conftest.py` refuses actual skips, xfails and xpasses. The tree has native-Windows junction and POSIX-only cases, so neither host can pass every case. Earlier focused runs are not a strict runner pass at the final v0.7 SHA. No full-suite reproduction ran for this proposal.
 
 ## Proposal
 
-1. Preserve the clean committed candidate, detached exact-byte checkout,
-   pre/post verification, Bandit over the derived shipped surface and live
-   allowlist, and `check_cairn.py`. Preserve refusal on tool absence, scanner
-   errors, malformed reports, changed bytes, test failures and incomplete
-   outcomes. Do not alter trust records, configured suite members or security
-   test assertions.
-2. Preserve both existing suite launches: direct default order and the
-   quality gate's seed 0, plus its neutrality and redundancy sub-gates. Do
-   not claim duplicate-run savings. Do not change the separate authorized
-   certifying pair in `AGENTS.md`.
-3. Put a bounded expected Mac-only and Windows-only **node-ID set** in
-   `bootstrap/security_check.py`, fixed from independently reviewed test
-   source and protected collection records, not generated from either host's
-   observed collection. Coordinate exact identities with 2a before editing.
-   The runner supplies this set to the existing release hook in
-   `bootstrap/tests/conftest.py`. Only a skip of a named opposite-platform
-   node may be locally eligible; unexpected skips, collection skips, xfails,
-   xpasses and failures still refuse. Eligibility never removes a node from
-   either full-suite selection.
-4. For **each** suite order, the hook emits exact node-ID/outcome evidence to
-   an external temporary report path supplied by the runner; no report file
-   may enter the byte-verified checkout. `bootstrap/security_check.py` reads
-   and validates both reports, comparing the fixed expected native IDs with
-   actual collected and passed outcomes. A deselected or otherwise absent
-   required native node therefore fails even when pytest exits 0. It emits a
-   structured local record naming full SHA, host platform, Python 3.13,
-   roster identity, phase results and each expected node's outcome in both
-   orders. Local success prints **INCOMPLETE** and exits 5, never `PASS`.
-5. An explicit join mode in the **same** `bootstrap/security_check.py` reads
-   the two local records against its fixed roster and clean final `HEAD`.
-   It rejects missing, duplicate, malformed, wrong-platform or wrong-SHA
-   records; failed phases; a roster mismatch; and any expected native node
-   without exactly one pass in **each** order on its native host. Only this
-   reader emits the joined release-security `PASS`, with the full SHA. The
-   Maintainer runs the join at the final release point and places its output
-   and both host records in the existing release notes. These are release
-   evidence attachments, not a second standing ledger; the runner does not
-   authenticate a person who supplies a record, preserving the existing
-   human-transcription residual.
-6. Investigate Windows committed-path comparison: Git tree keys use `/`,
-   whereas `_checkout_leaf_paths` currently stringifies native relative
-   paths. Normalize only that representation if a nested-path Windows probe
-   confirms the mismatch. Investigate whether the unconditional POSIX
-   executable-bit comparison works on Windows; preserve meaningful mode
-   detection or name an unresolved barrier. Neither is claimed as a proven
-   fix by this proposal.
+1. Preserve the clean committed candidate, detached exact-byte checkout, pre/post verification, Bandit over the derived shipped surface and live allowlist, and `check_cairn.py`. Preserve refusal on tool absence, scanner errors, malformed reports, changed bytes, test failures and incomplete outcomes. Do not alter trust records, configured suite members or security test assertions.
+2. Preserve both existing suite launches: direct default order and the quality gate's seed 0, plus its neutrality and redundancy sub-gates. Do not claim duplicate-run savings. Do not change the separate authorized certifying pair in `AGENTS.md`.
+3. Put a bounded expected Mac-only and Windows-only **node-ID set** in `bootstrap/security_check.py`, fixed from independently reviewed test source and protected collection records, not generated from either host's observed collection. Coordinate exact identities with 2a before editing. The runner supplies this set to the existing release hook in `bootstrap/tests/conftest.py`. Only a skip of a named opposite-platform node may be locally eligible; unexpected skips, collection skips, xfails, xpasses and failures still refuse. Eligibility never removes a node from either full-suite selection.
+4. For **each** suite order, the hook emits exact node-ID/outcome evidence to an external temporary report path supplied by the runner; no report file may enter the byte-verified checkout. `bootstrap/security_check.py` reads and validates both reports, comparing the fixed expected native IDs with actual collected and passed outcomes. A deselected or otherwise absent required native node therefore fails even when pytest exits 0. It emits a structured local record naming full SHA, host platform, Python 3.13, roster identity, phase results and each expected node's outcome in both orders. Local success prints **INCOMPLETE** and exits 5, never `PASS`.
+5. An explicit join mode in the **same** `bootstrap/security_check.py` reads the two local records against its fixed roster and clean final `HEAD`. It rejects missing, duplicate, malformed, wrong-platform or wrong-SHA records; failed phases; a roster mismatch; and any expected native node without exactly one pass in **each** order on its native host. Only this reader emits the joined release-security `PASS`, with the full SHA. The Maintainer runs the join at the final release point and places its output and both host records in the existing release notes. These are release evidence attachments, not a second standing ledger; the runner does not authenticate a person who supplies a record, preserving the existing human-transcription residual.
+6. Investigate Windows committed-path comparison: Git tree keys use `/`, whereas `_checkout_leaf_paths` currently stringifies native relative paths. Normalize only that representation if a nested-path Windows probe confirms the mismatch. Investigate whether the unconditional POSIX executable-bit comparison works on Windows; preserve meaningful mode detection or name an unresolved barrier. Neither is claimed as a proven fix by this proposal.
 
-Coordinate node identities and fixtures with suite-consolidation 2a **before**
-editing control flow. Its unfinished C1-C4, growth report and archive are not
-prerequisites for #7a plan archive. The final strict run belongs to the
-separate release point on the final candidate; no agent plan waits on human
-signing, baseline installation or publication.
+Coordinate node identities and fixtures with suite-consolidation 2a **before** editing control flow. Its unfinished C1-C4, growth report and archive are not prerequisites for #7a plan archive. The final strict run belongs to the separate release point on the final candidate; no agent plan waits on human signing, baseline installation or publication.
 
 ## Rationale
 
-Local tests cannot hide unexpected non-runs; a native node absent from
-collection is caught against an independent expectation; and no release pass
-exists without both hosts. Keeping both suite orders preserves the evidence
-the current command actually collects. The two-host join adds a small reader
-and roster-upkeep cost but no recurring full-suite invocation beyond the
-existing two per host.
+Local tests cannot hide unexpected non-runs; a native node absent from collection is caught against an independent expectation; and no release pass exists without both hosts. Keeping both suite orders preserves the evidence the current command actually collects. The two-host join adds a small reader and roster-upkeep cost but no recurring full-suite invocation beyond the existing two per host.
 
 ## Alternatives considered
 
-* **Do nothing:** no build or upkeep cost, but the v0.6.1 exception cannot
-  renew and #7a stays unpassed; repeated full runs and platform skips remain.
-* **Fixture-only/platform emulation:** simpler runner, but cannot prove native
-  junction or POSIX behavior; it loses the native safeguard.
-* **Replace default order with seed 0:** saves one whole-suite run per host,
-  but loses default-order fault detection. This loss needs the Maintainer's
-  explicit allowance; elapsed time alone does not establish equivalence.
-* **Manual join in the existing release notes:** avoids a new parser but puts
-  absent, duplicate and malformed node outcomes on a person to detect across
-  two long logs. It cannot honestly support an automatic strict `PASS`.
+* **Do nothing:** no build or upkeep cost, but the v0.6.1 exception cannot renew and #7a stays unpassed; repeated full runs and platform skips remain.
+* **Fixture-only/platform emulation:** simpler runner, but cannot prove native junction or POSIX behavior; it loses the native safeguard.
+* **Replace default order with seed 0:** saves one whole-suite run per host, but loses default-order fault detection. This loss needs the Maintainer's explicit allowance; elapsed time alone does not establish equivalence.
+* **Manual join in the existing release notes:** avoids a new parser but puts absent, duplicate and malformed node outcomes on a person to detect across two long logs. It cannot honestly support an automatic strict `PASS`.
 
-**Recommendation:** keep both suite orders and use the bounded roster plus
-the runner's join reader. Compared with manual joining, its extra format and
-parser cost is justified by the observed silent omission case. Review must
-challenge the roster's independent source and Windows path behavior.
+**Recommendation:** keep both suite orders and use the bounded roster plus the runner's join reader. Compared with manual joining, its extra format and parser cost is justified by the observed silent omission case. Review must challenge the roster's independent source and Windows path behavior.
 
 ## Documentation / doctrine surface
 
-Describe the behavior in `SECURITY.md` (one-command claim and phases),
-`docs/release-process.md` (checks) and `bootstrap/PROVENANCE.md` (ordering).
-Replace the one-machine `PASS` claim with local `INCOMPLETE` and the exact
-two-record join command, result and responsible Maintainer step.
-Keep `AGENTS.md`'s certification commands and triggers unchanged; deliberation
-stays in `dev/`. Update only affected source comments. No board or changelog
-edit is proposed here.
+Describe the behavior in `SECURITY.md` (one-command claim and phases), `docs/release-process.md` (checks) and `bootstrap/PROVENANCE.md` (ordering). Replace the one-machine `PASS` claim with local `INCOMPLETE` and the exact two-record join command, result and responsible Maintainer step. Keep `AGENTS.md`'s certification commands and triggers unchanged; deliberation stays in `dev/`. Update only affected source comments. No board or changelog edit is proposed here.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Use `tools/test_tiers.py for` on changed paths. Owning tests:
-`bootstrap/tests/test_security_check.py` (phases, bytes, report reader and
-join), `test_broad_run_guard.py` (incomplete outcomes and exact node IDs), and
-`test_quality_gate_cli.py` / `test_quality_gate_order_independence.py`
-(default order versus seed 0); resolve moved paths after 2a. Add native
-Windows path/mode probes where absent. At the real join entry point, test
-absent/deselected native node (including the reviewer's tiny positive control),
-duplicate outcome, bad JSON/schema, collection skip, wrong platform/SHA,
-roster drift, failed phase, xfail/xpass and unexpected skip. Mutate each
-eligible native case in separate copies to test its reach. Ordinary and
-Security code reviews precede wide Boundary B on a clean Python 3.13.x commit.
+Use `tools/test_tiers.py for` on changed paths. Owning tests: `bootstrap/tests/test_security_check.py` (phases, bytes, report reader and join), `test_broad_run_guard.py` (incomplete outcomes and exact node IDs), and `test_quality_gate_cli.py` / `test_quality_gate_order_independence.py` (default order versus seed 0); resolve moved paths after 2a. Add native Windows path/mode probes where absent. At the real join entry point, test absent/deselected native node (including the reviewer's tiny positive control), duplicate outcome, bad JSON/schema, collection skip, wrong platform/SHA, roster drift, failed phase, xfail/xpass and unexpected skip. Mutate each eligible native case in separate copies to test its reach. Ordinary and Security code reviews precede wide Boundary B on a clean Python 3.13.x commit.
 
 ### Examples / smoke checks
 
-Through the real `security_check.py` entry point on committed fixtures, show
-default-order and seed-0 suite processes, all quality sub-gates, Bandit,
-`check_cairn`, byte-integrity refusal, local exit 5 and join-only `PASS`.
-Check report paths outside the detached checkout and no silent acceptance of
-absent expected nodes. Run prose claim/link/snippet and neutrality gates for
-changed docs. At the authorized release point, require native Mac and Windows
-outputs at one SHA and their joined record. The certifying pair remains
-separately required; no full suite runs during proposal or routine iteration.
+Through the real `security_check.py` entry point on committed fixtures, show default-order and seed-0 suite processes, all quality sub-gates, Bandit, `check_cairn`, byte-integrity refusal, local exit 5 and join-only `PASS`. Check report paths outside the detached checkout and no silent acceptance of absent expected nodes. Run prose claim/link/snippet and neutrality gates for changed docs. At the authorized release point, require native Mac and Windows outputs at one SHA and their joined record. The certifying pair remains separately required; no full suite runs during proposal or routine iteration.
 
 #### Security preflight
 
-* **S1 — Who supplied it?** The checked commit comes from local Git; the
-  fixed expected native-node roster is reviewed from committed test source
-  and protected collection records, not either run's collection. Host OS,
-  interpreter and outcomes come from each machine; the Maintainer supplies
-  both records to the committed runner's join mode. Candidate code still
-  partly judges itself, as today.
-* **S2 — Can it fail?** Mutation controls must make a non-platform skip,
-  wrong SHA, omitted/deselected native node, stale allowlist, removed phase
-  or changed checkout byte fail. The independent fixed roster, not observed
-  collection, must catch absence. None ran in this proposal-only turn.
-* **S3 — What fires it, over what?** `python bootstrap/security_check.py`
-  selects committed bytes, derived Bandit targets, all `bootstrap/tests` with
-  default order plus seed 0, and all three quality sub-gates. The current
-  `SECURITY.md` says: "One command, and its output belongs in the release
-  notes." Revise it to name the two native invocations and explicit join;
-  the Maintainer performs that join on the final candidate.
-* **S4 — Which way does it break?** Unknown platform, malformed or missing
-  counterpart, duplicate/missing node, unclassified skip, failed subprocess
-  or path/mode mismatch refuses. A passing local check remains incomplete
-  (exit 5); only the join may pass. Normalization cannot drop a leaf.
-* **S5 — Who still wins?** A party able to change candidate checker and tests
-  before review can weaken both; independent review and Maintainer judgment
-  remain necessary. Exact-byte matching cannot detect malicious committed logic.
+* **S1 — Who supplied it?** The checked commit comes from local Git; the fixed expected native-node roster is reviewed from committed test source and protected collection records, not either run's collection. Host OS, interpreter and outcomes come from each machine; the Maintainer supplies both records to the committed runner's join mode. Candidate code still partly judges itself, as today.
+* **S2 — Can it fail?** Mutation controls must make a non-platform skip, wrong SHA, omitted/deselected native node, stale allowlist, removed phase or changed checkout byte fail. The independent fixed roster, not observed collection, must catch absence. None ran in this proposal-only turn.
+* **S3 — What fires it, over what?** `python bootstrap/security_check.py` selects committed bytes, derived Bandit targets, all `bootstrap/tests` with default order plus seed 0, and all three quality sub-gates. The current `SECURITY.md` says: "One command, and its output belongs in the release notes." Revise it to name the two native invocations and explicit join; the Maintainer performs that join on the final candidate.
+* **S4 — Which way does it break?** Unknown platform, malformed or missing counterpart, duplicate/missing node, unclassified skip, failed subprocess or path/mode mismatch refuses. A passing local check remains incomplete (exit 5); only the join may pass. Normalization cannot drop a leaf.
+* **S5 — Who still wins?** A party able to change candidate checker and tests before review can weaken both; independent review and Maintainer judgment remain necessary. Exact-byte matching cannot detect malicious committed logic.
 
 ### Independent scientific check
 
@@ -182,19 +73,12 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-One host reports release `PASS` alone; a non-platform skip passes; a native
-node is absent without refusal; either suite order or a quality sub-gate is
-missing; Windows cannot verify committed paths or modes; or joined records
-name different SHAs. Any such result keeps #7a open.
+One host reports release `PASS` alone; a non-platform skip passes; a native node is absent without refusal; either suite order or a quality sub-gate is missing; Windows cannot verify committed paths or modes; or joined records name different SHAs. Any such result keeps #7a open.
 
 ## Scope delta
 
 **Scope delta**: lost (opening-draft optimization only). The proposed
-one-run-per-host saving is withdrawn because it would lose default-order
-evidence. It was never accepted implementation scope; required suite and
-security coverage remain intact. The Maintainer's Decision chooses whether
-to accept this revised two-order design and its cost. No separate
-pre-Decision waiver is requested.
+one-run-per-host saving is withdrawn because it would lose default-order evidence. It was never accepted implementation scope; required suite and security coverage remain intact. The Maintainer's Decision chooses whether to accept this revised two-order design and its cost. No separate pre-Decision waiver is requested.
 
 ## Assurance path
 
@@ -247,38 +131,17 @@ Reviewed commit: `bcafe539d40839f2ef1d72b86888be60f4ba737b`
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
-* **Ordinary blocking 1 -- accepted.** The direct run remains in default
-  order and the quality gate retains seed 0. They are two distinct checks;
-  no duplicate-removal saving is claimed. The opening one-run commitment is
-  recorded as a Scope delta for Maintainer disposition, not waived here.
-* **Ordinary blocking 2 -- accepted.** The operative proposal now names the
-  fixed expected native-node set, exact per-order node outcomes, local
-  `INCOMPLETE`/exit 5, and `security_check.py` as the join reader. It specifies
-  malformed, missing, duplicate, wrong-platform and wrong-SHA refusals and
-  keeps the final records in the existing release notes.
-* **Ordinary advice -- accepted.** Coordinate node identity and fixture
-  ownership with 2a without waiting for its archive; Windows path and mode
-  fixes remain conditional on native probes. The manual-join alternative and
-  maintenance cost are now explicit.
-* **Security SR1 -- accepted.** Both full-suite orders remain in the release
-  ceremony; the proposed equivalence claim is withdrawn.
-* **Security SR2 -- accepted.** Expected native IDs come from reviewed source
-  and protected collection records, not observed collection. The join compares
-  exactly one native pass per expected ID in both orders at one SHA. A
-  deselected native case must fail the join even if pytest exits 0 and omits
-  it from its report; this is a named negative control, not a result claimed
-  from this proposal turn.
+* **Ordinary blocking 1 -- accepted.** The direct run remains in default order and the quality gate retains seed 0. They are two distinct checks; no duplicate-removal saving is claimed. The opening one-run commitment is recorded as a Scope delta for Maintainer disposition, not waived here.
+* **Ordinary blocking 2 -- accepted.** The operative proposal now names the fixed expected native-node set, exact per-order node outcomes, local `INCOMPLETE`/exit 5, and `security_check.py` as the join reader. It specifies malformed, missing, duplicate, wrong-platform and wrong-SHA refusals and keeps the final records in the existing release notes.
+* **Ordinary advice -- accepted.** Coordinate node identity and fixture ownership with 2a without waiting for its archive; Windows path and mode fixes remain conditional on native probes. The manual-join alternative and maintenance cost are now explicit.
+* **Security SR1 -- accepted.** Both full-suite orders remain in the release ceremony; the proposed equivalence claim is withdrawn.
+* **Security SR2 -- accepted.** Expected native IDs come from reviewed source and protected collection records, not observed collection. The join compares exactly one native pass per expected ID in both orders at one SHA. A deselected native case must fail the join even if pytest exits 0 and omits it from its report; this is a named negative control, not a result claimed from this proposal turn.
 
-No source implementation, suite, signing or trust operation ran in this
-response. The proposal remains `revising` pending independent assessment and
-the Maintainer's explicit disposition of the opening one-run commitment.
+No source implementation, suite, signing or trust operation ran in this response. The proposal remains `revising` pending independent assessment and the Maintainer's explicit disposition of the opening one-run commitment.
 
 ### Withdrawn / superseded commitments
 
-The opening one-suite-launch-per-host proposal and its implied runtime saving
-are withdrawn because they would lose default-order evidence. They are
-replaced by the existing default-order plus seed-0 pair, subject to the
-recorded Scope delta.
+The opening one-suite-launch-per-host proposal and its implied runtime saving are withdrawn because they would lose default-order evidence. They are replaced by the existing default-order plus seed-0 pair, subject to the recorded Scope delta.
 
 ## Review -- Codex gpt-6-sol (ordinary second pass) -- 2026-11-05
 
@@ -321,24 +184,13 @@ SR1 is closed by retaining default order and seed 0. SR2 is closed as a **design
 
 ## Response to second reviews -- Codex gpt-6-sol (High) -- 2026-11-05
 
-Both the ordinary review at `45467a6b` and Security Review at `21ff70d3`
-accept the revised contract; neither has a remaining proposal-level blocker.
-The ordinary review's nonblocking notes are accepted for the plan: review
-the independently fixed roster against test source and 2a moves, distinguish
-child pytest exit 5 from labelled local `INCOMPLETE`/5, and test the real join.
-The Security Review's implementation cautions are also accepted: omitted
-native nodes must refuse, Windows path/mode behavior needs native evidence,
-and unauthenticated record suppliers remain a declared limit. These are
-owed implementation checks, not claims of tests already run. The two-order
-cost and withdrawn opening-draft optimization are explicit for the
-Maintainer's Decision; no separate pre-Decision waiver is sought.
+Both the ordinary review at `45467a6b` and Security Review at `21ff70d3` accept the revised contract; neither has a remaining proposal-level blocker. The ordinary review's nonblocking notes are accepted for the plan: review the independently fixed roster against test source and 2a moves, distinguish child pytest exit 5 from labelled local `INCOMPLETE`/5, and test the real join. The Security Review's implementation cautions are also accepted: omitted native nodes must refuse, Windows path/mode behavior needs native evidence, and unauthenticated record suppliers remain a declared limit. These are owed implementation checks, not claims of tests already run. The two-order cost and withdrawn opening-draft optimization are explicit for the Maintainer's Decision; no separate pre-Decision waiver is sought.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
 ### Withdrawn / superseded commitments
 
-No new withdrawal beyond the one-run optimization recorded in the prior
-response and Scope delta.
+No new withdrawal beyond the one-run optimization recorded in the prior response and Scope delta.
 
 ## Decision -- Anthony Kendall (Maintainer) -- 2026-11-05
 

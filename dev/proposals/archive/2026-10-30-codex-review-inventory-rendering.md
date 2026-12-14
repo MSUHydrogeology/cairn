@@ -84,32 +84,11 @@ Assurance path: high-assurance
 2. **Best alternative.** Reuse the existing generated-block renderer on upstream text, as proposed; copying the installed inventory would hide edits, and a second renderer would duplicate metadata -- `bootstrap/_scaffold/install.py::_substitute_module_inventory` and `_render_module_inventory`.
 3. **What would show it wrong.** A historical source rendered with current descriptions, an omitted recorded module, or a local edit appearing in both copies defeats the comparison; independent expectations and historical-source handling are therefore essential -- `bootstrap/_scaffold/install.py::_render_module_inventory` and this proposal's Tests required and Signals the change is wrong.
 
-The narrow repair reaches the cause. Keeping raw ancestors, installed bytes and
-apply behavior unchanged avoids turning a display correction into another merge
-mechanism. The public-path tests proposed here exercise install, migration and
-stage rather than only the helper. The archived reconciliation design makes the
-recorded lock roster authoritative, so inferring selection from live inventory
-entries would be the wrong shortcut --
-`dev/plans/archive/2026-10-29-module-discovery-activation/reconciliation.md`.
+The narrow repair reaches the cause. Keeping raw ancestors, installed bytes and apply behavior unchanged avoids turning a display correction into another merge mechanism. The public-path tests proposed here exercise install, migration and stage rather than only the helper. The archived reconciliation design makes the recorded lock roster authoritative, so inferring selection from live inventory entries would be the wrong shortcut -- `dev/plans/archive/2026-10-29-module-discovery-activation/reconciliation.md`.
 
-One implementation recommendation: make the historical-source case distinguish
-historical inventory metadata from the running engine's metadata, rather than
-merely passing a historical ref whose descriptions happen to match. The existing
-renderer reads process-local `_MODULE_DISCOVERY`, and silently skips an unknown
-name; a roster assertion should therefore account for every recorded module,
-including a removed or unavailable one. The proposal already requires faithful
-historical rendering or an explicit unavailable/refusal outcome, so this
-specifies its test rather than adding a new outcome. A fixture with deliberately
-different source descriptions and a recorded unavailable module can expose both
-mistakes without introducing a general historical execution system --
-`bootstrap/_scaffold/install.py::_render_module_inventory`.
+One implementation recommendation: make the historical-source case distinguish historical inventory metadata from the running engine's metadata, rather than merely passing a historical ref whose descriptions happen to match. The existing renderer reads process-local `_MODULE_DISCOVERY`, and silently skips an unknown name; a roster assertion should therefore account for every recorded module, including a removed or unavailable one. The proposal already requires faithful historical rendering or an explicit unavailable/refusal outcome, so this specifies its test rather than adding a new outcome. A fixture with deliberately different source descriptions and a recorded unavailable module can expose both mistakes without introducing a general historical execution system -- `bootstrap/_scaffold/install.py::_render_module_inventory`.
 
-Coverage: claims, entry-point coverage, edge cases, silent omission, reuse and
-cross-document consistency were reasoned through against the named commit;
-placement and scope stay within the existing upgrade lifecycle. No scientific
-claim is involved. This is a design review, not implementation verification: no
-suite or mutation was run, historical compatibility has not been demonstrated,
-and the separate Security Review obligation remains open.
+Coverage: claims, entry-point coverage, edge cases, silent omission, reuse and cross-document consistency were reasoned through against the named commit; placement and scope stay within the existing upgrade lifecycle. No scientific claim is involved. This is a design review, not implementation verification: no suite or mutation was run, historical compatibility has not been demonstrated, and the separate Security Review obligation remains open.
 
 
 ## Review -- Codex (gpt-6.1-sol, Security Review) -- 2026-10-30
@@ -130,87 +109,28 @@ Assurance path: high-assurance
 2. **Best alternative.** Reuse rendering on clean upstream text with explicit source and membership validation; copying adopter text hides edits, while executing a historical engine would introduce executable trust solely for a passive display -- `bootstrap/_scaffold/install.py::_substitute_module_inventory` and `_render_module_inventory`.
 3. **What would show it wrong.** A successful comparison that silently omits an unknown recorded module, uses current metadata for a different historical source, or carries an adopter edit into both sides defeats the stated boundary -- `bootstrap/_scaffold/install.py::_render_module_inventory`, `bootstrap/_scaffold/upgrade.py::_check_lockfile_paths`, and this proposal's Tests required.
 
-The proposal keeps the right separation: the lock supplies selection, the
-selected upstream source supplies the template, and the target supplies only
-`.ours`. The inventory authorizes no command. Existing containment checks precede
-staged destination writes, and review-only pairs remain outside applied files;
-this design expressly preserves both boundaries --
-`bootstrap/_scaffold/upgrade.py::_write_stage`.
+The proposal keeps the right separation: the lock supplies selection, the selected upstream source supplies the template, and the target supplies only `.ours`. The inventory authorizes no command. Existing containment checks precede staged destination writes, and review-only pairs remain outside applied files; this design expressly preserves both boundaries -- `bootstrap/_scaffold/upgrade.py::_write_stage`.
 
-For the plan, make three details explicit. First, the existing lock validator
-accepts printable names rather than proving catalog membership, and the renderer
-silently skips unknown names. Account independently for every recorded member;
-never turn an unavailable member into an apparently complete empty catalog.
-Second, the shared reconciler preserves selected edited blocks by design. Feed it
-clean upstream bytes, never adopter text, and establish how upstream pre-existing
-entries, duplicate or nested markers, and unmatched closing markers are treated.
-A malformed block must reach the proposal's explicit unavailable/refusal outcome,
-not a plausible partial comparison. These are specifications of the proposed
-correctness condition -- `bootstrap/_scaffold/upgrade.py::_check_lockfile_paths`
-and `bootstrap/_scaffold/install.py::_reconcile_generated_blocks`.
+For the plan, make three details explicit. First, the existing lock validator accepts printable names rather than proving catalog membership, and the renderer silently skips unknown names. Account independently for every recorded member; never turn an unavailable member into an apparently complete empty catalog. Second, the shared reconciler preserves selected edited blocks by design. Feed it clean upstream bytes, never adopter text, and establish how upstream pre-existing entries, duplicate or nested markers, and unmatched closing markers are treated. A malformed block must reach the proposal's explicit unavailable/refusal outcome, not a plausible partial comparison. These are specifications of the proposed correctness condition -- `bootstrap/_scaffold/upgrade.py::_check_lockfile_paths` and `bootstrap/_scaffold/install.py::_reconcile_generated_blocks`.
 
-Third, distinguish historical metadata deliberately in the historical-source
-fixture. Choosing a past ref with unchanged descriptions cannot expose accidental
-use of process-local `_MODULE_DISCOVERY`. Test refusal/unavailable behavior
-through `upgrade --stage`, including the state left behind after failure, and
-prove installed content and raw ancestors unchanged. Record the proposed
-rendering-removal and `.ours` substitution mutations with independent expected
-rosters; they are future evidence, not evidence already supplied -- this
-proposal's S2, S4 and Tests required.
+Third, distinguish historical metadata deliberately in the historical-source fixture. Choosing a past ref with unchanged descriptions cannot expose accidental use of process-local `_MODULE_DISCOVERY`. Test refusal/unavailable behavior through `upgrade --stage`, including the state left behind after failure, and prove installed content and raw ancestors unchanged. Record the proposed rendering-removal and `.ours` substitution mutations with independent expected rosters; they are future evidence, not evidence already supplied -- this proposal's S2, S4 and Tests required.
 
-Coverage: claims, production entry points, completeness, silent failure, reuse,
-drift, placement and scope were reasoned through against the named commit and
-cited functions. No scientific claim is touched. No implementation, malicious
-fixture, mutation, suite, live-ref operation or historical-source rendering was
-executed; containment and failure cleanup remain implementation and plan-review
-obligations. This pass clears the proposal Security Review obligation, not the
-separately declared plan Security Review.
+Coverage: claims, production entry points, completeness, silent failure, reuse, drift, placement and scope were reasoned through against the named commit and cited functions. No scientific claim is touched. No implementation, malicious fixture, mutation, suite, live-ref operation or historical-source rendering was executed; containment and failure cleanup remain implementation and plan-review obligations. This pass clears the proposal Security Review obligation, not the separately declared plan Security Review.
 
 
 ## Response -- Codex (gpt-6.1-sol) -- 2026-10-30
 
-Both reviews accepted without findings. I adopt their recommendations: distinguish
-historical metadata, account for every recorded member, and test malformed
-markers and failure cleanup through the public stage path. The Security Review
-cleared the proposal obligation; the plan still requires both declared passes.
+Both reviews accepted without findings. I adopt their recommendations: distinguish historical metadata, account for every recorded member, and test malformed markers and failure cleanup through the public stage path. The Security Review cleared the proposal obligation; the plan still requires both declared passes.
 
 ## Current contract
 
-Render the review-only upstream module inventory independently from clean
-selected-source text and the lock's recorded module roster. Preserve `.ours` as
-the actual adopter bytes, raw upstream ancestors as raw, and installed content,
-other pairs, apply and reconciliation behavior unchanged. The review copy must
-show local edits and contain every recorded module, not silently skip unknown
-ones. The inventory remains passive and grants no authority to execute.
+Render the review-only upstream module inventory independently from clean selected-source text and the lock's recorded module roster. Preserve `.ours` as the actual adopter bytes, raw upstream ancestors as raw, and installed content, other pairs, apply and reconciliation behavior unchanged. The review copy must show local edits and contain every recorded module, not silently skip unknown ones. The inventory remains passive and grants no authority to execute.
 
-The selected source must supply trustworthy metadata for the comparison. A
-historical source must not silently inherit differing process-local descriptions;
-do not execute historical code to obtain them. If faithful metadata or a roster
-member is unavailable, or the upstream generated structure is missing, duplicate,
-nested, unmatched, or otherwise malformed, stage must refuse or explicitly
-identify the comparison as unavailable, never present a partial copy as complete.
-The reviewed plan specifies and tests the outcome and cleanup, including how
-pre-existing upstream entries are recognized without treating adopter text as
-upstream. Preserve existing containment and failure safeguards.
+The selected source must supply trustworthy metadata for the comparison. A historical source must not silently inherit differing process-local descriptions; do not execute historical code to obtain them. If faithful metadata or a roster member is unavailable, or the upstream generated structure is missing, duplicate, nested, unmatched, or otherwise malformed, stage must refuse or explicitly identify the comparison as unavailable, never present a partial copy as complete. The reviewed plan specifies and tests the outcome and cleanup, including how pre-existing upstream entries are recognized without treating adopter text as upstream. Preserve existing containment and failure safeguards.
 
-The plan searches inventory and review-pair readers, maps affected tests and
-public paths, and exercises install, migration and `upgrade --stage` in isolated
-trees. Independent expectations cover the recorded roster, empty selection, a
-locally edited entry, a missing inventory, unknown members, and malformed markers.
-A historical fixture must deliberately differ from current metadata. Check state
-after refusal or unavailable output, including installed bytes and raw ancestors.
-Run the existing failing node and relevant module discovery and reconciliation
-tests; preserve staged-input protections. Remove rendering and substitute `.ours`
-for `.theirs` as separate mutations and record whether independent tests fail.
-Neither mutation nor a historical-source probe has yet been run; these are required
-implementation evidence, not an accomplished security preflight result.
+The plan searches inventory and review-pair readers, maps affected tests and public paths, and exercises install, migration and `upgrade --stage` in isolated trees. Independent expectations cover the recorded roster, empty selection, a locally edited entry, a missing inventory, unknown members, and malformed markers. A historical fixture must deliberately differ from current metadata. Check state after refusal or unavailable output, including installed bytes and raw ancestors. Run the existing failing node and relevant module discovery and reconciliation tests; preserve staged-input protections. Remove rendering and substitute `.ours` for `.theirs` as separate mutations and record whether independent tests fail. Neither mutation nor a historical-source probe has yet been run; these are required implementation evidence, not an accomplished security preflight result.
 
-Descriptive upgrade guidance changes only if needed to describe the actual
-review-copy behavior; no doctrine change is proposed. Applicable claim, link,
-snippet and neutrality checks cover changed prose. Certification remains a
-separate authorized integration run. Withdraw or redesign if a faithful
-historical comparison is unavailable without breaking these boundaries, or if a
-comparison hides an edit, omits a member, or changes installed bytes.
+Descriptive upgrade guidance changes only if needed to describe the actual review-copy behavior; no doctrine change is proposed. Applicable claim, link, snippet and neutrality checks cover changed prose. Certification remains a separate authorized integration run. Withdraw or redesign if a faithful historical comparison is unavailable without breaking these boundaries, or if a comparison hides an edit, omits a member, or changes installed bytes.
 
 **Scope delta**: preserved
 

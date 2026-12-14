@@ -46,8 +46,7 @@ One commit per step, by exact replacement. Each code step refreshes the twin by 
    - Check the time between private functions. If the run reaches its start plus `COMMAND_SECONDS` less 5 seconds, stop ranking, keep the leads so far, and add a `recommend-time-limit` diagnostic naming how many private functions were ranked. The result is `incomplete` but not lost, and no new limit is added.
    - Skip targets whose path is the function's own path or has the same `digest`. `scan_worker` passes a path-to-digest map from its sources.
    - The top five by word score are the word leads. `_neighbors` runs on the top 20 word candidates for the shape leads.
-   - `comparisons` counts the shape comparisons made. `sampling` describes the method in one line. The output keeps its folder groups, its `word` and `shape` counts, and its private-function count.
-   In `tests/test_code_map_outline.py`, move `_read_copy` out of `api.py`, and add one public-command case with filler functions whose docstrings make "return" and "path" common. Only names and docstrings feed the text words, and "return" as a keyword never enters `names`. A plain count must pick a decoy and the weighted rank must pick the home.
+   - `comparisons` counts the shape comparisons made. `sampling` describes the method in one line. The output keeps its folder groups, its `word` and `shape` counts, and its private-function count. In `tests/test_code_map_outline.py`, move `_read_copy` out of `api.py`, and add one public-command case with filler functions whose docstrings make "return" and "path" common. Only names and docstrings feed the text words, and "return" as a keyword never enters `names`. A plain count must pick a decoy and the weighted rank must pick the home.
 4. **After and settings.** Repeat step 1 with the new tool. Then:
    - Record both timing runs' load averages. If they differ by more than a factor of two, repeat the pair once.
    - Tell the parser's diagnostics (`parser-file-time-limit`, `analysis-stopped`, `readers-unavailable`) from the ranking's own (`recommend-time-limit`) by `code`. Both runs may already end `incomplete` at the parser budget, before and after; only the ranking's own code counts against this plan.
@@ -145,8 +144,7 @@ The same as the proposal. `--planned`, the CLI options, the limits, the reader b
 **Stop rules from the proposal.**
 - Fewer than 4 of 7 replay jobs with the home in the word lead's top five.
 - A held-out count below the step 1 count.
-- A `recommend-time-limit` diagnostic on the Cairn tip, or a ranking time that pushes `--recommend` past 60 s.
-Any of these stops the plan and goes to the Maintainer. The proposal's "ends `incomplete`" signal is narrowed to the ranking's own diagnostic, because the tip already ends `incomplete` at the parser budget (proposal Response, R2).
+- A `recommend-time-limit` diagnostic on the Cairn tip, or a ranking time that pushes `--recommend` past 60 s. Any of these stops the plan and goes to the Maintainer. The proposal's "ends `incomplete`" signal is narrowed to the ranking's own diagnostic, because the tip already ends `incomplete` at the parser budget (proposal Response, R2).
 
 ## Shown working
 

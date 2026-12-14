@@ -92,40 +92,13 @@ Assurance path: high-assurance
 2. **Best alternative.** Extend the v0.5 driver and staged artifact with a separately reviewed transition path; keeping only the manual page leaves the recorded need unmet. The proposal chooses this stronger alternative, but needs an operator-level completion criterion. -- `dev/plans/archive/repin-build.md:13`; `bootstrap/REANCHOR_RUNBOOK.md:74`; Proposal.
 3. **What would show it wrong.** If the documented commands still require improvised commands to prepare or resume the supported workflow, or invoke candidate authority in place of authenticated P, this framing fails its purpose. -- `scripts/repin.py:759`; `scripts/repin.py:1162`; Signals the change is wrong.
 
-The strongest part is its separation of prior authority, candidate evidence and
-human approval. It recognizes that collection executes candidate code, preserves
-E5, keeps push separate and refuses an undemonstrated transition.
+The strongest part is its separation of prior authority, candidate evidence and human approval. It recognizes that collection executes candidate code, preserves E5, keeps push separate and refuses an undemonstrated transition.
 
-**F1 — Blocking: prove the operator workflow, including stops.** The smoke check
-requires a complete scratch ceremony, but does not require following the actual
-operator instructions from preparation through an owed AST write, commit, stop
-and rerun. The current driver prints a Git commit command and stops; packet,
-reader record and values preparation are also prerequisites. A happy-path test
-can therefore pass while the Maintainer still needs a fresh sequence assembled
-for each run. **Satisfier:** carry an explicit outcome into the plan: reusable
-scripts prepare the required details; document who prepares and checks each
-input; demonstrate both ordinary and changed-authority workflows, including
-reviewed deletion and interruption/resume, through those documented entry points.
-The Maintainer's actions must fit the recorded run/compare/approve/passphrase
-brief. Preserve human approval and the existing no-automatic-AST-commit contract
-unless its change is expressly decided. This removes no accepted outcome. --
-`dev/PLANNING.md:126`; `dev/plans/2026-10-28-test-trust-boundary.md:514`;
-`dev/plans/archive/repin-build.md:13`; `scripts/repin.py:759`.
+**F1 — Blocking: prove the operator workflow, including stops.** The smoke check requires a complete scratch ceremony, but does not require following the actual operator instructions from preparation through an owed AST write, commit, stop and rerun. The current driver prints a Git commit command and stops; packet, reader record and values preparation are also prerequisites. A happy-path test can therefore pass while the Maintainer still needs a fresh sequence assembled for each run. **Satisfier:** carry an explicit outcome into the plan: reusable scripts prepare the required details; document who prepares and checks each input; demonstrate both ordinary and changed-authority workflows, including reviewed deletion and interruption/resume, through those documented entry points. The Maintainer's actions must fit the recorded run/compare/approve/passphrase brief. Preserve human approval and the existing no-automatic-AST-commit contract unless its change is expressly decided. This removes no accepted outcome. -- `dev/PLANNING.md:126`; `dev/plans/2026-10-28-test-trust-boundary.md:514`; `dev/plans/archive/repin-build.md:13`; `scripts/repin.py:759`.
 
-**F2 — Nonblocking: separate observation from inference.** “Cannot assemble git
-commands” is stronger than the recorded capability statement. **Satisfier:**
-quote or accurately summarize the request for reusable scripts suitable to this
-Maintainer, and label any further usability assumption. -- Context;
-`dev/plans/2026-10-28-test-trust-boundary.md:514`.
+**F2 — Nonblocking: separate observation from inference.** “Cannot assemble git commands” is stronger than the recorded capability statement. **Satisfier:** quote or accurately summarize the request for reusable scripts suitable to this Maintainer, and label any further usability assumption. -- Context; `dev/plans/2026-10-28-test-trust-boundary.md:514`.
 
-**Covered:** claims/reuse/drift (#1,5,6): v0.5 driver and archived plan above;
-production path/completeness/failure (#2–4): `run_ceremony`, `build_packet`,
-`check_stop_records` in `scripts/repin.py` and runbook steps 1–3;
-lifecycle (#7): trust plan C4–C5 and proposal documentation routing;
-scope/domain/satisfiers (#8–9): queued row, F1–F2; no scientific claim.
-**Not covered / low confidence:** implementation does not yet exist; no ceremony,
-signing, ref movement, mutation or full suite run. This pass does not discharge
-the separate Security Review.
+**Covered:** claims/reuse/drift (#1,5,6): v0.5 driver and archived plan above; production path/completeness/failure (#2–4): `run_ceremony`, `build_packet`, `check_stop_records` in `scripts/repin.py` and runbook steps 1–3; lifecycle (#7): trust plan C4–C5 and proposal documentation routing; scope/domain/satisfiers (#8–9): queued row, F1–F2; no scientific claim. **Not covered / low confidence:** implementation does not yet exist; no ceremony, signing, ref movement, mutation or full suite run. This pass does not discharge the separate Security Review.
 
 ## Review -- Codex (gpt-6.1-sol, high), Security Reviewer -- 2026-10-29
 
@@ -145,42 +118,13 @@ Assurance path: high-assurance
 2. **Best alternative.** Extend the existing driver and staged launcher, retaining its ordinary refusal until a reviewed transition can demonstrate equivalent safeguards. The manual runbook remains the stopping path if that cannot be shown. -- `scripts/repin.py:975`; `scripts/repin.py:1162`; `bootstrap/REANCHOR_RUNBOOK.md:229`.
 3. **What would show it wrong.** A candidate checker can substitute its own scan digest, a protected HOLD receives an unbounded waiver, or signing starts before authenticating prior authority and completing full collection. -- `bootstrap/reanchor.sh:766`; `bootstrap/REANCHOR_RUNBOOK.md:87`; `bootstrap/REANCHOR_RUNBOOK.md:95`.
 
-The proposal's strongest design choice is keeping prior authority separate from
-candidate evidence. It explicitly retains signature authentication, immutable
-candidate bytes, full collection with the key away, protected HOLDs, and human
-approval. It also admits that candidate pytest code remains host-capable; byte
-checks do not establish containment. A transition is work to demonstrate, not a
-flag that bypasses the current refusal.
+The proposal's strongest design choice is keeping prior authority separate from candidate evidence. It explicitly retains signature authentication, immutable candidate bytes, full collection with the key away, protected HOLDs, and human approval. It also admits that candidate pytest code remains host-capable; byte checks do not establish containment. A transition is work to demonstrate, not a flag that bypasses the current refusal.
 
-**SR1 — Blocking: retain E7 and both installation bridges explicitly.** The
-promised comparison list is E1–E6, H and K. E7 is absent. E7 independently runs
-the prior anchor's scanner and compares its digest with the report; the report's
-own claim that its scanner is anchored is insufficient. The current runbook
-requires the dormant-roster and active-checker bridges as separate reviewed,
-Maintainer-authorized ceremonies, each with its own candidate, packet, reader
-record, comparisons and E7. The checker deliberately retains the old scanner's
-semantics during these transitions. A generic promise to preserve stage
-comparisons leaves this independently established value outside the named
-contract. -- Proposal; `bootstrap/REANCHOR_RUNBOOK.md:17`;
-`bootstrap/REANCHOR_RUNBOOK.md:64`; `bootstrap/tests/_gate_preflight.py:1637`.
+**SR1 — Blocking: retain E7 and both installation bridges explicitly.** The promised comparison list is E1–E6, H and K. E7 is absent. E7 independently runs the prior anchor's scanner and compares its digest with the report; the report's own claim that its scanner is anchored is insufficient. The current runbook requires the dormant-roster and active-checker bridges as separate reviewed, Maintainer-authorized ceremonies, each with its own candidate, packet, reader record, comparisons and E7. The checker deliberately retains the old scanner's semantics during these transitions. A generic promise to preserve stage comparisons leaves this independently established value outside the named contract. -- Proposal; `bootstrap/REANCHOR_RUNBOOK.md:17`; `bootstrap/REANCHOR_RUNBOOK.md:64`; `bootstrap/tests/_gate_preflight.py:1637`.
 
-**Satisfier:** explicitly preserve E7 from authenticated prior P, require its
-agreement with the report before signing, and retain both distinct bridge
-ceremonies and authorizations. Map scratch tests through the delivered public
-commands proving an altered candidate scan digest refuses in each bridge, with
-passing controls; reuse the existing adversarial case in
-`bootstrap/tests/test_repin_ceremony.py:1533`. No outcome is removed.
+**Satisfier:** explicitly preserve E7 from authenticated prior P, require its agreement with the report before signing, and retain both distinct bridge ceremonies and authorizations. Map scratch tests through the delivered public commands proving an altered candidate scan digest refuses in each bridge, with passing controls; reuse the existing adversarial case in `bootstrap/tests/test_repin_ceremony.py:1533`. No outcome is removed.
 
-**Covered:** claims, production paths, completeness and refusal (#1–4):
-`boot`, `manifest_status`, `build_packet`, `run_ceremony` in `scripts/repin.py`;
-`bootstrap/reanchor-launcher.template.sh:42`; runbook steps 1–3.
-Reuse, drift and lifecycle (#5–7): archived repin plan Source proposal;
-trust plan C2–C5; runbook installation bridges; SR1.
-Scope/domain and satisfiers (#8–9): proposal S1–S5 and SR1; no scientific result.
-**Not covered / low confidence:** source inspection only; no implementation,
-scratch ceremony, mutation, signing, key access, ref movement or full suite run.
-This pass identifies the correction needed to discharge its Security Review
-obligation; it does not authorize C4 or pushing.
+**Covered:** claims, production paths, completeness and refusal (#1–4): `boot`, `manifest_status`, `build_packet`, `run_ceremony` in `scripts/repin.py`; `bootstrap/reanchor-launcher.template.sh:42`; runbook steps 1–3. Reuse, drift and lifecycle (#5–7): archived repin plan Source proposal; trust plan C2–C5; runbook installation bridges; SR1. Scope/domain and satisfiers (#8–9): proposal S1–S5 and SR1; no scientific result. **Not covered / low confidence:** source inspection only; no implementation, scratch ceremony, mutation, signing, key access, ref movement or full suite run. This pass identifies the correction needed to discharge its Security Review obligation; it does not authorize C4 or pushing.
 
 ## Response -- Codex (gpt-6.1-terra) -- 2026-10-29
 

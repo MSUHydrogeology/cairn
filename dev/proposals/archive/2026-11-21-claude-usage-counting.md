@@ -180,16 +180,11 @@ The proposal's aim is right: count real use from the record's own folder, never 
 
 **Blocking**
 
-S1. **"Proven" lacks a copy check, and the cost line is wrong.** The event key includes the session (6634); a resumed or forked session that copies messages under a new id counts them twice, breaking S2 and S4. Codex logs can be forged as easily; what Claude lacks is Codex's copy and fork checks. Use block S1.
-S2. **A changed summary shape hides missing transcripts.** A summary that fails the shape becomes `unsupported_record`, which the report treats as harmless; it is then not counted as a summary, so the incomplete rule never fires. Use block S2.
-S3. **Outcome E is ambiguous.** It forbids the meter's own export (model names come from logs), does not cover chat or agent prompts, and names no home for the list. Use block S3.
+S1. **"Proven" lacks a copy check, and the cost line is wrong.** The event key includes the session (6634); a resumed or forked session that copies messages under a new id counts them twice, breaking S2 and S4. Codex logs can be forged as easily; what Claude lacks is Codex's copy and fork checks. Use block S1. S2. **A changed summary shape hides missing transcripts.** A summary that fails the shape becomes `unsupported_record`, which the report treats as harmless; it is then not counted as a summary, so the incomplete rule never fires. Use block S2. S3. **Outcome E is ambiguous.** It forbids the meter's own export (model names come from logs), does not cover chat or agent prompts, and names no home for the list. Use block S3.
 
 **Non-blocking**
 
-S4. A folder link inside the project counts as inside; state it as an accepted limit in A.
-S5. Add to S5: "the measured agents themselves write under approved roots; a tool version changes the summary shape."
-S6. The four skipped types cannot add usage; keeping them skipped is acceptable if the measurement before the plan finds no summary in them.
-S7. Reading question: E adds a rule; none weakens.
+S4. A folder link inside the project counts as inside; state it as an accepted limit in A. S5. Add to S5: "the measured agents themselves write under approved roots; a tool version changes the summary shape." S6. The four skipped types cannot add usage; keeping them skipped is acceptable if the measurement before the plan finds no summary in them. S7. Reading question: E adds a rule; none weakens.
 
 Not covered: I ran no test, read no log, did not read the Antigravity or Codex tests or Plan C's companion, and did not trace how a reader reason reaches the project export.
 

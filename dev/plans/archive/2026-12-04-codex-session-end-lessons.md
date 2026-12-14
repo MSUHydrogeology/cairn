@@ -44,11 +44,7 @@ I read the plan, accepted proposal, learning strategy, session-end skill and pub
 
 ## Implementation checks
 
-Four focused cases passed, covering explicit reflection render, dry-run,
-existing reflection preservation and the manual-only skill. Both session-tool
-copies match. The board's tally source is trackable and session reflections
-are still ignored. The shared rule now distinguishes the private reflection
-from the designated owner's committed handoff. Scoped prose checks passed.
+Four focused cases passed, covering explicit reflection render, dry-run, existing reflection preservation and the manual-only skill. Both session-tool copies match. The board's tally source is trackable and session reflections are still ignored. The shared rule now distinguishes the private reflection from the designated owner's committed handoff. Scoped prose checks passed.
 
 ## Code review -- GPT-6.1 Terra -- 2026-12-04
 
@@ -64,10 +60,7 @@ Walking the instructions: a clear end-of-day statement permits one reflection of
 
 ## Closeout
 
-The review covered the approved session choices, private lesson routing and
-deduplication. Batch the affected graph files with the Operator changes.
-The Dashboard can use the same available-date rule when its reader is built in
-v0.11.
+The review covered the approved session choices, private lesson routing and deduplication. Batch the affected graph files with the Operator changes. The Dashboard can use the same available-date rule when its reader is built in v0.11.
 
 ## Plan costs
 

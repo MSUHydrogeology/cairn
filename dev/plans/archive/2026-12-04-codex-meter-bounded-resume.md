@@ -57,23 +57,13 @@ The resumed reader needs to keep each batch tied to one checked source and prese
 
 ## Plan review response
 
-Verify the same open file and its named entry through the context and suffix
-read. Discard the batch and keep the old cursor if it changes. Add public
-negative cases for conflicting turn evidence and for a changed source.
-Only whole batches qualify as copied-fork parent evidence in both paths. A
-suffix cannot keep the existing bounded parent re-read from being considered.
+Verify the same open file and its named entry through the context and suffix read. Discard the batch and keep the old cursor if it changes. Add public negative cases for conflicting turn evidence and for a changed source. Only whole batches qualify as copied-fork parent evidence in both paths. A suffix cannot keep the existing bounded parent re-read from being considered.
 
 ## Implementation
 
-The shared stream checks the saved position, reads bounded provider context
-through the same handle, and checks again before Meter advances the cursor.
-Codex appends bypass the whole-log limit. Copied forks still need bounded
-whole-history evidence. Claude and Antigravity use checked earlier context
-to keep delegation attribution across refreshes.
+The shared stream checks the saved position, reads bounded provider context through the same handle, and checks again before Meter advances the cursor. Codex appends bypass the whole-log limit. Copied forks still need bounded whole-history evidence. Claude and Antigravity use checked earlier context to keep delegation attribution across refreshes.
 
-Seven focused Meter cases passed on macOS, including repeat refresh,
-conflicting context, an in-flight file change, an oversized copied fork,
-and delegation across refreshes. The shipped reader matches the local copy.
+Seven focused Meter cases passed on macOS, including repeat refresh, conflicting context, an in-flight file change, an oversized copied fork, and delegation across refreshes. The shipped reader matches the local copy.
 
 ## Code review -- Codex (Reviewer) -- 2026-12-04
 
@@ -90,17 +80,10 @@ Two required boundary cases are not established by the recorded checks. I read i
 
 ## Code review response
 
-1. **Guard.** A public refresh preserves an already verified copied fork when
-   its parent was read incrementally and the remaining budget cannot cover the
-   whole-parent read. A later refresh reads that same parent's full history,
-   despite another append, and verifies the new child reply.
-2. **Guard.** A changed last complete line invalidates the saved bookmark.
-   When full replay exceeds the budget, Meter keeps the cursor and publishes
-   no unsupported reply.
+1. **Guard.** A public refresh preserves an already verified copied fork when its parent was read incrementally and the remaining budget cannot cover the whole-parent read. A later refresh reads that same parent's full history, despite another append, and verifies the new child reply.
+2. **Guard.** A changed last complete line invalidates the saved bookmark. When full replay exceeds the budget, Meter keeps the cursor and publishes no unsupported reply.
 
-Both focused cases passed on macOS. The live refresh completed and produced
-implementation usage for all three Step 2 plans. The report still labels
-overall coverage unknown. No full suite ran.
+Both focused cases passed on macOS. The live refresh completed and produced implementation usage for all three Step 2 plans. The report still labels overall coverage unknown. No full suite ran.
 
 ## Plan costs
 

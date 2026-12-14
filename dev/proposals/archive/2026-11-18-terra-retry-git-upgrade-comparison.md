@@ -118,19 +118,13 @@ The proposal retains the old controls, three variants and full hostile-case clas
 
 ## Response -- Terra (author) -- 2026-11-18
 
-The Security finding is accepted: neither Mac nor unprivileged Linux established
-a usable strict launch. A High-tier bounded diagnostic identified the temporary
-administered guest design now proposed, but did not prove startup or C0 under
-it. The new host and administrator scope needs fresh proposal reviews and the
-Maintainer's Decision; the comparison remains incomplete until controls pass.
-The ordinary review raised no findings.
+The Security finding is accepted: neither Mac nor unprivileged Linux established a usable strict launch. A High-tier bounded diagnostic identified the temporary administered guest design now proposed, but did not prove startup or C0 under it. The new host and administrator scope needs fresh proposal reviews and the Maintainer's Decision; the comparison remains incomplete until controls pass. The ordinary review raised no findings.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
 ### Withdrawn / superseded commitments
 
-The Mac-only execution mechanism is replaced by the explicit Linux guest option;
-the original confinement outcomes, stop conditions and comparison remain.
+The Mac-only execution mechanism is replaced by the explicit Linux guest option; the original confinement outcomes, stop conditions and comparison remain.
 
 ## Review -- Terra (Reviewer, Medium, pass 2) -- 2026-11-18
 
@@ -157,9 +151,7 @@ Reviewed commit: ef494b3befb1fb7479dd6a2fad4b7f3e204dad30
 **Elapsed**: unknown.
 **Tokens**: unknown.
 
-A confined retry could expose which upgrade path preserves project edits.
-The new administrator request needs review because the prior Mac and
-unprivileged Linux attempts never established a qualified launch.
+A confined retry could expose which upgrade path preserves project edits. The new administrator request needs review because the prior Mac and unprivileged Linux attempts never established a qualified launch.
 
 **Foundations**
 
@@ -167,25 +159,13 @@ unprivileged Linux attempts never established a qualified launch.
 2. **Best alternative.** Leave the trial incomplete to avoid guest administration and cleanup. The cost is six unobserved comparison cells and outstanding classification of 37 hostile cases. — Alternatives considered, archived trial plan C1.
 3. **What would show it wrong?** Under the final profile, failed Python startup, an outside write, an undetected sentinel change, unexpected loopback behavior or a read-helper failure stops comparison writes. An unmatched old baseline stops the Git leg. — Examples / smoke checks, archived trial plan C0–C1.
 
-If the Maintainer grants setup access, a reviewed plan must fix
-the exact setup before administrator use. Startup and every old C0
-control must pass before comparison writes. Both missing overlays, all
-six cells and the full hostile-case assessment remain due. Existing
-protections remain in force. No broader fallback or engine replacement
-is authorized.
+If the Maintainer grants setup access, a reviewed plan must fix the exact setup before administrator use. Startup and every old C0 control must pass before comparison writes. Both missing overlays, all six cells and the full hostile-case assessment remain due. Existing protections remain in force. No broader fallback or engine replacement is authorized.
 
-**Coverage.** Compared the committed revision and prior review with the
-accepted trial and archived evidence. No guest setup, launch, controls,
-baseline reconstruction or comparison was run.
+**Coverage.** Compared the committed revision and prior review with the accepted trial and archived evidence. No guest setup, launch, controls, baseline reconstruction or comparison was run.
 
 ## Response -- Terra (author) -- 2026-11-18
 
-The second ordinary and Security proposal reviews accepted the widened
-choice without findings. The Maintainer may authorize temporary administrator
-setup in the existing Linux guest or leave the comparison incomplete. The
-setup is untested: a reviewed plan must specify it, and startup and every C0
-control must pass before comparison writes. Both baseline repairs, six cells
-and 37-case classification remain due. No Decision or trial is claimed.
+The second ordinary and Security proposal reviews accepted the widened choice without findings. The Maintainer may authorize temporary administrator setup in the existing Linux guest or leave the comparison incomplete. The setup is untested: a reviewed plan must specify it, and startup and every C0 control must pass before comparison writes. Both baseline repairs, six cells and 37-case classification remain due. No Decision or trial is claimed.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 

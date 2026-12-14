@@ -87,67 +87,29 @@ Measured at `176d2caf`, counting `def test_`:
 | the remaining three files, one test each (one protected) | 3 |
 | **Total** | **159** |
 
-From the 2026-11-06 weight review
-(`dev/strategy/2026-11-06-claude-v07-weight-review.md`, Findings > Text pins):
-- 48 commits touched these files, almost all to add a pin with a new rule or
-  to edit one after a deliberate rewording.
-- The only recorded catches are a reviewer's deliberate mutation experiment
-  and one design defect predicted in review.
-- Failures during iteration are not recorded, so "no recorded catch" is
-  weaker than "never fired".
+From the 2026-11-06 weight review (`dev/strategy/2026-11-06-claude-v07-weight-review.md`, Findings > Text pins):
+- 48 commits touched these files, almost all to add a pin with a new rule or to edit one after a deliberate rewording.
+- The only recorded catches are a reviewer's deliberate mutation experiment and one design defect predicted in review.
+- Failures during iteration are not recorded, so "no recorded catch" is weaker than "never fired".
 
-`test_default_security_stance.py` (13 tests) was counted at opening and is
-removed: it runs the installer, so it is a behavior test (Security Review
-S1).
+`test_default_security_stance.py` (13 tests) was counted at opening and is removed: it runs the installer, so it is a behavior test (Security Review S1).
 
-Some tests in these files are not pins. They check that two copies of a file
-stay identical, such as
-`test_review_stance_in_shipped_files.py::test_the_session_start_twins_are_byte_identical`.
-Those catch real drift and stay.
+Some tests in these files are not pins. They check that two copies of a file stay identical, such as `test_review_stance_in_shipped_files.py::test_the_session_start_twins_are_byte_identical`. Those catch real drift and stay.
 
-The accepted PR-merge instruction check
-(`dev/proposals/2026-11-03-claude-pr-merge-instruction-check.md`)
-already judges a merged change's effect on agent behavior. This proposal
-works earlier, at each edit and each review.
+The accepted PR-merge instruction check (`dev/proposals/2026-11-03-claude-pr-merge-instruction-check.md`) already judges a merged change's effect on agent behavior. This proposal works earlier, at each edit and each review.
 
 ## Proposal
 
-**Outcome 1: the rule,** in Cairn's `AGENTS.md` and the shipped
-`templates/core/AGENTS.md`.
+**Outcome 1: the rule,** in Cairn's `AGENTS.md` and the shipped `templates/core/AGENTS.md`.
 - **Defining functional prose.** Functional prose is two lists together:
-  - **the content scanner's list,** `scripts/content_scan_roots.txt`, which
-    every adopter already gets with defaults (`AGENTS.md`, `.agents/skills`,
-    `dev` and the others in that file). It is read only, and its meaning is
-    unchanged;
-  - **an extra list,** `scripts/prose_roots.txt`, for anything else: source
-    files that hold prompt text, or folders the scanner doesn't audit, such
-    as Cairn's own `templates/`. It ships from
-    `templates/modules/team-gated/prose_roots.txt` with its own header line,
-    `# prose-roots v1`, and no roots, because the scanner's list supplies the
-    defaults. An empty list is valid. (Security Review S2, S3; second pass
-    N1.)
-  - **How the list is read.** The text of each list comes from the base
-    revision through git, not from disk, and each line uses the same path
-    rules as the scanner's: repository-relative, no absolute paths, no `..`.
-    A `!` line has no meaning in this list and is reported as invalid. Every
-    root is optional.
-- **Editing.** Functional prose changes only by exact-match replacement or a
-  patch. That means an agent tool that edits by exact match, or the shipped
-  `scripts/exact_replace.py` (Outcome 4). A deliberate section rewrite lists
-  the rules it removes or changes in its commit body. The rule is advisory:
-  nothing can enforce how an edit was made. A regenerated file shows up in
-  the tool as many changed sentences.
-- **Trivial edits.** The trivial lane has no review, so the review question
-  never fires there (Security Review S6). A trivial-lane edit to functional
-  prose therefore puts the report tool's output in its commit body. If that
-  output shows a removed or changed rule sentence, the edit is not trivial.
-- **Review.** Every review stage answers "does any rule weaken or
-  disappear?" for functional-prose changes. The question goes in the shipped
-  proposal, plan and code-review sections, worded as a reading question, not
-  a fourth Foundations answer.
+  - **the content scanner's list,** `scripts/content_scan_roots.txt`, which every adopter already gets with defaults (`AGENTS.md`, `.agents/skills`, `dev` and the others in that file). It is read only, and its meaning is unchanged;
+  - **an extra list,** `scripts/prose_roots.txt`, for anything else: source files that hold prompt text, or folders the scanner doesn't audit, such as Cairn's own `templates/`. It ships from `templates/modules/team-gated/prose_roots.txt` with its own header line, `# prose-roots v1`, and no roots, because the scanner's list supplies the defaults. An empty list is valid. (Security Review S2, S3; second pass N1.)
+  - **How the list is read.** The text of each list comes from the base revision through git, not from disk, and each line uses the same path rules as the scanner's: repository-relative, no absolute paths, no `..`. A `!` line has no meaning in this list and is reported as invalid. Every root is optional.
+- **Editing.** Functional prose changes only by exact-match replacement or a patch. That means an agent tool that edits by exact match, or the shipped `scripts/exact_replace.py` (Outcome 4). A deliberate section rewrite lists the rules it removes or changes in its commit body. The rule is advisory: nothing can enforce how an edit was made. A regenerated file shows up in the tool as many changed sentences.
+- **Trivial edits.** The trivial lane has no review, so the review question never fires there (Security Review S6). A trivial-lane edit to functional prose therefore puts the report tool's output in its commit body. If that output shows a removed or changed rule sentence, the edit is not trivial.
+- **Review.** Every review stage answers "does any rule weaken or disappear?" for functional-prose changes. The question goes in the shipped proposal, plan and code-review sections, worded as a reading question, not a fourth Foundations answer.
 
-This is weight-review item 5. The rule replaces test machinery rather than
-adding to the rule count; the rule freeze in item 1 is noted.
+This is weight-review item 5. The rule replaces test machinery rather than adding to the rule count; the rule freeze in item 1 is noted.
 
 Proposed paths:
 - `scripts/prose_diff.py`
@@ -157,15 +119,9 @@ Proposed paths:
 - `scripts/exact_replace.py`
 - `templates/modules/team-gated/exact_replace.py`
 
-**Outcome 2: a shipped tool, `scripts/prose_diff.py`.** It is standard-library
-only and advisory: it reports and never blocks.
-- **Input:** two revisions. The default base is the merge base with the
-  default branch, not `HEAD~1`. That way an earlier commit on the branch
-  cannot have already dropped a root from the list. Both lists are read from
-  the base revision. Changes to either list, or to the tool itself, are
-  reported before anything else (Security Review S5).
-- **Git access:** through the hardened `tools/git_read.py` helper only, the
-  way the content scanner already does. Specifically (Security Review S4):
+**Outcome 2: a shipped tool, `scripts/prose_diff.py`.** It is standard-library only and advisory: it reports and never blocks.
+- **Input:** two revisions. The default base is the merge base with the default branch, not `HEAD~1`. That way an earlier commit on the branch cannot have already dropped a root from the list. Both lists are read from the base revision. Changes to either list, or to the tool itself, are reported before anything else (Security Review S5).
+- **Git access:** through the hardened `tools/git_read.py` helper only, the way the content scanner already does. Specifically (Security Review S4):
   - revision arguments starting with `-` are refused;
   - revisions resolve with `rev-parse --verify --end-of-options`;
   - no textconv;
@@ -175,153 +131,89 @@ only and advisory: it reports and never blocks.
   - submodules;
   - symbolic links;
   - listed files with other suffixes, such as `.yml`.
-- **Units it compares,** with whitespace normalized so a re-wrap reports
-  nothing:
+- **Units it compares,** with whitespace normalized so a re-wrap reports nothing:
   - each heading, list item and table row is one unit;
   - paragraphs split into sentences at `.`, `?` or `!` followed by a space;
   - code-fence lines are compared line by line;
   - in Markdown and text files under the listed roots, all of the above;
-  - in Python files listed directly, string constants of six or more words,
-    docstrings included. Implicit concatenation is already joined by the
-    parser. In f-strings the literal parts are compared, with `{}` standing
-    in for each expression.
+  - in Python files listed directly, string constants of six or more words, docstrings included. Implicit concatenation is already joined by the parser. In f-strings the literal parts are compared, with `{}` standing in for each expression.
 - **Gaps it names:**
   - text built at runtime, or joined with `+`;
-  - the number of Python string constants under six words it skipped, so a
-    short rule such as "Never push." is not dropped silently.
+  - the number of Python string constants under six words it skipped, so a short rule such as "Never push." is not dropped silently.
 - **Output:**
   - sentences removed;
   - sentences changed, shown as before and after;
   - sentences added;
   - a one-line "reflow only" when nothing but wrapping changed.
-- **How it gets used:** reviewers read the output to answer the question. The
-  PR-merge check may cite it. If it does, it runs the merger's own trusted
-  copy of the tool, never the branch's copy, as that check's S1 requires.
-- **Install:** `templates/modules/team-gated/prose_diff.py` is installed
-  verbatim as `scripts/prose_diff.py` by the default-on `content-security`
-  module, so every adopter gets it.
+- **How it gets used:** reviewers read the output to answer the question. The PR-merge check may cite it. If it does, it runs the merger's own trusted copy of the tool, never the branch's copy, as that check's S1 requires.
+- **Install:** `templates/modules/team-gated/prose_diff.py` is installed verbatim as `scripts/prose_diff.py` by the default-on `content-security` module, so every adopter gets it.
 - **Scanner unchanged:** the scanner's list and runner are not edited.
 
 **Outcome 3: retire Cairn's text pins.**
 - Remove the pin tests in the files above.
 - Keep every copy-parity test, moving it if its file empties.
-- The protected drain-mode pin, if the Maintainer retires it, goes under the
-  release re-anchor with the promise-testing proposal's removals
-  (`dev/proposals/2026-11-08-claude-promise-unit-testing.md`).
-- **Each pin gets a disposition,** retire or keep, with a one-line reason,
-  recorded in the plan. The default is retire. The three classes in the
-  Decision summary are kept only if the Maintainer chooses so.
-- **Coverage first.** A pin retires only after the plan shows that every file
-  it reads is covered by one of the two lists (Security Review S3). In Cairn
-  that means adding the pinned `templates/` files to `prose_roots.txt`.
-- **Order:** the rule and the tool land first. Then each pin is checked by
-  applying the specific mutant it guards, in a separate copy:
-  - **a dropped obligation:** reword the sentence so the obligation goes
-    while the key terms stay;
+- The protected drain-mode pin, if the Maintainer retires it, goes under the release re-anchor with the promise-testing proposal's removals (`dev/proposals/2026-11-08-claude-promise-unit-testing.md`).
+- **Each pin gets a disposition,** retire or keep, with a one-line reason, recorded in the plan. The default is retire. The three classes in the Decision summary are kept only if the Maintainer chooses so.
+- **Coverage first.** A pin retires only after the plan shows that every file it reads is covered by one of the two lists (Security Review S3). In Cairn that means adding the pinned `templates/` files to `prose_roots.txt`.
+- **Order:** the rule and the tool land first. Then each pin is checked by applying the specific mutant it guards, in a separate copy:
+  - **a dropped obligation:** reword the sentence so the obligation goes while the key terms stay;
   - **a removal;**
   - **for negative pins, a reintroduced term.**
 
-  The tool must show the mutant, as changed, removed or added, with before
-  and after text. A reviewer then answers the question from that output. The
-  pin's automatic failure is replaced by a reviewer's judgment, which is the
-  tradeoff this proposal makes.
+  The tool must show the mutant, as changed, removed or added, with before and after text. A reviewer then answers the question from that output. The pin's automatic failure is replaced by a reviewer's judgment, which is the tradeoff this proposal makes.
 
-**Outcome 4: a shipped exact replacer, `scripts/exact_replace.py`.** The
-Maintainer, in chat on 2026-11-08: "Yes I think we need an exact text
-replaced to use". It is standard-library only, and it writes files.
+**Outcome 4: a shipped exact replacer, `scripts/exact_replace.py`.** The Maintainer, in chat on 2026-11-08: "Yes I think we need an exact text replaced to use". It is standard-library only, and it writes files.
 - **Input** (second pass N3):
   - the target path;
-  - the old and new text, each from a file or standard input, read as raw
-    bytes, never from command-line arguments. Nothing is stripped or
-    translated, so no trailing newline is added and no CRLF becomes LF;
+  - the old and new text, each from a file or standard input, read as raw bytes, never from command-line arguments. Nothing is stripped or translated, so no trailing newline is added and no CRLF becomes LF;
   - or a JSON batch file of old/new pairs, applied in order, all or none.
-- **"Exactly once"** means exactly one start position. Every position is
-  counted, overlapping ones included, so `rule. rule. rule.` holds
-  `rule. rule.` twice. Empty old text is refused. Line endings are matched as
-  they are in the file's bytes.
+- **"Exactly once"** means exactly one start position. Every position is counted, overlapping ones included, so `rule. rule. rule.` holds `rule. rule.` twice. Empty old text is refused. Line endings are matched as they are in the file's bytes.
 - **It refuses, writing nothing:**
   - zero or several matches, reporting the count and line numbers;
-  - a target that is a link, a reparse point, not a regular file, or has
-    more than one hard link;
+  - a target that is a link, a reparse point, not a regular file, or has more than one hard link;
   - text that is not UTF-8;
-  - **a target outside the root** (second pass N2). The root is the
-    repository top level, from `tools/git_read.py`. The target's real path
-    must lie under it, and every folder from the root down to the target is
-    checked to be neither a link nor a junction;
-  - any path inside the Git directory. A component that matches `.git` in
-    any case, or a Windows short name such as `GIT~1`, is refused;
-  - a component containing `:`, which on Windows names an alternate data
-    stream.
+  - **a target outside the root** (second pass N2). The root is the repository top level, from `tools/git_read.py`. The target's real path must lie under it, and every folder from the root down to the target is checked to be neither a link nor a junction;
+  - any path inside the Git directory. A component that matches `.git` in any case, or a Windows short name such as `GIT~1`, is refused;
+  - a component containing `:`, which on Windows names an alternate data stream.
 - **It writes atomically:**
-  - a temporary file in the same folder, flushed, then replaced over the
-    target;
+  - a temporary file in the same folder, flushed, then replaced over the target;
   - it changes no byte outside the match, and keeps the file mode;
-  - just before the replace, it re-checks the target's hash and identity,
-    and refuses if either changed;
-  - on any refusal or failure it removes its temporary file, and the
-    original is untouched.
+  - just before the replace, it re-checks the target's hash and identity, and refuses if either changed;
+  - on any refusal or failure it removes its temporary file, and the original is untouched.
 
-  **The remaining window** (second pass N4): this narrows the race but does
-  not close it. A write that lands after the final check, or through a handle
-  already open on the file, can be lost, as `tools/_intent/record_io.py`
-  already says of its own write. On Windows, a replace that fails because the
-  file is open or read-only is a refusal.
-- **Afterwards,** if the target is on either functional-prose list, it
-  prints the report tool's sentence comparison for that edit, worked out in
-  memory without git. If the edit touched either list itself, it says so
-  first (second pass N1).
+  **The remaining window** (second pass N4): this narrows the race but does not close it. A write that lands after the final check, or through a handle already open on the file, can be lost, as `tools/_intent/record_io.py` already says of its own write. On Windows, a replace that fails because the file is open or read-only is a refusal.
+- **Afterwards,** if the target is on either functional-prose list, it prints the report tool's sentence comparison for that edit, worked out in memory without git. If the edit touched either list itself, it says so first (second pass N1).
 - **Exit codes** (second pass N5):
   - 0: applied;
   - 1: no match, or several;
   - 2: refused, nothing written;
-  - 3: applied, but the report failed. A file it cannot parse is reported
-    as "not compared".
-- **Safe output** (second pass N6): both tools escape control characters,
-  and show bidirectional and zero-width characters as visible escapes, so
-  hidden text cannot slip past a reader.
-- **Install:** from `templates/modules/team-gated/exact_replace.py`, with the
-  same default-on `content-security` module, so every adopter gets it.
-- **Vendor-neutral by construction.** It is a plain command any agent or
-  person can run. The shipped rule says an agent tool that edits by exact
-  match already meets the rule, and names no tool. The neutrality gate
-  checks that wording.
+  - 3: applied, but the report failed. A file it cannot parse is reported as "not compared".
+- **Safe output** (second pass N6): both tools escape control characters, and show bidirectional and zero-width characters as visible escapes, so hidden text cannot slip past a reader.
+- **Install:** from `templates/modules/team-gated/exact_replace.py`, with the same default-on `content-security` module, so every adopter gets it.
+- **Vendor-neutral by construction.** It is a plain command any agent or person can run. The shipped rule says an agent tool that edits by exact match already meets the rule, and names no tool. The neutrality gate checks that wording.
 
 ## Rationale
 
-The pin model checks the wrong moment. Rule loss comes from rewriting, so
-exact-replacement editing keeps diffs small and readable. The tool turns
-"read the whole diff" into "read this list of removed sentences", and that
-works for any repository, not only Cairn's own rules.
+The pin model checks the wrong moment. Rule loss comes from rewriting, so exact-replacement editing keeps diffs small and readable. The tool turns "read the whole diff" into "read this list of removed sentences", and that works for any repository, not only Cairn's own rules.
 
 ## Alternatives considered
 
-- **Keep the pins.** Every rewording keeps costing a test edit, and adopters
-  get nothing.
-- **A registry of rules, each with an ID.** Precise, but it is a second copy
-  of every rule to keep in sync. This is heavier than the problem.
-- **Rely on the PR-merge check alone.** It runs once per merge over a large
-  diff. Losses are easier to see at each small edit.
-- **No exact replacer, relying on agent tools.** Rejected at opening, then
-  reversed. This session hand-wrote an exact replacer about six times
-  because agent edit tools weren't enough. Shell edits went stale, and not
-  every adopter's tool edits by exact match.
+- **Keep the pins.** Every rewording keeps costing a test edit, and adopters get nothing.
+- **A registry of rules, each with an ID.** Precise, but it is a second copy of every rule to keep in sync. This is heavier than the problem.
+- **Rely on the PR-merge check alone.** It runs once per merge over a large diff. Losses are easier to see at each small edit.
+- **No exact replacer, relying on agent tools.** Rejected at opening, then reversed. This session hand-wrote an exact replacer about six times because agent edit tools weren't enough. Shell edits went stale, and not every adopter's tool edits by exact match.
 
 ## Documentation / doctrine surface
 
 - **Governing layer:** both `AGENTS.md` files.
 - **Templates:** the shipped review sections.
-- **Descriptive layer:** the tool's docstring and the `content-security`
-  module.
+- **Descriptive layer:** the tool's docstring and the `content-security` module.
 - **Doctrine gate:** the Maintainer chose the basis in chat on 2026-11-08:
 
   > "I think we should go forward with this on the basis that it is a good
   > idea, not on recurrence"
 
-  The change goes forward on its merits. The rate-limit gate
-  (`docs/methodology/rationale.md` > "How the doctrine evolves under
-  evidence") limits rule changes made *from an incident*. This proposal
-  comes from a design review, so no gate trigger is claimed. The Decision
-  records that reading.
+  The change goes forward on its merits. The rate-limit gate (`docs/methodology/rationale.md` > "How the doctrine evolves under evidence") limits rule changes made *from an incident*. This proposal comes from a design review, so no gate trigger is claimed. The Decision records that reading.
 
 ## Evidence / verification plan
 
@@ -338,14 +230,11 @@ works for any repository, not only Cairn's own rules.
   - changes to either list, or to the tool, reported first;
   - each "not compared" case;
   - the count of skipped short constants.
-- **For each retired pin:** apply its specific mutant (Outcome 3) in a
-  separate copy and confirm the tool shows it with before and after text.
-- **The content scanner:** its list and runner are untouched, and its
-  existing tests still pass.
+- **For each retired pin:** apply its specific mutant (Outcome 3) in a separate copy and confirm the tool shows it with before and after text.
+- **The content scanner:** its list and runner are untouched, and its existing tests still pass.
 - **The replacer:** contract tests through its command line:
   - one match applied;
-  - zero or several matches refused, with the file byte-identical
-    afterwards;
+  - zero or several matches refused, with the file byte-identical afterwards;
   - a batch applied all or none;
   - overlapping matches counted;
   - empty old text refused;
@@ -361,14 +250,9 @@ works for any repository, not only Cairn's own rules.
   - a notice when a list is edited;
   - escaped control, bidirectional and zero-width characters, in both tools.
 
-  **Windows** (second pass N7): the plan runs these tests on the
-  Maintainer's Windows VM over SSH, as agent work, the way the modflow_tools
-  Windows calibration plan did. Windows behavior is claimed only once
-  measured there. If the VM is unavailable, Windows stays unclaimed and
-  `bootstrap/SAFETY.md` is not changed. No human operation is added.
+  **Windows** (second pass N7): the plan runs these tests on the Maintainer's Windows VM over SSH, as agent work, the way the modflow_tools Windows calibration plan did. Windows behavior is claimed only once measured there. If the VM is unavailable, Windows stays unclaimed and `bootstrap/SAFETY.md` is not changed. No human operation is added.
 - **Copy parity:** the parity tests still pass.
-- **Install:** the install test shows both tools and `prose_roots.txt`
-  install with the module.
+- **Install:** the install test shows both tools and `prose_roots.txt` install with the module.
 - **Boundary B:** `wide`.
 
 ### Examples / smoke checks
@@ -379,26 +263,14 @@ works for any repository, not only Cairn's own rules.
 #### Security preflight — five questions, answered in writing
 
 - **S1 — Who supplied it?**
-  - **The report tool:** two revisions, defaulting to the merge base, and
-    both lists from the base. A branch that edits a list cannot hide a file,
-    and list or tool edits are reported first. Under the PR-merge check, the
-    merger's trusted copy runs.
-  - **The replacer:** the caller supplies the target and both texts. It
-    decides only "exactly one match", which is checked against the file as
-    read.
-- **S2 — Can it fail?** Delete a sentence, and the tool must list it. That
-  mutation is run for each retired pin.
-- **S3 — What fires it, over what?** A reviewer runs it; it covers the
-  listed files between two revisions. The shipped sentence describing it is
-  checked against that.
+  - **The report tool:** two revisions, defaulting to the merge base, and both lists from the base. A branch that edits a list cannot hide a file, and list or tool edits are reported first. Under the PR-merge check, the merger's trusted copy runs.
+  - **The replacer:** the caller supplies the target and both texts. It decides only "exactly one match", which is checked against the file as read.
+- **S2 — Can it fail?** Delete a sentence, and the tool must list it. That mutation is run for each retired pin.
+- **S3 — What fires it, over what?** A reviewer runs it; it covers the listed files between two revisions. The shipped sentence describing it is checked against that.
 - **S4 — Which way does it break?**
-  - **The report tool:** a file it cannot parse is "not compared", never no
-    change.
-  - **The replacer:** any refusal or failure leaves the original file
-    untouched; the replace is the last step.
-- **S5 — Who still wins?** A hostile rule added in well-formed prose. The
-  tool lists it as added but cannot judge it; the review question and the
-  PR-merge check must.
+  - **The report tool:** a file it cannot parse is "not compared", never no change.
+  - **The replacer:** any refusal or failure leaves the original file untouched; the replace is the last step.
+- **S5 — Who still wins?** A hostile rule added in well-formed prose. The tool lists it as added but cannot judge it; the review question and the PR-merge check must.
 
 ### Independent scientific check
 
@@ -414,9 +286,7 @@ N/A: no scientific assumption or result touched.
 
 **Scope delta**: degraded
 
-- **Retiring the drain-mode pin** (`test_session_start_drain_rules.py`) is
-  removed from Outcome 3. **disposition**: accept. Maintainer, chat,
-  2026-11-08: "I accept your drain mode pin argument."
+- **Retiring the drain-mode pin** (`test_session_start_drain_rules.py`) is removed from Outcome 3. **disposition**: accept. Maintainer, chat, 2026-11-08: "I accept your drain mode pin argument."
 
 ## Assurance path
 
@@ -457,34 +327,23 @@ Checked: 172 tests confirmed by `def test_` count (80+31+14+13+13+11+7+3); both 
 
 **Elapsed**: about 15 minutes. **Tokens**: unknown.
 
-- **F1, accepted.** The tool now installs with the default-on
-  `content-security` module, so every adopter gets it.
-- **F2, accepted.** Each pin now gets a retire-or-keep disposition with a
-  reason. The retirement check applies each pin's own mutant:
+- **F1, accepted.** The tool now installs with the default-on `content-security` module, so every adopter gets it.
+- **F2, accepted.** Each pin now gets a retire-or-keep disposition with a reason. The retirement check applies each pin's own mutant:
   - a reworded sentence that drops the obligation;
   - a removal;
   - for negative pins, a reintroduced term.
 
-  Foundations 2's narrower option (keep the safety-bearing and negative pins)
-  conflicts with the Maintainer's 2026-11-06 direction. Only the Maintainer
-  can narrow that, so it is now a named choice in the Decision summary, with
-  full retirement as the baseline.
-- **F3, accepted.** Sentence units, Python constant handling and named gaps
-  are now specified. The list is read from the older revision, and list
-  changes are reported first.
-- **F4, accepted.** The list is the existing `scripts/content_scan_roots.txt`,
-  which ships with defaults, so no new or empty list.
-- **F5, accepted.** The proposal now says the gate is not yet met, and leaves
-  high-risk classification or waiting to the Maintainer.
-- **F6, accepted.** The edit rule is stated as advisory. A regenerated file
-  shows as mass changed sentences in the tool.
+  Foundations 2's narrower option (keep the safety-bearing and negative pins) conflicts with the Maintainer's 2026-11-06 direction. Only the Maintainer can narrow that, so it is now a named choice in the Decision summary, with full retirement as the baseline.
+- **F3, accepted.** Sentence units, Python constant handling and named gaps are now specified. The list is read from the older revision, and list changes are reported first.
+- **F4, accepted.** The list is the existing `scripts/content_scan_roots.txt`, which ships with defaults, so no new or empty list.
+- **F5, accepted.** The proposal now says the gate is not yet met, and leaves high-risk classification or waiting to the Maintainer.
+- **F6, accepted.** The edit rule is stated as advisory. A regenerated file shows as mass changed sentences in the tool.
 
 ### Withdrawn / superseded commitments
 
 - **The `dual-review` home** is replaced by `content-security` (F1).
 - **"Synthesis at a routine boundary"** is withdrawn as the gate basis (F5).
-- **The "delete a sentence" retirement test** is replaced by per-pin mutants
-  (F2).
+- **The "delete a sentence" retirement test** is replaced by per-pin mutants (F2).
 
 ## Review -- Claude Opus 5.5 (Security Review) -- 2026-11-08
 
@@ -522,43 +381,25 @@ Checked: runner manifest parsing and filters; `git_read.py` env; both protected 
 
 **Elapsed**: about 20 minutes. **Tokens**: unknown.
 
-- **S1, accepted (blocking).** `test_default_security_stance.py` leaves
-  Outcome 3 and the count, which is now 159.
-- **S2, accepted as recommended.** The scanner's list is read only and is
-  unchanged. Code files and other folders go in a separate `prose_roots.txt`,
-  parsed with the runner's `load_audit_roots` rules.
-- **S3, accepted.** A pin retires only after every file it reads is covered.
-  In Cairn that means adding the pinned `templates/` files to
-  `prose_roots.txt`.
+- **S1, accepted (blocking).** `test_default_security_stance.py` leaves Outcome 3 and the count, which is now 159.
+- **S2, accepted as recommended.** The scanner's list is read only and is unchanged. Code files and other folders go in a separate `prose_roots.txt`, parsed with the runner's `load_audit_roots` rules.
+- **S3, accepted.** A pin retires only after every file it reads is covered. In Cairn that means adding the pinned `templates/` files to `prose_roots.txt`.
 - **S4, accepted.** Outcome 2 names:
   - `tools/git_read.py` as the only route to git;
   - the `-` refusal, `rev-parse --verify --end-of-options` and no textconv;
   - size caps and the "not compared" cases;
   - a count of skipped short constants.
-- **S5, accepted.** The default base is the merge base. Changes to either
-  list, or to the tool, are reported first. Under the PR-merge check the
-  merger's trusted copy runs.
-- **S6, accepted.** A trivial-lane edit to functional prose puts the report
-  in its commit body. A removed or changed rule sentence makes it
-  non-trivial.
-- **S7, accepted.** The Maintainer choice now names the drain-mode pin and
-  why it matters, with its 3-commit churn. The author recommends keeping it.
-  The baseline remains full retirement until the Maintainer narrows it.
+- **S5, accepted.** The default base is the merge base. Changes to either list, or to the tool, are reported first. Under the PR-merge check the merger's trusted copy runs.
+- **S6, accepted.** A trivial-lane edit to functional prose puts the report in its commit body. A removed or changed rule sentence makes it non-trivial.
+- **S7, accepted.** The Maintainer choice now names the drain-mode pin and why it matters, with its 3-commit churn. The author recommends keeping it. The baseline remains full retirement until the Maintainer narrows it.
 
-**New material, by the Maintainer's direction:** Outcome 4, the exact
-replacer, which writes files. Its preflight answers and tests are added.
-Because it is new security-relevant material, Status returns to
-`awaiting-review` for a second Security Review pass, the last under the cap.
-That pass covers the replacer and the closure of S1-S7. No second usual pass
-is planned, since the new tool's risks are security-shaped.
+**New material, by the Maintainer's direction:** Outcome 4, the exact replacer, which writes files. Its preflight answers and tests are added. Because it is new security-relevant material, Status returns to `awaiting-review` for a second Security Review pass, the last under the cap. That pass covers the replacer and the closure of S1-S7. No second usual pass is planned, since the new tool's risks are security-shaped.
 
 ### Withdrawn / superseded commitments
 
-- **Sharing `content_scan_roots.txt` for code roots** is replaced by a
-  separate `prose_roots.txt` (S2).
+- **Sharing `content_scan_roots.txt` for code roots** is replaced by a separate `prose_roots.txt` (S2).
 - **The `HEAD~1..HEAD` default** is replaced by the merge base (S5).
-- **The rejected "exact-edit script" alternative** is reversed: it is now
-  Outcome 4.
+- **The rejected "exact-edit script" alternative** is reversed: it is now Outcome 4.
 - **`test_default_security_stance.py`** is removed from scope (S1).
 
 ## Review -- Claude Opus 5.5 (Security Review, second pass) -- 2026-11-08
@@ -601,45 +442,29 @@ Vendor neutrality holds: it is a plain CLI, and the gate scans `templates/**.py`
 - **N1, accepted.** `prose_roots.txt` has:
   - its own header line;
   - a valid empty state;
-  - text read from the base revision through git, with the scanner's path
-    rules;
+  - text read from the base revision through git, with the scanner's path rules;
   - `!` reported as invalid.
 
   The replacer says when an edit touches either list.
-- **N2, accepted.** The root is the repository top level from `git_read.py`.
-  The checks cover the real path, every parent folder for links and
-  junctions, `.git` in any case and short names, `:` components, and no
-  writes inside the Git directory.
-- **N3, accepted.** Raw bytes. Every start position counts, overlaps
-  included. Empty old text is refused. Standard input is unchanged. Batches
-  are JSON.
-- **N4, accepted.** The proposal states the remaining window, removes the
-  temporary file on any refusal or failure, refuses hard-linked targets, and
-  treats a Windows replace failure as a refusal.
+- **N2, accepted.** The root is the repository top level from `git_read.py`. The checks cover the real path, every parent folder for links and junctions, `.git` in any case and short names, `:` components, and no writes inside the Git directory.
+- **N3, accepted.** Raw bytes. Every start position counts, overlaps included. Empty old text is refused. Standard input is unchanged. Batches are JSON.
+- **N4, accepted.** The proposal states the remaining window, removes the temporary file on any refusal or failure, refuses hard-linked targets, and treats a Windows replace failure as a refusal.
 - **N5, accepted.** Exit code 3 means applied but the report failed.
-- **N6, accepted.** Both tools escape control, bidirectional and zero-width
-  characters.
-- **N7, accepted.** The Windows tests run on the Maintainer's VM as agent
-  work. Windows is unclaimed unless measured, and `SAFETY.md` is unchanged
-  otherwise. No human operation is added.
+- **N6, accepted.** Both tools escape control, bidirectional and zero-width characters.
+- **N7, accepted.** The Windows tests run on the Maintainer's VM as agent work. Windows is unclaimed unless measured, and `SAFETY.md` is unchanged otherwise. No human operation is added.
 - **N8, fixed.** The duplicate "Editing." bullet is deleted.
 
 **The Maintainer's directions, 2026-11-08:**
 - **Drain-mode pin kept:** recorded as a Scope delta with the quote.
-- **Merit basis:** the doctrine-gate paragraph now quotes the Maintainer and
-  claims no gate trigger.
+- **Merit basis:** the doctrine-gate paragraph now quotes the Maintainer and claims no gate trigger.
 
-The Security Review cap is reached. No blocker remains, so Status is
-`awaiting-decision`.
+The Security Review cap is reached. No blocker remains, so Status is `awaiting-decision`.
 
 ### Withdrawn / superseded commitments
 
-- **"Parsed with the runner's `load_audit_roots` rules"** is replaced by
-  rules for the list's own header, read from the base revision (N1).
-- **"It runs on macOS and Windows"** is replaced by "Windows claimed only once
-  measured" (N7).
-- **The gate paragraph** "not yet met; the Maintainer may classify" is
-  replaced by the merit basis, per the Maintainer.
+- **"Parsed with the runner's `load_audit_roots` rules"** is replaced by rules for the list's own header, read from the base revision (N1).
+- **"It runs on macOS and Windows"** is replaced by "Windows claimed only once measured" (N7).
+- **The gate paragraph** "not yet met; the Maintainer may classify" is replaced by the merit basis, per the Maintainer.
 
 ## Decision -- Maintainer -- 2026-11-08
 

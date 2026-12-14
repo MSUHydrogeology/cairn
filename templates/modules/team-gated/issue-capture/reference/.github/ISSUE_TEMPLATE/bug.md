@@ -17,10 +17,8 @@ labels: ["bug", "needs-triage"]
 
 ### Reproducer
 
-<Smallest reproduction: a command, a test invocation, or a minimal
-snippet. Include file paths and any context needed to reproduce.>
+<Smallest reproduction: a command, a test invocation, or a minimal snippet. Include file paths and any context needed to reproduce.>
 
 ### Context
 
-<Environment (tooling versions, OS), which surface / component, and any
-recent changes that might be relevant.>
+<Environment (tooling versions, OS), which surface / component, and any recent changes that might be relevant.>

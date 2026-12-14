@@ -2,26 +2,11 @@
 
 <!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. -->
 
-**Selected when:** the project benefits from a set of small, runnable
-**worked examples** an adopter (or a new contributor) can run, read, and
-learn from -- a library, a toolkit, a modeling apparatus. Team-gated (and
-the narrowest-applicability of the practice modules), so a preset
-(`governance presets`) selects it where worked examples earn their
-keep rather than every adoption carrying it.
-**Adds to:** an examples-discipline note in the adopting repo's examples
-guide (and a cross-reference from `dev/agent_collaboration.md`).
+**Selected when:** the project benefits from a set of small, runnable **worked examples** an adopter (or a new contributor) can run, read, and learn from -- a library, a toolkit, a modeling apparatus. Team-gated (and the narrowest-applicability of the practice modules), so a preset (`governance presets`) selects it where worked examples earn their keep rather than every adoption carrying it. **Adds to:** an examples-discipline note in the adopting repo's examples guide (and a cross-reference from `dev/agent_collaboration.md`).
 
-Documentation tells; a **runnable example shows** -- and, unlike prose, a
-runnable example can be *executed* to prove it still works. The risk is
-the same drift `doc-drift-prevention` guards against: an example that is
-not run rots into a confidently-wrong artifact. This module names the
-discipline that keeps a gallery honest and makes it a learning surface.
+Documentation tells; a **runnable example shows** -- and, unlike prose, a runnable example can be *executed* to prove it still works. The risk is the same drift `doc-drift-prevention` guards against: an example that is not run rots into a confidently-wrong artifact. This module names the discipline that keeps a gallery honest and makes it a learning surface.
 
-Cairn **embodies** this -- its own `cairn/examples/minimal/`
-traces one change end-to-end at the smallest scale -- and **points** at
-the software-quality craft
-(Cairn's own [cairn/docs/further-reading.md]); it does
-**not** teach example *authoring*.
+Cairn **embodies** this -- its own `cairn/examples/minimal/` traces one change end-to-end at the smallest scale -- and **points** at the software-quality craft (Cairn's own [cairn/docs/further-reading.md]); it does **not** teach example *authoring*.
 
 ## Template content
 
@@ -49,7 +34,4 @@ Merged into the project's examples guide:
 
 ## Learn it deeply
 
-The gallery *discipline* is Cairn's; building good examples and teaching
-materials is craft Cairn points at, not re-teaches. See
-Cairn's own [cairn/docs/further-reading.md] >
-"Software quality for scientists".
+The gallery *discipline* is Cairn's; building good examples and teaching materials is craft Cairn points at, not re-teaches. See Cairn's own [cairn/docs/further-reading.md] > "Software quality for scientists".

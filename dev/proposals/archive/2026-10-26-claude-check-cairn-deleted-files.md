@@ -142,8 +142,7 @@ Detached worktrees of `4c5bc159` in my scratch directory, Python 3.13 (`~/conda_
 
 ### Findings
 
-**RV1 -- Medium -- blocking for the Decision: the Response states what happens to the two sibling copies.**
-**The same defect is in `link_check.py` and `sync_doc_snippets.py`, and `link_check.py` is shipped to adopters.**
+**RV1 -- Medium -- blocking for the Decision: the Response states what happens to the two sibling copies.** **The same defect is in `link_check.py` and `sync_doc_snippets.py`, and `link_check.py` is shipped to adopters.**
 
 *Plain.* `tracked_markdown()` exists in three scripts as a copy. The proposal fixes one and says "I did not audit" the others. I ran them (M4): two crash on an uncommitted deletion exactly as `check_cairn` does. `link_check.py` is a shipped module with a byte-identical twin, so an adopter hits this in their own tree during any rename.
 
@@ -155,15 +154,13 @@ Detached worktrees of `4c5bc159` in my scratch directory, Python 3.13 (`~/conda_
 
 Either way, "Not needed" in Alternatives and "the plan should state whether they share the defect" cannot stand: they do share it, and the Plan review line says no plan is written.
 
-**RV2 -- Medium -- non-blocking: the proposal's cost statement is out of date. The re-anchor is already owed.**
-**This edit adds one file to a ceremony the Maintainer already has queued.**
+**RV2 -- Medium -- non-blocking: the proposal's cost statement is out of date. The re-anchor is already owed.** **This edit adds one file to a ceremony the Maintainer already has queued.**
 
 *Plain.* The proposal says the committed manifest "is out of date until the Maintainer-run re-anchor". It is already out of date for another file (M7), and `dev/PLANNING.md:100` queues the re-anchor, "one frozen test changed". So this change costs nothing extra if it lands before that ceremony. If the re-anchor runs first, it costs a second ceremony.
 
 *Satisfier.* The Response names the ordering ("land before the queued re-anchor") and says who updates the `dev/PLANNING.md` row, whose "one frozen test changed" and "no engine symbol changed" wording would no longer be true. That edit belongs at a serialization point, not in this commit.
 
-**RV3 -- Low -- non-blocking: the test should pin "the real finding survives".**
-**The proposal's own bar is not in its test.**
+**RV3 -- Low -- non-blocking: the test should pin "the real finding survives".** **The proposal's own bar is not in its test.**
 
 *Plain.* Context says "a fix must let that finding through, not hide it". The test it proposes asserts only that the scan completes and skips the deleted file. A different fix that swallowed every flag would pass it. The "live check" meant to cover this cites `dev/PLANNING.md:42`, which stops being true when the other agent's deletion is committed or that line is edited, and which a later reader cannot reproduce.
 
@@ -175,8 +172,7 @@ Either way, "Not needed" in Alternatives and "the plan should state whether they
 * **A tracked Markdown symlink whose target is gone** also crashes today (I tried it) and would be silently skipped after the fix, because `is_file()` is false for it. That may be right, but the Signals section lists only the unreadable-file case. Say which way it should go.
 * **The skip is silent.** After the fix a scan of "182 files" says nothing about the files left out. A one-line note on stderr ("skipped N tracked file(s) deleted from disk") would keep the count honest. Optional; if taken, the test asserts it.
 
-**RV5 -- Low -- non-blocking: the declared assurance path and the Boundary B wording.**
-Nothing in this change edits the gate manifest or its schema; only a pinned hash changes, through the same ceremony every frozen edit owes. `standard` fits at least as well as `high-assurance`; if you keep `high-assurance`, say what it adds here. On Boundary B, `AGENTS.md` makes `full` the rule when a contract surface is touched, and the full run is the next certifying run, so "the Maintainer's call on full versus bounded" is not a call. The record is scoped with `Certified by: pending`.
+**RV5 -- Low -- non-blocking: the declared assurance path and the Boundary B wording.** Nothing in this change edits the gate manifest or its schema; only a pinned hash changes, through the same ceremony every frozen edit owes. `standard` fits at least as well as `high-assurance`; if you keep `high-assurance`, say what it adds here. On Boundary B, `AGENTS.md` makes `full` the rule when a contract surface is touched, and the full run is the next certifying run, so "the Maintainer's call on full versus bounded" is not a call. The record is scoped with `Certified by: pending`.
 
 **Observation, no satisfier here.** M6: the `check-cairn` gate is red on a clean checkout because of one review citing a build-cache directory. It is separate from this proposal. The proposal is right that a deletion turns the gate into a traceback; it is not the only reason the gate is not green on a fresh clone. Worth a row, not a change here.
 
@@ -337,14 +333,11 @@ The Revision's questions: (a) no caller or doc still expects the removed functio
 
 ### Findings
 
-**SR1 -- Low -- non-blocking: the shipped docs still say "whole tracked tree".**
-`templates/modules/team-gated/link_check.py:49` and `docs/tool-usage.md:87` describe the default scan without the new rule, and the Revision edits only the "Scanned set" line in `check_cairn.py`. Satisfier: add "that exists on disk" to the `link_check.py` docstring while that file is already open (the byte-identical twin follows by the parity test), and one clause to `docs/tool-usage.md`. Both are prose in files the work already edits, or a descriptive doc with no test pinning it.
+**SR1 -- Low -- non-blocking: the shipped docs still say "whole tracked tree".** `templates/modules/team-gated/link_check.py:49` and `docs/tool-usage.md:87` describe the default scan without the new rule, and the Revision edits only the "Scanned set" line in `check_cairn.py`. Satisfier: add "that exists on disk" to the `link_check.py` docstring while that file is already open (the byte-identical twin follows by the parity test), and one clause to `docs/tool-usage.md`. Both are prose in files the work already edits, or a descriptive doc with no test pinning it.
 
-**SR2 -- Low -- non-blocking: the skip line carries no tool name.**
-Other lines from these tools start `link_check:` or `check_cairn:`. This one does not, and because `check_cairn` calls the shared function, a prefix inside it would name the wrong tool. Leaving it bare is acceptable; the Response should say that is deliberate, or take the tool name as an argument. The tests assert the text, so whichever is chosen, the test must match.
+**SR2 -- Low -- non-blocking: the skip line carries no tool name.** Other lines from these tools start `link_check:` or `check_cairn:`. This one does not, and because `check_cairn` calls the shared function, a prefix inside it would name the wrong tool. Leaving it bare is acceptable; the Response should say that is deliberate, or take the tool name as an argument. The tests assert the text, so whichever is chosen, the test must match.
 
-**SR3 -- Low -- non-blocking: name the lockfile in the Documentation section.**
-M7. The change makes two more files differ from `dev/.cairn/cairn-lock.yml`. That is not new in kind (21 files already differ) and nothing fails, but the Revision answers question (b) only for the upgrade path. State that the self-hosted lock is not refreshed by this change, and that its refresh belongs to whoever next regenerates it.
+**SR3 -- Low -- non-blocking: name the lockfile in the Documentation section.** M7. The change makes two more files differ from `dev/.cairn/cairn-lock.yml`. That is not new in kind (21 files already differ) and nothing fails, but the Revision answers question (b) only for the upgrade path. State that the self-hosted lock is not refreshed by this change, and that its refresh belongs to whoever next regenerates it.
 
 **Implementation reminder, not a finding.** The first Boundary B run for this change must be on a committed tree (M3: five `test_gate_manifest.py` failures appear only while the edit is uncommitted).
 
@@ -477,5 +470,4 @@ The challenge I made to the bound found no failure outside it: 729 tests the rep
 
 Coverage -- **Covered**: lens 1 (claims: the 8-of-10 and 425 figures reproduced, the docstring's "exists on disk" tested against A3 and B4), lens 2 (production path: real command lines, every script), lens 3 (edge cases: A1 to A6, B4), lens 4 (silent failure: B4 is one), lens 5 (set and callers: listed from the tree, mutated), lens 6 (drift: SR1 to SR3 opened against the lock and docs), lens 7 (ordering against the queued re-anchor: `_gate_manifest.py verify` shows the five files plus the owed test file, as the commit says), lens 9 (each finding names a satisfier). **Not covered / low confidence**: I did not run the full suite, the certifying pair, or the re-anchor (not mine); I did not run an adopter install or upgrade of the changed templates (the second-round review did, at the earlier commit); I read but did not run `content_scan_runner`'s handling of an absent file; I did not test Windows paths, a sparse checkout, a submodule, or a `--root` outside any git repository (that last case raises a `CalledProcessError` before and after).
 
-**Status** stays `accepted`: this proposal has no plan, so the code review does not move it. Archiving it is the implementing-commit housekeeping that AGENTS.md and the lifecycle doctrine leave until review has passed; it is owed after CR1 to CR3 are answered.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-18-security-review-session-writes.md`.
+**Status** stays `accepted`: this proposal has no plan, so the code review does not move it. Archiving it is the implementing-commit housekeeping that AGENTS.md and the lifecycle doctrine leave until review has passed; it is owed after CR1 to CR3 are answered. Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-18-security-review-session-writes.md`.

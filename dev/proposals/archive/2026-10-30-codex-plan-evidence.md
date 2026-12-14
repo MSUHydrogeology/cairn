@@ -75,10 +75,7 @@ Reviewers cannot find required evidence, or necessary evidence is routinely excl
 
 ## Security Review -- Codex gpt-6.1-sol -- 2026-10-30
 
-Reviewed commit: 7a76dd323890150eb4db8a89049a4b89e8235d19
-Target: operative proposal and security consequences
-Prior findings: none
-Assurance path: high-assurance
+Reviewed commit: 7a76dd323890150eb4db8a89049a4b89e8235d19 Target: operative proposal and security consequences Prior findings: none Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none

@@ -196,69 +196,28 @@ I finalized the eight recorded installed paths at `39b5b54c`. The verbatim conte
 
 After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
 
-The Mac preview selected all 12 named files. Asked about that exact Mac list, the Maintainer approved it on 2026-12-11: “Go ahead and do the tests you need here and in other plans”.
-The named Mac graph run used Python 3.13.13 and four workers. It saved 11 files green and one failed after 748 passes and one failure in 873.95 seconds. The failed check required the Roles citation in the shipped rule index. The first coverage comparison also reported two new self-hosted guards to add. The review below records the repairs.
+The Mac preview selected all 12 named files. Asked about that exact Mac list, the Maintainer approved it on 2026-12-11: “Go ahead and do the tests you need here and in other plans”. The named Mac graph run used Python 3.13.13 and four workers. It saved 11 files green and one failed after 748 passes and one failure in 873.95 seconds. The failed check required the Roles citation in the shipped rule index. The first coverage comparison also reported two new self-hosted guards to add. The review below records the repairs.
 
 ## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-11
 
-The shipped rule index lost a citation required by an existing check. The
-test guards and upgrade guide also need the corrections below. I reviewed
-`a2c15922` against the accepted proposal. The saved macOS run at `f3a6f909`
-used Python 3.13.13 and four workers. In 873.95 seconds it recorded 748
-passes and one failure across 12 test files. Eleven files saved green.
+The shipped rule index lost a citation required by an existing check. The test guards and upgrade guide also need the corrections below. I reviewed `a2c15922` against the accepted proposal. The saved macOS run at `f3a6f909` used Python 3.13.13 and four workers. In 873.95 seconds it recorded 748 passes and one failure across 12 test files. Eleven files saved green.
 
 **Foundations**
 
-1. **What already exists?** The upgrade uses the existing retired-file
-   classifier and slot merge. I checked all eight release tags from v0.7.0
-   through v0.11.0. Their three template digests match the retirement table.
-2. **Is the arc complete?** The saved results cover recorded and unrecorded
-   upgrades from v0.11.0, the planted one-byte edit, and the run-rule slot
-   through verification, finalization and merge. I read the scientific
-   Operator guide and verified both manifests still scan a leftover root
-   rules file. The template search went from 18 matches to the two allowed.
-   The old dangling-link plan refusal becomes a kept-file report. The
-   classifier still blocks reading or removing the link.
-3. **Is there a simpler set of changes?** The new note only needs a path
-   check because a starter may have no lock record. The tests can use the
-   current install fixtures and keep their existing assertions.
+1. **What already exists?** The upgrade uses the existing retired-file classifier and slot merge. I checked all eight release tags from v0.7.0 through v0.11.0. Their three template digests match the retirement table.
+2. **Is the arc complete?** The saved results cover recorded and unrecorded upgrades from v0.11.0, the planted one-byte edit, and the run-rule slot through verification, finalization and merge. I read the scientific Operator guide and verified both manifests still scan a leftover root rules file. The template search went from 18 matches to the two allowed. The old dangling-link plan refusal becomes a kept-file report. The classifier still blocks reading or removing the link.
+3. **Is there a simpler set of changes?** The new note only needs a path check because a starter may have no lock record. The tests can use the current install fixtures and keep their existing assertions.
 
 **Findings**
 
-1. **Restore the roles citation.** The saved run failed
-   `test_shipped_agents_section_citations_resolve` in
-   `tests/test_documentation_plan_module.py`. Restore the `AGENTS.md` >
-   “Roles” citation in the session-orientation paragraph of
-   `templates/core/dev/rules/README.md` and rerun the named test file.
-2. **Check the two changed self-hosted paths.** The coverage comparison
-   flagged the new promise in `dev/rules/README.md` and the default manifest
-   in `tests/token_budget.py`. The affected checks read the installed copies.
-   Add assertions and guard declarations in the existing test files for
-   Cairn’s own rule index slot and the local token tool’s manifest output.
-3. **Keep the exact Operator install check.** `tests/test_scaffold.py` now
-   checks only for the slot where it used to compare all installed bytes.
-   Restore the byte comparison alongside the slot assertion. Remove the
-   retired rules collision claim from `tests/test_upgrade_module_additions.py`
-   now that its collision cases use `CHANGELOG.md`.
-4. **Describe the upgrade commands as they work.** In `install/UPGRADE.md`,
-   say the 1,500-word check covers fresh shipped entry pages. The token tool
-   warns only when given a token cap. The verifier links to recording guidance
-   on an Operator hash mismatch and suggests an explicit finalize command
-   when it sees the customized marker (`install/verify_integrity.py`). After
-   manual deletion, `--remove-retired` clears the record and removes a cached
-   template only when it matches a released digest and the committed bytes
-   (`install/_scaffold/upgrade.py`).
+1. **Restore the roles citation.** The saved run failed `test_shipped_agents_section_citations_resolve` in `tests/test_documentation_plan_module.py`. Restore the `AGENTS.md` > “Roles” citation in the session-orientation paragraph of `templates/core/dev/rules/README.md` and rerun the named test file.
+2. **Check the two changed self-hosted paths.** The coverage comparison flagged the new promise in `dev/rules/README.md` and the default manifest in `tests/token_budget.py`. The affected checks read the installed copies. Add assertions and guard declarations in the existing test files for Cairn’s own rule index slot and the local token tool’s manifest output.
+3. **Keep the exact Operator install check.** `tests/test_scaffold.py` now checks only for the slot where it used to compare all installed bytes. Restore the byte comparison alongside the slot assertion. Remove the retired rules collision claim from `tests/test_upgrade_module_additions.py` now that its collision cases use `CHANGELOG.md`.
+4. **Describe the upgrade commands as they work.** In `install/UPGRADE.md`, say the 1,500-word check covers fresh shipped entry pages. The token tool warns only when given a token cap. The verifier links to recording guidance on an Operator hash mismatch and suggests an explicit finalize command when it sees the customized marker (`install/verify_integrity.py`). After manual deletion, `--remove-retired` clears the record and removes a cached template only when it matches a released digest and the committed bytes (`install/_scaffold/upgrade.py`).
 
-**planned symbols checked:** `_rules_md_lines` and `_install_from_tag`.
-The tagged fixture reuses its existing `tag` argument. The unplanned
-`_fill_slot` replaces a fixture body. I compared it with the append helper in
-`tests/test_verify_integrity.py` and read the `code_map.py --recommend` leads
-on a disposable copy. The changed public functions carry `Promises:` blocks.
-I found no private function newly called across production modules.
+**planned symbols checked:** `_rules_md_lines` and `_install_from_tag`. The tagged fixture reuses its existing `tag` argument. The unplanned `_fill_slot` replaces a fixture body. I compared it with the append helper in `tests/test_verify_integrity.py` and read the `code_map.py --recommend` leads on a disposable copy. The changed public functions carry `Promises:` blocks. I found no private function newly called across production modules.
 
-I read the saved Mac evidence. I did not rerun the graph, the upgrader, or
-checks on another host. The implementation evidence records the existing
-Step 7 audit flags separately from this change.
+I read the saved Mac evidence. I did not rerun the graph, the upgrader, or checks on another host. The implementation evidence records the existing Step 7 audit flags separately from this change.
 
 ## Implementation closeout — Codex — 2026-12-11
 

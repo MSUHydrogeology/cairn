@@ -2,37 +2,16 @@
 
 <!-- promises: Names the adopter-tree writers and the containment checks each uses. -->
 
-Every write/removal the scaffold engine performs **into an adopter's target
-tree** must route its destination through a containment guard before touching
-disk. For writes into the checkout, the guards are in the Stage-1 leaf
-`install/_scaffold/security.py`:
+Every write/removal the scaffold engine performs **into an adopter's target tree** must route its destination through a containment guard before touching disk. For writes into the checkout, the guards are in the Stage-1 leaf `install/_scaffold/security.py`:
 
-- **`_assert_safe_write(dst, target)`** — ordinary writes; refuses a symlinked
-  destination, a symlinked parent, or a path resolving outside `target`.
-- **`_assert_fanout_contained(dst, target)`** checks containment of a vendor
-  folder as a whole. The copy writer also checks each ordinary destination
-  and its parents before writing.
+- **`_assert_safe_write(dst, target)`** — ordinary writes; refuses a symlinked destination, a symlinked parent, or a path resolving outside `target`.
+- **`_assert_fanout_contained(dst, target)`** checks containment of a vendor folder as a whole. The copy writer also checks each ordinary destination and its parents before writing.
 
-Both raise the single **`ScaffoldSecurityError`** identity. The guard raises it;
-a command turns it into a plain exit 2 only where it asks first or wraps its own
-writes: the three `.gitignore` preflights (`main`, `upgrade --adopt-module`,
-`upgrade --stage` / `--apply`), the skills fan-out and onboarding calls in `main`,
-the model-selection capture in `main` (a fixed refusal line), `--apply`,
-`--stage` and `--adopt-collisions` around their own writes, and `upgrade`'s own
-check of the lockfile's name, its check of the profile's name on `--plan`,
-`--stage`, `--adopt-module` and `--adopt-collisions`, and its profile self-heal
-on `--apply`.
-Anywhere else it propagates as a traceback with exit 1, which the differential
-oracle pins for an install over a planted link.
+Both raise the single **`ScaffoldSecurityError`** identity. The guard raises it; a command turns it into a plain exit 2 only where it asks first or wraps its own writes: the three `.gitignore` preflights (`main`, `upgrade --adopt-module`, `upgrade --stage` / `--apply`), the skills fan-out and onboarding calls in `main`, the model-selection capture in `main` (a fixed refusal line), `--apply`, `--stage` and `--adopt-collisions` around their own writes, and `upgrade`'s own check of the lockfile's name, its check of the profile's name on `--plan`, `--stage`, `--adopt-module` and `--adopt-collisions`, and its profile self-heal on `--apply`. Anywhere else it propagates as a traceback with exit 1, which the differential oracle pins for an install over a planted link.
 
-Reads are guarded too, where the name being read comes from project data: see
-**Class D** below. Its refusals are a plain exit 2 from `upgrade` itself.
+Reads are guarded too, where the name being read comes from project data: see **Class D** below. Its refusals are a plain exit 2 from `upgrade` itself.
 
-This inventory was taken **before** the Stage-1 motion and is **regression-pinned**
-by the `tests/test_security_leaf.py` regression
-`test_guarded_write_functions_still_call_a_containment_guard`, which scans the
-engine and `templates/skills/_lib/_session/` packages and fails if any listed
-function stops calling a guard.
+This inventory was taken **before** the Stage-1 motion and is **regression-pinned** by the `tests/test_security_leaf.py` regression `test_guarded_write_functions_still_call_a_containment_guard`, which scans the engine and `templates/skills/_lib/_session/` packages and fails if any listed function stops calling a guard.
 
 ## Class A — guarded adopter-tree writes (the pinned set)
 
@@ -65,44 +44,19 @@ Each function checks the destination through the listed guard before writing.
 
 ### Fail-closed refusals added by the side-door-parity change (writes PREVENTED, not performed)
 
-These do not write; they **refuse before a write** to close a data-loss
-surface, and are listed so the inventory stays complete:
+These do not write; they **refuse before a write** to close a data-loss surface, and are listed so the inventory stays complete:
 
-- **`new-core-blocked` / `new-core-lockconflict`**: the new-core enumeration
-  now mirrors the new-module occupied-destination split — a genuinely-new
-  core/skills add over an **occupied unlocked** destination (or one **owned by
-  another lockfile source**) is a hard block, never a silent overwrite. This
-  closes a data-loss surface that existed independently of onboarding (the prior
-  new-core path never checked the destination).
+- **`new-core-blocked` / `new-core-lockconflict`**: the new-core enumeration now mirrors the new-module occupied-destination split — a genuinely-new core/skills add over an **occupied unlocked** destination (or one **owned by another lockfile source**) is a hard block, never a silent overwrite. This closes a data-loss surface that existed independently of onboarding (the prior new-core path never checked the destination).
 
-What this inventory no longer lists: the engine has no check for a partial
-multi-file executable. It once refused to install, record or advance the
-onboarding launcher without every member of its engine package. That group is
-gone with the helper it guarded, and nothing replaces it: a future multi-file
-executable needs its own pin (a test that names every member), as the
-portable-sweeps module has.
+What this inventory no longer lists: the engine has no check for a partial multi-file executable. It once refused to install, record or advance the onboarding launcher without every member of its engine package. That group is gone with the helper it guarded, and nothing replaces it: a future multi-file executable needs its own pin (a test that names every member), as the portable-sweeps module has.
 
 ## Class B — guarded-by-equivalent-invariant (no direct guard, contained by construction)
 
-- **Upgrade staging** (`apply_adopter_merge`): writes go to the internal
-  `dev/.cairn-upgrade/` staging subtree, an already-contained directory *inside*
-  `target`; the apply swap into the live tree goes through the Class-A paths. The
-  stage root is rmtree'd/recreated within `target`. (`_write_stage` itself now
-  carries a **direct** Class-A guard — External Security review F1 — since a
-  malformed/`..`-traversing `InstallSpec.dst` could otherwise escape the staging
-  subtree and the adopter root during `--stage`, before the apply-time guard.)
+- **Upgrade staging** (`apply_adopter_merge`): writes go to the internal `dev/.cairn-upgrade/` staging subtree, an already-contained directory *inside* `target`; the apply swap into the live tree goes through the Class-A paths. The stage root is rmtree'd/recreated within `target`. (`_write_stage` itself now carries a **direct** Class-A guard — External Security review F1 — since a malformed/`..`-traversing `InstallSpec.dst` could otherwise escape the staging subtree and the adopter root during `--stage`, before the apply-time guard.)
 
 ## Class D — guarded reads of project data (the read side)
 
-`upgrade` reads three paths out of every lockfile record, and the lockfile is
-project data: a cloned repository can carry one somebody else wrote. A name that
-leads out of its tree made `upgrade --stage` copy any file the user could read
-into the review area, and `--apply` write that text into a tracked project file.
-Each read is guarded **before** it happens; none of these functions writes, so
-none is in the Class A write set. They are pinned by
-`tests/test_upgrade_lockfile_path_containment.py` (call present, and
-ahead of the function's first read), because the Class A set above lives in a
-separate test and names write guards only.
+`upgrade` reads three paths out of every lockfile record, and the lockfile is project data: a cloned repository can carry one somebody else wrote. A name that leads out of its tree made `upgrade --stage` copy any file the user could read into the review area, and `--apply` write that text into a tracked project file. Each read is guarded **before** it happens; none of these functions writes, so none is in the Class A write set. They are pinned by `tests/test_upgrade_lockfile_path_containment.py` (call present, and ahead of the function's first read), because the Class A set above lives in a separate test and names write guards only.
 
 | Function | Guard | Reads |
 |---|---|---|
@@ -121,66 +75,22 @@ separate test and names write guards only.
 | `_theirs_text`, `_theirs_bytes` | `_contained_lockfile_path` as the first statement | the upstream template: `templates/<src>`, or `git show <ref>:templates/<src>`. The primitive is guarded as well as the command, so a caller that builds a `src` some other way cannot read outside `templates/` |
 | `_assert_stage_has_no_links` | `_assert_safe_write` on the review area, then a walk that refuses any link inside it | `_apply_upgrade`: the staged copies and new-base copies. A repository can carry the (normally ignored) review area, and `--apply` read a staged copy through a planted link |
 
-*Read versus write.* A read judges where the name **ends up**: a link that stays
-inside the project is not refused by the lockfile path check. A write still
-refuses any link at the name or above it (`_assert_safe_write`). The review
-area and the old-path check also refuse links on reads.
+*Read versus write.* A read judges where the name **ends up**: a link that stays inside the project is not refused by the lockfile path check. A write still refuses any link at the name or above it (`_assert_safe_write`). The review area and the old-path check also refuse links on reads.
 
-*Terminal.* `dst` is printed in the upgrade report, so a control character in a
-lockfile name would be typed at the operator's terminal. The shape check refuses
-any unprintable character (both control ranges, line and paragraph separators,
-format characters), and the refusal prints the name escaped and cut to 100
-characters.
+*Terminal.* `dst` is printed in the upgrade report, so a control character in a lockfile name would be typed at the operator's terminal. The shape check refuses any unprintable character (both control ranges, line and paragraph separators, format characters), and the refusal prints the name escaped and cut to 100 characters.
 
-*Not covered, stated.* A name the engine builds itself -- the renamed vendor
-wrapper (`CLAUDE.md` for `VENDOR.md`) -- is not in the lockfile. A link is never
-taken for the wrapper (`_resolve_vendor_wrapper` tests `is_symlink()` in both
-tiers before any read), because the wrapper's digest is recorded in the
-lockfile by `--finalize`; a regular file is read as it is, and its content
-reaches a write only through `_write_stage`, which refuses a linked destination.
-"Inside the project" means the project folder: ignored and untracked files are
-included, and only `.git/` at the root is set apart. The name of the saved
-ancestor that `--apply` records for a newly added file is derived from the
-destination (as `_compute_upgrade` derives it), not read back from the staged
-record, so a hand-built review area cannot make the apply read or record a path
-outside the project.
+*Not covered, stated.* A name the engine builds itself -- the renamed vendor wrapper (`CLAUDE.md` for `VENDOR.md`) -- is not in the lockfile. A link is never taken for the wrapper (`_resolve_vendor_wrapper` tests `is_symlink()` in both tiers before any read), because the wrapper's digest is recorded in the lockfile by `--finalize`; a regular file is read as it is, and its content reaches a write only through `_write_stage`, which refuses a linked destination. "Inside the project" means the project folder: ignored and untracked files are included, and only `.git/` at the root is set apart. The name of the saved ancestor that `--apply` records for a newly added file is derived from the destination (as `_compute_upgrade` derives it), not read back from the staged record, so a hand-built review area cannot make the apply read or record a path outside the project.
 
 ## Class C — documented follow-up gaps (the deferred single-write-capability redesign, RR6/SR6)
 
-The `upgrade`-family CLI commands that write profile / lockfile / base-cache
-files compute destinations from the lockfile and the resolved `target` but do
-**not** currently call `_assert_safe_write`: `cmd_update_profile`,
-`cmd_init_lock`, `cmd_rebase`, `cmd_verify`, `cmd_drift`, `cmd_complete_merge`.
-These are operationally-trusted post-install maintenance paths (the adopter runs
-them in their own tree); routing **all** adopter-tree writes through one audited
-write capability is a **behavioral** change, deliberately scoped to a **separate
-follow-on proposal** (RR6/SR6), not this pure-motion split. This split only
-*inventories* them; it does not re-route them.
+The `upgrade`-family CLI commands that write profile / lockfile / base-cache files compute destinations from the lockfile and the resolved `target` but do **not** currently call `_assert_safe_write`: `cmd_update_profile`, `cmd_init_lock`, `cmd_rebase`, `cmd_verify`, `cmd_drift`, `cmd_complete_merge`. These are operationally-trusted post-install maintenance paths (the adopter runs them in their own tree); routing **all** adopter-tree writes through one audited write capability is a **behavioral** change, deliberately scoped to a **separate follow-on proposal** (RR6/SR6), not this pure-motion split. This split only *inventories* them; it does not re-route them.
 
-**Status of the follow-on, as of 2026-08-04 (residual R7 of
-`fork-advisory-semantics`) — OWNED, and R7 discharged.** The RR6/SR6 follow-on
-named above is **claimed by `fork-advisory-semantics` (scope 3)**, by
-Maintainer ruling on 2026-08-04. It lands as additional chunks on that plan
-after its current chunks commit; the plan's scope is not reopened to take it.
+**Status of the follow-on, as of 2026-08-04 (residual R7 of `fork-advisory-semantics`) — OWNED, and R7 discharged.** The RR6/SR6 follow-on named above is **claimed by `fork-advisory-semantics` (scope 3)**, by Maintainer ruling on 2026-08-04. It lands as additional chunks on that plan after its current chunks commit; the plan's scope is not reopened to take it.
 
-*How it got here, since the history is the point of this row.* The superseding
-Decision carried Class C forward "as a candidate for scope 1 or scope 3, at the
-drafting author's judgment", and **each of those two declined it, with a stated
-reason**: `release-authenticity` (scope 1) and `fork-advisory-semantics` (scope
-3). The other two `identity-not-name` successor scopes were never offered it
-and recorded no decline. So it was, for a time, claimed by none of the four —
-which is why R7 existed. Both drafting authors recommended ratifying it as its
-own proposal; the Maintainer instead **ratified the departure and overruled
-scope 3's decline**.
+*How it got here, since the history is the point of this row.* The superseding Decision carried Class C forward "as a candidate for scope 1 or scope 3, at the drafting author's judgment", and **each of those two declined it, with a stated reason**: `release-authenticity` (scope 1) and `fork-advisory-semantics` (scope 3). The other two `identity-not-name` successor scopes were never offered it and recorded no decline. So it was, for a time, claimed by none of the four — which is why R7 existed. Both drafting authors recommended ratifying it as its own proposal; the Maintainer instead **ratified the departure and overruled scope 3's decline**.
 
-Three triggers discharged this residual, the first to occur: **(a)** the
-Maintainer's ratification at the first successor Decision, which either opens
-Class C as its own proposal or assigns it; **(b)** the next change that adds or
-modifies an adopter-tree write in `upgrade.py` — the condition the closing line
-below already names; **(c)** backstop, v0.4.0 release preparation, at which
-point it is opened cold or explicitly closed as won't-fix with a reason.
+Three triggers discharged this residual, the first to occur: **(a)** the Maintainer's ratification at the first successor Decision, which either opens Class C as its own proposal or assigns it; **(b)** the next change that adds or modifies an adopter-tree write in `upgrade.py` — the condition the closing line below already names; **(c)** backstop, v0.4.0 release preparation, at which point it is opened cold or explicitly closed as won't-fix with a reason.
 **Trigger (a) fired**: the ruling assigns it. R7 is discharged and no longer
 the only thing holding this item.
 
-**This classification is the SR6 deliverable; Class A is the pinned regression
-surface. Re-take the inventory if a future stage adds an adopter-tree write.**
+**This classification is the SR6 deliverable; Class A is the pinned regression surface. Re-take the inventory if a future stage adds an adopter-tree write.**

@@ -65,13 +65,7 @@ Same as the proposal: preserved. Two readings the plan makes, for the reviewer t
 `tests/test_test_graph_coupling.py` (step 8), the selection tests `tests/test_test_graph_*.py`, `tests/test_reference_cli.py`, `tests/test_reference_scripts.py`, `tests/test_repo_root.py`, and the old-layout upgrade case in step 6. Signals the change is wrong: a reader's rule marks a public name private (or the reverse) in its fixture; Python counts differ from the step 1 report beyond the dunder cases, or from the fixture's written counts; a test is dropped from a replayed selection; the old-layout upgrade case stops staging.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`. Not run by this plan's author: anything; Windows and Linux are not run.

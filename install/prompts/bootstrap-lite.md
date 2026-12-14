@@ -3,29 +3,15 @@
 <!-- promises: Guides a single maintainer and agent through the short install route. -->
 
 **What this is**: a short paste-into-the-agent prompt for a
-maintainer who has one repository and one AI agent and wants
-to bring Cairn in *without* walking the full procedure in
-`../BOOTSTRAP.md`.
+maintainer who has one repository and one AI agent and wants to bring Cairn in *without* walking the full procedure in `../BOOTSTRAP.md`.
 
 **When to use it**: you have a real codebase you want to add
-Cairn to, you are working with one capable reasoning agent, and
-you would rather have the agent assess the repo and recommend a
-profile than score the six axes yourself by hand.
+Cairn to, you are working with one capable reasoning agent, and you would rather have the agent assess the repo and recommend a profile than score the six axes yourself by hand.
 
-**When *not* to use it**: you have a tiny throwaway repository
-and want a short "what does Cairn feel like?" walkthrough.
-That is what `../../docs/quickstart.md` is for — the quickstart
-copies the `solo-greenfield` profile literally and skips the
-assessment loop entirely. Come here after the quickstart if you
-want to adopt Cairn for real.
+**When *not* to use it**: you have a tiny throwaway repository and want a short "what does Cairn feel like?" walkthrough. That is what `../../docs/quickstart.md` is for — the quickstart copies the `solo-greenfield` profile literally and skips the assessment loop entirely. Come here after the quickstart if you want to adopt Cairn for real.
 
 **Where this sits**: between the quickstart (`../../docs/quickstart.md`,
-which prescribes the profile) and the full bootstrap
-(`../BOOTSTRAP.md`, which has the agent and the Maintainer run
-Acts I → II → III). bootstrap-lite carries the **assessment +
-profile-acceptance loop** of Act I in a one-shot prompt, then
-hands off to the scaffold once the Maintainer has accepted the
-profile.
+which prescribes the profile) and the full bootstrap (`../BOOTSTRAP.md`, which has the agent and the Maintainer run Acts I → II → III). bootstrap-lite carries the **assessment + profile-acceptance loop** of Act I in a one-shot prompt, then hands off to the scaffold once the Maintainer has accepted the profile.
 
 > **Important**: the prompt below tells the agent to *propose*
 > a profile and **wait for the Maintainer's approval before
@@ -39,10 +25,7 @@ profile.
 
 ## Paste the block below into your AI agent
 
-First choose a stable release and prepare a trusted checkout using the
-[provenance guide](../PROVENANCE.md#choosing-an-adopter-verification-route).
-The agent reads instructions and runs the profile preview from that checkout.
-Replace `cairn/` in the prompt if your checkout is at a different path.
+First choose a stable release and prepare a trusted checkout using the [provenance guide](../PROVENANCE.md#choosing-an-adopter-verification-route). The agent reads instructions and runs the profile preview from that checkout. Replace `cairn/` in the prompt if your checkout is at a different path.
 
 ````text
 You are helping me bring Cairn into this repository. Before you
@@ -132,34 +115,19 @@ in cairn/docs/quickstart.md.
 ## What the prompt assumes you have already done
 
 * You have a trusted release checkout available to the agent as described above.
-* You have a working Python 3.11+ environment for
-  `install/scaffold.py`.
-* You have one AI coding agent connected to your target repo
-  with read + write access to its working tree.
+* You have a working Python 3.11+ environment for `install/scaffold.py`.
+* You have one AI coding agent connected to your target repo with read + write access to its working tree.
 
 ## What the prompt *does not* do
 
-* It does not replace `../BOOTSTRAP.md`. bootstrap-lite
-  collapses Act I's six-axis scoring + the profile-acceptance
-  loop into a one-shot prompt; Act II's steps after the install,
-  and Act III, still apply.
-* It does not bypass the Maintainer-acceptance gate. The agent
-  STOPs after proposing the profile and after opening the first
-  dogfood proposal; both are Maintainer-decision points.
-* It does not silently expand or shrink the module roster.
-  Use the named preset; flag any `modules_add` / `modules_remove`
-  the agent recommends so you can accept or reject each
-  intentionally.
+* It does not replace `../BOOTSTRAP.md`. bootstrap-lite collapses Act I's six-axis scoring + the profile-acceptance loop into a one-shot prompt; Act II's steps after the install, and Act III, still apply.
+* It does not bypass the Maintainer-acceptance gate. The agent STOPs after proposing the profile and after opening the first dogfood proposal; both are Maintainer-decision points.
+* It does not silently expand or shrink the module roster. Use the named preset; flag any `modules_add` / `modules_remove` the agent recommends so you can accept or reject each intentionally.
 
 ## Cross-references
 
 * `../BOOTSTRAP.md` — the full procedure (Acts I → II → III).
-* `../profiles/` — the named governance presets the agent
-  recommends among (`solo-greenfield`, `collaborative-team`,
-  `high-rigor-legacy`).
-* `../../docs/quickstart.md` — the short throwaway-repo
-  walk-through; the on-ramp *before* bootstrap-lite.
-* `../on-ramp/README.md` — the two ways in, and how to choose a
-  profile.
-* `../dimensions/README.md` and the six per-axis docs — the
-  doctrine the agent uses to score axes during Step 2.
+* `../profiles/` — the named governance presets the agent recommends among (`solo-greenfield`, `collaborative-team`, `high-rigor-legacy`).
+* `../../docs/quickstart.md` — the short throwaway-repo walk-through; the on-ramp *before* bootstrap-lite.
+* `../on-ramp/README.md` — the two ways in, and how to choose a profile.
+* `../dimensions/README.md` and the six per-axis docs — the doctrine the agent uses to score axes during Step 2.

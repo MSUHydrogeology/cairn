@@ -133,11 +133,6 @@ Not run: Windows (the worker route is unchanged and the Windows twin of the `com
 
 ## Implementation closeout -- Codex Terra, coordinator -- 2026-11-17
 
-Complete on the recorded focused results, reusing evidence for unchanged
-behavior. The combined revision includes the reviewed Windows receipt/ledger
-repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite
-is repeated for this Boundary B record. Existing skips and omissions remain
-unpassed; the grouped re-anchor stays a separate Maintainer wait on
-`dev/PLANNING.md`, not an archive prerequisite. The remaining source-processing work belongs to the separate meter plan.
+Complete on the recorded focused results, reusing evidence for unchanged behavior. The combined revision includes the reviewed Windows receipt/ledger repairs (`63d0704a`, `7c77da3d`; reviews `f8d171fd`, `aa1aeeba`). No suite is repeated for this Boundary B record. Existing skips and omissions remain unpassed; the grouped re-anchor stays a separate Maintainer wait on `dev/PLANNING.md`, not an archive prerequisite. The remaining source-processing work belongs to the separate meter plan.
 
 Elapsed: approximately ten minutes for the grouped closeout; tokens unknown.

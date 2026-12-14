@@ -70,13 +70,7 @@ Three commits, each with its tests.
 4. The hostile-lock cases live in the layout test file, because the hostile-data file's fixture has no layout migration.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 **Doctrine surface.** None. The `CHANGELOG.md` line and the board come at archive.
@@ -115,23 +109,14 @@ Run `python -B dev/tools/test_graph.py run --files tests/test_upgrade_layout_mig
 **Not planned:** Windows (path quoting there stays unchecked), and a whole suite.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->
@@ -176,9 +161,7 @@ Not checked: Windows path handling, and whether `sys.dont_write_bytecode` change
 
 
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on.
+One review of the plan. Say what you did, what did not work, and what would fix it. The review is its findings and gives no verdict; the author answers each finding and moves the plan on.
 
 **Foundations** (one line each):
 

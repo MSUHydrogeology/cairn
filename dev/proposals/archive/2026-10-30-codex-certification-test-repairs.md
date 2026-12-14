@@ -84,36 +84,12 @@ Assurance path: high-assurance
 2. **Best alternative.** Keep the repairs local to the existing fixtures and test, using a child process for the committed-object scenario if that is simpler than completely restoring imported module and package identities; do not relax the production loader. Its replacement of parent packages and loaded modules makes incomplete cleanup hazardous -- `scripts/repin.py::load_listed`.
 3. **What would show it wrong.** A repaired dispatcher that no longer detects the intentional renderer leak, a baseline preparation that accepts substituted evidence, or continued order dependence defeats the proposal's purpose -- `bootstrap/tests/test_security_finding_confidentiality.py::TestTheDispatcherAggregateReportIsANewSweptSink`, `bootstrap/tests/test_repin.py::test_baseline_preparation_builds_exact_package_after_reader_binding`, and the opening Evidence / verification plan.
 
-The strongest version of this work restores the tests' ability to distinguish
-safe behavior from deliberate violations. The proposal preserves those outcomes
-explicitly, keeps the real dispatcher subprocess chain, and separates changing
-protected test bytes from authorizing a new trust anchor. Doing nothing leaves
-these five observed failures unresolved; changing production guards would answer
-a different question and is correctly excluded.
+The strongest version of this work restores the tests' ability to distinguish safe behavior from deliberate violations. The proposal preserves those outcomes explicitly, keeps the real dispatcher subprocess chain, and separates changing protected test bytes from authorizing a new trust anchor. Doing nothing leaves these five observed failures unresolved; changing production guards would answer a different question and is correctly excluded.
 
-The current evidence supports the isolation hypothesis, but does not establish
-it completely: the log proves the `_gate_manifest` conflict, while the checked
-loader explains a plausible mechanism. The parent agent relayed a focused
-ceremony-then-authority run with one pass and one failure and an authority-alone
-pass; I did not independently measure that run or inspect a saved transcript.
-The proposal appropriately requires reproduction before selecting the repair.
-Record that reproduction, then both orders and the existing refusal controls in
-the implementation evidence. A subprocess is a recommendation, not a new
-mechanism requirement; complete in-process restoration may also satisfy the
-same isolation promise. No opened outcome is removed.
+The current evidence supports the isolation hypothesis, but does not establish it completely: the log proves the `_gate_manifest` conflict, while the checked loader explains a plausible mechanism. The parent agent relayed a focused ceremony-then-authority run with one pass and one failure and an authority-alone pass; I did not independently measure that run or inspect a saved transcript. The proposal appropriately requires reproduction before selecting the repair. Record that reproduction, then both orders and the existing refusal controls in the implementation evidence. A subprocess is a recommendation, not a new mechanism requirement; complete in-process restoration may also satisfy the same isolation promise. No opened outcome is removed.
 
 **Covered**: claims and drift -- the certification failures section and the
-committed fixture/path reads; production path and fail-closed behavior --
-`install_dispatcher` and both aggregate-report nodes in
-`bootstrap/tests/test_security_finding_confidentiality.py`; design completeness
-and scope -- the opening Proposal and Signals sections; cross-document and
-lifecycle placement -- `AGENTS.md` protected-test policy and the proposal's
-separate baseline/re-anchor boundary; domain applicability -- Independent
-scientific check; satisfiers -- the exact controls above and ordered-run
-criterion. **Not covered / low confidence**: no tests or mutations run in this
-proposal pass, no independent ordered reproduction, no implementation yet, and
-no full-suite or historic-anchor comparison. This usual review does not clear
-the separate Security Review obligation.
+committed fixture/path reads; production path and fail-closed behavior -- `install_dispatcher` and both aggregate-report nodes in `bootstrap/tests/test_security_finding_confidentiality.py`; design completeness and scope -- the opening Proposal and Signals sections; cross-document and lifecycle placement -- `AGENTS.md` protected-test policy and the proposal's separate baseline/re-anchor boundary; domain applicability -- Independent scientific check; satisfiers -- the exact controls above and ordered-run criterion. **Not covered / low confidence**: no tests or mutations run in this proposal pass, no independent ordered reproduction, no implementation yet, and no full-suite or historic-anchor comparison. This usual review does not clear the separate Security Review obligation.
 
 
 ## Review -- Codex Security (GPT-6.1 Sol) -- 2026-10-30
@@ -134,80 +110,27 @@ Assurance path: high-assurance
 2. **Best alternative.** Put the real boot-and-record scenario in a child process, retaining both successful record checks around the worktree rewrite; this gives imports a natural lifetime without changing the checked loader -- `bootstrap/tests/test_repin_ceremony.py:1841` and `scripts/repin.py:643`.
 3. **What would show it wrong.** Loss of the deliberate renderer leak, acceptance of an incorrect preflight digest, execution of candidate preflight bytes, or a remaining order interaction defeats the repair -- `bootstrap/tests/test_security_finding_confidentiality.py::TestTheDispatcherAggregateReportIsANewSweptSink`, `bootstrap/tests/test_gate_reanchor.py:272`, and `bootstrap/tests/test_gate_reanchor.py:331`.
 
-The security value is restored reachability of existing adversarial tests.
-The confidentiality fixture currently omits runner provenance fields required
-by the real dispatcher; fixing the record must retain exact runner hashes and
-reach the child-launch assertions. The leaking-renderer case deliberately
-expects a leak as proof that its sink sweep can observe one. It must continue
-to pass by detecting the planted marker, while the pristine case passes by
-finding none. Converting either into a mocked renderer or a mere successful
-exit would lose that distinction.
+The security value is restored reachability of existing adversarial tests. The confidentiality fixture currently omits runner provenance fields required by the real dispatcher; fixing the record must retain exact runner hashes and reach the child-launch assertions. The leaking-renderer case deliberately expects a leak as proof that its sink sweep can observe one. It must continue to pass by detecting the planted marker, while the pristine case passes by finding none. Converting either into a mocked renderer or a mere successful exit would lose that distinction.
 
-The authority tests independently construct scratch authority and require a
-bad digest to refuse. Stage B also plants executable candidate bytes after
-committing its candidate, then proves those bytes were not executed. Preserve
-these controls rather than changing module-identity or source-authentication
-guards to tolerate polluted imports. The loader overwrites parent packages
-and checked modules in `sys.modules`; a child process is my recommendation,
-not a required implementation choice. The proposed reproduction must still
-establish causation before implementation settles on isolation.
+The authority tests independently construct scratch authority and require a bad digest to refuse. Stage B also plants executable candidate bytes after committing its candidate, then proves those bytes were not executed. Preserve these controls rather than changing module-identity or source-authentication guards to tolerate polluted imports. The loader overwrites parent packages and checked modules in `sys.modules`; a child process is my recommendation, not a required implementation choice. The proposed reproduction must still establish causation before implementation settles on isolation.
 
-The moved-plan repair must retain the baseline command's credential sentinel
-and evidence-refusal branches, not replace the scenario with a path-existence
-assertion (`bootstrap/tests/test_repin.py:260` and `:282`). The proposal correctly
-keeps current manifest pins authoritative and separates test repairs from
-installation of a new trust boundary. This acceptance grants no live-ref
-update, historic-anchor comparison, or ceremony waiver.
+The moved-plan repair must retain the baseline command's credential sentinel and evidence-refusal branches, not replace the scenario with a path-existence assertion (`bootstrap/tests/test_repin.py:260` and `:282`). The proposal correctly keeps current manifest pins authoritative and separates test repairs from installation of a new trust boundary. This acceptance grants no live-ref update, historic-anchor comparison, or ceremony waiver.
 
 **Covered**: claims and drift -- committed dispatcher record validation and
-test fixtures; production path and fail-closed -- the real dispatcher chain,
-bad-pin refusal and Stage B candidate marker; completeness and alternatives
--- loader package replacement and retained committed-object checks; consistency
-and lifecycle -- `AGENTS.md` protected-test policy and the opening Proposal;
-domain and scope -- no scientific change and no production change proposed;
-satisfiers -- existing adversarial controls and both ordered sequences in the
-opening verification plan. **Not covered / low confidence**: no implementation
-exists, no independent order reproduction or mutation performed in this pass,
-no full suite, and no historic-anchor comparison. This clears the proposal's
-Security Review obligation only; the plan and code retain their own reviews.
+test fixtures; production path and fail-closed -- the real dispatcher chain, bad-pin refusal and Stage B candidate marker; completeness and alternatives -- loader package replacement and retained committed-object checks; consistency and lifecycle -- `AGENTS.md` protected-test policy and the opening Proposal; domain and scope -- no scientific change and no production change proposed; satisfiers -- existing adversarial controls and both ordered sequences in the opening verification plan. **Not covered / low confidence**: no implementation exists, no independent order reproduction or mutation performed in this pass, no full suite, and no historic-anchor comparison. This clears the proposal's Security Review obligation only; the plan and code retain their own reviews.
 
 
 ## Response -- Codex (GPT-6.1 Sol) -- 2026-10-30
 
-Both the usual and Security reviews accepted with no findings. I accept their
-recommendation to consider a child process for the real boot-and-record test;
-the implementation must first reproduce the ordered interaction and may use
-another mechanism only if it fully restores isolation. The plan will record
-the reproduction and both orders.
+Both the usual and Security reviews accepted with no findings. I accept their recommendation to consider a child process for the real boot-and-record test; the implementation must first reproduce the ordered interaction and may use another mechanism only if it fully restores isolation. The plan will record the reproduction and both orders.
 
 ## Current contract
 
-Repair the two hand-built confidentiality lock records to meet the existing
-contract, update the baseline preparation test to read the archived plan, and
-isolate the ceremony test's real boot from later tests. Keep the real
-dispatcher, exact runner hashes, child-launch assertions, pristine and planted
-leak cases; retain the baseline credential sentinel, independently bound
-evidence and refusal branches. Retain both record checks surrounding the
-worktree rewrite, the authority bad-digest refusal and the Stage B candidate
-execution marker. Do not relax production guards or change their security
-properties. Reproduce the suspected order interaction before choosing the
-isolation repair.
+Repair the two hand-built confidentiality lock records to meet the existing contract, update the baseline preparation test to read the archived plan, and isolate the ceremony test's real boot from later tests. Keep the real dispatcher, exact runner hashes, child-launch assertions, pristine and planted leak cases; retain the baseline credential sentinel, independently bound evidence and refusal branches. Retain both record checks surrounding the worktree rewrite, the authority bad-digest refusal and the Stage B candidate execution marker. Do not relax production guards or change their security properties. Reproduce the suspected order interaction before choosing the isolation repair.
 
-The four test files are pinned in the current gate manifest. The proposed
-protected roster is not live authority. A separate authorized baseline and
-re-anchor process handles the trust anchor; this work does not update live refs
-or compare a historic anchor. The sixth certification failure, concerning
-upgrade behavior, is outside this proposal. No governing doctrine or
-adopter-facing contract changes are proposed.
+The four test files are pinned in the current gate manifest. The proposed protected roster is not live authority. A separate authorized baseline and re-anchor process handles the trust anchor; this work does not update live refs or compare a historic anchor. The sixth certification failure, concerning upgrade behavior, is outside this proposal. No governing doctrine or adopter-facing contract changes are proposed.
 
-The plan will map consumers and standing gates and use canonical Python 3.13
-in an isolated copy. Run both confidentiality nodes, the baseline preparation
-node, the two named reanchor nodes with the ceremony node immediately before
-each and in reverse order, and their existing positive and adversarial
-controls. A surviving deliberate leak, accepted bad digest, candidate preflight
-execution, failed refusal, or remaining order dependence falsifies the repair.
-Certification is a separate authorized integration run. The plan and code
-retain their own usual and Security reviews.
+The plan will map consumers and standing gates and use canonical Python 3.13 in an isolated copy. Run both confidentiality nodes, the baseline preparation node, the two named reanchor nodes with the ceremony node immediately before each and in reverse order, and their existing positive and adversarial controls. A surviving deliberate leak, accepted bad digest, candidate preflight execution, failed refusal, or remaining order dependence falsifies the repair. Certification is a separate authorized integration run. The plan and code retain their own usual and Security reviews.
 
 **Scope delta**: preserved
 

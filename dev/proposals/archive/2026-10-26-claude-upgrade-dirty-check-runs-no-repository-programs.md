@@ -35,8 +35,7 @@ Today the check asks about the whole repository and the callers then intersect. 
 **2. Four read-only git commands, no `git status`.** All run through the twelfth change's launcher: `git -C <project>`, `-c core.fsmonitor=false -c core.hooksPath=<null device> -c core.useReplaceRefs=false`, every `GIT_*` variable removed, `GIT_OPTIONAL_LOCKS=0`, no input, the timeout, a byte cap, and `--literal-pathspecs` so a name is never a pattern:
 * `rev-parse --is-inside-work-tree`, then `rev-parse --verify -q HEAD` (exit 1 means no commit yet).
 * `ls-files -z -s -- <names>` gives what the index holds, with conflict entries.
-* `diff-index --cached --raw -z --no-renames --no-ext-diff --no-textconv --relative HEAD -- <names>` gives what is staged against the last commit. `--relative` names paths from the project folder, which fixes the subfolder misread.
-Names go in groups of at most 100, so one command line stays under Windows' 32,000-character limit.
+* `diff-index --cached --raw -z --no-renames --no-ext-diff --no-textconv --relative HEAD -- <names>` gives what is staged against the last commit. `--relative` names paths from the project folder, which fixes the subfolder misread. Names go in groups of at most 100, so one command line stays under Windows' 32,000-character limit.
 
 **3. The engine reads the files itself.** For each name, Python hashes the file's bytes the way git hashes a blob (SHA-1 or SHA-256, chosen by the length of the index's id) and compares with the index. Git reads no working-tree file and no blob. The rule, which I checked against `git status --porcelain` (Evidence): a name is **dirty** if it is staged (added, changed, deleted or type-changed against the last commit), in conflict, missing on disk, not a regular file, or its bytes differ from the index. A name git does not track is **not dirty**, as today (`??` was excluded). That includes a recorded file not yet committed.
 

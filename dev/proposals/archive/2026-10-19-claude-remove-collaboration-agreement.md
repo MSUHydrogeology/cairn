@@ -118,7 +118,6 @@ M10 was run twice. The second prototype also deleted Cairn's own copy: the same 
 4. **Re-home the one unique rule** (Question 3). The paragraph below, copied from Cairn's agreement, joins *Surfacing judgment calls to the Maintainer* in both `agent_collaboration.md` copies. I change none of its words:
 
    > **The Maintainer decides — and the list is finite.** Acceptance, rejection, and supersession are the Maintainer's call, as are: opening a new scope, overruling a reviewer or a drafting author, any ceremony where an agent must not bless its own verifier, pushing, and direction-setting about what the project is for. **Everything else is the agent's own call and escalating it is a defect, not caution** — dispositioning a review round, sequencing work, folding a correction, archiving an artifact whose preconditions are met, and choosing what to pick up next. An agent unsure whether something is on the Maintainer's list decides, acts, and records what it decided; the record is what makes the call reviewable, not a prior request for permission. This delegates judgment inside accepted scope and standing direction; it does not waive an approval, credential, Decision, or ceremony that another governing rule expressly reserves to the Maintainer.
-
 5. **Move the roster slot** (Question 2). The `team-roster` slot, with its marker names and default text unchanged, moves into `dev/agent_collaboration.md` under *Team roles*; Cairn's own filled roster moves with it. The default text keeps the phrase the helper tests for ("the bootstrap records"). The helper's roster reader opens that file instead. A project that upgrades gets the slot through the ordinary merge, keeps its own edits, and sees one slot note asking it to fill the slot, mark it N/A or keep Cairn's text on purpose (M15). It copies its roster across by hand, and `UPGRADE.md` says so. Until it does, `second-agent-type` is quiet rather than wrong. Net slot count is unchanged, so the quickstart's "22 unfilled block slots" stays true.
 6. **Retire the signing prompt.** `collab-agreement-signing` leaves the trigger code and the registry; each preset loses its Row 1 prompt section; the solo preset's `sign-collab-agreement` task goes; the collaborative preset's `sign-collab-agreement-day-one` seed becomes a plain roster-fill task under a new id; the legacy preset's seed points at `AGENTS.md`. The row name is an idempotency key in activation logs, so retiring (rather than renaming) it means nobody who dismissed it sees it again.
 7. **Fix the pointers** in group 2, including the review-stance plan's sentence, which becomes: "A roster the Maintainer sets (which agent types work the tree) is the team's shape, not a call: it adds no read and upgrades none." That plan's test pins the old wording and is edited with it.
@@ -442,8 +441,7 @@ All in a detached worktree of `dc089258`, in a uniquely named scratch directory,
 
 ### Findings
 
-**CA1 -- Medium -- non-blocking for the Decision; the Response corrects the claim.**
-**Two tests would stay green and stop testing anything.**
+**CA1 -- Medium -- non-blocking for the Decision; the Response corrects the claim.** **Two tests would stay green and stop testing anything.**
 
 *Plain.* Two tests check that a prompt shown once is not shown again. Both use the signing prompt as their example. Once it is gone, they still pass, but they no longer reach the check.
 
@@ -470,8 +468,7 @@ Two more nodes the proposal does not list:
 * Give the distinctness test the same stand-in second row the priority test gets.
 * Carry the mutant above into the plan's ledger, expected to be killed by the `activate()` node.
 
-**CA2 -- Medium -- blocking for the Decision on Question 3, together with CA-SR1.**
-**The "short fixed list" lands next to two texts that pull the other way.**
+**CA2 -- Medium -- blocking for the Decision on Question 3, together with CA-SR1.** **The "short fixed list" lands next to two texts that pull the other way.**
 
 *Plain.* The rule says: if a call is not on the list, decide it, and asking is a defect. The section it moves into opens by saying escalate "when the answer would change what gets built" and cannot be resolved. Most ordinary calls change what gets built. An agent that is unsure, which is exactly the case the rule was written for, reads that sentence first and asks. The doctrine section with the same name goes further: queue about one call in five and wait for direction.
 
@@ -489,8 +486,7 @@ Two more nodes the proposal does not list:
 * For `doctrine/lifecycle.md`, either conform it under the rate-limit gate (the grounds are your 2026-08-04 direction), or leave it and put the difference on the board. Say which.
 * If Question 3 goes Cairn-only (CA-SR1's fix), all of this applies to Cairn's copy only.
 
-**CA3 -- Low -- non-blocking.**
-**Cairn's own roster cannot move word for word.**
+**CA3 -- Low -- non-blocking.** **Cairn's own roster cannot move word for word.**
 
 *Plain.* Cairn's filled roster says agents "do not decide", and calls itself part of "this vendor-neutral agreement". In its new home both are wrong: the same file will say that everything off the list is the agent's call, and the agreement will be gone.
 
@@ -505,8 +501,7 @@ Two more nodes the proposal does not list:
 * Say in the plan whether that pinned obligation moves to `dev/agent_collaboration.md` with the new words, or retires with a reason.
 * Give the slot a one-line lead-in that tells it apart from the `role-roster-additions` slot just above it (`templates/core/dev/agent_collaboration.md:38-43`). One lists which roles exist; the other lists who fills them.
 
-**CA4 -- Medium -- non-blocking for the Decision; the Response sets the order.**
-**Sequencing has two gaps, and the 0.4 cut changed after the proposal was written.**
+**CA4 -- Medium -- non-blocking for the Decision; the Response sets the order.** **Sequencing has two gaps, and the 0.4 cut changed after the proposal was written.**
 
 *(a) A recorded checksum the ceremony will not match.* A blob id is the checksum git keeps for a file's exact bytes.
 * At its archive, the review-stance plan records the blob id of `bootstrap/tests/test_review_stance_in_shipped_files.py` and asks the re-anchor to confirm it pins those bytes (`dev/plans/review-stance-and-lenses.md:211-213`, and the M row at `:431`, at `dc089258`).
@@ -523,8 +518,7 @@ Two more nodes the proposal does not list:
 * Open this plan when review-stance reaches `awaiting-code-review`, not at its archive. Its C7 is the last chunk that changes text or tests, and C8 changes only the plan (`dev/plans/review-stance-and-lenses.md:429-430`). Plan review can then run beside that plan's code review. Implementation still starts at the archive.
 * On my R3 prototype, `test_onboarding_review_tiers.py::test_solo_greenfield_external_tier_paragraphs_name_their_staffing` goes red. Review-stance C7 deletes that file, which confirms that implementation itself must wait.
 
-**CA5 -- Low -- non-blocking.**
-**The surface list has drifted (R1, R2).**
+**CA5 -- Low -- non-blocking.** **The surface list has drifted (R1, R2).**
 
 * `doctrine/dual-review.md:57-61`, added by review-stance C4 (`e4b4dbb5`), cites the path in the roster sentence. That makes seven copies of the sentence, not six (lines 19 and 75), and one of them is in doctrine.
 * `bootstrap/tests/fixtures/gate_manifest.json` is counted among the 47 live files but sits in no group. It is the Maintainer's, rewritten at the re-anchor; say so.
@@ -536,8 +530,7 @@ Two more nodes the proposal does not list:
 * Drop "the signature log" from both measurement READMEs.
 * Have the plan's opening commit re-run the pinned search and list what changed from this table.
 
-**CA6 -- Low -- non-blocking.**
-**CA-SR2 also applies to Cairn's own tree.**
+**CA6 -- Low -- non-blocking.** **CA-SR2 also applies to Cairn's own tree.**
 
 I reproduced CA-SR2 on my own scratch install (R6). Two things to add:
 * **Cairn's own tree.** The proposal deletes Cairn's copy and keeps its lock record (group 1 and step 2). In a scratch worktree of `dc089258` with Cairn's copy deleted, `upgrade --finalize --force` exits 1 with "1 tracked file(s) missing on disk".

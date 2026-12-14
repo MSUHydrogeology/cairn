@@ -32,7 +32,6 @@ Replace these sentences by exact replacement, in both files. The edit touches no
 1. Line 87 (copy 195). Replace "If a required check is missing or its evidence is inadequate, the reviewer records a finding for the implementer to close." with:
 
    "A missing check is not a finding by itself. Record a finding when a check the plan or a rule requires is missing or its evidence is inadequate, or when you can name a plausible failure of the change that matters to the agreed outcome and no check would catch it; name the simplest reliable check that would. A review does not ask to change how the test graph selects, saves, approves or certifies results to close a gap. If you think a graph rule is wrong, say so to the Maintainer as a separate design question and stop there."
-
 2. Line 348 (copy 448). Replace "a review names a changed behaviour that has no check at all, if there is one." with "a review names a plausible failure of a changed behaviour that matters and that no check would catch, if there is one."
 
 **What it touches.** Two sentences in each of two files. Nothing else cites either sentence: I searched `dev/`, `docs/` and `templates/` for "Boundary C is independent" and found only these two files plus archived plans, which are history. No test pins either sentence (I searched tests for both phrases and found none, but I did not run the search against a known positive, so the plan-free implementer should do that before editing).

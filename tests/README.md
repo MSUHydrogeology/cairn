@@ -6,45 +6,19 @@ How to check a change is in [the testing rules](../dev/rules/testing.md).
 
 ## Preview or resume a focused graph run
 
-Add `--preview` to a `dev/tools/test_graph.py run --files` command to
-see what it would start without running tests or writing evidence. A named
-run may start only the requested tracked files. If the environment needs an
-admission check, include every applicable check file shown in the preview.
-The runner checks the installed packages Cairn watches and requires the
-controller and workers to agree before recording results.
+Add `--preview` to a `dev/tools/test_graph.py run --files` command to see what it would start without running tests or writing evidence. A named run may start only the requested tracked files. If the environment needs an admission check, include every applicable check file shown in the preview. The runner checks the installed packages Cairn watches and requires the controller and workers to agree before recording results.
 
-When the runner saves unfinished work, use `run --resume`. For a named run,
-also supply `--files` with the original file list. If a launch or continuation
-would cover the whole ordinary graph, it follows the same limit as any other run
-(next section). Release checks use the native release procedure.
+When the runner saves unfinished work, use `run --resume`. For a named run, also supply `--files` with the original file list. If a launch or continuation would cover the whole ordinary graph, it follows the same limit as any other run (next section). Release checks use the native release procedure.
 
 ## Approve a larger run
 
-Ordinary work above the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files on one host, whole-graph runs included, requires Maintainer
-approval for the exact list. Include environment checks, follow-ups and
-earlier launches in the same scope. Keep the approval in the existing plan
-or task record. Preview the named graph run, then add
-`--maintainer-approved N --files` with the approved paths. N is the number of
-test files in the Maintainer's message approving the host and list, never a
-count taken from the preview. `--full` needs the same count. A later batch that
-would take the run past N stops and prints its new total for a new approval.
-Supply the same paths and the newly approved N on resume.
+Ordinary work above the routine limit (`routine_run_file_threshold`, 10 by default) of distinct test files on one host, whole-graph runs included, requires Maintainer approval for the exact list. Include environment checks, follow-ups and earlier launches in the same scope. Keep the approval in the existing plan or task record. Preview the named graph run, then add `--maintainer-approved N --files` with the approved paths. N is the number of test files in the Maintainer's message approving the host and list, never a count taken from the preview. `--full` needs the same count. A later batch that would take the run past N stops and prints its new total for a new approval. Supply the same paths and the newly approved N on resume.
 
-Plain pytest on these tests is refused: `tests/conftest.py` accepts only a
-run the graph started (or `--collect-only`, or the quality gate's shuffle
-run). The graph sets `CAIRN_APPROVED_TEST_FILES` itself for an approved
-larger run, and only the quality gate sets `CAIRN_FULL_SUITE=1`.
+Plain pytest on these tests is refused: `tests/conftest.py` accepts only a run the graph started (or `--collect-only`, or the quality gate's shuffle run). The graph sets `CAIRN_APPROVED_TEST_FILES` itself for an approved larger run, and only the quality gate sets `CAIRN_FULL_SUITE=1`.
 
 ## Label whole-file guards
 
-Use qualified function guards for behavior the test checks. When a test
-needs a whole-file or folder guard, add `Whole-file guard reasons:` immediately
-after its `Guards:` list, with one line per path in the form `<path> — <label>`
-and no other text. The labels are `document` (reads the file as data or a
-document), `program` (runs the entry file), `copy` (compares copies or checks a
-digest), `computed-load` (loads by a computed path, or a function guard cannot
-name the symbols) and `folder` (reads every file in the folder). Keep the paths
-in `Guards:` on their own lines.
+Use qualified function guards for behavior the test checks. When a test needs a whole-file or folder guard, add `Whole-file guard reasons:` immediately after its `Guards:` list, with one line per path in the form `<path> — <label>` and no other text. The labels are `document` (reads the file as data or a document), `program` (runs the entry file), `copy` (compares copies or checks a digest), `computed-load` (loads by a computed path, or a function guard cannot name the symbols) and `folder` (reads every file in the folder). Keep the paths in `Guards:` on their own lines.
 
 ## Which test files run on each host
 
@@ -68,12 +42,7 @@ Keep checks of one component in the development suite. A test that drives a whol
 
 *This script is for Cairn's own maintainers. It is not installed in your project, so skip this section unless you work on Cairn itself.*
 
-**What it does.** Checks that numbers cited as current facts in Cairn's own
-documentation still match the repository. Each checked number is registered in
-`tests/measurements.py` and followed in the Markdown file by an HTML comment
-naming its registry key: `<!-- verify: <key> -->` placed immediately after the
-number on the same line. The comment holds only a registry key—never a file
-path or shell command—so checking a document never runs arbitrary commands.
+**What it does.** Checks that numbers cited as current facts in Cairn's own documentation still match the repository. Each checked number is registered in `tests/measurements.py` and followed in the Markdown file by an HTML comment naming its registry key: `<!-- verify: <key> -->` placed immediately after the number on the same line. The comment holds only a registry key—never a file path or shell command—so checking a document never runs arbitrary commands.
 
 ```bash
 python tests/verify_counts.py docs/tool-usage.md
@@ -81,25 +50,14 @@ python tests/verify_counts.py docs/tool-usage.md
 
 The registry supports two entry types:
 
-* **`Invariant`** — re-measured against the live tree every time `verify_counts.py`
-  runs. If the number in the document no longer matches the measured value, the
-  script exits non-zero. If an entry depends on a sibling checkout that is not
-  present on disk, the script reports `SKIPPED (root absent: …)` with a distinct
-  non-zero exit code rather than passing silently.
-* **`Snapshot`** — a historical measurement tied to an ISO `as_of` date on the
-  same line (placed before the number or after the comment, not between them).
-  The script checks that the number and date match the recorded snapshot without
-  re-measuring the live tree.
+* **`Invariant`** — re-measured against the live tree every time `verify_counts.py` runs. If the number in the document no longer matches the measured value, the script exits non-zero. If an entry depends on a sibling checkout that is not present on disk, the script reports `SKIPPED (root absent: …)` with a distinct non-zero exit code rather than passing silently.
+* **`Snapshot`** — a historical measurement tied to an ISO `as_of` date on the same line (placed before the number or after the comment, not between them). The script checks that the number and date match the recorded snapshot without re-measuring the live tree.
 
 Worked example (the number and its comment share one line):
 
 > Cairn's `claim_check` watch file is currently 1722 lines `<!-- verify: claim_check_watch_file_lines -->`.
 
-`verify_counts.py` re-measures that file and flags the line above if the line
-count changes.
+`verify_counts.py` re-measures that file and flags the line above if the line count changes.
 
-**What to do.** Keep `tests/measurements.py` small (around 10 keys or fewer)
-and each measurement fast. Most numbers in prose do not need a registered check:
-use approximate wording or a dated snapshot unless a number must stay exact as
-the tree changes.
+**What to do.** Keep `tests/measurements.py` small (around 10 keys or fewer) and each measurement fast. Most numbers in prose do not need a registered check: use approximate wording or a dated snapshot unless a number must stay exact as the tree changes.
 

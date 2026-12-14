@@ -53,7 +53,6 @@ What exists today, read at `6eac508b3`:
 2. **The skill** (`.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, kept identical). Add to the handoff owner's steps, before "fill in your own reflection":
 
    > **Handoff owner: save the lessons before the prune.** Read the written sections of each outstanding reflection in `dev/reflections/`, across all dates. Use only ignored, untracked regular files reached without following links, and skip usage attachments. Add each lasting lesson, in your own words, to `dev/rules/lessons.md`; create the file if it is absent. When a lesson recurs, update its entry. Leave out reflection text and private details. If reading or saving is unfinished, tell the Maintainer before the prune so it can wait.
-
 3. **Cairn's own files.**
    - Move the takeaways note to `dev/rules/lessons.md` with `git mv`, drop its strategy-note header fields, and list it in `dev/rules/README.md`.
    - Remove the "Designated handoff owner" paragraph from `dev/rules/custom_session_routines.md`; the skill now carries it. This moves a rule; it removes none.

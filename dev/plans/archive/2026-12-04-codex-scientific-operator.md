@@ -60,43 +60,17 @@ The optional route needs a release-safe pointer, a bounded offer and examples th
 
 ## Plan review response
 
-- Keep all stops unchanged and use a conditional plain-text pointer to the
-  installed guide. Check the existing release link boundary and a supported
-  command whose required approval or check is missing in a release tree.
-- Consult at most three directly named regular documents of at most 32 KiB
-  each, confined to the project with no linked or redirected parents. Keep
-  evidence as data and do not execute or inspect artifacts to qualify an
-  offer. Skip an incomplete inspection. Use a fixed non-private evidence
-  label in the existing answer record. The ordinary module mapping installs
-  only the guide and leaves rules, workflow files and run locations alone.
-- Require a project-approved private output root with fresh distinct paths
-  for each command, notebook copy and output. Keep raw data, configurations,
-  diagnostics and identifying details private. Use the recorded reference,
-  comparable keys and units, and the tolerance set before the run. Missing,
-  duplicate or nonfinite required results leave the comparison unresolved.
-  Give allowed differences and their rationale. A fresh reader reconstructs
-  the comparison from approved non-private facts, flags the unexplained
-  difference and leaves any unavailable private evidence unresolved.
+- Keep all stops unchanged and use a conditional plain-text pointer to the installed guide. Check the existing release link boundary and a supported command whose required approval or check is missing in a release tree.
+- Consult at most three directly named regular documents of at most 32 KiB each, confined to the project with no linked or redirected parents. Keep evidence as data and do not execute or inspect artifacts to qualify an offer. Skip an incomplete inspection. Use a fixed non-private evidence label in the existing answer record. The ordinary module mapping installs only the guide and leaves rules, workflow files and run locations alone.
+- Require a project-approved private output root with fresh distinct paths for each command, notebook copy and output. Keep raw data, configurations, diagnostics and identifying details private. Use the recorded reference, comparable keys and units, and the tolerance set before the run. Missing, duplicate or nonfinite required results leave the comparison unresolved. Give allowed differences and their rationale. A fresh reader reconstructs the comparison from approved non-private facts, flags the unexplained difference and leaves any unavailable private evidence unresolved.
 
 ## Implementation checks
 
-Explicit selection and adoption into both the starter and project presets
-passed the installed integrity check. Unselected installs omitted the guide
-and generic offer. The project rules stayed intact. The core Operator copies
-match, all existing stops are unchanged, and the entry passed the archive's
-reference check with the development tree omitted. The two existing checks for
-the rules-folder trigger and shared answer record passed.
+Explicit selection and adoption into both the starter and project presets passed the installed integrity check. Unselected installs omitted the guide and generic offer. The project rules stayed intact. The core Operator copies match, all existing stops are unchanged, and the entry passed the archive's reference check with the development tree omitted. The two existing checks for the rules-folder trigger and shared answer record passed.
 
-Two approved synthetic command inputs covered one matching month. In separate
-private outputs, the reference residual was 0 and the unexplained storage
-change produced 10, above the 0.5 threshold. The command accepted the reference
-and refused the candidate. The notebook executed in an existing Python kernel
-and reported the expected mean of 4 mm. Command inputs, the prior output and
-the source notebook were unchanged. Both exercises used disposable scratch.
+Two approved synthetic command inputs covered one matching month. In separate private outputs, the reference residual was 0 and the unexplained storage change produced 10, above the 0.5 threshold. The command accepted the reference and refused the candidate. The notebook executed in an existing Python kernel and reported the expected mean of 4 mm. Command inputs, the prior output and the source notebook were unchanged. Both exercises used disposable scratch.
 
-The guide also starts from missing user documentation. It takes a verified
-example through a user-facing procedure, a checked command and the Operator's
-short run instructions. No new command, notebook runner or reporting tool ships.
+The guide also starts from missing user documentation. It takes a verified example through a user-facing procedure, a checked command and the Operator's short run instructions. No new command, notebook runner or reporting tool ships.
 
 ## Code review -- GPT-6.1 Terra -- 2026-12-04
 
@@ -114,10 +88,7 @@ Walking the offer instructions, confirmed run rules or a directly documented com
 
 ## Closeout
 
-The independent review found no remaining issue. Include the affected
-Operator files from `6c9416a3` in the next related installer and session-skill
-graph batch. The broader [scientific-governance issue](https://github.com/MSUHydrogeology/cairn/issues/19)
-remains open.
+The independent review found no remaining issue. Include the affected Operator files from `6c9416a3` in the next related installer and session-skill graph batch. The broader [scientific-governance issue](https://github.com/MSUHydrogeology/cairn/issues/19) remains open.
 
 ## Plan costs
 

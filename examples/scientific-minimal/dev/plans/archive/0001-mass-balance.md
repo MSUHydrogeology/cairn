@@ -7,8 +7,7 @@
 **Rules that apply**: bright lines only
 **In brief**: Check that a synthetic monthly water budget closes and report its residual.
 
-This entire record is illustrative, including reviews and archive; it is not
-proof that these events occurred or that a scientific model is valid.
+This entire record is illustrative, including reviews and archive; it is not proof that these events occurred or that a scientific model is valid.
 
 ## Build summary
 
@@ -32,8 +31,7 @@ Use the existing synthetic inputs and equation; add no physical assumptions.
 
 ## Acceptance criteria
 
-**C1.** A balanced input passes; an unbalanced input exits 2. A hand-calculated
-row checks signs independently, with units and tolerance explained.
+**C1.** A balanced input passes; an unbalanced input exits 2. A hand-calculated row checks signs independently, with units and tolerance explained.
 
 ## Scope delta
 
@@ -41,8 +39,7 @@ row checks signs independently, with units and tolerance explained.
 
 ## Verification
 
-Run the program and its tests, compare the hand calculation and try an
-unbalanced row; closure is not model validation.
+Run the program and its tests, compare the hand calculation and try an unbalanced row; closure is not model validation.
 
 ## Plan review -- illustrative reviewer -- 2026-05-28
 
@@ -73,5 +70,4 @@ Coverage: example record only; no actual independent review occurred.
 
 ## Archive -- illustrative author -- 2026-05-29
 
-The example depicts completed implementation, verification and review. The
-commands in the walkthrough can be run now; this record is not their evidence.
+The example depicts completed implementation, verification and review. The commands in the walkthrough can be run now; this record is not their evidence.

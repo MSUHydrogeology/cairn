@@ -148,8 +148,7 @@ Measured: `coverage --current` on a scratch worktree, 33 unresolved rows before 
 **Code review Observation (`invalid-header` rows).** Fixed in this commit, and `coverage --current` now prints none of the four rows:
 - `tests/release/test_presets.py`: the three `* ` bullets after the list read as list lines once the reasons line was gone; they now start `(a)`, `(b)`, `(c)`.
 - `tests/test_generated_output_scan.py`: `templates.modules.team-gated.content_scan.scan_text` is now `templates/modules/team-gated/content_scan.py::scan_text`.
-- `tests/test_profile_grammar.py`: `install._scaffold.cli::__doc__` is now the file `install/_scaffold/cli.py` with a `document` reason, because the test reads the module's docstring text and a function guard cannot name it.
-The earlier commit bodies' "no new unreadable row" was wrong for these three files.
+- `tests/test_profile_grammar.py`: `install._scaffold.cli::__doc__` is now the file `install/_scaffold/cli.py` with a `document` reason, because the test reads the module's docstring text and a function guard cannot name it. The earlier commit bodies' "no new unreadable row" was wrong for these three files.
 
 **Security Review Finding 1 and observations.** Accepted; the restores are in `281bfb654`. Nothing further is open from the three observations (dead `_assert_fanout_contained` import, `skill_copies._safe_rel` gap and the seven engine files are not guard changes).
 

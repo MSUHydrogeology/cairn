@@ -34,13 +34,7 @@ Reuse `_module_facts` as the owner inventory. Keep the existing separation betwe
 4. **Ship both copies.** Update the Fortran reader paragraph in `dev/modules/test-graph.md` and its shipped twin with the new result meanings and `! Guards:` for a target the reader cannot name. Refresh only the changed install lock rows with `install/scaffold.py upgrade --finalize`. No doctrine surface changes.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Scope check
@@ -55,23 +49,14 @@ This is plan 5 of 5 in the accepted standard-tier series. The Maintainer widened
 - On Cairn's Python 3.13.13 environment run `python -B dev/tools/test_graph.py run --files tests/test_test_graph_coupling.py` and the committed handoff `coverage BASE HEAD`. Use `select` for the affected-file batch. Compare the reader and guide twins, validate the changed lock, and run the prose gates. The fixture exercises the reader without invoking the native Fortran runner.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->

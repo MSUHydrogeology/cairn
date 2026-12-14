@@ -9,175 +9,33 @@
 
 ## Build summary
 
-Give Cairn's existing `status`, `run` and `certify` a common view of
-release evidence. Draw the required files from Cairn's independent lists.
-Preserve the existing release checks, including the separately triggered
-strict native check's authority to judge its own evidence.
+Give Cairn's existing `status`, `run` and `certify` a common view of release evidence. Draw the required files from Cairn's independent lists. Preserve the existing release checks, including the separately triggered strict native check's authority to judge its own evidence.
 
 ## Source proposal
 
-Step 2 E and C make the graph Cairn's routine release and re-anchor
-certification path. They retain signing, independent checks, the signed
-prior-anchor verifier's own collection and strict native evidence at their
-existing triggers. The graph port is already archived.
+Step 2 E and C make the graph Cairn's routine release and re-anchor certification path. They retain signing, independent checks, the signed prior-anchor verifier's own collection and strict native evidence at their existing triggers. The graph port is already archived.
 
 ## Scope
 
-**Roster and verdict.** Extend `tests/tier_inventory.py cert-files` with
-`--host mac` for all committed test files. Preserve the current Linux
-and Windows selections, including the Windows strict checker test. Validate
-tier placement, path identities and a nonempty roster against the candidate's
-tracked files. `certify` uses the actual native host and Python 3.13.x.
-Use the existing graph report and independently read the Mac security family,
-marker test and native skip policy through
-`release/check_release_test_members.py`. Retain the comparator's passing-case
-requirement and its adopter XML interface. Require all protected IDs expected
-on the host, including opposite-host IDs in selected files. Outside the
-security family, a file whose exact cases all have allowed skips can count
-as complete. Keep the host's collection receipt, counts, exact skipped IDs
-and reasons, and each reused result's original SHA and rerun reason. Empty, incomplete, dirty or foreign
-evidence gives a nonzero verdict and named gaps. File-level acceptances in
-`board_accepted.txt` cannot clear Cairn release failures.
+**Roster and verdict.** Extend `tests/tier_inventory.py cert-files` with `--host mac` for all committed test files. Preserve the current Linux and Windows selections, including the Windows strict checker test. Validate tier placement, path identities and a nonempty roster against the candidate's tracked files. `certify` uses the actual native host and Python 3.13.x. Use the existing graph report and independently read the Mac security family, marker test and native skip policy through `release/check_release_test_members.py`. Retain the comparator's passing-case requirement and its adopter XML interface. Require all protected IDs expected on the host, including opposite-host IDs in selected files. Outside the security family, a file whose exact cases all have allowed skips can count as complete. Keep the host's collection receipt, counts, exact skipped IDs and reasons, and each reused result's original SHA and rerun reason. Empty, incomplete, dirty or foreign evidence gives a nonzero verdict and named gaps. File-level acceptances in `board_accepted.txt` cannot clear Cairn release failures.
 
-**Record and fill.** After parallel work lands, extend the three existing
-graph tools. Capture pre-modifier and final exact IDs, actual phase facts,
-skip kind and reason, exit, selection and origins. Use
-`run --certification --collect-roster` to record collection without running
-cases when the independent candidate roster lacks exact current IDs. Keep
-`certify` read-only. Reject missing results, duplicate or extra IDs, hidden
-deselection, collection skips/errors, xfail, xpass and incomplete teardown.
-Match an ordinary allowed skip to that node's committed explicit reason and
-applicable condition. Mac membership-check files and cases independently
-named by the native policy require the exact opposite-host ID and collector
-reason. For other protected skips, retain prior Security Review and verify
-the exact node, committed reason and applicable condition. Unverifiable
-skip declarations remain gaps.
+**Record and fill.** After parallel work lands, extend the three existing graph tools. Capture pre-modifier and final exact IDs, actual phase facts, skip kind and reason, exit, selection and origins. Use `run --certification --collect-roster` to record collection without running cases when the independent candidate roster lacks exact current IDs. Keep `certify` read-only. Reject missing results, duplicate or extra IDs, hidden deselection, collection skips/errors, xfail, xpass and incomplete teardown. Match an ordinary allowed skip to that node's committed explicit reason and applicable condition. Mac membership-check files and cases independently named by the native policy require the exact opposite-host ID and collector reason. For other protected skips, retain prior Security Review and verify the exact node, committed reason and applicable condition. Unverifiable skip declarations remain gaps.
 
-Pin the full HEAD and tree, actual native host and Python 3.13 patch at each
-certification entry. Reuse the release checker's exact committed-byte
-verification for `certify`, roster collection and execution before reading
-candidate inputs and before returning success. Reject ignored and untracked
-extras, dirty bytes, a moved HEAD or verification error. Use a private clean
-checkout if needed. Launch with `python -B`, exclude bytecode and cache
-writes from the child, and put reports outside the checkout. Disable pytest
-entry-point autoload and clear inherited Python, pytest and strict controls.
-Load the committed graph plug-in and any independently required reviewed
-plug-ins with fixed serial whole-file options. Check
-collector, test and graph plug-in origins as well as existing code-root
-reports. Record the interpreter, pytest version and verified source origins
-at acquisition. Use the existing environment checks for later starts. Use
-serial evidence starts. Add a versioned
-certification receipt field to the existing board under its writer lock and
-bump the write format. Keep older boards readable. Keep one current
-certification graph per host in the existing board, with one input record for
-its last merged candidate. The writer updates that record and the file
-results together. A file keeps the commit, collection and verified outcomes
-from its original run. Its continuing eligibility comes from comparison
-against the current graph, whose input record stays available while the
-graph uses it. Store at most one such input record per host.
+Pin the full HEAD and tree, actual native host and Python 3.13 patch at each certification entry. Reuse the release checker's exact committed-byte verification for `certify`, roster collection and execution before reading candidate inputs and before returning success. Reject ignored and untracked extras, dirty bytes, a moved HEAD or verification error. Use a private clean checkout if needed. Launch with `python -B`, exclude bytecode and cache writes from the child, and put reports outside the checkout. Disable pytest entry-point autoload and clear inherited Python, pytest and strict controls. Load the committed graph plug-in and any independently required reviewed plug-ins with fixed serial whole-file options. Check collector, test and graph plug-in origins as well as existing code-root reports. Record the interpreter, pytest version and verified source origins at acquisition. Use the existing environment checks for later starts. Use serial evidence starts. Add a versioned certification receipt field to the existing board under its writer lock and bump the write format. Keep older boards readable. Keep one current certification graph per host in the existing board, with one input record for its last merged candidate. The writer updates that record and the file results together. A file keeps the commit, collection and verified outcomes from its original run. Its continuing eligibility comes from comparison against the current graph, whose input record stays available while the graph uses it. Store at most one such input record per host.
 
-**Reuse.** Adopt the reviewed upstream modflow_tools promise-based selector
-in Cairn's existing graph, preserving Cairn's release evidence adapter.
-Implementation-only edits to product or tool source keep saved passes for
-the owner's guards and its callers when the declared promises and test
-inputs stay the same. A changed or lost promise, including loss of its
-public binding, selects the owner's guards and tests of known direct
-callers. Test-owned Python helpers, fixtures, tests and named non-source
-inputs keep their existing input-change rules outside `templates/`. Keep
-`templates/` as a tracked, declared root. Automatically use existing Python
-promise declarations and Markdown `promises:` HTML comments there, including
-declarations introduced or removed with a file. Direct and directory guards
-link to those changed promises. A readable template with the same promises,
-including no declarations on either side, selects nothing by itself. File
-names, file membership and bytes alone do not select tests. Non-Python and
-non-Markdown templates can place their promises in an owning Markdown guide.
-Tests of those promises name the guide's path in the existing `Guards:` list.
-Keep the existing conservative behavior when a declaration cannot be read,
-and the independent release security checks. When a declaration cannot be
-compared, use known guards from both revisions and withhold reuse from the
-affected set. If its boundary is unknown, withhold reuse from that applicable
-group. Before review the implementation owner runs the applicable named check
-for any edit that can affect a guarded outcome, including existing refusal and
-hostile-state checks when applicable, even when the declared outcome is
-unchanged. Use direct `python -B -m pytest` with the named file or node where a
-graph run would keep the old pass. Explain this distinction in
-`dev/rules/testing.md`. Keep the independent security and release checks.
-Carry an unselected green result forward with its original acquisition.
-Under the existing writer lock, compare the previous current
-input record with the clean candidate and merge the eligible rows and the
-new results. A selected, failed, or unprovable row stays a named gap until a
-qualifying certification run supplies evidence. A relevant environment
-change uses the existing canary and keeps applicable green results. Before
-carrying a pass, compare newer failures with the original run sequence and
-the same selector. Keep missing failure proof as a gap. An ordinary pass
-cannot clear a newer matching failure. Keep the independent host and native
-case checks, exact candidate and runtime verification, and refusal of a
-newer unreadable store. The read-only `certify` command reports the projected
-merge for the exact candidate without writing the board.
+**Reuse.** Adopt the reviewed upstream modflow_tools promise-based selector in Cairn's existing graph, preserving Cairn's release evidence adapter. Implementation-only edits to product or tool source keep saved passes for the owner's guards and its callers when the declared promises and test inputs stay the same. A changed or lost promise, including loss of its public binding, selects the owner's guards and tests of known direct callers. Test-owned Python helpers, fixtures, tests and named non-source inputs keep their existing input-change rules outside `templates/`. Keep `templates/` as a tracked, declared root. Automatically use existing Python promise declarations and Markdown `promises:` HTML comments there, including declarations introduced or removed with a file. Direct and directory guards link to those changed promises. A readable template with the same promises, including no declarations on either side, selects nothing by itself. File names, file membership and bytes alone do not select tests. Non-Python and non-Markdown templates can place their promises in an owning Markdown guide. Tests of those promises name the guide's path in the existing `Guards:` list. Keep the existing conservative behavior when a declaration cannot be read, and the independent release security checks. When a declaration cannot be compared, use known guards from both revisions and withhold reuse from the affected set. If its boundary is unknown, withhold reuse from that applicable group. Before review the implementation owner runs the applicable named check for any edit that can affect a guarded outcome, including existing refusal and hostile-state checks when applicable, even when the declared outcome is unchanged. Use direct `python -B -m pytest` with the named file or node where a graph run would keep the old pass. Explain this distinction in `dev/rules/testing.md`. Keep the independent security and release checks. Carry an unselected green result forward with its original acquisition. Under the existing writer lock, compare the previous current input record with the clean candidate and merge the eligible rows and the new results. A selected, failed, or unprovable row stays a named gap until a qualifying certification run supplies evidence. A relevant environment change uses the existing canary and keeps applicable green results. Before carrying a pass, compare newer failures with the original run sequence and the same selector. Keep missing failure proof as a gap. An ordinary pass cannot clear a newer matching failure. Keep the independent host and native case checks, exact candidate and runtime verification, and refusal of a newer unreadable store. The read-only `certify` command reports the projected merge for the exact candidate without writing the board.
 
-Use one implementation for result merging, green status and the certification
-verdict in Cairn and modflow_tools. Extract it from the existing `merge_run`,
-`board_report` and `certify_command` paths into the common standard-library
-module `test_graph_certify.py`. Keep the canonical source in Cairn's
-`dev/tools/` and use those exact bytes in modflow_tools' `tools/`. Both
-existing `test_graph_run.py certify` commands call it. Cairn's release
-adapter supplies its host roster and verified candidate, collection, runtime
-and skip evidence. Cairn's release admission is required before the common
-carry or merge. Its independent roster and evidence refusals take precedence
-over configured skips, deselection and development-only passes. The shared
-core decides carry-forward and the verdict for that admitted evidence.
-Use the existing board, with versioned reading of each project's saved
-results. Managed distribution to other adopters remains v0.10 work.
+Use one implementation for result merging, green status and the certification verdict in Cairn and modflow_tools. Extract it from the existing `merge_run`, `board_report` and `certify_command` paths into the common standard-library module `test_graph_certify.py`. Keep the canonical source in Cairn's `dev/tools/` and use those exact bytes in modflow_tools' `tools/`. Both existing `test_graph_run.py certify` commands call it. Cairn's release adapter supplies its host roster and verified candidate, collection, runtime and skip evidence. Cairn's release admission is required before the common carry or merge. Its independent roster and evidence refusals take precedence over configured skips, deselection and development-only passes. The shared core decides carry-forward and the verdict for that admitted evidence. Use the existing board, with versioned reading of each project's saved results. Managed distribution to other adopters remains v0.10 work.
 
-Migrate old receipts with evicted input records only when the original
-commit resolves to the recorded Git tree and reconstructs their complete
-record to its exact digest. Use the release checker's sterile Git reader with
-replacement objects disabled for the tree and blob reads. Use the configured
-roots and recorded Markdown identity, including the legacy plain form. Read
-committed code as data and verify each code blob's Git hash over its header
-and bytes before selection. Refuse recovery on missing or mismatched objects,
-unknown representation, unsupported configuration, or digest mismatch.
-Read earlier root file names from the exact committed graph configuration
-of the saved base or legacy acquisition. Verify the regular Git blob and
-bound and validate its TOML with the existing graph table checks. Reuse the
-current configuration to classify its other paths only if root directories
-and kinds agree, allowing the listed-to-declared classification for the same
-tracked root because its path and blob IDs do not change. Recover newly parsed
-historical Python and Markdown bytes from exact verified Git blobs. Read old
-ordinary snapshots through the bounded local-blob fallback for declared source.
-Preserve Markdown file-type IDs and store bounded Markdown bytes with their
-verified blob IDs when recording a run, including an ordinary worktree run.
-Genuine root-layout changes and unverified inputs remain gaps. Current
-selection and admissions still use the candidate.
-Recover each distinct acquisition at most once per evaluation and bound
-recovery by the existing store limits. Use the current board and writer lock.
-Use `run --certification --files PATH ...` for named gaps, within the existing
-broad-run guard. Keep historical reports as reference evidence.
+Migrate old receipts with evicted input records only when the original commit resolves to the recorded Git tree and reconstructs their complete record to its exact digest. Use the release checker's sterile Git reader with replacement objects disabled for the tree and blob reads. Use the configured roots and recorded Markdown identity, including the legacy plain form. Read committed code as data and verify each code blob's Git hash over its header and bytes before selection. Refuse recovery on missing or mismatched objects, unknown representation, unsupported configuration, or digest mismatch. Read earlier root file names from the exact committed graph configuration of the saved base or legacy acquisition. Verify the regular Git blob and bound and validate its TOML with the existing graph table checks. Reuse the current configuration to classify its other paths only if root directories and kinds agree, allowing the listed-to-declared classification for the same tracked root because its path and blob IDs do not change. Recover newly parsed historical Python and Markdown bytes from exact verified Git blobs. Read old ordinary snapshots through the bounded local-blob fallback for declared source. Preserve Markdown file-type IDs and store bounded Markdown bytes with their verified blob IDs when recording a run, including an ordinary worktree run. Genuine root-layout changes and unverified inputs remain gaps. Current selection and admissions still use the candidate. Recover each distinct acquisition at most once per evaluation and bound recovery by the existing store limits. Use the current board and writer lock. Use `run --certification --files PATH ...` for named gaps, within the existing broad-run guard. Keep historical reports as reference evidence.
 
-**First graph build.** Finish the Cairn source promise and guard inventory
-before the first build. Allow one initial certification run per platform on
-the same clean committed candidate. Use `run --certification --full` with
-the existing Maintainer-authorized `CAIRN_FULL_SUITE=1` opt-in to select that
-host's independently required roster. Run each test case at most once in the
-initial build and retain usable outcomes even if other cases fail. Apply
-the named-gap rule to later runs.
+**First graph build.** Finish the Cairn source promise and guard inventory before the first build. Allow one initial certification run per platform on the same clean committed candidate. Use `run --certification --full` with the existing Maintainer-authorized `CAIRN_FULL_SUITE=1` opt-in to select that host's independently required roster. Run each test case at most once in the initial build and retain usable outcomes even if other cases fail. Apply the named-gap rule to later runs.
 
-**Independent release checks.** The Maintainer's
-[accepted spot-check proposal](../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md)
-supersedes this plan's strict record and join scope. Follow the
-[release process](../../release/RELEASE_PROCESS.md#the-cut)
-for Bandit and the portable sweep. This plan
-continues to own the three-platform graph and named certification gaps.
+**Independent release checks.** The Maintainer's [accepted spot-check proposal](../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md) supersedes this plan's strict record and join scope. Follow the [release process](../../release/RELEASE_PROCESS.md#the-cut) for Bandit and the portable sweep. This plan continues to own the three-platform graph and named certification gaps.
 
 ### Documentation / doctrine surface
 
-Replace the routine full-suite wording in root `AGENTS.md`, `RULES.md`,
-`dev/agent_collaboration.md` Verification and Boundary B, and
-`dev/rules/certifying-runs.md`. Align `dev/rules/testing.md`, the broad-run
-guard, `release/RELEASE_PROCESS.md` and `release/REANCHOR_RUNBOOK.md`.
-Retain the exceptional Maintainer full run and all signed prior-verifier,
-signing and publication steps. Activate the documented graph route only
-after the reviewed fixture proves it. Leave the adopter templates alone.
+Replace the routine full-suite wording in root `AGENTS.md`, `RULES.md`, `dev/agent_collaboration.md` Verification and Boundary B, and `dev/rules/certifying-runs.md`. Align `dev/rules/testing.md`, the broad-run guard, `release/RELEASE_PROCESS.md` and `release/REANCHOR_RUNBOOK.md`. Retain the exceptional Maintainer full run and all signed prior-verifier, signing and publication steps. Activate the documented graph route only after the reviewed fixture proves it. Leave the adopter templates alone.
 
 ## Sequence
 
@@ -189,56 +47,20 @@ after the reviewed fixture proves it. Leave the adopter templates alone.
 
 ## Acceptance criteria
 
-**C1–C2.** A tiny committed fixture proves the initial command's opt-in and
-host roster. An implementation-only edit keeps the owner's and caller's
-saved passes. A named development check still checks the changed behavior.
-A promise edit or a lost promised public binding selects the owner's guards
-and the known direct caller tests. A test, test helper, fixture or named
-non-source input edit uses the existing graph selection. An environment change
-uses the graph canary and retains applicable passes. Retained release results
-show original provenance. Foreign origins, incomplete case evidence and
-newer matching failures leave named gaps with reasons, including at a
-different snapshot after a later ordinary pass. An empty store reports
-the required roster without starting pytest.
+**C1–C2.** A tiny committed fixture proves the initial command's opt-in and host roster. An implementation-only edit keeps the owner's and caller's saved passes. A named development check still checks the changed behavior. A promise edit or a lost promised public binding selects the owner's guards and the known direct caller tests. A test, test helper, fixture or named non-source input edit uses the existing graph selection. An environment change uses the graph canary and retains applicable passes. Retained release results show original provenance. Foreign origins, incomplete case evidence and newer matching failures leave named gaps with reasons, including at a different snapshot after a later ordinary pass. An empty store reports the required roster without starting pytest.
 
-A change only to a readable template body with unchanged promises leaves
-exact and directory guards current. A changed or lost Python promise or
-Markdown declaration selects its existing guards. Incidental references,
-listings and a readable template with no changed promise select none. An
-older release input map with the same tracked template root still verifies
-exactly and supplies the historical declarations.
-An existing protected test that loads a template dynamically still qualifies
-as an explicit guard of that template.
+A change only to a readable template body with unchanged promises leaves exact and directory guards current. A changed or lost Python promise or Markdown declaration selects its existing guards. Incidental references, listings and a readable template with no changed promise select none. An older release input map with the same tracked template root still verifies exactly and supplies the historical declarations. An existing protected test that loads a template dynamically still qualifies as an explicit guard of that template.
 
-A file whose inputs remain eligible carries its original pass through more
-than eight clean updates. A guarded change or newer matching failure opens
-that row even after an unrelated update. A qualifying rerun closes it. The
-current graph uses one merged input record, and an older acquired result
-enters it only after its required evidence is verified.
+A file whose inputs remain eligible carries its original pass through more than eight clean updates. A guarded change or newer matching failure opens that row even after an unrelated update. A qualifying rerun closes it. The current graph uses one merged input record, and an older acquired result enters it only after its required evidence is verified.
 
-The same core bytes compute green status through both projects' existing
-command. Cairn's policy still refuses missing release evidence. A Cairn-only
-release decision about whether earlier results still apply would fail this
-criterion.
+The same core bytes compute green status through both projects' existing command. Cairn's policy still refuses missing release evidence. A Cairn-only release decision about whether earlier results still apply would fail this criterion.
 
-**C3.** Each host requires its independently expected members. The Mac
-comparator rejects a missing protected ID, incorrect reason or required file
-with no passing case. An invalid acquisition identity, unexpected host or
-collection, a missing phase or an unsupported waiver leaves a visible gap.
-The graph output
-leaves strict and signed-prior-verifier evidence to their existing checks.
-The strict transport's fixture gives the checker genuine default and seed-0
-reports over a tiny committed roster and proves it refuses invalid evidence.
-The release note distinguishes certified hosts from unpassed gaps and
-retains the actual evidence.
+**C3.** Each host requires its independently expected members. The Mac comparator rejects a missing protected ID, incorrect reason or required file with no passing case. An invalid acquisition identity, unexpected host or collection, a missing phase or an unsupported waiver leaves a visible gap. The graph output leaves strict and signed-prior-verifier evidence to their existing checks. The strict transport's fixture gives the checker genuine default and seed-0 reports over a tiny committed roster and proves it refuses invalid evidence. The release note distinguishes certified hosts from unpassed gaps and retains the actual evidence.
 
 ## Scope delta
 
 **Scope delta**: The release path adopts the standard modflow_tools rules for
-which green tests rerun. The original extra proof requirements for reusing
-an unselected case and the original ban on a one-time first build are replaced
-by the rules above. Keep independent release membership, acquisition,
-protected-skip and strict native checks at their existing boundaries.
+which green tests rerun. The original extra proof requirements for reusing an unselected case and the original ban on a one-time first build are replaced by the rules above. Keep independent release membership, acquisition, protected-skip and strict native checks at their existing boundaries.
 
 Maintainer, chat, 2026-11-24:
 
@@ -250,55 +72,13 @@ Maintainer, chat, 2026-11-25:
 
 ## Verification
 
-Extend `tests/test_test_graph_port.py` and the documented-command fixture in
-`tests/contract/test_release_members_contract.py`. Exercise the new command
-from the procedure in a package-free fixture and check the re-anchor pointer.
-Run changed fixture nodes together once. Include the strict acceptance and
-refusal control. Trace the existing prior-anchor invocation and trigger.
-Extend the existing selector CLI and historical transfer fixtures. Check
-unchanged and changed Python and Markdown promises, an ordinary non-promise
-file edit, a real protected dynamic consumer, and an incidental reference.
-Use the Markdown case to show that a guide's changed promise selects its
-explicit guard while edits to the described data itself do not.
-Keep only public promise checks and discard temporary development checks.
-Check that the exact old map is recovered and a changed map is refused.
-Compare the saved candidate read-only before filling any host gaps.
-Drive a good fixture before each refusal family. Run
-`python tests/tier_inventory.py check`, the plan's claim and link checks,
-and `git diff --check`. When the implementation is reviewed, run `certify` through
-`python -B dev/tools/test_graph_run.py` in the clean candidate checkout on each
-host, using its bound Python 3.13 interpreter. On Linux that is
-`/home/cairn/opt/python-3.13.13/bin/python3.13`; confirm the executable on the
-VM before running. Perform the one authorized first build per platform after
-the inventory is complete. Fill later gaps only with the named graph command.
-Join the three host verdicts in the release note only for the same full SHA.
-Record any missing authority or evidence as unpassed. No signing or
-re-anchoring is part of implementation verification.
+Extend `tests/test_test_graph_port.py` and the documented-command fixture in `tests/contract/test_release_members_contract.py`. Exercise the new command from the procedure in a package-free fixture and check the re-anchor pointer. Run changed fixture nodes together once. Include the strict acceptance and refusal control. Trace the existing prior-anchor invocation and trigger. Extend the existing selector CLI and historical transfer fixtures. Check unchanged and changed Python and Markdown promises, an ordinary non-promise file edit, a real protected dynamic consumer, and an incidental reference. Use the Markdown case to show that a guide's changed promise selects its explicit guard while edits to the described data itself do not. Keep only public promise checks and discard temporary development checks. Check that the exact old map is recovered and a changed map is refused. Compare the saved candidate read-only before filling any host gaps. Drive a good fixture before each refusal family. Run `python tests/tier_inventory.py check`, the plan's claim and link checks, and `git diff --check`. When the implementation is reviewed, run `certify` through `python -B dev/tools/test_graph_run.py` in the clean candidate checkout on each host, using its bound Python 3.13 interpreter. On Linux that is `/home/cairn/opt/python-3.13.13/bin/python3.13`; confirm the executable on the VM before running. Perform the one authorized first build per platform after the inventory is complete. Fill later gaps only with the named graph command. Join the three host verdicts in the release note only for the same full SHA. Record any missing authority or evidence as unpassed. No signing or re-anchoring is part of implementation verification.
 
-Add one small committed graph fixture for the merged updates. Advance through
-more than eight tiny commits and check the untouched pass, a changed guard,
-a newer matching failure after an ordinary pass, and a qualifying rerun.
-Exercise migration of an evicted legacy Markdown record in the same fixture.
-An exact digest and matching code bytes carry eligible rows. A mismatching
-digest, incorrect code bytes behind a listed ID, or lost later failure proof
-leaves a gap. The verdict path must leave the store unchanged.
+Add one small committed graph fixture for the merged updates. Advance through more than eight tiny commits and check the untouched pass, a changed guard, a newer matching failure after an ordinary pass, and a qualifying rerun. Exercise migration of an evicted legacy Markdown record in the same fixture. An exact digest and matching code bytes carry eligible rows. A mismatching digest, incorrect code bytes behind a listed ID, or lost later failure proof leaves a gap. The verdict path must leave the store unchanged.
 
-Exercise the byte-identical core with the two projects' configurations in
-disposable checkouts, using small saved results in each supported format.
-Check that the normal command reaches it in both and that Cairn's adapter
-refuses incomplete evidence. Give the core a required Cairn file whose
-ordinary policy would skip it or report green from a development result.
-Without an eligible release receipt it must remain a named gap. Record the
-exact shared source revision and whether the modflow_tools pilot has adopted it.
+Exercise the byte-identical core with the two projects' configurations in disposable checkouts, using small saved results in each supported format. Check that the normal command reaches it in both and that Cairn's adapter refuses incomplete evidence. Give the core a required Cairn file whose ordinary policy would skip it or report green from a development result. Without an eligible release receipt it must remain a named gap. Record the exact shared source revision and whether the modflow_tools pilot has adopted it.
 
-Record the reviewed upstream selector revision before porting. Test the
-body-only, promise and lost public binding, test-helper and lost-input
-controls at the existing selection and verdict entry points. In the same
-fixture, temporarily change a fixture-only refusal outcome for a harmless
-synthetic input. Demonstrate that the existing named check detects the
-regression while graph status remains green. Restore the original code in
-the fixture. Reuse verified platform
-receipts and fill the remaining named gaps after the selector is in place.
+Record the reviewed upstream selector revision before porting. Test the body-only, promise and lost public binding, test-helper and lost-input controls at the existing selection and verdict entry points. In the same fixture, temporarily change a fixture-only refusal outcome for a harmless synthetic input. Demonstrate that the existing named check detects the regression while graph status remains green. Restore the original code in the fixture. Reuse verified platform receipts and fill the remaining named gaps after the selector is in place.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -308,16 +88,9 @@ receipts and fill the remaining named gaps after the selector is in place.
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
-The plan gives certification an independently sourced roster and fills named
-gaps with bounded graph runs. Its strict native evidence route is not yet
-wired to the graph runner.
+The plan gives certification an independently sourced roster and fills named gaps with bounded graph runs. Its strict native evidence route is not yet wired to the graph runner.
 
-**Blocking.** The accepted proposal requires gaps to be filled through the
-graph runner. The plan retains `security_check.py --record` and `--join`, but
-its current `run_suite()` starts `pytest tests` directly and
-`run_quality_gate()` starts the separate seed-0 gate
-(`release/security_check.py`, lines 1701–1767). Replace the Independent strict
-evidence paragraph with:
+**Blocking.** The accepted proposal requires gaps to be filled through the graph runner. The plan retains `security_check.py --record` and `--join`, but its current `run_suite()` starts `pytest tests` directly and `run_quality_gate()` starts the separate seed-0 gate (`release/security_check.py`, lines 1701–1767). Replace the Independent strict evidence paragraph with:
 
 > Keep `release/security_check.py --record` and `--join` and the Step 6
 > activation decision at their existing triggers. Implement a graph-runner
@@ -332,26 +105,13 @@ evidence paragraph with:
 > neutrality/redundancy, the signed prior-anchor collection and frozen-history
 > sweep at their existing triggers.
 
-Add a focused fixture showing the independent strict verifier accepting valid
-evidence and refusing invalid evidence.
+Add a focused fixture showing the independent strict verifier accepting valid evidence and refusing invalid evidence.
 
-**Non-blocking.** The documented-command fixture currently reads only
-`release/RELEASE_PROCESS.md` and asserts the existing broad command
-(`tests/contract/test_release_members_contract.py`, lines 40–89). Update it to
-exercise the new command in a package-free fixture and verify the re-anchor
-instructions point to that route.
+**Non-blocking.** The documented-command fixture currently reads only `release/RELEASE_PROCESS.md` and asserts the existing broad command (`tests/contract/test_release_members_contract.py`, lines 40–89). Update it to exercise the new command in a package-free fixture and verify the re-anchor instructions point to that route.
 
-**Foundations.** The plan's independent host rosters, named bounded gap
-execution, receipt origins and cutover order serve the accepted graph
-certification direction. Retaining the existing strict verifier is the
-alternative that preserves its independent judgment; the missing graph route
-must still meet its exact requirements. A required member or strict phase
-missing from a passing verdict would show the approach is wrong.
+**Foundations.** The plan's independent host rosters, named bounded gap execution, receipt origins and cutover order serve the accepted graph certification direction. Retaining the existing strict verifier is the alternative that preserves its independent judgment; the missing graph route must still meet its exact requirements. A required member or strict phase missing from a passing verdict would show the approach is wrong.
 
-**Coverage.** Static read of the plan, accepted proposal E and C, roster,
-graph fixture, documented-command fixture and strict entry points. No tests,
-Git operations or tracked writes were made during the review; not every
-roster case or security property was assessed. Security Review is separate.
+**Coverage.** Static read of the plan, accepted proposal E and C, roster, graph fixture, documented-command fixture and strict entry points. No tests, Git operations or tracked writes were made during the review; not every roster case or security property was assessed. Security Review is separate.
 
 ## Plan review -- GPT-6.2 Sol -- 2026-11-24
 
@@ -368,45 +128,15 @@ roster case or security property was assessed. Security Review is separate.
 2. **Best alternative.** Reuse the committed-byte verifier and the independent membership reader. Keep the strict checker as the authority for its evidence (`release/security_check.py`, lines 390–474 and 1219–1270).
 3. **What would show it wrong?** A dirty checkout, an unsupported protected skip, or a missed dependency yielding a passing verdict would break accepted C or E.
 
-**Blocking 1 — Verify the verdict source.** `certify` reads worktree
-configuration and results (`dev/tools/test_graph_run.py`, lines 1952–1992).
-Pin the full candidate SHA and tree, actual native host and Python 3.13
-patch at each certification entry. Verify all committed bytes and refuse
-untracked or ignored leaves before trusting candidate inputs and before
-returning a pass. Use this boundary for collection and execution. Disable
-entry-point autoload, clear inherited Python, pytest and strict-release
-controls, and pass fixed serial whole-file options. Suppress cache and
-bytecode writes from launch onward and keep evidence outside the checkout.
+**Blocking 1 — Verify the verdict source.** `certify` reads worktree configuration and results (`dev/tools/test_graph_run.py`, lines 1952–1992). Pin the full candidate SHA and tree, actual native host and Python 3.13 patch at each certification entry. Verify all committed bytes and refuse untracked or ignored leaves before trusting candidate inputs and before returning a pass. Use this boundary for collection and execution. Disable entry-point autoload, clear inherited Python, pytest and strict-release controls, and pass fixed serial whole-file options. Suppress cache and bytecode writes from launch onward and keep evidence outside the checkout.
 
-**Blocking 2 — Preserve both skip rules.** Require the exact opposite-host
-policy ID and collector reason for skips in the Mac comparator’s required
-files and for cases independently named in the native policy. For other
-protected cases, keep the prior Security Review requirement and verify the
-exact node, committed reason and applicable condition. The Windows skips
-in `dev/release/certification-evidence/README.md`, lines 54–55, show why
-applying the manifest to every protected skip would move a Step 6 condition
-into the routine route (`dev/rules/certifying-runs.md`, lines 36–42).
+**Blocking 2 — Preserve both skip rules.** Require the exact opposite-host policy ID and collector reason for skips in the Mac comparator’s required files and for cases independently named in the native policy. For other protected cases, keep the prior Security Review requirement and verify the exact node, committed reason and applicable condition. The Windows skips in `dev/release/certification-evidence/README.md`, lines 54–55, show why applying the manifest to every protected skip would move a Step 6 condition into the routine route (`dev/rules/certifying-runs.md`, lines 36–42).
 
-**Blocking 3 — Prove unchanged inputs before reuse.** Compare the full
-committed diff, including removals. Use selection to identify known affected
-files, then establish unchanged fixture and import closure, named and
-computed inputs, subprocess dependencies and filesystem sweeps for each
-reused file. Trace uncertain relationships even if a change selects another
-test. Unknown inputs or environment dependencies leave a gap. Plant one
-change selected for one file and read indirectly by another, since the
-inventory omits sweeps (`tests/tier_inventory.py`, lines 496–505).
+**Blocking 3 — Prove unchanged inputs before reuse.** Compare the full committed diff, including removals. Use selection to identify known affected files, then establish unchanged fixture and import closure, named and computed inputs, subprocess dependencies and filesystem sweeps for each reused file. Trace uncertain relationships even if a change selects another test. Unknown inputs or environment dependencies leave a gap. Plant one change selected for one file and read indirectly by another, since the inventory omits sweeps (`tests/tier_inventory.py`, lines 496–505).
 
-The strict checker can share a launch boundary at its existing trigger. Carry
-its nonce-bound default and global seed-0 sessions over the complete shipped
-selection and let the checker validate its raw collection and phase reports.
-Keep strict activation with Step 6 and the signed prior-anchor verifier’s
-collection in its own procedure. Apply the fresh receipt requirements to
-historical imports and keep gaps unpassed when filling them would require a
-wholesale seed.
+The strict checker can share a launch boundary at its existing trigger. Carry its nonce-bound default and global seed-0 sessions over the complete shipped selection and let the checker validate its raw collection and phase reports. Keep strict activation with Step 6 and the signed prior-anchor verifier’s collection in its own procedure. Apply the fresh receipt requirements to historical imports and keep gaps unpassed when filling them would require a wholesale seed.
 
-**Coverage.** Static read of the plan, accepted C and E, graph launch and
-board, roster, comparator, collector, historical evidence, and strict and
-prior-anchor routes. No tests, platform runs or implementation review.
+**Coverage.** Static read of the plan, accepted C and E, graph launch and board, roster, comparator, collector, historical evidence, and strict and prior-anchor routes. No tests, platform runs or implementation review.
 
 ## Plan review response -- Codex -- 2026-11-24
 
@@ -432,42 +162,15 @@ The re-anchor pointer passed the single-file prose gates. Its commit is held for
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The independent host rosters, exact candidate checks and bounded case
-receipts aim to make release decisions from trustworthy evidence while
-running only checks whose evidence needs repair.
+The independent host rosters, exact candidate checks and bounded case receipts aim to make release decisions from trustworthy evidence while running only checks whose evidence needs repair.
 
-**Blocking — A usable baseline and reuse are missing.** `_same_inputs` in
-`dev/tools/graph_release.py` allows reuse across changed trees only for
-literal-only tests after documentation-only changes. `_literal_test` rejects
-any nonempty ancestor `conftest.py`; Cairn's `tests/conftest.py` is nonempty.
-Thus this rule cannot reuse a current Cairn test across a changed tree. The
-implementation evidence above reports 143 Mac gaps in an empty store, while
-the plan forbids seeding a broad run or its equivalent in arbitrary batches.
-Demonstrate a lawful source of qualifying baseline evidence and affirmative
-input and environment proof for actual Cairn tests, including a bounded gap
-fill and a receipt retained across a committed unrelated change. If those
-outcomes cannot be delivered, surface a grouped scope delta to the Maintainer.
+**Blocking — A usable baseline and reuse are missing.** `_same_inputs` in `dev/tools/graph_release.py` allows reuse across changed trees only for literal-only tests after documentation-only changes. `_literal_test` rejects any nonempty ancestor `conftest.py`; Cairn's `tests/conftest.py` is nonempty. Thus this rule cannot reuse a current Cairn test across a changed tree. The implementation evidence above reports 143 Mac gaps in an empty store, while the plan forbids seeding a broad run or its equivalent in arbitrary batches. Demonstrate a lawful source of qualifying baseline evidence and affirmative input and environment proof for actual Cairn tests, including a bounded gap fill and a receipt retained across a committed unrelated change. If those outcomes cannot be delivered, surface a grouped scope delta to the Maintainer.
 
-**Blocking — Gaps have no actionable reason.** `_release_verdict` in
-`dev/tools/test_graph_run.py` prints only file names for gaps, while
-`graph_release.eligible` returns a boolean. The plan requires a rerun reason;
-the output cannot distinguish changed inputs or environment from incomplete
-receipt evidence. Return and print a specific reason for each gap, with CLI
-controls for changed source, changed environment and incomplete receipt;
-keep the original SHA visible for reused evidence.
+**Blocking — Gaps have no actionable reason.** `_release_verdict` in `dev/tools/test_graph_run.py` prints only file names for gaps, while `graph_release.eligible` returns a boolean. The plan requires a rerun reason; the output cannot distinguish changed inputs or environment from incomplete receipt evidence. Return and print a specific reason for each gap, with CLI controls for changed source, changed environment and incomplete receipt; keep the original SHA visible for reused evidence.
 
-**Foundations.** The direction is sound: use the existing graph and independent
-membership readers with conservative affirmative evidence. A normal unrelated
-change forcing the entire roster to rerun, or a missing required case passing,
-would show that the approach has failed its purpose. The developer-facing
-procedure places duties in the authoritative certifying-runs home without an
-embedded person-level decision.
+**Foundations.** The direction is sound: use the existing graph and independent membership readers with conservative affirmative evidence. A normal unrelated change forcing the entire roster to rerun, or a missing required case passing, would show that the approach has failed its purpose. The developer-facing procedure places duties in the authoritative certifying-runs home without an embedded person-level decision.
 
-**Coverage.** Static read of the plan, committed graph and release changes,
-procedure, CLI and targeted existing fixture evidence. No platform runs,
-suites, complete roster-by-roster audit, shared re-anchor draft or independent
-Security Review. The findings exceed the review target because they identify
-both the workflow obstruction and the evidence needed to close it.
+**Coverage.** Static read of the plan, committed graph and release changes, procedure, CLI and targeted existing fixture evidence. No platform runs, suites, complete roster-by-roster audit, shared re-anchor draft or independent Security Review. The findings exceed the review target because they identify both the workflow obstruction and the evidence needed to close it.
 
 ## Code review -- GPT-6.2 Sol -- 2026-11-24
 
@@ -478,114 +181,30 @@ both the workflow obstruction and the evidence needed to close it.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-**Should this happen as framed?** Yes. The independent tier roster
-(`tests/tier_inventory.py`, lines 474–526), Mac membership reader and native
-policy (`dev/tools/graph_release.py`, lines 278–290,363–376) give release evidence
-an independent expected population. The fixed case-phase validator
-(`graph_release.py`, lines 332–360) rejects missing teardown and expected failures.
+**Should this happen as framed?** Yes. The independent tier roster (`tests/tier_inventory.py`, lines 474–526), Mac membership reader and native policy (`dev/tools/graph_release.py`, lines 278–290,363–376) give release evidence an independent expected population. The fixed case-phase validator (`graph_release.py`, lines 332–360) rejects missing teardown and expected failures.
 
-**What is the best alternative?** Keep the graph's bounded acquisition
-route and reuse the existing exact checkout verifier, with the state
-checks below before evidence is read or credited. Leave strict validation
-with its independent checker. Its default and seed-0 calls pass the
-existing inputs through the shared launch boundary
-(`release/security_check.py`, lines 1714–1737, `tests/quality_gate.py`, lines 171–213).
-The committed fixture checks both order reports and a structurally valid
-synthetic counterpart at join (`tests/test_security_check.py`, lines 1170–1215).
+**What is the best alternative?** Keep the graph's bounded acquisition route and reuse the existing exact checkout verifier, with the state checks below before evidence is read or credited. Leave strict validation with its independent checker. Its default and seed-0 calls pass the existing inputs through the shared launch boundary (`release/security_check.py`, lines 1714–1737, `tests/quality_gate.py`, lines 171–213). The committed fixture checks both order reports and a structurally valid synthetic counterpart at join (`tests/test_security_check.py`, lines 1170–1215).
 
-**What would show it wrong?** An extra module loaded before exact checkout
-verification, a retained receipt after its proof is lost, an inapplicable
-skip credited as native, or reused evidence from a different loaded
-environment would invalidate a release verdict.
+**What would show it wrong?** An extra module loaded before exact checkout verification, a retained receipt after its proof is lost, an inapplicable skip credited as native, or reused evidence from a different loaded environment would invalidate a release verdict.
 
-**Blocking 1 — Put the checkout check before candidate inputs.** The CLI
-loads graph configuration and the verdict reads the board before opening
-the candidate (`dev/tools/test_graph_run.py`, lines 2141–2188).
-`graph_release.py`, lines 56–77,253–278 hashes committed reader sources and then
-imports from the worktree before rejecting extra leaves. In particular,
-`release/` is a namespace directory in the reviewed tree and an extra
-package initializer can execute before the anticipated refusal. Use a
-trusted bootstrap to pin HEAD and the tree and check exact paths, modes
-and bytes before importing candidate readers or reading candidate
-configuration. Use the release checker's sterile Git posture through the
-certification identity and historical selection reads
-(`release/security_check.py`, lines 797–873, `dev/tools/test_graph.py`, lines 435–469,504–532).
-Recheck the candidate at the final successful boundary of each release
-entry, including collection-only writes and no-op execution. Close with
-a clean production-entry control and a dirty-reader refusal that shows no
-candidate initializer was loaded. The connected fixture currently replaces
-both `open_candidate` and the byte verifier
-(`tests/test_test_graph_port.py`, lines 174–188).
+**Blocking 1 — Put the checkout check before candidate inputs.** The CLI loads graph configuration and the verdict reads the board before opening the candidate (`dev/tools/test_graph_run.py`, lines 2141–2188). `graph_release.py`, lines 56–77,253–278 hashes committed reader sources and then imports from the worktree before rejecting extra leaves. In particular, `release/` is a namespace directory in the reviewed tree and an extra package initializer can execute before the anticipated refusal. Use a trusted bootstrap to pin HEAD and the tree and check exact paths, modes and bytes before importing candidate readers or reading candidate configuration. Use the release checker's sterile Git posture through the certification identity and historical selection reads (`release/security_check.py`, lines 797–873, `dev/tools/test_graph.py`, lines 435–469,504–532). Recheck the candidate at the final successful boundary of each release entry, including collection-only writes and no-op execution. Close with a clean production-entry control and a dirty-reader refusal that shows no candidate initializer was loaded. The connected fixture currently replaces both `open_candidate` and the byte verifier (`tests/test_test_graph_port.py`, lines 174–188).
 
-**Blocking 2 — Keep the receipt attached to its proof and order.** Receipt
-validation accepts `stale` and the stored origin, IDs and phases without
-checking an acquisition sequence or evidence reference
-(`graph_release.py`, lines 478–499). Snapshot eviction drops the file history
-without invalidating those receipts
-(`test_graph_run.py`, lines 595–610,1837–1846,2068–2077). The ordinary board
-summary can also hide an applicable later failure if an even later
-ordinary pass turns the row green (`test_graph_run.py`, lines 913–947). Bind the
-receipt and collection proof to the original acquisition under the writer
-lock, leave a gap when the proof is lost, and compare applicable failures
-directly with the receipt's acquisition. A development pass cannot reinstate
-an invalidated certification receipt. The focused refusal should cover
-eviction and a release pass followed by a matching failure and an ordinary
-pass.
+**Blocking 2 — Keep the receipt attached to its proof and order.** Receipt validation accepts `stale` and the stored origin, IDs and phases without checking an acquisition sequence or evidence reference (`graph_release.py`, lines 478–499). Snapshot eviction drops the file history without invalidating those receipts (`test_graph_run.py`, lines 595–610,1837–1846,2068–2077). The ordinary board summary can also hide an applicable later failure if an even later ordinary pass turns the row green (`test_graph_run.py`, lines 913–947). Bind the receipt and collection proof to the original acquisition under the writer lock, leave a gap when the proof is lost, and compare applicable failures directly with the receipt's acquisition. A development pass cannot reinstate an invalidated certification receipt. The focused refusal should cover eviction and a release pass followed by a matching failure and an ordinary pass.
 
-**Blocking 3 — Bind the actual environment and prove the full input closure.**
-The environment hash covers selected Python sources, distribution metadata
-and known executable bytes (`graph_release.py`, lines 85–116). It does not bind
-the actual pytest, collector and loaded plug-in origins to the acquisition
-(`test_graph_plugin.py`, lines 255–268), most installed runtime bytes, or relevant
-inherited launch settings. The test report records the collector item path
-without the origin of its test callable. The canary compares only the
-development fingerprint, so a changed Bash that invalidates release
-receipts can still bypass the canary on re-execution
-(`test_graph_run.py`, lines 1722–1725,1742–1758,1817–1823,1851–1855). Capture
-the effective release environment and actual origins for collection and
-execution, check them again before binding evidence, and use that identity
-for both canaries and receipt eligibility. Keep raw private environment
-values out of the store. The documented literal-only reuse proof also
-misses package initializers and configured plug-ins that can read changed
-documentation even when the test body and every conftest are inert
-(`graph_release.py`, lines 427–475). Include that surrounding import and hook
-closure in the positive proof, or keep the file as a gap. A changed
-initializer input and an environment-sensitive case should each make a
-previously eligible receipt ineligible.
+**Blocking 3 — Bind the actual environment and prove the full input closure.** The environment hash covers selected Python sources, distribution metadata and known executable bytes (`graph_release.py`, lines 85–116). It does not bind the actual pytest, collector and loaded plug-in origins to the acquisition (`test_graph_plugin.py`, lines 255–268), most installed runtime bytes, or relevant inherited launch settings. The test report records the collector item path without the origin of its test callable. The canary compares only the development fingerprint, so a changed Bash that invalidates release receipts can still bypass the canary on re-execution (`test_graph_run.py`, lines 1722–1725,1742–1758,1817–1823,1851–1855). Capture the effective release environment and actual origins for collection and execution, check them again before binding evidence, and use that identity for both canaries and receipt eligibility. Keep raw private environment values out of the store. The documented literal-only reuse proof also misses package initializers and configured plug-ins that can read changed documentation even when the test body and every conftest are inert (`graph_release.py`, lines 427–475). Include that surrounding import and hook closure in the positive proof, or keep the file as a gap. A changed initializer input and an environment-sensitive case should each make a previously eligible receipt ineligible.
 
-**Blocking 4 — Require review and observed provenance for protected skips.**
-The implementation treats only the security tier as protected
-(`graph_release.py`, lines 289–290). The project rule also protects hostile-state
-and refusal cases. For example, the integration-tier
-`test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant`
-has a Windows skip that the ordinary path can accept
-(`tests/test_doc_drift_tools.py`, lines 461–470). Use the operative protected
-case coverage across tiers. A matching phase and reason with an eligible
-declaration somewhere in the AST does not show which declaration produced
-the skip (`graph_release.py`, lines 212–250,353–358). Bind the observed skip to
-the exact source declaration or the independent collector policy. Leave
-unknown declarations and unreviewed protected cases as gaps.
+**Blocking 4 — Require review and observed provenance for protected skips.** The implementation treats only the security tier as protected (`graph_release.py`, lines 289–290). The project rule also protects hostile-state and refusal cases. For example, the integration-tier `test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant` has a Windows skip that the ordinary path can accept (`tests/test_doc_drift_tools.py`, lines 461–470). Use the operative protected case coverage across tiers. A matching phase and reason with an eligible declaration somewhere in the AST does not show which declaration produced the skip (`graph_release.py`, lines 212–250,353–358). Bind the observed skip to the exact source declaration or the independent collector policy. Leave unknown declarations and unreviewed protected cases as gaps.
 
-**Exact Windows routine skip approvals.** The following committed
-setup markers are approved for Windows routine graph certification. The
-first is a POSIX capture test and Windows has a separate real-worker
-hook-index case (`tests/security/test_git_read.py`, lines 614–619,1988–2001).
-The second directly constructs and invokes the POSIX shim. Windows has a
-different relay route (`tests/test_portable_security_sweeps.py`, lines 2773–2818,3423–3427).
+**Exact Windows routine skip approvals.** The following committed setup markers are approved for Windows routine graph certification. The first is a POSIX capture test and Windows has a separate real-worker hook-index case (`tests/security/test_git_read.py`, lines 614–619,1988–2001). The second directly constructs and invokes the POSIX shim. Windows has a different relay route (`tests/test_portable_security_sweeps.py`, lines 2773–2818,3423–3427).
 
 | Host | Exact node | Exact reason | Exact source predicate |
 | --- | --- | --- | --- |
 | windows | `tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment` | the test replaces the POSIX capture function; Windows runs the hook-index read in its worker | `os.name == 'nt'` |
 | windows | `tests/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms` | the POSIX Git shim; Windows reaches Git through a compiled relay | `os.name != 'posix'` |
 
-Missing Git and other dynamic conditions remain gaps. These two approvals
-apply to routine graph evidence and grant no strict verifier policy change.
+Missing Git and other dynamic conditions remain gaps. These two approvals apply to routine graph evidence and grant no strict verifier policy change.
 
-**Coverage.** Static read of the committed roster, graph CLI, collection
-plug-in, receipt store, skip and reuse validators, native policy and
-strict launch handoff. Read the implementation's focused fixture evidence
-and historical Windows report. No pytest, platform run, historical import
-or audit of every skip, dependency or fixture ran in this pass.
+**Coverage.** Static read of the committed roster, graph CLI, collection plug-in, receipt store, skip and reuse validators, native policy and strict launch handoff. Read the implementation's focused fixture evidence and historical Windows report. No pytest, platform run, historical import or audit of every skip, dependency or fixture ran in this pass.
 
 ## Plan amendment review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -595,19 +214,9 @@ or audit of every skip, dependency or fixture ran in this pass.
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
-The amendment follows the Maintainer's direction: complete Cairn's declarations
-before one initial roster build per host, and use modflow_tools' green-result
-rules. In both selectors, an ordinary definition change selects its guards;
-a promise change also spreads to guards of direct users
-(`tools/test_graph.py` in modflow_tools and `dev/tools/test_graph.py` in Cairn,
-`select_tests`). The proposed acceptance checks exercise that distinction.
-The existing graph is the simpler route; a second testing system is not needed.
-Strict evidence remains at its separately scheduled trigger.
+The amendment follows the Maintainer's direction: complete Cairn's declarations before one initial roster build per host, and use modflow_tools' green-result rules. In both selectors, an ordinary definition change selects its guards; a promise change also spreads to guards of direct users (`tools/test_graph.py` in modflow_tools and `dev/tools/test_graph.py` in Cairn, `select_tests`). The proposed acceptance checks exercise that distinction. The existing graph is the simpler route; a second testing system is not needed. Strict evidence remains at its separately scheduled trigger.
 
-**Coverage.** Static review of the amendment and the corresponding selection
-branches in both repositories. No tests, platform runs, implementation review,
-or broader security review were performed. Independent Security Review remains
-separate.
+**Coverage.** Static review of the amendment and the corresponding selection branches in both repositories. No tests, platform runs, implementation review, or broader security review were performed. Independent Security Review remains separate.
 
 ## Plan change -- Codex -- 2026-11-24
 
@@ -628,39 +237,13 @@ the same graph rule, and allow the one authorized first roster build per host.
 **Elapsed**: about 5 minutes of review
 **Tokens**: unknown
 
-**Should this happen as framed?** Yes. The quoted Maintainer direction
-authorizes one first roster build per native host, on the same clean
-candidate after the declarations are complete. The existing opt-in is
-an exact `CAIRN_FULL_SUITE=1` check (`tests/conftest.py`,
-`_full_suite_override`). The first command is bounded by the independent
-host roster, and later runs fill named gaps. The recorded scope delta
-authorizes adopting the graph's selection and environment rules in place
-of the extra reuse proofs.
+**Should this happen as framed?** Yes. The quoted Maintainer direction authorizes one first roster build per native host, on the same clean candidate after the declarations are complete. The existing opt-in is an exact `CAIRN_FULL_SUITE=1` check (`tests/conftest.py`, `_full_suite_override`). The first command is bounded by the independent host roster, and later runs fill named gaps. The recorded scope delta authorizes adopting the graph's selection and environment rules in place of the extra reuse proofs.
 
-**Best alternative.** Reuse the existing selector and canary for routine
-release reuse and keep the release receipt tied to its original acquisition.
-This follows modflow_tools `c440b214` (`tools/test_graph.py`'s
-`select_tests` and `tools/test_graph_run.py`'s `canary_parts` and
-`run_command`). The independent roster, collection and skip validators
-still judge ordinary release evidence. The exact native skip rules, Mac
-passing-case requirement, and the strict checker's separate `--record`
-and `--join` triggers remain operative.
+**Best alternative.** Reuse the existing selector and canary for routine release reuse and keep the release receipt tied to its original acquisition. This follows modflow_tools `c440b214` (`tools/test_graph.py`'s `select_tests` and `tools/test_graph_run.py`'s `canary_parts` and `run_command`). The independent roster, collection and skip validators still judge ordinary release evidence. The exact native skip rules, Mac passing-case requirement, and the strict checker's separate `--record` and `--join` triggers remain operative.
 
-**What would show it wrong?** A later ordinary pass could hide an
-applicable failure from an intervening snapshot if validation kept the
-exact-snapshot comparison at `graph_release.py:558–561` in `035e35aa`.
-The development report compares failures only above its best ordinary
-pass (`test_graph_run.py:914–929`). The replacement compares later
-failures directly against the release receipt's acquisition sequence using
-the same graph selector and requires the focused different-snapshot
-refusal even after a later ordinary pass. An unauthorized broad start,
-wrong host roster, or a passing verdict with unsupported skip or phase
-evidence would also fail the plan.
+**What would show it wrong?** A later ordinary pass could hide an applicable failure from an intervening snapshot if validation kept the exact-snapshot comparison at `graph_release.py:558–561` in `035e35aa`. The development report compares failures only above its best ordinary pass (`test_graph_run.py:914–929`). The replacement compares later failures directly against the release receipt's acquisition sequence using the same graph selector and requires the focused different-snapshot refusal even after a later ordinary pass. An unauthorized broad start, wrong host roster, or a passing verdict with unsupported skip or phase evidence would also fail the plan.
 
-**Coverage.** Static review of the amended provision, its authority,
-the existing full-suite opt-in, the referenced modflow_tools selector
-and canary, and the receipt and independent evidence boundaries. No
-implementation review, test execution, native run or release ceremony.
+**Coverage.** Static review of the amended provision, its authority, the existing full-suite opt-in, the referenced modflow_tools selector and canary, and the receipt and independent evidence boundaries. No implementation review, test execution, native run or release ceremony.
 
 ## Bound plan amendment review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -671,15 +254,9 @@ implementation review, test execution, native run or release ceremony.
 **Elapsed**: about 1 minute
 **Tokens**: unknown
 
-The replacement makes a later failure match when the same graph comparison
-from its snapshot to the candidate leaves the file unselected, and prevents a
-later development pass from clearing the release gap. This gives the earlier
-review's green-result rule a concrete comparison and preserves the failure
-check. No additional blocking finding arose in this narrow review.
+The replacement makes a later failure match when the same graph comparison from its snapshot to the candidate leaves the file unselected, and prevents a later development pass from clearing the release gap. This gives the earlier review's green-result rule a concrete comparison and preserves the failure check. No additional blocking finding arose in this narrow review.
 
-**Coverage.** Read the replacement wording and the prior ordinary amendment
-review. No tests, platform runs, implementation edits, or independent security
-review were performed.
+**Coverage.** Read the replacement wording and the prior ordinary amendment review. No tests, platform runs, implementation edits, or independent security review were performed.
 
 ## Plan response -- Codex -- 2026-11-24
 
@@ -687,11 +264,7 @@ review were performed.
 **Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
 **Disposition**: ready-to-implement
 
-The bound ordinary and Security Reviews accepted the replacement in
-`e57b2f67` and `c12e18d3`. The same selection rule decides which newer failures
-apply. The initial host runs wait for the promise inventory and the reviewed
-implementation. The advisory reader still encounters the legacy review
-format; the two exact approvals above establish this disposition.
+The bound ordinary and Security Reviews accepted the replacement in `e57b2f67` and `c12e18d3`. The same selection rule decides which newer failures apply. The initial host runs wait for the promise inventory and the reviewed implementation. The advisory reader still encounters the legacy review format; the two exact approvals above establish this disposition.
 
 ## Amendment implementation evidence -- Codex -- 2026-11-24
 
@@ -704,19 +277,9 @@ The release view now uses the development selector and canary. It checks newer f
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
-`gap_reason` uses the same cached graph selector for receipt reuse and newer
-failures, and a later ordinary pass does not clear a matching failure.
-`run_command` selects the candidate host roster for the opted-in initial run,
-exempts that run from the batch limit, prevents a second initial run after
-certification starts, and suppresses failure spread for named selection.
-Environment changes use the existing fingerprint and canary while retaining
-eligible receipts. The focused fixture covers the opt-in, roster, body versus
-promise selection, environment canary, and a later matching failure.
+`gap_reason` uses the same cached graph selector for receipt reuse and newer failures, and a later ordinary pass does not clear a matching failure. `run_command` selects the candidate host roster for the opted-in initial run, exempts that run from the batch limit, prevents a second initial run after certification starts, and suppresses failure spread for named selection. Environment changes use the existing fingerprint and canary while retaining eligible receipts. The focused fixture covers the opt-in, roster, body versus promise selection, environment canary, and a later matching failure.
 
-**Coverage.** Static review of the scoped implementation against the accepted
-amendment. The author reported the focused CLI fixture passed in 3.57 seconds;
-this review did not rerun it. No host execution, pin work, or broader security
-review was performed.
+**Coverage.** Static review of the scoped implementation against the accepted amendment. The author reported the focused CLI fixture passed in 3.57 seconds; this review did not rerun it. No host execution, pin work, or broader security review was performed.
 
 ## Scoped code Security Review -- GPT-6.2 Sol -- 2026-11-24
 
@@ -725,53 +288,21 @@ review was performed.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-**Should this happen as framed?** Yes. The independent host roster and
-shared selector implement the accepted first-build and reuse rules
-(`dev/tools/test_graph_run.py`, lines 1704–1713,
-`dev/tools/graph_release.py`, lines 505–512).
+**Should this happen as framed?** Yes. The independent host roster and shared selector implement the accepted first-build and reuse rules (`dev/tools/test_graph_run.py`, lines 1704–1713, `dev/tools/graph_release.py`, lines 505–512).
 
-**Best alternative.** Keep the existing selector and canary. Preserve the
-release evidence that their decisions depend on when the development board
-moves or prunes records.
+**Best alternative.** Keep the existing selector and canary. Preserve the release evidence that their decisions depend on when the development board moves or prunes records.
 
-**What would show it wrong?** Two simultaneous initial starts, a lost
-matching failure, a successful canary that leaves the environment unaccepted,
-or a receipt missing its acquisition proof would each violate the plan.
+**What would show it wrong?** Two simultaneous initial starts, a lost matching failure, a successful canary that leaves the environment unaccepted, or a receipt missing its acquisition proof would each violate the plan.
 
-**Blocking 1.** The initial-build check runs before the writer lock.
-Two commands can both see a fresh store and execute the full host roster
-before either writes (`dev/tools/test_graph_run.py`, lines 1704–1713,
-1875–1891). Claim the initial build atomically before case execution and
-define how an interrupted build leaves named gaps.
+**Blocking 1.** The initial-build check runs before the writer lock. Two commands can both see a fresh store and execute the full host roster before either writes (`dev/tools/test_graph_run.py`, lines 1704–1713, 1875–1891). Claim the initial build atomically before case execution and define how an interrupted build leaves named gaps.
 
-**Blocking 2.** Moving a development failure changes its snapshot, and
-snapshot eviction deletes its record. An older release receipt can survive
-while the later failure disappears from the list checked by the verdict
-(`dev/tools/test_graph_run.py`, lines 570–610,
-`dev/tools/graph_release.py`, lines 505–512). Preserve each applicable
-failure's original snapshot and order while its release receipt is live, or
-leave a gap when the evidence is lost.
+**Blocking 2.** Moving a development failure changes its snapshot, and snapshot eviction deletes its record. An older release receipt can survive while the later failure disappears from the list checked by the verdict (`dev/tools/test_graph_run.py`, lines 570–610, `dev/tools/graph_release.py`, lines 505–512). Preserve each applicable failure's original snapshot and order while its release receipt is live, or leave a gap when the evidence is lost.
 
-**Blocking 3.** A program-only change can need only marked canary parts.
-Their successful results are discarded. When the named files already have
-reusable receipts, there are no full-file results to write, so the command
-can succeed while the report still requests the canary
-(`dev/tools/test_graph_run.py`, lines 1231–1270, 1919–1928, 1960–1964).
-Persist acceptance after a successful marked-only canary with no full-file
-results.
+**Blocking 3.** A program-only change can need only marked canary parts. Their successful results are discarded. When the named files already have reusable receipts, there are no full-file results to write, so the command can succeed while the report still requests the canary (`dev/tools/test_graph_run.py`, lines 1231–1270, 1919–1928, 1960–1964). Persist acceptance after a successful marked-only canary with no full-file results.
 
-**Blocking 4.** The acquisition validates runtime paths and discards them.
-The stored identity has the pytest version, but the reuse reader does not
-require it (`dev/tools/graph_release.py`, lines 221–226, 355–382, 432–450,
-484–493). Preserve and validate the observed runtime and test origins with
-the receipt. Check the candidate and acquisition identity inside the writer
-boundary and before returning success. The execution path currently checks
-before acquiring the writer lock (`dev/tools/test_graph_run.py`,
-lines 1856–1891, 1960–1968).
+**Blocking 4.** The acquisition validates runtime paths and discards them. The stored identity has the pytest version, but the reuse reader does not require it (`dev/tools/graph_release.py`, lines 221–226, 355–382, 432–450, 484–493). Preserve and validate the observed runtime and test origins with the receipt. Check the candidate and acquisition identity inside the writer boundary and before returning success. The execution path currently checks before acquiring the writer lock (`dev/tools/test_graph_run.py`, lines 1856–1891, 1960–1968).
 
-**Coverage.** Static read of the exact patch, accepted amendment, selector,
-writer and eviction behavior, launch inputs, and reported fixture evidence.
-No tests, native roster builds, strict reruns, or repin.
+**Coverage.** Static read of the exact patch, accepted amendment, selector, writer and eviction behavior, launch inputs, and reported fixture evidence. No tests, native roster builds, strict reruns, or repin.
 
 ## Code review response -- Codex -- 2026-11-24
 
@@ -827,21 +358,11 @@ The unsigned transition packet and independent reader inputs were prepared on `d
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The two exact roster entries match the existing source predicates in
-`tests/test_doc_drift_tools.py`. The Windows junction-containment case skips
-outside Windows (lines 1097–1098) and the POSIX ancestor-replacement case
-skips on Windows (lines 1128–1129).
+The two exact roster entries match the existing source predicates in `tests/test_doc_drift_tools.py`. The Windows junction-containment case skips outside Windows (lines 1097–1098) and the POSIX ancestor-replacement case skips on Windows (lines 1128–1129).
 
-Adding the two identities to the existing manifest preserves the independent
-readers' checks. The count changes to 30 Windows and 315 POSIX entries, and
-the connected-runner fixture updates only the literal it replaces. Treating
-either case as a permitted skip on its native host, or accepting a different
-case or setup reason under the opposite-host policy, would invalidate the
-change. The portable sweep skip approval remains intact.
+Adding the two identities to the existing manifest preserves the independent readers' checks. The count changes to 30 Windows and 315 POSIX entries, and the connected-runner fixture updates only the literal it replaces. Treating either case as a permitted skip on its native host, or accepting a different case or setup reason under the opposite-host policy, would invalidate the change. The portable sweep skip approval remains intact.
 
-**Coverage.** Static review of the committed manifest and fixture diff, the
-two skip predicates, and the collection and receipt readers. No tests, host
-runs, or broader review.
+**Coverage.** Static review of the committed manifest and fixture diff, the two skip predicates, and the collection and receipt readers. No tests, host runs, or broader review.
 
 ## Focused evidence update -- Codex -- 2026-11-24
 
@@ -857,26 +378,12 @@ The Maintainer accepted the pin preparation work, and its disposable handoff pas
 **Elapsed**: unknown
 **Tokens**: unknown
 
-- Approve the exact Linux routine setup skip for
-  `tests/test_security_marker.py::test_real_tree_strict_collection_removes_only_the_reviewed_files`.
-  The committed predicate is `sys.platform not in {'darwin', 'win32'}`
-  and the reason is `strict native collection is supported on Mac and Windows`
-  (`tests/test_security_marker.py`, lines 213–215). The existing verifier
-  evaluates that predicate, and the approval applies only to routine Linux evidence.
-- Approve the exact POSIX native roster row for
-  `tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent`.
-  Its committed predicate is `os.name == 'nt'` with reason
-  `Windows disallows a trailing space in a directory name`
-  (`tests/test_manifest.py`, lines 242–248). Windows needs the canonical
-  opposite-host skip and POSIX hosts still require a pass.
+- Approve the exact Linux routine setup skip for `tests/test_security_marker.py::test_real_tree_strict_collection_removes_only_the_reviewed_files`. The committed predicate is `sys.platform not in {'darwin', 'win32'}` and the reason is `strict native collection is supported on Mac and Windows` (`tests/test_security_marker.py`, lines 213–215). The existing verifier evaluates that predicate, and the approval applies only to routine Linux evidence.
+- Approve the exact POSIX native roster row for `tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent`. Its committed predicate is `os.name == 'nt'` with reason `Windows disallows a trailing space in a directory name` (`tests/test_manifest.py`, lines 242–248). Windows needs the canonical opposite-host skip and POSIX hosts still require a pass.
 
-The three case-folding checks depend on actual filesystem behavior and will
-run on a temporary Linux volume under their existing rules. The author
-reported that the separate fixture-parent repair passed its focused Mac case.
+The three case-folding checks depend on actual filesystem behavior and will run on a temporary Linux volume under their existing rules. The author reported that the separate fixture-parent repair passed its focused Mac case.
 
-**Coverage.** Static review of the two exact declarations, the existing
-predicate and roster readers, and their applicability. No tests, native
-certification, review of the fixture repair, or broader review.
+**Coverage.** Static review of the two exact declarations, the existing predicate and roster readers, and their applicability. No tests, native certification, review of the fixture repair, or broader review.
 
 ## Scoped Meter applicability Security Review -- GPT-6.2 Sol -- 2026-11-24
 
@@ -886,21 +393,15 @@ certification, review of the fixture repair, or broader review.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Approve the three exact POSIX roster entries in
-`tests/integration/test_meter.py`:
+Approve the three exact POSIX roster entries in `tests/integration/test_meter.py`:
 
 - `test_an_antigravity_conversation_with_an_unreadable_file_is_left_unattributed`
 - `test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed`
 - `test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed`
 
-The committed predicates exclude Windows from the two permission checks
-(lines 5205–5207 and 5530–5532) and the POSIX traversal check
-(lines 5375–5376). Windows may record the canonical opposite-host skip for
-these exact identities. POSIX hosts still require a pass. Running the
-permission checks as root remains ineligible for a receipt.
+The committed predicates exclude Windows from the two permission checks (lines 5205–5207 and 5530–5532) and the POSIX traversal check (lines 5375–5376). Windows may record the canonical opposite-host skip for these exact identities. POSIX hosts still require a pass. Running the permission checks as root remains ineligible for a receipt.
 
-**Coverage.** Static read of the existing predicates and roster. No tests,
-native certification, or broader review.
+**Coverage.** Static read of the existing predicates and roster. No tests, native certification, or broader review.
 
 ## Scoped hook applicability Security Review -- GPT-6.2 Sol -- 2026-11-25
 
@@ -910,17 +411,9 @@ native certification, or broader review.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Approve one exact POSIX roster entry,
-`tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]`.
-Only that case uses mode `0o644` and meets the existing Windows skip
-condition (`tests/test_intents_tool.py`, lines 1212–1221). The
-`framework` and `non-shell` cases still check refusal and preservation
-of the hook's bytes and mode on Windows (lines 1222–1234). POSIX
-certification still requires the non-executable case to pass.
+Approve one exact POSIX roster entry, `tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]`. Only that case uses mode `0o644` and meets the existing Windows skip condition (`tests/test_intents_tool.py`, lines 1212–1221). The `framework` and `non-shell` cases still check refusal and preservation of the hook's bytes and mode on Windows (lines 1222–1234). POSIX certification still requires the non-executable case to pass.
 
-**Coverage.** Static read of the committed parameter mapping, platform
-predicate, and surviving assertions. No tests, native certification, or
-broader review.
+**Coverage.** Static read of the committed parameter mapping, platform predicate, and surviving assertions. No tests, native certification, or broader review.
 
 ## Native graph progress -- Codex -- 2026-11-25
 
@@ -968,30 +461,15 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 **Elapsed**: unknown
 **Tokens**: unknown
 
-**Should this happen as framed?** Yes. Merge the per-host input record and
-eligible receipts under the existing lock. Keep each receipt's original
-acquisition and leave a named gap for selected files or unresolved newer
-failure evidence.
+**Should this happen as framed?** Yes. Merge the per-host input record and eligible receipts under the existing lock. Keep each receipt's original acquisition and leave a named gap for selected files or unresolved newer failure evidence.
 
-**Best alternative.** Recover legacy evidence from raw Git and compare it
-with the recorded snapshot digest before selection. The existing blob reader
-uses `cat-file --batch` without disabling replacement objects or hashing
-the bytes returned (`dev/tools/test_graph.py`, lines 478–503).
+**Best alternative.** Recover legacy evidence from raw Git and compare it with the recorded snapshot digest before selection. The existing blob reader uses `cat-file --batch` without disabling replacement objects or hashing the bytes returned (`dev/tools/test_graph.py`, lines 478–503).
 
-**What would show it wrong?** The recovered path-to-blob map can match the
-recorded digest while the selector sees code bytes that do not match a
-recorded blob ID.
+**What would show it wrong?** The recovered path-to-blob map can match the recorded digest while the selector sees code bytes that do not match a recorded blob ID.
 
-**Blocking.** Require replacement-free Git reads under the existing closed
-release Git posture for recovery, and hash each recovered code blob with
-the Git blob header before the selector uses it. Refuse recovery when the
-content does not match its recorded object ID, when a blob is missing, or
-when a raw read is inconsistent. Add a focused refusal control with returned
-code bytes that fail the hash check while the snapshot digest still matches.
+**Blocking.** Require replacement-free Git reads under the existing closed release Git posture for recovery, and hash each recovered code blob with the Git blob header before the selector uses it. Refuse recovery when the content does not match its recorded object ID, when a blob is missing, or when a raw read is inconsistent. Add a focused refusal control with returned code bytes that fail the hash check while the snapshot digest still matches.
 
-**Coverage.** Static read of the amended cells, the binding in `5525a52e`,
-the blob reader and failure-eviction logic. The author observed 114 exact
-snapshot matches. This review did not repeat that measurement or run tests.
+**Coverage.** Static read of the amended cells, the binding in `5525a52e`, the blob reader and failure-eviction logic. The author observed 114 exact snapshot matches. This review did not repeat that measurement or run tests.
 
 ## Plan change -- Codex -- 2026-11-25
 
@@ -1030,17 +508,9 @@ snapshot matches. This review did not repeat that measurement or run tests.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The revised Scope requires the release checker's sterile Git reader with
-replacement objects disabled. Each recovered code blob must match the Git
-hash of its header and bytes before the selector uses it. Verify both
-the snapshot digest and the actual code bytes because they establish
-different parts of the proof. A matching snapshot digest with incorrect
-code bytes leaves a named gap. Verification now requires that control.
-This closes the legacy recovery finding.
+The revised Scope requires the release checker's sterile Git reader with replacement objects disabled. Each recovered code blob must match the Git hash of its header and bytes before the selector uses it. Verify both the snapshot digest and the actual code bytes because they establish different parts of the proof. A matching snapshot digest with incorrect code bytes leaves a named gap. Verification now requires that control. This closes the legacy recovery finding.
 
-**Coverage.** Static recheck of the successor diff and its binding in
-`430265e0`, limited to the raw Git and blob proof. No tests, host runs,
-implementation, or review of the separate common-tool direction.
+**Coverage.** Static recheck of the successor diff and its binding in `430265e0`, limited to the raw Git and blob proof. No tests, host runs, implementation, or review of the separate common-tool direction.
 
 ## Plan change -- Codex -- 2026-11-25
 
@@ -1079,22 +549,11 @@ The shared-core wording and cross-project check close my finding on `383e20a2`.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Use the common core for merging, green status and verdicts. Cairn's
-adapter supplies the independent roster and decides which evidence can
-enter a release merge. A required row that is filtered out before the
-adapter checks it can make incomplete certification appear successful.
+Use the common core for merging, green status and verdicts. Cairn's adapter supplies the independent roster and decides which evidence can enter a release merge. A required row that is filtered out before the adapter checks it can make incomplete certification appear successful.
 
-**Blocking.** Require mandatory Cairn release admission before the shared
-core carries or merges evidence. The independent roster and its refusals
-take precedence over project skip and deselection settings and ordinary
-green records. Extend the existing incomplete-evidence control to give
-the core a required Cairn row that ordinary policy would skip or call
-green without a release receipt. Release certification must report a
-gap and withhold success.
+**Blocking.** Require mandatory Cairn release admission before the shared core carries or merges evidence. The independent roster and its refusals take precedence over project skip and deselection settings and ordinary green records. Extend the existing incomplete-evidence control to give the core a required Cairn row that ordinary policy would skip or call green without a release receipt. Release certification must report a gap and withhold success.
 
-**Coverage.** Static read of the common-core scope and the binding in
-`235deff43252ce98ac79f150238177ef666942cc`. No tests, implementation,
-host runs, or re-review of the closed raw Git finding.
+**Coverage.** Static read of the common-core scope and the binding in `235deff43252ce98ac79f150238177ef666942cc`. No tests, implementation, host runs, or re-review of the closed raw Git finding.
 
 ## Plan change -- Codex -- 2026-11-25
 
@@ -1131,16 +590,9 @@ host runs, or re-review of the closed raw Git finding.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The revised Scope requires Cairn release admission before the shared core
-carries or merges evidence. The independent roster and evidence refusals
-take precedence over configured skips, deselection and development-only
-passes. Verification now requires a named release gap when an independently
-required file lacks an eligible receipt even if ordinary policy would skip
-it or report it green. This closes the admission-precedence finding.
+The revised Scope requires Cairn release admission before the shared core carries or merges evidence. The independent roster and evidence refusals take precedence over configured skips, deselection and development-only passes. Verification now requires a named release gap when an independently required file lacks an eligible receipt even if ordinary policy would skip it or report it green. This closes the admission-precedence finding.
 
-**Coverage.** Static read of the exact correction and its binding in
-`ef43a1d8e081e86a52d86e44d26e50d2a27096a4`. No tests, implementation,
-host runs, or review of earlier scope.
+**Coverage.** Static read of the exact correction and its binding in `ef43a1d8e081e86a52d86e44d26e50d2a27096a4`. No tests, implementation, host runs, or review of earlier scope.
 
 ## Plan response -- Codex -- 2026-11-25
 
@@ -1148,21 +600,11 @@ host runs, or review of earlier scope.
 **Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
 **Disposition**: ready-to-implement
 
-Both reviews accepted the exact precedence correction. The shared certifier
-merges admitted evidence, carries eligible passes and identifies gaps. Cairn
-supplies its independent required roster and evidence checks before the
-merge. Raw Git must reproduce the digest and code bytes of older evidence
-before it can enter the current graph. Keep the named platform work moving
-on exact candidates and run the focused merge fixture before cutover.
+Both reviews accepted the exact precedence correction. The shared certifier merges admitted evidence, carries eligible passes and identifies gaps. Cairn supplies its independent required roster and evidence checks before the merge. Raw Git must reproduce the digest and code bytes of older evidence before it can enter the current graph. Keep the named platform work moving on exact candidates and run the focused merge fixture before cutover.
 
 ## Shared certifier implementation evidence -- Codex -- 2026-11-25
 
-`16114fd2` uses the common module for Cairn's verdict and rolling merge.
-The read-only Mac verdict retained 129 of 143 required files, including
-passes whose original input records had expired. The focused fixture failed
-before the first save. The second project's command still needs wiring.
-Both code reviews are due; these results do not close Step 2. Elapsed and
-tokens unknown.
+`16114fd2` uses the common module for Cairn's verdict and rolling merge. The read-only Mac verdict retained 129 of 143 required files, including passes whose original input records had expired. The focused fixture failed before the first save. The second project's command still needs wiring. Both code reviews are due; these results do not close Step 2. Elapsed and tokens unknown.
 
 ## Code review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1189,47 +631,18 @@ tokens unknown.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Cairn supplies the independent release roster before projection. Retain the
-shared core and verify the admitted inputs under the existing writer lock.
-A changed base, a lost newer failure, or an expired acquisition must never
-make an ineligible result green.
+Cairn supplies the independent release roster before projection. Retain the shared core and verify the admitted inputs under the existing writer lock. A changed base, a lost newer failure, or an expired acquisition must never make an ineligible result green.
 
-1. The carry projection uses a selector closed over the board read before
-   the writer lock, while it checks rows from the fresh board. Rebuild the
-   selector and any ephemeral recovered inputs from the locked board so it
-   can compare a newer base or failure snapshot
-   (`dev/tools/test_graph_run.py`, lines 2014–2045).
-2. Carrying a legacy row sets its original test blob ID only for recovered
-   snapshots. Set that ID for live legacy receipts as well, using the
-   verified acquisition evidence before advancing the base. A live legacy
-   receipt must survive ordinary eviction once it has been admitted
-   (`dev/tools/test_graph_run.py`, lines 2032–2036,
-   `dev/tools/graph_release.py`, lines 634–653).
-3. The release path imports the new shared core before the checkout check.
-   Its path is required, but the pre-import byte check excludes
-   `dev/tools/`. Defer the new core import on the release path until
-   trusted startup verifies its committed mode and bytes
-   (`dev/tools/test_graph_run.py`, lines 70–76,
-   `dev/tools/graph_release.py`, lines 23–27 and 86–103).
-4. The rolling base check proves the path-to-ID map, while the cache reader
-   supplies opaque values for missing or mismatched bytes. Require verified
-   code bytes for release carry. When a later failure cannot be compared
-   because its code proof is incomplete, leave the row as a gap
-   (`dev/tools/test_graph_run.py`, lines 476–514,
-   `dev/tools/graph_release.py`, lines 575–609).
+1. The carry projection uses a selector closed over the board read before the writer lock, while it checks rows from the fresh board. Rebuild the selector and any ephemeral recovered inputs from the locked board so it can compare a newer base or failure snapshot (`dev/tools/test_graph_run.py`, lines 2014–2045).
+2. Carrying a legacy row sets its original test blob ID only for recovered snapshots. Set that ID for live legacy receipts as well, using the verified acquisition evidence before advancing the base. A live legacy receipt must survive ordinary eviction once it has been admitted (`dev/tools/test_graph_run.py`, lines 2032–2036, `dev/tools/graph_release.py`, lines 634–653).
+3. The release path imports the new shared core before the checkout check. Its path is required, but the pre-import byte check excludes `dev/tools/`. Defer the new core import on the release path until trusted startup verifies its committed mode and bytes (`dev/tools/test_graph_run.py`, lines 70–76, `dev/tools/graph_release.py`, lines 23–27 and 86–103).
+4. The rolling base check proves the path-to-ID map, while the cache reader supplies opaque values for missing or mismatched bytes. Require verified code bytes for release carry. When a later failure cannot be compared because its code proof is incomplete, leave the row as a gap (`dev/tools/test_graph_run.py`, lines 476–514, `dev/tools/graph_release.py`, lines 575–609).
 
-**Coverage.** Static read of the shared core, Cairn admission and merge,
-acquisition and failure handling, and focused fixture diff. Legacy recovery
-uses the sterile Git reader and hashes recovered code. No tests, host
-certification, or cross-project execution.
+**Coverage.** Static read of the shared core, Cairn admission and merge, acquisition and failure handling, and focused fixture diff. Legacy recovery uses the sterile Git reader and hashes recovered code. No tests, host certification, or cross-project execution.
 
 ## Rolling graph code review response -- Codex -- 2026-11-25
 
-Both reviews call for revision. Correct the locked carry, legacy receipt
-identity, pre-import verification and source proof. The modflow_tools
-session owns its command wiring and focused compatibility check. Use that
-result and the Cairn fixture to evaluate the shared module. Keep the
-native checks limited to named gaps. Elapsed and tokens unknown.
+Both reviews call for revision. Correct the locked carry, legacy receipt identity, pre-import verification and source proof. The modflow_tools session owns its command wiring and focused compatibility check. Use that result and the Cairn fixture to evaluate the shared module. Keep the native checks limited to named gaps. Elapsed and tokens unknown.
 
 ## Scoped session roster Security Review -- GPT-6.2 Sol -- 2026-11-25
 
@@ -1238,21 +651,11 @@ native checks limited to named gaps. Elapsed and tokens unknown.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Approve the 16 exact POSIX roster rows in this commit. In the saved Windows
-run on `bfc276ea`, the collection and result positions matched for all
-55, 77 and 12 cases in the three affected files. The proposed 12, 3 and 1
-cases respectively were skipped. The 12 child-output variants use the
-existing Windows exclusion for the shell stand-in. Three other cases
-require newline-bearing paths and one requires removing an open file.
-Each is already excluded on Windows by its source predicate. Windows may
-record the canonical opposite-host skip, and POSIX still requires a pass.
+Approve the 16 exact POSIX roster rows in this commit. In the saved Windows run on `bfc276ea`, the collection and result positions matched for all 55, 77 and 12 cases in the three affected files. The proposed 12, 3 and 1 cases respectively were skipped. The 12 child-output variants use the existing Windows exclusion for the shell stand-in. Three other cases require newline-bearing paths and one requires removing an open file. Each is already excluded on Windows by its source predicate. Windows may record the canonical opposite-host skip, and POSIX still requires a pass.
 
-The count is 30 Windows and 336 POSIX cases. The recomputed identity matches,
-and the connected fixture only updates the corresponding count literal.
+The count is 30 Windows and 336 POSIX cases. The recomputed identity matches, and the connected fixture only updates the corresponding count literal.
 
-**Coverage.** Static read of the platform predicates, manifest and fixture
-diff, and read-only pairing of saved Windows collection and outcomes. No
-new tests, host runs, or broader review.
+**Coverage.** Static read of the platform predicates, manifest and fixture diff, and read-only pairing of saved Windows collection and outcomes. No new tests, host runs, or broader review.
 
 ## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1278,67 +681,35 @@ new tests, host runs, or broader review.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The upstream approach preserves test-owned inputs, lost promises and public
-bindings, and Cairn's release admission. It relies on the named development
-check to detect a regression from an edit whose declared outcome is unchanged.
+The upstream approach preserves test-owned inputs, lost promises and public bindings, and Cairn's release admission. It relies on the named development check to detect a regression from an edit whose declared outcome is unchanged.
 
-**Blocking.** In Scope, replace the two sentences from “Withhold credit” to
-“graph remains green” with these words.
+**Blocking.** In Scope, replace the two sentences from “Withhold credit” to “graph remains green” with these words.
 
 > When a declaration cannot be compared, use known guards from both revisions and withhold reuse from the affected set. If its boundary is unknown, withhold reuse from that applicable group. Before review the implementation owner runs the applicable named check for any edit that can affect a guarded outcome, including existing refusal and hostile-state checks when applicable, even when the declared outcome is unchanged. Use direct `python -B -m pytest` with the named file or node where a graph run would keep the old pass.
 
-In Verification, replace “Use one applicable named development check for the
-body edit” with these words.
+In Verification, replace “Use one applicable named development check for the body edit” with these words.
 
 > In the same fixture, temporarily change a fixture-only refusal outcome for a harmless synthetic input. Demonstrate that the existing named check detects the regression while graph status remains green. Restore the original code in the fixture.
 
-**Coverage.** Static read of the exact Cairn amendment and the upstream
-modflow_tools plan at `b09b30f3`, limited to the assurance change. No
-implementation, rolling graph review, host runs, or tests.
+**Coverage.** Static read of the exact Cairn amendment and the upstream modflow_tools plan at `b09b30f3`, limited to the assurance change. No implementation, rolling graph review, host runs, or tests.
 
 ## Promise selector amendment response -- Codex -- 2026-11-25
 
-Applied the Security Review's exact corrections. The named development
-verification covers possible effects on guarded outcomes, including
-refusals, even with unchanged declarations. Missing comparison evidence
-holds the affected set, or the applicable group if the set cannot be
-bounded. The independent release rules still apply. Await the reviewed
-port source from modflow_tools. Elapsed and tokens unknown.
+Applied the Security Review's exact corrections. The named development verification covers possible effects on guarded outcomes, including refusals, even with unchanged declarations. Missing comparison evidence holds the affected set, or the applicable group if the set cannot be bounded. The independent release rules still apply. Await the reviewed port source from modflow_tools. Elapsed and tokens unknown.
 
 ## Shared certifier verification -- Codex -- 2026-11-25
 
-Cairn `cc0e28b8` and modflow_tools `8f36b73a` contain byte-identical common
-certifier code. One end-to-end check passed in a disposable modflow_tools
-copy. The modflow_tools session reports 11 focused checks passed against
-its committed integration. The Mac rolling-receipt fixture passed in 23.08
-seconds, with nine merged updates and a later failure kept visible.
+Cairn `cc0e28b8` and modflow_tools `8f36b73a` contain byte-identical common certifier code. One end-to-end check passed in a disposable modflow_tools copy. The modflow_tools session reports 11 focused checks passed against its committed integration. The Mac rolling-receipt fixture passed in 23.08 seconds, with nine merged updates and a later failure kept visible.
 
-The read-only Mac verdict at `c2a92e42` retained 129 of 143 required files
-after removing the recovery cutoff that had excluded 11 valid receipts.
-The graph file was unchanged. A harmless difference in the committed
-certifier's on-disk bytes made release startup refuse it. The named Windows
-batch at `bfc276ea` retained 68 of 88 required files before the next batch.
-These are interim results. The selector port, final native verdicts and
-trust operations remain open. Elapsed and tokens otherwise unknown.
+The read-only Mac verdict at `c2a92e42` retained 129 of 143 required files after removing the recovery cutoff that had excluded 11 valid receipts. The graph file was unchanged. A harmless difference in the committed certifier's on-disk bytes made release startup refuse it. The named Windows batch at `bfc276ea` retained 68 of 88 required files before the next batch. These are interim results. The selector port, final native verdicts and trust operations remain open. Elapsed and tokens otherwise unknown.
 
 ## Upstream selector implementation start -- Codex -- 2026-11-25
 
-Adopt the reviewed selector through modflow_tools `949f54ae`, including
-its follow-up fixes for public aliases, missing comparison inputs and
-caller-only guards. Match Cairn's existing release evidence adapter and
-test the combined path with the focused fixture. Elapsed and tokens unknown.
+Adopt the reviewed selector through modflow_tools `949f54ae`, including its follow-up fixes for public aliases, missing comparison inputs and caller-only guards. Match Cairn's existing release evidence adapter and test the combined path with the focused fixture. Elapsed and tokens unknown.
 
 ## Selector integration evidence -- Codex -- 2026-11-25
 
-`c7ce2454` ports the reviewed modflow_tools source at `1663bf2b`.
-`b947e1fe` restores deleted-helper mapping, rejects an oversized local Git
-blob without hanging and withholds credit when missing declarations hide
-the affected boundary. With `0b039fb7`, six focused checks passed across
-the initial run and affected retries. They cover saved passes after a body
-edit, a named check that detects a changed refusal, changed promises and
-public bindings, test helpers, missing history, Markdown and platform
-filtering. No full suite or final host verdict in this check. Elapsed and
-tokens unknown.
+`c7ce2454` ports the reviewed modflow_tools source at `1663bf2b`. `b947e1fe` restores deleted-helper mapping, rejects an oversized local Git blob without hanging and withholds credit when missing declarations hide the affected boundary. With `0b039fb7`, six focused checks passed across the initial run and affected retries. They cover saved passes after a body edit, a named check that detects a changed refusal, changed promises and public bindings, test helpers, missing history, Markdown and platform filtering. No full suite or final host verdict in this check. Elapsed and tokens unknown.
 
 ## Scoped retirement and integrity roster Security Review -- GPT-6.2 Sol -- 2026-11-25
 
@@ -1347,21 +718,11 @@ tokens unknown.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Approve the three exact POSIX rows in the commit. The retired-file
-`[by path]` case requires replacing an open file
-(`tests/test_upgrade_removes_retired_files.py`, lines 504–508). The two
-integrity cases require names containing control characters or a backslash
-(`tests/test_verify_integrity.py`, lines 439–442, 1771 and 1835).
-The saved Windows run reported 595 passes and 133 skips. The collection and
-outcome counts match at 97 and 109 for the respective files, including a
-skip at each of the three exact positions. POSIX still requires passes.
+Approve the three exact POSIX rows in the commit. The retired-file `[by path]` case requires replacing an open file (`tests/test_upgrade_removes_retired_files.py`, lines 504–508). The two integrity cases require names containing control characters or a backslash (`tests/test_verify_integrity.py`, lines 439–442, 1771 and 1835). The saved Windows run reported 595 passes and 133 skips. The collection and outcome counts match at 97 and 109 for the respective files, including a skip at each of the three exact positions. POSIX still requires passes.
 
-The change adds three rows and preserves existing entries. The recomputed
-identity and counts match 30 Windows and 339 POSIX cases. The connected
-fixture updates only its expected count literal.
+The change adds three rows and preserves existing entries. The recomputed identity and counts match 30 Windows and 339 POSIX cases. The connected fixture updates only its expected count literal.
 
-**Coverage.** Static review of the committed applicability conditions and
-read-only comparison with the saved Windows run. No new tests or probes.
+**Coverage.** Static review of the committed applicability conditions and read-only comparison with the saved Windows run. No new tests or probes.
 
 ## Code review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1387,22 +748,11 @@ read-only comparison with the saved Windows run. No new tests or probes.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Keep the upstream selector and Cairn's separate typed Markdown and release
-admission paths. Lost declaration history must leave all applicable
-results without credit when the selector cannot establish their boundary.
+Keep the upstream selector and Cairn's separate typed Markdown and release admission paths. Lost declaration history must leave all applicable results without credit when the selector cannot establish their boundary.
 
-**Blocking.** The opaque-history fallback in `dev/tools/test_graph.py`
-(lines 2032–2040) uses symbol guards and opaque tests to supplement direct
-guards. Finding any direct guard suppresses the group fallback even though
-a test with only a path guard on a caller can depend on the lost declaration.
-When old declaration bytes and dependency reach are unavailable, withhold
-reuse from the applicable group unless a complete affected set can be
-established. Add the path-only caller guard alongside a visible direct guard
-in the lost-input control.
+**Blocking.** The opaque-history fallback in `dev/tools/test_graph.py` (lines 2032–2040) uses symbol guards and opaque tests to supplement direct guards. Finding any direct guard suppresses the group fallback even though a test with only a path guard on a caller can depend on the lost declaration. When old declaration bytes and dependency reach are unavailable, withhold reuse from the applicable group unless a complete affected set can be established. Add the path-only caller guard alongside a visible direct guard in the lost-input control.
 
-**Coverage.** Static read of the exact selector and snapshot changes,
-including typed Markdown and the separation from release admission and
-writer locking. No tests, host runs or additional rolling graph review.
+**Coverage.** Static read of the exact selector and snapshot changes, including typed Markdown and the separation from release admission and writer locking. No tests, host runs or additional rolling graph review.
 
 ## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1426,30 +776,15 @@ writer locking. No tests, host runs or additional rolling graph review.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-`boot_layout` authenticates the prior anchor using the operator's expected
-fingerprint and reads the roster from that anchor. Its new context values
-let `check_transition_anchor` recheck the live ref and prior signature
-using those existing sources (`release/repin.py`, lines 916–928,
-2585–2614, and 2678–2685). No additional source can supply authority.
-`check_layout` adds the exact certifier path and still refuses unowned tools
-(`tests/check_cairn.py`, lines 677–691).
+`boot_layout` authenticates the prior anchor using the operator's expected fingerprint and reads the roster from that anchor. Its new context values let `check_transition_anchor` recheck the live ref and prior signature using those existing sources (`release/repin.py`, lines 916–928, 2585–2614, and 2678–2685). No additional source can supply authority. `check_layout` adds the exact certifier path and still refuses unowned tools (`tests/check_cairn.py`, lines 677–691).
 
-**Coverage.** Static read of the exact two-line patch and existing callers.
-No tests, ceremony, or selector re-review.
+**Coverage.** Static read of the exact two-line patch and existing callers. No tests, ceremony, or selector re-review.
 
 ## Code review response -- Codex -- 2026-11-25
 
-`b947e1fe` terminates and reaps the oversized-blob reader and withholds
-reuse from the applicable tests when old declarations and dependencies
-cannot bound the affected set. The focused public-status and path-only
-caller controls passed. The shared certifier is live in both projects.
+`b947e1fe` terminates and reaps the oversized-blob reader and withholds reuse from the applicable tests when old declarations and dependencies cannot bound the affected set. The focused public-status and path-only caller controls passed. The shared certifier is live in both projects.
 
-The named Mac batch passed 1,122 cases, skipped one and failed two on
-`0061d42f`. `5f778ace` corrects the two failures. The layout rehearsal
-passed after the context fix, and the exact committed-copy record and join
-check passed after the tool ownership fix. Both reviews accepted the two
-lines. Native verdicts and pin-dependent checks remain open. Elapsed and
-tokens otherwise unknown.
+The named Mac batch passed 1,122 cases, skipped one and failed two on `0061d42f`. `5f778ace` corrects the two failures. The layout rehearsal passed after the context fix, and the exact committed-copy record and join check passed after the tool ownership fix. Both reviews accepted the two lines. Native verdicts and pin-dependent checks remain open. Elapsed and tokens otherwise unknown.
 
 ## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1474,16 +809,9 @@ tokens otherwise unknown.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-A passing unqualified canary retains only an already admitted receipt with
-its original acquisition proof. Qualifying attempts and recorded non-passes
-still drop the older receipt. Exact fresh evidence alone can replace it.
-Incomplete results cannot establish a pass, and later matching failures
-or lost failure proof still prevent carry in `dev/tools/graph_release.py`.
-The focused fixture now requires reuse of the original receipt after the
-passing fallback.
+A passing unqualified canary retains only an already admitted receipt with its original acquisition proof. Qualifying attempts and recorded non-passes still drop the older receipt. Exact fresh evidence alone can replace it. Incomplete results cannot establish a pass, and later matching failures or lost failure proof still prevent carry in `dev/tools/graph_release.py`. The focused fixture now requires reuse of the original receipt after the passing fallback.
 
-**Coverage.** Static read of the two diffs and existing folding,
-admission and carry paths. No tests, host runs or additional review.
+**Coverage.** Static read of the two diffs and existing folding, admission and carry paths. No tests, host runs or additional review.
 
 ## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
 
@@ -1507,48 +835,21 @@ admission and carry paths. No tests, host runs or additional review.
 **Elapsed**: unknown
 **Tokens**: unknown
 
-The locked writer recovers legacy inputs for the same independently
-required roster it projects and merges (`dev/tools/test_graph_run.py`,
-lines 2055–2071). This keeps receipts outside the named run eligible for
-the existing proof and admission checks without scheduling extra tests.
-Recovery outside the roster or carrying an unverified receipt would
-invalidate the repair.
+The locked writer recovers legacy inputs for the same independently required roster it projects and merges (`dev/tools/test_graph_run.py`, lines 2055–2071). This keeps receipts outside the named run eligible for the existing proof and admission checks without scheduling extra tests. Recovery outside the roster or carrying an unverified receipt would invalidate the repair.
 
-**Coverage.** Static read of the exact diff and recovery, admission and
-writer paths. No tests, host runs, or signing activity.
+**Coverage.** Static read of the exact diff and recovery, admission and writer paths. No tests, host runs, or signing activity.
 
 ## Native receipt recovery -- Codex -- 2026-11-25
 
-The first rolling write recovered inputs only for the named files, then
-replaced the full receipt map. The Linux verdict fell from 82 of 87
-required files to 16. A Windows write replaced 77 eligible prior receipts
-with six new ones. A search of the VM checkouts found no earlier receipt
-files. The test logs lack the original per-case evidence required for
-recovery.
+The first rolling write recovered inputs only for the named files, then replaced the full receipt map. The Linux verdict fell from 82 of 87 required files to 16. A Windows write replaced 77 eligible prior receipts with six new ones. A search of the VM checkouts found no earlier receipt files. The test logs lack the original per-case evidence required for recovery.
 
-`a13f6cc0` aligns locked recovery with the full required roster. Both
-reviewers accepted it. The one focused regression in `dc454452` passed in
-22.89 seconds and carried eligible results from two distinct acquisitions
-through a named first merge. The existing Mac graph was preserved before
-its next named check. Larger VM replacement runs await authorization.
-No pins, signatures, or trusted refs changed. Tokens unknown.
+`a13f6cc0` aligns locked recovery with the full required roster. Both reviewers accepted it. The one focused regression in `dc454452` passed in 22.89 seconds and carried eligible results from two distinct acquisitions through a named first merge. The existing Mac graph was preserved before its next named check. Larger VM replacement runs await authorization. No pins, signatures, or trusted refs changed. Tokens unknown.
 
 ## Amendment -- Verify the original root file list -- 2026-11-26
 
-The merged candidate correctly retired two root guidance files. Reading
-the saved Linux base against the current list refused all 87 files.
-The historical list produced all 1,223 exact paths and the stored digest;
-the current list lacked the two retired files. The old candidate still
-retained 84 receipts. The narrow correction in Scope reads the original
-committed root file list through the existing raw Git path before judging
-its saved input. It does not grant a receipt, change skips or rerun the
-host roster.
+The merged candidate correctly retired two root guidance files. Reading the saved Linux base against the current list refused all 87 files. The historical list produced all 1,223 exact paths and the stored digest; the current list lacked the two retired files. The old candidate still retained 84 receipts. The narrow correction in Scope reads the original committed root file list through the existing raw Git path before judging its saved input. It does not grant a receipt, change skips or rerun the host roster.
 
-Verification addition. Use the existing disposable graph fixture with
-an original root file later removed from both the tree and configuration.
-Check that the exact old base still verifies and that changing its saved
-paths still fails. Then read the host verdicts before any named run.
-Elapsed and tokens: unknown.
+Verification addition. Use the existing disposable graph fixture with an original root file later removed from both the tree and configuration. Check that the exact old base still verifies and that changing its saved paths still fails. Then read the host verdicts before any named run. Elapsed and tokens: unknown.
 
 ## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
 
@@ -1584,16 +885,9 @@ Apply the existing configuration byte limit before capturing the committed blob.
 
 ## Historical root-list repair -- Codex -- 2026-11-26
 
-Candidate `ebc61e91` reads the regular historical TOML blob with a size
-precheck and verifies its object identity before parsing. Both recovery
-and validation use only its root file names when directory roots match.
-The committed candidate still supplies current selection and admission.
+Candidate `ebc61e91` reads the regular historical TOML blob with a size precheck and verifies its object identity before parsing. Both recovery and validation use only its root file names when directory roots match. The committed candidate still supplies current selection and admission.
 
-One focused fixture passed in 0.38 seconds on macOS Python 3.13.13. It
-verified exact recovery after retiring a root file and refused a changed
-saved map. No tests were run against any live host graph for this check.
-Both independent reads should focus on the new historical-file proof.
-Elapsed and tokens: unknown.
+One focused fixture passed in 0.38 seconds on macOS Python 3.13.13. It verified exact recovery after retiring a root file and refused a changed saved map. No tests were run against any live host graph for this check. Both independent reads should focus on the new historical-file proof. Elapsed and tokens: unknown.
 
 ## Code review -- Codex (ordinary Reviewer, historical root list) -- 2026-11-26
 
@@ -1630,24 +924,11 @@ Verification record: bb80a000191d60398dc69153efcb2d716fe2c1ad
 
 ## Live board read follow-up -- Codex -- 2026-11-26
 
-The focused verifier fixture passed, but the VM command still refused the
-current base. The read-only Linux comparison reproduced it. The raw
-stored map has 1,223 exact paths and the expected digest. Reading it
-through the normal board loader removes the two retired root names,
-leaving 1,221 entries. No receipt writes or VM test runs followed.
+The focused verifier fixture passed, but the VM command still refused the current base. The read-only Linux comparison reproduced it. The raw stored map has 1,223 exact paths and the expected digest. Reading it through the normal board loader removes the two retired root names, leaving 1,221 entries. No receipt writes or VM test runs followed.
 
-Keep the same safe root-level entries on snapshots referenced by
-certification evidence. The normal report and test arguments still
-use the current roster. The focused fixture must go through the real
-board read before proving or rejecting the saved map.
-Elapsed and tokens: unknown.
+Keep the same safe root-level entries on snapshots referenced by certification evidence. The normal report and test arguments still use the current roster. The focused fixture must go through the real board read before proving or rejecting the saved map. Elapsed and tokens: unknown.
 
-Candidate `892cf8fe` preserves well-formed retired root names only on
-saved certification snapshots. Ordinary snapshots keep their existing
-filter. The focused fixture now uses the real board read, then applies
-the historical Git map verification and rejects the tampered map. It
-passed in 0.43 seconds on macOS Python 3.13.13. No native test or
-certification-store write ran in this check. Elapsed and tokens unknown.
+Candidate `892cf8fe` preserves well-formed retired root names only on saved certification snapshots. Ordinary snapshots keep their existing filter. The focused fixture now uses the real board read, then applies the historical Git map verification and rejects the tampered map. It passed in 0.43 seconds on macOS Python 3.13.13. No native test or certification-store write ran in this check. Elapsed and tokens unknown.
 
 ## Code review -- Codex (ordinary Reviewer, board loader) -- 2026-11-26
 
@@ -1684,19 +965,9 @@ Verification record: 5f0167e5c3dc99268692227492096c575e495952
 
 ## Native verdicts after receipt repair -- Codex -- 2026-11-26
 
-Read-only `certify --release` on `892cf8fe` kept 19 of 143 required Mac
-receipts, 9 of 87 on Linux, and 9 of 88 on Windows. The historical path
-proof now succeeds. Both VMs lacked three receipts. Most other gaps were
-selected from changes since the saved base.
+Read-only `certify --release` on `892cf8fe` kept 19 of 143 required Mac receipts, 9 of 87 on Linux, and 9 of 88 on Windows. The historical path proof now succeeds. Both VMs lacked three receipts. Most other gaps were selected from changes since the saved base.
 
-Against the VM base, the selector chose 123 test files, 102 unedited. The
-latest modflow_tools selector chose 126 on the same inputs. Disabling
-non-source inference in memory removed only ten selections. Check broad
-guards and changed test helpers before using the named-run route, which
-would replace the current release rows with those it can carry. The
-three saved boards stayed untouched. No tests or signatures ran in this
-native check. Removed the temporary checkouts and bundles. Elapsed and
-tokens unknown.
+Against the VM base, the selector chose 123 test files, 102 unedited. The latest modflow_tools selector chose 126 on the same inputs. Disabling non-source inference in memory removed only ten selections. Check broad guards and changed test helpers before using the named-run route, which would replace the current release rows with those it can carry. The three saved boards stayed untouched. No tests or signatures ran in this native check. Removed the temporary checkouts and bundles. Elapsed and tokens unknown.
 
 ## Plan change -- Codex -- 2026-11-26
 
@@ -1796,21 +1067,11 @@ Maintainer, chat, 2026-11-26:
 **Replacement commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
 **Disposition**: ready-to-implement
 
-Both reviewers accepted the revised scope. The real-input audit, explicit
-guards and the protected positive control answer the single prior finding.
+Both reviewers accepted the revised scope. The real-input audit, explicit guards and the protected positive control answer the single prior finding.
 
 ## Template selection implementation -- Codex -- 2026-11-26
 
-`a39e323c` uses declared template promises and explicit file and directory
-guards. The input audit traced fixture copies, loader paths, roster checks
-and real directory reads. Existing dynamic security loaders now name their
-template inputs. Three focused cases passed in 3.13 seconds on Python
-3.13.13, including the protected dynamic consumer, the incidental listing
-control and exact historical map recovery and refusal. The tier inventory
-still assigns 143 test files. From the saved VM base, applying only the
-template delta selected 61 files instead of 100. The complete delta selected
-119 instead of 123. Other inputs explain most remaining selections. No suite
-or certification-store write ran. Elapsed and tokens unknown.
+`a39e323c` uses declared template promises and explicit file and directory guards. The input audit traced fixture copies, loader paths, roster checks and real directory reads. Existing dynamic security loaders now name their template inputs. Three focused cases passed in 3.13 seconds on Python 3.13.13, including the protected dynamic consumer, the incidental listing control and exact historical map recovery and refusal. The tier inventory still assigns 143 test files. From the saved VM base, applying only the template delta selected 61 files instead of 100. The complete delta selected 119 instead of 123. Other inputs explain most remaining selections. No suite or certification-store write ran. Elapsed and tokens unknown.
 
 ## Template selection code review -- GPT-6.1 Terra -- 2026-11-26
 
@@ -1934,23 +1195,11 @@ The clarification closes my prior finding: tests name the owning guide in `Guard
 **Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
 **Disposition**: ready-to-implement
 
-The explicit owner path and its selection check close the ordinary finding.
-The Maintainer's revised rule disposes of the prior byte-only selection
-findings. Keep their underlying tests and independent release triggers.
+The explicit owner path and its selection check close the ordinary finding. The Maintainer's revised rule disposes of the prior byte-only selection findings. Keep their underlying tests and independent release triggers.
 
 ## Promise-only template implementation -- Codex -- 2026-11-26
 
-`45bbe485` compares template Python and Markdown declarations automatically.
-Exact and family guards see changed promises, not template bytes. The board
-keeps existing typed IDs and verifies older source bytes. Three focused
-public contract checks passed in 3.77 seconds on Python 3.13.13, including
-reuse after an uncommitted Markdown body edit, an owning guide change, and
-recovery and refusal of historical maps. Applying only the real template
-delta since the saved VM base selects 44 files, down from 100. The full
-delta selects 116, down from 123. The interim read-only host checks kept
-23 Mac, 11 Linux and 11 Windows receipts. They ran against `a39e323c`,
-before this correction. No host suite or persistent board write ran.
-Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
+`45bbe485` compares template Python and Markdown declarations automatically. Exact and family guards see changed promises, not template bytes. The board keeps existing typed IDs and verifies older source bytes. Three focused public contract checks passed in 3.77 seconds on Python 3.13.13, including reuse after an uncommitted Markdown body edit, an owning guide change, and recovery and refusal of historical maps. Applying only the real template delta since the saved VM base selects 44 files, down from 100. The full delta selects 116, down from 123. The interim read-only host checks kept 23 Mac, 11 Linux and 11 Windows receipts. They ran against `a39e323c`, before this correction. No host suite or persistent board write ran. Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 
 ## Promise-only template code review -- GPT-6.1 Terra -- 2026-11-26
 
@@ -1990,14 +1239,7 @@ Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 
 ## Code review response -- Codex -- 2026-11-26
 
-`0db8abf1` closes the three findings. Unreadable declarations use known guards
-from both versions, falling back when none identify the scope. They cannot
-clear newer failures. Regular Markdown retains its file type even when its
-promises cannot be read. Two changed public contract checks passed in 3.80
-seconds on Python 3.13.13. An in-memory body edit across all 135 templates
-selected zero tests. No template file changed. No new host verdict or saved
-receipt was written. The remaining release graph gaps keep this plan open.
-Elapsed and tokens unknown.
+`0db8abf1` closes the three findings. Unreadable declarations use known guards from both versions, falling back when none identify the scope. They cannot clear newer failures. Regular Markdown retains its file type even when its promises cannot be read. Two changed public contract checks passed in 3.80 seconds on Python 3.13.13. An in-memory body edit across all 135 templates selected zero tests. No template file changed. No new host verdict or saved receipt was written. The remaining release graph gaps keep this plan open. Elapsed and tokens unknown.
 
 ## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Fable 5.2, Cairn Developer session)
 

@@ -25,48 +25,27 @@ Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 ## Filename and close-out
 
-Name a new note `<YYYY-MM-DD>-<author>-<slug>.md`, using its original Date;
-keep that date and stem when revising or archiving. Commit document-owned
-supporting files with the note; a dedicated folder uses the same stem.
-When the direction is adopted, superseded or retired, migrate lasting conclusions
-to their durable homes, then archive the note and its owned folder together and
-repair live links. Shared canonical scripts, tests and assets stay in their homes.
-A maintained living reference stays live; retire its role consistently with
-`README.md` before archiving it. Do not leave completed notes appearing active.
+Name a new note `<YYYY-MM-DD>-<author>-<slug>.md`, using its original Date; keep that date and stem when revising or archiving. Commit document-owned supporting files with the note; a dedicated folder uses the same stem. When the direction is adopted, superseded or retired, migrate lasting conclusions to their durable homes, then archive the note and its owned folder together and repair live links. Shared canonical scripts, tests and assets stay in their homes. A maintained living reference stays live; retire its role consistently with `README.md` before archiving it. Do not leave completed notes appearing active.
 
 ## What a strategy note is (and the one rule that defines it)
 
-`dev/strategy/` is the project's **Stage-0 "explore before you commit"**
-space: comparative research, tool analysis, product strategy, and long-horizon
-design context that is *not yet a commitment*. A proposal is the **Stage-1
-registered report** (the commitment); a strategy note is what you write
-*before* you are ready to propose.
+`dev/strategy/` is the project's **Stage-0 "explore before you commit"** space: comparative research, tool analysis, product strategy, and long-horizon design context that is *not yet a commitment*. A proposal is the **Stage-1 registered report** (the commitment); a strategy note is what you write *before* you are ready to propose.
 
-**The defining discipline — revised in place, reviews folded.** Proposals, plans
-and strategy notes follow one rule:
+**The defining discipline — revised in place, reviews folded.** Proposals, plans and strategy notes follow one rule:
 
-* The operative text is **revised in place**; git history preserves prior
-  wording.
-* A review is appended and committed on its own. The revision that answers it
-  removes it and edits each fix into the text. No blow-by-blow, no finding-tags,
-  no "the earlier draft said…" residue. The deliberation lives in `git log`.
-* A strategy note gains only the `**Reviews**:` header line, which records the
-  review's commit. A proposal or plan also records one outcome per finding.
+* The operative text is **revised in place**; git history preserves prior wording.
+* A review is appended and committed on its own. The revision that answers it removes it and edits each fix into the text. No blow-by-blow, no finding-tags, no "the earlier draft said…" residue. The deliberation lives in `git log`.
+* A strategy note gains only the `**Reviews**:` header line, which records the review's commit. A proposal or plan also records one outcome per finding.
 
 ### The review mechanic (the three steps)
 
-A review on a strategy note is **transient by design** — the principle above
-("fold in and remove") works only if the steps are explicit:
+A review on a strategy note is **transient by design** — the principle above ("fold in and remove") works only if the steps are explicit:
 
 1. **Reviewer appends** a `## Review` section and commits it.
-2. **Author revises the doc inline**, folding in what they accept — no
-   finding-tags, no "the draft said…" residue.
-3. **Author deletes the review section** and adds one entry to the header line
-   `**Reviews**: <stage> <tier> <commit> (<reviewer>, <date>)`. The arc survives
-   in `git log`, not the doc.
+2. **Author revises the doc inline**, folding in what they accept — no finding-tags, no "the draft said…" residue.
+3. **Author deletes the review section** and adds one entry to the header line `**Reviews**: <stage> <tier> <commit> (<reviewer>, <date>)`. The arc survives in `git log`, not the doc.
 
-The reviewer does not retain or re-append; the **author owns the delete**. A
-review that needs no revision stays in the file.
+The reviewer does not retain or re-append; the **author owns the delete**. A review that needs no revision stays in the file.
 
 ## Status vocabulary
 
@@ -76,20 +55,13 @@ One vocabulary, replacing the ad-hoc forms the folder accreted:
 draft → reviewed → revised → settled → promoted (→ <proposal/plan>) / archived
 ```
 
-plus **`living`** for durable references that never promote or archive (kept
-current as the project evolves).
+plus **`living`** for durable references that never promote or archive (kept current as the project evolves).
 
 Three definitions worth pinning (the rest are self-evident):
 
-* **`settled`** — exploration complete / conclusions stable, *whether or not a
-  review happened*. Review is **optional** for a strategy note; an unreviewed
-  but stable note is `settled`, not `draft`.
-* **`living`** — kept current / a durable companion. Assigned by **role**, not
-  by the literal last-edit word (a note "revised twice" that is now a durable
-  companion is `living`, not `revised`).
-* **`promoted (→ <proposal/plan>)`** — its direction was carried into a
-  proposal **or** fed a plan. "Fed a plan" counts as promotion, not only
-  "became a proposal".
+* **`settled`** — exploration complete / conclusions stable, *whether or not a review happened*. Review is **optional** for a strategy note; an unreviewed but stable note is `settled`, not `draft`.
+* **`living`** — kept current / a durable companion. Assigned by **role**, not by the literal last-edit word (a note "revised twice" that is now a durable companion is `living`, not `revised`).
+* **`promoted (→ <proposal/plan>)`** — its direction was carried into a proposal **or** fed a plan. "Fed a plan" counts as promotion, not only "became a proposal".
 
 ## `Type:` tag
 
@@ -103,9 +75,7 @@ A light tag naming the kind, so the multi-kind folder stays legible:
 | `product-strategy` | direction / scope / roadmap thinking | informs, or → a proposal |
 | `living-reference` | a durable companion kept current | **never** — stays `living` |
 
-**Status × Type validity** (see README for the full rule): a `living-reference`
-is always `Status: living` (never `promoted`); a `design-exploration` may reach
-`promoted`. The two fields must not contradict.
+**Status × Type validity** (see README for the full rule): a `living-reference` is always `Status: living` (never `promoted`); a `design-exploration` may reach `promoted`. The two fields must not contradict.
 
 ---
 
@@ -120,20 +90,15 @@ is always `Status: living` (never `promoted`); a `design-exploration` may reach
 
 ## Summary
 
-In a few sentences, state the question, the current conclusion or
-recommendation, and the material outputs this exploration could lead to. Keep
-unsettled choices visibly exploratory; this summary does not accept work.
+In a few sentences, state the question, the current conclusion or recommendation, and the material outputs this exploration could lead to. Keep unsettled choices visibly exploratory; this summary does not accept work.
 
 ## The question / felt gap
 
-What are we exploring, and what triggered it? The honest open question, not a
-foregone conclusion.
+What are we exploring, and what triggered it? The honest open question, not a foregone conclusion.
 
 ## Method *(grounded, falsifiable — verify-before-asserting)*
 
-How the findings were established: the files read, the commands run, the
-sources surveyed, the things tried-to-break. A strategy note's authority comes
-from grounding, not assertion — name what would falsify the conclusion.
+How the findings were established: the files read, the commands run, the sources surveyed, the things tried-to-break. A strategy note's authority comes from grounding, not assertion — name what would falsify the conclusion.
 
 ## Findings
 
@@ -141,8 +106,7 @@ What the exploration actually turned up.
 
 ## Options
 
-The paths on the table (include "do nothing"). Naming them matters more than
-picking — it forces the reader to push back at the right level.
+The paths on the table (include "do nothing"). Naming them matters more than picking — it forces the reader to push back at the right level.
 
 ## Recommendation
 
@@ -154,14 +118,8 @@ What is unresolved and would need settling before (or at) promotion.
 
 ## Fold-up note *(when methodology-bound)*
 
-If the convention/finding is methodology-general rather than project-specific,
-name it here as a fold-back candidate for the project's upstream methodology
-record (if using Cairn: an issue on Cairn's tracker).
+If the convention/finding is methodology-general rather than project-specific, name it here as a fold-back candidate for the project's upstream methodology record (if using Cairn: an issue on Cairn's tracker).
 
 ---
 
-*The header (through **Surfaces this would feed**) is required; the sections
-below it are the **suggested** shape — the looser kinds
-(`comparative-research`, `tool-analysis`) may drop or merge sections that don't
-fit, as the proposal/plan templates allow. Keep the doc clean and
-inline-revised either way.*
+*The header (through **Surfaces this would feed**) is required; the sections below it are the **suggested** shape — the looser kinds (`comparative-research`, `tool-analysis`) may drop or merge sections that don't fit, as the proposal/plan templates allow. Keep the doc clean and inline-revised either way.*

@@ -8,58 +8,27 @@
 
 ## Build summary
 
-Add the missing macOS exit-observation binding inside the existing Git helper,
-update its trusted callers, and check shipped workflows on Python 3.12. Keep
-the current supervisor and public interfaces. Update runtime guidance; Cairn's
-own final certification continues to use Python 3.13.
+Add the missing macOS exit-observation binding inside the existing Git helper, update its trusted callers, and check shipped workflows on Python 3.12. Keep the current supervisor and public interfaces. Update runtime guidance; Cairn's own final certification continues to use Python 3.13.
 
 ## Source proposal
 
-The Maintainer accepted the heavy proposal with “Accept and prepare the plan,”
-scribed at `d658b574`. Its independent ordinary and Security reviews accepted
-the specified native binding. This is new compatibility work; it does not
-reopen the accepted capped SafeGit fixes or replace their evidence.
+The Maintainer accepted the heavy proposal with “Accept and prepare the plan,” scribed at `d658b574`. Its independent ordinary and Security reviews accepted the specified native binding. This is new compatibility work; it does not reopen the accepted capped SafeGit fixes or replace their evidence.
 
 ## Scope
 
-Implement the accepted proposal's complete observer specification in
-`tools/git_read.py` and its byte-identical
-`templates/skills/_lib/git_read.py`. Select the observer before spawning:
-prefer complete `os.waitid`; otherwise use the fixed Darwin system-library
-binding with the specified 104-byte structure, PID offset 12, exact owned
-PID, fresh zeroed storage and flags `0x25`. Check the ABI/library/symbol before
-launch. Validate signal, PID, error and child-code results; unexpected results
-fail. Route all three observation sites through it. Final bounded wait alone
-supplies the exit status. Preserve every ownership, group-signal, pipe, input,
-cancellation, timeout and cleanup guarantee in the accepted source.
+Implement the accepted proposal's complete observer specification in `tools/git_read.py` and its byte-identical `templates/skills/_lib/git_read.py`. Select the observer before spawning: prefer complete `os.waitid`; otherwise use the fixed Darwin system-library binding with the specified 104-byte structure, PID offset 12, exact owned PID, fresh zeroed storage and flags `0x25`. Check the ABI/library/symbol before launch. Validate signal, PID, error and child-code results; unexpected results fail. Route all three observation sites through it. Final bounded wait alone supplies the exit status. Preserve every ownership, group-signal, pipe, input, cancellation, timeout and cleanup guarantee in the accepted source.
 
-Linux keeps its existing waitid backend; Windows keeps its Job worker. Update
-existing caller literals, verified bindings and installed source records
-through their current delivery mechanisms. No target-selected library, fallback
-that reaps before signalling, new runner or dependency is allowed.
+Linux keeps its existing waitid backend; Windows keeps its Job worker. Update existing caller literals, verified bindings and installed source records through their current delivery mechanisms. No target-selected library, fallback that reaps before signalling, new runner or dependency is allowed.
 
-**Reuse.** The existing helper already imports ctypes for Darwin cleanup and
-owns the full supervisor. The official install manifest identifies shipped
-Python files; existing public Git, session, install and module checks exercise
-their callers. Reuse those instead of a compatibility framework.
+**Reuse.** The existing helper already imports ctypes for Darwin cleanup and owns the full supervisor. The official install manifest identifies shipped Python files; existing public Git, session, install and module checks exercise their callers. Reuse those instead of a compatibility framework.
 
 ### Documentation / doctrine surface
 
-Correct README and affected runtime descriptions, including
-`bootstrap/SAFETY.md` and `docs/tool-usage.md` where applicable; extend the
-existing changelog topic. Preserve the distinct 3.13 certification requirement.
-No new governing procedure or routine Maintainer action is introduced.
+Correct README and affected runtime descriptions, including `bootstrap/SAFETY.md` and `docs/tool-usage.md` where applicable; extend the existing changelog topic. Preserve the distinct 3.13 certification requirement. No new governing procedure or routine Maintainer action is introduced.
 
 ## Sequence
 
-The native design and macOS 3.12.9 interpreter are available. The Maintainer
-authorized a local Linux UTM VM and is booting the existing Windows VM; agents
-prepare disposable 3.12 test environments as part of C1, with SSH and no
-changes to existing project checkouts. Estimate one to two agent workdays;
-environment downloads and newly discovered API incompatibilities are material
-uncertainties. No passive trial or human signing step is planned.
-Retain existing tool prerequisites, including Git 2.45 or later for the prose
-tools; an older VM package is not evidence of Python incompatibility.
+The native design and macOS 3.12.9 interpreter are available. The Maintainer authorized a local Linux UTM VM and is booting the existing Windows VM; agents prepare disposable 3.12 test environments as part of C1, with SSH and no changes to existing project checkouts. Estimate one to two agent workdays; environment downloads and newly discovered API incompatibilities are material uncertainties. No passive trial or human signing step is planned. Retain existing tool prerequisites, including Git 2.45 or later for the prose tools; an older VM package is not evidence of Python incompatibility.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
@@ -67,42 +36,19 @@ tools; an older VM package is not evidence of Python incompatibility.
 | C2 | Audit shipped files and exercise actual 3.12 workflows | C1 | Platform evidence, any in-scope compatibility repairs and runtime guidance |
 | C3 | Review and finish | C1–C2, ordinary and Security code reviews, wide Boundary B | Fixed findings, complete release records, archived plan |
 
-Luna executes the reviewed design. A newly needed boundary or ABI design goes
-to High before implementation; a required failure remains work, not a deferral.
+Luna executes the reviewed design. A newly needed boundary or ABI design goes to High before implementation; a required failure remains work, not a deferral.
 
 ## Acceptance criteria
 
-**C1.** Actual macOS 3.12 runs complete ordinary Git reads and clean up on
-timeout, quiet-descendant exit, output overflow and cancellation. Unavailable
-binding, invalid observation and failed cleanup never report success or leave
-an owned child alive. Linux/Windows retain their backends and equivalent
-affected controls on actual 3.12. Helper twins, caller pins and installed
-bindings agree; untrusted executables and mismatched helper bytes still refuse.
+**C1.** Actual macOS 3.12 runs complete ordinary Git reads and clean up on timeout, quiet-descendant exit, output overflow and cancellation. Unavailable binding, invalid observation and failed cleanup never report success or leave an owned child alive. Linux/Windows retain their backends and equivalent affected controls on actual 3.12. Helper twins, caller pins and installed bindings agree; untrusted executables and mismatched helper bytes still refuse.
 
-**C2.** Audit every shipped Python file from the final manifest for 3.12 syntax
-and API compatibility. Real installed public workflows cover each entry point;
-imports or help output alone do not count. Session startup in a disposable Git
-checkout succeeds with the intended interpreter. Fix discovered 3.12-only
-failures within accepted interfaces. Record actual platform/interpreter versions
-and any non-pass; none is silently replaced with simulated evidence.
+**C2.** Audit every shipped Python file from the final manifest for 3.12 syntax and API compatibility. Real installed public workflows cover each entry point; imports or help output alone do not count. Session startup in a disposable Git checkout succeeds with the intended interpreter. Fix discovered 3.12-only failures within accepted interfaces. Record actual platform/interpreter versions and any non-pass; none is silently replaced with simulated evidence.
 
-**C3.** Required reviews and final checks pass; fix cheap findings, remove
-scratch tests, update board/changelog and archive source/plan with links repaired.
-No issue is currently assigned exclusively to this plan. Repin, re-anchor and
-publication remain separate, unpassed release operations.
+**C3.** Required reviews and final checks pass; fix cheap findings, remove scratch tests, update board/changelog and archive source/plan with links repaired. No issue is currently assigned exclusively to this plan. Repin, re-anchor and publication remain separate, unpassed release operations.
 
 ## Verification
 
-The published `scaffold.py --manifest` at `db8e9fa9` lists 41 Python files and
-26 main-guard carriers. `tools/_intent/__init__.py` is an internal package;
-its supported facade is `tools/intent.py`. Re-enumerate the final manifest.
-The following mapping covers all 25 supported public entry points. Test paths
-are relative to `bootstrap/tests/`; execute their actual installed command/main
-under 3.12. Where marked **extend**, reuse that owner's fixture with the installed
-destination rather than count a source-only/private check. Temporary execution
-probes need no new permanent node; add a permanent check only for an uncovered
-component promise. No real credentials, service mutations or private histories.
-An `<installed>` prefix denotes the temporary adopter root, not this repository.
+The published `scaffold.py --manifest` at `db8e9fa9` lists 41 Python files and 26 main-guard carriers. `tools/_intent/__init__.py` is an internal package; its supported facade is `tools/intent.py`. Re-enumerate the final manifest. The following mapping covers all 25 supported public entry points. Test paths are relative to `bootstrap/tests/`; execute their actual installed command/main under 3.12. Where marked **extend**, reuse that owner's fixture with the installed destination rather than count a source-only/private check. Temporary execution probes need no new permanent node; add a permanent check only for an uncovered component promise. No real credentials, service mutations or private histories. An `<installed>` prefix denotes the temporary adopter root, not this repository.
 
 | Entry point | Existing runtime node or specified fixture-backed extension |
 |---|---|
@@ -130,21 +76,9 @@ An `<installed>` prefix denotes the temporary adopter root, not this repository.
 | `tools/prune_reflections.py` | **Extend** `test_session_writes_contained.py::test_the_pruner_command_exits_with_a_plain_refusal_for_a_linked_folder`: installed refusal plus plain-folder `--dry-run` fixture |
 | `tools/session.py` | `test_session_binding_untracked.py::test_a_binding_written_on_this_machine_is_still_used`: public session command in disposable Git checkout |
 
-In `bootstrap/tests/security/test_git_read.py`, retain the existing public
-timeout and quiet-descendant controls, native worker positive/input, overflow,
-timeout and Job-cleanup controls, and declared cancellation/refusal controls.
-Extend a parameterized public refusal check for native binding/observation
-failures. Keep `test_a_binding_written_on_this_machine_is_still_used` in
-`bootstrap/tests/test_session_binding_untracked.py` and real session startup.
-Primitive probes and debugging tests remain scratch evidence.
+In `bootstrap/tests/security/test_git_read.py`, retain the existing public timeout and quiet-descendant controls, native worker positive/input, overflow, timeout and Job-cleanup controls, and declared cancellation/refusal controls. Extend a parameterized public refusal check for native binding/observation failures. Keep `test_a_binding_written_on_this_machine_is_still_used` in `bootstrap/tests/test_session_binding_untracked.py` and real session startup. Primitive probes and debugging tests remain scratch evidence.
 
-Run scoped iteration on actual 3.12 platforms. After independent code review,
-one clean-commit **wide Boundary B** under canonical Python 3.13.13 joins mapped
-helper producers/consumers, installed workflows and standing prose gates.
-Coordinate shared source-pin edits and the final union with overlapping plans;
-do not repeat full suites per platform or small fix. Security preflight remains
-the accepted proposal's; C1 owns ABI/error/cleanup falsifiers. Scientific check:
-N/A. Full release certification remains separate.
+Run scoped iteration on actual 3.12 platforms. After independent code review, one clean-commit **wide Boundary B** under canonical Python 3.13.13 joins mapped helper producers/consumers, installed workflows and standing prose gates. Coordinate shared source-pin edits and the final union with overlapping plans; do not repeat full suites per platform or small fix. Security preflight remains the accepted proposal's; C1 owns ABI/error/cleanup falsifiers. Scientific check: N/A. Full release certification remains separate.
 
 ## Plan review -- GPT-6.1 Terra (Reviewer, Medium) -- 2026-11-12
 
@@ -157,38 +91,17 @@ Reviewed commit: bb02856d
 
 **Foundations**
 
-1. **Should this happen as framed?** The native observer and actual three-platform
-   controls follow the accepted outcome, but entry-point evidence needs a concrete
-   mapping before execution -- Scope, C1–C2 and Verification.
-2. **Best alternative.** Reuse existing public workflows and explicitly map their
-   commands and test nodes to each entry point; add a check only for an uncovered
-   promise -- Verification; `bootstrap/tests/test_reference_scripts.py`.
-3. **What would show it wrong?** An actual 3.12 installed command failing despite
-   the selected checks, or an owned descendant surviving cleanup, falsifies the
-   plan; run each mapped workflow and the named public cleanup controls -- C1–C2.
+1. **Should this happen as framed?** The native observer and actual three-platform controls follow the accepted outcome, but entry-point evidence needs a concrete mapping before execution -- Scope, C1–C2 and Verification.
+2. **Best alternative.** Reuse existing public workflows and explicitly map their commands and test nodes to each entry point; add a check only for an uncovered promise -- Verification; `bootstrap/tests/test_reference_scripts.py`.
+3. **What would show it wrong?** An actual 3.12 installed command failing despite the selected checks, or an owned descendant surviving cleanup, falsifies the plan; run each mapped workflow and the named public cleanup controls -- C1–C2.
 
-**Blocking:** Verification names entry points and broad test homes but postpones
-selecting the actual workflow for each until execution. Installation or byte-parity
-tests alone cannot demonstrate runtime behavior: for example,
-`test_reference_scripts.py::test_script_installed_verbatim` checks delivery. Map
-each command to an existing public node and consumer now, and specify the public
-workflow to add where none exists, before Low execution.
+**Blocking:** Verification names entry points and broad test homes but postpones selecting the actual workflow for each until execution. Installation or byte-parity tests alone cannot demonstrate runtime behavior: for example, `test_reference_scripts.py::test_script_installed_verbatim` checks delivery. Map each command to an existing public node and consumer now, and specify the public workflow to add where none exists, before Low execution.
 
-**Coverage:** Read the plan, accepted proposal, native observer specification and
-representative test homes; actual Linux, Windows and macOS controls are required.
-No implementation, runtime probes, platform runs, suite or Security Review was
-performed. No governing rule changes.
+**Coverage:** Read the plan, accepted proposal, native observer specification and representative test homes; actual Linux, Windows and macOS controls are required. No implementation, runtime probes, platform runs, suite or Security Review was performed. No governing rule changes.
 
 ## Plan review response -- GPT-6.1 Terra (Author) -- 2026-11-12
 
-Replaced the generic owner list and deferred selection with a complete mapping
-of all 25 public entry points to actual runtime nodes and fixture-backed
-installed commands. It distinguishes existing private/parity checks from the
-required extensions, isolates credentials and meter data, and shares the real
-dispatcher workflow for its content runner. Static AST inspection confirmed the
-named node definitions; no test outcomes are claimed. The extra mapping is the
-ordinary finding's required addition to the 924-word opening draft. Security
-plan review remains required before implementation.
+Replaced the generic owner list and deferred selection with a complete mapping of all 25 public entry points to actual runtime nodes and fixture-backed installed commands. It distinguishes existing private/parity checks from the required extensions, isolates credentials and meter data, and shares the real dispatcher workflow for its content runner. Static AST inspection confirmed the named node definitions; no test outcomes are claimed. The extra mapping is the ordinary finding's required addition to the 924-word opening draft. Security plan review remains required before implementation.
 
 **Elapsed:** approximately twelve minutes. **Tokens:** unknown.
 
@@ -207,27 +120,13 @@ Reviewed commit: 9f3ead3d1286b2f0a1ffec053626a7c5be94029a
 2. **Best alternative.** Reuse the existing supervisor and installed fixture owners; neither a second runner nor imports/help-only evidence would deliver the required workflows more simply -- Sequence C1–C3; Verification's explicit extensions.
 3. **What would show it wrong?** An actual 3.12 workflow failure, malformed observation accepted as completion, or surviving owned descendant would falsify delivery; run the mapped installed commands and platform cleanup/refusal controls -- C1–C2; `bootstrap/tests/security/test_git_read.py`.
 
-**Evidence:** The source specification fixes library, ABI, flags, owned PID,
-fresh storage, observation validation and final-reap ordering before execution.
-All three observation sites remain in scope. The 25-entry mapping distinguishes
-actual installed workflows from private, source-only and parity checks; the
-dispatcher node executes its real installed content runner. Session binding and
-real startup remain separate required consumers. Linux and Windows retain
-actual-platform controls rather than simulated substitutes. Credential-free
-label fixtures and isolated disabled meter configuration protect existing
-accounts and histories. No new interface or governing rule is introduced.
+**Evidence:** The source specification fixes library, ABI, flags, owned PID, fresh storage, observation validation and final-reap ordering before execution. All three observation sites remain in scope. The 25-entry mapping distinguishes actual installed workflows from private, source-only and parity checks; the dispatcher node executes its real installed content runner. Session binding and real startup remain separate required consumers. Linux and Windows retain actual-platform controls rather than simulated substitutes. Credential-free label fixtures and isolated disabled meter configuration protect existing accounts and histories. No new interface or governing rule is introduced.
 
-**Coverage:** Compared the committed plan, accepted source, supervisor sites
-and representative public fixture implementations. Did not repeat the accepted
-ABI investigation, native probes, runtime tests or suites; no implementation or
-platform compatibility result is established by this review. The final manifest
-audit, complete mapped execution and wide Boundary B remain implementation work.
+**Coverage:** Compared the committed plan, accepted source, supervisor sites and representative public fixture implementations. Did not repeat the accepted ABI investigation, native probes, runtime tests or suites; no implementation or platform compatibility result is established by this review. The final manifest audit, complete mapped execution and wide Boundary B remain implementation work.
 
 ## C1 platform evidence -- GPT-6 Luna (Implementation) -- 2026-11-12
 
-The focused process-supervision controls passed on all three actual operating
-systems. These are scoped C1 results, not Boundary B; mapped installed-entry
-workflows, the manifest audit and the final integration run remain open.
+The focused process-supervision controls passed on all three actual operating systems. These are scoped C1 results, not Boundary B; mapped installed-entry workflows, the manifest audit and the final integration run remain open.
 
 | Platform / interpreter | Selected controls | Result | Pytest elapsed | Tokens |
 |---|---|---:|---:|---|
@@ -235,14 +134,7 @@ workflows, the manifest audit and the final integration run remain open.
 | Linux Ubuntu 24.04 ARM64, Python 3.12.3, Git 2.56.1 | Same `-k` selection in disposable `cairn-20ece27e` virtual environment | 7 passed | 3.04 s | unknown |
 | Windows ARM64, Python 3.12.16 win-64 interpreter under x64 emulation, Git 2.56.0.windows.4 | Native-worker positive/closed input, origin-config EOF, all output-overflow cases, timeout, Job cleanup, setup refusal and cancellation | 8 passed | 8.74 s | unknown |
 
-The Windows Python package was unavailable for native `win-arm64`; the tested
-`win-64` interpreter reports AMD64 while the Windows host reports ARM64. It ran
-in the isolated project Conda environment using a one-command conda-forge
-override. No persistent channel configuration changed. The macOS and Linux
-selections also exercised timeout, quiet-descendant, overflow and cancellation
-cleanup; Linux's three native-binding refusal cases were simulated, while
-macOS ran the native observer through the actual 3.12 process controls. No
-mapped installed-entry workflow ran in this step.
+The Windows Python package was unavailable for native `win-arm64`; the tested `win-64` interpreter reports AMD64 while the Windows host reports ARM64. It ran in the isolated project Conda environment using a one-command conda-forge override. No persistent channel configuration changed. The macOS and Linux selections also exercised timeout, quiet-descendant, overflow and cancellation cleanup; Linux's three native-binding refusal cases were simulated, while macOS ran the native observer through the actual 3.12 process controls. No mapped installed-entry workflow ran in this step.
 
 ## Code review -- GPT-6.1 Terra (Reviewer, Medium) -- 2026-11-12
 
@@ -277,26 +169,11 @@ Reviewed commit: 20ece27eda291fb0c8e834b8737a6a779634ff90
 2. **Best alternative.** Retain this fixed native binding and existing supervisor rather than add another runner or weaken cleanup -- accepted source specification; helper diff.
 3. **What would show it wrong?** A native error producing completion, or an owned child surviving return, fails C1; my public injected-error probe refused and left no child -- scratch evidence below.
 
-I compared the native structure, union, reserved fields, PID offset, child codes,
-PID selector and flags with this host's SDK headers. Fixed-library selection,
-layout/symbol checks precede launch; fresh zeroed storage and validated
-signal/PID/error/code results cannot supply the final exit status. All three
-observation sites retain bounded cleanup before reaping. Complete stdlib waitid
-remains preferred; its `None` result becomes pending, confirmed without launching
-a child. Helper twins match; all 23 changed source-pin literals and the installed
-lock pin match the committed helper hash.
+I compared the native structure, union, reserved fields, PID offset, child codes, PID selector and flags with this host's SDK headers. Fixed-library selection, layout/symbol checks precede launch; fresh zeroed storage and validated signal/PID/error/code results cannot supply the final exit status. All three observation sites retain bounded cleanup before reaping. Complete stdlib waitid remains preferred; its `None` result becomes pending, confirmed without launching a child. Helper twins match; all 23 changed source-pin literals and the installed lock pin match the committed helper hash.
 
-On actual macOS Python 3.12.9, a public `read_version` scratch probe injected
-EINTR with native return zero. It returned failed with empty output in 0.322
-seconds despite child exit zero; its owned child was gone, and all six native
-calls received zeroed storage. `/private/tmp/cairn-python312-security-sol-probe.py`
-and `/private/tmp/cairn-python312-security-sol-location` retain recipe/results.
-An initial JSON-reporting error was corrected once after assertions passed.
+On actual macOS Python 3.12.9, a public `read_version` scratch probe injected EINTR with native return zero. It returned failed with empty output in 0.322 seconds despite child exit zero; its owned child was gone, and all six native calls received zeroed storage. `/private/tmp/cairn-python312-security-sol-probe.py` and `/private/tmp/cairn-python312-security-sol-location` retain recipe/results. An initial JSON-reporting error was corrected once after assertions passed.
 
-**Coverage:** New binding, error wiring, ownership ordering and pins. No suite,
-platform-control replay, Linux/Windows execution, 25-workflow audit, guidance
-review or Boundary B. Existing capped SafeGit obligations are untouched. No rule
-weakened. **Elapsed:** approximately eight minutes. **Tokens:** unknown.
+**Coverage:** New binding, error wiring, ownership ordering and pins. No suite, platform-control replay, Linux/Windows execution, 25-workflow audit, guidance review or Boundary B. Existing capped SafeGit obligations are untouched. No rule weakened. **Elapsed:** approximately eight minutes. **Tokens:** unknown.
 
 
 ## Implementation verification -- GPT-6.1 Terra (coordination, Medium) -- 2026-11-12 -- reported platform controls

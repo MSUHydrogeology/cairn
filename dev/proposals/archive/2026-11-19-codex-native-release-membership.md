@@ -73,30 +73,13 @@ Reviewed commit `ce02e4c97978be86c92f244e4e794b3cd229fe65`.
 
 **Tier**: Security Review. **Findings**: none. **Verdict**: ACCEPT.
 
-**Should this happen as framed?** Yes. The saved Mac JUnit report contains
-one pass and two `pytest.skip` outcomes for exact Windows IDs listed in
-`tests/security_manifest.py:290-291`. The file check currently refuses both
-(`release/check_release_test_members.py:145-150`), while the release shell
-already preserves the pytest exit status (`release/RELEASE_PROCESS.md:168-173`).
+**Should this happen as framed?** Yes. The saved Mac JUnit report contains one pass and two `pytest.skip` outcomes for exact Windows IDs listed in `tests/security_manifest.py:290-291`. The file check currently refuses both (`release/check_release_test_members.py:145-150`), while the release shell already preserves the pytest exit status (`release/RELEASE_PROCESS.md:168-173`).
 
-**Best alternative.** Keep the blanket refusal and its false rejection of
-this report. The proposed literal read lets the report supply outcomes and
-the existing manifest supply platform ownership. Keep validation of the
-full policy and its digest, and preserve explicit adopter-list behavior
-(`tests/security_manifest.py:573-608`, `release/check_release_test_members.py:48-58`).
+**Best alternative.** Keep the blanket refusal and its false rejection of this report. The proposed literal read lets the report supply outcomes and the existing manifest supply platform ownership. Keep validation of the full policy and its digest, and preserve explicit adopter-list behavior (`tests/security_manifest.py:573-608`, `release/check_release_test_members.py:48-58`).
 
-**What would show it wrong?** The planned contract check should refuse an
-xfail encoded as a skip, ambiguous or mislabelled identities, an exact
-same-host skip, and a required file with zero passes. A listed node's failure
-or error must still refuse. Both native records must still name the same
-commit and roster, and each listed test must pass on its own host in both
-orders (`release/security_check.py:732-771`).
+**What would show it wrong?** The planned contract check should refuse an xfail encoded as a skip, ambiguous or mislabelled identities, an exact same-host skip, and a required file with zero passes. A listed node's failure or error must still refuse. Both native records must still name the same commit and roster, and each listed test must pass on its own host in both orders (`release/security_check.py:732-771`).
 
-**Evidence and limits.** Read the saved Mac XML, the manifest validator, the
-comparison and the native join. At plan review, check that the literal reader
-rejects competing bindings and mismatched policy digests. The waiver should
-match only a genuine `pytest.skip` with the full file, class and case identity
-including parameters. No test reruns or implementation review.
+**Evidence and limits.** Read the saved Mac XML, the manifest validator, the comparison and the native join. At plan review, check that the literal reader rejects competing bindings and mismatched policy digests. The waiver should match only a genuine `pytest.skip` with the full file, class and case identity including parameters. No test reruns or implementation review.
 
 **Elapsed**: unknown. **Tokens**: unknown.
 

@@ -34,74 +34,27 @@ Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed imp
 
 ## Implementation assertion account
 
-Before the Windows run, the edited case was compared with its prior version.
-All assertions remain unchanged except that the zero-file run and original
-receipt origin and sequence comparisons execute once after one unrelated
-commit instead of nine times. The separate retention test is unchanged. The
-case still checks initial gaps and approval refusal; one admitted concurrent
-acquisition and its output; retained receipts, native skips and missing runtime
-origins; newer matching failures and the publication race; retry and read-only
-verification; missing receipt and canary behavior; guarded body, promise and
-document changes; the direct named pytest failure; and the unregistered skip.
-All graph CLI calls remain external except the original race injection. Timing
-prints report the concurrent acquisition and each external graph command. The
-300-second acquisition wait is provisional: the earlier 45-second wait expired
-on Windows, and the measured run will determine whether this bound is suitable.
+Before the Windows run, the edited case was compared with its prior version. All assertions remain unchanged except that the zero-file run and original receipt origin and sequence comparisons execute once after one unrelated commit instead of nine times. The separate retention test is unchanged. The case still checks initial gaps and approval refusal; one admitted concurrent acquisition and its output; retained receipts, native skips and missing runtime origins; newer matching failures and the publication race; retry and read-only verification; missing receipt and canary behavior; guarded body, promise and document changes; the direct named pytest failure; and the unregistered skip. All graph CLI calls remain external except the original race injection. Timing prints report the concurrent acquisition and each external graph command. The 300-second acquisition wait is provisional: the earlier 45-second wait expired on Windows, and the measured run will determine whether this bound is suitable.
 
 ## Windows implementation evidence
 
-At `2c65ca91b`, the first external verification exceeded its 45-second
-fixture wait; the named case failed after 48.53 seconds. Commit `76a8ee0b`
-raised that test-only wait to 300 seconds. At `25873428`, the named case ran
-on native Windows with `C:\ProgramData\miniconda3\envs\cairn\python.exe`
-using `-u -m pytest -s -q -p no:cacheprovider
-tests/test_test_graph_port.py::test_documented_release_verdict_keeps_only_complete_named_receipts`.
-The outer 1,500-second bound ended it at 1,500.32 seconds with exit 124. The
-concurrent acquisition finished in 160.6 seconds and admitted one attempt.
-The unrelated commit carried the original receipt with zero test files run;
-the newer failure left a gap. The race, retry, canary, direct named pytest
-failure, and guarded body, promise and removed-input checks executed. The last
-unregistered-skip acquisition was still running, so its assertion and final
-external verification did not complete. External commands took 21.1 to 157.2
-seconds each; repeated graph startup and verification consumed the run. The
-remote cleanup left `C:\Users\cairn\temp\cairn-remote-270z7ml1` after a
-PermissionError. Stop for Maintainer direction as required by this plan.
+At `2c65ca91b`, the first external verification exceeded its 45-second fixture wait; the named case failed after 48.53 seconds. Commit `76a8ee0b` raised that test-only wait to 300 seconds. At `25873428`, the named case ran on native Windows with `C:\ProgramData\miniconda3\envs\cairn\python.exe` using `-u -m pytest -s -q -p no:cacheprovider tests/test_test_graph_port.py::test_documented_release_verdict_keeps_only_complete_named_receipts`. The outer 1,500-second bound ended it at 1,500.32 seconds with exit 124. The concurrent acquisition finished in 160.6 seconds and admitted one attempt. The unrelated commit carried the original receipt with zero test files run; the newer failure left a gap. The race, retry, canary, direct named pytest failure, and guarded body, promise and removed-input checks executed. The last unregistered-skip acquisition was still running, so its assertion and final external verification did not complete. External commands took 21.1 to 157.2 seconds each; repeated graph startup and verification consumed the run. The remote cleanup left `C:\Users\cairn\temp\cairn-remote-270z7ml1` after a PermissionError. Stop for Maintainer direction as required by this plan.
 
-`python -B dev/tools/test_graph.py coverage c3b00e0c4 76a8ee0b` exited 0 and
-reported the changed test with no incomplete comparison. Scoped claim, link,
-snippet and Cairn checks passed for the assertion account. No full Windows
-pass or release certification was recorded.
+`python -B dev/tools/test_graph.py coverage c3b00e0c4 76a8ee0b` exited 0 and reported the changed test with no incomplete comparison. Scoped claim, link, snippet and Cairn checks passed for the assertion account. No full Windows pass or release certification was recorded.
 
 ## Maintainer direction — 2026-12-10
 
-In response to the proposed single 35-minute named receipt run and launcher
-repair, the Maintainer said: “Go ahead with the windows issues”. Run the
-existing receipt case once with a 2,100-second outer bound and record its result.
+In response to the proposed single 35-minute named receipt run and launcher repair, the Maintainer said: “Go ahead with the windows issues”. Run the existing receipt case once with a 2,100-second outer bound and record its result.
 
 ## Authorized Windows retry
 
-At `31c05fa0`, native Windows ran the same named pytest case and command
-recorded above with `C:\ProgramData\miniconda3\envs\cairn\python.exe` and a
-2,100-second outer bound. It passed: one test in 1,665.75 seconds; the wrapper
-reported 1,666.41 seconds and exit 0. The two concurrent acquisition attempts
-completed in 172.1 seconds and admitted one attempt. The single unrelated
-commit preserved the receipt origin and sequence without rerunning the target;
-the newer matching failure left a certification gap. The direct named pytest
-failure and final external verification executed. The final unregistered-skip
-acquisition took 179.6 seconds and its external verification 46.3 seconds.
-This is a focused test result, not release certification.
+At `31c05fa0`, native Windows ran the same named pytest case and command recorded above with `C:\ProgramData\miniconda3\envs\cairn\python.exe` and a 2,100-second outer bound. It passed: one test in 1,665.75 seconds; the wrapper reported 1,666.41 seconds and exit 0. The two concurrent acquisition attempts completed in 172.1 seconds and admitted one attempt. The single unrelated commit preserved the receipt origin and sequence without rerunning the target; the newer matching failure left a certification gap. The direct named pytest failure and final external verification executed. The final unregistered-skip acquisition took 179.6 seconds and its external verification 46.3 seconds. This is a focused test result, not release certification.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
-No findings. The plan follows Decision 2 and preserves the fixture's real
-verification while allowing a shorter run. Whether the edited case finishes
-within 25 minutes remains unmeasured on Windows.
+No findings. The plan follows Decision 2 and preserves the fixture's real verification while allowing a shorter run. Whether the edited case finishes within 25 minutes remains unmeasured on Windows.
 
-I read the plan at `285b3de0`, Decision 2 and its proposal review, the receipt
-case and its fixture, and the applicable testing and protected-surface rules.
-The case checks the original receipt after each unrelated commit and runs a
-separate direct pytest failure; the plan keeps those checks with one commit.
-I did not run the case or measure Windows timings.
+I read the plan at `285b3de0`, Decision 2 and its proposal review, the receipt case and its fixture, and the applicable testing and protected-surface rules. The case checks the original receipt after each unrelated commit and runs a separate direct pytest failure; the plan keeps those checks with one commit. I did not run the case or measure Windows timings.
 
 **Foundations**
 

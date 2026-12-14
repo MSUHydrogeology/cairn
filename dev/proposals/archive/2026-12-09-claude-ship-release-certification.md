@@ -31,8 +31,7 @@ I read the second as `dev/tools/_test_graph/core/release.py` and its `templates/
 **What `graph_release.py` holds** (read, not run). It has two kinds of code:
 
 1. *General.* The committed-candidate identity (`_identity`, `open_candidate`); the check that the checkout is exactly the committed tree (`_verify_readers`, its walk; its path list is Cairn's) and the committed-blob read (today `security_check._verify_committed_checkout` and `_committed_blobs`, Cairn's files); the check that loaded graph modules come from the candidate (`_graph_origins`, `_module_at`); the child environment (`execution_environment`); pytest source identity (`_pytest_sources`); reading declared skips (`_platform_condition`, `_declared_skip`, `_runtime_skips`); receipts, collection and gap reasons (`receipts`, `collect_nodes`, `gap_reason`); and the native and MATLAB provenance and receipt paths.
-2. *Cairn-only code.* `open_candidate` calls Cairn's `dev/release/security_check.py` and `dev/release/check_release_test_members.py`; `_verify_readers` requires `tests/security_manifest.py` and other Cairn paths; the Mac membership check; the `security`-tier "protected" set; the approved-skip table `_REVIEWED_ROUTINE_SKIPS` (two Cairn test nodes); the Python 3.13 requirement; and Cairn's `CAIRN_*` environment names.
-I have not measured the split by line; the plan does.
+2. *Cairn-only code.* `open_candidate` calls Cairn's `dev/release/security_check.py` and `dev/release/check_release_test_members.py`; `_verify_readers` requires `tests/security_manifest.py` and other Cairn paths; the Mac membership check; the `security`-tier "protected" set; the approved-skip table `_REVIEWED_ROUTINE_SKIPS` (two Cairn test nodes); the Python 3.13 requirement; and Cairn's `CAIRN_*` environment names. I have not measured the split by line; the plan does.
 
 ## Proposal
 

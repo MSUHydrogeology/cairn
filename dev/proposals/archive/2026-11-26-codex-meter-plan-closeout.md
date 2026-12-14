@@ -19,71 +19,27 @@ when a document is ready.
 
 ## Context
 
-Five November 26 plans had empty cost tables. The restricted refresh
-failed and did not get the approved retry already described by the plan
-template. A later approved refresh recovered the data. Meter carries a
-run's last declared assignment forward, so the raw report still charged
-9.88 million weighted tokens to those plans after archive. Their corrected
-tables, committed as `abd486c7`, cover the 8.14 million attributed through
-archive. Those totals have partial coverage.
+Five November 26 plans had empty cost tables. The restricted refresh failed and did not get the approved retry already described by the plan template. A later approved refresh recovered the data. Meter carries a run's last declared assignment forward, so the raw report still charged 9.88 million weighted tokens to those plans after archive. Their corrected tables, committed as `abd486c7`, cover the 8.14 million attributed through archive. Those totals have partial coverage.
 
 ## Proposal
 
-Add `dev/tools/archive.py` as one v0.9 Cairn development tool. Pass the
-repository-relative file paths as positional arguments. The only
-documents it accepts are dated Markdown directly under `dev/plans/`,
-`dev/proposals/` or `dev/strategy/`. A named companion can be the
-document's sibling `--appendix.md` or a file in its existing same-stem
-folder. List those files explicitly. Never infer them. Validate the
-full move before writing. Require a
-committed `ready-to-archive` plan, a proposal with its recorded terminal
-decision and applicable closeout, or a settled or promoted strategy
-note ready under its existing archive rule. Living references stay live.
-The caller confirms the existing decisions and closeout obligations.
+Add `dev/tools/archive.py` as one v0.9 Cairn development tool. Pass the repository-relative file paths as positional arguments. The only documents it accepts are dated Markdown directly under `dev/plans/`, `dev/proposals/` or `dev/strategy/`. A named companion can be the document's sibling `--appendix.md` or a file in its existing same-stem folder. List those files explicitly. Never infer them. Validate the full move before writing. Require a committed `ready-to-archive` plan, a proposal with its recorded terminal decision and applicable closeout, or a settled or promoted strategy note ready under its existing archive rule. Living references stay live. The caller confirms the existing decisions and closeout obligations.
 
-Keep the dated filename, move the document to that directory's
-`archive/`, and set a plan's status to `archived`. Preserve the status
-and review record of a proposal or strategy note. Keep a listed companion
-in the same relative position beside its moved document. Check that each
-normalized literal source is a regular committed file and matches HEAD
-in the index and working tree. Refuse linked path components, duplicate
-or overlapping names, unexpected companions and any destination collision.
-Recheck source identity and publish without overwriting. If a batch stops
-partway, keep each file at its source or destination and report completed
-and pending paths. Print the old and new paths. The agent fixes affected
-links and updates the board in the existing scoped archive commit. The
-tool does not stage or commit.
+Keep the dated filename, move the document to that directory's `archive/`, and set a plan's status to `archived`. Preserve the status and review record of a proposal or strategy note. Keep a listed companion in the same relative position beside its moved document. Check that each normalized literal source is a regular committed file and matches HEAD in the index and working tree. Refuse linked path components, duplicate or overlapping names, unexpected companions and any destination collision. Recheck source identity and publish without overwriting. If a batch stops partway, keep each file at its source or destination and report completed and pending paths. Print the old and new paths. The agent fixes affected links and updates the board in the existing scoped archive commit. The tool does not stage or commit.
 
-For plans only, fill the closeout table from Meter's saved sanitized
-project report. Verify enabled consent and the current project before
-one bounded, link-free read of that project's fixed export. Require the
-existing closed report validation and exact project and plan identity.
-Use only its aggregate fields as literal table text. Replace only the
-recognized plan cost section and status field. Refuse ambiguous fields
-before moves. Reuse its step rows, model, tier, replies, weighted tokens
-and measured test wait.
-Note its age and coverage. The command records this pre-archive snapshot
-once, so later activity cannot change its table. Agents can still use
-the existing approved refresh once for the batch when the snapshot is
-too old. If the report is unavailable, record `unknown` with its reason.
-No ledger reads, raw-log scans, refreshes or new report format.
+For plans only, fill the closeout table from Meter's saved sanitized project report. Verify enabled consent and the current project before one bounded, link-free read of that project's fixed export. Require the existing closed report validation and exact project and plan identity. Use only its aggregate fields as literal table text. Replace only the recognized plan cost section and status field. Refuse ambiguous fields before moves. Reuse its step rows, model, tier, replies, weighted tokens and measured test wait. Note its age and coverage. The command records this pre-archive snapshot once, so later activity cannot change its table. Agents can still use the existing approved refresh once for the batch when the snapshot is too old. If the report is unavailable, record `unknown` with its reason. No ledger reads, raw-log scans, refreshes or new report format.
 
 ## Rationale
 
-The existing reviews and decisions settle whether something is ready.
-One explicit file list then replaces manual table copying and moves.
+The existing reviews and decisions settle whether something is ready. One explicit file list then replaces manual table copying and moves.
 
 ## Alternatives considered
 
-The existing manual instructions leave both actions to the agent. A
-separate Meter report would fix only the table. The explicit command
-does both without changing Meter's collection or Git's commit process.
+The existing manual instructions leave both actions to the agent. A separate Meter report would fix only the table. The explicit command does both without changing Meter's collection or Git's commit process.
 
 ## Documentation / doctrine surface
 
-Add the Cairn development tool and a short instruction at the existing
-closeout guidance. Reuse the existing export reader and keep the
-lifecycle, archive layout and permission-approved refresh.
+Add the Cairn development tool and a short instruction at the existing closeout guidance. Reuse the existing export reader and keep the lifecycle, archive layout and permission-approved refresh.
 
 Proposed paths:
 - `dev/tools/archive.py`
@@ -92,12 +48,7 @@ Proposed paths:
 
 ### Tests required
 
-Use one disposable Git checkout and a small synthetic export. Archive a
-plan with costs, a terminal proposal with its named appendix and a
-retired strategy note with a named file inside its owned folder. Check
-that unnamed files stay put, a blocked move preserves both paths, and a
-missing or malformed Meter report records unknown usage. An invalid
-document or input report must never write to an unrelated plan.
+Use one disposable Git checkout and a small synthetic export. Archive a plan with costs, a terminal proposal with its named appendix and a retired strategy note with a named file inside its owned folder. Check that unnamed files stay put, a blocked move preserves both paths, and a missing or malformed Meter report records unknown usage. An invalid document or input report must never write to an unrelated plan.
 
 ### Examples / smoke checks
 
@@ -105,17 +56,11 @@ Use the example command with explicit file paths in the same fixture.
 
 #### Security preflight
 
-- **S1.** Explicit file names select candidates. The committed work
-  and stable checkout identify eligible sources and exact destinations.
-  Consent and the verified project select the fixed saved export.
-- **S2.** Plant a destination collision and an escaping or linked
-  companion. Disabled consent and a foreign project yield no usage.
-- **S3.** The archiver moves only the selected documents and companion
-  files and records only aggregate usage from the saved report.
-- **S4.** Ambiguous paths, content changes and failed moves preserve
-  the previous data. Missing Meter or timing evidence stays unknown.
-- **S5.** Local control of the published export can alter the measured
-  total. The table compares recorded usage and is never a bill.
+- **S1.** Explicit file names select candidates. The committed work and stable checkout identify eligible sources and exact destinations. Consent and the verified project select the fixed saved export.
+- **S2.** Plant a destination collision and an escaping or linked companion. Disabled consent and a foreign project yield no usage.
+- **S3.** The archiver moves only the selected documents and companion files and records only aggregate usage from the saved report.
+- **S4.** Ambiguous paths, content changes and failed moves preserve the previous data. Missing Meter or timing evidence stays unknown.
+- **S5.** Local control of the published export can alter the measured total. The table compares recorded usage and is never a bill.
 
 ### Independent scientific check
 
@@ -123,8 +68,7 @@ N/A. No scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-The command archives active work, moves an unlisted file, overwrites a
-destination or records a zero when Meter coverage is unavailable.
+The command archives active work, moves an unlisted file, overwrites a destination or records a zero when Meter coverage is unavailable.
 
 ## Scope delta
 
@@ -169,18 +113,9 @@ Reviewed commit: 39e37cdf3a82514c9ed50569add8dad56eb89947
 
 ## Response -- Codex -- 2026-11-26
 
-Applied both initial reviews. The fixed ledger stays behind enabled
-consent and the verified checkout. Recovery uses the committed archive
-cutoff and reports incomplete intervals. Incorporated the Maintainer's
-added request to move plans, proposals, strategy notes and their owned
-files in the same explicit tool. This adds an independent review of the
-filesystem changes. Elapsed and tokens: unknown.
+Applied both initial reviews. The fixed ledger stays behind enabled consent and the verified checkout. Recovery uses the committed archive cutoff and reports incomplete intervals. Incorporated the Maintainer's added request to move plans, proposals, strategy notes and their owned files in the same explicit tool. This adds an independent review of the filesystem changes. Elapsed and tokens: unknown.
 
-The Maintainer clarified that callers specify the files and the command
-should stay lightweight. Removed discovery, link scanning, retrospective
-reports and direct ledger processing from the design. It uses the
-existing saved aggregate to fill the plan at the point of archive.
-Elapsed and tokens: unknown.
+The Maintainer clarified that callers specify the files and the command should stay lightweight. Removed discovery, link scanning, retrospective reports and direct ledger processing from the design. It uses the existing saved aggregate to fill the plan at the point of archive. Elapsed and tokens: unknown.
 
 ## Added-scope review -- Codex (ordinary Reviewer) -- 2026-11-26
 
@@ -217,10 +152,7 @@ After the saved-export read, add: “Require the existing closed project-export 
 
 ## Response to added-scope reviews -- Codex -- 2026-11-26
 
-Removed the unlisted-companion warning. Retained explicit file names and
-added the exact committed-source, no-overwrite, partial-completion and
-saved-report checks from Security Review. No new discovery or lifecycle
-step. Elapsed and tokens: unknown.
+Removed the unlisted-companion warning. Retained explicit file names and added the exact committed-source, no-overwrite, partial-completion and saved-report checks from Security Review. No new discovery or lifecycle step. Elapsed and tokens: unknown.
 
 ## Decision -- Maintainer -- 2026-11-26
 

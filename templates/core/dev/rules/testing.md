@@ -2,143 +2,46 @@
 
 <!-- promises: Routes work to a focused reproducible check and gives projects using the test graph its rules for checking and recording promises. -->
 
-Testing is a good, functional check on the code, not a proof of it. Where a
-rule or a review asks for more testing than shows a change is right, take the
-lighter course and say so.
+Testing is a good, functional check on the code, not a proof of it. Where a rule or a review asks for more testing than shows a change is right, take the lighter course and say so.
 
 ## Check a change
 
 <!-- cairn:if lifecycle in starter -->
-Run the named reference check with the project's own reader or command.
-Compare its output with the recorded answer in the stated units and
-tolerance. When a change alters a scientific assumption or a result people
-act on, use the full review route in the development guide before editing.
-Derive the expected answer independently and verify the check rejects the
-known wrong result.
+Run the named reference check with the project's own reader or command. Compare its output with the recorded answer in the stated units and tolerance. When a change alters a scientific assumption or a result people act on, use the full review route in the development guide before editing. Derive the expected answer independently and verify the check rejects the known wrong result.
 <!-- cairn:endif -->
 <!-- cairn:if lifecycle in full -->
-Use the project's existing test or result check for the public promise the
-change affects. Run the fewest checks that show it works, once. Start a run
-that may outlast your tool's command time limit as a background job and wait
-for it to finish; a run cut off by a time limit has to start again. If the project
-does not have a test graph, record the outcome in the normal change record.
-The [measured offer](README.md#when-tests-take-longer-than-their-budget) explains
-when it may be worth adding a graph.
+Use the project's existing test or result check for the public promise the change affects. Run the fewest checks that show it works, once. Start a run that may outlast your tool's command time limit as a background job and wait for it to finish; a run cut off by a time limit has to start again. If the project does not have a test graph, record the outcome in the normal change record. The [measured offer](README.md#when-tests-take-longer-than-their-budget) explains when it may be worth adding a graph.
 
-If the project uses the test graph (`dev/modules/test-graph.md`),
-`python dev/tools/test_graph.py select` names the tests a change can affect, and
-`python dev/tools/test_graph.py run --files <paths>` runs them and keeps the
-result. Only a graph run records a result in that graph.
+If the project uses the test graph (`dev/modules/test-graph.md`), `python dev/tools/test_graph.py select` names the tests a change can affect, and `python dev/tools/test_graph.py run --files <paths>` runs them and keeps the result. Only a graph run records a result in that graph.
 
-More than the routine limit (`routine_run_file_threshold`, 10 by default) of test files on one host needs the
-Maintainer's approval of the host, the file list and the expected time; then
-pass `--maintainer-approved <count>`. An approval covers that run only.
+More than the routine limit (`routine_run_file_threshold`, 10 by default) of test files on one host needs the Maintainer's approval of the host, the file list and the expected time; then pass `--maintainer-approved <count>`. An approval covers that run only.
 
-In graph projects, never run a direct check (such as plain `pytest`) on a
-permanent test file, before or after committing: it records nothing, so the
-graph runs the file again. Direct checks are only for temporary test code you
-write and delete before committing. Commit permanent tests and code, then run
-them once through `test_graph.py run`. When the graph run is deferred, commit
-and wait for it. Refresh the graph files affected by the change on applicable hosts. Group
-refreshes when several related plans finish.
+In graph projects, never run a direct check (such as plain `pytest`) on a permanent test file, before or after committing: it records nothing, so the graph runs the file again. Direct checks are only for temporary test code you write and delete before committing. Commit permanent tests and code, then run them once through `test_graph.py run`. When the graph run is deferred, commit and wait for it. Refresh the graph files affected by the change on applicable hosts. Group refreshes when several related plans finish.
 
-If the graph is installed, `python dev/tools/test_graph.py coverage --current` inspects missing
-file and public symbol promises, private symbols with promises, shared module
-contracts, guard coverage and input classes the report cannot classify. Private
-helpers without promises are not reported as missing public symbols. The command
-starts no tests and changes no graph state. Its findings are advisory and do not
-affect selection or the release check.
+If the graph is installed, `python dev/tools/test_graph.py coverage --current` inspects missing file and public symbol promises, private symbols with promises, shared module contracts, guard coverage and input classes the report cannot classify. Private helpers without promises are not reported as missing public symbols. The command starts no tests and changes no graph state. Its findings are advisory and do not affect selection or the release check.
 
 ## Where promises live
 
-The file that ships a behaviour owns its promise. Name a callable's inputs,
-outcome and promised refusals in a `Promises:` list in its docstring. A
-top-of-file `Promises:` list belongs only in a file with no functions or
-classes; elsewhere promises live on the functions. For a Markdown page, use a
-`promises:` HTML comment.
-Test a promise through its public entry point, in-process where practical.
+The file that ships a behaviour owns its promise. Name a callable's inputs, outcome and promised refusals in a `Promises:` list in its docstring. A top-of-file `Promises:` list belongs only in a file with no functions or classes; elsewhere promises live on the functions. For a Markdown page, use a `promises:` HTML comment. Test a promise through its public entry point, in-process where practical.
 
-**How tightly to promise.** Promise what a caller, a user or a downstream
-result relies on: an output, a scientific or data invariant, a file or format
-others read, or a refusal that keeps bad input from corrupting data, misleading
-a result or weakening security. Input from outside the code, such as a user's
-argument, a configuration value or a data file, can earn a refusal promise; a
-value only the project's own code passes, such as a private helper's argument,
-does not. Keep those internal checks in the code without a `Promises:` line or a
-permanent test. This project's promise level is **outward** unless the
-Maintainer writes **strict** here, for a project whose unchecked input could
-cause harm, such as code that controls equipment or decides about people: then
-every input check the code makes is a promise with one test per refusal class.
-The level changes what authors promise and test, not the test graph or its
-coverage report. It does not touch the refusal tests that the security modules
-and the development guide's verification rule keep.
+**How tightly to promise.** Promise what a caller, a user or a downstream result relies on: an output, a scientific or data invariant, a file or format others read, or a refusal that keeps bad input from corrupting data, misleading a result or weakening security. Input from outside the code, such as a user's argument, a configuration value or a data file, can earn a refusal promise; a value only the project's own code passes, such as a private helper's argument, does not. Keep those internal checks in the code without a `Promises:` line or a permanent test. This project's promise level is **outward** unless the Maintainer writes **strict** here, for a project whose unchecked input could cause harm, such as code that controls equipment or decides about people: then every input check the code makes is a promise with one test per refusal class. The level changes what authors promise and test, not the test graph or its coverage report. It does not touch the refusal tests that the security modules and the development guide's verification rule keep.
 
 ## Link the test to what it guards
 
-Start the test module's `Guards:` list in its docstring. A guard names what the
-test checks: a function whose own behavior an assertion depends on, or a file
-the test reads as data or a document, runs as a program or loads by path. A call
-that only builds a project or state, or only reads a result back, is setup;
-guard neither. A test that builds a sample project and then checks a generated
-file's text guards that file, not the builder. A test that reaches the checked
-function through `main` or another entry point names that function. A test that
-checks one entry of a shared table through shared code guards the table, not the
-shared code: a test that checks one module's script installs at its path guards
-the table that maps modules to paths, not the function that copies files. Name a
-function before its file, a file before its folder, a folder only when the test
-reads every file in it, never a file the test only copies. The promise graph
-reaches what the test does not name, one call deep. Each guard reruns the test
-whenever that path changes, so a broad one wastes time. Keep a whole file only
-in one of four cases, and a folder only in the fifth. For each whole-file or
-folder guard, put one line right after the list, under
-`Whole-file guard reasons:`, in the form `<path> — <label>`, with no other text.
-`document`: the test reads the file as data or a document, including Python read
-as text or parsed. `program`: the test runs the entry file as a program; guard
-the entry file only, and the functions it checks as function guards. `copy`: the
-test compares copies or checks a digest the code verifies. `computed-load`: the
-test loads the file by a computed path, or a function guard cannot name the
-symbols. `folder`: the test reads every file in the folder. Reading a file only
-to copy it into a scratch repository is none of these.
+Start the test module's `Guards:` list in its docstring. A guard names what the test checks: a function whose own behavior an assertion depends on, or a file the test reads as data or a document, runs as a program or loads by path. A call that only builds a project or state, or only reads a result back, is setup; guard neither. A test that builds a sample project and then checks a generated file's text guards that file, not the builder. A test that reaches the checked function through `main` or another entry point names that function. A test that checks one entry of a shared table through shared code guards the table, not the shared code: a test that checks one module's script installs at its path guards the table that maps modules to paths, not the function that copies files. Name a function before its file, a file before its folder, a folder only when the test reads every file in it, never a file the test only copies. The promise graph reaches what the test does not name, one call deep. Each guard reruns the test whenever that path changes, so a broad one wastes time. Keep a whole file only in one of four cases, and a folder only in the fifth. For each whole-file or folder guard, put one line right after the list, under `Whole-file guard reasons:`, in the form `<path> — <label>`, with no other text. `document`: the test reads the file as data or a document, including Python read as text or parsed. `program`: the test runs the entry file as a program; guard the entry file only, and the functions it checks as function guards. `copy`: the test compares copies or checks a digest the code verifies. `computed-load`: the test loads the file by a computed path, or a function guard cannot name the symbols. `folder`: the test reads every file in the folder. Reading a file only to copy it into a scratch repository is none of these.
 
-The selector reruns a test that has a `Guards:` list only through that list. A
-code edit reruns the tests whose guards name the changed function or file. A
-change to a function's `Promises:` block also reruns the tests that guard its
-direct callers, one call deep; a caller that loads the file by a literal path
-counts, and so does a MATLAB caller that names the file in its `% Calls:` list.
-A change to a top-of-file block reruns only the tests whose list names that
-file, a folder holding it or its dotted module name. An edit to a helper no
-guard names reruns nothing: check it with temporary tests and keep them out of
-the repository. A test with no `Guards:` list falls back on its language's
-default links: a promise change in code it imports, calls or includes reruns
-it, one call deep as above, and so does a top-of-file change in such a file. A
-body-only edit reruns it only when its reader links the whole file (a module
-loaded by name, a header include).
+The selector reruns a test that has a `Guards:` list only through that list. A code edit reruns the tests whose guards name the changed function or file. A change to a function's `Promises:` block also reruns the tests that guard its direct callers, one call deep; a caller that loads the file by a literal path counts, and so does a MATLAB caller that names the file in its `% Calls:` list. A change to a top-of-file block reruns only the tests whose list names that file, a folder holding it or its dotted module name. An edit to a helper no guard names reruns nothing: check it with temporary tests and keep them out of the repository. A test with no `Guards:` list falls back on its language's default links: a promise change in code it imports, calls or includes reruns it, one call deep as above, and so does a top-of-file change in such a file. A body-only edit reruns it only when its reader links the whole file (a module loaded by name, a header include).
 
 ## What to keep
 
-- Keep a test only for a listed promise checked through a public entry: primary
-  workflows, scientific or data invariants, and one parameterized check per
-  promised refusal class. Delete private-helper tests, change-specific pins, wording
-  pins and input variations that take the same code branch.
-- Prefer properties to snapshots: assert invariants such as conservation or a
-  round trip. Test each input regime and its transitions once.
-- Do not test a file by its hash or exact bytes. Such a test fails on every
-  edit, comments included, cannot say what broke, and is updated rather than
-  read. Check what the file promises through its reader instead. Assert a hash
-  only where the hash is itself the contract: a digest that code verifies, or
-  two files that must stay byte-identical.
-- Assert what a caller relies on, so a correct rewrite still passes. Never pin
-  a past bug's path, a private function's output, wording beyond the key fact,
-  or a count or order nothing promises. A fixed bug usually exposes a missing
-  promise: state it and test that.
+- Keep a test only for a listed promise checked through a public entry: primary workflows, scientific or data invariants, and one parameterized check per promised refusal class. Delete private-helper tests, change-specific pins, wording pins and input variations that take the same code branch.
+- Prefer properties to snapshots: assert invariants such as conservation or a round trip. Test each input regime and its transitions once.
+- Do not test a file by its hash or exact bytes. Such a test fails on every edit, comments included, cannot say what broke, and is updated rather than read. Check what the file promises through its reader instead. Assert a hash only where the hash is itself the contract: a digest that code verifies, or two files that must stay byte-identical.
+- Assert what a caller relies on, so a correct rewrite still passes. Never pin a past bug's path, a private function's output, wording beyond the key fact, or a count or order nothing promises. A fixed bug usually exposes a missing promise: state it and test that.
 - A promised refusal is proven by bad input that it refuses loudly, not only by the happy path.
 - A test written while debugging is scratch work; delete it before the plan archives.
-- Never weaken an assertion, tolerance, input or mock just to make a check pass.
-  If an expected value changes, state the promise that changed and why.
-- Simulations use real equations on small domains, with analytical or
-  convergence benchmarks.
-- A test's tier comes from where it lives (its folder, or a roster that maps
-  file names to tiers), never from a label someone remembers to apply.
-- When installed, `python dev/tools/test_graph.py coupling` lists tests that reach into private names
-  or lack a promise list, worst first. It is a review prompt, not a deletion list.
+- Never weaken an assertion, tolerance, input or mock just to make a check pass. If an expected value changes, state the promise that changed and why.
+- Simulations use real equations on small domains, with analytical or convergence benchmarks.
+- A test's tier comes from where it lives (its folder, or a roster that maps file names to tiers), never from a label someone remembers to apply.
+- When installed, `python dev/tools/test_graph.py coupling` lists tests that reach into private names or lack a promise list, worst first. It is a review prompt, not a deletion list.
 <!-- cairn:endif -->

@@ -50,20 +50,9 @@ A supported command resolves a different root, an independent path proof weakens
 
 **Tier**: usual
 
-**REVISE.** Extending the existing check and reusing suitable root helpers can
-reduce fragile directory-depth assumptions while keeping independent trust
-checks. I read the proposal, `dev/rules/conventions.md`, the archived root plan,
-and `tests/check_cairn.py:862` at `55cec6b22`. I did not run tests or inspect
-every affected caller.
+**REVISE.** Extending the existing check and reusing suitable root helpers can reduce fragile directory-depth assumptions while keeping independent trust checks. I read the proposal, `dev/rules/conventions.md`, the archived root plan, and `tests/check_cairn.py:862` at `55cec6b22`. I did not run tests or inspect every affected caller.
 
-**Finding:** The summary promises to stop new code guessing the root by
-directory depth, but the existing scanner recognizes only three syntactic
-shapes: literal `parents[N]`, `.parent.parent`, and nested `dirname` calls.
-For example, `p = Path(__file__).parent; root = p.parent` bypasses those
-shapes. Extending that scanner to more folders does not establish the stated
-general guarantee. Define the intended detectable cases and limit the claim
-accordingly, or extend the detection and demonstrate the additional cases.
-Keep legitimate location-relative and trust-boundary uses distinct.
+**Finding:** The summary promises to stop new code guessing the root by directory depth, but the existing scanner recognizes only three syntactic shapes: literal `parents[N]`, `.parent.parent`, and nested `dirname` calls. For example, `p = Path(__file__).parent; root = p.parent` bypasses those shapes. Extending that scanner to more folders does not establish the stated general guarantee. Define the intended detectable cases and limit the claim accordingly, or extend the detection and demonstrate the additional cases. Keep legitimate location-relative and trust-boundary uses distinct.
 
 **Foundations**:
 
@@ -72,9 +61,7 @@ Keep legitimate location-relative and trust-boundary uses distinct.
 3. **Best alternative.** Retain the current scanner and handle the remaining paths when each caller changes.
 4. **What would show it wrong.** A supported entry resolves the wrong root, a trust check weakens, or the new check does not catch its stated cases.
 
-The proposed convention has no new wording yet, so I cannot assess whether a
-rule weakens or disappears. Packaged and cross-platform behavior remain
-unverified by this review.
+The proposed convention has no new wording yet, so I cannot assess whether a rule weakens or disappears. Packaged and cross-platform behavior remain unverified by this review.
 
 ## Response -- Codex (Strategy) -- 2026-12-03
 

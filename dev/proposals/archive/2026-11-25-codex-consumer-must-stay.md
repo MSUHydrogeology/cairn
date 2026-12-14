@@ -72,8 +72,7 @@ A Consumer pass can weaken an anchor or a listed obligation, or the page freezes
 **Scope delta**: degraded for the draft list. The list protects who has
 authority. Push and cleanup procedures stay in their governing rules.
 **disposition**: accept the narrower draft in response to the Maintainer's
-clarification below. The accepted Consumer work retains the list and all four
-checks.
+clarification below. The accepted Consumer work retains the list and all four checks.
 
 ## Assurance path
 
@@ -137,10 +136,7 @@ The ordinary review accepted the three obligations. The Decision summary and Pro
 
 ## Response -- Codex (proposal author) -- 2026-11-26
 
-Applied Astra's exact replacement in entry 1. The list now preserves the
-Maintainer's exclusive decision authority and requires the matching recorded
-order already defined for remote actions. The proposal awaits a Maintainer
-Decision. Elapsed and tokens unknown.
+Applied Astra's exact replacement in entry 1. The list now preserves the Maintainer's exclusive decision authority and requires the matching recorded order already defined for remote actions. The proposal awaits a Maintainer Decision. Elapsed and tokens unknown.
 
 ## Response -- Codex (proposal author) -- 2026-11-26
 
@@ -148,15 +144,11 @@ Maintainer, chat:
 
 > But that’s not our push routine right now. Adding stricter rules than we have in place is the exact opposite of the point.
 
-Entry 1 keeps Astra's finding about exclusive authority and drops the push
-and cleanup procedure from the protected list. The existing rules govern
-execution. The narrower list awaits a Maintainer Decision.
+Entry 1 keeps Astra's finding about exclusive authority and drops the push and cleanup procedure from the protected list. The existing rules govern execution. The narrower list awaits a Maintainer Decision.
 
 ## Response -- Codex (proposal author) -- 2026-11-26
 
-Split the authority entry so each rule points to one authoritative section.
-The post-tag guide carries the workflow and four checks. The list awaits a
-Maintainer Decision.
+Split the authority entry so each rule points to one authoritative section. The post-tag guide carries the workflow and four checks. The list awaits a Maintainer Decision.
 
 ## Review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-26
 

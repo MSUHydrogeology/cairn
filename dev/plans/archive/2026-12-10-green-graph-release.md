@@ -95,23 +95,14 @@ Use the existing fixtures and adapt the tests named here; add no other permanent
 The real `certify --release` and spot check on Mac, Linux and Windows are release Step 5, tracked as the release wait, not steps of this plan.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->

@@ -263,50 +263,22 @@ Commit `03f54ba75` reports the Onboarding items actually added. On Mac with Pyth
 
 ## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-11
 
-Two old-path report cases need correction. I reviewed `0feed7ea8` against
-the accepted proposal and reproduced both through `upgrade --plan --full-list`
-on macOS with Python 3.13.13.
+Two old-path report cases need correction. I reviewed `0feed7ea8` against the accepted proposal and reproduced both through `upgrade --plan --full-list` on macOS with Python 3.13.13.
 
 **Foundations**
 
-1. **What already exists?** The scan reuses the bounded Git and file readers
-   and the slot parser from the earlier one-path scan. The inventory and
-   Onboarding changes extend their existing renderers and writers.
-2. **Is the arc complete?** With the findings below open, the recorded graph
-   evidence covers an exact-match refresh, preservation of edited selected
-   and retired entries, and agreement between the new board titles and output.
-   I checked the 20,000-file and 256 MiB limits in the reader.
-3. **Is there a simpler set of changes?** The historical tag reader moved to
-   tests and the engine uses the shipped table directly. I found no existing
-   scan that covers these catalogs. The focused plan test can cover both fixes.
+1. **What already exists?** The scan reuses the bounded Git and file readers and the slot parser from the earlier one-path scan. The inventory and Onboarding changes extend their existing renderers and writers.
+2. **Is the arc complete?** With the findings below open, the recorded graph evidence covers an exact-match refresh, preservation of edited selected and retired entries, and agreement between the new board titles and output. I checked the 20,000-file and 256 MiB limits in the reader.
+3. **Is there a simpler set of changes?** The historical tag reader moved to tests and the engine uses the shipped table directly. I found no existing scan that covers these catalogs. The focused plan test can cover both fixes.
 
 **Findings**
 
-1. **An old tool can be missed in a comma-separated import.** In the same
-   tracked fixture, `import test_graph_plugins` was listed and
-   `import os, test_graph_plugins` was omitted. The import branch in
-   `install/_scaffold/upgrade.py` at line 5561 stops at the first module.
-   Recognize later modules in the same import and add the example to
-   `tests/test_upgrade_lists_old_paths.py`.
-2. **A historical plan can point to a path it marks removed.**
-   `--plan --to v0.10.1 --full-list` marked the installed
-   `security_verification.py` as removed upstream and then told
-   `notes.md` to use it. The scan uses the running manifest at line 5531.
-   Qualify the advice by the selected source and check that a historical plan
-   gives no replacement advice for a destination absent from that source.
+1. **An old tool can be missed in a comma-separated import.** In the same tracked fixture, `import test_graph_plugins` was listed and `import os, test_graph_plugins` was omitted. The import branch in `install/_scaffold/upgrade.py` at line 5561 stops at the first module. Recognize later modules in the same import and add the example to `tests/test_upgrade_lists_old_paths.py`.
+2. **A historical plan can point to a path it marks removed.** `--plan --to v0.10.1 --full-list` marked the installed `security_verification.py` as removed upstream and then told `notes.md` to use it. The scan uses the running manifest at line 5531. Qualify the advice by the selected source and check that a historical plan gives no replacement advice for a destination absent from that source.
 
-**planned symbols checked:** `_RELEASED_INVENTORY_DIGESTS`,
-`_RETIRED_INSTALLS`, `_old_path_names`, `_old_path_lines`,
-`_render_module_inventory`, `reconcile_generated_blocks`,
-`optional_modules_block`, `_apply_board_offers`, the moved tag readers,
-and the deletion of `_rendered_inventory_entry`. The promoted functions and
-`cmd_upgrade` have `Promises:` blocks. I found no changed function newly
-called from another production module under a private name. I compared the
-test fixtures with the existing upgrade fixtures and read the available
-`code_map.py --recommend` leads. The map hit its analysis limit.
+**planned symbols checked:** `_RELEASED_INVENTORY_DIGESTS`, `_RETIRED_INSTALLS`, `_old_path_names`, `_old_path_lines`, `_render_module_inventory`, `reconcile_generated_blocks`, `optional_modules_block`, `_apply_board_offers`, the moved tag readers, and the deletion of `_rendered_inventory_entry`. The promoted functions and `cmd_upgrade` have `Promises:` blocks. I found no changed function newly called from another production module under a private name. I compared the test fixtures with the existing upgrade fixtures and read the available `code_map.py --recommend` leads. The map hit its analysis limit.
 
-I read the saved graph evidence and the changed test guards. I did not rerun
-the graph, repeat the adopter replays, or run a native check on another host.
+I read the saved graph evidence and the changed test guards. I did not rerun the graph, repeat the adopter replays, or run a native check on another host.
 
 ## Evidence added during code revision — Codex — 2026-12-11
 

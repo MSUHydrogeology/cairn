@@ -48,13 +48,7 @@ Declare each step with `python dev/tools/intent.py stage --plan dev/plans/archiv
 **Doctrine surface.** None. The edits are test docstrings and docstring promise blocks. Doc tier: `dev/`.
 
 <!-- cairn:slot documentation-tier-home -->
-**Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
-cross-cutting prescription → governing layer (`AGENTS.md`);
-deliberation about what to build → deliberation layer (`dev/`);
-description of the software as it is → descriptive layer (`docs/`). A
-plan's *Scope* must name the doctrine-surface touched (or an explicit
-"no doctrine surface").
+**Doc tier home rule** — route doc and doctrine changes by layer per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md): cross-cutting prescription → governing layer (`AGENTS.md`); deliberation about what to build → deliberation layer (`dev/`); description of the software as it is → descriptive layer (`docs/`). A plan's *Scope* must name the doctrine-surface touched (or an explicit "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
 ## Protected set
@@ -67,8 +61,7 @@ Read at `4317205a3` from committed bytes, with a scratch `ast` parse. A roster t
 
 The set holds 119 of the 154 roster files, and they carry 573 of the 686 whole-file guards. The first reading found 90 files and 504 guards. The Security Review's rule added the 29 files listed last below, read at `4e9faf9ef`. The proposal's 294 was an underestimate, because Python templates are protected. `native` marks are protected as marks: this audit adds, moves and removes none.
 
-S: `e63dc66ddb8c245550ea84237ef2e7323e8e1dd9`, after Step 12 archived. No guard change had been made for this plan.
-The original protected inventory below records the earlier review snapshot.
+S: `e63dc66ddb8c245550ea84237ef2e7323e8e1dd9`, after Step 12 archived. No guard change had been made for this plan. The original protected inventory below records the earlier review snapshot.
 
 > - *family+named+surface* (7): `tests/test_portable_security_sweeps.py`, `tests/test_security_capability_install.py`, `tests/test_security_check.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_security_leaf.py`, `tests/test_security_lint.py`, `tests/test_security_net.py`
 > - *family+surface* (6): `tests/test_api_access_security.py`, `tests/test_default_security_stance.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_skills_security.py`, `tests/test_web_hosting_security.py`
@@ -83,10 +76,7 @@ The current security-gate and portable-sweep workflows are `tests/release/test_s
 
 ### Protected set at S
 
-The reviewed rules mark 129 of 167 test files protected at S. All 26 missing old paths have a same-stem replacement in `tests/release/`.
-Ten focused test files also meet at least one protected-set rule. The earlier inventory marked 119 files.
-I checked the security family list and named files and verified known file, dotted and qualified guards.
-The Step 11 plan inventories record the individual cases split across the release and development sets.
+The reviewed rules mark 129 of 167 test files protected at S. All 26 missing old paths have a same-stem replacement in `tests/release/`. Ten focused test files also meet at least one protected-set rule. The earlier inventory marked 119 files. I checked the security family list and named files and verified known file, dotted and qualified guards. The Step 11 plan inventories record the individual cases split across the release and development sets.
 
 The same-stem path moves are:
 
@@ -270,23 +260,14 @@ tests/unit/test_upgrade_layout_and_modules.py	surface
 
 ## Baseline measurement at S
 
-The covered set at S contains 333 tracked files. It is the union of roster guard paths and files with a guard in the coverage inventory.
-I ran 521 read-only selector comparisons on the Mac with Cairn Python 3.13.13. Each used a throwaway one-file commit.
-All 521 commands exited 0 in 873 seconds. They selected paths without launching tests.
-Edit B applies to 188 of the 198 covered Python files. Ten lack a top-level function.
-The early shell-Python 3.12 trial was discarded. All figures below come from the recorded Cairn environment.
+The covered set at S contains 333 tracked files. It is the union of roster guard paths and files with a guard in the coverage inventory. I ran 521 read-only selector comparisons on the Mac with Cairn Python 3.13.13. Each used a throwaway one-file commit. All 521 commands exited 0 in 873 seconds. They selected paths without launching tests. Edit B applies to 188 of the 198 covered Python files. Ten lack a top-level function. The early shell-Python 3.12 trial was discarded. All figures below come from the recorded Cairn environment.
 
 | Edit | Files | Median selected | Mean selected | Three or fewer | Outside analysis |
 |---|---:|---:|---:|---:|---:|
 | A | 333 | 4 | 4.18 | 130 | 20 |
 | B | 188 | 5 | 4.78 | 72 | 2 |
 
-The guard inventory for 167 tests counted 1,061 owner declarations, 772 whole-file declarations and 15 folder declarations.
-I checked shared wording in the reasons sections and found 103 whole-file test/path rows without a named or shared reason.
-Among 34 declarations outside the selector roots, 33 supply tracked contents to the saved-pass key.
-Those inputs can make a pass stale even when a standalone selection reports that it cannot analyze the file.
-The `.gitignore` declaration in `tests/test_next_session_local_note.py` is outside the accepted guard syntax.
-I found no automatic rerun route for that declaration.
+The guard inventory for 167 tests counted 1,061 owner declarations, 772 whole-file declarations and 15 folder declarations. I checked shared wording in the reasons sections and found 103 whole-file test/path rows without a named or shared reason. Among 34 declarations outside the selector roots, 33 supply tracked contents to the saved-pass key. Those inputs can make a pass stale even when a standalone selection reports that it cannot analyze the file. The `.gitignore` declaration in `tests/test_next_session_local_note.py` is outside the accepted guard syntax. I found no automatic rerun route for that declaration.
 
 The 15 largest selections for each edit are:
 
@@ -434,10 +415,7 @@ The shipped changelog and documentation plan carry their tested outcomes in Mark
 
 ## Closing measurement at F
 
-F is `40a72a60662c15f1dfe3c14a6989b0aaecd3cb3a`.
-I ran the same 521 disposable selector comparisons on the Mac with Cairn Python 3.13.13.
-All exited 0. The comparison took 942.45 seconds while the named graph run was also active. It started no tests.
-The 333 files from S and the 188 Python last-function edits all remained in the comparison.
+F is `40a72a60662c15f1dfe3c14a6989b0aaecd3cb3a`. I ran the same 521 disposable selector comparisons on the Mac with Cairn Python 3.13.13. All exited 0. The comparison took 942.45 seconds while the named graph run was also active. It started no tests. The 333 files from S and the 188 Python last-function edits all remained in the comparison.
 
 | Edit | Files | Median at S | Median at F | Mean at S | Mean at F | At most three at S | At most three at F | Outside analysis |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -453,9 +431,7 @@ The 333 files from S and the 188 Python last-function edits all remained in the 
 | Folder | 15 | 18 |
 | Whole-file without a reason | 103 | 0 |
 
-The audit added 135 whole-file declarations and removed 52.
-The three new folder declarations cover Python package inventories the tests read in full.
-The largest first-edit selection went from 24 to 25. The largest last-function selection fell from 45 to 42.
+The audit added 135 whole-file declarations and removed 52. The three new folder declarations cover Python package inventories the tests read in full. The largest first-edit selection went from 24 to 25. The largest last-function selection fell from 45 to 42.
 
 ### Largest selections at F
 
@@ -612,23 +588,14 @@ The same as the proposal and its Response. The Maintainer: "Yes, I accept the te
 No permanent test is added. No scientific result is touched.
 
 <!-- cairn:slot acceptance-doc-tooling -->
-  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
-  the doc tooling is drift-prevention, not generation:
-  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
-    fenced blocks from runnable example sources into docs; update the
-    source, then run the sync (never hand-edit a synced block).
-  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
-    every internal Markdown link / anchor and every claim-path; it is
-    the doc smoke for any Markdown change.
-  - **Link check** — `python dev/tools/link_check.py` for the broader
-    cross-reference sweep.
-  There is no schema-render generator; a plan that introduces one names
-  its source + render command here.
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub; the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls fenced blocks from runnable example sources into docs; update the source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves every internal Markdown link / anchor and every claim-path; it is the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader cross-reference sweep. There is no schema-render generator; a plan that introduces one names its source + render command here.
   <!-- cairn:end acceptance-doc-tooling -->
 
 <!-- cairn:slot verification-commands -->
-Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
-existing homes.
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their existing homes.
 
 
 <!-- cairn:end verification-commands -->

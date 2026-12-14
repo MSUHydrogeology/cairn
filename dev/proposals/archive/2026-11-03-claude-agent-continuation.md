@@ -24,60 +24,36 @@ D launches commands, so it needs a Security Review.
 
 ## Context
 
-- **No written rule to continue.** At `c3b9a1c1`, `AGENTS.md`,
-  `dev/agent_collaboration.md` and the session skills hold none. The
-  Maintainer's spoken instruction failed; a written rule was never tried.
-- **Many rules say stop:** pause when unsure, approval gates, session-start's
-  "stop". I assume, unmeasured, that lower tiers over-generalize them.
-- **No tool names the next owner.** `tools/board.py` "judges nothing";
-  `--maintainer` lists only the Maintainer's waits.
-- **The spending stop** in the metered-cost proposal is accepted, but not
-  built.
+- **No written rule to continue.** At `c3b9a1c1`, `AGENTS.md`, `dev/agent_collaboration.md` and the session skills hold none. The Maintainer's spoken instruction failed; a written rule was never tried.
+- **Many rules say stop:** pause when unsure, approval gates, session-start's "stop". I assume, unmeasured, that lower tiers over-generalize them.
+- **No tool names the next owner.** `tools/board.py` "judges nothing"; `--maintainer` lists only the Maintainer's waits.
+- **The spending stop** in the metered-cost proposal is accepted, but not built.
 
 ## Proposal
 
-**A. Next step.** `board.py --next` applies one documented table to written
-header fields, review headings and Decision blocks.
+**A. Next step.** `board.py --next` applies one documented table to written header fields, review headings and Decision blocks.
 - It covers all 14 status words in `tools/session.py` `_STATUS_VOCABULARY`.
-- Each row gives the role and its tier floor from the model-selection
-  mapping. Examples:
-  - under `usual + Security Review`, `revising` with no Security Review
-    heading → Security reviewer, high;
+- Each row gives the role and its tier floor from the model-selection mapping. Examples:
+  - under `usual + Security Review`, `revising` with no Security Review heading → Security reviewer, high;
   - `awaiting-code-review` → code reviewer;
   - `accepted` with a standard or heavy Decision and no plan → plan author.
-- Any missing, conflicting or unrecognized field prints
-  `NEXT: stop -- <reason>`. So does a Maintainer row, or a step under
-  another claim. An unreadable claims log also stops.
-- It prints one line: `NEXT (<role>, <tier>): dev/<kind>s/<name>.md --
-  <move>`.
-- Names come only from files whose stem matches
-  `YYYY-MM-DD-<lowercase-hyphen-words>`, checked independently of the board.
-  A non-matching name prints stop and is never echoed.
-- `--next` has its own JSON schema. `cairn-board/1` and plain board output
-  stay unjudged.
+- Any missing, conflicting or unrecognized field prints `NEXT: stop -- <reason>`. So does a Maintainer row, or a step under another claim. An unreadable claims log also stops.
+- It prints one line: `NEXT (<role>, <tier>): dev/<kind>s/<name>.md -- <move>`.
+- Names come only from files whose stem matches `YYYY-MM-DD-<lowercase-hyphen-words>`, checked independently of the board. A non-matching name prints stop and is never echoed.
+- `--next` has its own JSON schema. `cairn-board/1` and plain board output stay unjudged.
 
-**B. After each commit.** The coordination module's post-commit hook prints
-the line. It is advisory. Adopters without the module get A and C only.
+**B. After each commit.** The coordination module's post-commit hook prints the line. It is advisory. Adopters without the module get A and C only.
 
-**C. Drain only.** In drain mode, after each commit, an agent starts the
-`NEXT` step only when that step is on its own drain target and in its own
-role. Review steps go to a fresh subagent, as drain already requires.
-Outside drain, `NEXT` is information.
+**C. Drain only.** In drain mode, after each commit, an agent starts the `NEXT` step only when that step is on its own drain target and in its own role. Review steps go to a fresh subagent, as drain already requires. Outside drain, `NEXT` is information.
 
 **D. Optional loop.**
 Proposed paths:
 - `tools/drain_loop.py`
-
-- **Settings.** It reads its settings once at start: agent command per tier,
-  item limit (default 5) and per-item timeout. They come from a file in Git's
-  administration folder, like the interpreter binding. It refuses a link or a
-  tracked file, and resolves the command under `bootstrap/SAFETY.md` rule 10.
+- **Settings.** It reads its settings once at start: agent command per tier, item limit (default 5) and per-item timeout. They come from a file in Git's administration folder, like the interpreter binding. It refuses a link or a tracked file, and resolves the command under `bootstrap/SAFETY.md` rule 10.
 - **Each item.**
   1. It refreshes the spending stop.
   2. It reads `--next`.
-  3. It launches the command for that tier, if configured, as an argument
-     list with no shell. The full artifact path is one argument, so drain's
-     issue and board targets cannot be reached.
+  3. It launches the command for that tier, if configured, as an argument list with no shell. The full artifact path is one argument, so drain's issue and board targets cannot be reached.
 - **It stops on any of:**
   - stop, or a tier with no configured command;
   - the limit or timeout;
@@ -90,23 +66,18 @@ Proposed paths:
 
 ## Rationale
 
-Output seen at the moment of deciding beats a rule read at session start.
-D makes each stop the hand-off, with limits enforced outside the agent.
+Output seen at the moment of deciding beats a rule read at session start. D makes each stop the hand-off, with limits enforced outside the agent.
 
 ## Alternatives considered
 
 - **Do nothing:** keep typing "continue", or pay for higher tiers.
-- **A–C only** (usual review). The plan delivers and trials A–C first; if
-  they suffice, it asks the Maintainer whether to keep D.
-- **A harness stop hook.** It works in one vendor's tool and prolongs one
-  context. Revisit it as a vendor-wrapper option once A exists.
+- **A–C only** (usual review). The plan delivers and trials A–C first; if they suffice, it asks the Maintainer whether to keep D.
+- **A harness stop hook.** It works in one vendor's tool and prolongs one context. Revisit it as a vendor-wrapper option once A exists.
 
 ## Documentation / doctrine surface
 
 - **Prescription:** one sentence in the shipped drain step only.
-- **Description:** the table, name pattern and loop usage go in
-  `docs/build-a-board-view.md` and the coordination module; the board
-  docstring and session-start step 2 credit owners to the table.
+- **Description:** the table, name pattern and loop usage go in `docs/build-a-board-view.md` and the coordination module; the board docstring and session-start step 2 credit owners to the table.
 - **Doctrine:** the drain sentence takes the rate-limit gate.
 
 ## Evidence / verification plan
@@ -117,23 +88,18 @@ D makes each stop the hand-off, with limits enforced outside the agent.
   - the claims-log and meter failures;
   - the hook prints and never blocks;
   - the loop, with a fake command, covers each stop condition.
-- **Trial.** One lower-tier agent works a three-item practice board without
-  B and C, then with them; count each "continue" a person typed.
+- **Trial.** One lower-tier agent works a three-item practice board without B and C, then with them; count each "continue" a person typed.
 - **Security preflight:**
-  - S1: settings come from outside the tree, read once. Names pass an
-    independent pattern.
-  - S2: removing the pattern, the dirty-tree stop or the Maintainer-status
-    stop each fails a test.
+  - S1: settings come from outside the tree, read once. Names pass an independent pattern.
+  - S2: removing the pattern, the dirty-tree stop or the Maintainer-status stop each fails a test.
   - S3: `tools/drain_loop.py` runs only when invoked.
   - S4: every unreadable input stops.
-  - S5: a hostile artifact can still instruct its launched agent, as in
-    drain today. It cannot choose the command, the target or the limits.
+  - S5: a hostile artifact can still instruct its launched agent, as in drain today. It cannot choose the command, the target or the limits.
 - **Independent scientific check:** N/A, no scientific assumption touched.
 
 ## Signals the change is wrong
 
-Agents still stop with a `NEXT` line in view; `NEXT` names a wrong role or a
-Maintainer step; or unattended work must be unwound.
+Agents still stop with a `NEXT` line in view; `NEXT` names a wrong role or a Maintainer step; or unattended work must be unwound.
 
 ## Scope delta
 
@@ -210,33 +176,24 @@ Assurance path: high-assurance
 
 All findings accepted; operative text revised in place.
 
-- **Foundation 1:** Context now says only a spoken instruction failed; no
-  written rule was tried.
-- **F1:** A covers all 14 status words, reads Security Review headings and
-  the Decision tier, and prints `stop` on anything missing or unknown.
-- **F2:** C acts only in the agent's own role and drain target; reviews go
-  to a fresh subagent.
+- **Foundation 1:** Context now says only a spoken instruction failed; no written rule was tried.
+- **F1:** A covers all 14 status words, reads Security Review headings and the Decision tier, and prints `stop` on anything missing or unknown.
+- **F2:** C acts only in the agent's own role and drain target; reviews go to a fresh subagent.
 - **F3:** `NEXT` names the tier; D launches only a command configured for it.
 - **F4:** `--next` has its own schema; `cairn-board/1` stays unjudged.
 - **F5:** without the coordination module, adopters get A and C.
-- **F6:** D waits for the spending stop, has a timeout, stops on agent
-  failure, and counts progress as a new commit touching the artifact.
-- **A–C first:** taken as sequencing. The plan trials A–C, then asks the
-  Maintainer whether to keep D.
-- **SR1:** an independent date-stem name pattern; non-matches print `stop`
-  unechoed; the full path is one argument, no shell.
-- **SR2:** settings read once from Git administration; links and tracked
-  files refused; `SAFETY.md` rule 10 governs lookup.
-- **SR3:** C applies only within drain; D stops on a dirty tree or a new
-  Maintainer-only status.
+- **F6:** D waits for the spending stop, has a timeout, stops on agent failure, and counts progress as a new commit touching the artifact.
+- **A–C first:** taken as sequencing. The plan trials A–C, then asks the Maintainer whether to keep D.
+- **SR1:** an independent date-stem name pattern; non-matches print `stop` unechoed; the full path is one argument, no shell.
+- **SR2:** settings read once from Git administration; links and tracked files refused; `SAFETY.md` rule 10 governs lookup.
+- **SR3:** C applies only within drain; D stops on a dirty tree or a new Maintainer-only status.
 - **SR4:** an unreadable claims log or meter reading stops.
 
 **Elapsed**: about 25 minutes. **Tokens**: unknown.
 
 ### Withdrawn / superseded commitments
 
-- The `AGENTS.md` continuation sentence, replaced by a drain-step sentence
-  (SR3).
+- The `AGENTS.md` continuation sentence, replaced by a drain-step sentence (SR3).
 - S1's board-listing match, replaced by the independent name pattern (SR1).
 
 ## Decision -- Maintainer -- 2026-11-03

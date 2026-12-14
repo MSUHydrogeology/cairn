@@ -9,40 +9,18 @@
 
 ## Summary
 
-All 42 tracked files in `dev/tools/` (plus the `_intent/` package) are used by something, and every one with
-a command line starts and prints its help. None needs retiring. Three changes
-each deserve a proposal: one way to prune each scratch surface instead of two;
-match the functional-prose rule to how agents actually edit; and name the
-tools Cairn really uses in Cairn's own developer records. The larger
-investments (the graph runner, the scanner wrappers, the Meter, the Consumer,
-the handoff's tracker check) already have board rows.
+All 42 tracked files in `dev/tools/` (plus the `_intent/` package) are used by something, and every one with a command line starts and prints its help. None needs retiring. Three changes each deserve a proposal: one way to prune each scratch surface instead of two; match the functional-prose rule to how agents actually edit; and name the tools Cairn really uses in Cairn's own developer records. The larger investments (the graph runner, the scanner wrappers, the Meter, the Consumer, the handoff's tracker check) already have board rows.
 
 ## Method
 
 Measured at commit `bf1293ff9` on 2026-12-07 on the Mac:
 
-- **Used by.** A Python search of every tracked file except `.claude/worktrees/`,
-  matching the tool's file name, `tools/<stem>`, and its import forms. Tested
-  against known positives (for example `content_scan_runner.py` in
-  `dev/release/RELEASE_PROCESS.md` line 77). Results were sorted into skills,
-  rules (`AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/`), other
-  tools, the release procedure (`dev/release/`), and installer templates.
-- **Commit mentions.** Commit messages since 2026-11-07: 4,824 commits. A
-  mention can be a run or an edit; I counted it as use only where the message
-  reports a result (for example "claim_check rc=0").
-- **Works.** `--help` with `~/conda_envs/cairn/bin/python` for
-  each tool that parses arguments: all exit 0 (`code_map.py` needs `-I`, as it
-  says). Test files that name the tool, and open issues.
-- **Shipping copies.** `cmp` against `templates/`: 36 files are byte-identical
-  to the copy Cairn ships to adopters; only the two root lists differ, as
-  intended. `consumer.py`, `graph_release.py`, `vm.py` and
-  `push_signed_release.sh` are Cairn's own.
+- **Used by.** A Python search of every tracked file except `.claude/worktrees/`, matching the tool's file name, `tools/<stem>`, and its import forms. Tested against known positives (for example `content_scan_runner.py` in `dev/release/RELEASE_PROCESS.md` line 77). Results were sorted into skills, rules (`AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/`), other tools, the release procedure (`dev/release/`), and installer templates.
+- **Commit mentions.** Commit messages since 2026-11-07: 4,824 commits. A mention can be a run or an edit; I counted it as use only where the message reports a result (for example "claim_check rc=0").
+- **Works.** `--help` with `~/conda_envs/cairn/bin/python` for each tool that parses arguments: all exit 0 (`code_map.py` needs `-I`, as it says). Test files that name the tool, and open issues.
+- **Shipping copies.** `cmp` against `templates/`: 36 files are byte-identical to the copy Cairn ships to adopters; only the two root lists differ, as intended. `consumer.py`, `graph_release.py`, `vm.py` and `push_signed_release.sh` are Cairn's own.
 
-**Not run:** the tests, the test graph, the Meter, session-end, or any tool
-beyond `--help`. "Works" here means it loads, parses arguments and has tests;
-it does not mean the tests pass today. **CI:** Cairn has no CI workflows
-(`.github/` holds issue and PR templates and `labels.yml` only), so no tool is
-used by CI.
+**Not run:** the tests, the test graph, the Meter, session-end, or any tool beyond `--help`. "Works" here means it loads, parses arguments and has tests; it does not mean the tests pass today. **CI:** Cairn has no CI workflows (`.github/` holds issue and PR templates and `labels.yml` only), so no tool is used by CI.
 
 ## Findings
 
@@ -97,53 +75,26 @@ Lines are `wc -l`. "Mentions" are commit messages since 2026-11-07.
 
 ### Shared libraries
 
-`git_read.py` (2,121; used by 11 tools; security-reviewed), `repo_root.py`
-(50; 8 tools), `skill_copy_receipts.py` (689; `session.py` and the installer).
-All are loaded, tested, and need nothing.
+`git_read.py` (2,121; used by 11 tools; security-reviewed), `repo_root.py` (50; 8 tools), `skill_copy_receipts.py` (689; `session.py` and the installer). All are loaded, tested, and need nothing.
 
 ### Cross-cutting observations
 
-- **Every shipped tool exists twice**, once here and once in `templates/`, and
-  tests check the copies match. Every fix pays that cost; it is the intended
-  design of self-adoption, not a defect.
-- **Measured, local only:** the installed pre-commit hook runs
-  `conda_envs/lhm/bin/python3.13` and the post-commit hook runs
-  `miniforge3/bin/python`, whichever Python installed them. Harmless today;
-  worth knowing when a hook misbehaves.
-- **Size.** 45,728 lines in all. The Meter, the graph runner (4,565) and the
-  security sweeps (3,642) are the largest. Size alone does not show a problem:
-  each has tests and an owner row.
+- **Every shipped tool exists twice**, once here and once in `templates/`, and tests check the copies match. Every fix pays that cost; it is the intended design of self-adoption, not a defect.
+- **Measured, local only:** the installed pre-commit hook runs `conda_envs/lhm/bin/python3.13` and the post-commit hook runs `miniforge3/bin/python`, whichever Python installed them. Harmless today; worth knowing when a hook misbehaves.
+- **Size.** 45,728 lines in all. The Meter, the graph runner (4,565) and the security sweeps (3,642) are the largest. Size alone does not show a problem: each has tests and an owner row.
 
 ## The changes that each deserve a proposal
 
-- **A. One prune path per scratch surface.** `session-end --handoff` prunes
-  intents through `intent.py prune` (refuses while any claim is active; window
-  in days) and reflections through its own date cutoff. The module docs tell
-  adopters to use `prune_intents.py` (24-hour window; keeps old unreleased
-  claims) and `prune_reflections.py` (keeps the newest distinct dates). Two
-  tools with different rules prune each surface. Pick one each; retire or wrap
-  the other.
-- **B. Match the functional-prose rule to practice.** The rule names
-  `exact_replace.py` and asks for `prose_diff.py` output in trivial-lane commit
-  bodies. Agents edit with their harness's exact-replacement tool, and 3 of
-  4,824 commit messages carry prose-diff output. Decide whether the tools run
-  in the routine (for example, from the commit check) or the rule describes
-  them as available, not expected.
-- **C. Name the tools Cairn uses in Cairn's own records.** `archive.py` is
-  absent from `dev/agent_collaboration.md` though the adopter copy names it;
-  `test_coupling.py` is absent from `dev/rules/testing.md` though the adopter
-  copy names it; `push_signed_release.sh` is absent from release step 4.
+- **A. One prune path per scratch surface.** `session-end --handoff` prunes intents through `intent.py prune` (refuses while any claim is active; window in days) and reflections through its own date cutoff. The module docs tell adopters to use `prune_intents.py` (24-hour window; keeps old unreleased claims) and `prune_reflections.py` (keeps the newest distinct dates). Two tools with different rules prune each surface. Pick one each; retire or wrap the other.
+- **B. Match the functional-prose rule to practice.** The rule names `exact_replace.py` and asks for `prose_diff.py` output in trivial-lane commit bodies. Agents edit with their harness's exact-replacement tool, and 3 of 4,824 commit messages carry prose-diff output. Decide whether the tools run in the routine (for example, from the commit check) or the rule describes them as available, not expected.
+- **C. Name the tools Cairn uses in Cairn's own records.** `archive.py` is absent from `dev/agent_collaboration.md` though the adopter copy names it; `test_coupling.py` is absent from `dev/rules/testing.md` though the adopter copy names it; `push_signed_release.sh` is absent from release step 4.
 
-Already on the board, so not new proposals: #113, #114, the handoff's
-tracker check, plan cost tables (#112), the scanner wrappers' weight, the
-Consumer, and the Meter and Pulse design note.
+Already on the board, so not new proposals: #113, #114, the handoff's tracker check, plan cost tables (#112), the scanner wrappers' weight, the Consumer, and the Meter and Pulse design note.
 
 ## Open questions
 
-- Should the graph runner join the Meter and Pulse structure review? It is the
-  most-changed file (64 commits in two weeks) and has an open defect.
-- Should Cairn use `sync_doc_snippets.py` for the examples in
-  `docs/tool-usage.md`, so it exercises the tool it ships?
+- Should the graph runner join the Meter and Pulse structure review? It is the most-changed file (64 commits in two weeks) and has an open defect.
+- Should Cairn use `sync_doc_snippets.py` for the examples in `docs/tool-usage.md`, so it exercises the tool it ships?
 
 ## Dispositions -- 2026-12-08
 

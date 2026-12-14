@@ -233,5 +233,4 @@ Other checks, at `d059bb198` in a clean clone: `claim_check` on this plan report
 ## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-13
 
 5. Accepted, all four parts. The header now reads `**Waiting on Maintainer**: R dotted-helper guards`. The unguarded-promise `Remaining:` line ends at a new board row 22 in `dev/PLANNING.md` ("Write tests for the reference-model functions no test guards"). I deleted the private-helper line, since `dev/rules/testing.md:35` settles it. The R-not-run line ends "Closed by the second test run". The R dotted-helper line keeps the Maintainer's call as its home, and the header now shows the wait. I ran no test; this changes only the plan and the board.
-
 6. The coordinator reported the dotted-helper proposal accepted, implemented (`e0ea53ee3`, `c6e395bcd`), archived (`94e89a7d9`) and the R reference tests passing with the dotted-helper guards. The R dotted-helper `Remaining:` line is now closed and the `Waiting on Maintainer` header is removed. Findings 1 to 5 each have a disposition; the one open leftover, the unguarded promises, is board row 22. I did not rerun the R tests; the result is the coordinator's report.
