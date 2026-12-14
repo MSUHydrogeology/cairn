@@ -40,6 +40,7 @@ from install._scaffold import config as C  # noqa: E402
 from install._scaffold.install import install_manifest
 
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _install_from_tag, _upgrade
 
 ROOT = repository_root(Path(__file__))
 EMPTY_FILE_DIGEST = hashlib.sha256(b"").hexdigest()
@@ -323,6 +324,40 @@ def _git(project: Path, *args: str, check: bool = True) -> str:
 def _commit_all(project: Path, message: str = "state") -> None:
     _git(project, "add", "-A")
     _git(project, "commit", "-q", "--allow-empty", "-m", message)
+
+
+def test_retired_security_files_wait_for_a_complete_cutover(tmp_path):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection="modules:\n  - content-security\n")
+    old_script = project / "dev/tools/content_scan.py"
+    old_guide = project / "dev/modules/content-security.md"
+    before = old_guide.read_bytes()
+    lock = project / "dev/.cairn/cairn-lock.yml"
+    original_lock = lock.read_bytes()
+
+    attempted = _upgrade(project, "--remove-retired")
+    assert attempted.returncode != 0 and "complete security upgrade" in attempted.stdout
+    assert old_script.is_file() and lock.read_bytes() == original_lock
+    staged = _upgrade(project, "--stage")
+    assert staged.returncode == 0, staged.stdout + staged.stderr
+    new_launcher = project / "dev/tools/security.py"
+    staged_launcher = project / "dev/.cairn-upgrade/files/dev/tools/security.py"
+    # Model an interruption after the launcher write and before publishing the lock.
+    new_launcher.write_bytes(staged_launcher.read_bytes())
+    attempted = _upgrade(project, "--remove-retired")
+    assert attempted.returncode != 0 and old_script.is_file()
+    attempted = _upgrade(project, "--finalize", "dev/tools/content_scan.py")
+    assert attempted.returncode != 0 and lock.read_bytes() == original_lock
+    new_launcher.unlink()
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+
+    # A local edit remains even after verified release copies may be removed.
+    old_guide.write_bytes(before + b"\nLocal instructions retained for reference.\n")
+    _commit_all(project, "complete security cutover")
+    removed = _upgrade(project, "--remove-retired")
+    assert removed.returncode == 0, removed.stdout + removed.stderr
+    assert not old_script.exists()
+    assert b"Local instructions retained" in old_guide.read_bytes()
 
 
 @pytest.fixture(scope="session")

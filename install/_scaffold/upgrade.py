@@ -59,10 +59,12 @@ from .config import (
     _RELEASED_INVENTORY_DIGESTS,
     _RETIRED_INSTALLS,
     _RETIRED_WITHOUT_SUCCESSOR,
+    _SECURITY_CHECKS,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _minimal_yaml_parse,
     duplicate_destinations,
+    expand_preset,
     load_config,
     installed_skills,
     offers_meter,
@@ -70,10 +72,14 @@ from .config import (
     prose_axes,
     reference_script_token_defaults,
     resolve_axes,
+    security_axes,
+    security_modules,
+    security_settings,
     spec_applies,
     strip_conditional_regions,
     succeed_retired_modules,
     superseded_local_surfaces,
+    token_gated_modules,
     token_value_unfilled,
 )
 from .security import (
@@ -85,7 +91,7 @@ from .security import (
     ScaffoldSecurityError,
 )
 from .merge import SlotError, merge_file, parse_slots
-from .slotmerge import substitute_tokens
+from .slotmerge import apply_module_merges, substitute_tokens
 from .layout_migration import (
     JOURNAL as _LAYOUT_JOURNAL,
     RECEIPT as _LAYOUT_RECEIPT,
@@ -149,6 +155,7 @@ from .install import (
     install_manifest,
     ModuleDiscoveryConflict,
     model_selection_notice_lines,
+    module_merge_directives,
     onboarding_optional_modules,
     optional_modules_block,
     seed_gitignore,
@@ -449,6 +456,7 @@ def _check_lockfile_paths(
         if rec.get("base_cache") is not None:
             _contained_lockfile_path(
                 target, rec["base_cache"], "base_cache", "the project", number)
+    _recorded_security(lock)
 
 
 def _assert_stage_has_no_links(stage: Path, target: Path) -> None:
@@ -528,6 +536,14 @@ def _theirs_bytes(
 
 _INVENTORY_DST = "dev/modules/README.md"
 _INVENTORY_SRC = "core/dev/modules/README.md"
+_SECURITY_GUIDE = "dev/modules/security.md"
+_SECURITY_GUIDE_SRC = "modules/team-gated/security.md"
+_OLD_SECURITY_MODULES = _SECURITY_CHECKS - {"content-security"}
+_SECURITY_SETTINGS = frozenset({
+    "dev/.cairn/content_scan_roots.txt", "dev/.cairn/content_scan_residuals.txt",
+    "dev/.cairn/content_scan_allowlist.txt", "dev/.cairn/prose_roots.txt",
+    "dev/.cairn/api-access-policy.json", "dev/.cairn/web-hosting-policy.json",
+})
 
 
 def _render_review_inventory(
@@ -819,6 +835,7 @@ def _assert_mapping_ownership(lock_modules: set[str]) -> None:
 
 def _classify_retired_records(
     target: Path, lock: dict[str, Any], templates_root: Path, *, git_gate: bool,
+    only: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Sort each lockfile record for a retired file into one of five states.
 
@@ -882,6 +899,8 @@ def _classify_retired_records(
     for rec in records:
         src_rel, dst_rel = rec.get("src"), rec.get("dst")
         if not (isinstance(src_rel, str) and isinstance(dst_rel, str)):
+            continue
+        if only is not None and dst_rel not in only:
             continue
         row = rows.get((src_rel, dst_rel))
         if row is None or (templates_root / src_rel).exists():
@@ -956,6 +975,159 @@ def _is_project_sweep_policy(record: dict[str, Any]) -> bool:
     )
 
 
+def _recorded_security(lock: dict[str, Any]) -> dict[str, list[str]]:
+    names = lock.get("modules") or []
+    if "security" not in lock and ("security" in names or any(
+            rec.get("dst") == "dev/tools/security.py" for rec in lock.get("files", []))):
+        raise _lockfile_refusal("the current security toolset has no recorded checks")
+    try:
+        return security_settings(names, recorded=lock.get("security", ...))
+    except ValueError as exc:
+        raise _lockfile_refusal(str(exc)) from exc
+
+
+def _security_upgrade_state(target: Path, lock: dict[str, Any], templates_root: Path) -> dict:
+    """Resolve the replacement set and report profile choices that need a decision."""
+    if not (templates_root / _SECURITY_GUIDE_SRC).is_file():
+        return {}
+    old_modules = lock.get("modules") or []
+    settings = _recorded_security(lock)
+    modules = security_modules(succeed_retired_modules(old_modules))
+    old_checks = set(settings["checks"]) - {"content-security"}
+    requested = set(old_checks)
+    profile_path = target / _PROFILE_REL
+    _assert_safe_write(profile_path, target)
+    raw = _read_regular_bytes(profile_path, limit=1024 * 1024)
+    try:
+        cfg = load_config(profile_path, text=raw.decode("utf-8")) if raw is not None else {}
+    except (OSError, ValueError):
+        cfg = {}  # The ordinary profile reader reports its fallback.
+    old_preset = (lock.get("profile") or {}).get("preset")
+    preset = cfg.get("preset")
+    # These were the only non-content duties implied by the former presets.
+    # Apply a changed preset's delta to the selected duties, preserving prior
+    # explicit omissions and non-default choices.
+    compat = {"solo-greenfield", "collaborative-team", "high-rigor-legacy"}
+    if ("security" not in lock and preset and preset != old_preset
+            and preset in compat.union(ADOPTION_LEVELS)):
+        for check, presets in (
+            ("security-verification", compat), ("security-review", {"high-rigor-legacy"}),
+        ):
+            if preset in presets and old_preset not in presets:
+                requested.add(check)
+            elif old_preset in presets and preset not in presets:
+                requested.discard(check)
+    literal = cfg.get("modules")
+    adds = cfg.get("modules_add") or []
+    removes = cfg.get("modules_remove") or []
+    # A self-healed compatibility profile can carry both preset and literal
+    # modules. Its list was copied from the original lock, so preserve its meaning.
+    if isinstance(literal, list):
+        if "security" not in literal:
+            requested = _OLD_SECURITY_MODULES.intersection(literal)
+        adds = literal
+    if isinstance(adds, list):
+        requested.update(_OLD_SECURITY_MODULES.intersection(adds))
+        if "security" in adds and "security" not in old_modules:
+            requested.update(set(security_settings(["security"])["checks"]) - {"content-security"})
+            if not token_value_unfilled(cfg.get("python_package")):
+                requested.add("python-security")
+    if not isinstance(removes, list):
+        removes = []
+    if "security" in removes:
+        requested.clear()
+    requested.difference_update(_OLD_SECURITY_MODULES.intersection(removes))
+    return {
+        "modules": modules,
+        "settings": settings,
+        "profile_hash": _sha256_hex(raw) if raw is not None else None,
+        "requested": sorted(requested),
+        "disagreement": sorted(old_checks.symmetric_difference(requested)),
+        "add_content": "content-security" not in old_modules,
+        "removed_content": "content-security" in removes,
+        "cutover": "security" not in lock or not any(
+            rec.get("src") == _SECURITY_GUIDE_SRC and rec.get("dst") == _SECURITY_GUIDE
+            for rec in lock.get("files", [])
+        ),
+    }
+
+
+def _security_specs(modules: list[str]) -> dict[str, Any]:
+    return {spec.dst: spec for _, spec in module_specs(
+        [m for m in modules if m in ("content-security", "security")], _MODULE_MAPPINGS)}
+
+
+def _security_slots(text: str, templates_root: Path, modules: list[str], settings: dict) -> str:
+    if "security-verification" not in settings["checks"]:
+        return text
+    lines = text.splitlines(keepends=True)
+    for slot in parse_slots(text):
+        if slot.name == "security-verification":
+            for line in range(slot.open_line + 1, slot.close_line):
+                lines[line] = lines[line].replace(
+                    "dev/tools/security_verification.py local", "dev/tools/security.py verify local")
+    directives = module_merge_directives(
+        templates_root, [m for m in modules if m in ("content-security", "security")], settings)
+    return apply_module_merges("".join(lines), [(slot, content) for dst, slot, content in directives
+                                             if dst == "AGENTS.md"])
+
+
+def _legacy_security_path(dst: str) -> bool:
+    return any(row[1] == dst and row[4] and row[4].split()[0] in (
+        "dev/tools/security.py", _SECURITY_GUIDE) for row in _RETIRED_INSTALLS)
+
+
+def _security_guide_handoff(
+    target: Path, lock: dict[str, Any], templates_root: Path,
+) -> tuple[dict[str, str | None], list[str]]:
+    """Identify old instructions that need the Maintainer's review and bind their bytes."""
+    guides = {dst for _, dst, verbatim, _, replacement in _RETIRED_INSTALLS
+              if not verbatim and replacement and replacement.split()[0] == _SECURITY_GUIDE}
+    evidence: dict[str, str | None] = {}
+    pending: list[str] = []
+    shipped = {item["dst"]: item for item in _classify_retired_records(
+        target, lock, templates_root, git_gate=False, only=guides)}
+    for dst in sorted(guides):
+        path = target / dst
+        _assert_safe_write(path, target)
+        raw = _read_regular_bytes(path, limit=1024 * 1024)
+        evidence[dst] = _sha256_hex(raw) if raw is not None else None
+        item = shipped.get(dst)
+        if raw is not None and not (item and item["state"] == "untouched"
+                                    and item["data"] == raw):
+            pending.append(dst)
+    return evidence, pending
+
+
+def _security_cutover_complete(
+    target: Path, lock: dict[str, Any], *, allow_guide_edit: bool = False,
+) -> bool:
+    """Require the replacement records and current files before retiring an old path."""
+    if "security" not in lock:
+        return False
+    settings = _recorded_security(lock)
+    modules = lock.get("modules") or []
+    if "content-security" not in modules or _OLD_SECURITY_MODULES.intersection(modules):
+        return False
+    if _OLD_SECURITY_MODULES.intersection(settings["checks"]) and "security" not in modules:
+        return False
+    records = {rec.get("dst"): rec for rec in lock.get("files", [])}
+    for dst, spec in _security_specs(modules).items():
+        rec = records.get(dst, {})
+        if rec.get("src") != f"modules/{spec.src}":
+            return False
+        path = target / dst
+        try:
+            _assert_safe_write(path, target)
+            raw = _read_regular_bytes(path)
+        except (ScaffoldSecurityError, OSError):
+            return False
+        if raw is None or (((dst == _SECURITY_GUIDE and not allow_guide_edit) or dst.endswith(".py"))
+                           and rec.get("hash") != "sha256:" + _sha256_hex(raw)):
+            return False
+    return True
+
+
 def _compute_upgrade(
     target: Path, cairn_root: Path, templates_root: Path,
     lock: dict[str, Any], to_ref: str | None,
@@ -971,8 +1143,16 @@ def _compute_upgrade(
     # the merge ancestor `base` under the OLD embedded profile and `theirs` under
     # the adopter's CURRENT profile.  `ours` (on disk) is already old-profile-
     # sized and is left untouched.
+    transition = _security_upgrade_state(target, lock, templates_root)
     old_axes = _embedded_axes(lock.get("profile"))
     _new_profile, new_axes, _new_tokens = _resolve_current_profile(target, lock)
+    if transition:
+        if to_ref is not None and transition["cutover"]:
+            raise ScaffoldSecurityError(
+                "security files change ownership during this upgrade; run scaffold "
+                "from the replacement Cairn tree without --to")
+        old_axes.update(security_axes(lock.get("modules") or [], transition["settings"]))
+        new_axes.update(security_axes(transition["modules"], transition["settings"]))
     if new_axes["lifecycle"] == "starter" and old_axes["lifecycle"] != "starter":
         raise ScaffoldSecurityError("scientific-starter is for a fresh install. Keep your existing profile to upgrade.")
     # Retired records are judged against the running tree and the project's own
@@ -1028,11 +1208,11 @@ def _compute_upgrade(
             plans.append(FilePlan(dst, "up-to-date", None,
                                   "existing layout wrapper kept", None, None))
             continue
-        if _is_project_sweep_policy(rec):
+        if _is_project_sweep_policy(rec) or dst in _SECURITY_SETTINGS:
             _assert_safe_write(dst_abs, target)
             if _read_regular_bytes(dst_abs) is not None:
                 plans.append(FilePlan(dst, "up-to-date", None,
-                                      "project sweep policy kept", None, None))
+                                      "project security setting kept", None, None))
                 continue
         ours_bytes = dst_abs.read_bytes() if dst_abs.exists() else None
         ours: str | None = None
@@ -1190,9 +1370,13 @@ def _compute_upgrade(
         if kind == "clean" and ours != substitute_tokens(base_sized, tokens):
             kind = "clean-locally-modified"
         advancing = kind in _ADVANCING_KINDS
+        applied = res.merged if advancing else None
+        if (applied is not None and transition and transition["cutover"] and dst == "AGENTS.md"
+                and kind != "conflict"):
+            applied = _security_slots(applied, templates_root, transition["modules"], transition["settings"])
         plans.append(FilePlan(
             dst, kind,
-            res.merged if advancing else None, res.detail,
+            applied, res.detail,
             theirs_raw if advancing else None,
             cache_rel if advancing else None,
             ancestor_evidence=evidence, changed_slots=res.changed))
@@ -1285,7 +1469,7 @@ def _compute_upgrade(
     # A retired module counts as its successor, so an install that had
     # `coordination-tiers` or `testing-discipline` gains the successor's new
     # files; its existing records keep their `src` and `dst` and are skipped.
-    lock_modules = set(succeed_retired_modules(list(lock.get("modules", []))))
+    lock_modules = set(transition.get("modules", succeed_retired_modules(lock.get("modules") or [])))
     # A destination claimed by more than one of
     # the selected core / skills / adopted-module InstallSpecs is a mapping bug
     # -- refuse it globally, before any per-file detection, independent of
@@ -1361,14 +1545,14 @@ def _compute_upgrade(
                 "by hand", theirs_text, None))
             continue
         if dst_abs_collide.exists():
-            adoptable = (dst_abs_collide.is_file()
-                         and not dst_abs_collide.is_symlink())
+            adoptable = (dst_abs_collide.is_file() and not dst_abs_collide.is_symlink()
+                         and not (mod in ("content-security", "security") and dst_rel.endswith(".py")))
+            detail = "module-internal addition collides with an existing unlocked destination; "
+            if adoptable:
+                detail += "keep it as a tracked fork (`upgrade --adopt-collisions`) or "
+            detail += "reconcile by hand, then re-stage"
             plans.append(FilePlan(
-                dst_rel, "new-module-blocked", None,
-                "module-internal addition collides with an existing unlocked "
-                "destination; keep it as a tracked fork "
-                "(`upgrade --adopt-collisions`) or reconcile by hand, then "
-                "re-stage", theirs_text, None,
+                dst_rel, "new-module-blocked", None, detail, theirs_text, None,
                 src=(canonical_src if adoptable else None),
                 verbatim=spec.verbatim))
             continue
@@ -1394,6 +1578,7 @@ def _compute_upgrade(
     structural = {
         "new_modules": sorted(current_modules - lock_modules),
         "removed_modules": sorted(lock_modules - current_modules),
+        "security_transition": transition,
     }
     return plans, structural
 
@@ -1541,6 +1726,14 @@ def _print_upgrade_report(
         print(f"  {drift}")
     if span:
         print(f"  {span}")
+    transition = structural.get("security_transition", {})
+    if transition.get("add_content") or transition.get("removed_content"):
+        print("  Basic content scanning is required, including after a former removal request.")
+    if transition.get("disagreement"):
+        previous = sorted(set(transition["settings"]["checks"]) - {"content-security"})
+        print("  Security profile disagreement. Recorded duties: " + (", ".join(previous) or "none"))
+        print("  Requested duties: " + (", ".join(transition["requested"]) or "none"))
+        print(f"  Resolve the difference in {_PROFILE_REL} before applying.")
     order = ["clean", "clean-locally-modified", "directory-blocked", "new-core",
              "new-core-blocked", "new-core-lockconflict",
              "new-module", "new-module-blocked", "new-module-lockconflict",
@@ -1684,6 +1877,7 @@ def _write_stage(
     target: Path, plans: list[FilePlan], lock: dict[str, Any],
     to_ref: str | None, cairn_root: Path,
     new_profile: dict[str, Any] | None = None,
+    security_transition: dict | None = None,
 ) -> tuple[Path, list[str]]:
     """Write the staged review surface into the ephemeral, gitignored
     staging dir; return ``(stage_path, adopt_hints)`` -- the second is the
@@ -1697,6 +1891,26 @@ def _write_stage(
     + the new version/commit in metadata, so ``--apply`` can advance the
     lockfile + base cache without needing the Cairn source again."""
     import json
+    security_transition = security_transition or {}
+    planned_lock = lock
+    guide_evidence: dict[str, str | None] = {}
+    pending_guides: list[str] = []
+    if security_transition:
+        planned_lock = {**lock, "modules": security_transition["modules"],
+                        "security": security_transition["settings"]}
+    if security_transition.get("cutover"):
+        guide_evidence, pending_guides = _security_guide_handoff(
+            target, lock, cairn_root / "templates")
+        if pending_guides:
+            review_note = (
+                f"\n{_CONFLICT_MARKER} (carry your project instructions into the sections above)\n"
+                "Review these previous guides and preserve your local rules and review triggers:\n"
+                + "\n".join(f"- {name}" for name in pending_guides)
+                + "\n=======\n>>>>>>> Reconciled security guide\n"
+            )
+            plans = [fp._replace(applied=fp.applied + review_note)
+                     if fp.dst == _SECURITY_GUIDE and fp.applied is not None else fp
+                     for fp in plans]
     stage = target / _STAGING_REL
     # Guard the STAGE ROOT itself BEFORE
     # the first rmtree / mkdir. If ``target/dev`` is a symlink to an external
@@ -1718,13 +1932,13 @@ def _write_stage(
     try:
         inventory_text = inventory_bytes.decode("utf-8")
         review_inventory = _render_review_inventory(
-            inventory_text, lock.get("modules") or [], cairn_root, to_ref)
+            inventory_text, planned_lock.get("modules") or [], cairn_root, to_ref)
     except (UnicodeError, ModuleDiscoveryConflict) as exc:
         raise ModuleDiscoveryConflict(
             f"selected upstream module inventory cannot be rendered: {exc}") from exc
     # The module inventory is checked before any stage write, so a refusal here
     # leaves no staged file behind.
-    inventory_stage = (_inventory_stage_bytes(target, lock, plans)
+    inventory_stage = (_inventory_stage_bytes(target, planned_lock, plans)
                        if review_inventory is not None else None)
     stage.mkdir(parents=True, exist_ok=True)
     # Validate EVERY planned destination is a
@@ -1832,10 +2046,12 @@ def _write_stage(
     review_tokens = {str(k): str(v)
                      for k, v in (lock.get("tokens") or {}).items()}
     for token, value in reference_script_token_defaults(
-            sorted(lock.get("modules") or [])).items():
+            sorted(planned_lock.get("modules") or [])).items():
         review_tokens.setdefault(token, value)
     review_axes = _embedded_axes(
         new_profile if new_profile is not None else lock.get("profile"))
+    if security_transition:
+        review_axes.update(security_axes(planned_lock["modules"], planned_lock["security"]))
     # The module inventory's generated block follows the new roster at --stage, and
     # overrides the ordinary merge of that file, so --apply's swap and its guards
     # cover the re-rendered file like any other staged file.
@@ -1997,10 +2213,15 @@ def _write_stage(
         # the advanced lockfile when the profile changed since install (keeps the
         # embedded profile consistent with the now-resized on-disk files).
         "new_profile": new_profile,
+        "security_transition": security_transition,
+        "security_guide_evidence": guide_evidence,
     }
     (stage / _STAGE_META).write_text(
         json.dumps(meta, indent=2, sort_keys=True), encoding="utf-8")
     _seed_staging_gitignore(target)
+    if pending_guides:
+        print(f"  Reconcile local instructions in {_STAGING_REL}/files/{_SECURITY_GUIDE}. "
+              "Review that file, then supply its SHA-256 with --apply --security-guide-sha256.")
     return stage, adopt_hints
 
 
@@ -2314,6 +2535,8 @@ def _cmd_init_lock(
     classification: dict[str, list[str]] = {"verbatim": [], "unrecoverable-base": []}
     entries = _lock_file_list(list(_MODULE_MAPPINGS), [])
     mapped_dsts = {dst for _src, dst, _vb in entries}
+    entries += [(src, dst, verbatim) for src, dst, verbatim, _, _ in _RETIRED_INSTALLS
+                if _legacy_security_path(dst) and dst not in mapped_dsts]
     for src_rel, dst_rel, verbatim in entries:
         refused = _refuse_if_linked(target, dst_rel, f"mapped path {dst_rel}")
         if refused is not None:
@@ -2354,16 +2577,51 @@ def _cmd_init_lock(
             classification["unrecoverable-base"].append(dst_rel)
         records.append(rec)
     _source_repository, _source_licenses = _cairn_provenance(cairn_root)
+    modules = set(_MODULE_MAPPINGS) | _SECURITY_CHECKS
+    discovered = {m for m in modules - {"security"}
+                  if (target / "dev" / "modules" / f"{m}.md").is_file()}
+    if any(rec["dst"] == "dev/tools/content_scan.py" for rec in records):
+        discovered.add("content-security")
     lock = {
         "schema": _LOCK_SCHEMA, "migrated": True,
         "cairn_version": _cairn_version(cairn_root), "cairn_commit": commit,
         "source_repository": _source_repository,
         "source_licenses": _source_licenses,
-        "profile": lock_profile, "modules": sorted(
-            m for m in _MODULE_MAPPINGS
-            if (target / "dev" / "modules" / f"{m}.md").exists()),
+        "profile": lock_profile, "modules": sorted(discovered),
         "optional_templates": [], "tokens": dict(tokens), "files": records,
     }
+    installed = {rec["dst"] for rec in records}
+    if {_SECURITY_GUIDE, "dev/tools/security.py"}.issubset(installed):
+        if cfg.get("preset") and not isinstance(cfg.get("modules"), list):
+            try:
+                profile_modules, profile_summary = expand_preset(cfg)
+            except PresetError as exc:
+                print(f"error: {_display_name(str(exc))}", file=sys.stderr)
+                return 1
+            recorded = set(profile_summary["security"]["checks"])
+            # A self-hosted tree with old overrides had the compatibility
+            # verifier unless the profile excluded it explicitly.
+            adds, removes = cfg.get("modules_add") or [], cfg.get("modules_remove") or []
+            if (cfg["preset"] not in ADOPTION_LEVELS and _OLD_SECURITY_MODULES.intersection(adds)
+                    and "security-verification" not in removes):
+                recorded.add("security-verification")
+        else:
+            selection = cfg.get("modules") or []
+            if not isinstance(selection, list):
+                print("error: modules must be a list in the project profile", file=sys.stderr)
+                return 1
+            if "security" in selection:
+                selection = selection + token_gated_modules(cfg)
+            profile_modules = security_modules(selection)
+            recorded = set(security_settings(selection)["checks"])
+        discovered.difference_update(_OLD_SECURITY_MODULES)
+        discovered.add("content-security")
+        if "security" in profile_modules:
+            discovered.add("security")
+        elif not _security_specs(["security"]).keys() <= installed:
+            recorded.difference_update(_OLD_SECURITY_MODULES)
+        lock["modules"] = sorted(discovered)
+        lock["security"] = {"checks": sorted(recorded)}
     lock_path = target / _LOCKFILE_REL
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2535,7 +2793,7 @@ def _adopt_token_unfilled(value: str | None) -> bool:
     return token_value_unfilled(value)
 
 
-_RETIRED_INVENTORY_IDS = ("fold-back-ledger", "lifecycle-metrics",
+_RETIRED_INVENTORY_IDS = ("fold-back-ledger", "lifecycle-metrics", *sorted(_OLD_SECURITY_MODULES),
                           *_MODULE_SUCCESSORS, *_RETIRED_WITHOUT_SUCCESSOR)
 _INVENTORY_START = "<!-- cairn:generated-modules:start -->"
 _INVENTORY_END = "<!-- cairn:generated-modules:end -->"
@@ -2786,6 +3044,9 @@ def _cmd_adopt_module(
     Adds the module to ``modules`` and seeds its ``.gitignore`` entries.
     Fail-closed on an unknown name; a no-op if the module is already
     locked."""
+    explicit_python = name == "python-security"
+    if explicit_python:
+        name = "security"
     lock = read_lockfile(target)
     if lock is None:
         print(f"error: no {_LOCKFILE_REL} in the target; run "
@@ -2874,6 +3135,23 @@ def _cmd_adopt_module(
     required = _MODULE_REQUIRED_TOKENS.get(name, ())
     _profile_block, _profile_axes, profile_tokens = _resolve_current_profile(
         target, lock)
+    adopted_modules = sorted(set(modules) | {name})
+    adopted_security = None
+    if name == "security":
+        if (lock.get("profile") or {}).get("preset") == SCIENTIFIC_STARTER:
+            print("error: choose a full scientific profile before adopting the security toolset",
+                  file=sys.stderr)
+            return 2
+        if not _security_cutover_complete(target, lock, allow_guide_edit=True):
+            print("error: apply the baseline security upgrade before adopting the security toolset",
+                  file=sys.stderr)
+            return 2
+        checks = ["security", *_recorded_security(lock)["checks"]]
+        if (explicit_python or not token_value_unfilled(
+                lock_tokens.get("python_package") or profile_tokens.get("python_package"))):
+            checks.append("python-security")
+            required = ("python_package",)
+        adopted_security = security_settings(checks)
     profile_seed = {t: profile_tokens[t] for t in required if t in profile_tokens}
     tokens = {**profile_seed, **lock_tokens}
 
@@ -2923,7 +3201,7 @@ def _cmd_adopt_module(
 
     try:
         discovery_updates = _prepare_module_discovery(
-            target, sorted(set(lock.get("modules", [])) | {name}),
+            target, adopted_modules,
             templates_root, deliver_task=name)
     except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
         print(f"error: module discovery adoption refused: {_display_name(str(exc))}",
@@ -2935,7 +3213,59 @@ def _cmd_adopt_module(
     specs = [spec for _, spec in module_specs([name], _MODULE_MAPPINGS)]
     spec_dsts = {spec.dst for spec in specs}
     new_files = [dict(rec) for rec in lock.get("files", [])]
+    security_writes: dict[str, bytes] = {}
+    security_sources: dict[str, bytes] = {}
+    guide_cache_write: tuple[Path, bytes] | None = None
+    if adopted_security is not None:
+        try:
+            for spec in specs:
+                dst = target / spec.dst
+                _assert_safe_write(dst, target)
+                old = _read_regular_bytes(dst)
+                source = _theirs_bytes(cairn_root, templates_root, f"modules/{spec.src}", None)
+                if source is None:
+                    raise ScaffoldSecurityError(f"missing security template for {spec.dst}")
+                if spec.dst in lock_dsts or (spec.dst.endswith(".py") and old is not None and old != source):
+                    raise ScaffoldSecurityError(f"security adoption has an occupied destination at {spec.dst}")
+                security_sources[spec.dst] = source
+            guide = target / _SECURITY_GUIDE
+            _assert_safe_write(guide, target)
+            current = _read_regular_bytes(guide)
+            template = _theirs_bytes(cairn_root, templates_root, _SECURITY_GUIDE_SRC, None)
+            guide_record = next(rec for rec in new_files if rec["dst"] == _SECURITY_GUIDE)
+            saved = guide_record.get("base_cache")
+            if current is None or template is None or not saved:
+                raise ScaffoldSecurityError(f"restore {_SECURITY_GUIDE} and its saved ancestor before adoption")
+            cache_path = target / saved
+            _assert_safe_write(cache_path, target)
+            base = _read_regular_bytes(cache_path)
+            if base is None or guide_record.get("base_hash") != "sha256:" + _sha256_hex(base):
+                raise ScaffoldSecurityError(f"restore the verified ancestor of {_SECURITY_GUIDE} before adoption")
+            old_axes = security_axes(modules, _recorded_security(lock))
+            new_axes = security_axes(adopted_modules, adopted_security)
+            merged = merge_file(strip_conditional_regions(base.decode("utf-8"), old_axes),
+                                strip_conditional_regions(template.decode("utf-8"), new_axes),
+                                current.decode("utf-8"), tokens)
+            if merged.status != "clean":
+                raise ScaffoldSecurityError(f"review the local edits in {_SECURITY_GUIDE} before adoption")
+            security_writes[_SECURITY_GUIDE] = merged.merged.encode("utf-8")
+            if base != template:
+                guide_record["base_hash"] = "sha256:" + _sha256_hex(template)
+                guide_cache_write = (cache_path, template)
+            if "AGENTS.md" in lock_dsts:
+                agents = target / "AGENTS.md"
+                _assert_safe_write(agents, target)
+                current = _read_regular_bytes(agents)
+                if current is None:
+                    raise ScaffoldSecurityError("restore AGENTS.md before security adoption")
+                security_writes["AGENTS.md"] = _security_slots(
+                    current.decode("utf-8"), templates_root, adopted_modules, adopted_security).encode("utf-8")
+        except (OSError, ValueError, ScaffoldSecurityError) as exc:
+            print(f"error: security adoption refused: {_display_name(str(exc))}", file=sys.stderr)
+            return 2
     cache_writes: list[tuple[Path, bytes]] = []
+    if guide_cache_write is not None:
+        cache_writes.append(guide_cache_write)
     added: list[str] = []
     skipped: list[str] = []
     profile_forge = _profile_forge(target)
@@ -2952,7 +3282,8 @@ def _cmd_adopt_module(
                 file=sys.stderr,
             )
             continue  # already tracked under another roster entry; skip the file
-        theirs_b = _theirs_bytes(cairn_root, templates_root, src_rel, None)
+        theirs_b = (security_sources[dst_rel] if adopted_security is not None
+                    else _theirs_bytes(cairn_root, templates_root, src_rel, None))
         if theirs_b is None:
             print(f"error: upstream template {src_rel!r} for module {name!r} "
                   "not found.", file=sys.stderr)
@@ -3008,8 +3339,15 @@ def _cmd_adopt_module(
         new_files.append(rec)
         added.append(dst_rel)
 
+    for rec in new_files:
+        dst = rec["dst"]
+        if dst in security_writes:
+            _write_by_replacing(target / dst, security_writes[dst], target)
+            rec["hash"] = "sha256:" + _sha256_hex(security_writes[dst])
     lock["files"] = new_files
-    lock["modules"] = sorted(set(lock.get("modules", [])) | {name})
+    lock["modules"] = adopted_modules
+    if adopted_security is not None:
+        lock["security"] = adopted_security
     lock["tokens"] = tokens  # D1 step 1's persist -- a superset of lock_tokens
     try:
         _record_discovery_outputs(
@@ -3197,11 +3535,17 @@ def _cmd_remove_retired(
     are gone, and the next run (or ``--finalize``) clears them.  Names printed are
     the list's, never the record's or git's output."""
     results = _classify_retired_records(target, lock, templates_root, git_gate=True)
+    cutover_pending = (any(_legacy_security_path(item["dst"]) for item in results)
+                       and not _security_cutover_complete(target, lock))
     cleared: set[int] = set()
     lines: list[str] = []
     removed = deleted = kept = 0
     for item in results:
         dst, state = item["dst"], item["state"]
+        if cutover_pending and _legacy_security_path(dst):
+            kept += 1
+            lines.append(f"  kept     {dst}: apply the complete security upgrade first")
+            continue
         if state == "untouched":
             try:
                 gone = _remove_unchanged_file(target / dst, target, item["data"])
@@ -3253,7 +3597,7 @@ def _cmd_remove_retired(
     if kept:
         print("A kept file stays attested. Delete or restore it by hand, or run "
               "`upgrade --plan` to see why each was kept.")
-    return 0
+    return 1 if cutover_pending else 0
 
 
 def _disk_dst(target: Path, rec: dict[str, Any], mapped: set[Any]) -> str | None:
@@ -3351,6 +3695,11 @@ def _cmd_finalize_lockfile(
         target, lock,
         templates_root if templates_root is not None else _cairn_root() / "templates",
         git_gate=False)}
+    if (any(_legacy_security_path(item["dst"]) and (only is None or item["dst"] in only)
+            for item in retired.values()) and not _security_cutover_complete(target, lock)):
+        print("error: apply the complete security upgrade before finalizing retired security files",
+              file=sys.stderr)
+        return 1
     cleared: list[str] = []
     cleared_ids: set[int] = set()
     not_recorded: list[tuple[str, str]] = []
@@ -3971,6 +4320,7 @@ _RETIRED_MODULE_NAMES = ("coordination-tiers", "testing-discipline")
 def _apply_upgrade(
     target: Path, lock: dict[str, Any], cairn_root: Path, templates_root: Path,
     *, ack_review_only: bool = False, force: bool = False,
+    security_guide_sha256: str | None = None,
 ) -> int | tuple[dict[str, Any], object]:
     """`--apply`: consume the staged result under the safety contract,
     swap the originals, **advance the lockfile + base cache** to the new
@@ -4098,6 +4448,51 @@ def _apply_upgrade(
         return 1
     files_dir = stage / "files"
     staged_meta = sorted(meta.get("staged_files", []))
+    security_transition = _security_upgrade_state(target, lock, templates_root)
+    checked_security_bytes: dict[str, bytes] = {}
+    if security_transition:
+        if security_transition != meta.get("security_transition"):
+            raise ScaffoldSecurityError("staged security choices changed; run --stage again")
+        if security_transition["disagreement"]:
+            raise ScaffoldSecurityError(
+                f"security profile disagrees with the installation record; resolve {_PROFILE_REL} "
+                "and run --stage again")
+    if security_transition.get("cutover"):
+        if meta.get("to_ref") is not None:
+            raise ScaffoldSecurityError("stage the security upgrade from its Cairn tree without --to")
+        guide_evidence, pending_guides = _security_guide_handoff(target, lock, templates_root)
+        if guide_evidence != meta.get("security_guide_evidence"):
+            raise ScaffoldSecurityError("old security guides changed since --stage; review a new stage")
+        by_dst = {rec["dst"]: rec for rec in lock_files}
+        for dst, spec in _security_specs(security_transition["modules"]).items():
+            source = f"modules/{spec.src}"
+            if dst not in staged_meta:
+                # Existing same-destination settings and helper records carry
+                # forward. A missing replacement cannot ride an incomplete stage.
+                live = target / dst
+                _assert_safe_write(live, target)
+                if (by_dst.get(dst, {}).get("src") == source
+                        and _read_regular_bytes(live) is not None
+                        and (not pending_guides or dst != _SECURITY_GUIDE)):
+                    continue
+                raise ScaffoldSecurityError(f"replacement {dst} is missing from the stage; run --stage again")
+            entry = meta.get("new_entries", {}).get(dst, by_dst.get(dst, {}))
+            if (not isinstance(entry, dict) or entry.get("src") != source
+                    or entry.get("verbatim") is not spec.verbatim):
+                raise ScaffoldSecurityError(f"staged record for {dst} differs from the security catalog")
+            if not (dst.endswith(".py") or dst == _SECURITY_GUIDE):
+                continue
+            raw = _read_regular_bytes(files_dir / dst)
+            if raw is None:
+                raise ScaffoldSecurityError(f"staged replacement {dst} is missing; run --stage again")
+            if dst.endswith(".py") and raw != _theirs_bytes(cairn_root, templates_root, source, None):
+                raise ScaffoldSecurityError(f"staged executable {dst} differs from the shipped security tool")
+            if (dst == _SECURITY_GUIDE and pending_guides
+                    and _sha256_hex(raw) != security_guide_sha256):
+                raise ScaffoldSecurityError(
+                    f"review and reconcile the staged {_SECURITY_GUIDE} and pass its SHA-256 "
+                    "with --security-guide-sha256")
+            checked_security_bytes[dst] = raw
 
     installed_profile = lock.get("profile") or {}
     staged_profile = meta.get("new_profile")
@@ -4260,8 +4655,11 @@ def _apply_upgrade(
         return 1
     # (d) no residual conflict markers (P-5: only a resolved tree applies).
     for staged in staged_meta:
-        if _CONFLICT_MARKER in (files_dir / staged).read_text(
-                encoding="utf-8", errors="replace"):
+        if staged in checked_security_bytes:
+            staged_text = checked_security_bytes[staged].decode("utf-8", errors="replace")
+        else:
+            staged_text = (files_dir / staged).read_text(encoding="utf-8", errors="replace")
+        if _CONFLICT_MARKER in staged_text:
             print(f"error: staged file {staged} still has conflict markers; "
                   "resolve them, then re-run --apply.", file=sys.stderr)
             return 1
@@ -4355,10 +4753,11 @@ def _apply_upgrade(
         return 1
     for rec in lock_files:
         dst = rec["dst"]
-        if dst in staged_meta and _is_project_sweep_policy(rec):
+        if dst in staged_meta and (_is_project_sweep_policy(rec) or dst in _SECURITY_SETTINGS):
             if _read_regular_bytes(target / dst) is not None:
+                kind = "sweep policy" if _is_project_sweep_policy(rec) else "security setting"
                 print(f"error: staged upgrade would replace the project-owned "
-                      f"sweep policy {dst}; re-run `upgrade --stage`.",
+                      f"{kind} {dst}; re-run `upgrade --stage`.",
                       file=sys.stderr)
                 return 1
     # (e) the on-disk originals are unchanged *since --stage*,
@@ -4421,7 +4820,7 @@ def _apply_upgrade(
 
     # Swap staged files into place.
     applied_before_late_failure: list[str] = []
-    for staged in staged_meta:
+    for staged in sorted(staged_meta, key=lambda dst: dst not in checked_security_bytes):
         if not ancestor_is_still_staged(staged):
             print(f"error: saved ancestor for {staged} changed or became unreadable "
                   "during apply; refusing this write and lockfile advancement. "
@@ -4435,8 +4834,11 @@ def _apply_upgrade(
         dst_abs = target / staged
         _assert_safe_write(dst_abs, target)
         dst_abs.parent.mkdir(parents=True, exist_ok=True)
-        dst_abs.write_text(
-            (files_dir / staged).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        if staged in checked_security_bytes:
+            _write_by_replacing(dst_abs, checked_security_bytes[staged], target)
+        else:
+            dst_abs.write_text(
+                (files_dir / staged).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         applied_before_late_failure.append(staged)
     # Advance the base cache to the new upstream raw templates (the next
     # upgrade's ancestor).
@@ -4514,7 +4916,10 @@ def _apply_upgrade(
     new_profile = meta.get("new_profile")
     if new_profile:
         new_lock["profile"] = new_profile
-    if isinstance(lock.get("modules"), list):
+    if security_transition:
+        new_lock["modules"] = security_transition["modules"]
+        new_lock["security"] = security_transition["settings"]
+    elif isinstance(lock.get("modules"), list):
         new_lock["modules"] = succeed_retired_modules(lock["modules"])
     new_files: list[dict[str, Any]] = []
     staged_set = set(staged_meta)
@@ -4735,6 +5140,7 @@ _RETIRED_LAYOUT_MOVES = frozenset(
     row for row in _LAYOUT_MOVES
     if row[0].removeprefix("module:") in _RETIRED_WITHOUT_SUCCESSOR
     or row[5] == "dev/tools/code_map.py"
+    or _legacy_security_path(row[5])
 )
 # Keys the layout move used to leave on moved records; the security verification
 # refuses them, so the final stage no longer writes them.
@@ -5933,6 +6339,10 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       its cache prove it is an unchanged, committed starter copy.
     - removes a retired Code Map script with `--remove-retired` only when its
       bytes match a known shipped version and the project's last commit.
+    - upgrades existing security selections and preserves the project's policy settings.
+    - requires the reviewed guide digest before applying a handoff of changed old security instructions.
+    - keeps old security files until the complete replacement is installed.
+    - refuses explicit security adoption before writes when a new executable collides.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
@@ -5987,6 +6397,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                    help="Write the staged review surface (no swap).")
     p.add_argument("--apply", action="store_true",
                    help="Apply a previously-staged, resolved upgrade.")
+    p.add_argument("--security-guide-sha256", metavar="SHA256",
+                   help="With --apply, authorize the exact reconciled security guide you reviewed.")
     p.add_argument("--reconcile-layout", metavar="REV",
                    help="With --stage, compare existing copies against a trusted Cairn revision.")
     p.add_argument("--migration-receipt", metavar="SHA256",
@@ -6051,6 +6463,10 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             or args.migration_receipt is not None and not args.apply):
         p.error("--reconcile-layout requires --stage without --to; "
                 "--migration-receipt requires --apply")
+    if (args.security_guide_sha256 is not None
+            and (not args.apply or args.migration_receipt is not None
+                 or not re.fullmatch(r"[0-9a-fA-F]{64}", args.security_guide_sha256))):
+        p.error("--security-guide-sha256 requires an ordinary --apply and 64 hexadecimal digits")
 
     # The upgrade ACTIONS are mutually exclusive.
     # argparse parses them independently and the dispatch is first-match, so a
@@ -6278,7 +6694,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     # read-only --plan is left available so an adopter can diagnose the gap.
     if args.apply or args.stage:
         gaps = missing_required_tokens(
-            list(lock.get("modules", [])),
+            _recorded_security(lock)["checks"] + list(lock.get("modules", [])),
             {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()},
         )
         if gaps:
@@ -6321,7 +6737,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         try:
             result = _apply_upgrade(target, lock, cairn_root, templates_root,
                                     ack_review_only=args.ack_review_only,
-                                    force=args.force)
+                                    force=args.force,
+                                    security_guide_sha256=(args.security_guide_sha256 or "").lower())
         except ScaffoldSecurityError as exc:
             print(f"error: upgrade --apply refused (containment): {_display_name(str(exc))}",
                   file=sys.stderr)
@@ -6399,7 +6816,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         try:
             stage, adopt_hints = _write_stage(
                 target, plans, lock, args.to, cairn_root,
-                new_profile=_new_profile)
+                new_profile=_new_profile,
+                security_transition=structural.get("security_transition"))
         except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
             category = ("containment" if isinstance(exc, ScaffoldSecurityError)
                         else "inventory")

@@ -148,6 +148,26 @@ If you selected `architecture-review`, change calls to `code_map.py` to `python 
 
 Preview the upgrade. Review local edits to the previous launcher before retiring it. The normal `--remove-retired` step removes recognized unedited releases and reports edited copies for you to reconcile. Check scripts and automation for old command names before removing a copy.
 
+## Moving to the security toolset
+
+Basic content scanning comes with every upgrade. The preview shows when it adds the scanner or supersedes an earlier removal request. Other duties come from the previous installation record. Projects with an additional security capability receive the bundle. The verification command still runs only selected checks with an admitted local check. A verifier-only project with none still reports `NOT_APPLICABLE`. The upgrade retains your settings and carries forward existing permissions and independent Security Review duties.
+
+1. Run `upgrade --plan`. If it reports a disagreement about security duties, have the project's Maintainer reconcile the choices in `dev/.cairn/profile.yml`. The record supplies the previous duties. A content-only project can choose the bundle separately with `upgrade --adopt-module security` after the baseline upgrade.
+2. Run `upgrade --stage`. Open the reported old guides if the staged `dev/modules/security.md` asks for reconciliation. Carry local instructions and independent review triggers into the appropriate sections of the staged guide. Resolve the conflict markers and review the entire result. Check local scripts, automation and governing instructions for old command names before retiring the files.
+3. Run `upgrade --apply`. When local instructions needed reconciliation, compute the SHA-256 of `dev/.cairn-upgrade/files/dev/modules/security.md` after reviewing it. Pass the 64 hexadecimal digits as `--security-guide-sha256 SHA256` with `--apply`. On macOS or Linux, `shasum -a 256` prints the digest. In PowerShell, use `Get-FileHash -Algorithm SHA256`. If a reviewed input changes, stage again and review the new copy.
+4. Inspect and commit the successful upgrade. Run `upgrade --remove-retired` for untouched superseded files. Review any edited old tools and keep them until their callers and local instructions have moved. Verify the install and commit the retirement. If apply stopped before the replacement lock was written, follow the recovery under [Back out of an upgrade](#back-out-of-an-upgrade) before removing any old security files.
+
+The calls now go through `python -I dev/tools/security.py`.
+
+| Former entry | Subcommand |
+| --- | --- |
+| `content_scan.py` | `content` |
+| `portable_security_sweeps.py` | `sweep` |
+| `security_audit.py` | `audit` |
+| `api_access_security.py` | `api` |
+| `web_hosting_security.py` | `web` |
+| `security_verification.py local` | `verify local` |
+
 ## Moving the architecture review into measurements
 
 Starting in v0.10, the optional architecture review lives at `dev/measurement/architecture_review.md`. Preview the upgrade first. If it reports a recorded review at the old path, move your file with Git, update your own links, and record the move:

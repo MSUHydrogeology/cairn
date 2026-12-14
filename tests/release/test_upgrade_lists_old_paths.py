@@ -29,7 +29,7 @@ from tests._repo_root import repository_root
 ROOT = repository_root(Path(__file__))
 SCAFFOLD = ROOT / "install" / "scaffold.py"
 OLD_PATH = "dev/tools/run_security_verification.py"
-NEW_PATH = "dev/tools/security_verification.py"
+NEW_PATH = "dev/tools/security.py verify"
 
 
 def _git(project: Path, *args: str) -> None:
@@ -48,7 +48,8 @@ def project(tmp_path: Path) -> Path:
     project = tmp_path / "project"
     project.mkdir()
     profile = tmp_path / "profile.yml"
-    profile.write_text("project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n",
+    profile.write_text("project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n"
+                       "modules_add:\n  - security\n",
                        encoding="utf-8")
     _scaffold("--config", str(profile), "--target", str(project), "--allow-dev")
     _git(project, "init", "-q")

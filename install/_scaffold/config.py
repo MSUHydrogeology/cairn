@@ -476,7 +476,7 @@ def _minimal_yaml_parse(text: str, source: str = "<profile>") -> dict[str, Any]:
 # definitions, never hand-maintained); ``load_config`` resolves them at call
 # time.
 
-def load_config(config_path: Path) -> dict[str, Any]:
+def load_config(config_path: Path, *, text: str | None = None) -> dict[str, Any]:
     """Load a profile config file, or refuse it.
 
     Three gates, in this order:
@@ -495,8 +495,10 @@ def load_config(config_path: Path) -> dict[str, Any]:
     Promises:
     - accepts only the closed profile grammar, supported schema, and
     recognized keys; refusal occurs before any adopter-tree write.
+    - applies the same checks to supplied profile text without reopening the path.
     """
-    text = config_path.read_text(encoding="utf-8")
+    if text is None:
+        text = config_path.read_text(encoding="utf-8")
     cfg = _minimal_yaml_parse(text, source=str(config_path))
 
     declared = cfg.get("schema")
@@ -722,7 +724,7 @@ _RETIRED_INSTALLS: tuple[
           'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
           '7b84f5d0acd85c70e22261366582357534034a40'),
      ),
-     'dev/tools/content_scan.py'),
+     'dev/tools/security.py content'),
     ('modules/team-gated/content_scan_runner.py',
      'scripts/content_scan_runner.py',
      True,
@@ -740,7 +742,7 @@ _RETIRED_INSTALLS: tuple[
           '2f9fda2ba410077e2523547b8ef3c055257ea61d',
           'f2d9fad9eebac58120021ced2f85c42e07815e2c'),
      ),
-     'dev/tools/content_scan.py'),
+     'dev/tools/security.py content'),
     ('modules/default-on/incident-trackers.md',
      'dev/modules/incident-trackers.md',
      False,
@@ -1622,6 +1624,357 @@ _RETIRED_INSTALLS: tuple[
      'dev/tools/_meter/core/report.py'),
 )
 
+# Previous security entries have one active command or guide. Every digest
+# identifies a template from a tagged release or the last pre-cutover tree.
+_RETIRED_INSTALLS += tuple(
+    (src, dst, verbatim, digests, replacement)
+    for src, verbatim, replacement, destinations, digests in (
+        ('modules/default-on/run_security_verification.py', True, 'dev/tools/security.py verify', (
+            'dev/tools/run_security_verification.py',
+            'scripts/run_security_verification.py',
+        ), (
+            ('0b1d0c05e441af05e256213cbfee3bb3f0f9e089d19321776ca98d15b426c2b4',
+             '012d5d9e1963a90889817685affd9774846f232c', 'b0ad6e1d735b4f02b0f3b1be0a5db50fdf0d0858'),
+            ('37684b3f03a58843f0fee7405ebce22a1ea2b0268212732f01a2dc7f8dd81db6',
+             'ecce3465e5e655c9a920210f832886234eeae92e', '851c54e911549d49cdf204673bb88c72b99c6a4f'),
+            ('94caaa32516f3692a1940e516f68a8a0ef1a8e3c2a390916153831cf76c4d6a6',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', 'ac4c0f2a26d20ebd5a8149e6b19460954b9b2adc'),
+            ('877e01f714cdbb55f9531a8a88275d283e882f203ad28056c4cd3f1b5cf0ebc5',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '047b701fb2fae3c1ab1d3a5f6c52588064e925d9'),
+            ('20cd50e5dc58ebb86db72089951b79188218c9e8e445f53f5ab06363a4d0bfe5',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', '7e1bfd94c5ab289792642ec8d7e4ab55f308436f'),
+            ('0f01182cb04d1b288c56b6c22844c8034987f9416188457270a87928d892621c',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'd2f3987d01d35b35d7d02fc6f16e720a177854e1'),
+            ('ad8037822e0b5bcbd0eb80b7be10b07a3f980472fbdeb1845012e65da275f156',
+             '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '38d3485257459def33df24a7a9d07baaf89269f8'),
+        )),
+        ('modules/default-on/security-verification.md', False, 'dev/modules/security.md', (
+            'dev/modules/security-verification.md',
+        ), (
+            ('5c3d32e67e49ed2ac4e0093af257467e5ea16af8295f519c6294520a3011e44a',
+             '012d5d9e1963a90889817685affd9774846f232c', 'a9ae8a6010158bc0b9005ed63ebe7b159fe33bd8'),
+            ('70e23007cb492a2557346c7a443934e3c69991c8731defbb56f60c0dfd1fc130',
+             '3bb27388fccaf51ae490e80ca4b4ab94aa5e2206', '10ad4f7a45d234ef3b3b003f0b41605c50bede58'),
+            ('f9d43ba3d34b64c46488adbe52c60db74cb839d74b168d1136ab975682f76af9',
+             'ecce3465e5e655c9a920210f832886234eeae92e', '15503a779c57d3d247b0543c57afdc27674d9964'),
+            ('46f2b2488d65ce3ac4676e6dd74394599f360b5bd61a47832d2580a9d7b5e2c5',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', '983497777b85fd30225474c5e9c406db7212c732'),
+            ('30e587bd4e97b6dabc37d9b9f8b708ee300a484e390554f7d1c56128d28165ff',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '18089fef35120ba114bbe11515a31c60f8d2a5cc'),
+            ('b529b6fd92272dcb598a14d40cf45a32cfd3570853d9742e731b6b1c9ddbebac',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', 'c1b5a61c50b1521cc29c8fd0b3a7d6cd953c644f'),
+            ('600fe3ad3df641560e79fc9ba543e962526714c890951fdab77b3578fc420aa7',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'e2aedaf4cf205fab42ddd362ad8a516becb09ea3'),
+            ('5335354854372a639f9aadb846ee8b80043c0cf219e92a5ce2feba79f682f264',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', 'bcd03c9f2ed9cf99ab99a33056f9f5c7885a0c33'),
+            ('d368869cd19ccd6e9d0f32c4e8694d352f01a08373cfa69f54e38018903efd97',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', '5af1e6130b29b01f03435b588e61ee2920851400'),
+        )),
+        ('modules/default-on/security_verification.py', True, 'dev/tools/security.py verify', (
+            'dev/tools/security_verification.py',
+        ), (
+            ('62e2b7335c712d74bbb80b8953abe6e173e1960b26049868d0974e64a4bfceef',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '9ee008f0e5b8569a40de04de0f2f84b31a0f235c'),
+        )),
+        ('modules/team-gated/_security_net/__init__.py', True, 'dev/tools/security.py api', (
+            'dev/tools/_api_access_security/__init__.py',
+            'scripts/_api_access_security/__init__.py',
+        ), (
+            ('b6305297cbc22b7b569133768d0ddad443f6158a9e33d24792d1eb34edbc21bb',
+             '012d5d9e1963a90889817685affd9774846f232c', '9ec3690f2ddc9bf238711c7c515185e24007f029'),
+            ('fb44dcf5a1e51efa995a1ef950516dd2cedef5dcdfce07c69836bb24ebe125ca',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '44de2a73b7da53a3fe381dade8190e688a0d14d4'),
+        )),
+        ('modules/team-gated/_security_net/__init__.py', True, 'dev/tools/security.py web', (
+            'dev/tools/_web_hosting_security/__init__.py',
+            'scripts/_web_hosting_security/__init__.py',
+        ), (
+            ('b6305297cbc22b7b569133768d0ddad443f6158a9e33d24792d1eb34edbc21bb',
+             '012d5d9e1963a90889817685affd9774846f232c', '9ec3690f2ddc9bf238711c7c515185e24007f029'),
+            ('fb44dcf5a1e51efa995a1ef950516dd2cedef5dcdfce07c69836bb24ebe125ca',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '44de2a73b7da53a3fe381dade8190e688a0d14d4'),
+        )),
+        ('modules/team-gated/_security_net/net.py', True, 'dev/tools/security.py api', (
+            'dev/tools/_api_access_security/net.py',
+            'scripts/_api_access_security/net.py',
+        ), (
+            ('e8e8726172f3d67fc71fe2e8fa19c90fce2656614f64450682a005ad5f7137b4',
+             '012d5d9e1963a90889817685affd9774846f232c', 'e7331e2321988097a5ee31fd1ed306895fadc366'),
+            ('2618d2e2c409b6fa7fbb74015fdba41def311dfe3239bfe16bc222ad8f462306',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'daec54397676640e0aaabeefd0d7143eaa7cc4f5'),
+        )),
+        ('modules/team-gated/_security_net/net.py', True, 'dev/tools/security.py web', (
+            'dev/tools/_web_hosting_security/net.py',
+            'scripts/_web_hosting_security/net.py',
+        ), (
+            ('e8e8726172f3d67fc71fe2e8fa19c90fce2656614f64450682a005ad5f7137b4',
+             '012d5d9e1963a90889817685affd9774846f232c', 'e7331e2321988097a5ee31fd1ed306895fadc366'),
+            ('2618d2e2c409b6fa7fbb74015fdba41def311dfe3239bfe16bc222ad8f462306',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'daec54397676640e0aaabeefd0d7143eaa7cc4f5'),
+        )),
+        ('modules/team-gated/_security_net/policy.py', True, 'dev/tools/security.py api', (
+            'dev/tools/_api_access_security/policy.py',
+            'scripts/_api_access_security/policy.py',
+        ), (
+            ('1e5b14d741f521b73b212fc06fcc1b223435adb613f0fc87c7ec4a28dda03907',
+             '012d5d9e1963a90889817685affd9774846f232c', 'a898f6b8af1f93d2ac7d557fa0912b2eb58bcc16'),
+            ('a820a69c95d32455aa1219355b3565db6e18ab32ab70cfea63ac8260aec719e5',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '5acf8cd2a8f3836585bb80221e4d1a7d89aeb428'),
+        )),
+        ('modules/team-gated/_security_net/policy.py', True, 'dev/tools/security.py web', (
+            'dev/tools/_web_hosting_security/policy.py',
+            'scripts/_web_hosting_security/policy.py',
+        ), (
+            ('1e5b14d741f521b73b212fc06fcc1b223435adb613f0fc87c7ec4a28dda03907',
+             '012d5d9e1963a90889817685affd9774846f232c', 'a898f6b8af1f93d2ac7d557fa0912b2eb58bcc16'),
+            ('a820a69c95d32455aa1219355b3565db6e18ab32ab70cfea63ac8260aec719e5',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '5acf8cd2a8f3836585bb80221e4d1a7d89aeb428'),
+        )),
+        ('modules/team-gated/_security_net/report.py', True, 'dev/tools/security.py api', (
+            'dev/tools/_api_access_security/report.py',
+            'scripts/_api_access_security/report.py',
+        ), (
+            ('bcb148c740acc1d02778d2f95ba5f023aefc981980e3357a4230699e54e4fba7',
+             '012d5d9e1963a90889817685affd9774846f232c', '25d30aae14896f8dbc98e9762d4c18cf305d7f40'),
+            ('3358d718b21d655245c9ae908db0b7793e7114eb3f57c5533b84c1554a153645',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'e0f1322cd683bc3398903cfc9c51f0b4cd3a01e0'),
+            ('26a655cf5b5929206d8dace2e2a96827d13fa4cbdf3a8900e0f0c8a3c30a63c6',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '3341d369840dda21c4600e0941be9ca26a59d486'),
+        )),
+        ('modules/team-gated/_security_net/report.py', True, 'dev/tools/security.py web', (
+            'dev/tools/_web_hosting_security/report.py',
+            'scripts/_web_hosting_security/report.py',
+        ), (
+            ('bcb148c740acc1d02778d2f95ba5f023aefc981980e3357a4230699e54e4fba7',
+             '012d5d9e1963a90889817685affd9774846f232c', '25d30aae14896f8dbc98e9762d4c18cf305d7f40'),
+            ('3358d718b21d655245c9ae908db0b7793e7114eb3f57c5533b84c1554a153645',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'e0f1322cd683bc3398903cfc9c51f0b4cd3a01e0'),
+            ('26a655cf5b5929206d8dace2e2a96827d13fa4cbdf3a8900e0f0c8a3c30a63c6',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '3341d369840dda21c4600e0941be9ca26a59d486'),
+        )),
+        ('modules/team-gated/api-access-security.md', False, 'dev/modules/security.md', (
+            'dev/modules/api-access-security.md',
+        ), (
+            ('1869ef71b77b2e4f67b7a5fcd2fc6c1cfab92e1ffaf3e5843439d11b7d9717ee',
+             '012d5d9e1963a90889817685affd9774846f232c', '52cd77bd8a6e71b90c0f56dc08d45a01389b9454'),
+            ('2c171b777be412e02b54ffd8575c55bb9f13f9dc63a8586328d11c1d32fee239',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', 'f4a04ec743f7d017f05c173ea8a6ba38fead1475'),
+            ('5aacb2a540df733df5fd4a35cfdeb778455e8d3e5fe720972376434444e7bfe1',
+             '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '243d8d68a8699803de44f1c328ba45abd61eee8a'),
+            ('8e0d01c103562e0bd2f718667de08b78fe31755ff0efee65f9436cb700a31c11',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '2cf7e1e0a94367227024ef8225d41f1deedd473a'),
+            ('c884f79ed6a05518a4f767b98343f60c9a378496ecc91326ac8798ae927a2dbc',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', '31e0d97a4193f3612fa69f9fed9fbfadc95c5387'),
+        )),
+        ('modules/team-gated/api-security-README.md', False, 'dev/modules/security.md', (
+            'dev/tools/_api_access_security/README.md',
+        ), (
+            ('d6a308e82a3bc97f46a562977e1b6bd306d5d9d04ebe8c300b18d0052104fb0a',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '74c3468bc3809bd04cb6f4d05dd66a937cd06497'),
+        )),
+        ('modules/team-gated/api_access_security.py', True, 'dev/tools/security.py api', (
+            'dev/tools/api_access_security.py',
+            'scripts/api_access_security.py',
+        ), (
+            ('9148b9136fff0c0862b7dfd806e59fbc93de9897be06345d007ac0121a536c2c',
+             '012d5d9e1963a90889817685affd9774846f232c', '11212ee19fdc2054c2242449ca86c6d4752b37db'),
+            ('d20ff853bfcb5694c014d298362ee42c1e07b3fb71e35bc9d9a0db038242230f',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', 'f832812af618ea8d6d2f87fb945d0def0cf44b50'),
+            ('83e48dd5d7d57de2ee7461c23a67b7a2b1fbde9c6b3c84fcdfdb699afb72cd82',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', 'dd1bb4f39b2ece4384e47e3c7618e4c776c18a13'),
+            ('7c6faeccb529efaa22227475d0fcca38adcda528ec71d89bca56957a7e8abccd',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '8211a5c4be7db491b1cb55e63a284a6f5bcb5f03'),
+        )),
+        ('modules/team-gated/content-security.md', False, 'dev/modules/security.md', (
+            'dev/modules/content-security.md',
+        ), (
+            ('b62ec6f7a234df0dfcb383b889ba75b36ffd3c3ee931a539acdec8878949f1c8',
+             'd9ee152b1405a8305576aa12149b9a8d42ab3744', '05937c9f6b5e607e69e95cf356ccb35caf48f097'),
+            ('e9f4a4b3963e1f39bfbc81eb21af1a23f351e3b10cc142219908f7192b1e9dc0',
+             '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a', '2be3cdeb526db25b61c77d5b704088f217ee4f74'),
+            ('030f15ca2eaf82954490ec1d6b4423ad92035d370c33b6783273477a3049b7b2',
+             '012d5d9e1963a90889817685affd9774846f232c', '0acacb73398dc468ea1821329a8dfa3366383e23'),
+            ('93e5b7df0d3cd10700ec718d813948c33817edc4cb4a9edc830bf6b9c479a733',
+             'ecce3465e5e655c9a920210f832886234eeae92e', '8d4a96e6d8ccdd59cd63dce5ed3f0532dde50978'),
+            ('da7e8cf2a53a40e2802f983bbe84f9e72012e3aa88aadd35acb0c3908981bc67',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', '1598c54a0295254f2cc8c3499d198657422cfd00'),
+            ('90a2d16a4705a26b1d47b22f16316ed62aa2c9cd6a585d33a880eeeaf9a9e46d',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', 'fd6f352d023c5972ac1d2ce674cee52ec8d3773c'),
+            ('345aa5893c255ff0a6d854218bf1d5b8c99031484447aa042ab1adf88ca58881',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', '068273f5e266bd485c8f92d2be455e66187845b0'),
+            ('549bd9d6371140d20393bcb407e635d48e071948104c3ac1df8abc5988dece81',
+             '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914', 'f2bdabc6f08f132a161b45e80eafd05b475348d2'),
+            ('67c87273ed0f0306c7563268b77859c5db4bce4498b7ac7012e2d2c78cd34476',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', 'a88a6bf0c9e8dce8323c289aeb02295d98910127'),
+            ('8e878b72da734bdd264dc66c3dedc9b01b7b5aba0fc3dc2b60b471bea6430913',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', 'cc29dc3f34fcc608743fbbb8101cb659b9003329'),
+        )),
+        ('modules/team-gated/content_scan.py', True, 'dev/tools/security.py content', (
+            'dev/tools/content_scan.py',
+            'scripts/content_scan.py',
+        ), (
+            ('284bed4f06ad6390a7c708872b2fc78fce087c4abd44c2e88dd3b2220aa8e902',
+             'd9ee152b1405a8305576aa12149b9a8d42ab3744', '094cb5ce3dc892346b1dcdd2a41bd0ee8e3dfb31'),
+            ('eb98e4bf99d458fbb2e537e5564c5fa18204e9ed3922cb38d35641a266509889',
+             '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a', 'c8f62c8aad20c3b61cda13b70db8cd30d0561b4f'),
+            ('8ab87d1b562e8a54bf552e1e93f0bd9b33d9cc3ec1bbeafb1933bdeaa30149c3',
+             '012d5d9e1963a90889817685affd9774846f232c', 'dc0fd7cc477559b6accf7a707454aa751fa5c2dc'),
+            ('6c164e45d8cb6a38ccf20fdbcb18cba679fcd013a53a1d7001e8a8d19dc5f7eb',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', 'e0c002fb74ef72a686c17ebfdc106dfe9f0e9d3c'),
+            ('354a3a0132c91dfcaccbad4dd2f29329ee118e13544ec956801dcde8d443c620',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '3298f74280f18afdab419e3726d0ffced5cfc326'),
+            ('65ea2477ed77d5f185e1c587c3b680804aa790ff4e8ce4216e529705ca89582a',
+             '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914', '9e74a04becb996e5faad82f9502d3be5e47a3276'),
+            ('bed65dc33a213595e4390119222d0219eb931f7c5ab52d25a4e7882023f9fe58',
+             '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '38e061041def8462d69b7ef72d349caae3578c49'),
+            ('92b144476285d53b2915d53af140a193f7ade7b50e150789417df36534ace59e',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', 'd40afb885f883b058cef2ff5135cee35b078944d'),
+            ('71a0f5f1f44f51abd61b5125ba540669c825eeb8934823d151d6a159c10d893c',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', 'baac6535ad57e9da24910adaa33883f8197400f7'),
+        )),
+        ('modules/team-gated/portable-security-sweeps.md', False, 'dev/modules/security.md', (
+            'dev/modules/portable-security-sweeps.md',
+        ), (
+            ('b3e5efe034c3d40c9e1c543d2bfb628c5460d12167acf0b4446d49d01f4d066a',
+             '012d5d9e1963a90889817685affd9774846f232c', '4f1ed44c78b79558505b93d6e1622eb7ac71ff54'),
+            ('43190e254b1520a0c4ea1e55da6d28384d5f9ef62abbbd3117eda2bf4f6e50b8',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', 'd256e276ef0f18944fa45d0424054b8a25f8534d'),
+            ('72288a210336d14d0d195dc34beef58234c91eb5d0fc7c895eb86e81ec2bda67',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '6fb82efd3a5f9e7d819d6919cae906b36c0aa441'),
+            ('d31a210a0f626d449e4e86a784dbae13fbb715f5a2797354ede4f98ba62bb5eb',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '8f37ae399fe07f528ed47919b4e2a79d89975257'),
+            ('2b2fc7c65dc94b289e30f0062557f55f6a3dc0889d6b85691076d68a5ba0dde6',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', 'bea0a898fe136a0c03479afa080305edb666783c'),
+        )),
+        ('modules/team-gated/portable_security_sweeps.py', True, 'dev/tools/security.py sweep', (
+            'dev/tools/portable_security_sweeps.py',
+        ), (
+            ('5045682c2a0f389c2fcaaa1eb819b5caea3aa8089cd074203266eb0de649ea66',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '09cc91f07d933a5c56028de0ced06a256e5da54f'),
+        )),
+        ('modules/team-gated/python-security.md', False, 'dev/modules/security.md', (
+            'dev/modules/python-security.md',
+        ), (
+            ('a7539d31d3c5120108689807365d4c7b0c6f6468617932e2e69a32b20be8786f',
+             '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a', '279f2f88400b44331cde206fb33f41a557510674'),
+            ('1bcb29dbb7bed8828cc5b5b26e312a0d5a0a894ee84f8bfdcb4d7d24727aba79',
+             '012d5d9e1963a90889817685affd9774846f232c', '8282388975fcc6b148df50d7ee06ec422d8727c4'),
+            ('3e756bad34cc60bca56836afcf66691a5a7a6ef740679029f487370115f0b956',
+             '3bb27388fccaf51ae490e80ca4b4ab94aa5e2206', '417df2652d275f021b4a6ba82628643a381e2094'),
+            ('3dd0bc2bc202b6acfb46178d5b420c12deaf5da0267ce986ef2ca2755fa5c151',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', 'bb7eca356a977470ff493d070fa67a75d20f5031'),
+            ('0009fc53699d1cea58202ec7e95af6991e593488b624d610e0d0102198eef155',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '1cb2ba852d8d1d7116e797d6e1e11a2518617602'),
+            ('25220a3198bec58bd7736cb3d51a292ff0c0a9236d9f0464f70e3e8f011b6419',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', 'f94f6613174bec022178d6c3614502dee482bf80'),
+            ('dfa7533c9ee6d7f05daf7ed75955cf4e4bd74a37c31c4d6ee7b16a36deeba7bf',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '1eaf29d3db6fbb9ac82319c951097290da342e42'),
+            ('00f5a09e92e3c0403403dc166b86fdd67ed4bf12b49e5760b466e771d6c44e49',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', 'a7e2ec0c67a1e3bbc99000eb6a43cdc2ccef033c'),
+            ('0a46c5341dd37eb87390cc1880ffb9163056f789c2fd8dc97132d4e4c0afdddf',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', '59eee176ac2665182007e30da757063284054c9a'),
+        )),
+        ('modules/team-gated/run_portable_security_sweeps.py', True, 'dev/tools/security.py sweep', (
+            'dev/tools/run_portable_security_sweeps.py',
+            'scripts/run_portable_security_sweeps.py',
+        ), (
+            ('9bf5122ab77741e92c9ce44ffd8371459f0cc68ac732b68432223abb82dbad88',
+             '012d5d9e1963a90889817685affd9774846f232c', 'd4b864b963eda675dd46df165a11bf85ecddfca5'),
+            ('442a305aa1c12d43f6c84c3a9518809afb8484bf723beed18e878ef5addb7e9a',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', '991f43abc987b94eb5a39b7cd0c15812beaa6fed'),
+            ('05b69dae8a19a458a4b5d5fc2e04d2e6ce798dba1b599ab7830710de3e126742',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '6ecfcef76c6e1ae1355f9a10ffcfd22fe9a35da5'),
+            ('2322185c0ec3f516fa3cdba8705dcb2105a4e762ea94f139e238505cc9da61ca',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', 'df738eb5eb0b164d4e5e05881cc015298860d5bd'),
+            ('ca79cb075f7279e173fdcd4ad43cddd41f010d3265b4172aac8c946e5c8324fd',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'ef864a952d6150e97b1e4c3755cb4d592db968c7'),
+        )),
+        ('modules/team-gated/run_security_audit.py', True, 'dev/tools/security.py audit', (
+            'dev/tools/run_security_audit.py',
+            'scripts/run_security_audit.py',
+        ), (
+            ('0bdf8a5357aa47eb7351cd6654161e3bbd24525c6bff075d29b9cf0050e0d294',
+             '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a', '3c2b25725b89cb011851ce2c8ddba2d117daee48'),
+            ('9b8115f633ec262329f70a8ecdcb912d54afa5f6b3b8b5210730fbffb2dd6d50',
+             '012d5d9e1963a90889817685affd9774846f232c', '215aa95ea2a547904c0f6058e7eb0300f4b32617'),
+            ('82aef128bb932fdbd87275fea90b3ebee7e08e88fd66e8c18bf587a137431d78',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', 'fe32e43265d5e03a299b6d50195ac8393136daf3'),
+            ('527ea34501741c2e1ba9b723b5c6c63fccecfd305b6ec84dde46505b5ad78ed2',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', 'ed983eedb7e153476c1eeedaef50bcbb56ed1469'),
+            ('7790d783759659068ff171fb37179048458255b3a8e6d24ac7d24eca0bb95b94',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', '03f338aa2061c00e95084646d2734ec33da8e9a0'),
+            ('c72cf95112655ea1e6bf335437f3a3cbfecca69cebbfc56e0dea40a60d9a3438',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'cf27e099f406546714b82c20eb736721ca198747'),
+            ('5357e66535cf89a97256567cc78e0231a1fafe1dd85bdb6eafe51455e6e43b79',
+             '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914', 'ac3d44ec853c5352b49c536ee8f2bc243fa1a8eb'),
+        )),
+        ('modules/team-gated/security-review.md', False, 'dev/modules/security.md', (
+            'dev/modules/security-review.md',
+        ), (
+            ('c3c3b86fb57842511332e58d8256f112b6554073ee290a987864147ad9f1e70b',
+             'd9ee152b1405a8305576aa12149b9a8d42ab3744', 'acc8b0db32d97bf6b0e1e3d8e889da93a877c40a'),
+            ('b838724c729a9e37aeef2f03b28e828bcff7cf775a995eb3537188c06cd2aaab',
+             '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a', '30aeced6947db81d1015a5425a6a1171a0ea9362'),
+            ('8d2ccaf3a9b3cc542f49b3a9faaf537a88bf298980813d601065fffdf45b8229',
+             '012d5d9e1963a90889817685affd9774846f232c', '1dbe5a786d4b83550299836e75191a680d813914'),
+            ('b2dcb8d00fa2346abeaa3384eca1468f343ac8e3bc51d05c6605bd70773f626b',
+             'ecce3465e5e655c9a920210f832886234eeae92e', '864c46bfc9be2ffc4b67843751f37dd8e36643b2'),
+            ('722223771cbe34b4e5165b2c5d3b21d8f2d6b235cbf6d6712fc812a4781b0a95',
+             '2f9fda2ba410077e2523547b8ef3c055257ea61d', 'e258fbfaa19d3ef181f530da599d1ad6de6b50da'),
+            ('960602e5aa774b8e1777d7cbe618241e672c0e63d2dc7211f8d6630371e95972',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '7a8a84ffb4a1889d69348d6e6ac54a060012b1a0'),
+            ('31c3f1c663326131d62957c352075e8985e662b8ab63f87a3159fc41fbfdb982',
+             '93c0967675bcc4a6c5e801a44d48be3052b0cd69', '2fcfdb0ef46aa68c13cfa87eb2b2255cf52f70da'),
+            ('99502a2f7b05c5ade50b880131cb15839b8afca7e14fd45d6d81232650f37477',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', 'd7fbb7441ecf2f930515f2b60268a87f225a4ffa'),
+            ('f02fa2742975160ff44461158cfd5cc14cd6be01884227e198e0f0d2c8d13e9f',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', 'ecd91340f9b1d08b4a79cc924767331599d355ab'),
+            ('7f96e3632b3ae16fc9bed56260108d1735d1507bd8fb4dc7cbf596a2eaf0a468',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', 'fe09b9bc2b352f9b431aac92f24bcbe3646be500'),
+        )),
+        ('modules/team-gated/security_audit.py', True, 'dev/tools/security.py audit', (
+            'dev/tools/security_audit.py',
+        ), (
+            ('15e092c1663b453c58a1bf593fd5fe11a67ade10e0928bbe62e5c8cd8e2b9604',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '32253d2a0db596d8b040ea7f8434948f624a7a95'),
+            ('3f7d981736268e11aee4e5894b6c9209ffe4eeab1c45bcf5e6d502da9fade88b',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', 'ae5ba75282f19a0026471ccf3e02d7c8820b1f6b'),
+        )),
+        ('modules/team-gated/web-hosting-security.md', False, 'dev/modules/security.md', (
+            'dev/modules/web-hosting-security.md',
+        ), (
+            ('f9d6d8ccbde928f330817ec4b319c02f56d3f1009f150a257709216e669ed294',
+             '012d5d9e1963a90889817685affd9774846f232c', '9ad2269d22f16f96b2eb103b51e3ae1b9550aada'),
+            ('8b281e9143ec1cbb3b833c57a4b9f32c265b63f4e9cee0f39f169c05a601e266',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '4f1f7c6aa7f1455396cf74b1e674bb3db3530a8f'),
+            ('b744b8a252c3149f9949a92c08c988e335f3ef1ad3a33ca3fb37e8466f42aade',
+             '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1', '72d3c8649fc93b894970fbd5987f12aa1e592caf'),
+            ('aafd984508be65f684a2d41e83cfefeef4949552544de5ea1323d410f93cfac9',
+             'ec567b59ee9cfbb21e552cb0f785f2b1200978fb', '6aa0b6b5c6a2654534995a19e34144f09e2f2e04'),
+            ('27eae979240951c3721565b11f3820f9b471bc249f40e77a8c5836283dc01ecf',
+             'bfc32c9c934c11fc86434e3e27b754922d0bfe76', '92c1c8b29422f1f8146e515c0b35d35c6f856ca8'),
+        )),
+        ('modules/team-gated/web-security-README.md', False, 'dev/modules/security.md', (
+            'dev/tools/_web_hosting_security/README.md',
+        ), (
+            ('f6ef4948939b2d0e9966a1818ae9a03e71e4928cb2a5c0aa3ea90ed273cf552a',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '92e7855008e74e00afaa0cfa718c3ff0cee71f06'),
+        )),
+        ('modules/team-gated/web_hosting_security.py', True, 'dev/tools/security.py web', (
+            'dev/tools/web_hosting_security.py',
+            'scripts/web_hosting_security.py',
+        ), (
+            ('ba9aba602a366abf02357564ee71e9ec0b9a1dbb2ca668670fde56fe6c9d16d0',
+             '012d5d9e1963a90889817685affd9774846f232c', '191d64a659001c67a8c2398f6fc02a5cb3ead9f0'),
+            ('ba0610ee656269adf8a5d108ed2f69ce9658483a182c5f22882abcc931f40402',
+             'd59a4268ba287d02cabf404def9a5faa694dda61', '129f3be63615e21360194b866ca42febdd3239eb'),
+            ('cb774b503129b1053c2443b5a6aeb3f51fa0aed398112714f936c0e6fae21e56',
+             'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8', '3987dd36b83369163c81ffdad2a6ba60c613c6f2'),
+        )),
+    )
+    for dst in destinations
+)
+
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
 #: session routines are invariant kernel (every adoption runs them), so they
 #: are not a conditional ``templates/modules/*`` module.  ``(src relative to
@@ -2420,9 +2773,9 @@ def security_settings(names: list[str], *, recorded: object = ...) -> dict[str, 
         values = recorded["checks"]
         if (not isinstance(values, list)
                 or any(not isinstance(x, str) or x not in _SECURITY_CHECKS for x in values)
-                or len(set(values)) != len(values)):
-            raise ValueError("security checks must be distinct, recognized capability names")
-        return {"checks": sorted(values)}
+                or values != sorted(set(values))):
+            raise ValueError("security checks must be sorted, distinct, recognized capability names")
+        return {"checks": list(values)}
     checks = _SECURITY_CHECKS.intersection(names)
     if "security" in names:
         checks = checks.union(("content-security", "security-review", "security-verification"))

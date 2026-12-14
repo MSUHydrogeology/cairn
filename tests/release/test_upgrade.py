@@ -749,10 +749,6 @@ class TestAdoptModule:
     # -- D1: required-token resolution (profile seed + lockfile authority,
     # the strict placeholder predicate, the secret-token guard) --------------
 
-    #: `python-security` (not `architecture-review`): the one module with a
-    #: declared required token (`_MODULE_REQUIRED_TOKENS`), so it is the
-    #: right fixture for D1's token-resolution + refusal edge cases.
-    TOKEN_NAME = "python-security"
 
 
 

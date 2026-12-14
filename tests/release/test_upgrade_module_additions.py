@@ -40,8 +40,11 @@ Checks:
 from __future__ import annotations
 
 import sys
+import hashlib
+import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -55,13 +58,19 @@ from install import scaffold as s  # noqa: E402
 from install._scaffold.config import _MODULE_MAPPINGS  # noqa: E402
 from tests._upgrade_fixture import (  # noqa: E402
     _PKG_DSTS,
+    _commit_all,
     _install,
+    _install_from_tag,
+    _lock_payload,
     _make_pre_split,
     _prepare_new_core_upgrade,
+    _upgrade,
     _write_lock,
 )
 
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
+_SECURITY_GUIDE = "dev/modules/security.md"
+_STAGED_GUIDE = "dev/.cairn-upgrade/files/" + _SECURITY_GUIDE
 
 pytestmark = pytest.mark.skipif(
     not (TEMPLATES_ROOT / "modules" / "team-gated" / "_intent").exists(),
@@ -73,6 +82,144 @@ def _src_for(dst: str) -> str:
     """The canonical lockfile source key for a `_lifecycle_metrics/` dst --
     install records `f"modules/{spec.src}"` (the canonical namespace)."""
     return "modules/team-gated/_intent/" + dst.rsplit("/", 1)[1]
+
+
+@pytest.mark.parametrize("checks", [
+    [], ["content-security"], ["security-verification"],
+    ["api-access-security", "content-security", "web-hosting-security"],
+], ids=["omitted", "content", "verification", "network"])
+def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
+    selection = "modules:\n" + "".join(f"  - {check}\n" for check in checks) if checks else "modules: []\n"
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection=selection)
+    settings = {}
+    for rel in ("content_scan_roots.txt", "content_scan_residuals.txt", "content_scan_allowlist.txt",
+                "api-access-policy.json", "web-hosting-policy.json"):
+        path = project / "dev/.cairn" / rel
+        if path.is_file():
+            previous = path.read_bytes()
+            modified = previous + (b"\n" if rel.endswith(".json") else b"\n# local setting\n")
+            path.write_bytes(modified)
+            settings[path] = modified
+    _commit_all(project)
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    if "content-security" not in checks:
+        assert "Basic content scanning is required" in stage.stdout
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    assert (project / "dev/tools/security.py").is_file()
+    assert all(path.read_bytes() == data for path, data in settings.items())
+    lock = _lock_payload(project)
+    assert lock["security"] == {"checks": sorted(checks)}
+    full = bool(set(checks) - {"content-security"})
+    assert ("security" in lock["modules"]) is full
+    assert (project / "dev/tools/_security/verify/__init__.py").is_file() is full
+    if checks == ["security-verification"]:
+        verification = subprocess.run(
+            [sys.executable, "-I", str(project / "dev/tools/security.py"), "verify", "local"],
+            capture_output=True, text=True, cwd=project, timeout=25)
+        assert verification.returncode == 0, verification.stdout + verification.stderr
+        assert "NOT_APPLICABLE" in verification.stdout
+    if "api-access-security" in checks:
+        installed_network = {entry["dst"] for entry in lock["files"]
+                             if "/_security/network/" in entry["dst"]}
+        assert {path.parent for path in map(Path, installed_network)} == {
+            Path("dev/tools/_security/network")}
+        assert "dev/tools/_security/network/net.py" in installed_network
+    _commit_all(project)
+    finalized = _upgrade(project, "--finalize")
+    assert finalized.returncode == 0, finalized.stdout + finalized.stderr
+    assert _lock_payload(project)["security"] == lock["security"]
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    metadata = json.loads((project / "dev/.cairn-upgrade/stage-metadata.json").read_bytes())
+    assert metadata["security_transition"]["settings"] == lock["security"]
+
+
+def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
+    project = _install_from_tag(tmp_path, tag="v0.11.0", selection="modules:\n  - security-review\n")
+    legacy = project / "dev/modules/security-review.md"
+    trigger = b"\nThe laboratory Maintainer reviews changes to sample access roles.\n"
+    original = legacy.read_bytes() + trigger
+    legacy.write_bytes(original)
+    _commit_all(project)
+    lock = project / "dev/.cairn/cairn-lock.yml"
+    before = lock.read_bytes()
+    profile = project / "dev/.cairn/profile.yml"
+    before_profile = profile.read_bytes()
+    profile.write_text("project_name: Demo\ntest_command: pytest\nmodules: []\n", encoding="utf-8")
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
+    assert denied.returncode != 0 and "disagree" in denied.stderr
+    profile.write_bytes(before_profile)
+    assert _upgrade(project, "--stage").returncode == 0
+    legacy.write_bytes(original + b"\nChanged since review.\n")
+    denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
+    assert denied.returncode != 0 and "guides changed" in denied.stderr
+    legacy.write_bytes(original)
+    guide = project / _STAGED_GUIDE
+    staged = guide.read_bytes()
+    metadata = guide.parents[3] / "stage-metadata.json"
+    original_metadata = metadata.read_bytes()
+    changed = json.loads(original_metadata)
+    changed["security_transition"]["settings"]["checks"] = []
+    metadata.write_text(json.dumps(changed), encoding="utf-8")
+    denied = _upgrade(project, "--apply", "--force")
+    assert denied.returncode != 0 and "staged security choices changed" in denied.stderr
+    metadata.write_bytes(original_metadata)
+    assert b"<<<<<<< ours" in staged
+    unresolved = hashlib.sha256(staged).hexdigest()
+    denied = _upgrade(project, "--apply", "--security-guide-sha256", unresolved, "--force")
+    assert denied.returncode != 0 and "still has conflict markers" in denied.stderr
+    reviewed = staged.split(b"\n<<<<<<< ours", 1)[0] + trigger
+    authorized = hashlib.sha256(reviewed).hexdigest()
+    guide.write_bytes(reviewed.replace(trigger, b"\n"))
+    denied = _upgrade(project, "--apply", "--security-guide-sha256", authorized, "--force")
+    assert denied.returncode != 0 and "--security-guide-sha256" in denied.stderr
+    assert lock.read_bytes() == before
+    assert legacy.read_bytes() == original
+    assert not (project / _SECURITY_GUIDE).exists()
+    guide.write_bytes(reviewed)
+    applied = _upgrade(project, "--apply", "--security-guide-sha256", authorized, "--force")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    assert (project / _SECURITY_GUIDE).read_bytes() == reviewed
+    assert legacy.read_bytes() == original
+
+
+def test_security_adoption_preserves_the_guide_and_refuses_an_executable_collision(tmp_path):
+    target = tmp_path.resolve()
+    profile = target / "profile.yml"
+    profile.write_text("project_name: Demo\ntest_command: pytest\npreset: scientific-project\n",
+                       encoding="utf-8")
+    assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
+    installed_profile = target / "dev/.cairn/profile.yml"
+    installed_profile.write_bytes(installed_profile.read_bytes().replace(
+        b"preset: scientific-project", b"preset: scientific-team"))
+    staged = _upgrade(target, "--stage")
+    assert staged.returncode == 0, staged.stdout + staged.stderr
+    applied = _upgrade(target, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    assert "security" not in _lock_payload(target)["modules"]
+    assert _lock_payload(target)["security"]["checks"] == ["content-security"]
+    guide = target / _SECURITY_GUIDE
+    local_note = b"A local content-review instruction.\n"
+    guide.write_bytes(local_note + b"\n" + guide.read_bytes())
+    original = guide.read_bytes()
+    before = _lock_payload(target)
+    executable = target / "dev/tools/_security/sweep/__init__.py"
+    executable.parent.mkdir(parents=True)
+    executable.write_bytes(b"# different pre-existing executable\n")
+    denied = _upgrade(target, "--adopt-module", "security")
+    assert denied.returncode != 0 and "occupied destination" in denied.stderr
+    assert _lock_payload(target) == before and guide.read_bytes() == original
+    executable.unlink()
+    adopted = _upgrade(target, "--adopt-module", "security")
+    assert adopted.returncode == 0, adopted.stdout + adopted.stderr
+    assert _lock_payload(target)["security"]["checks"] == [
+        "content-security", "security-review", "security-verification"]
+    assert local_note in guide.read_bytes()
+    assert b"## Local verification" in guide.read_bytes()
 
 
 # ---------------------------------------------------------------------------

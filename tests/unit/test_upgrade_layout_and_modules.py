@@ -809,11 +809,9 @@ def test_plan_points_to_stage_without_a_live_digest(tmp_path: Path, capsys):
 _ADOPTION_MODULES = (
     "reflections", "claim-check", "documentation-plan",
     "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
-    "work-intents", "security-review", "issue-capture", "model-selection",
+    "work-intents", "issue-capture", "model-selection",
     "test-graph", "doc-drift-prevention", "examples-gallery",
-    "content-security", "python-security", "portable-security-sweeps",
-    "api-access-security", "web-hosting-security", "architecture-review",
-    "security-verification", "adopter-release", "scientific-operator",
+    "security", "architecture-review", "adopter-release", "scientific-operator",
     "benchmarking", "validation", "remote",
 )
 
@@ -866,7 +864,7 @@ def test_adoption_preserves_an_edited_retired_inventory_entry(tmp_path: Path, ol
 def test_each_first_adoption_appends_its_task_after_original_board(
     tmp_path: Path, module: str, empty_adoption_seed: Path,
 ) -> None:
-    assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS)
+    assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS) - {"content-security"}
     target = tmp_path.resolve()
     shutil.copytree(empty_adoption_seed, target, symlinks=True, dirs_exist_ok=True)
     lock = s.read_lockfile(target)
@@ -1403,6 +1401,15 @@ def _prepare_adoption_project(target: Path, *, modules=(), write_profile=True) -
         _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n")
 
 
+def _prepare_security_adoption_project(target: Path, *, write_profile=True) -> None:
+    profile = target / "profile.yml"
+    if not profile.exists():
+        _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n")
+    assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
+    if not write_profile:
+        (target / "dev/.cairn/profile.yml").unlink()
+
+
 @requires_shipped_templates
 class TestAdoptModule:
     """`upgrade --adopt-module <name>` (#49): record an already-on-disk opt-in
@@ -1450,9 +1457,8 @@ class TestAdoptModule:
     # -- D1: required-token resolution (profile seed + lockfile authority,
     # the strict placeholder predicate, the secret-token guard) --------------
 
-    #: `python-security` (not `architecture-review`): the one module with a
-    #: declared required token (`_MODULE_REQUIRED_TOKENS`), so it is the
-    #: right fixture for D1's token-resolution + refusal edge cases.
+    # The legacy explicit Python request still requires its package when it
+    # adopts the bundle and records the individual check.
     TOKEN_NAME = "python-security"
 
     def test_adopt_required_token_absent_entirely_refuses_closed(
@@ -1462,13 +1468,12 @@ class TestAdoptModule:
         token resolves from nowhere -- refuse before any write or lockfile
         mutation (edge cases: no profile.yml; token absent)."""
         target = tmp_path.resolve()
-        _prepare_adoption_project(target)
+        _prepare_security_adoption_project(target)
         before = s.read_lockfile(target)
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 2
-        assert not (target / "scripts" / "security_audit.py").exists()
-        assert not (target / "dev" / "modules" / "python-security.md").exists()
+        assert not (target / "dev/tools/_security/audit/__init__.py").exists()
         assert s.read_lockfile(target) == before  # lockfile byte-for-byte unchanged
 
     @pytest.mark.parametrize(
@@ -1477,7 +1482,7 @@ class TestAdoptModule:
         self, tmp_path: Path, value: str,
     ) -> None:
         target = tmp_path.resolve()
-        _prepare_adoption_project(target)
+        _prepare_security_adoption_project(target)
         lock = s.read_lockfile(target)
         lock["tokens"]["python_package"] = value
         lock_path = target / "dev/.cairn/cairn-lock.yml"
@@ -1486,7 +1491,7 @@ class TestAdoptModule:
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 2
-        assert not (target / "dev/tools/security_audit.py").exists()
+        assert not (target / "dev/tools/_security/audit/__init__.py").exists()
         assert lock_path.read_bytes() == before
 
     def test_adopt_refusal_names_a_remedy_that_works(
@@ -1498,7 +1503,7 @@ class TestAdoptModule:
         message's own advice -- the install profile, with the value added, at
         the committed install-config path -- must make the retry succeed."""
         target = tmp_path.resolve()
-        _prepare_adoption_project(target)
+        _prepare_security_adoption_project(target)
         capsys.readouterr()
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
@@ -1512,7 +1517,7 @@ class TestAdoptModule:
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 0
-        assert self.TOKEN_NAME in s.read_lockfile(target)["modules"]
+        assert self.TOKEN_NAME in s.read_lockfile(target)["security"]["checks"]
 
     def test_adopt_refusal_says_what_a_complete_profile_is(
         self, tmp_path: Path, capsys
@@ -1527,7 +1532,7 @@ class TestAdoptModule:
         cfg = target / "profile.yml"
         cfg.write_text("project_name: Demo\ntest_command: pytest\n"
                        "modules:\n  - claim-check\n", encoding="utf-8")
-        _prepare_adoption_project(target, modules=["claim-check"], write_profile=False)
+        _prepare_security_adoption_project(target, write_profile=False)
         capsys.readouterr()
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
@@ -1545,7 +1550,7 @@ class TestAdoptModule:
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 0
-        assert self.TOKEN_NAME in s.read_lockfile(target)["modules"]
+        assert self.TOKEN_NAME in s.read_lockfile(target)["security"]["checks"]
 
     def test_adopt_required_token_seeded_from_profile(
         self, tmp_path: Path,
@@ -1555,7 +1560,7 @@ class TestAdoptModule:
         lockfile by the adopt itself -- the profile is a seed, and after
         adoption the lockfile is the single authority, as before."""
         target = tmp_path.resolve()
-        _prepare_adoption_project(target)
+        _prepare_security_adoption_project(target)
         assert "python_package" not in s.read_lockfile(target)["tokens"]
         (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
         (target / "dev" / ".cairn" / "profile.yml").write_text(
@@ -1569,7 +1574,8 @@ class TestAdoptModule:
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 0
         lock = s.read_lockfile(target)
-        assert self.TOKEN_NAME in lock["modules"]
+        assert "security" in lock["modules"]
+        assert self.TOKEN_NAME in lock["security"]["checks"]
         assert lock["tokens"]["python_package"] == "mypkg"
         # a previously-tracked token this profile read doesn't mention
         # survives -- merged into the lockfile map, never assigned over it.
@@ -1582,7 +1588,7 @@ class TestAdoptModule:
         (the lockfile is the single post-adoption authority; the profile is
         only ever a seed for a gap)."""
         target = tmp_path.resolve()
-        _prepare_adoption_project(target)
+        _prepare_security_adoption_project(target)
         lock = s.read_lockfile(target)
         lock["tokens"]["python_package"] = "from_lockfile"
         (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(

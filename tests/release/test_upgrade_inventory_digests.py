@@ -56,7 +56,7 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     assert applied.returncode == 0, applied.stdout + applied.stderr
     assert any("'notes.md'" in line
                and "dev/tools/run_security_verification.py" in line
-               and "moved to dev/tools/security_verification.py" in line
+               and "retired; replaced by dev/tools/security.py verify" in line
                for line in applied.stdout.splitlines()), applied.stdout
     version = _lock_payload(project)["cairn_version"]
     title = f"Decide on the optional modules listed by the upgrade to Cairn {version}."
@@ -71,7 +71,8 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     assert [line.removeprefix("  - ") for line in notice[1].splitlines()] == added_titles
 
     after = inventory.read_bytes()
-    assert b"dev/tools/security_verification.py" in after
+    assert b"<!-- cairn:module id=security -->" in after
+    assert b"dev/tools/security_verification.py" not in after
     assert b"dev/tools/run_security_verification.py" not in after
     claim_entry = re.search(
         rb"<!-- cairn:module id=claim-check -->.*?<!-- cairn:module-end id=claim-check -->",
