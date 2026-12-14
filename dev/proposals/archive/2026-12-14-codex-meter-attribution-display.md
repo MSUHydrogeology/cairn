@@ -36,7 +36,7 @@ Keeping the warning repeats old gaps. Counting only the replies already assigned
 
 ## Documentation / doctrine surface
 
-Update [the user guide](../../docs/measuring-costs.md) and [the agent guide](../measurement/README.md) with its shipped copy. Keep the shipped Meter and archiver aligned with their local copies. No doctrine or security rule changes.
+Update [the user guide](../../../docs/measuring-costs.md) and [the agent guide](../../measurement/README.md) with its shipped copy. Keep the shipped Meter and archiver aligned with their local copies. No doctrine or security rule changes.
 
 ## Evidence / verification plan
 
@@ -61,3 +61,11 @@ None.
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Go ahead and remove the partial warning and replace it with the attribution percentage. Keep warnings for actual collection failures. Also, the attribution percentage should be meaningful, like within the duration of time examined, or the plans, or whatever."
+
+## Implementation verification -- Codex -- 2026-12-14
+
+I ran `python -B dev/tools/test_graph.py run --files tests/test_meter_report.py tests/test_meter.py tests/test_archive.py` on Mac with Cairn Python 3.13.13. All 95 checks passed. Two archive tables from one batch reported 60% and 75% for their different active days. The coverage comparison from `e16a19ffb` to `0e8efa369` returned 0 with no new or incomplete findings.
+
+The saved ledger still held an old recovery flag. The daily report showed 3,805 of 4,695 replies assigned (81.0%) and the full report also showed 73,250 of 92,593 (79.1%). Neither printed that flag. In a disposable project an empty ledger produced no rate. I changed a source between reads. The recovery command warned, its receipt reported the interruption and the next daily report showed only the assignment rate. The 194 installed records matched. The prose gates passed and I found no new instruction or change of authority in the guides.
+
+I did not run the full suite or another host. Existing archive notes remain historical snapshots.
