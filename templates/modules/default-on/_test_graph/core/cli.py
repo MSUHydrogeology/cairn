@@ -15,12 +15,13 @@
   python test_graph.py run --release
   python test_graph.py roster check|list|release-files|release-only ...
 
-This module parses one command line and hands each verb to the code that owns it: the selector in ``select.py``
-(``init``, ``select``, ``coverage``, ``lookup``, ``replay``) and the store and runner in ``store.py`` (``status``,
-``run``, ``roster``). Each verb keeps the exit codes it had as a separate command.
+This module parses one command line and hands each verb to the module that owns it: ``init`` to ``initialize.py``,
+``select`` and ``replay`` to ``select.py``, ``coverage`` and ``lookup`` to ``coverage.py``, ``coupling`` to
+``coupling.py``, ``status`` to ``status.py``, ``run`` to ``run.py`` (``run --release`` and its spot check to
+``release.py``) and ``roster`` to ``roster.py``. Each verb keeps the exit codes it had as a separate command.
 
 Promises:
-- Parse one command line and hand each verb to the code that owns it: the selector verbs to ``select.py`` and the store and runner verbs to ``store.py``.
+- Parse one command line and hand each verb to the module that owns it.
 - Give each verb the exit codes it had as a separate command.
 - Stop with one named line and status 2 when the session kernel (``_session/`` in the tool folder) is missing or linked.
 """
@@ -30,9 +31,8 @@ import sys
 import time
 from pathlib import Path
 
-from . import coupling, launcher, release, select, status
+from . import config as test_graph_config, coupling, coverage as test_graph_coverage, initialize, launcher, paths, release, run, select, status, store, trees
 from .. import languages
-from . import store
 
 _SELECTOR_VERBS = ('init', 'select', 'coverage', 'lookup', 'replay', 'coupling')
 
@@ -53,7 +53,7 @@ def _build_parser():
     init.add_argument('--source-root', action='append', help='source or case root; repeat to name more')
     selectParser = sub.add_parser('select', help='name the development test files that guard a change')
     selectParser.add_argument('base', nargs='?', default='HEAD')
-    selectParser.add_argument('head', nargs='?', default=select._WORKTREE)
+    selectParser.add_argument('head', nargs='?', default=paths.WORKTREE)
     coverage = sub.add_parser('coverage', help='name tests and check explicit promise coverage')
     coverage.add_argument('base', nargs='?')
     coverage.add_argument('head', nargs='?')
@@ -106,12 +106,12 @@ def _selector_command(args, out, err, start):
     """Run a selector verb (``init``, ``select``, ``coverage``, ``lookup``, ``replay``)."""
     if args.verb == 'init':
         try:
-            startPath = select.tool_folder() if start is None else start
+            startPath = paths.tool_folder() if start is None else start
             if args.convert:
-                root, written, text = select.convert_table(startPath)
+                root, written, text = initialize.convert_table(startPath)
                 if written:
                     print(f"converted [tool.test_graph] in {root / 'pyproject.toml'}", file=out)
-                    store.convert_saved_graph(root, config=select.load_config(startPath), err=err)
+                    store.convert_saved_graph(root, config=test_graph_config.load_config(startPath), err=err)
                     return 0
                 print(f"nothing written: add this to {root / 'pyproject.toml'} and delete the moved keys from "
                       f"[tool.test_graph]:{text or chr(10) + '(no Python test files: just delete them, and enable a language)'}",
@@ -120,13 +120,13 @@ def _selector_command(args, out, err, start):
             if args.plugin:
                 if not args.setup or not args.canary:
                     raise ValueError('--plugin needs --setup and at least one --canary')
-                root, roots, pythonpath, canary, created = select.init_table(
+                root, roots, pythonpath, canary, created = initialize.init_table(
                     startPath, plugin=args.plugin, setup=args.setup, native_canaries=args.canary,
                     tests_root=args.tests_root, source_roots=args.source_root)
             else:
                 if any((args.setup, args.canary, args.tests_root, args.source_root)):
                     raise ValueError('native init settings need --plugin')
-                root, roots, pythonpath, canary, created = select.init_table(startPath)
+                root, roots, pythonpath, canary, created = initialize.init_table(startPath)
         except (OSError, ValueError) as error:
             print(f'refused: {error}', file=err)
             return 2
@@ -138,7 +138,7 @@ def _selector_command(args, out, err, start):
               file=out)
         return 0
     try:
-        config = select.load_config(select.tool_folder() if start is None else start)
+        config = test_graph_config.load_config(paths.tool_folder() if start is None else start)
     except ValueError as error:
         print(f'refused: {error}', file=err)
         return 2
@@ -151,47 +151,47 @@ def _selector_command(args, out, err, start):
                 print(f'git failed: {type(error).__name__}', file=err)
                 return 2
         if args.verb == 'replay':
-            return select._replay(root, args.commits, args.junit, out, err, config)
+            return select.replay(root, args.commits, args.junit, out, err, config)
         if args.verb == 'coverage' and args.current and args.base is not None:
             print('refused: --current does not take a revision range', file=err)
             return 2
         declarations = args.verb in ('coverage', 'lookup')
         current = args.verb == 'lookup' or args.verb == 'coverage' and args.current
-        sides = [select._WORKTREE] if current else [
+        sides = [paths.WORKTREE] if current else [
             'HEAD' if args.base is None else args.base,
-            select._WORKTREE if args.head is None else args.head,
+            paths.WORKTREE if args.head is None else args.head,
         ]
-        if any(side != select._WORKTREE and (not side or side.startswith('-')) for side in sides):
+        if any(side != paths.WORKTREE and (not side or side.startswith('-')) for side in sides):
             print('refused: a revision may not start with "-"', file=err)
             return 2
         shas = []
         for side in sides:
-            sha = None if side == select._WORKTREE else select.verify_revision(root, side)
-            if side != select._WORKTREE and sha is None:
-                print(f'refused: {select.display(side)} is not a commit here', file=err)
+            sha = None if side == paths.WORKTREE else trees.verify_revision(root, side)
+            if side != paths.WORKTREE and sha is None:
+                print(f'refused: {paths.display(side)} is not a commit here', file=err)
                 return 2
             shas.append(sha)
         try:
             listings = [
-                (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
-                if sha is None else select.list_revision(root, sha)
+                (trees.list_worktree(root, config, err, declarations=True) if declarations else trees.list_worktree(root, config, err))
+                if sha is None else trees.list_revision(root, sha)
                 for sha in shas
             ]
             oldListings = {} if current else listings[0]
-            oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
+            oldTree, newTree = trees.build_trees(root, oldListings, listings[-1], None in shas, config)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'git failed: {error}', file=err)
             return 2
         try:
             if declarations:
-                return select._coverage_module().report(
+                return test_graph_coverage.report(
                     config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
                     current=current, owner=args.owner if args.verb == 'lookup' else None,
                 )
             result = select.select_tests(oldTree, newTree, config, None in shas)
-            release_only = store._release_only_files(root)
+            release_only = run.release_only_files(root)
             result['selected'] = [path for path in result['selected'] if path not in release_only]
-            return select._print_selection(result, out, err, config)
+            return select.print_selection(result, out, err, config)
         except Exception as error:  # a crash must never look like "nothing to run"
             print(f'internal error: {type(error).__name__}', file=err)
             return 2
@@ -204,12 +204,12 @@ def _through_launcher(args, root, config, out, err):
               file=err)
         return 2
     try:
-        commit = select.verify_revision(root, 'HEAD')
+        commit = trees.verify_revision(root, 'HEAD')
         if commit is None:
             raise ValueError('commit the test inputs before running the graph through a launcher')
         return launcher.run(args.launcher, root, config, commit, launcher.forwarded(args), out, err)
     except (OSError, RuntimeError, ValueError) as error:
-        print(f'refused: {select.display(str(error))}', file=err)
+        print(f'refused: {paths.display(str(error))}', file=err)
         return 2
 
 
@@ -229,24 +229,24 @@ def _store_command(args, out, err, start):
         print('usage: --release-spot-check may only be combined with --seed', file=err)
         return 2
     candidate = None
-    pathStart = select.tool_folder() if start is None else Path(start).resolve()
+    pathStart = paths.tool_folder() if start is None else Path(start).resolve()
     try:
         if release_spot or release_run:
             directory = pathStart.parent if pathStart.is_file() else pathStart
-            top = select.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
+            top = trees.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
             if not top.ok or not top.stdout:
                 raise ValueError('the release checkout does not identify a Git root')
             candidate = release.open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
-        config = select.load_config(pathStart)
+        config = test_graph_config.load_config(pathStart)
         if candidate is not None and config['root'].resolve() != candidate.root:
             raise ValueError('the graph settings belong to a different checkout')
     except (ValueError, OSError, RuntimeError) as error:
-        print(f'refused: {select.display(str(error))}', file=err)
+        print(f'refused: {paths.display(str(error))}', file=err)
         return 2
     root = config['root']
     if args.verb == 'roster':
         try:
-            roster = store._roster(root)
+            roster = run.roster_module(root)
             if roster is None:
                 raise ValueError('this check requires Cairn’s test roster')
             return roster.main(args.rest, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
@@ -254,7 +254,7 @@ def _store_command(args, out, err, start):
         except SystemExit as stop:
             return stop.code if isinstance(stop.code, int) else 2
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            print(f'refused: {select.display(str(error))}', file=err)
+            print(f'refused: {paths.display(str(error))}', file=err)
             return 2
     with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):
         if args.verb == 'run' and not release_spot and not release_run:
@@ -264,12 +264,12 @@ def _store_command(args, out, err, start):
             if args.workers is not None and not 1 <= args.workers <= 64:
                 print('usage: -n must be from 1 to 64', file=err)
                 return 2
-            if args.maintainer_approved is not None and not 1 <= args.maintainer_approved <= store._MAX_PATHS:
-                print(f'usage: --maintainer-approved takes the approved number of test files, 1 to {store._MAX_PATHS}',
+            if args.maintainer_approved is not None and not 1 <= args.maintainer_approved <= store.MAX_PATHS:
+                print(f'usage: --maintainer-approved takes the approved number of test files, 1 to {store.MAX_PATHS}',
                       file=err)
                 return 2
-            if args.spot is not None and not (1 <= args.spot <= store._MAX_SPOT and not args.full):
-                print(f'usage: --spot must be from 1 to {store._MAX_SPOT}, and not with --full',
+            if args.spot is not None and not (1 <= args.spot <= store.MAX_SPOT and not args.full):
+                print(f'usage: --spot must be from 1 to {store.MAX_SPOT}, and not with --full',
                       file=err)
                 return 2
             if args.files is not None and args.spot is not None:
@@ -283,23 +283,23 @@ def _store_command(args, out, err, start):
                 return 2
             if args.launcher is not None:
                 return _through_launcher(args, root, config, out, err)
-            store._RUN_TOTALS.clear()
+            run.RUN_TOTALS.clear()
             started, exit_status = time.time(), 2
             try:
                 ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
-                                ordinaryPlatform=store._platform_files(root) if args.cross_platform else store._host_roster(root),
-                                ordinaryReleaseOnly=store._release_only_files(root), ordinaryStrict=args.cross_platform)
-                exit_status = store._run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                ordinaryPlatform=run.platform_files(root) if args.cross_platform else run.host_roster(root),
+                                ordinaryReleaseOnly=run.release_only_files(root), ordinaryStrict=args.cross_platform)
+                exit_status = run.run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                             config=ordinary, named=args.files, preview=args.preview,
                                             approved=args.maintainer_approved, resume=args.resume)
                 return exit_status
             except (OSError, RuntimeError, ValueError, MemoryError) as error:
-                reason = select.display(str(error)) if isinstance(error, ValueError) else type(error).__name__
+                reason = paths.display(str(error)) if isinstance(error, ValueError) else type(error).__name__
                 print(f'run failed: {reason}', file=err)
                 return 2
             finally:
                 if not args.preview:
-                    store._log_run(root, started, time.time(), exit_status)
+                    run.log_run(root, started, time.time(), exit_status)
         try:
             pathStore = store.find_store(root)
             if pathStore is None:
@@ -307,14 +307,14 @@ def _store_command(args, out, err, start):
                 return 3
             board = store.read_board(pathStore, config=config)
             if not release_spot and candidate is None:
-                config = dict(config, ordinaryPlatform=store._host_roster(root))
+                config = dict(config, ordinaryPlatform=run.host_roster(root))
             if release_spot:
                 if args.seed is not None and not 0 <= args.seed < store.MAX_SEED:
                     print(f'usage: --seed is from 0 to {store.MAX_SEED - 1}', file=err)
                     return 2
-                return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
+                return release.run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
             if release_run:
-                return store._run_release(candidate, out, err, config=config)
+                return release.run_release(candidate, out, err, config=config)
             return status.status_command(root, board, pathStore, out, err, config=config)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'status failed: {type(error).__name__}', file=err)
@@ -324,7 +324,7 @@ def _store_command(args, out, err, start):
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
-    Every command first reads the ``[tool.test_graph]`` table (``select.load_config``, from ``start``, default
+    Every command first reads the ``[tool.test_graph]`` table (``config.load_config``, from ``start``, default
     the folder that holds the tools); a missing or bad table is status 2, before the store is looked at. The
     repository it reads is the one that holds the table.
 
@@ -345,7 +345,7 @@ def main(argv=None, out=None, err=None, start=None):
 
     ``run --release`` first runs this host's stale release-only files on the exact committed checkout
     with the release Python, then gives the release verdict; it runs no other file (see
-    ``store._run_release``). ``run --release-spot-check``
+    ``release.run_release``). ``run --release-spot-check``
     reruns a seeded, shuffled tenth of this host's green release files and writes nothing. ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
     records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
     Status 0: every
@@ -372,7 +372,7 @@ def main(argv=None, out=None, err=None, start=None):
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
     try:
-        select.session_kernel()
+        paths.session_kernel()
     except RuntimeError as refusal:
         print(f'test graph: {refusal}', file=err)
         return 2

@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pytest
 from dev.tools._test_graph.core import roster as test_graph_roster
-from dev.tools._test_graph.core import select as test_graph_select
+from dev.tools._test_graph.core import paths
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -488,8 +488,8 @@ def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
     """A module that answers to ``name`` but comes from a file outside the checkout."""
     stand_in = types.ModuleType(name)
     stand_in.__file__ = str(tmp_path / "foreign" / f"{name.rsplit('.', 1)[-1]}.py")
-    # roster.py reads the root through select.repo_root_api() while it imports.
-    stand_in.repo_root_api = test_graph_select.repo_root_api
+    # roster.py reads the root through paths.repo_root_api() while it imports.
+    stand_in.repo_root_api = paths.repo_root_api
     return stand_in
 
 

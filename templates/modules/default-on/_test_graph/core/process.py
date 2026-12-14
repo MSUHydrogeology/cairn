@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import select
+from . import paths
 
 REPORT_LIMIT = 64 * 1024 * 1024
 HOST_ENV = frozenset({'HOME', 'USERPROFILE', 'USER', 'LOGNAME', 'SystemRoot', 'WINDIR',
@@ -40,7 +40,7 @@ def file_sha256(path):
     """
     path = Path(path)
     digest = hashlib.sha256()
-    with select.session_kernel().open_regular(path, root=path.parent) as handle:
+    with paths.session_kernel().open_regular(path, root=path.parent) as handle:
         for block in iter(lambda: handle.read(1 << 20), b''):
             digest.update(block)
     return digest.hexdigest()

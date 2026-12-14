@@ -54,7 +54,7 @@ from pathlib import Path
 import tempfile
 import threading
 
-from ..core import formats, process
+from ..core import formats, paths as test_graph_paths, process
 from . import launch as shared
 
 INTERPRETED_PATH = '_test_graph/languages/interpreted.py'  # this file, below the tool folder
@@ -200,7 +200,7 @@ def python_program(config, root, key='python_interpreter'):
     layout = []
     for directory in (folder, folder.parent):
         try:
-            data = shared.select.session_kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
+            data = test_graph_paths.session_kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
         except FileNotFoundError:
             data = b''
         layout.append(hashlib.sha256(data).hexdigest())
@@ -347,7 +347,7 @@ def run(row, root, paths, *, config, workers=None, progress=None, approved=None,
     stamp = row.observation_stamp(launch.runtime) if row.observation_stamp is not None else None
     live = None
     if progress is not None and not row.one_child:
-        from ..core.store import binding  # noqa: PLC0415 (the core imports the runners lazily)
+        from ..core.environment import binding  # noqa: PLC0415 (the core imports the runners lazily)
         if approved is None or binding(launch.runtime) != approved:
             raise ValueError('the runner runtime did not match the approved launch environment')
         live = tempfile.TemporaryDirectory(prefix=f'cairn-{row.plugin}-progress-')

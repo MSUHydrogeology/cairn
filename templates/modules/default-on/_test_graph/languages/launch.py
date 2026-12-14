@@ -44,7 +44,7 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from ..core import process, select
+from ..core import paths as test_graph_paths, process, trees
 
 PROTOCOL = 1
 INPUT_LIMIT = 2 * 1024 * 1024
@@ -93,7 +93,7 @@ def plain_file(root, name):
     path = Path(root).joinpath(*parts)
     try:
         if (path.resolve(strict=True) == path and stat.S_ISREG(path.lstat().st_mode)
-                and not select.session_kernel().path_has_link(path, root=Path(root))):
+                and not test_graph_paths.session_kernel().path_has_link(path, root=Path(root))):
             return path
     except (OSError, RuntimeError):      # RuntimeError: the session kernel's refusal (a LifecycleError)
         pass
@@ -109,7 +109,7 @@ def read(path, limit, follow_links=False):
     - Raise ``ValueError``, with no file content, for a file that is missing,
       linked, changed during the read or over the limit.
     """
-    kernel = select.session_kernel()
+    kernel = test_graph_paths.session_kernel()
     path = Path(path)
     try:
         return kernel.read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
@@ -131,7 +131,7 @@ def committed_file(root, tracked, name):
         raise ValueError('native input is not a tracked plain file')
     path = plain_file(root, name)
     data = read(path, INPUT_LIMIT, follow_links=True)
-    digest = select.blob_digest(len(data))
+    digest = trees.blob_digest(len(data))
     digest.update(data)
     if digest.hexdigest() != entry[0]:
         raise ValueError('native input differs from the acquisition commit')
@@ -144,8 +144,8 @@ def head_tracked(root):
     Promises:
     - List tracked entries from the verified HEAD revision through the Git reader.
     """
-    commit = select.verify_revision(root, 'HEAD')
-    return select.list_revision(root, commit)
+    commit = trees.verify_revision(root, 'HEAD')
+    return trees.list_revision(root, commit)
 
 
 def source_hashes(root, config, **files):
@@ -190,7 +190,7 @@ def recorded_program(caller, section, name, env_name):
     - Return the stored path unchanged, or None if the entry is absent or marked unused.
     - Refuse a stale entry and name the entry and its invocation override.
     """
-    record = select.session_kernel().read_environment(Path(caller)).get(section, {}).get(name, {})
+    record = test_graph_paths.session_kernel().read_environment(Path(caller)).get(section, {}).get(name, {})
     if record.get('state') == 'stale':
         raise ValueError(f'the recorded {section}.{name} is stale. Refresh the entry or set {env_name}.')
     entry = record.get('value')
@@ -237,7 +237,7 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     path = given.resolve(strict=True)
     if caller != root and _named_in_folder(given, root):
         raise ValueError('an absolute program path may not lie inside the private checkout')
-    if select.session_kernel().is_tracked_program(caller, given):
+    if test_graph_paths.session_kernel().is_tracked_program(caller, given):
         raise ValueError('Git tracks the absolute program or its environment. Use a plain checkout-relative path '
                          'to a tracked executable or name an untracked installation.')
     if not path.is_file() or executable and not os.access(path, os.X_OK):
@@ -277,7 +277,7 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None,
         path = given.resolve(strict=True)
         if _named_in_folder(given, root) and (
                 selected is None or project_root is None or Path(project_root).resolve() != root
-                or select.session_kernel().is_tracked_program(root, given)):
+                or test_graph_paths.session_kernel().is_tracked_program(root, given)):
             raise ValueError(f'the program {env_name} names lies inside the checkout')
         if (plain and path != given) or not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f'the program {env_name} names must be a plain executable file')
@@ -310,7 +310,7 @@ def host_folder(env_name, root):
     value = os.environ.get(env_name)
     if not value:
         raise ValueError(f'{env_name} is unset: name the host folder')
-    reason = select.session_kernel().folder_refusal(value, Path(root))
+    reason = test_graph_paths.session_kernel().folder_refusal(value, Path(root))
     if reason is not None:
         raise ValueError(f'{env_name}: {reason}')
     folder = Path(value)
@@ -571,10 +571,10 @@ def acquisition(root, config, plugin, runtime, *, bridge, driver=None):
     - Bind the runner and configured inputs to the committed checkout and measured runtime.
     - Refuse a missing commit, changed committed input or mismatched runner digest.
     """
-    commit = select.verify_revision(root, 'HEAD')
+    commit = trees.verify_revision(root, 'HEAD')
     if commit is None:
         raise ValueError('a native plugin requires a committed checkout')
-    tracked = select.list_revision(root, commit)
+    tracked = trees.list_revision(root, commit)
     _, bridge_bytes = committed_file(root, tracked, tool_file(config, bridge))
     _, launch_bytes = committed_file(root, tracked, tool_file(config, LAUNCH_PATH))
     _, process_bytes = committed_file(root, tracked, tool_file(config, PROCESS_PATH))
@@ -604,12 +604,11 @@ def _check_batch(paths):
 
 def check_scope(paths, config, plugin):
     """Check that every path is a distinct test file of the plugin's configured scope."""
-    from ..core import plugins as test_graph_plugins  # noqa: PLC0415 (the core imports the runners lazily)
     _check_batch(paths)
     scope = config['plugins'][plugin]['tests'].rstrip('/') + '/'
     for name in paths:
         if (not isinstance(name, str)
-                or test_graph_plugins.test_plugin(name, config.get('testsPrefix', scope), config['plugins']) != plugin):
+                or test_graph_paths.test_plugin(name, {'testsPrefix': config.get('testsPrefix', scope), 'plugins': config['plugins']}) != plugin):
             raise ValueError('a native test lies outside its configured scope')
 
 
@@ -619,7 +618,7 @@ def check_after(root, commit, tracked, verified, measure, runtime):
     Promises:
     - Refuse a changed HEAD, runtime identity or verified committed input.
     """
-    if select.verify_revision(root, 'HEAD') != commit or measure() != runtime:
+    if trees.verify_revision(root, 'HEAD') != commit or measure() != runtime:
         raise ValueError('the native acquisition or runtime changed during execution')
     for name in sorted(verified):
         committed_file(root, tracked, name)
@@ -730,7 +729,7 @@ def fold(raw):
     Promises:
     - Apply the graph's file classification with incomplete-only native cases counted as skips.
     """
-    from ..core.store import classify_file  # noqa: PLC0415
+    from ..core.status import classify_file  # noqa: PLC0415
     rows = {}
     for path, file in raw['files'].items():
         row = classify_file(file['collected'], case_outcomes(file['outcomes']))

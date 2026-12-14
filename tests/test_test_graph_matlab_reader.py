@@ -8,16 +8,16 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::Reader.install
 - dev/tools/_test_graph/languages/scan.py::Reader.owner_hash
 - dev/tools/_test_graph/languages/scan.py::Reader.source_layout
-- dev.tools._test_graph.core.select._is_code_path
-- dev.tools._test_graph.core.select._stable_hash
-- dev.tools._test_graph.core.select.build_index
-- dev.tools._test_graph.core.select.code_reader
-- dev.tools._test_graph.core.select.guards
-- dev.tools._test_graph.core.select.key_mismatch
-- dev.tools._test_graph.core.select.result_keys
+- dev.tools._test_graph.core.paths.is_code_path
+- dev.tools._test_graph.core.keys._stable_hash
+- dev.tools._test_graph.core.index.build_index
+- dev.tools._test_graph.core.paths.code_reader
+- dev.tools._test_graph.core.guards.guards
+- dev.tools._test_graph.core.keys.key_mismatch
+- dev.tools._test_graph.core.keys.result_keys
 - dev.tools._test_graph.core.select.select_tests
 - dev.tools._test_graph.core.coverage._drift_rows
-- dev.tools._test_graph.core.coverage._index_guards
+- dev.tools._test_graph.core.guards.index_guards
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.summarize
 - dev.tools._test_graph.languages.matlab.reader._parsed
@@ -31,6 +31,7 @@ import hashlib
 import pytest
 
 from dev.tools._test_graph.core import coverage, select
+from dev.tools._test_graph.core import config as graph_config, guards as graph_guards, index as graph_index, keys as graph_keys, paths
 from dev.tools._test_graph.languages.matlab import reader
 
 _CONFIG = """[tool.test_graph]
@@ -135,7 +136,7 @@ def config(tmp_path_factory):
     (root / "setup.m").write_bytes(SETUP)
     (root / "tests/testCanary.m").write_bytes(_test())
     (root / "tests/test_canary.py").write_bytes(b"def test_canary():\n    pass\n")
-    return select.load_config(root)
+    return graph_config.load_config(root)
 
 
 def _ids(tree):
@@ -143,7 +144,7 @@ def _ids(tree):
 
 
 def _keys(tree, config):
-    return select.result_keys(tree, _ids(tree), config)
+    return graph_keys.result_keys(tree, _ids(tree), config)
 
 
 def _selected(before, after, config):
@@ -265,8 +266,8 @@ def test_an_unreached_local_selects_only_the_tests_that_name_it(config):
 def test_a_path_name_guard_resolves_and_a_missing_name_is_reported(config):
     tree = {"src/lib.m": LIBRARY, "tests/testHere.m": _test("src/lib.m::alone"),
             "tests/testGone.m": _test("src/lib.m::nothere"), "setup.m": SETUP}
-    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
-    edges, _bound, _tokens, issues = coverage._index_guards(index, set(tree), coverage._owner_names(index))
+    index = graph_index.build_index({path: raw for path, raw in tree.items() if paths.is_code_path(path, config)}, config)
+    edges, _bound, _tokens, issues = graph_guards.index_guards(index, set(tree), graph_guards.owner_names(index))
     assert edges[("src/lib.m", "alone")] == {"tests/testHere.m"}
     assert ("unresolved-guard", "tests/testGone.m", "src/lib.m::nothere") in issues
     keys = _keys(tree, config)
@@ -294,10 +295,10 @@ def test_a_calls_edit_changes_its_promise_key(config):
 def test_the_drift_row_counts_a_test_that_reaches_a_promise_only_through_a_calls_list(config):
     caller = b"function g\n% Calls:\n% - src/lib.m\n% Promises:\n% - Call lib.\nend\n"
     tree = {"src/lib.m": LIBRARY, "src/g.m": caller, "tests/testG.m": _test("src/g.m"), "setup.m": SETUP}
-    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
-    edges, _bound, _tokens, _issues = coverage._index_guards(index, set(tree), coverage._owner_names(index))
+    index = graph_index.build_index({path: raw for path, raw in tree.items() if paths.is_code_path(path, config)}, config)
+    edges, _bound, _tokens, _issues = graph_guards.index_guards(index, set(tree), graph_guards.owner_names(index))
     calls = {}
-    for source, callees in select._plugin_calls(tree, config)[0].items():
+    for source, callees in graph_guards.plugin_calls(tree, config)[0].items():
         for callee in callees:
             calls.setdefault(callee, set()).add(source)
     assert coverage._drift_rows(index, {}, edges, calls)[0] == "promise-caller-reach\t1"
@@ -347,7 +348,7 @@ def test_matlab_links_callable_owners_and_keeps_comparable_partial_results(confi
         "src/broken.m": b"function broken()\nif true\n",
     }
     key = _keys(before, config)[test]
-    assert bool(select.key_mismatch(key, key)) == (name == "testOpaqueGuard")
+    assert bool(graph_keys.key_mismatch(key, key)) == (name == "testOpaqueGuard")
     for owner in (*targets, *ignored):
         if owner.startswith("tests/"):
             # A change to a tests-root support file's method body reruns its subclasses.
@@ -358,15 +359,15 @@ def test_matlab_links_callable_owners_and_keeps_comparable_partial_results(confi
         after = {**before, owner: changed}
         assert _selected(before, after, config) == ([test] if owner in targets else [])
         if name == "testEval":
-            assert select.key_mismatch(key, _keys(after, config)[test])
+            assert graph_keys.key_mismatch(key, _keys(after, config)[test])
 
 
 def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
     off = {**config, "plugins": {}}
-    assert select.code_reader("src/lib.m", off) is None
-    assert not select._is_code_path("src/lib.m", off)
-    assert select.code_reader("src/lib.m", config) is reader
-    assert select._stable_hash("src/lib.m", LIBRARY, "blob", off) == "blob"
+    assert paths.code_reader("src/lib.m", off) is None
+    assert not paths.is_code_path("src/lib.m", off)
+    assert paths.code_reader("src/lib.m", config) is reader
+    assert graph_keys._stable_hash("src/lib.m", LIBRARY, "blob", off) == "blob"
 
 
 def test_guards_memo_isolates_sets_and_resets_when_added_changes(config):
@@ -374,12 +375,12 @@ def test_guards_memo_isolates_sets_and_resets_when_added_changes(config):
         "src/lib.py": b"def helper():\n    return 1\n",
         "tests/test_lib.py": b"from src.lib import helper\n\ndef test_helper():\n    assert helper() == 1\n",
     }
-    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
-    no_promises = select.guards(index, "src/lib.py", "helper", promises=False)
+    index = graph_index.build_index({path: raw for path, raw in tree.items() if paths.is_code_path(path, config)}, config)
+    no_promises = graph_guards.guards(index, "src/lib.py", "helper", promises=False)
     assert no_promises == {"tests/test_lib.py"}
     no_promises.add("sentinel-mutated")
-    assert select.guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
-    assert select.guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
+    assert graph_guards.guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
+    assert graph_guards.guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
     assert ("src/lib.py", "helper", False) in index["guardMemo"]
     assert ("src/lib.py", "helper", True) in index["guardMemo"]
     added_tree = {

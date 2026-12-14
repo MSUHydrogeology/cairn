@@ -14,7 +14,7 @@
   python test_graph.py roster check|list|release-files|release-only ...
 
 This file is the entry point only. The code is the ``_test_graph`` package beside it: ``_test_graph/core/cli.py`` parses the
-command line and hands each verb to the selector (``select.py``) or the store and runner (``store.py``). Before
+command line and hands each verb to the core module that owns it (``select.py``, ``status.py``, ``run.py`` and the others). Before
 ``status``, ``run`` and ``roster`` this entry starts the bound interpreter of the worktree when another
 one started it; the selector verbs run as started.
 

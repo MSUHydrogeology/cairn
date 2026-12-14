@@ -5,11 +5,11 @@ Guards:
 - dev.tools._test_graph.core.coupling.report
 - dev.tools._test_graph.core.coupling.scan
 - dev/tools/_test_graph/core/coverage.py::report
-- dev/tools/_test_graph/core/select.py::build_index
+- dev/tools/_test_graph/core/index.py::build_index
 - dev/tools/_test_graph/core/select.py::read_revision
-- dev/tools/_test_graph/core/select.py::read_worktree
+- dev/tools/_test_graph/core/trees.py::read_worktree
 - dev/tools/_test_graph/core/select.py::select_tests
-- dev/tools/_test_graph/core/select.py::result_keys
+- dev/tools/_test_graph/core/keys.py::result_keys
 - dev/tools/_test_graph/languages/scan.py::Reader.summarize
 - dev/tools/_test_graph/languages/scan.py::source_lines
 - dev/tools/_test_graph/languages/scan.py::guard_entry
@@ -26,7 +26,7 @@ Guards:
 - dev/tools/_test_graph/core/coupling.py::_checks_reach
 - dev/tools/_test_graph/core/coupling.py::_in_separate_tree
 - dev/tools/_test_graph/core/coupling.py::_reach
-- dev/tools/_test_graph/core/select.py::key_mismatch
+- dev/tools/_test_graph/core/keys.py::key_mismatch
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/python/reader.py — computed-load
@@ -58,6 +58,7 @@ import subprocess
 import pytest
 
 from dev.tools._test_graph.core import cli, select
+from dev.tools._test_graph.core import config as graph_config, index as graph_index, keys as graph_keys, trees
 from dev.tools._test_graph.languages import scan
 from tests._windows_programs import make_symlink
 
@@ -136,23 +137,23 @@ def _run(root, *args):
 
 def _assert_partial(root, rows, report, path):
     assert rows[path]["private_reach"] is None and f"partial:{path}" in report
-    config = select.load_config(root)
-    tree, ids = select.read_worktree(root, config)
-    keys = select.result_keys(tree, ids, config)
-    assert not select.key_mismatch(keys[path], keys[path])
+    config = graph_config.load_config(root)
+    tree, ids = trees.read_worktree(root, config)
+    keys = graph_keys.result_keys(tree, ids, config)
+    assert not graph_keys.key_mismatch(keys[path], keys[path])
 
 
 def _assert_refusals(root, test, required):
-    config = select.load_config(root)
+    config = graph_config.load_config(root)
     independent = "tests/unit/test_canary.py"
     for refused in (test, required):
         source = root / refused
         original = source.read_bytes()
         source.write_bytes(b"\0")
-        tree, ids = select.read_worktree(root, config)
-        keys = select.result_keys(tree, ids, config)
-        assert select.key_mismatch(keys[test], keys[test])
-        assert not select.key_mismatch(keys[independent], keys[independent])
+        tree, ids = trees.read_worktree(root, config)
+        keys = graph_keys.result_keys(tree, ids, config)
+        assert graph_keys.key_mismatch(keys[test], keys[test])
+        assert not graph_keys.key_mismatch(keys[independent], keys[independent])
         source.write_bytes(original)
 
 
@@ -341,17 +342,17 @@ def test_an_r_guard_may_name_a_dotted_helper(tmp_path):
     root = _project(tmp_path, files)
     (root / "pyproject.toml").write_text(
         TABLE + f'\n[tool.test_graph.plugins.r]\ntests = "tests/r"\nsetup = "setup.R"\ncanaries = ["{plain}"]\n', encoding="utf-8")
-    config = select.load_config(root)
+    config = graph_config.load_config(root)
 
     def keys():
-        tree, ids = select.read_worktree(root, config)
-        return select.result_keys(tree, ids, config)
+        tree, ids = trees.read_worktree(root, config)
+        return graph_keys.result_keys(tree, ids, config)
 
     before = keys()
     (root / "lib/lib.R").write_text(lib.replace("function() 2", "function() 3"), encoding="utf-8")
     after = keys()
-    assert select.key_mismatch(before[guarded], after[guarded])
-    assert not select.key_mismatch(before[plain], after[plain])
+    assert graph_keys.key_mismatch(before[guarded], after[guarded])
+    assert not graph_keys.key_mismatch(before[plain], after[plain])
     assert scan.guard_entry("lib/lib.R::.hidden") and not scan.guard_entry("lib/lib.R::..hidden")
 
 
@@ -498,9 +499,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             _assert_partial(root, rows, text, partial)
         if language == "r":
             _assert_partial(root, rows, text, partial)
-            config = select.load_config(root)
-            tree, _ = select.read_worktree(root, config)
-            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            config = graph_config.load_config(root)
+            tree, _ = trees.read_worktree(root, config)
+            index = graph_index.build_index(tree, config, infer=False, snapshot=tree)
             assert {target for _, target, _ in index["tests"][partial]["allImports"]} == {checkout, relative}
         if language == "julia":
             nested, package, dynamic, choices, peer, bridged = (f"tests/julia/test_{name}.jl" for name in (
@@ -510,9 +511,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             for path in (dynamic, choices):
                 assert rows[path]["private_reach"] is None
                 assert f"partial:{path}" in text
-            config = select.load_config(root)
-            tree, ids = select.read_worktree(root, config)
-            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            config = graph_config.load_config(root)
+            tree, ids = trees.read_worktree(root, config)
+            index = graph_index.build_index(tree, config, infer=False, snapshot=tree)
             assert index["readerPartial"] == {dynamic, choices}
             links = {path: set(index["tests"][path]["allImports"]) for path in (dynamic, package, choices, bridged)}
             assert ("Lib", "lib/lib.jl", "Lib") in links[dynamic]
@@ -520,18 +521,18 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert {link for link in links[choices] if link[2] == "Choice"} == {
                 ("Choice", "lib/a.jl", "Choice"), ("Choice", "lib/b.jl", "Choice")}
             assert ("ViaBridge", imported_owner, "ViaBridge") in links[bridged]
-            keys = select.result_keys(tree, ids, config)
+            keys = graph_keys.result_keys(tree, ids, config)
             for path in (nested, package, dynamic, choices, bridged):
-                assert not select.key_mismatch(keys[path], keys[path])
+                assert not graph_keys.key_mismatch(keys[path], keys[path])
             owner = root / imported_owner
             owner.write_bytes(b"\xff")
             for missing in (False, True):
                 if missing:
                     owner.unlink()
-                changed_tree, changed_ids = select.read_worktree(root, config)
-                updated_keys = select.result_keys(changed_tree, changed_ids, config)
-                assert f"plugin:file:{imported_owner}" in select.key_mismatch(updated_keys[bridged], updated_keys[bridged])
-                assert not select.key_mismatch(updated_keys[package], updated_keys[package])
+                changed_tree, changed_ids = trees.read_worktree(root, config)
+                updated_keys = graph_keys.result_keys(changed_tree, changed_ids, config)
+                assert f"plugin:file:{imported_owner}" in graph_keys.key_mismatch(updated_keys[bridged], updated_keys[bridged])
+                assert not graph_keys.key_mismatch(updated_keys[package], updated_keys[package])
             owner.write_bytes(tree[imported_owner])
 
             child = root / "lib/child.jl"
@@ -544,17 +545,17 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
             assert nested in out.getvalue()
             child.unlink()
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            keys = select.result_keys(changed_tree, changed_ids, config)
-            assert "plugin:file:lib/child.jl" in select.key_mismatch(keys[nested], keys[nested])
-            assert not select.key_mismatch(keys[package], keys[package])
+            changed_tree, changed_ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(changed_tree, changed_ids, config)
+            assert "plugin:file:lib/child.jl" in graph_keys.key_mismatch(keys[nested], keys[nested])
+            assert not graph_keys.key_mismatch(keys[package], keys[package])
             child.write_text(files["lib/child.jl"], encoding="utf-8")
 
             (root / test).write_bytes(b"\xff")
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            keys = select.result_keys(changed_tree, changed_ids, config)
-            assert all(select.key_mismatch(keys[path], keys[path]) for path in (test, peer))
-            assert not select.key_mismatch(keys[nested], keys[nested])
+            changed_tree, changed_ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(changed_tree, changed_ids, config)
+            assert all(graph_keys.key_mismatch(keys[path], keys[path]) for path in (test, peer))
+            assert not graph_keys.key_mismatch(keys[nested], keys[nested])
             (root / test).write_text(files[test], encoding="utf-8")
 
             manifest = root / "Project.toml"
@@ -562,17 +563,17 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             status, changed, changed_text, _ = _run(root)
             assert status == 0 and changed[package]["private_reach"] is None
             assert f"partial:{package}" in changed_text
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            key = select.result_keys(changed_tree, changed_ids, config)[package]
-            assert "plugin:file:Project.toml" in key and not select.key_mismatch(key, key)
+            changed_tree, changed_ids = trees.read_worktree(root, config)
+            key = graph_keys.result_keys(changed_tree, changed_ids, config)[package]
+            assert "plugin:file:Project.toml" in key and not graph_keys.key_mismatch(key, key)
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
             assert package in out.getvalue()
             manifest.write_text('[package\n', encoding="utf-8")
             assert f"unavailable:{package}" in _run(root)[2]
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            key = select.result_keys(changed_tree, changed_ids, config)[package]
-            assert "plugin:file:Project.toml" in select.key_mismatch(key, key)
+            changed_tree, changed_ids = trees.read_worktree(root, config)
+            key = graph_keys.result_keys(changed_tree, changed_ids, config)[package]
+            assert "plugin:file:Project.toml" in graph_keys.key_mismatch(key, key)
         if language == "fortran":
             local, use_shadow, external, bridge, unknown, choices, public_side = (
                 f"tests/fortran/test_{name}.f90" for name in (
@@ -581,9 +582,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             for path in (local, unknown, choices, public_side):
                 assert rows[path]["private_reach"] is None, rows[path]
                 assert f"partial:{path}" in text
-            config = select.load_config(root)
-            tree, ids = select.read_worktree(root, config)
-            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            config = graph_config.load_config(root)
+            tree, ids = trees.read_worktree(root, config)
+            index = graph_index.build_index(tree, config, infer=False, snapshot=tree)
             links = {path: set(index["tests"][path]["allImports"]) for path in (local, use_shadow, bridge, choices, public_side)}
             assert ("other_call", "lib/lib.f90", "other_call") not in links[local]
             assert links[use_shadow] == {("other_call", "lib/other.f90", "other_call")}
@@ -591,9 +592,9 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert links[choices] == {("alias", "lib/choice_a.f90", "available"),
                                       ("alias", "lib/choice_b.f90", "available")}
             assert ("shown", "lib/mixed.f90", "shared_name") in links[public_side]
-            keys = select.result_keys(tree, ids, config)
+            keys = graph_keys.result_keys(tree, ids, config)
             for path in (local, unknown, choices, public_side):
-                assert not select.key_mismatch(keys[path], keys[path])
+                assert not graph_keys.key_mismatch(keys[path], keys[path])
 
             source = root / "lib/lib.f90"
             source.write_text(code_text.replace("integer, public :: value = 1", "integer, public :: value = 2"),
@@ -610,15 +611,15 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             for required in (setup, "lib/choice_a.f90"):
                 input_path = root / required
                 input_path.write_bytes(b"\xff")
-                changed_tree, changed_ids = select.read_worktree(root, config)
-                keys = select.result_keys(changed_tree, changed_ids, config)
-                assert all(select.key_mismatch(keys[path], keys[path]) for path in (test, external, unknown))
+                changed_tree, changed_ids = trees.read_worktree(root, config)
+                keys = graph_keys.result_keys(changed_tree, changed_ids, config)
+                assert all(graph_keys.key_mismatch(keys[path], keys[path]) for path in (test, external, unknown))
                 input_path.write_text(files[required], encoding="utf-8")
             (root / local).write_bytes(b"\xff")
-            changed_tree, changed_ids = select.read_worktree(root, config)
-            keys = select.result_keys(changed_tree, changed_ids, config)
-            assert select.key_mismatch(keys[local], keys[local])
-            assert not select.key_mismatch(keys[external], keys[external])
+            changed_tree, changed_ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(changed_tree, changed_ids, config)
+            assert graph_keys.key_mismatch(keys[local], keys[local])
+            assert not graph_keys.key_mismatch(keys[external], keys[external])
         if language == "java":
             assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
             assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
@@ -628,43 +629,43 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             for path in (wildcard, static, shadow, *sorted(nested)):
                 assert rows[path]["private_reach"] is None, rows[path]
                 assert f"partial:{path}" in text
-            config = select.load_config(root)
-            tree, ids = select.read_worktree(root, config)
-            keys = select.result_keys(tree, ids, config)
+            config = graph_config.load_config(root)
+            tree, ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(tree, ids, config)
             for path in (wildcard, static, shadow, *sorted(nested)):
-                assert not select.key_mismatch(keys[path], keys[path])
+                assert not graph_keys.key_mismatch(keys[path], keys[path])
 
             source = root / "lib/alternate/Visible.java"
             source.write_bytes(b"\xff")
-            refused, refused_ids = select.read_worktree(root, config)
-            keys = select.result_keys(refused, refused_ids, config)
-            assert all(select.key_mismatch(keys[path], keys[path]) for path in (wildcard, qualified))
+            refused, refused_ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(refused, refused_ids, config)
+            assert all(graph_keys.key_mismatch(keys[path], keys[path]) for path in (wildcard, qualified))
             source.write_text(files["lib/alternate/Visible.java"], encoding="utf-8")
             (root / wildcard).write_bytes(b"\xff")
-            refused, refused_ids = select.read_worktree(root, config)
-            keys = select.result_keys(refused, refused_ids, config)
-            assert select.key_mismatch(keys[wildcard], keys[wildcard])
-            assert not select.key_mismatch(keys[qualified], keys[qualified])
+            refused, refused_ids = trees.read_worktree(root, config)
+            keys = graph_keys.result_keys(refused, refused_ids, config)
+            assert graph_keys.key_mismatch(keys[wildcard], keys[wildcard])
+            assert not graph_keys.key_mismatch(keys[qualified], keys[qualified])
         if language in ("c", "cpp"):
             assert rows[header_test]["private_reach"] == 0
             assert rows[local]["private_reach"] == rows[shadow]["private_reach"] == 0
             _assert_partial(root, rows, text, partial)
-            config = select.load_config(root)
+            config = graph_config.load_config(root)
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["lookup", header], out, err, root) == 0, err.getvalue()
             assert header_test not in out.getvalue()
 
             # Change the type in Git while keeping the blob ID on both revisions.
-            head = select.verify_revision(root, "HEAD")
+            head = trees.verify_revision(root, "HEAD")
             before, before_ids = select.read_revision(root, head, config)
             _git(root, "update-index", "--cacheinfo", f"120000,{before_ids[earlier]},{earlier}")
             _git(root, "commit", "-qm", "Refuse the first header without changing its blob id")
-            head = select.verify_revision(root, "HEAD")
+            head = trees.verify_revision(root, "HEAD")
             refused, refused_ids = select.read_revision(root, head, config)
             assert shadow in select.select_tests(before, refused, config)["selected"]
-            rejected = select.result_keys(refused, refused_ids, config)
-            assert select.key_mismatch(rejected[shadow], rejected[shadow])
-            assert not select.key_mismatch(rejected[partial], rejected[partial])
+            rejected = graph_keys.result_keys(refused, refused_ids, config)
+            assert graph_keys.key_mismatch(rejected[shadow], rejected[shadow])
+            assert not graph_keys.key_mismatch(rejected[partial], rejected[partial])
 
             source = root / earlier
             source.unlink()
@@ -675,21 +676,21 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
                 pass
             else:
                 assert f"unavailable:{shadow}" in _run(root)[2]
-                live, live_ids = select.read_worktree(root, config)
-                worktree_keys = select.result_keys(live, live_ids, config)
-                assert select.key_mismatch(worktree_keys[shadow], worktree_keys[shadow])
-                assert not select.key_mismatch(worktree_keys[partial], worktree_keys[partial])
+                live, live_ids = trees.read_worktree(root, config)
+                worktree_keys = graph_keys.result_keys(live, live_ids, config)
+                assert graph_keys.key_mismatch(worktree_keys[shadow], worktree_keys[shadow])
+                assert not graph_keys.key_mismatch(worktree_keys[partial], worktree_keys[partial])
                 source.unlink()
             source.write_text(files[earlier], encoding="utf-8")
-            regular, regular_ids = select.read_worktree(root, config)
-            regular_key = select.result_keys(regular, regular_ids, config)[shadow]
-            assert not select.key_mismatch(regular_key, regular_key)
+            regular, regular_ids = trees.read_worktree(root, config)
+            regular_key = graph_keys.result_keys(regular, regular_ids, config)[shadow]
+            assert not graph_keys.key_mismatch(regular_key, regular_key)
 
             source.unlink()
-            fallback, fallback_ids = select.read_worktree(root, config)
-            fallback_key = select.result_keys(fallback, fallback_ids, config)[shadow]
-            assert not select.key_mismatch(fallback_key, fallback_key)
-            assert select.key_mismatch(regular_key, fallback_key)
+            fallback, fallback_ids = trees.read_worktree(root, config)
+            fallback_key = graph_keys.result_keys(fallback, fallback_ids, config)[shadow]
+            assert not graph_keys.key_mismatch(fallback_key, fallback_key)
+            assert graph_keys.key_mismatch(regular_key, fallback_key)
     else:
         assert row["private_reach"] is None
         _assert_partial(root, rows, text, test)

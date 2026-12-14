@@ -87,9 +87,14 @@ them as the plan's Test files run.
 
 ## How the package is laid out
 
-`dev/tools/_test_graph/core/` holds every selection rule (`select.py`), the
-store (`store.py`), the one parser (`cli.py`), the reports and the release
-check, with `facts.py` naming what a reader returns. Each language has a reader and a runner,
+`dev/tools/_test_graph/core/` holds one file per job, each importing only the
+files below it: shared path checks (`paths.py`), the `[tool.test_graph]` table
+(`config.py`), Git listings and trees (`trees.py`), the code index (`index.py`),
+guard rules (`guards.py`), result keys (`keys.py`), selection (`select.py`), the
+saved graph (`store.py`), the environment and canaries (`environment.py`), the
+`status` report (`status.py`), the `run` command (`run.py`), the release check
+(`release.py`), `init` (`initialize.py`), the reports and the one parser
+(`cli.py`), with `facts.py` naming what a reader returns. Each language has a reader and a runner,
 `languages/<name>/reader.py` and `runner.py`, which `languages/__init__.py`
 names through `reader_for(path)` (it takes no configuration) and
 `runner_for(backend)`. The core reads a `.m` file as source only when

@@ -44,7 +44,7 @@ file that ``system_independent`` also lists, a malformed group, and a test under
 exists, ``check`` also refuses release-only tests outside it.
 
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
-``select.read_pyproject``, so the table is read by the same code that reads
+``config.read_pyproject``, so the table is read by the same code that reads
 the graph's own settings.
 
 Promises:
@@ -65,9 +65,9 @@ import json
 import re
 import sys
 from pathlib import Path
-from . import select
+from . import config as test_graph_config, paths, trees
 from .. import languages
-_REPO_ROOT = Path(select.repo_root_api()["repo_root"]())
+_REPO_ROOT = Path(paths.repo_root_api()["repo_root"]())
 
 ROOT = _REPO_ROOT
 
@@ -82,10 +82,10 @@ def _table(config: Path) -> dict:
     """Return the ``[tool.test_graph_roster]`` table of the folder holding ``config``.
 
     ``config`` is a file named ``pyproject.toml``; it is read by
-    ``select.read_pyproject``, never by a name imported from it, so the
+    ``config.read_pyproject``, never by a name imported from it, so the
     reader is the one module object the caller checked. A missing file or table
     is refused."""
-    parsed = select.read_pyproject(config.parent)
+    parsed = test_graph_config.read_pyproject(config.parent)
     tool = parsed.get("tool") if parsed is not None else None
     table = tool.get("test_graph_roster") if isinstance(tool, dict) else None
     if not isinstance(table, dict):
@@ -165,14 +165,14 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
     - Return configured test paths of the languages that name their test files by suffix from the supplied tracked paths or Git index.
     - Refuse an unreadable Git index when no tracked paths were supplied.
     """
-    parsed = select.read_pyproject(root) or {}
+    parsed = test_graph_config.read_pyproject(root) or {}
     tool = parsed.get("tool", {})
     graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
     if not isinstance(graph, dict) or not graph.get("plugins"):
         return set()
-    config = select.load_config(root / "dev/tools")
+    config = test_graph_config.load_config(root / "dev/tools")
     if tracked_paths is None:
-        git = select.git_reader()
+        git = trees.git_reader()
         result = git.run_git(str(root), ("ls-files", "-z", "-s", "--", "tests"),
                              timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
         if not result.ok:
@@ -185,7 +185,7 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
                 names.add(path.decode("utf-8"))
         tracked_paths = names
     return {path for path in tracked_paths if path.startswith("tests/") and
-            select.test_plugin(path, config) not in (None, "python")}
+            paths.test_plugin(path, config) not in (None, "python")}
 
 
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
@@ -195,7 +195,7 @@ def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
     check skipped would be a test with no tier. A name that no tier pattern
     matches stops the check until one is added.
     A project whose table names no plugin uses Python's rule."""
-    parsed = select.read_pyproject(test_dir.parent) or {}
+    parsed = test_graph_config.read_pyproject(test_dir.parent) or {}
     tool = parsed.get("tool", {})
     graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
     plugins = graph.get("plugins") if isinstance(graph, dict) else None

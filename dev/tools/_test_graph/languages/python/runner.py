@@ -27,9 +27,10 @@ import tomllib
 from importlib import metadata
 from pathlib import Path
 
-from ...core import formats, process, select, store
-from ...core.store import (
-    MAX_SEED, binding, classify_file, is_count, mark_expr, read_json, valid_skips)
+from ...core import config as test_graph_config, formats, paths as test_graph_paths, process, run as test_graph_run
+from ...core.environment import binding, mark_expr
+from ...core.status import classify_file
+from ...core.store import MAX_SEED, is_count, read_json, valid_skips
 from .. import interpreted
 from .. import launch as shared
 from . import environment as test_graph_environment
@@ -118,8 +119,8 @@ def plugin_module(config):
     or a leading digit is a ``ValueError``, so no odd folder name reaches the ``-p`` argument.
     """
     parts = [*(config['toolFolder'].split('/') if config['toolFolder'] else []), *_PLUGIN_PARTS]
-    if not all(re.fullmatch(select.IDENTIFIER, part) for part in parts):
-        raise ValueError(f"the tool folder {select.display(config['toolFolder'])[:60]} is not a dotted module path")
+    if not all(re.fullmatch(test_graph_config.IDENTIFIER, part) for part in parts):
+        raise ValueError(f"the tool folder {test_graph_paths.display(config['toolFolder'])[:60]} is not a dotted module path")
     return '.'.join(parts)
 
 
@@ -219,7 +220,7 @@ def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
         prefixes = ([str(project), '-I', '-B', '-c', _PROJECT_BOOTSTRAP],)
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
-    store.note_launch()
+    test_graph_run.note_launch()
     code, _, _ = process.run_child(argv, env, cwd, {'seconds': _SECONDS, 'output': _OUTPUT}, watch=watch,
                                   echo=sys.stderr.buffer if hasattr(sys.stderr, 'buffer') else None)
     return subprocess.CompletedProcess(argv, code)
@@ -326,7 +327,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
             raise ValueError('per-file progress is for ordinary runs')
         pathProgress = pathTemp / 'progress'
         pathProgress.mkdir()
-        args += ['--graph-progress', str(pathProgress / formats.PROGRESS_NAME), '--graph-tool-folder', str(select.tool_folder())]
+        args += ['--graph-progress', str(pathProgress / formats.PROGRESS_NAME), '--graph-tool-folder', str(test_graph_paths.tool_folder())]
 
         def watch():
             progress(pathProgress)
@@ -678,7 +679,7 @@ def validate_settings(entry):
     """
     if 'pytest_config' not in entry:
         raise ValueError('plugins.python.pytest_config: name a configuration file for the Python tests')
-    if len(select._config_path(entry['pytest_config'], 'pytest_config')) != 1:
+    if len(test_graph_config.config_path(entry['pytest_config'], 'pytest_config')) != 1:
         raise ValueError('pytest_config: must be a file name in the root')
     if 'python_interpreter' in entry:
         value = entry['python_interpreter']
@@ -694,11 +695,11 @@ def validate_settings(entry):
     if not isinstance(watched, list) or len(watched) > 32:
         raise ValueError(f'{key}: must be a list of at most 32 names')
     for value in watched:
-        select._config_text(value, key, r'[a-z][a-z0-9_]*')
+        test_graph_config.config_text(value, key, r'[a-z][a-z0-9_]*')
     if len(set(watched)) != len(watched):
         raise ValueError(f'{key}: names must be unique')
     for key in ('skip_plugin', 'guard_marker', 'host_marker'):
-        select._config_text(entry.get(key, ''), key, select.IDENTIFIER, empty=True)
+        test_graph_config.config_text(entry.get(key, ''), key, test_graph_config.IDENTIFIER, empty=True)
 
 
 def execution_environment(root, *, config):
@@ -719,7 +720,7 @@ def execution_environment(root, *, config):
         return name not in excluded and not name.startswith(prefixes)
 
     env = {key: value for key, value in os.environ.items() if allowed(key)}
-    settings = select.session_kernel().read_environment(root).get('settings', {})
+    settings = test_graph_paths.session_kernel().read_environment(root).get('settings', {})
     overrides = {key.upper() for key in env}
     for key, entry in settings.items():
         if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
@@ -741,7 +742,7 @@ def _settings_hash(root, config):
         return hashlib.sha256(b'').hexdigest()
     try:
         if settings == 'pyproject.toml':
-            raw = select.session_kernel().read_regular_bytes(
+            raw = test_graph_paths.session_kernel().read_regular_bytes(
                 Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
@@ -798,12 +799,12 @@ def launch_refusal(root, *, config, workers):
         else:
             found = observe_project_python(root, config, project)['xdist']
     except (ValueError, OSError, RuntimeError) as error:
-        return select.display(str(error))
+        return test_graph_paths.display(str(error))
     if found:
         return ''
     python = 'the Python running the test graph' if project is None else "the project's Python"
     path = sys.executable if project is None else project['path']
-    return (f'-n needs pytest-xdist, and {python} ({select.display(str(path))}) cannot import it. '
+    return (f'-n needs pytest-xdist, and {python} ({test_graph_paths.display(str(path))}) cannot import it. '
             'Run without -n, or install pytest-xdist in that Python.')
 
 
@@ -844,7 +845,7 @@ def _python_root(parts, prefixes):
             or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
         raise ValueError('unusable project Python installation root')
     path = parent.joinpath(*names)
-    if select.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
+    if test_graph_paths.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
         raise ValueError('the project Python installation root changed')
     return path
 
@@ -896,7 +897,7 @@ def _identity(root, config, stamp, measured):
     folder is elsewhere, such as a test fixture, still binds them; in a project the two are the same files.
     """
     found = dict(interpreted.project_facts(interpreted.selected_python(config, root)))
-    found.update(shared.source_hashes(select.tool_folder(), {'toolFolder': ''},
+    found.update(shared.source_hashes(test_graph_paths.tool_folder(), {'toolFolder': ''},
                                       interpreted=interpreted.INTERPRETED_PATH, bridge=_BRIDGE_PATH))
     found['settings'] = _settings_hash(root, config)
     try:
@@ -991,7 +992,7 @@ def admit_evidence(root, results, workers, markExpr, *, config):
     try:
         measured = _measured(root, config)
     except (OSError, RuntimeError, ValueError) as error:
-        return select.display(str(error))
+        return test_graph_paths.display(str(error))
     return _admit(root, results, workers, markExpr, config=config, measured=measured)
 
 
@@ -1012,5 +1013,5 @@ def fold(root, paths, status, raw, *, config, workers=None, mark=None, release=F
     try:
         measured = None if release else _measured(root, config)
     except (OSError, RuntimeError, ValueError) as error:
-        return None, select.display(str(error))
+        return None, test_graph_paths.display(str(error))
     return fold_results(root, paths, status, raw, workers, mark, config=config, measured=measured, **options)

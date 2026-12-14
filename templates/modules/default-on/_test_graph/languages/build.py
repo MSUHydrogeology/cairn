@@ -41,7 +41,7 @@ import stat
 import sys
 import tempfile
 
-from ..core import process
+from ..core import paths as test_graph_paths, process, trees
 from . import launch as shared
 
 BUILD_PATH = '_test_graph/languages/build.py'  # this file, below the tool folder
@@ -390,7 +390,7 @@ class Build:
             if entry is None or entry[1] is not None:
                 raise ValueError('prebuilt compiler input is not a tracked plain file')
             path = shared.plain_file(self.root, name)
-            found = shared.select.read_tracked(self.root, name, False)
+            found = trees.read_tracked(self.root, name, False)
             if found is None or found[0] != entry[0]:
                 raise ValueError('prebuilt compiler input differs from the acquisition commit')
             self.verified_prebuilt.add(name)
@@ -534,7 +534,7 @@ def _project_build(state, files):
         args = [build_files.get(arg, arg) for arg in command[1:]]
         code, output = state.child([program, *args], state.scratch, env=environment)
         if code:
-            raise ValueError(f'the project build failed: {shared.select.display(output[-400:])}')
+            raise ValueError(f'the project build failed: {test_graph_paths.display(output[-400:])}')
         records = read_log(log)
         if state.strict and not any(record['dependencies'] for record in records):
             raise ValueError('strict_inputs requires compiler dependencies recorded by the wrapper')

@@ -34,7 +34,7 @@ Guards:
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.launcher.check_identity
 - dev.tools._test_graph.core.launcher.run
-- dev.tools._test_graph.core.select._validate_table
+- dev.tools._test_graph.core.config.validate_table
 - dev.tools._test_graph.languages.interpreted.rows
 - dev.tools._test_graph.languages.launch.check_scope
 - dev.tools._test_graph.languages.launch.parse_lines
@@ -78,8 +78,10 @@ interpreted = importlib.import_module("dev.tools._test_graph.languages.interpret
 launcher = importlib.import_module("dev.tools._test_graph.core.launcher")
 remote_tool = importlib.import_module("dev.tools.remote")
 store = importlib.import_module("dev.tools._test_graph.core.store")
+from dev.tools._test_graph.core import environment
 formats = importlib.import_module("dev.tools._test_graph.core.formats")
 select = importlib.import_module("dev.tools._test_graph.core.select")
+from dev.tools._test_graph.core import config as graph_config
 
 COMMIT = "a" * 40
 ROWS = {name: row for name, row in interpreted.rows().items() if name != "python"}
@@ -166,7 +168,7 @@ def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
 
 def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     seen = []
 
     def record(argv, **options):
@@ -178,7 +180,7 @@ def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
     argv, env = seen[0]
     assert argv[:5] == [sys.executable, "-m", "pytest", "-c", str(ROOT / config["plugins"]["python"]["pytest_config"])]
     rest = argv[3:]
-    assert rest[rest.index("-m") + 1] == store.mark_expr(config)
+    assert rest[rest.index("-m") + 1] == environment.mark_expr(config)
     assert argv[-2:] == ["--", "tests/test_interpreted_rows.py"]
     assert not {"PYTEST_ADDOPTS", "PYTEST_PLUGINS", "CAIRN_FULL_SUITE"} & set(env)
 
@@ -467,7 +469,7 @@ def test_both_python_rows_refuse_a_tracked_path_reached_through_an_alias(matlab_
 def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     config["plugins"]["python"].update(python_interpreter=str(program), watched_distributions=[])
     seen = []
 
@@ -492,7 +494,7 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
 def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(monkeypatch, tmp_path):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     program = place_program(tmp_path / "project-python", f"#!{sys.executable}\nraise SystemExit(1)\n")
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     config["plugins"]["python"].update(python_interpreter=str(program), watched_distributions=[])
     project = interpreted.selected_python(config, ROOT)
     good = {"version": "3.10.1", "measurement": {"roots": [], "versions": {}}, "xdist": False}
@@ -642,7 +644,7 @@ def test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approv
             found = formats.progress_file_line(line, set(_paths("a", "b")))
             greens.append(found[0] if found else None)
 
-    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=store.binding(runtime))
+    interpreted.run(row, root, _paths("a", "b"), config=config, progress=progress, approved=environment.binding(runtime))
     assert greens == list(_paths("a", "b")) and not reader.broken
     with pytest.raises(ValueError, match="approved launch environment"):
         interpreted.run(row, root, _paths("a"), config=config, progress=progress, approved="0" * 64)
@@ -661,7 +663,7 @@ def test_nothing_of_a_file_is_reported_before_its_after_check_passes(stub_repo):
     runtime = interpreted.identity(row, root, config=config)
     seen = []
     with pytest.raises(ValueError, match="own check failed"):
-        interpreted.run(row, root, _paths("a", "b"), config=config, approved=store.binding(runtime),
+        interpreted.run(row, root, _paths("a", "b"), config=config, approved=environment.binding(runtime),
                         progress=lambda folder: seen.append(folder))
     assert seen == []
 
@@ -813,8 +815,8 @@ def test_the_launcher_names_must_be_plain_and_unique():
             launcher.resolve(bad, ROOT, config)
     table = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["test_graph"]
     with pytest.raises(ValueError, match="unique"):
-        select._validate_table({**table, "launchers": ["cairn-remote", "cairn-remote"]})
-    select._validate_table({**table, "launchers": ["cairn-remote"]})
+        graph_config.validate_table({**table, "launchers": ["cairn-remote", "cairn-remote"]})
+    graph_config.validate_table({**table, "launchers": ["cairn-remote"]})
 
 
 def test_forwarded_arguments_repeat_the_run_command_line():

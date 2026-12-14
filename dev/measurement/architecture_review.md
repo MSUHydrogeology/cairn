@@ -205,9 +205,9 @@ copies.
    `meter.py` at v0.10.0). `readers.py` imports the second pair. Removes about
    9 lines. Preserving check: the Meter reader tests.
 
-Optional, low value: the one-line JSON hash in `core/store.py` `_binding`,
-`core/release.py`, `core/select.py` (two) and `languages/python/environment.py`
-could call `_binding`; the Julia and Rust `snapshot_inputs` could become a
+Optional, low value: the one-line JSON hash in `core/environment.py` `binding`,
+`core/release.py`, `core/config.py` (two) and `languages/python/environment.py`
+could call `binding`; the Julia and Rust `snapshot_inputs` could become a
 `manifest=` argument if a third language needs it; three once-per-process
 warnings in `_session/interpreter.py` and `shared.py` could share one helper.
 

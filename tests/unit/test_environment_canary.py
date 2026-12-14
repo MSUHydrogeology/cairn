@@ -68,6 +68,7 @@ def test_git_reads_a_committed_file_back_through_the_git_reader(tmp_path):
 
 def test_the_selector_picks_the_test_that_guards_an_edited_file(tmp_path):
     from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.core import config as graph_config
 
     test_text = '"""Guards:\n- dev/component.py\n"""\n\ndef test_it():\n    pass\n'
     _small_repo(tmp_path, {
@@ -81,7 +82,7 @@ def test_the_selector_picks_the_test_that_guards_an_edited_file(tmp_path):
         assert read.returncode == 0
         old[name] = read.stdout
     new = {**old, "dev/component.py": b"def result():\n    return 2\n"}
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     assert select.select_tests(old, new, config)["selected"] == ["tests/test_target.py"]
 
 

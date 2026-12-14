@@ -21,7 +21,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Mapping
 
-from ...core import facts, select
+from ...core import facts, paths as test_graph_paths
 from ...core.release import NativeMark, NativeMarkError, NATIVE_HOSTS, native_host
 from . import reader as python_reader
 
@@ -212,7 +212,7 @@ def platform_companions(config):
 
 def pytest_settings(path):
     """Read the supported pytest settings without importing checkout code."""
-    kernel = select.session_kernel()
+    kernel = test_graph_paths.session_kernel()
     try:
         raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
     except FileNotFoundError:

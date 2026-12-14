@@ -16,7 +16,7 @@ Guards:
 - dev.tools._test_graph.languages.launch.validate_report
 - dev/tools/_test_graph/languages/interpreted.py::_note
 - dev/tools/_test_graph/core/formats.py::progress_file_line
-- dev/tools/_test_graph/core/plugins.py::test_plugin
+- dev/tools/_test_graph/core/paths.py::test_plugin
 - dev/tools/_session/environment.py::folder_refusal
 - dev.tools._test_graph.languages.launch.failed
 - dev.tools._test_graph.languages.launch.fold
@@ -30,8 +30,8 @@ Guards:
 - dev.tools._test_graph.languages.launch.case_outcomes
 - dev.tools._test_graph.languages.launch.plain_file
 - dev.tools._test_graph.languages.launch.interface
-- dev.tools._test_graph.core.plugins.in_support_folder
-- dev.tools._test_graph.core.select.is_test_file
+- dev.tools._test_graph.core.paths.in_support_folder
+- dev.tools._test_graph.core.paths.is_test_file
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
@@ -44,7 +44,7 @@ Guards:
 - dev/tools/_test_graph/languages/scan.py::section_lines
 - dev/tools/_test_graph/languages/scan.py::sections
 - dev.tools._test_graph.languages.test_files
-- dev.tools._test_graph.core.store.classify_file
+- dev.tools._test_graph.core.status.classify_file
 - dev.tools._test_graph.languages.julia.runner._REFUSED_NAMES
 - dev.tools._test_graph.languages.julia.runner.check_manifest
 - dev.tools._test_graph.languages.python.runner.identity
@@ -186,11 +186,11 @@ def test_native_file_outcomes_with_skips(tmp_path, first, second, outcome, statu
 
         interpreted._note(tmp_path, evidence)
         formats = importlib.import_module("dev.tools._test_graph.core.formats")
-        store = importlib.import_module("dev.tools._test_graph.core.store")
+        graph_status = importlib.import_module("dev.tools._test_graph.core.status")
         raw = (tmp_path / formats.PROGRESS_NAME).read_bytes()
         line = formats.load_json(raw, formats.PROGRESS_LIMIT)
         saved_path, collected, outcomes, _seconds = formats.progress_file_line(line, {path})
-        result = store.classify_file(collected, outcomes)
+        result = graph_status.classify_file(collected, outcomes)
         assert saved_path == path and result["outcome"] == "pass" and result["skipped"] == 1
 
 
@@ -281,7 +281,7 @@ def test_host_folder(tmp_path, monkeypatch):
 
 
 def test_host_folder_refuses_network_path_before_file_access(tmp_path, monkeypatch):
-    layer.select.session_kernel()  # Load the installed validator before blocking file access.
+    importlib.import_module("dev.tools._test_graph.core.paths").session_kernel()  # Load the installed validator before blocking file access.
     monkeypatch.setenv("CAIRN_TEST_FOLDER", "//example.invalid/share/x")
 
     def unexpected(*args, **kwargs):
@@ -742,7 +742,7 @@ def test_reader_gives_a_member_its_block_its_lines_and_its_visibility(language):
 
 
 def test_plugin_names():
-    plugins = importlib.import_module("dev.tools._test_graph.core.plugins")
+    graph_paths = importlib.import_module("dev.tools._test_graph.core.paths")
     languages = importlib.import_module("dev.tools._test_graph.languages")
     cases = {"matlab": ("testSteady.m", "SteadyTest.m", "setup_groundwater.m", "helper.m"),
              "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
@@ -762,8 +762,8 @@ def test_plugin_names():
         assert tuple(languages.test_files(name).test_name(file) for file in files) == expected[name]
     settings = {"matlab": {"tests": "tests/matlab"}}
     for file in ("+pkg/TestCase.m", "sub/@Foo/testBar.m"):
-        assert plugins.test_plugin(f"tests/matlab/{file}", "tests/", settings) is None
-    assert plugins.test_plugin("tests/matlab/sub/testBar.m", "tests/", settings) == "matlab"
+        assert graph_paths.test_plugin(f"tests/matlab/{file}", {"testsPrefix": "tests/", "plugins": settings}) is None
+    assert graph_paths.test_plugin("tests/matlab/sub/testBar.m", {"testsPrefix": "tests/", "plugins": settings}) == "matlab"
     assert languages.test_files("javascript").declaration_extension == ".js"
     assert languages.test_files("julia").declaration_extension == ".jl"
     assert languages.test_files("rust").declaration_extension == ".rs"
@@ -852,10 +852,10 @@ def test_run_child_reports_progress_and_echoes_output(tmp_path):
 
 
 def test_python_identity_hashes_its_runner_and_the_layer():
-    from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.core import config as graph_config
     root = repository_root(Path(__file__))
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
-    found = python.identity(root, config=select.load_config(root / "dev/tools"))
+    found = python.identity(root, config=graph_config.load_config(root / "dev/tools"))
     assert set(found) == {"launch_sha256", "process_sha256", "bridge_sha256", "interpreted_sha256"}
 
 
@@ -1266,12 +1266,12 @@ def test_rust_compiled_sources_must_lie_in_the_checkout_or_the_crates(tmp_path):
 
 
 def test_a_test_file_is_named_by_its_path_and_settings_without_reading_it():
-    select = importlib.import_module("dev.tools._test_graph.core.select")
+    graph_paths = importlib.import_module("dev.tools._test_graph.core.paths")
     config = {"testsPrefix": "tests/", "plugins": {"matlab": {"tests": "tests/matlab"}}}
-    assert select.is_test_file("tests/matlab/testAbsent.m", config)       # no such file is read
-    assert select.is_test_file("tests/test_absent.py", config)
-    assert not select.is_test_file("tests/matlab/+pkg/testAbsent.m", config)
-    assert not select.is_test_file("src/test_absent.py", config)
+    assert graph_paths.is_test_file("tests/matlab/testAbsent.m", config)       # no such file is read
+    assert graph_paths.is_test_file("tests/test_absent.py", config)
+    assert not graph_paths.is_test_file("tests/matlab/+pkg/testAbsent.m", config)
+    assert not graph_paths.is_test_file("src/test_absent.py", config)
 
 
 @pytest.mark.parametrize("name", ["", "a//b", "./a", "a/../b", "a\\b", "c:a", "missing", "folder", "linked",

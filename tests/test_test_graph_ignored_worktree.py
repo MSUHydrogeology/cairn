@@ -1,13 +1,13 @@
 """Check which paths read_worktree includes in its graph inputs.
 
 Guards:
-- dev.tools._test_graph.core.select.read_worktree
-- dev.tools._test_graph.core.select.list_worktree
+- dev.tools._test_graph.core.trees.read_worktree
+- dev.tools._test_graph.core.trees.list_worktree
 """
 
 import subprocess
 
-from dev.tools._test_graph.core.select import read_worktree
+from dev.tools._test_graph.core.trees import read_worktree
 
 
 def test_read_worktree_omits_only_untracked_ignored_paths(tmp_path):

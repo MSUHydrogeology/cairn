@@ -24,7 +24,7 @@ import os
 from collections import defaultdict
 from io import StringIO
 
-from . import select
+from . import index as test_graph_index, paths, trees
 from .. import languages
 
 _REFUSED = 'private reach not checked: this language\'s reader does not say which names its files keep private'
@@ -32,13 +32,13 @@ _REFUSED = 'private reach not checked: this language\'s reader does not say whic
 
 def _language(path, config):
     """Name the language of a test path by the folder of its reader."""
-    reader = select.code_reader(path, config)
+    reader = paths.code_reader(path, config)
     return None if reader is None else reader.__name__.split('.')[-2]
 
 
 def _by_names(path, config):
     """Say whether the reader of a path links a whole-file include or import by the names the test spells."""
-    return bool(getattr(select.code_reader(path, config), 'REACH_BY_NAMES', False))
+    return bool(getattr(paths.code_reader(path, config), 'REACH_BY_NAMES', False))
 
 
 def _in_separate_tree(root, path):
@@ -53,7 +53,7 @@ def _in_separate_tree(root, path):
 
 def _checks_reach(path, config):
     """Say whether the reader of a path sets ``PRIVATE_REACH``, that is, states which names are private."""
-    reader = select.code_reader(path, config)
+    reader = paths.code_reader(path, config)
     return bool(getattr(reader, 'PRIVATE_REACH', False))
 
 
@@ -85,7 +85,7 @@ def _reach(index, summary, byPath, testsPrefix, byNames=False):
                         count(owner, defined)
         else:
             count(index['modules'].get(target), member)
-            entities = select.resolve_member(index, target, member, set())
+            entities = test_graph_index.resolve_member(index, target, member, set())
         if name:
             bound.setdefault(name, set()).update(entity for entity in entities if entity[0] in ('module', 'def'))
     for chain in sorted(summary['chains']):
@@ -97,7 +97,7 @@ def _reach(index, summary, byPath, testsPrefix, byNames=False):
             for entity in entities:
                 if entity[0] == 'module':
                     count(index['modules'].get(entity[1]), part)
-                    reached.update(item for item in select.resolve_member(index, entity[1], part, set())
+                    reached.update(item for item in test_graph_index.resolve_member(index, entity[1], part, set())
                                    if item[0] in ('module', 'def'))
                 else:  # a class or function of a project file: its members are qualified by its name
                     owner = byPath.get(entity[1])
@@ -121,10 +121,10 @@ def scan(root, config):
     refusals = StringIO()
     failures = []
     with languages.reuse_source_analysis():
-        listing = select.list_worktree(root, config, refusals, declarations=True)
+        listing = trees.list_worktree(root, config, refusals, declarations=True)
         failures.extend('refused:' + line.split(': ', 1)[-1] for line in refusals.getvalue().splitlines())
-        _, tree = select.build_trees(root, {}, listing, True, config)
-        index = select.build_index(tree, config, infer=False, snapshot=tree)
+        _, tree = trees.build_trees(root, {}, listing, True, config)
+        index = test_graph_index.build_index(tree, config, infer=False, snapshot=tree)
     byPath = {summary['path']: summary for summary in index['modules'].values()}
     rows = []
     for path, summary in index['tests'].items():
@@ -145,7 +145,7 @@ def scan(root, config):
             reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config)))
         rows.append({'language': language, 'path': path, 'private_reach': reach,
                      'missing_promises': not (summary['promises'] or summary['fileGuards'])})
-    failures.extend('unreadable:' + path for path in index['opaque'].values() if select.is_test_file(path, config) and not _in_separate_tree(root, path))
+    failures.extend('unreadable:' + path for path in index['opaque'].values() if paths.is_test_file(path, config) and not _in_separate_tree(root, path))
     rows.sort(key=lambda row: (row['language'], -(row['private_reach'] or 0), not row['missing_promises'], row['path']))
     return rows, sorted(set(failures))
 

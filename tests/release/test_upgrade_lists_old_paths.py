@@ -93,8 +93,8 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     for name, reference, destination in (
         ("notes.md", OLD_PATH, NEW_PATH),
         ("loader.py", "test_graph_run", "dev/tools/test_graph.py run"),
-        ("loader.py", "test_graph_plugins", "dev/tools/_test_graph/core/plugins.py"),
-        ("Makefile", "test_graph_plugins", "dev/tools/_test_graph/core/plugins.py"),
+        ("loader.py", "test_graph_plugins", "dev/tools/_test_graph/core/paths.py"),
+        ("Makefile", "test_graph_plugins", "dev/tools/_test_graph/core/paths.py"),
         ("AGENTS.md", "dev/tools/prune_intents.py", "dev/tools/intent.py prune"),
     ):
         assert any(ascii(name) in line and reference in line and destination in line

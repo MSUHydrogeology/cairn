@@ -3,9 +3,9 @@
 Guards:
 - dev.tools._test_graph.core.store.read_board
 - dev.tools._test_graph.core.store.write_board
-- dev.tools._test_graph.core.store.board_report
+- dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.merge_run
-- dev.tools._test_graph.core.store.read_accepted
+- dev.tools._test_graph.core.status.read_accepted
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.status.green
 - dev.tools._test_graph.core.store.save_run_results
@@ -21,19 +21,18 @@ Guards:
 - dev.tools._test_graph.core.store.read_json
 - dev.tools._test_graph.core.store._convert_format
 - dev.tools._test_graph.core.store.convert_saved_graph
-- dev.tools._test_graph.core.store.canary_parts
-- dev.tools._test_graph.core.store.test_paths
-- dev.tools._test_graph.core.store.release_project_python_stamp
+- dev.tools._test_graph.core.environment.canary_parts
+- dev.tools._test_graph.core.run.test_paths
 - dev.tools._test_graph.languages.python.runner.execution_environment
 - dev.tools._test_graph.core.status.project
 - dev.tools._test_graph.languages.python.runner.launch_pytest
 - dev.tools._test_graph.languages.python.environment.measure
 - dev.tools._test_graph.languages.python.environment.measure_roots
 - dev.tools._test_graph.core.status.status_command
-- dev.tools._test_graph.core.store._board_file_reason
-- dev.tools._test_graph.core.store._excluded_on_platform
-- dev.tools._test_graph.core.store._platform_companions
-- dev.tools._test_graph.core.store._prepare_run
+- dev.tools._test_graph.core.status._board_file_reason
+- dev.tools._test_graph.languages.python.marks.excluded_on_platform
+- dev.tools._test_graph.languages.python.marks.platform_companions
+- dev.tools._test_graph.core.run._prepare_run
 
 """
 
@@ -47,7 +46,8 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools._test_graph.core import cli, select, store as runner
+from dev.tools._test_graph.core import cli, store as runner
+from dev.tools._test_graph.core import config as graph_config, environment as graph_environment, initialize, keys as graph_keys, paths as graph_paths, run, status, trees
 from dev.tools._test_graph.languages import runner_for
 from dev.tools._test_graph.languages.python import environment, plugin, runner as python_runner
 from tests._graph_fixture import _commit_fixture, _git
@@ -64,7 +64,7 @@ MISSING = "tests/test_missing.py"
 def store(tmp_path):
     folder = tmp_path / "test-graph"
     folder.mkdir()
-    return folder, select.load_config(ROOT / "dev/tools")
+    return folder, graph_config.load_config(ROOT / "dev/tools")
 
 
 def _result(key):
@@ -86,7 +86,7 @@ def test_keeps_complete_result_keys_and_saved_skips(store):
         board.update(seq=1, files=files)
 
     assert runner.write_board(folder, change, config=config)
-    saved = json.loads((folder / runner._GRAPH_NAME).read_bytes())
+    saved = json.loads((folder / runner.GRAPH_NAME).read_bytes())
     pairs = set(first.items()) | set(second.items())
     assert {tuple(pair) for pair in saved["keyTable"]} == pairs
     assert len(saved["keyTable"]) == len(pairs)
@@ -106,12 +106,12 @@ def test_format_11_graph_converts_on_write_and_keeps_its_results(store, version)
     key = {"file:dev/module.py": "shared digest", "test:" + TARGET: "digest"}
     kept = {TARGET: {"pass": [_result(key)]}}
     files = {**kept, NEIGHBOR: {"pass": [{**_result({"test:" + NEIGHBOR: "digest"}), "skipped": 1}]}}
-    old = runner._empty_board() | {"seq": 1, "files": files}
+    old = runner.empty_board() | {"seq": 1, "files": files}
     if version == 12:
         old = runner._compact_board(old) | {"certification": {TARGET: {"key": [0]}}}
     else:
         old["certification"] = {TARGET: {"key": key}}
-    path = folder / runner._GRAPH_NAME
+    path = folder / runner.GRAPH_NAME
     raw = json.dumps(old | {"format": version}).encode()
     path.write_bytes(raw)
     err = io.StringIO()
@@ -127,17 +127,17 @@ def test_format_11_graph_converts_on_write_and_keeps_its_results(store, version)
 
 
 def _stub_bytes(runner):
-    return json.dumps({"format": 99, "movedTo": runner._GRAPH_NAME}).encode()
+    return json.dumps({"format": 99, "movedTo": runner.GRAPH_NAME}).encode()
 
 
 def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(store):
     folder, config = store
-    target = folder / runner._GRAPH_NAME
+    target = folder / runner.GRAPH_NAME
     earlier_name = folder / f"board-{sys.platform}.json"
     earlier_folder = folder.parent / "promise-board-4"
     earlier_folder.mkdir()
-    earlier_path = earlier_folder / runner._GRAPH_NAME
-    old = json.dumps(runner._empty_board() | {"format": 11, "seq": 1}).encode()
+    earlier_path = earlier_folder / runner.GRAPH_NAME
+    old = json.dumps(runner.empty_board() | {"format": 11, "seq": 1}).encode()
     set_aside = folder.parent / "saved-graph.json"
     target.write_bytes(b'{"format": 3}')
     err = io.StringIO()
@@ -169,12 +169,12 @@ def test_write_refuses_over_limit_evidence_before_preparing_a_replacement(store,
     folder, config = store
     ref = {"test:" + TARGET: "digest"}
     assert runner.write_board(folder, lambda board: None, config=config)
-    path = folder / runner._GRAPH_NAME
+    path = folder / runner.GRAPH_NAME
     original = path.read_bytes()
     if limit == "existing-bytes":
-        monkeypatch.setattr(runner, "_BOARD_LIMIT", len(original) - 1)
+        monkeypatch.setattr(runner, "BOARD_LIMIT", len(original) - 1)
     elif limit == "candidate-bytes":
-        monkeypatch.setattr(runner, "_BOARD_LIMIT", len(original))
+        monkeypatch.setattr(runner, "BOARD_LIMIT", len(original))
     else:
         monkeypatch.setattr(runner, "_MAX_KEY_REFERENCES", 0)
 
@@ -190,7 +190,7 @@ def test_write_refuses_over_limit_evidence_before_preparing_a_replacement(store,
 
 def test_read_accepts_translated_keys_and_refuses_malformed_references(store):
     folder, config = store
-    path = folder / runner._GRAPH_NAME
+    path = folder / runner.GRAPH_NAME
     key = {"test:" + TARGET: "digest"}
     result = {"key": [0], "commit": "", "seq": 1, "skipped": 0, "seconds": 0, "worktree": "old"}
     translated = {"format": runner.FORMAT, "seq": 1, "generation": "a" * 32,
@@ -231,7 +231,7 @@ def project(tmp_path):
     for path in (TARGET, NEIGHBOR):
         (tmp_path / path).write_text("def test_it():\n    pass\n", encoding="utf-8")
     _git(tmp_path, "init", "-q")
-    select.init_table(tmp_path)
+    initialize.init_table(tmp_path)
     _commit_fixture(tmp_path, ".")
     return tmp_path
 
@@ -243,9 +243,9 @@ def _command(root, *args, status=0):
 
 
 def _record_passes(root, *paths):
-    config = select.load_config(root / "dev/tools")
-    tree, ids = select.read_worktree(root, config)
-    keys = select.result_keys(tree, ids, config)
+    config = graph_config.load_config(root / "dev/tools")
+    tree, ids = trees.read_worktree(root, config)
+    keys = graph_keys.result_keys(tree, ids, config)
     folder = runner.find_store(root, create=True)
     passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
     assert runner.write_board(folder, lambda board: runner.merge_run(
@@ -335,7 +335,7 @@ def test_the_board_read_follows_a_linked_store_folder_but_refuses_a_linked_file(
         pytest.skip("this host cannot make a symbolic link")
     assert runner.read_board(linked, config=config)["files"] == evidence
 
-    path = folder / runner._GRAPH_NAME
+    path = folder / runner.GRAPH_NAME
     saved = folder / "elsewhere.json"
     path.rename(saved)
     make_symlink(path, saved)
@@ -345,9 +345,9 @@ def test_the_board_read_follows_a_linked_store_folder_but_refuses_a_linked_file(
 
 
 def test_an_empty_board_reports_the_reason_without_disclosing_input(project):
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     folder = runner.find_store(project, create=True)
-    path = folder / runner._GRAPH_NAME
+    path = folder / runner.GRAPH_NAME
     assert runner.write_board(folder, lambda board: None, config=config)
     stored = json.loads(path.read_bytes())
     secret = "SECRET-NAME"
@@ -376,7 +376,7 @@ def test_pytest_start_makes_its_folder_under_the_process_temp_and_removes_it(pro
     private = project / "private"
     private.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(private))
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     seen = []
 
     def launch(args, **kwargs):
@@ -389,7 +389,7 @@ def test_pytest_start_makes_its_folder_under_the_process_temp_and_removes_it(pro
 
 
 def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     choice = "tests/test_worker.py"
     node = choice + "::test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence"
     plugin = str(ROOT / "dev/tools/_test_graph/languages/python/plugin.py")
@@ -434,7 +434,7 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
 
 def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
     """A worker reports collection, is lost, and is replaced before every case reports."""
-    config = select.load_config(ROOT / "dev/tools")
+    config = graph_config.load_config(ROOT / "dev/tools")
     kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
     nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
     plugin = str(ROOT / "dev/tools/_test_graph/languages/python/plugin.py")
@@ -488,19 +488,19 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(project):
         encoding="utf-8")
     _commit_fixture(project, "src", "tests")
     folder, config = _record_passes(project, TARGET)
-    tree, ids = select.read_worktree(project, config)
-    keys = select.result_keys(tree, ids, config)
+    tree, ids = trees.read_worktree(project, config)
+    keys = graph_keys.result_keys(tree, ids, config)
     result = {NEIGHBOR: {"outcome": "pass", "skipped": 0, "seconds": 0}}
     for index in range(40):
         assert runner.write_board(folder, lambda board: runner.merge_run(
             board, keys, "", result, f"later run {index}"), config=config)
     board = runner.read_board(folder, config=config)
-    report = runner.board_report(board, tree, ids, config=config)
+    report = status.board_report(board, tree, ids, config=config)
     assert report["files"][TARGET]["state"] == "green"
     assert report["files"][NEIGHBOR]["state"] == "green"
     component.write_text("def result():\n    return 3\n", encoding="utf-8")
-    tree, ids = select.read_worktree(project, config)
-    assert runner.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "stale"
+    tree, ids = trees.read_worktree(project, config)
+    assert status.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "stale"
 
 
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
@@ -523,7 +523,7 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     reader = graph_release
     policy = {'approved_skips': []}
     exact = SimpleNamespace(entries={TARGET: ('100644', 'fixture')})
-    monkeypatch.setattr(graph_release.select, 'read_local_blobs',
+    monkeypatch.setattr(trees, 'read_local_blobs',
                         lambda root, ids: {'fixture': path.read_bytes()})
     candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
                                         frozenset(), {}, frozenset(), 4, exact, policy, {})
@@ -645,22 +645,22 @@ def test_skipping_disabled_by_addopts_keeps_the_test_listed(project):
 
 
 def test_a_changed_runner_identity_runs_the_general_canary_even_beside_a_marked_part(project):
-    config = {**select.load_config(project / "dev/tools"), "programs": [{"name": "fixture-program", "marker": "slow"}]}
-    tree, _ = select.read_worktree(project, config)
+    config = {**graph_config.load_config(project / "dev/tools"), "programs": [{"name": "fixture-program", "marker": "slow"}]}
+    tree, _ = trees.read_worktree(project, config)
     tree = {**tree, TARGET: b"import pytest\npytestmark = pytest.mark.slow\n"}
     accepted = {"seq": 1, "deps": "d", "python": "3.13", "config": "c" * 64,
                 "programs": json.dumps({"fixture-program": "1", "@runner:python": "a"})}
-    general, marked = runner.mark_expr(config), runner.mark_expr(config, "slow")
+    general, marked = graph_environment.mark_expr(config), graph_environment.mark_expr(config, "slow")
     for changed, expected in (({"@runner:python": "b"}, [general]),
                               ({"fixture-program": "2", "@runner:python": "b"}, [marked, general]),
                               ({"fixture-program": "2"}, [marked])):
         current = {**accepted, "programs": json.dumps({**json.loads(accepted["programs"]), **changed})}
-        parts = runner.canary_parts(accepted, current, tree, config=config, backend="python")
+        parts = graph_environment.canary_parts(accepted, current, tree, config=config, backend="python")
         assert [mark for mark, _ in parts] == expected, changed
 
 
 def test_a_canary_part_with_every_file_left_out_falls_back(project):
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     (project / "tests" / config["plugins"]["python"]["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
     _commit_fixture(project, "tests")
     report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR)
@@ -670,24 +670,24 @@ def test_a_canary_part_with_every_file_left_out_falls_back(project):
 
 
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):
-    config = select.load_config(project)
+    config = graph_config.load_config(project)
     line = f"* {TARGET} left out on purpose\n"
     new, old = project / "tests/graph_accepted.txt", project / "tests/board_accepted.txt"
     err = io.StringIO()
-    assert runner.read_accepted(project, config=config, err=err) == {} and err.getvalue() == ""
+    assert status.read_accepted(project, config=config, err=err) == {} and err.getvalue() == ""
     old.write_text(line, encoding="utf-8")
-    assert runner.read_accepted(project, config=config, err=err) == {TARGET: "left out on purpose"}
+    assert status.read_accepted(project, config=config, err=err) == {TARGET: "left out on purpose"}
     assert "rename tests/board_accepted.txt to tests/graph_accepted.txt" in err.getvalue()
     new.write_text(line, encoding="utf-8")
     with pytest.raises(ValueError, match="both tests/board_accepted.txt and tests/graph_accepted.txt"):
-        runner.read_accepted(project, config=config, err=io.StringIO())
+        status.read_accepted(project, config=config, err=io.StringIO())
     old.unlink()
     quiet = io.StringIO()
-    assert runner.read_accepted(project, config=config, err=quiet) == {TARGET: "left out on purpose"}
+    assert status.read_accepted(project, config=config, err=quiet) == {TARGET: "left out on purpose"}
     assert quiet.getvalue() == ""
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
-        runner.read_accepted(project, config=config, err=io.StringIO())
+        status.read_accepted(project, config=config, err=io.StringIO())
 
 
 def test_a_native_mark_needs_a_roster_that_runs_its_file():
@@ -729,12 +729,12 @@ def test_a_json_file_is_read_only_when_plain_valid_and_within_its_limit(tmp_path
 
 
 def test_the_runnable_test_paths_are_listed_plain_files_under_the_root(project):
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     make_symlink(project / "tests/test_linked.py", project / TARGET)
     listing = {name: None for name in (TARGET, NEIGHBOR, MISSING, "tests/test_linked.py", "tests/./test_target.py",
                                        "tests/../tests/test_target.py")}
-    assert runner.test_paths(project, listing, config=config) == [NEIGHBOR, TARGET]
-    assert runner.test_paths(project, listing, {TARGET, MISSING}, config=config) == [TARGET]
+    assert run.test_paths(project, listing, config=config) == [NEIGHBOR, TARGET]
+    assert run.test_paths(project, listing, {TARGET, MISSING}, config=config) == [TARGET]
 
 
 def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts_nothing(project, monkeypatch):
@@ -744,10 +744,10 @@ def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts
 
     started = []
     monkeypatch.setattr(process, "run_child", lambda *args, **options: started.append(args))
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     config["plugins"]["python"]["python_interpreter"] = sys.executable
     with pytest.raises(ValueError, match="no verifiable python identity"):
-        runner.release_identities(project, config, {TARGET})
+        graph_environment.release_identities(project, config, {TARGET})
     assert started == []
 
 
@@ -762,7 +762,7 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
         monkeypatch.setenv(name, value)
     settings = {"KEPT": {"state": "settled", "value": "record"}, "FROM_RECORD": {"state": "settled", "value": "record"},
                 "OLD_ONE": {"state": "stale", "value": "old"}, "PROJECT_TOKEN": {"state": "settled", "value": "x"}}
-    monkeypatch.setattr(select.session_kernel(), "read_environment", lambda root: {"settings": settings})
+    monkeypatch.setattr(graph_paths.session_kernel(), "read_environment", lambda root: {"settings": settings})
     env = python_runner.execution_environment(tmp_path, config={"release_env_drop": ["project_token"],
                                                                 "pythonpath": ["src"]})
     assert not {"PYTEST_ADDOPTS", "CAIRN_FULL_SUITE", "OLDPWD", "CAIRN_NATIVE_RUN_EXTRA", "PROJECT_TOKEN",
@@ -790,11 +790,11 @@ def test_pytest_launches_only_through_the_fixed_entry_and_returns_its_exit_statu
 
     process = importlib.import_module("dev.tools._test_graph.core.process")
 
-    monkeypatch.setattr(runner, "_RUN_TOTALS", {})
+    monkeypatch.setattr(run, "RUN_TOTALS", {})
     env = process.child_env()
     assert python_runner.launch_pytest([sys.executable, "-m", "pytest", "--version"], cwd=tmp_path,
                                        env=env).returncode == 0
-    assert runner._RUN_TOTALS == {"launched": True}
+    assert run.RUN_TOTALS == {"launched": True}
     for argv, options in (([sys.executable, "-c", "print(1)"], {}), (["sh", "-c", "pytest"], {}),
                           ([sys.executable, "-m", "pytest"], {"shell": True})):
         with pytest.raises(ValueError, match="active interpreter"):
@@ -831,11 +831,11 @@ def test_a_changed_tools_pytest_version_changes_the_environment_and_the_release_
 
     from dev.tools._test_graph.core import release as graph_release
 
-    config = runner._scope_plugins(select.load_config(project / "dev/tools"), {TARGET})
-    first = runner.environment_fingerprint(project, config=config)
+    config = graph_environment.scope_plugins(graph_config.load_config(project / "dev/tools"), {TARGET})
+    first = graph_environment.environment_fingerprint(project, config=config)
     real = metadata.version
     monkeypatch.setattr(metadata, "version", lambda name: "0.0.1" if name == "pytest" else real(name))
-    second = runner.environment_fingerprint(project, config=config)
+    second = graph_environment.environment_fingerprint(project, config=config)
     assert first["programs"] != second["programs"]
     tree = graph_release.ExactTree.__new__(graph_release.ExactTree)
     candidate = graph_release.Candidate(project, "h", "t", "mac", "3.13.1", frozenset(), frozenset(), {}, frozenset(),
@@ -858,10 +858,10 @@ def test_init_convert_converts_a_format_13_graph_keeping_file_records_and_python
                              "programs": json.dumps({"@runner:pytest": "x", "@runner:no-pytest": "y"},
                                                     sort_keys=True, separators=(",", ":"))}],
            "files": {TARGET: {"pass": [result]}}}
-    (folder / runner._GRAPH_NAME).write_text(json.dumps(runner._compact_board(old)), encoding="utf-8")
+    (folder / runner.GRAPH_NAME).write_text(json.dumps(runner._compact_board(old)), encoding="utf-8")
     _command(project, "init", "--convert")
-    assert (folder / f"{Path(runner._GRAPH_NAME).stem}.format-13.json").is_file()
-    board = runner.read_board(folder, config=select.load_config(project / "dev/tools"))
+    assert (folder / f"{Path(runner.GRAPH_NAME).stem}.format-13.json").is_file()
+    board = runner.read_board(folder, config=graph_config.load_config(project / "dev/tools"))
     assert board["format"] == runner.FORMAT == 14 and "pytestIni" not in board
     assert board["files"][TARGET]["pass"][0]["key"] == {"test:" + TARGET: "digest"}
     assert board["files"][TARGET]["pass"][0]["skips"] == skips

@@ -167,14 +167,14 @@ def _check_states(project, expected):
 import json
 import os
 from pathlib import Path
-from dev.tools._test_graph.core import select, store as runner
+from dev.tools._test_graph.core import config as graph_config, status, store as runner, trees
 
 root = Path.cwd()
-config = select.load_config(root / "dev/tools")
+config = graph_config.load_config(root / "dev/tools")
 store = runner.find_store(root)
 board = runner.read_board(store, config=config)
-tree, ids = select.read_worktree(root, config)
-report = runner.board_report(board, tree, ids, config=config)
+tree, ids = trees.read_worktree(root, config)
+report = status.board_report(board, tree, ids, config=config)
 print(json.dumps({path: info["state"] for path, info in report["files"].items()}))
 """
     states = json.loads(_run(project, sys.executable, "-B", "-c", source))

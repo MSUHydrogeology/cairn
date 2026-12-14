@@ -1,22 +1,22 @@
 """Public command-line contract for Cairn's package-free test graph.
 
 Guards:
-- dev.tools._test_graph.core.select.settings_hash
-- dev.tools._test_graph.core.store._run_ordinary
-- dev.tools._test_graph.core.store._save_run
+- dev.tools._test_graph.core.config.settings_hash
+- dev.tools._test_graph.core.run.run_ordinary
+- dev.tools._test_graph.core.run._save_run
 - dev.tools._test_graph.core.store.find_store
-- dev.tools._test_graph.core.store.run_command
+- dev.tools._test_graph.core.run.run_command
 - dev.tools._test_graph.core.store.write_board
 - dev.tools._test_graph.core.store._writer_lock
-- dev.tools._test_graph.core.store._run_release
+- dev.tools._test_graph.core.release.run_release
 - dev.tools._test_graph.core.release.open_candidate
 - dev.tools._test_graph.core.release.skip_gap
 - dev.tools._test_graph.languages.python.plugin.pytest_addoption
 - dev.tools._test_graph.languages.python.plugin.pytest_collection_finish
 - dev.tools._test_graph.languages.python.plugin.pytest_collection_modifyitems
 - dev/tools/test_graph.py
-- dev.tools._test_graph.core.store._release_verdict
-- dev.tools._test_graph.core.store._run_release_spot_check
+- dev.tools._test_graph.core.release._release_verdict
+- dev.tools._test_graph.core.release.run_release_spot_check
 - dev.tools.remote.main
 
 Whole-file guard reasons:
@@ -290,30 +290,31 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
 
 
 def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root):
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, run as graph_run, trees
 
     root = graph_root
     _test_graph(root, "run", "--files", CANARY, TARGET)
-    config = select.load_config(root)
-    ordinary = dict(config, ordinaryNewEnvironment=False, ordinaryPlatform=runner._host_roster(root),
-                    ordinaryReleaseOnly=runner._release_only_files(root), ordinaryStrict=False)
+    config = graph_config.load_config(root)
+    ordinary = dict(config, ordinaryNewEnvironment=False, ordinaryPlatform=graph_run.host_roster(root),
+                    ordinaryReleaseOnly=graph_run.release_only_files(root), ordinaryStrict=False)
     options = {"retry": False, "spot": None, "seed": None, "workers": None}
-    plan, _status = runner._prepare_run(root, False, options, False, io.StringIO(), io.StringIO(), ordinary,
+    plan, _status = graph_run._prepare_run(root, False, options, False, io.StringIO(), io.StringIO(), ordinary,
                                         named=[TARGET])
     assert plan is not None and plan.board["seq"] > 0
-    launched = runner._launch_generation(plan.board)
+    launched = graph_run._launch_generation(plan.board)
     assert launched
     store = runner.find_store(root)
-    path = store / runner._GRAPH_NAME
+    path = store / runner.GRAPH_NAME
     rebuilt = json.loads(path.read_text(encoding="utf-8"))
     rebuilt.update(generation="f" * 32, seq=plan.board["seq"] + 5)  # deleted and rebuilt: new token, higher sequence
     path.write_text(json.dumps(rebuilt), encoding="utf-8")
     before = path.read_bytes()
     err = io.StringIO()
-    saved, _installed = runner._save_run(
+    saved, _installed = graph_run._save_run(
         root, plan, {TARGET: _pass_result()}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
         cutoffs={TARGET: plan.board["seq"]}, acquisition=root,
-        commit=select.verify_revision(root, "HEAD"))
+        commit=trees.verify_revision(root, "HEAD"))
     assert not saved and "replaced" in err.getvalue()
     assert path.read_bytes() == before  # nothing was written
 
@@ -716,7 +717,7 @@ def test_the_runner_refuses_roster_work_without_a_roster_table(graph_root):
 
 
 def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph_root):
-    from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.core import config as graph_config
 
     pyproject = graph_root / 'pyproject.toml'
     _test_graph(graph_root, 'run', '--files', CANARY)
@@ -732,7 +733,7 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
     import tomllib
     table = tomllib.loads(pyproject.read_text(encoding='utf-8'))['tool']['test_graph']
     renamed = {**table, 'plugins': {**table['plugins'], 'python': {**table['plugins']['python'], 'pytest_config': 'pytest.toml'}}}
-    assert select.settings_hash(renamed) != select.settings_hash(table)
+    assert graph_config.settings_hash(renamed) != graph_config.settings_hash(table)
     pyproject.write_text(pyproject.read_text(encoding='utf-8').replace('skip_marker = ""', 'skip_marker = "slow"'),
                          encoding='utf-8')
     stopped = _test_graph(graph_root, 'run', '--files', NEIGHBOR, status=3)
@@ -793,7 +794,8 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
 
 def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkeypatch):
     pytest.importorskip("xdist")
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, keys as graph_keys, trees
 
     monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
     root = graph_root
@@ -805,9 +807,9 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
     assert "per-file saving stopped" not in result.stderr and "ran 3 test file(s): 3 passed" in result.stdout
 
     # A failure the end of a run records for a file saved green earlier replaces that pass.
-    config = select.load_config(root / "dev/tools")
-    tree, ids = select.read_worktree(root, config)
-    keys = select.result_keys(tree, ids, config)
+    config = graph_config.load_config(root / "dev/tools")
+    tree, ids = trees.read_worktree(root, config)
+    keys = graph_keys.result_keys(tree, ids, config)
     assert runner.write_board(runner.find_store(root), lambda board: runner.merge_run(
         board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, "end of run"), config=config)
     assert "test_target.py: failed" in _test_graph(root, "status", status=1).stdout
@@ -815,6 +817,7 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
 
 def test_a_resumed_run_saves_one_file_after_another(graph_root):
     from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import run as graph_run
 
     root = graph_root
     first, second = "tests/test_resume_a.py", "tests/test_resume_b.py"
@@ -831,7 +834,7 @@ def test_a_resumed_run_saves_one_file_after_another(graph_root):
     _commit_fixture(root, FAILURE)
     stopped = _test_graph(root, "run", "--files", *everything, status=4)
     assert "and the original --files list" in stopped.stderr
-    recipe = runner.find_store(root) / runner._PENDING_NAME
+    recipe = runner.find_store(root) / graph_run._PENDING_NAME
     assert recipe.is_file()
 
     (root / "graph-live").touch()
@@ -933,7 +936,8 @@ def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
 
 
 def test_named_resume_validates_recipe_without_changing_the_board_format(graph_root, monkeypatch):
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, run as graph_run
 
     names = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL])
     (graph_root / "dev/caller.py").write_text(
@@ -952,7 +956,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     _commit_fixture(graph_root, TARGET)
     pending = _test_graph(graph_root, "run", "--files", *names, status=4)
     assert "resume with --resume --maintainer-approved 5 and the original --files list" in pending.stderr
-    recipe = store / runner._PENDING_NAME
+    recipe = store / graph_run._PENDING_NAME
     _test_graph(graph_root, "run", "--resume", "--files", TARGET, NEIGHBOR, status=4)
     assert not (graph_root / "neighbor-ran").exists()
     assert recipe.is_file()
@@ -972,16 +976,16 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     recipe.write_bytes(saved)
     _test_graph(graph_root, "run", "--resume", "--files", *names, status=4)
     replace = os.replace
-    board_path = store / runner._GRAPH_NAME
+    board_path = store / runner.GRAPH_NAME
 
     def check_publication(source, destination):
         if Path(destination) == board_path:
             assert not recipe.exists()
         return replace(source, destination)
 
-    config = select.load_config(graph_root / "dev/tools")
+    config = graph_config.load_config(graph_root / "dev/tools")
     monkeypatch.setattr(runner.os, "replace", check_publication)
-    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
+    assert graph_run.run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
                                 config=config, resume=True, approved=5, named=names) == 0
     assert (graph_root / "neighbor-ran").is_file()
     assert not recipe.exists()
@@ -1012,7 +1016,8 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
     ("environment", {TARGET, NEIGHBOR}),
 ])
 def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path, monkeypatch, edit, due):
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, run as graph_run
     from dev.tools._test_graph.languages.python import runner as python_runner
 
     source = "docs/input.txt"
@@ -1033,7 +1038,7 @@ def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path
     _test_graph(graph_root, "run", "--files", CANARY)
     caller = tmp_path.with_name(tmp_path.name + "-editing")
     _git(graph_root, "worktree", "add", "--detach", str(caller), "HEAD")
-    config = select.load_config(caller / "dev/tools")
+    config = graph_config.load_config(caller / "dev/tools")
     start_pytest = python_runner.start_pytest
     acquired = []
 
@@ -1060,7 +1065,7 @@ def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path
     monkeypatch.setattr(python_runner, "start_pytest", run_with_edit)
     err = io.StringIO()
     try:
-        status = runner._run_ordinary(caller, False, None, io.StringIO(), err,
+        status = graph_run.run_ordinary(caller, False, None, io.StringIO(), err,
                                       config=config, named=[TARGET, NEIGHBOR])
         assert status == (4 if edit == "environment" else 0), err.getvalue()
         preview = _test_graph(caller, "run", "--preview", "--files", TARGET, NEIGHBOR,
@@ -1083,15 +1088,16 @@ def test_named_graph_run_refuses_uncommitted_inputs_before_pytest(graph_root):
 def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     import io
 
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, keys as graph_keys, run as graph_run, trees
     from dev.tools._test_graph.languages.python import runner as python_runner
 
     _test_graph(graph_root, "run", "--files", CANARY, TARGET)
-    config = select.load_config(graph_root / "dev/tools")
+    config = graph_config.load_config(graph_root / "dev/tools")
     original = python_runner.start_pytest
     store = runner.find_store(graph_root)
-    initial_tree, initial_ids = select.read_worktree(graph_root, config)
-    initial_keys = select.result_keys(initial_tree, initial_ids, config)
+    initial_tree, initial_ids = trees.read_worktree(graph_root, config)
+    initial_keys = graph_keys.result_keys(initial_tree, initial_ids, config)
 
     def seed_other_results(board):
         skipped = {"outcome": "skip", "skipped": 1, "seconds": 0}
@@ -1102,8 +1108,8 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     def start_with_concurrent_failure(root, paths, *args, **kwargs):
         report = original(root, paths, *args, **kwargs)
         assert paths == [TARGET]
-        tree, ids = select.read_worktree(root, config)
-        keys = select.result_keys(tree, ids, config)
+        tree, ids = trees.read_worktree(root, config)
+        keys = graph_keys.result_keys(tree, ids, config)
 
         def add_failure(board):
             runner.merge_run(board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
@@ -1114,7 +1120,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
 
     monkeypatch.setattr(python_runner, "start_pytest", start_with_concurrent_failure)
     err = io.StringIO()
-    status = runner._run_ordinary(graph_root, False, None, io.StringIO(), err,
+    status = graph_run.run_ordinary(graph_root, False, None, io.StringIO(), err,
                                   spot=1, seed=1, config=config)
     assert status == 0
     status_text = _test_graph(graph_root, "status", status=1).stdout
@@ -1154,9 +1160,9 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
 
 
 def _blob_of(raw):
-    from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.core import trees
 
-    digest = select.blob_digest(len(raw))
+    digest = trees.blob_digest(len(raw))
     digest.update(raw)
     return digest.hexdigest()
 
@@ -1171,9 +1177,10 @@ def _put_blob(blobs, raw):
 @pytest.mark.parametrize(
     "case", ["replace-refused", "change-raises-valueerror", "prepare-raises", "release-record"])
 def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config, run as graph_run
 
-    config = select.load_config(graph_root / "dev/tools")
+    config = graph_config.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
     blobs = store / "blobs"
     blobs.mkdir()
@@ -1192,7 +1199,7 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
         candidate = SimpleNamespace(identities={}, verify=lambda: None, origin=lambda fingerprint: "fixture", host="mac",
                                     files=frozenset({CANARY, TARGET}), batch_limit=10)
         with pytest.raises(ValueError, match="simulated merge failure"):
-            runner.run_command(graph_root, io.StringIO(), io.StringIO(), config=config, named=[CANARY, TARGET],
+            graph_run.run_command(graph_root, io.StringIO(), io.StringIO(), config=config, named=[CANARY, TARGET],
                                candidate=candidate)
         assert calls
     else:
@@ -1207,7 +1214,7 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
             replace = os.replace
 
             def refuse(source, target):
-                if Path(target).name == runner._GRAPH_NAME:
+                if Path(target).name == runner.GRAPH_NAME:
                     raise OSError("simulated replace refusal")
                 replace(source, target)
 
@@ -1224,14 +1231,15 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
                 call()
         else:
             assert call() is False and "nothing recorded" in err.getvalue()
-    assert not (store / runner._GRAPH_NAME).exists()
+    assert not (store / runner.GRAPH_NAME).exists()
     assert [path.name for path in blobs.iterdir()] == [_blob_of(kept)]
 
 
 def _lock_fixture(graph_root):
-    from dev.tools._test_graph.core import select, store as runner
+    from dev.tools._test_graph.core import store as runner
+    from dev.tools._test_graph.core import config as graph_config
 
-    config = select.load_config(graph_root / "dev/tools")
+    config = graph_config.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
     (store / "blobs").mkdir()  # some probes include legacy snapshot data
     return runner, config, store
@@ -1257,7 +1265,7 @@ def test_a_leftover_writer_lock_does_not_block_a_write_and_stays(graph_root, hel
     lock = store / "writer.lock"
     lock.write_bytes(held)
     assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
-    assert (store / runner._GRAPH_NAME).is_file()
+    assert (store / runner.GRAPH_NAME).is_file()
     assert lock.read_bytes() == held
     assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
     assert lock.read_bytes() == held
@@ -1283,7 +1291,7 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     finally:
         os.close(holder)
     assert "nothing recorded" in err.getvalue()
-    assert not (store / runner._GRAPH_NAME).exists()
+    assert not (store / runner.GRAPH_NAME).exists()
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
     assert lock.read_bytes() == b"held"
     assert runner.write_board(store, lambda board: None, io.StringIO(), config=config)
@@ -1357,7 +1365,7 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
             except OSError:
                 pass
     assert "nothing recorded" in err.getvalue()
-    assert not (store / runner._GRAPH_NAME).exists()
+    assert not (store / runner.GRAPH_NAME).exists()
     assert list((store / "blobs").iterdir()) == []
     assert outside.read_bytes() == b"outside"
     assert not (graph_root / "never-made.txt").exists()
@@ -1390,7 +1398,7 @@ def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scen
     blobs = store / "blobs"
     initial = "tests/unit/test_initial.py"
     previous, second = "tests/unit/test_previous.py", "tests/unit/test_second.py"
-    first_board = runner._GRAPH_NAME
+    first_board = runner.GRAPH_NAME
     other_board = "graph-other_platform.json" if scenario != "same-board" else first_board
     first_inside, second_started, second_inside, release_first = (threading.Event() for _ in range(4))
 
@@ -1429,7 +1437,7 @@ def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scen
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         one = pool.submit(write, previous, first, first_inside)
         assert first_inside.wait(5)
-        monkeypatch.setattr(runner, "_GRAPH_NAME", other_board)
+        monkeypatch.setattr(runner, "GRAPH_NAME", other_board)
         other = pool.submit(write, second, last, second_inside, second_started)
         try:
             assert second_started.wait(5) and not second_inside.wait(0.05)
@@ -1483,14 +1491,15 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
 
 
 def test_a_passing_pytest_file_cannot_publish_with_an_unreadable_whole_file_guard(graph_root):
-    from dev.tools._test_graph.core import select, store
+    from dev.tools._test_graph.core import store
+    from dev.tools._test_graph.core import config as graph_config
 
     refused = "dev/refused.py"
     (graph_root / refused).write_bytes(b"\0unreadable")
     (graph_root / TARGET).write_text(
         _test_body("target-ran", 1).replace("- dev/component.py", f"- {refused}"), encoding="utf-8")
     _commit_fixture(graph_root, refused, TARGET)
-    config = select.load_config(graph_root)
+    config = graph_config.load_config(graph_root)
     assert not config.get("plugins")
     _test_graph(graph_root, "run", "--files", CANARY)
 

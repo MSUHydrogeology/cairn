@@ -6,7 +6,7 @@ Guards:
 - dev/tools/_test_graph/languages/build.py::identity
 - dev/tools/_test_graph/languages/build.py::run
 - dev/tools/_test_graph/languages/build.py::read_log
-- dev/tools/_test_graph/core/select.py::result_keys
+- dev/tools/_test_graph/core/keys.py::result_keys
 - dev/tools/_test_graph/core/status.py::status_command
 - dev/tools/test_graph.py::main
 - dev.tools._test_graph.languages.build.interface
@@ -14,8 +14,8 @@ Guards:
 - dev.tools._test_graph.languages.build.interface.project_settings
 - dev.tools._test_graph.languages.build.interface.validate_settings
 - dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
-- dev/tools/_test_graph/core/select.py::_plugin_test_guards
-- dev/tools/_test_graph/core/select.py::settings_hash
+- dev/tools/_test_graph/core/guards.py::plugin_test_guards
+- dev/tools/_test_graph/core/config.py::settings_hash
 - dev/tools/_test_graph/languages/build.py::_compiler
 - dev/tools/_test_graph/languages/build.py::_project_build
 - dev/tools/_test_graph/languages/build.py::dependencies
@@ -34,7 +34,7 @@ import sys
 
 import pytest
 
-from dev.tools._test_graph.core import select
+from dev.tools._test_graph.core import config as graph_config, guards, keys as graph_keys, paths as graph_paths, trees
 from tests._repo_root import repository_root
 
 build = importlib.import_module("dev.tools._test_graph.languages.build")
@@ -83,14 +83,14 @@ def test_project_input_is_a_test_guard():
     config = {'plugins': {'c': {'tests': 'tests', 'setup': 'src/setup.c', 'cc': 'tools/cc'}},
               'roots': [{'path': 'tests', 'kind': 'tests'}], 'testsPrefix': 'tests/', 'rootFiles': set(), 'kinds': {'tests/': 'tests'}}
     tree = {'tests/test_a.c': b'', 'tools/cc': b'blob'}
-    assert 'tools/cc' in select._plugin_test_guards(tree, config)['tests/test_a.c']
+    assert 'tools/cc' in guards.plugin_test_guards(tree, config)['tests/test_a.c']
 
 
 def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     import io
     import json
     import subprocess
-    from dev.tools._test_graph.core import status, store
+    from dev.tools._test_graph.core import environment, status
 
     compiler = tmp_path / 'tools' / 'cc'
     compiler.parent.mkdir()
@@ -104,18 +104,18 @@ def test_status_does_not_run_a_tracked_compiler(monkeypatch, tmp_path):
     monkeypatch.setattr(shared, 'refuse_host', lambda: None)
     monkeypatch.setattr(shared, 'source_hashes', lambda *args, **kwargs: {})
     monkeypatch.setattr(build, '_sdk', lambda: {'path': '/sdk', 'version': 'test'})
-    monkeypatch.setattr(store, 'read_accepted', lambda *args, **kwargs: {})
-    monkeypatch.setattr(select, 'read_worktree', lambda *args: ({}, {}))
-    monkeypatch.setattr(store, '_with_skip_mark_leftout', lambda tree, config: config)
-    monkeypatch.setattr(store, 'board_report', lambda *args, **kwargs: {'files': {}})
-    monkeypatch.setattr(store, '_on_host', lambda report, config: report)
-    monkeypatch.setattr(store, '_scope_plugins', lambda config, files: config)
-    monkeypatch.setattr(store, '_deps_part', lambda *args, **kwargs: 'deps')
+    monkeypatch.setattr(status, 'read_accepted', lambda *args, **kwargs: {})
+    monkeypatch.setattr(trees, 'read_worktree', lambda *args: ({}, {}))
+    monkeypatch.setattr(status, 'with_skip_mark_leftout', lambda tree, config: config)
+    monkeypatch.setattr(status, 'board_report', lambda *args, **kwargs: {'files': {}})
+    monkeypatch.setattr(status, '_on_host', lambda report, config: report)
+    monkeypatch.setattr(environment, 'scope_plugins', lambda config, files: config)
+    monkeypatch.setattr(environment, '_deps_part', lambda *args, **kwargs: 'deps')
     measured = []
-    monkeypatch.setattr(store, '_is_admitted', lambda board, value: measured.append(value) or False)
+    monkeypatch.setattr(status, 'is_admitted', lambda board, value: measured.append(value) or False)
     monkeypatch.setattr(status, 'render_board', lambda *args, **kwargs: None)
     monkeypatch.setattr(status, 'project', lambda *args, **kwargs: {'gaps': []})
-    monkeypatch.setattr(store, '_marking_canary_files', lambda tree, config: [])
+    monkeypatch.setattr(environment, 'marking_canary_files', lambda tree, config: [])
     config = {'plugins': {'c': {'cc': 'tools/cc'}}, 'skip_folder': '', 'testsPrefix': 'tests/',
               'hash': 'a' * 64, 'roots': [], 'runPlugins': ('c',), 'program_folders': [], 'home_files': [],
               'programs': [], 'settingsHash': 'settings', 'packagePrefix': ''}
@@ -157,25 +157,25 @@ cc = "tools/cc"
 build = ["make", "-f", "Makefile"]
 build_files = ["Makefile"]
 ''')
-    config = select.load_config(tmp_path)
+    config = graph_config.load_config(tmp_path)
     blob1, blob2 = '1' * 40, '2' * 40
-    monkeypatch.setattr(select, 'read_local_blobs', lambda root, blobs: {
+    monkeypatch.setattr(trees, 'read_local_blobs', lambda root, blobs: {
         blob: {blob1: b'first', blob2: b'second'}[blob] for blob in blobs})
     tree = {'tests/test_a.c': b'void test_a(void) {}\n', 'setup.c': b'void setup(void) {}\n',
             'tools/cc': blob1.encode(), 'Makefile': blob1.encode()}
     ids = {'tests/test_a.c': '3' * 40, 'setup.c': '4' * 40, 'tools/cc': blob1, 'Makefile': blob1}
-    keys = select.result_keys(tree, ids, config)['tests/test_a.c']
+    keys = graph_keys.result_keys(tree, ids, config)['tests/test_a.c']
     first = keys['input:tools/cc']
     assert keys['input:Makefile'] == hashlib.sha256(b'first').hexdigest()
     ids['tools/cc'] = blob2
     ids['Makefile'] = blob2
-    second = select.result_keys(tree, ids, config)['tests/test_a.c']['input:tools/cc']
+    second = graph_keys.result_keys(tree, ids, config)['tests/test_a.c']['input:tools/cc']
     assert first == hashlib.sha256(b'first').hexdigest()
     assert second == hashlib.sha256(b'second').hexdigest()
-    assert select.result_keys(tree, ids, config)['tests/test_a.c']['input:Makefile'] == second
+    assert graph_keys.result_keys(tree, ids, config)['tests/test_a.c']['input:Makefile'] == second
     changed = dict(config['plugins']['c'], build=['make', '-f', 'Makefile', 'other'])
     table = {'plugins': config['plugins']}
-    assert select.settings_hash(table) != select.settings_hash({'plugins': {'c': changed}})
+    assert graph_config.settings_hash(table) != graph_config.settings_hash({'plugins': {'c': changed}})
 
 
 @pytest.mark.native("posix")
@@ -206,7 +206,7 @@ def test_bare_program_uses_record_then_environment_override(monkeypatch, tmp_pat
     for path in (recorded, override):
         path.write_text('#!/bin/sh\n')
         path.chmod(0o755)
-    monkeypatch.setattr(select.session_kernel(), 'read_environment', lambda root: {
+    monkeypatch.setattr(graph_paths.session_kernel(), 'read_environment', lambda root: {
         'compilers': {'cc': {'state': 'settled', 'value': {'path': str(recorded), 'version': '1'}}}})
     monkeypatch.delenv('CAIRN_CC', raising=False)
     assert shared.project_program('cc', 'CAIRN_CC', None, root=root, name='cc')[0] == recorded

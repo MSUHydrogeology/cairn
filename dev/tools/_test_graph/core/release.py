@@ -2,7 +2,15 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Check a release candidate's exact checkout and the skips saved with its ordinary graph results.
 
+  python test_graph.py run --release
+  python test_graph.py run --release-spot-check [--seed N]
+
 Promises:
+- ``run --release`` reads this host's ordinary results on the exact committed checkout,
+  after running only its stale release-only files; each saved skip of a no-skip-tier file must
+  match the release policy.
+- Run one seeded, shuffled 10 percent sample of this host's green
+  release files, rounded up, with complete outcomes and no store writes.
 - Derive required files and skip policy from the committed project and host.
 - Refuse a changed checkout, a graph module from outside it and an interpreter the policy does not name.
 - Accept a saved skip of a protected file only as the committed release policy allows it.
@@ -20,19 +28,21 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping, NamedTuple
 
-from . import select
+import io
+import random
+from . import config as test_graph_config, environment, paths as test_graph_paths, roster as test_graph_roster, run, status, store, trees
 from .. import languages
 
 
 def _identity(root):
-    head = select.verify_revision(root, 'HEAD')
+    head = trees.verify_revision(root, 'HEAD')
     if head is None:
         raise ValueError('the checkout does not identify a supported SHA-1 commit')
-    git = select.git_reader()
+    git = trees.git_reader()
     result = git.run_git(str(root), ('rev-parse', '--verify', f'{head}^{{tree}}'),
-                         executable=select.git_snapshot(root))
+                         executable=trees.git_snapshot(root))
     tree = result.stdout.decode('ascii', 'replace').strip()
-    if not result.ok or not re.fullmatch(select._HEX40, tree):
+    if not result.ok or not re.fullmatch(test_graph_paths.HEX40, tree):
         raise ValueError('the candidate tree could not be verified')
     return head, tree
 
@@ -81,7 +91,7 @@ def lock_report(root, entries):
     lock = 'dev/.cairn/cairn-lock.yml'
     if lock not in entries:
         return {'present': False, 'missing': []}
-    raw = select.session_kernel().read_regular_bytes(root / lock, 16 * 1024 * 1024, root=root)
+    raw = test_graph_paths.session_kernel().read_regular_bytes(root / lock, 16 * 1024 * 1024, root=root)
     try:
         data = json.loads('\n'.join(line for line in raw.decode('utf-8').splitlines() if not line.startswith('#')))
         rows = data['files']
@@ -95,7 +105,7 @@ def lock_report(root, entries):
     except (UnicodeDecodeError, ValueError, TypeError, KeyError):
         raise ValueError('the install lock is malformed') from None
     for path in loaded & mapping.keys():
-        content = select.session_kernel().read_regular_bytes(root / path, 256 * 1024 * 1024, root=root)
+        content = test_graph_paths.session_kernel().read_regular_bytes(root / path, 256 * 1024 * 1024, root=root)
         if 'sha256:' + hashlib.sha256(content).hexdigest() != mapping[path]:
             raise ValueError(f'the install lock does not match: {path}')
     return {'present': True, 'missing': sorted(loaded - mapping.keys())}
@@ -170,7 +180,7 @@ class Candidate:
         if path in self.protected and not approved:
             return False
         oid = self.exact_tree.entries[path][1]
-        raw = select.read_local_blobs(self.root, [oid]).get(oid)
+        raw = trees.read_local_blobs(self.root, [oid]).get(oid)
         reader = languages.reader_for(path)
         declared = getattr(reader, 'declared_skip', None)
         if raw is None or declared is None:
@@ -190,7 +200,6 @@ def open_candidate(root: Path) -> Candidate:
       Reuse the saved project Python probe when the roster uses it, without running the interpreter.
     - Derive test membership from the verified committed tree.
     """
-    from . import roster, store
 
     root = root.resolve(strict=True)
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
@@ -199,11 +208,11 @@ def open_candidate(root: Path) -> Candidate:
     if not sys.dont_write_bytecode:
         raise ValueError('start the release check with python -B to keep the checkout exact')
     exact = verify_candidate_checkout(root)
-    config = select.load_config(root / 'dev/tools')
+    config = test_graph_config.load_config(root / 'dev/tools')
     tracked = {path for path, (mode, _) in exact.entries.items()
-               if mode in ('100644', '100755') and select.is_test_file(path, config)}
+               if mode in ('100644', '100755') and test_graph_paths.is_test_file(path, config)}
     marks = _candidate_marks(exact, tracked, config)
-    parsed = select.read_pyproject(root) or {}
+    parsed = test_graph_config.read_pyproject(root) or {}
     tool = parsed.get('tool', {})
     table = tool.get('test_graph_roster') if isinstance(tool, dict) else None
     if table is None:
@@ -213,10 +222,10 @@ def open_candidate(root: Path) -> Candidate:
         policy['digest'] = hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         protected = frozenset()
     else:
-        policy = roster.release_policy(root / 'pyproject.toml')
+        policy = test_graph_roster.release_policy(root / 'pyproject.toml')
         found = [root / path for path in sorted(tracked)]
         def release_files(platform_name):
-            return frozenset(roster.release_files(found, host=platform_name, config=root / 'pyproject.toml',
+            return frozenset(test_graph_roster.release_files(found, host=platform_name, config=root / 'pyproject.toml',
                               test_dir=root / 'tests', root=root, tracked_paths=tracked, require_tracked=True))
 
         files = release_files(host)
@@ -225,12 +234,12 @@ def open_candidate(root: Path) -> Candidate:
             problems = native_roster_problems(marks, runs)
             if problems:
                 raise ValueError(problems[0])
-        owner, unplaced, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
+        owner, unplaced, _ = test_graph_roster.classify(found, test_graph_roster.load_tiers(root / 'pyproject.toml'))
         if unplaced:
             raise ValueError('release roster has invalid tier placement')
         protected = frozenset(path for path in tracked if owner.get(Path(path).stem) in policy['no_skip_tiers'])
     version = platform.python_version()
-    identities = store.release_identities(root, config, files)
+    identities = environment.release_identities(root, config, files)
     stamp = (identities.get('python') or {}).get('stamp')
     if isinstance(stamp, dict):
         version = stamp['version']
@@ -288,7 +297,7 @@ class ExactTree:
     def __init__(self, root: Path, head: str):
         self.root = root.resolve(strict=True)
         self.head = head
-        self.entries = select.list_revision_strict(self.root, head)
+        self.entries = trees.list_revision_strict(self.root, head)
         self.expected = {}
         self.verify()
 
@@ -331,7 +340,7 @@ class ExactTree:
             else:
                 if not stat.S_ISREG(info.st_mode) or (os.name != 'nt' and bool(info.st_mode & stat.S_IXUSR) != (mode == '100755')):
                     raise ValueError(f'committed file has the wrong type or mode: {path}')
-                data = select.session_kernel().read_regular_bytes(target, select.git_reader().BLOB_LIMIT_MAX_BYTES, root=root)
+                data = test_graph_paths.session_kernel().read_regular_bytes(target, trees.git_reader().BLOB_LIMIT_MAX_BYTES, root=root)
             observed[path] = (len(data), hashlib.sha256(data).digest(), data if mode == '120000' else None)
         if not self.expected:
             self._authenticate(observed)
@@ -343,7 +352,7 @@ class ExactTree:
                 self._link(path, observed)
 
     def _authenticate(self, observed):
-        git = select.git_reader()
+        git = trees.git_reader()
         sizes = {}
         for path, (size, _, _) in observed.items():
             oid = self.entries[path][1]
@@ -361,7 +370,7 @@ class ExactTree:
             for start in range(0, len(ids), count):
                 try:
                     blobs = git.read_blobs(root := self.root, ids[start:start + count], limit=size,
-                                           executable=select.git_snapshot(root))
+                                           executable=trees.git_snapshot(root))
                 except git.GitReadError as error:
                     raise ValueError(f'committed blobs could not be read: {error}') from None
                 for oid, data in blobs.items():
@@ -403,9 +412,9 @@ class ExactTree:
             raise ValueError(f'committed symlink leaves the checkout: {path}')
 
     def _index(self):
-        git = select.git_reader()
+        git = trees.git_reader()
         result = git.run_git(str(self.root), ('ls-files', '-z', '--cached', '--stage'),
-                             executable=select.git_snapshot(self.root), timeout=60.0,
+                             executable=trees.git_snapshot(self.root), timeout=60.0,
                              output_limit=git.HISTORY_MAX_BYTES)
         if not result.ok or not result.stdout.endswith(b'\0'):
             raise ValueError('the checkout index could not be read')
@@ -458,7 +467,7 @@ def _candidate_marks(exact, paths, config):
     marks = {}
     for start in range(0, len(rows), 8):
         group = rows[start:start + 8]
-        blobs = select.read_local_blobs(exact.root, [oid for _, oid in group])
+        blobs = trees.read_local_blobs(exact.root, [oid for _, oid in group])
         for path, oid in group:
             if blobs.get(oid) is None:
                 raise NativeMarkError(f'native marks: test file cannot be read: {path}', 'marks-malformed')
@@ -532,3 +541,176 @@ def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
             if node not in present:
                 missing.append(node)
     return missing
+
+
+def _release_gap(candidate, path, info, accepted):
+    """Explain why one release file fails the release rule, or return an empty string."""
+    if info is None:
+        return 'not in the graph report for this tree'
+    protected = path in candidate.protected or path in candidate.mac_required
+    state = info['state']
+    if protected and state in ('green', 'skipped'):
+        return skip_gap(candidate, path, info)
+    if state == 'green' or state in ('skipped', 'failed') and not protected and accepted.get(path) is not None:
+        return ''
+    if state == 'stale':
+        return f"stale ({info['reason']})" if info.get('reason') else 'stale'
+    return f'{state}; a protected file is never accepted' if protected else f'{state} and not accepted'
+
+
+def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
+    """Report from the ordinary results whether every release file of this host passes; return 0, 1 or 2.
+
+    Runs and writes nothing. A file passes when it is green. A file outside the no-skip tiers may also be
+    skipped or failed and named for this platform in ``graph_accepted.txt``. A no-skip-tier file must be green
+    or skipped with every saved skip accepted by the release policy (``release.skip_gap``), and a must-pass
+    file must be green. Status 1: a gap, or an environment the graph has not accepted; 2: refused.
+    """
+    try:
+        candidate.verify()
+        accepted = status.read_accepted(candidate.root, config=config, err=err)
+        tree, ids = trees.read_worktree(candidate.root, config, err)
+        files = status.board_report(board, tree, ids, config=config)['files']
+        if fingerprint is None:
+            config = run.release_config(candidate, config, candidate.files)
+            fingerprint = run.release_fingerprint(candidate.root, config)
+        environment = status.is_admitted(board, fingerprint)
+        projection = status.project(
+            board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path), accepted),
+            admitted=True)
+        gaps = projection['gaps']
+        if not gaps:
+            candidate.verify()
+        lock = lock_report(candidate.root, candidate.exact_tree.entries)
+    except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
+        print(f'release check refused: {test_graph_paths.display(str(error))}', file=err)
+        return 2
+    policy = candidate.policy
+    python = f"; Python {policy['release_python']} required" if 'release_python' in policy else ''
+    print(f'release candidate: {candidate.head} host {candidate.host} Python {candidate.python}', file=out)
+    print(f"release policy: {len(policy['approved_skips'])} approved skip row(s); digest {policy['digest']}{python}",
+          file=out)
+    if lock['present']:
+        print("the release check's files match the lock committed with them; "
+              "this detects an unrefreshed edit, not a deliberate one", file=out)
+        for path in lock['missing']:
+            print(f'  no lock row: {test_graph_paths.session_kernel().encode_display(path)}', file=out)
+    else:
+        print("no install lock; the release check's files were not compared", file=out)
+    green = sum(files.get(path, {}).get('state') == 'green' for path in candidate.files)
+    print(f'release files: {len(candidate.files)} required; {green} green; {len(gaps)} gaps', file=out)
+    print(f"partial tests: {sum(files[path]['reader_partial'] for path in candidate.files & files.keys())}", file=out)
+    for path in projection['rows']:
+        info = files[path]
+        if path in candidate.protected or path in candidate.mac_required:  # never admitted by graph_accepted.txt
+            for node, detail in sorted(info['record'].get('skips', {}).items()):
+                print(f"  skip {test_graph_paths.display(node)}: {test_graph_paths.display(str(detail.get('reason')))}", file=out)
+        elif info['state'] != 'green':
+            print(f"  accepted {info['state']}: {test_graph_paths.display(path)} ({test_graph_paths.display(accepted[path])})", file=out)
+    if gaps:
+        print('gaps:', file=out)
+        for path in sorted(gaps):
+            print(f'  {test_graph_paths.display(path)} — {test_graph_paths.display(gaps[path])}', file=out)
+    if not environment:
+        print('environment: NOT accepted by the graph (run `run` to accept it before the release check)', file=out)
+    print('release verdict: ' + ('pass' if not gaps and environment else 'not passed'), file=out)
+    return 1 if gaps or not environment else 0
+
+
+def run_release(candidate, out, err, *, config):
+    """Run this host's stale release-only files, then report the release verdict; return 0 to 4.
+
+    Promises:
+    - Run only the release-only files of this host whose saved result no longer applies, through the
+      release launch, and record them through the ordinary graph writer.
+    - Run no ordinary file and rerun no failed or skipped file; the verdict reports them.
+    - Refuse, running nothing, when the stale release-only files exceed the named release batch limit.
+    - Report the verdict from the ordinary results (``_release_verdict``).
+    """
+    root = candidate.root
+    pathStore = store.find_store(root)
+    if pathStore is None:
+        print('refused: no usable store for this repository', file=err)
+        return 3
+    board = store.read_board(pathStore, config=config)
+    tree, ids = trees.read_worktree(root, config, err)
+    files = status.board_report(board, tree, ids, config=config)['files']
+    stale = sorted(path for path in candidate.files & run.release_only_files(root)
+                   if files.get(path, {}).get('state') == 'stale')
+    if len(stale) > candidate.batch_limit:
+        print(f'refused: {len(stale)} stale release-only files exceed the release batch limit of '
+              f'{candidate.batch_limit}; run them with `run --files ... --maintainer-approved N`:', file=err)
+        for path in stale:
+            print(f'  {test_graph_paths.display(path)}', file=err)
+        return 1
+    if stale:
+        print(f'running {len(stale)} stale release-only file(s):', file=out)
+        for path in stale:
+            print(f'  {test_graph_paths.display(path)}', file=out)
+        if run.run_command(root, out, err, config=config, named=stale, candidate=candidate) == 4:
+            return 4
+        board = store.read_board(pathStore, config=config)
+    return _release_verdict(candidate, board, out, err, config)
+
+
+def run_release_spot_check(candidate, board, path_store, seed, out, err, *, config):
+    """Rerun a seeded tenth of this host's green release files in shuffled case order; return 0 or 1.
+
+    Requires a passing release verdict. The sample is drawn from every release file the graph shows green,
+    release-only files included. It passes only when every launch exits 0, every sampled file passes, and
+    each no-skip-tier file's fresh skips pass ``release.skip_gap``. It writes nothing.
+    """
+    verdict = io.StringIO()
+    try:
+        config = run.release_config(candidate, config, candidate.files)
+        fingerprint = run.release_fingerprint(candidate.root, config)
+        origin = candidate.origin(fingerprint)
+        if _release_verdict(candidate, board, verdict, err, config, fingerprint=fingerprint):
+            out.write(verdict.getvalue())
+            raise ValueError('resolve the release gaps first')
+        tree, ids = trees.read_worktree(candidate.root, config, err)
+        files = status.board_report(board, tree, ids, config=config)['files']
+        pool = sorted(path for path in candidate.files if files.get(path, {}).get('state') == 'green')
+        size = (len(pool) + 9) // 10
+        if not 0 < size <= candidate.batch_limit:
+            raise ValueError('the sample must fit the existing named test limit')
+        seed = random.randrange(store.MAX_SEED) if seed is None else seed
+        paths = sorted(random.Random(seed).sample(pool, size))
+        print(f'release spot check: {candidate.head} host {candidate.host} '
+              f'Python {candidate.python} seed {seed}', file=out, flush=True)
+        for path in paths:
+            print(f'  sampled {test_graph_paths.display(path)}', file=out)
+        candidate.verify()
+        if candidate.origin(run.release_fingerprint(candidate.root, config)) != origin:
+            raise ValueError('the release environment changed before execution')
+        results, codes = {}, []
+        for backend, batch in environment.plugin_batches(paths, config).items():
+            code, raw = run.launch_plugin(backend, candidate.root, batch, config=config, release=True,
+                                       fingerprint=fingerprint, shuffle_seed=seed)
+            candidate.verify()
+            if candidate.origin(run.release_fingerprint(candidate.root, config)) != origin:
+                raise ValueError('the release environment changed during execution')
+            folded, why = run.fold_plugin(backend, candidate.root, batch, code, raw, config=config)
+            if folded is None:
+                raise ValueError(why or f'{backend} exited with status {code}')
+            codes.append(code)
+            results.update(folded)
+        if set(results) != set(paths):
+            raise ValueError('the run gave no result for every sampled file')
+    except (OSError, RuntimeError, ValueError, MemoryError, ImportError, KeyError) as error:
+        print(f'release spot check refused: {test_graph_paths.display(str(error))}', file=err)
+        return 1
+    problems = {}
+    for path in paths:
+        row = results[path]
+        if row['outcome'] != 'pass':
+            problems[path] = 'failed' if row['outcome'] == 'fail' else 'every case skipped'
+        elif gap := skip_gap(candidate, path, {'state': 'green', 'record': row}):
+            problems[path] = gap
+        print(f"  {test_graph_paths.display(path)}: {row['outcome']}, {row['skipped']} skipped", file=out)
+    if any(codes) and not problems:
+        problems['(run)'] = 'a launch exited with a nonzero status'
+    for path, reason in problems.items():
+        print(f'  FAIL {test_graph_paths.display(path)} — {test_graph_paths.display(reason)}', file=out)
+    print(f"release spot check: {'FAIL' if problems else 'PASS'} ({size} files)", file=out)
+    return 1 if problems else 0

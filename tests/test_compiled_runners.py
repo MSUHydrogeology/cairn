@@ -9,7 +9,7 @@ Guards:
 - dev.tools._test_graph.languages.build.read_report
 - dev.tools._test_graph.languages.build.tracked_sources
 - dev.tools._test_graph.languages.launch.source_hashes
-- dev.tools._test_graph.core.select.code_reader
+- dev.tools._test_graph.core.paths.code_reader
 - dev.tools._test_graph.languages.build.Build.compile_java
 - dev.tools._test_graph.languages.build.identity
 - dev.tools._test_graph.core.process.child_env
@@ -181,11 +181,11 @@ def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_ide
 
 
 def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
-    select = importlib.import_module("dev.tools._test_graph.core.select")
+    from dev.tools._test_graph.core import paths
     config = {"rootFiles": (), "kinds": {"src/": "code", "tests/": "tests"}, "plugins": {"c": {"tests": "tests"}}}
-    assert select._kind("src/groundwater.h", config) == "code"
-    assert select.code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
-    assert select.code_reader("src/groundwater.c", config) is not None
+    assert paths.kind("src/groundwater.h", config) == "code"
+    assert paths.code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
+    assert paths.code_reader("src/groundwater.c", config) is not None
 
 
 def _state(tmp_path, tracked):
@@ -221,10 +221,10 @@ def test_strict_mode_refuses_a_tracked_link_to_a_header_outside_the_checkout(tmp
 
 
 def test_a_build_input_is_used_only_while_its_bytes_match_the_commit(tmp_path):
-    select = importlib.import_module("dev.tools._test_graph.core.select")
+    from dev.tools._test_graph.core import trees
 
     def blob(data):
-        digest = select.blob_digest(len(data))
+        digest = trees.blob_digest(len(data))
         digest.update(data)
         return digest.hexdigest()
 

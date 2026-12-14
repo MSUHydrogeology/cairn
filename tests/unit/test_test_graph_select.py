@@ -2,27 +2,27 @@
 
 Guards:
 - dev.tools._test_graph.core.cli.main
-- dev.tools._test_graph.core.select.init_table
-- dev.tools._test_graph.core.select.load_config
-- dev.tools._test_graph.core.select.read_worktree
+- dev.tools._test_graph.core.initialize.init_table
+- dev.tools._test_graph.core.config.load_config
+- dev.tools._test_graph.core.trees.read_worktree
 - dev.tools._test_graph.core.select.select_tests
-- dev.tools._test_graph.core.select.result_keys
-- dev.tools._test_graph.core.select.key_mismatch
-- dev.tools._test_graph.core.store.board_report
+- dev.tools._test_graph.core.keys.result_keys
+- dev.tools._test_graph.core.keys.key_mismatch
+- dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.persisted_facts
 - dev.tools._test_graph.languages.summarize
 - dev.tools._test_graph.languages.scan.Reader.source_layout
 - dev.tools._test_graph.languages.scan.Reader.line_groups
-- dev.tools._test_graph.core.store.environment_fingerprint
+- dev.tools._test_graph.core.environment.environment_fingerprint
 - dev.tools._test_graph.core.coverage.report
 - dev.tools._test_graph.core.coverage._drift_rows
 - dev.tools._test_graph.languages.markdown.reader.data_value
 - dev.tools._test_graph.languages.markdown.reader.read_document
 - dev.tools._test_graph.languages.scan.Reader.definition_digests
-- dev.tools._test_graph.core.select.build_trees
-- dev.tools._test_graph.core.select.resolve_member
-- dev.tools._test_graph.core.select.test_import_entities
-- dev.tools._test_graph.core.select.users
+- dev.tools._test_graph.core.trees.build_trees
+- dev.tools._test_graph.core.index.resolve_member
+- dev.tools._test_graph.core.index.test_import_entities
+- dev.tools._test_graph.core.guards.users
 - dev.tools._test_graph.languages.FactCache
 - dev.tools._test_graph.languages.attach_fact_cache
 - dev.tools._test_graph.languages.interpreter_version
@@ -32,8 +32,8 @@ Guards:
 - dev.tools._test_graph.languages.guard_declaration
 - dev.tools._test_graph.languages.test_hash
 - dev.tools._test_graph.languages.owner_hash
-- dev.tools._test_graph.core.store._print_preview
-- dev.tools._test_graph.core.store._scope_refusal
+- dev.tools._test_graph.core.run._print_preview
+- dev.tools._test_graph.core.run._scope_refusal
 - dev.tools._test_graph.languages.reader_for
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.languages.scan.Reader.summarize
@@ -57,6 +57,7 @@ import pytest
 
 from dev.tools._test_graph import languages
 from dev.tools._test_graph.core import cli, select, store
+from dev.tools._test_graph.core import config as graph_config, environment, initialize, keys as graph_keys, status as graph_status, trees
 from tests._graph_fixture import _commit_fixture, _git
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
@@ -77,7 +78,7 @@ def _set_routine_limit(root, limit):
 
 @pytest.fixture
 def config():
-    return select.load_config(ROOT / "dev/tools")
+    return graph_config.load_config(ROOT / "dev/tools")
 
 
 def _write(root, path, data):
@@ -145,24 +146,24 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     elif case == "no-tests":
         shutil.rmtree(root / "tests")
     if case == "overlapping-scopes":
-        select.init_table(root)
+        initialize.init_table(root)
         text = (root / "pyproject.toml").read_text(encoding="utf-8")
         (root / "pyproject.toml").write_text(
             text + '\n[tool.test_graph.plugins.other]\ntests = "tests"\nsetup = "setup.py"\ncanaries = ["tests/test_target.py"]\n',
             encoding="utf-8")
         with pytest.raises(ValueError, match="plugins"):
-            select.load_config(root)
+            graph_config.load_config(root)
         return
     if case == "bad-pythonpath":
-        select.init_table(root)
+        initialize.init_table(root)
         text = (root / "pyproject.toml").read_text(encoding="utf-8")
         (root / "pyproject.toml").write_text(text.replace('pythonpath = ["src"]', 'pythonpath = ["../src"]'),
                                              encoding="utf-8")
         with pytest.raises(ValueError, match="pythonpath"):
-            select.load_config(root)
+            graph_config.load_config(root)
         return
     with pytest.raises(ValueError):
-        select.init_table(root)
+        initialize.init_table(root)
     assert (root / "pyproject.toml").read_bytes() == before
 
 
@@ -203,15 +204,15 @@ def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, 
         (root / "tests/__pycache__/test_cached.py").write_text("", encoding="utf-8")
     before = pyproject.read_bytes()
     if refusal == "tests-kept":
-        select.init_table(root)
+        initialize.init_table(root)
         assert '{path = "tests", kind = "tests"}' in pyproject.read_text(encoding="utf-8")
         return
     if refusal:
         with pytest.raises(ValueError, match=refusal):
-            select.init_table(root)
+            initialize.init_table(root)
         assert pyproject.read_bytes() == before and not (root / "tests/canary").exists()
         return
-    select.init_table(root)
+    initialize.init_table(root)
     table = pyproject.read_text(encoding="utf-8")
     assert '{path = "check", kind = "tests"}' in table and '{path = "tests"' not in table
     assert (root / "check/canary/test_canary.py").is_file() and not (root / "tests").exists()
@@ -333,8 +334,8 @@ def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fin
     base = pyproject.read_text(encoding='utf-8')
 
     def measured():
-        config = select.load_config(project / 'dev/tools')
-        return config['hash'], config['settingsHash'], store.environment_fingerprint(project, config=config)
+        config = graph_config.load_config(project / 'dev/tools')
+        return config['hash'], config['settingsHash'], environment.environment_fingerprint(project, config=config)
 
     plain = measured()
     pyproject.write_text(base + '\n[tool.test_graph_roster]\nsystem_independent = ["test_one"]\n', encoding='utf-8')
@@ -346,10 +347,10 @@ def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fin
 def test_an_environment_yml_comment_or_blank_line_edit_leaves_the_deps_hash_unchanged(project):
     env = project / 'environment.yml'
     env.write_text('# note\ndependencies:\n  - numpy\n', encoding='utf-8')
-    config = select.load_config(project / 'dev/tools')
+    config = graph_config.load_config(project / 'dev/tools')
 
     def deps():
-        return store.environment_fingerprint(project, config=config)['deps']
+        return environment.environment_fingerprint(project, config=config)['deps']
 
     base = deps()
     env.write_text('# reworded note\n\ndependencies:\n  # another\n  - numpy\n', encoding='utf-8')
@@ -409,11 +410,11 @@ def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_
     _write(project, guarded, _guarded("dev/pkg/"))
     _write(project, other, _guarded("dev/other/"))
     _commit_fixture(project, "dev", "tests")
-    cfg = select.load_config(project / "dev/tools")
-    before, _ = select.read_worktree(project, cfg)
+    cfg = graph_config.load_config(project / "dev/tools")
+    before, _ = trees.read_worktree(project, cfg)
     for path, (original, edited) in member.items():
         _write(project, path, edited)
-        after, _ = select.read_worktree(project, cfg)
+        after, _ = trees.read_worktree(project, cfg)
         assert select.select_tests(before, after, cfg)["selected"] == [guarded]
         _write(project, path, original)
     listing = dict(line.split("\t") for line in _command(project, "lookup", "dev/pkg/a.py")[0].splitlines())
@@ -533,7 +534,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
     ``tracked``, only tracked test files and tracked guarded files count, so a local untracked file
     cannot change the answer.
     """
-    from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.core import paths
     from dev.tools._test_graph.languages.markdown import reader as markdown_reader
     from dev.tools._test_graph.languages.python import reader as python_reader
 
@@ -542,7 +543,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
         relative = path.relative_to(root).as_posix()
         if tracked is not None and relative not in tracked:
             continue
-        if not select.is_test_file(relative, config):
+        if not paths.is_test_file(relative, config):
             continue
         try:
             tree = ast.parse(path.read_bytes())
@@ -610,9 +611,9 @@ def test_planning_folders_are_not_read_by_the_graph(project):
     for path in (*planning, control):
         _write(project, path, b"# a change\n")
     _commit_fixture(project, "dev")
-    cfg = select.load_config(project / "dev/tools")
-    with_exclusions, _ = select.read_worktree(project, cfg)
-    without_exclusions, _ = select.read_worktree(project, dict(cfg, unread=(), unreadFiles=frozenset()))
+    cfg = graph_config.load_config(project / "dev/tools")
+    with_exclusions, _ = trees.read_worktree(project, cfg)
+    without_exclusions, _ = trees.read_worktree(project, dict(cfg, unread=(), unreadFiles=frozenset()))
     assert control in with_exclusions
     assert set(planning).isdisjoint(with_exclusions)
     assert set(planning) <= without_exclusions.keys()
@@ -843,10 +844,10 @@ def test_each_selection_route_selects_exactly_its_tests(case, config):
 
 def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):
     tree, ids = _key_inputs(select, config, _key_files())
-    keys = select.result_keys(tree, ids, config)
+    keys = graph_keys.result_keys(tree, ids, config)
     assert keys[TARGET]
     monkeypatch.setattr(ast, "dump", lambda *args, **kwargs: "")
-    assert select.result_keys(tree, ids, config) == keys
+    assert graph_keys.result_keys(tree, ids, config) == keys
 
 
 def test_key_comparison_names_each_difference():
@@ -854,15 +855,15 @@ def test_key_comparison_names_each_difference():
     stored = {"graph:key": "1", "test:t": "1" * 64, "file:gone": blob, "body:b": "2" * 64}
     current = {"graph:key": "1", "test:t": "4" * 64, "file:new": blob, "guard:g": "unresolved",
                "body:b": "2" * 64, "opaque:o": "unverified:" + blob}
-    assert set(select.key_mismatch(stored, current)) == {"test:t", "file:gone", "file:new", "guard:g", "opaque:o"}
-    changed = select.key_mismatch(stored, dict(stored, **{"test:t": "4" * 64}))
-    removed = select.key_mismatch(stored, {name: value for name, value in stored.items() if name != "file:gone"})
-    added = select.key_mismatch(stored, dict(stored, **{"file:extra": blob}))
+    assert set(graph_keys.key_mismatch(stored, current)) == {"test:t", "file:gone", "file:new", "guard:g", "opaque:o"}
+    changed = graph_keys.key_mismatch(stored, dict(stored, **{"test:t": "4" * 64}))
+    removed = graph_keys.key_mismatch(stored, {name: value for name, value in stored.items() if name != "file:gone"})
+    added = graph_keys.key_mismatch(stored, dict(stored, **{"file:extra": blob}))
     assert (changed, removed, added) == (["test:t"], ["file:gone"], ["file:extra"])
     # A current value that cannot be compared differs even when it equals the stored one.
-    assert select.key_mismatch({"declared:d": "unverified:" + blob}, {"declared:d": "unverified:" + blob}) == ["declared:d"]
-    assert select.key_mismatch({"guard:g": "unresolved"}, {"guard:g": "unresolved"}) == ["guard:g"]
-    assert select.key_mismatch({"graph:key": "1"}, {"graph:key": "1"}) == []
+    assert graph_keys.key_mismatch({"declared:d": "unverified:" + blob}, {"declared:d": "unverified:" + blob}) == ["declared:d"]
+    assert graph_keys.key_mismatch({"guard:g": "unresolved"}, {"guard:g": "unresolved"}) == ["guard:g"]
+    assert graph_keys.key_mismatch({"graph:key": "1"}, {"graph:key": "1"}) == []
 
 
 def test_every_line_of_a_support_file_is_in_exactly_one_entry():
@@ -886,29 +887,29 @@ def test_whole_file_guard_without_a_promise_block_keys_on_the_file(project):
         '"""Whole-file guards.\n\nGuards:\n- notes/plan.md\n- notes/missing.md\n"""\n\ndef test_it():\n    pass\n',
         encoding="utf-8")
     _commit_fixture(project, "notes", probe)
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
 
     def key():
-        tree, ids = select.read_worktree(project, config)
-        return select.result_keys(tree, ids, config)[probe]
+        tree, ids = trees.read_worktree(project, config)
+        return graph_keys.result_keys(tree, ids, config)[probe]
 
     saved = key()
     assert saved["guard:notes/missing.md"] == "unresolved"
     assert saved["guard:notes/plan.md"] != "unresolved"
     # The missing path fails closed; the file guard alone reads green after a pass and stale after an edit.
-    assert select.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
+    assert graph_keys.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
     (project / "notes/plan.md").write_text("two\n", encoding="utf-8")
-    assert "guard:notes/plan.md" in select.key_mismatch(saved, key())
+    assert "guard:notes/plan.md" in graph_keys.key_mismatch(saved, key())
 
 
 def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(project):
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     component = project / "dev/component.py"
     component.write_text('"""Docs."""\n\ndef result():\n    return 1\n', encoding="utf-8")
 
     def keys():
-        tree, ids = select.read_worktree(project, config)
-        return select.result_keys(tree, ids, config)[TARGET], ids
+        tree, ids = trees.read_worktree(project, config)
+        return graph_keys.result_keys(tree, ids, config)[TARGET], ids
 
     saved, ids = keys()
     assert saved["file:dev/component.py"] != ids["dev/component.py"]
@@ -916,11 +917,11 @@ def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(project):
                          '\n    return 1\n\n', encoding="utf-8")
     edited, edited_ids = keys()
     assert edited_ids["dev/component.py"] != ids["dev/component.py"]  # the bytes did change
-    assert select.key_mismatch(saved, edited) == []
+    assert graph_keys.key_mismatch(saved, edited) == []
     component.write_text('"""Docs, changed."""\n\ndef result():\n    return 1\n', encoding="utf-8")
-    assert "file:dev/component.py" in select.key_mismatch(saved, keys()[0])  # a docstring edit still reruns
+    assert "file:dev/component.py" in graph_keys.key_mismatch(saved, keys()[0])  # a docstring edit still reruns
     component.write_text('"""Docs."""\n\ndef result():\n    return 2\n', encoding="utf-8")
-    assert "file:dev/component.py" in select.key_mismatch(saved, keys()[0])  # a code edit still reruns
+    assert "file:dev/component.py" in graph_keys.key_mismatch(saved, keys()[0])  # a code edit still reruns
     component.write_text('"""Docs."""\n\ndef result(:\n', encoding="utf-8")
     broken, broken_ids = keys()
     assert broken["file:dev/component.py"] == broken_ids["dev/component.py"]  # a file that does not parse keeps its blob id
@@ -949,10 +950,10 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(projec
         '    return "docs/notes/guide.md", "docs/notes/policy.json", "README.md", list(Path("docs").iterdir())\n',
         encoding="utf-8")
     _commit_fixture(root, "docs", "tests")
-    original = select.verify_revision(root, "HEAD")
-    config = select.load_config(root / "dev/tools")
-    seed, seed_ids = select.read_worktree(root, config)
-    keys = select.result_keys(seed, seed_ids, config)
+    original = trees.verify_revision(root, "HEAD")
+    config = graph_config.load_config(root / "dev/tools")
+    seed, seed_ids = trees.read_worktree(root, config)
+    keys = graph_keys.result_keys(seed, seed_ids, config)
     folder = store.find_store(root, create=True)
     passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
     assert store.write_board(folder, lambda board: store.merge_run(
@@ -963,8 +964,8 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(projec
     assert set(_command(root, "select")[0].splitlines()) == {TARGET, NEIGHBOR}
 
     board = store.read_board(folder, config=config)
-    live, ids = select.read_worktree(root, config)
-    states = store.board_report(board, live, ids, config=config)["files"]
+    live, ids = trees.read_worktree(root, config)
+    states = graph_status.board_report(board, live, ids, config=config)["files"]
     assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
     assert states[CANARY]["state"] == "green"
 
@@ -1060,7 +1061,7 @@ def test_facts_cache_hits_for_every_summarize_reader(project, monkeypatch):
         "r": "tests/test-public.R",
         "rust": "tests/test_public.rs",
     }
-    config = select.load_config(project / "dev/tools")
+    config = graph_config.load_config(project / "dev/tools")
     folder = store.find_store(project, create=True)
     inputs, cold_calls = {}, []
     for language, name in samples.items():
@@ -1111,12 +1112,12 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
         return rc, out.getvalue(), err.getvalue()
 
     def nocache_selection_and_keys():
-        cfg = select.load_config(root)
-        old_tree, _ = select.read_revision(root, select.verify_revision(root, "HEAD"), cfg)
-        tree, ids = select.read_worktree(root, cfg)
+        cfg = graph_config.load_config(root)
+        old_tree, _ = select.read_revision(root, trees.verify_revision(root, "HEAD"), cfg)
+        tree, ids = trees.read_worktree(root, cfg)
         with languages.reuse_source_analysis():
             sel = select.select_tests(old_tree, tree, cfg, True)
-            keys = select.result_keys(tree, ids, cfg)
+            keys = graph_keys.result_keys(tree, ids, cfg)
         return sel, keys
 
     if case == "changed_needles":
@@ -1128,10 +1129,10 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
             'def test_reads():\n    assert "docs/future_needle.txt" != ""\n', encoding="utf-8")
         _commit_fixture(root, "pyproject.toml", "docs/other.txt", "tests/test_needle.py")
         # Warm cache via result_keys while docs/future_needle.txt does not yet exist in tree (needles omits it).
-        cfg = select.load_config(root)
-        tree1, ids1 = select.read_worktree(root, cfg)
+        cfg = graph_config.load_config(root)
+        tree1, ids1 = trees.read_worktree(root, cfg)
         with languages.reuse_source_analysis(), store.persisted_facts(root):
-            select.result_keys(tree1, ids1, cfg)
+            graph_keys.result_keys(tree1, ids1, cfg)
         assert facts_path.is_file()
         # Add docs/future_needle.txt without changing test_needle.py bytes: only needles changes.
         (root / "docs/future_needle.txt").write_text("data\n", encoding="utf-8")
@@ -1142,15 +1143,15 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
         expected_sel, expected_keys = nocache_selection_and_keys()
         assert sel_out.splitlines() == expected_sel["selected"]
         assert "tests/test_needle.py" in sel_out.splitlines()
-        cfg = select.load_config(root)
-        tree2, ids2 = select.read_worktree(root, cfg)
+        cfg = graph_config.load_config(root)
+        tree2, ids2 = trees.read_worktree(root, cfg)
         with languages.reuse_source_analysis(), store.persisted_facts(root, writable=False):
-            actual_keys = select.result_keys(tree2, ids2, cfg)
+            actual_keys = graph_keys.result_keys(tree2, ids2, cfg)
         assert actual_keys == expected_keys
         assert "data:docs/future_needle.txt" in actual_keys["tests/test_needle.py"]
         return
 
-    config = select.load_config(root / "dev/tools")
+    config = graph_config.load_config(root / "dev/tools")
     original = b"def result():\n    return 1\n"
     files = {
         "dev/component.py": original,
@@ -1163,7 +1164,7 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
     def projection():
         tree, ids = _key_inputs(select, config, files)
         chosen = select.select_tests(old_tree, tree, config)["selected"]
-        return chosen, select.result_keys(tree, ids, config)
+        return chosen, graph_keys.result_keys(tree, ids, config)
 
     with languages.reuse_source_analysis(), store.persisted_facts(root):
         assert projection()[0] == [TARGET]
@@ -1175,7 +1176,7 @@ def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
         pyproject = root / "pyproject.toml"
         pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
             'roots = [', 'pythonpath = ["dev"]\nroots = [', 1), encoding="utf-8")
-        config = select.load_config(root / "dev/tools")
+        config = graph_config.load_config(root / "dev/tools")
     elif case == "changed_interpreter":
         monkeypatch.setattr(languages, "interpreter_version", lambda: "3.99.0.final.0")
     elif case == "corrupt_json":
@@ -1265,14 +1266,14 @@ def test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multil
     table += '\npytest_config = "pyproject.toml"\ncanary_folders = ["unit"]\nhost_marker = "native"\n'
     (root / "pyproject.toml").write_text(table, encoding="utf-8")
     with pytest.raises(ValueError, match="plugins"):
-        select.load_config(root)
-    _, written, _ = select.convert_table(root)
+        graph_config.load_config(root)
+    _, written, _ = initialize.convert_table(root)
     assert written
     text = (root / "pyproject.toml").read_text(encoding="utf-8")
     assert "[tool.test_graph.plugins.python]" in text
     assert text.count("pytest_config") == 1
     commented = table.replace('canary_folders = ["unit"]', 'canary_folders = [\n    "unit",  # first\n]')
     (root / "pyproject.toml").write_text(commented, encoding="utf-8")
-    _, written, shown = select.convert_table(root)
+    _, written, shown = initialize.convert_table(root)
     assert not written and "[tool.test_graph.plugins.python]" in shown
     assert (root / "pyproject.toml").read_text(encoding="utf-8") == commented
