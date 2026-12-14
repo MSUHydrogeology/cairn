@@ -74,3 +74,17 @@ With Cairn Python 3.13.13 on Mac I ran `python -B dev/tools/test_graph.py run --
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+**Findings:** none.
+
+**Foundations**
+
+1. **What already exists?** I read the Session move and installer registration at `9b6fa92bd`. Session reuses its package loader and display encoder, and the installer reuses its module mappings and model-capture logic. I searched for the planned mapping functions and separately for model and mapping functions in the tools and installer; the existing installer checker serves capture, while Session owns the explicit check.
+2. **Is the arc complete?** I checked the plan against the Session and catalog changes, the retargeted model tests, and the implementation handoff. The checker remains optional at startup and the catalog supplies one parser for Architecture or documentation checks. The handoff records the installation combinations, public command cases, Consumer guard and Mac graph batch. Upgrade retirement remains with the sibling plan.
+3. **Is there a simpler set of changes?** The move retains the existing checker and its optional YAML behavior. The catalog shares the parser through its existing selection mechanism. I found no smaller change that supplies the selected commands and preserves the separate choices.
+
+**Symbols and promises.** I checked `build_parser`, `cmd_check_models`, `check_mapping`, the moved validation helpers, `module_specs`, and `reference_script_token_defaults` against the plan. I compared the model-selection test changes with the old tests: the old standalone entry becomes Session's public entry, the missing-source skip is removed, and the existing merge-key and hostile-value cases remain. The historical paths in the catalog are retirement records, not active installs.
+
+**Coverage and limits.** I read the handoff's graph coverage and guard summary and the changed model and installer tests. I did not run permanent tests, repeat the disposable installation probes, or independently verify the saved graph results. I stopped my read-only coverage report before it completed; my coverage assessment therefore relies on the recorded handoff. I did not check Windows behavior or a live forge.
