@@ -1,7 +1,7 @@
 # Plan: Upgrade to the consolidated project tools
 
 **Source proposal**: [Consolidate project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -40,7 +40,7 @@ This plan carries the proposal's upgrade and retirement work. The companion plan
 
 - Through the public scaffold command, extend [retired-file coverage](../../tests/release/test_upgrade_removes_retired_files.py) with a v0.11.0 project with both prose and model tooling plus issue capture. Preview and stage the expected additions, and check that a pre-apply removal attempt keeps old copies even if a pending replacement exists on disk. Apply, verify the replacement records and run the installed local commands. Then remove only proven copies, keep an edited script and its record, and verify integrity. An absent or linked replacement after apply keeps its predecessor and its record in scoped and forced finalization as well as explicit removal. A review-only guide acknowledged with an old live setup instruction keeps the label script.
 - Extend [old-path coverage](../../tests/release/test_upgrade_lists_old_paths.py) with tracked automation naming a moved checker and the old forge script. Confirm preview and successful apply give the new invocations and leave the automation byte-identical. Use an installed hook for the same advisory where applicable. Check that a historical destination carrying the old scripts gives no false retirement advice.
-- Use the existing [upgrade fixtures](../../tests/unit/test_upgrade_components.py) to check the stock token, a customized claim slot and a failing override. Test the override after upgrade by invoking the installed combined check, checking its incomplete result and the absence of the command's marker, then running the override separately and observing its failure. Through the public upgrade, adopt a different launcher and check that the stock command stays on the old path. Check that an unrelated profile token and a filled mapping survive.
+- Use the existing [upgrade fixtures](../../tests/unit/test_upgrade_components.py) to check the stock token, a customized claim slot and a failing override. Test the override after upgrade by invoking the installed combined check, checking its incomplete result and the absence of the command's marker, then running the override separately and observing its failure. Check that the public upgrade refuses a conflicting protected launcher. Adopt a different optional claims file and check that the stock command stays on the old path. Check that an unrelated profile token and a filled mapping survive.
 - Run named permanent tests through the graph and applicable prose gates. Keep the protected upgrade checks. Security Review's deletion probe supplies matching project records for a replacement that is absent or linked, and confirms that the old released copy stays; no live service is needed.
 
 <!-- cairn:slot verification-commands -->
@@ -50,6 +50,12 @@ Run applicable standing prose gates for prose. Keep canonical runtimes and stand
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-14
 
 I found no additional findings. I compared the plan with the accepted proposal, the retired-record classifier, the security cutover, old-path and hook advisories, and their existing upgrade tests at `73dde000f`. The plan assigns the accepted preservation, replacement and advisory outcomes to public upgrade checks. I searched for existing cutover and advisory helpers and found the ones the plan names. I did not run an upgrade or tests, and I did not independently inventory every released source and destination pair. The release-catalog inventory and the behavior of the implementation therefore remain to be checked against the plan's stated evidence.
+
+## Implementation handoff -- Codex -- 2026-12-14
+
+The Mac graph batch in the [installation plan](2026-12-14-consolidate-project-tools.md) ran under Cairn Python 3.13.13. At 452e49abd, old-path and module-addition checks passed. The adoption fixture still named the old parser. The preview test expected every file in a shortened list. The collision test expected the installer to adopt a protected launcher. I kept the protection and checked both the refused launcher and an adoptable claims file. I repeated the six affected files with `python -B dev/tools/test_graph.py run --retry -n 5 --files` at c657b17eb. Five passed. The retirement case changed ten unrelated lock records, so applying the earlier stage correctly failed. The disposable probe confirmed the refusal before writes. The fixture now stages again. The same command for tests/release/test_upgrade_removes_retired_files.py alone at 7999eec04 passed all 17 cases.
+
+The v0.11.0 cases exercise a filled mapping, custom checker, edited legacy tool and an acknowledged guide that still names an old command. Missing and linked replacements kept the old checker and its record through retirement and both finalization routes. The comparison with aa9085625 found no new missing Promises or unresolved guards.
 
 ## Review outcomes
 
