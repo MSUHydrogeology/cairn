@@ -1,7 +1,7 @@
 # Put each Markdown paragraph on one source line
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
