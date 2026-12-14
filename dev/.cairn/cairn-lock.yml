@@ -292,14 +292,14 @@
     },
     {
       "dst": "dev/proposals/_example.md",
-      "hash": "sha256:2dee9d211cc5f11ec56dea5efe53e2b58fcf86d54131f23863ded03abf4cc93e",
+      "hash": "sha256:f228f1b2ceca481ce6f0e609000777184352f5eff4a591bba31816fc7d6a8657",
       "src": "core/dev/proposals/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:3bd2ad7724b2fa1cf41b814b490ce0b67de341383a610bf4d8f97fc9ba4e5186",
+      "hash": "sha256:988b5ebbad1e8548dcd89c038c78c4b55a919ba1924765db2e1c00b5b4a40d7d",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false

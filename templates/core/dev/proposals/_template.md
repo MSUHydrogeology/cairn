@@ -29,6 +29,9 @@ awaiting-review <-> revising -> awaiting-decision
                              -> accepted / rejected / superseded
 ```
 
+A light proposal gets no plan, so its `**Plan review**` line writes the third
+value, in the `not required(<rationale>)` form that plans use.
+
 **The summary.** Begin `Decision summary` with one plain sentence; the board
 shows it. List a path that does not exist yet under a literal `Proposed paths:`
 line.
@@ -40,7 +43,7 @@ line.
 **Author**: {{agent or human}}
 **Status**: awaiting-review
 **Proposed tier**: {{light | standard | heavy}}
-**Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
+**Plan review**: {{required(Internal) | required(Internal + Internal Security Review) | not required(no plan: light tier)}}
 **Opened**: {{YYYY-MM-DD}}
 **Reviews**: {{none yet | proposal usual <commit> (<reviewer>, <YYYY-MM-DD>)}}
 **Rules that apply**: {{rule file paths listed in dev/rules/README.md | bright lines only}}

@@ -98,15 +98,16 @@ flowchart LR
 | → **awaiting-review** | author | the file exists under `dev/proposals/`; carries the house front-matter (`Author`, `Date opened`, `Status: awaiting-review`) and the opening sections (context, the change, alternatives, evidence/verification plan, signals-it-is-wrong); a mandatory `Plan review:` line is present. |
 | awaiting-review → **revising** | a reviewer (AI or human), **not the author** | a `## Review -- <reviewer> ... ` section is appended; its author token is **not** the proposal's author (reviewer-authorship); operative sections may be revised in place; earlier versions remain in git history, and the review is its own commit. |
 | revising → **awaiting-decision** | author | the author revises operative proposal sections in place, removes the review, adds its entry to the `**Reviews**:` header line (the commit that added the review) and records one outcome per finding under `## Review outcomes`, which no later edit changes. The current `### Withdrawn / superseded commitments` ledger records replacements and withdrawals. The revision carries the proposal to the Decision; it returns to `awaiting-review` instead **only when the Maintainer added scope** (material the review never saw), and only that material gets the round. |
-| awaiting-decision → **accepted** | **Human Maintainer** | a `## Decision -- <Maintainer> ... ` section is appended that (a) is authored by the human Maintainer identity, (b) **quotes an authorization verbatim** in an isolated blockquote, (c) is **Decision-only** — the commit touches nothing but this section, and (d) does **not** archive the file (an accepted proposal stays in `dev/proposals/`). |
-| awaiting-decision → **rejected** / **superseded** | **Human Maintainer** | as **accepted**, except the Decision commit **also** archives the file (moves it to `archive/`). |
+| awaiting-decision → **accepted** | **Human Maintainer** | a `## Decision -- <Maintainer> ... ` section is appended that (a) is authored by the human Maintainer identity, (b) **quotes an authorization verbatim** in an isolated blockquote, (c) is **Decision-only** — the commit adds this section and sets the `**Status**` line to `accepted`, and changes nothing else, so one `git diff` shows it; the flip belongs in the same commit because it is checkable only once the Decision exists, and a separate Status commit would leave a proposal with a Decision that still reads `awaiting-decision`, and (d) does **not** archive the file (an accepted proposal stays in `dev/proposals/`). |
+| awaiting-decision → **rejected** / **superseded** | **Human Maintainer** | as **accepted**, except the Decision commit sets the `**Status**` line to `rejected` or `superseded` and **also** archives the file (moves it to `archive/`). |
 
 **Per-type rules made explicit** (the checker validates structure +
 presence; the operator guarantees authenticity):
 
 * **Decision is Decision-only and quotes verbatim.** The tool attests
   that a Decision section carries an isolated authorization blockquote
-  and that the staged change is the Decision section alone. It never
+  and that the staged change is the Decision section plus the one `**Status**`
+  line (and, for a rejected or superseded Decision, the archive move). It never
   authors the disposition or the quote.
 * **A review carries reviewer-authorship.** A generated review scaffold
   carries **no reviewer attribution** — the reviewer fills their own

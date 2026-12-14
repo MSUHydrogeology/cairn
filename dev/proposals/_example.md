@@ -16,7 +16,7 @@ length, not its content. -->
 
 ## Decision summary
 
-Accepted at standard tier. Restore Python test runs on real Windows through the shared test-graph launcher, then verify one scoped remote run and its saved result.
+Restore Python test runs on real Windows through the shared test-graph launcher, then verify one scoped remote run and its saved result.
 
 Proposed paths: `dev/plans/2026-12-09-shared-windows-runner.md`.
 
