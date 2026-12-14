@@ -1,7 +1,7 @@
 # Plan: Fold each review into the revision that answers it
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-fold-reviews-into-revisions.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13); code usual be181d83a (Claude (independent Reviewer), 2026-12-13)
@@ -72,7 +72,7 @@ Maintainer, 2026-12-13, on finding 1: asked "Why would any test at all read arch
 
 Code review `be181d83a` (Claude (independent Reviewer), 2026-12-13):
 
-1. Taken in part: `claim_check.py` on each edited prose file, `link_check.py` and `tests/check_cairn.py` ran clean for this plan's files (the `check_cairn` flags left are the Meter plan's unowned and unused template lines); the doctrine re-search leaves only Decision, `Plan change`, archive, outcome-line and intent-log hits; `board.py --next` before and after each conversion is in the commit bodies. `test_graph.py select` per commit of this plan names 100 test files, over the routine limit of 10, and the exact list and host need the Maintainer's approval before a run. Open: that run has not been made.
+1. Taken: the prose checks and the doctrine re-search ran clean and the `--next` before and after lines are in the commit bodies (see the Implementation record). This plan's own changed test, `tests/test_board.py`, ran once through the graph from a clean detached worktree at `a2b666d4d` (Python 3.13.13, `--new-environment`, with the canary files the runner asked for): 2 files ran and passed, 8 green files were reused. `test_graph.py select` over this plan's commits names 100 test files. The coordinator ruled that as a graph refresh, batched into the end-of-board run under `dev/rules/testing.md` > "Refresh graph evidence in batches", not this plan's own check.
 2. Taken: `lifecycle.md` now says Revised sections keep superseded designs beside the chosen one (`8cefcd8b9`).
 3. Taken: the section in `proposals.md` is titled "Review outcomes -- disposition grammars", its prose says outcome line, and the cross-reference in `lifecycle.md` follows (`8cefcd8b9`).
 4. Taken: `test_a_security_review_entry_alone_is_not_the_proposals_review` in `tests/test_board.py` (`8cefcd8b9`).
@@ -85,4 +85,8 @@ Items 1 to 8 landed in `ec95f509f`, `6e8fa0c32`, `b61b98bca`, `8093bdb2d`, `abc5
 
 Graph run, from a clean detached worktree at `abd741865` (the shared checkout held another session's uncommitted core edits), Python 3.13.13, `--new-environment` because plan 2 changed the runner files: `tests/test_board.py` and `tests/test_replacement_tools.py` plus the six canary files, 8 files, 8 passed. The run listed one other file, `tests/release/test_security_check.py`, as failed at this content, not rerun; it is not in this plan's selection. The worktree is removed. `test_graph.py select BASE HEAD` was not run.
 
-Remaining: the `CHANGELOG.md` line, at archive. Home: this plan's archive commit.
+Remaining: none; the `CHANGELOG.md` line is added in the archive commit.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-13
+
+All eight items and the four code-review findings are done. The 100-file refresh from `test_graph.py select` is batched into the coordinator's end-of-board graph run. Remaining: none.
