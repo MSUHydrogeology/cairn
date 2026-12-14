@@ -73,3 +73,9 @@ The Maintainer accepted the [proposal](../proposals/archive/2026-12-14-codex-sha
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Review -- Codex (Reviewer, plan, usual) -- 2026-12-14
+
+1. **Architecture has no specified way to use dispatch and export facts.** The accepted proposal's “Resolve uses within the supplied files” requires Architecture to accept the same project facts as the graph without importing it. The plan's second step keeps dispatch and re-export policy in `core/index.py` and `core/guards.py`, and its third step sends Code Map's results to Consumer, but neither gives Architecture those facts or a way to apply them. Today `index.resolve_member` reads `reexport_module` and `guards.users` reads `dispatch_file` and `dispatch_prefix`; both live in the graph. In an Architecture-only project, a public export or dispatcher can therefore lose the possible caller evidence the proposal requires. Specify how Architecture supplies and applies these facts without the graph, and check the modflow_tools dispatch and export example through Architecture as well as the graph.
+
+I read the plan at `c916958e8`, the accepted proposal, the current graph resolver and Consumer discovery, and the installer selection entry. I searched for existing resolution and dispatch handling; the graph's `resolve_member` and `users` were known positive results. I did not run the reference models, installer, or tests. I did not assess the shared package's security boundary; that is the separate Security Review.
