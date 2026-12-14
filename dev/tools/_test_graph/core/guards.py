@@ -18,7 +18,13 @@ from .. import languages
 
 
 def member(index, module, tail):
-    """Follow known source bindings and require the exact requested class member."""
+    """Follow known source bindings and require the exact requested class member.
+
+    Promises:
+    - Return ``(owners, opaque)``: the ``(path, qualified name)`` definitions that ``tail`` names in ``module``
+      after following known source bindings, and the opaque modules met on the way.
+    - Add an owner only when the exact requested class member exists; a missing member adds nothing.
+    """
     top, _, suffix = tail.partition('.')
     owners, opaque = set(), set()
     for found in test_graph_index.resolve_member(index, module, top, set()):
@@ -40,7 +46,13 @@ def member(index, module, tail):
 
 
 def owner_names(index):
-    """Index shared short names once, including aliases defined in the checkout."""
+    """Index shared short names once, including aliases defined in the checkout.
+
+    Promises:
+    - Return ``{short name: {(module, name)}}`` for every top-level name, import binding and definition of the
+      non-test and setup modules, each definition also under its last dotted part.
+    - Leave out the modules of the tests root that are not setup roots.
+    """
     names = defaultdict(set)
     for module, summary in index['modules'].items():
         if summary['path'].startswith(index['config']['testsPrefix']) and summary['path'] not in index['setupRoots']:
@@ -55,7 +67,13 @@ def owner_names(index):
 
 
 def resolve(index, names, token):
-    """Resolve full module names first, then short module or owner spellings."""
+    """Resolve full module names first, then short module or owner spellings.
+
+    Promises:
+    - Return ``(owners, opaque)`` for one guard token, as ``member`` does.
+    - Prefer the longest full module name that prefixes the token; only when none matches, try short module
+      spellings and the owners listed in ``names``.
+    """
     parts = token.split('.')
     for split in range(len(parts) - 1, 0, -1):
         module = '.'.join(parts[:split])
@@ -80,7 +98,16 @@ def resolve(index, names, token):
 
 
 def index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
-    """Resolve each explicit token once and count only its valid edges."""
+    """Resolve each explicit token once and count only its valid edges.
+
+    Promises:
+    - Return ``(edges, resolutions, tokens, issues)``: ``{(path, qualified name) or (path, ''): tests}`` for every
+      guard that resolves, each token's owners, the tests naming each token, and the problems found.
+    - Report an unresolved guard, an invalid header entry or a bad member guard in ``issues`` for each test that
+      names it, instead of counting an edge.
+    - Count each configuration-derived plugin guard (``plugin_guards``) as a whole-file edge when the file is in
+      ``paths``, else as an unresolved guard.
+    """
     config = index['config']
     tokens = defaultdict(set)
     issues = set()
@@ -135,6 +162,11 @@ def index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
 
 
 def explicit(edges, key):
+    """Return the tests that explicitly guard one definition or its whole file.
+
+    Promises:
+    - Return the union of the tests guarding ``key`` and those guarding ``key``'s whole file in ``edges``.
+    """
     return edges.get(key, set()) | edges.get((key[0], ''), set())
 
 
@@ -219,6 +251,11 @@ def import_reach(index, path, qualName):
     tests that reach its app and name the command. Selection uses this for
     support code under the tests root and, elsewhere, only for tests with no
     ``Guards:`` list (``_default_reach``); ``coverage`` shows it as ``import``.
+
+    Promises:
+    - Return the tests that import the definition exactly, those that reach a method's class and name the method
+      (every such test for a special method), those that inherit the class, and those that reach a command's app and
+      name the command.
     """
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
@@ -277,7 +314,12 @@ def guards(index, path, qualName, promises=True):
 
 
 def module_guards(index, path):
-    """Return every test that guards anything in a module, and the importers ``_default_reach`` keeps."""
+    """Return every test that guards anything in a module, and the importers ``_default_reach`` keeps.
+
+    Promises:
+    - Return every test that guards any definition of the module at ``path``, plus the importers that the language
+      default keeps.
+    """
     tests = set()
     for (pathKey, _top), found in index['importers'].items():
         if pathKey == path:
@@ -314,7 +356,12 @@ def _reaching_publics(summary, qualName):
 
 
 def deleted_guards(index, path, qualName):
-    """Return the HEAD tests that still guard a definition gone from HEAD, and those ``_default_reach`` keeps that name it."""
+    """Return the HEAD tests that still guard a definition gone from HEAD, and those ``_default_reach`` keeps that name it.
+
+    Promises:
+    - Return the tests that still guard a definition gone from the newer side, wherever its name is defined now,
+      plus the default-reach tests that name it when it was a top-level definition or its module is unreadable.
+    """
     tests = set()
     for summary in index['modules'].values():
         if qualName in summary['kinds']:
@@ -344,6 +391,13 @@ def definition_guards(index, path, qualName, status, strict=False):
 
     ``strict`` is for a definition reached by a spread: a private one nothing
     public reaches then contributes nothing, instead of every guard of its module.
+
+    Promises:
+    - Return ``(tests, fallback)`` for one changed definition of a non-test module; ``fallback`` is True when the
+      answer is broader than the definition's own guards.
+    - Treat a deleted or unknown definition as ``deleted_guards`` does, a public one by its own guards, and a
+      package's lazy-name hook by the tests that import a name from the package.
+    - With ``strict``, return no tests for a private definition that nothing public reaches.
     """
     if qualName in ('__getattr__', '__dir__') and paths.code_reader(path, index['config']).is_package_init(path):
         # The lazy-name hook of a package: the tests ``_default_reach`` keeps that import a name from it.
@@ -379,6 +433,10 @@ def opaque_guards(index, path):
     Those are the module's guards, the tests whose list names the module or a
     member of it (which cannot be resolved), and the tests that import it
     which ``_default_reach`` keeps.
+
+    Promises:
+    - Return the guards of an unparseable module: its module guards, the tests whose list names the module or a
+      member of it, and the default-reach tests that import it.
     """
     dotted = test_graph_index.dotted_name(path, index['config'])
     tests = module_guards(index, path)
@@ -390,13 +448,22 @@ def opaque_guards(index, path):
 
 
 def tests_below(index, pathConftest):
-    """Return every test in the folder of a conftest, subfolders included."""
+    """Return every test in the folder of a conftest, subfolders included.
+
+    Promises:
+    - Return every indexed test inside the conftest's folder, subfolders included.
+    """
     folder = pathConftest.rsplit('/', 1)[0] + '/'
     return {name for name in index['tests'] if name.startswith(folder)}
 
 
 def fixture_closure(index, names):
-    """Return the fixture names plus every conftest or plugin-module fixture that asks for one of them."""
+    """Return the fixture names plus every conftest or plugin-module fixture that asks for one of them.
+
+    Promises:
+    - Return ``names`` plus every conftest or plugin-module fixture that asks, directly or through another fixture,
+      for one of them.
+    """
     closure = set(names)
     grown = True
     while grown:
@@ -529,6 +596,12 @@ def spread_guards(index, path, name):
     folder guard on the user's file. A user that is a ``dispatch_prefix`` function of the dispatch file is a
     conduit, so the direct users of that function count as well. A user no
     test guards contributes nothing and is returned in ``silent``.
+
+    Promises:
+    - Return ``(tests, fallback, silent)``: the tests guarding each definition that directly uses ``name``, by name
+      or by a whole-file or folder guard on its file.
+    - Follow a dispatch-prefix function of the dispatch file one step further to its own direct users.
+    - List in ``silent`` each user that no test guards; it adds no tests.
     """
     config = index['config']
     tests = set()
@@ -584,6 +657,15 @@ def unit_guards(index, path, key, status):
     guard of the module, a fallback; except for an *added* name, import or
     table entry, which nothing could use yet, so it selects nothing.
     ``silent`` lists the users of the unit that no test guards.
+
+    Promises:
+    - Return ``(tests, fallback, silent)`` for one changed module-level unit of a non-test module: the tests that
+      import it, those guarding same-file public definitions that reach it, and those guarding other files' direct
+      users.
+    - Also select a re-exported or ``__all__`` name's importers and attribute readers, and for a module docstring
+      the guards of definitions that read ``__doc__``.
+    - When nothing is found, return every guard of the module as a fallback, except for an added name, import or
+      table entry, which selects nothing.
     """
     name = key[1:]
     base = name.split('[', 1)[0]
@@ -641,6 +723,13 @@ def data_guards(index, path, prose):
     explicit file and folder guards. ``broad`` is True when a module named the
     file by its strings (or could not be parsed), which the caller reports as a
     fallback. The rules are those described for ``_select_for_data``.
+
+    Promises:
+    - Return ``(tests, broad)`` for one changed data file: the tests guarding the file or an enclosing folder (or
+      listed root) and the tests whose readers read it.
+    - For regular Markdown (``prose``), keep only those explicit file and folder guards.
+    - Set ``broad`` when a module named the file in its strings or could not be parsed, which the caller reports as
+      a fallback.
     """
     kind = paths.kind(path, index['config'])
     guards = {path}
@@ -683,6 +772,13 @@ def declared_guards(index, path, name, status='changed'):
     top-of-file block reaches the tests whose list names the file, an
     enclosing folder or the module's dotted name, and the tests with no list
     that reach the module or its direct users by their reader's links.
+
+    Promises:
+    - Return ``(tests, fallback, silent)`` for one changed declared source promise.
+    - A function's block reaches its guards and, one call deep, the guards of its direct users; an added block
+      reaches only the function's guards.
+    - A top-of-file block reaches the tests whose list names the file, an enclosing folder or the module's dotted
+      name, and the no-list tests that reach the module or its direct users.
     """
     tests = declared_path_guards(index, path)
     wholeFile = bool(tests)  # a test that guards the file or its folder whole leaves no owner in it unguarded
@@ -734,6 +830,13 @@ def export_guards(oldIndex, index, path, name, declarations):
     The tests are those whose Guards list names the binding under one of its
     exposed names, the file guards of the module, and the guards of callers
     that use the binding.
+
+    Promises:
+    - Return the tests a public binding or ``__all__`` member reaches when the promise it resolves to changed or
+      disappeared between ``oldIndex`` and ``index``.
+    - Return None when the binding resolves to no definition with a promise or the promise is unchanged.
+    - The tests are those whose Guards list names the binding under one of its exposed names, the module's file
+      guards and the guards of callers that use it.
     """
     config = index['config']
     facade = config['packageName'] + '.' + config['reexport_module'] if config['reexport_module'] else None
@@ -795,7 +898,11 @@ def export_guards(oldIndex, index, path, name, declarations):
 
 
 def declared_path_guards(index, path):
-    """Return guards naming the source or one of its enclosing directories."""
+    """Return guards naming the source or one of its enclosing directories.
+
+    Promises:
+    - Return the tests whose Guards list names ``path`` or one of its enclosing folders.
+    """
     parts = path.split('/')
     names = {path} | {'/'.join(parts[:depth]) + '/' for depth in range(1, len(parts))}
     return {test for test, summary in index['tests'].items() if names & summary['fileGuards']}
@@ -805,6 +912,11 @@ def plugin_calls(tree, config):
     """Return ``({source path: the call paths it declares}, {source paths its reader refuses})`` for plugin sources.
 
     The declared calls come from the reader's facts (``calls``), as every other declaration does.
+
+    Promises:
+    - Return ``({source path: declared call paths}, {unreadable source paths})`` for every plugin source in
+      ``tree``, using the reader's ``calls`` facts.
+    - Leave out sources that declare no calls; put a source its reader cannot summarize in the unreadable set.
     """
     calls, unreadable = {}, set()
     for path, raw in tree.items():
@@ -825,6 +937,10 @@ def plugin_test_guards(tree, config):
 
     This is not a reader fact. The guards a test lists in its own header come from its reader; the setup file is
     named in ``[tool.test_graph.plugins.<name>]``, so a setup edit reruns every test of that plugin.
+
+    Promises:
+    - Return ``{native test path: {setup file, configured runner inputs}}`` for every test of an enabled plugin, so
+      a setup edit reruns all of that plugin's tests.
     """
     guards = {}
     for path in tree:

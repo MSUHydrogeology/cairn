@@ -34,6 +34,7 @@ Guards:
 - dev.tools._test_graph.core.store.find_store
 - dev/tools/_test_graph/languages/rust/reader.py
 - dev/tools/git_read.py::run_git
+- dev.tools._test_graph.core.select.replay
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/rust/reader.py — computed-load

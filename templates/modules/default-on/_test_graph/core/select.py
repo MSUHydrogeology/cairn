@@ -77,6 +77,12 @@ def changed_definitions(oldTree, newTree, config):
         Status is ``'added'``, ``'deleted'`` or ``'changed'``; a rename shows as
         a deletion and an addition. ``'opaque'`` lists each changed module that
         is opaque on either side.
+
+    Promises:
+    - Return ``{'definitions': [(path, qualified name, status)], 'opaque': [path]}`` for every file whose bytes
+      differ, with status ``added``, ``deleted`` or ``changed``.
+    - List a changed module that is opaque on either side under ``opaque``; a rename shows as a deletion and an
+      addition.
     """
     definitions = []
     opaque = []
@@ -668,6 +674,12 @@ def replay(root, pathCommits, pathJunit, out, err, config):
     package change selects it. Each test file the commit added or edited is
     printed as ``selected``, or as ``missed`` with ``new`` or ``edited``; the
     last line gives the pairs selected over all pairs (recall).
+
+    Promises:
+    - Return 2 when a listed revision does not verify or has no parent, or the commits file cannot be read.
+    - For each commit, print every test file it added or edited as ``selected`` or ``missed`` (``new`` or
+      ``edited``), judged on two trees that differ only under the package folder, then print the recall over all
+      pairs.
     """
     try:
         revs = Path(pathCommits).read_text(encoding='utf-8').split()
@@ -740,7 +752,12 @@ def replay(root, pathCommits, pathJunit, out, err, config):
 
 
 def print_selection(result, out, err, config):
-    """Print a selection: test paths to ``out``, everything else to ``err``; return 0."""
+    """Print a selection: test paths to ``out``, everything else to ``err``; return 0.
+
+    Promises:
+    - Print each selected test path to ``out``, one per line, and every other finding (unguarded, fallback, setup
+      review, not analyzed, not printed, opaque, worktree limit) to ``err``; return 0.
+    """
     for path in result['selected']:
         print(path, file=out)
     for path, name in result['unguarded']:

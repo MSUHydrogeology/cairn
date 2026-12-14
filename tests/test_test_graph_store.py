@@ -33,6 +33,30 @@ Guards:
 - dev.tools._test_graph.languages.python.marks.excluded_on_platform
 - dev.tools._test_graph.languages.python.marks.platform_companions
 - dev.tools._test_graph.core.run._prepare_run
+- dev.tools._test_graph.core.environment.is_listed
+- dev.tools._test_graph.core.environment.owner_marks
+- dev.tools._test_graph.core.environment.canary_files
+- dev.tools._test_graph.core.environment.runner_identity_key
+- dev.tools._test_graph.core.environment.marking_canary_files
+- dev.tools._test_graph.core.environment.fingerprint_programs
+- dev.tools._test_graph.core.environment.scope_plugins
+- dev.tools._test_graph.core.status.with_skip_mark_leftout
+- dev.tools._test_graph.core.status.observation_backend
+- dev.tools._test_graph.core.status.observation_matches
+- dev.tools._test_graph.core.status.print_unguarded
+- dev.tools._test_graph.core.status.print_misses
+- dev.tools._test_graph.core.status.environment_scope
+- dev.tools._test_graph.core.store.is_plain
+- dev.tools._test_graph.core.store.store_is_plain
+- dev.tools._test_graph.core.store.valid_path
+- dev.tools._test_graph.core.store.board_refusal
+- dev.tools._test_graph.core.store.empty_board
+- dev.tools._test_graph.core.store.StoredBoardError
+- dev.tools._test_graph.core.store.read_store_file
+- dev.tools._test_graph.core.store.translate_stored_graph
+- dev.tools._test_graph.core.store.expand_board
+- dev.tools._test_graph.core.environment.with_rechecked_identities
+- dev.tools._test_graph.core.status.is_admitted
 
 """
 

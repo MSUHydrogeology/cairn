@@ -142,7 +142,12 @@ def read_local_blobs(root, blobIds):
 
 
 def read_local_blob(root, blobId):
-    """Read at most one bounded, exact local Git blob (at most ``facts.SIZE_LIMIT_BYTES``), or None."""
+    """Read at most one bounded, exact local Git blob (at most ``facts.SIZE_LIMIT_BYTES``), or None.
+
+    Promises:
+    - Return the bytes of one exact local Git blob of at most ``facts.SIZE_LIMIT_BYTES``, or None when it cannot be
+      read within those limits.
+    """
     return read_local_blobs(root, [blobId]).get(blobId)
 
 
@@ -467,7 +472,12 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
 
 
 def data_value(path, blobId, content):
-    """Keep data file type or refusal beside its blob id for later comparisons."""
+    """Keep data file type or refusal beside its blob id for later comparisons.
+
+    Promises:
+    - Return the Markdown reader's value for a Markdown file; otherwise the blob ID as bytes, prefixed with
+      ``refused:`` for an unreadable blob or refused content.
+    """
     reader = test_graph_paths.document_reader(path)
     if reader is not None and reader.is_markdown(path):
         return reader.data_value(path, blobId, content)
@@ -482,7 +492,12 @@ def _tag_tracked(path, found):
 
 
 def untag_tracked(path, content):
-    """Return a tracked document's content without its type mark."""
+    """Return a tracked document's content without its type mark.
+
+    Promises:
+    - Return a tracked document's content without its type mark, or the content unchanged when no document reader
+      handles the path.
+    """
     reader = test_graph_paths.document_reader(path)
     return content if reader is None else reader.untag_tracked(content)
 
@@ -494,7 +509,11 @@ def _is_tracked(path, content):
 
 
 def regular_prose(path, value):
-    """Return True for the value of a regular Markdown file (not a link or an unreadable one)."""
+    """Return True for the value of a regular Markdown file (not a link or an unreadable one).
+
+    Promises:
+    - Return True only for the value of a regular Markdown file: not a link and not unreadable.
+    """
     reader = test_graph_paths.document_reader(path)
     return reader is not None and reader.is_regular_value(value)
 

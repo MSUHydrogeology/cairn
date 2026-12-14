@@ -77,21 +77,6 @@ def _init_testpaths(root, parsed):
     return name
 
 
-def _read_pyproject_bytes(root):
-    """Return the bytes of ``root``'s ``pyproject.toml`` through the session kernel's checked reader.
-
-    A link, a non-file, a change during the read or more than ``config.CONFIG_LIMIT`` bytes is a ``ValueError`` with
-    fixed text; a missing file keeps ``FileNotFoundError``.
-    """
-    kernel = paths.session_kernel()
-    try:
-        return kernel.read_regular_bytes(root / 'pyproject.toml', config.CONFIG_LIMIT, root=root)
-    except FileNotFoundError:
-        raise
-    except (OSError, kernel.LifecycleError):
-        raise ValueError('pyproject.toml is not a plain TOML file of at most 64 KiB') from None
-
-
 def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root=None, source_roots=None):
     """Append a complete default ``[tool.test_graph]`` table to the repository's ``pyproject.toml``.
 
@@ -110,7 +95,9 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
         raise ValueError('pyproject.toml already has a [tool.test_graph] table')
     raw = b''
     if parsed is not None:
-        raw = _read_pyproject_bytes(root)
+        raw = config.read_pyproject_bytes(root)
+        if raw is None:
+            raise ValueError(config.PYPROJECT_PROBLEM)
     if plugin is None:
         folderTests = _init_testpaths(root, parsed)
         activePython = True
@@ -253,7 +240,10 @@ def convert_table(start):
     if not moved:
         raise ValueError('the table has no key to move')
     target = root / 'pyproject.toml'
-    original = _read_pyproject_bytes(root).decode('utf-8')
+    raw = config.read_pyproject_bytes(root)
+    if raw is None:
+        raise ValueError(config.PYPROJECT_PROBLEM)
+    original = raw.decode('utf-8')
     tests = next((entry['path'] for entry in table.get('roots', ()) if entry.get('kind') == 'tests'), 'tests')
     names = languages.test_files('python').test_name
     hasPython = False

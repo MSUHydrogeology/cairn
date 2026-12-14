@@ -54,7 +54,13 @@ OPERATORS = ('and', 'or', 'not')
 
 
 def plugin_inputs(name, entry):
-    """Ask a runner which configured files belong in its result keys."""
+    """Ask a runner which configured files belong in its result keys.
+
+    Promises:
+    - Return the configured files a language's runner names through its ``project_inputs`` for ``entry``, as a set.
+    - Return an empty set when the entry holds only ``tests``, ``setup`` and ``canaries`` or the runner names no
+      inputs.
+    """
     if not set(entry) - {'tests', 'setup', 'canaries'}:
         return set()
     method = getattr(languages.runner_for(name), 'project_inputs', None)
@@ -74,6 +80,11 @@ def _root_settings_files(plugins):
 
 
 def python_input(config):
+    """Return the Python entry's relative ``python_interpreter`` path, which the result keys read as an input.
+
+    Promises:
+    - Return the configured ``python_interpreter`` when it is a relative path with a ``/``; otherwise None.
+    """
     path = entry_setting(config, 'python', 'python_interpreter', '')
     return path if '/' in path and not os.path.isabs(path) else None
 
@@ -82,6 +93,11 @@ def config_text(value, key, pattern, empty=False):
     """Return ``value`` if it is text of at most 100 characters that fully matches ``pattern``.
 
     ``empty`` also accepts ``''`` (the feature is off). Anything else raises ``ValueError`` naming ``key``.
+
+    Promises:
+    - Return ``value`` unchanged when it is text of at most 100 characters that fully matches ``pattern``.
+    - Accept ``''`` only when ``empty`` is set; refuse an operator word where an identifier is asked for.
+    - Raise ``ValueError`` naming ``key`` for anything else.
     """
     if not isinstance(value, str) or len(value) > _CONFIG_STRING:
         raise ValueError(f'{key}: must be text of at most {_CONFIG_STRING} characters')
@@ -99,6 +115,13 @@ def config_path(value, key, home=False, empty=False):
 
     Each part is a plain name (a repository part may not start with ``.``; a home part may, but not
     ``.git``), not ending in ``.``, not a reserved device name; the path has no leading or trailing ``/``.
+
+    Promises:
+    - Return the path's ``/``-separated parts when every part is a plain name of its kind and the path is at most
+      100 characters.
+    - Return ``[]`` for ``''`` when ``empty`` is set.
+    - Raise ``ValueError`` naming ``key`` for a non-text value, a part ending in ``.``, a reserved device name,
+      ``.git`` in a home path or an empty part.
     """
     if empty and value == '':
         return []
@@ -130,7 +153,12 @@ def _config_entries(value, key, keys, limit=_CONFIG_LIST):
 
 
 def moved_key(key):
-    """Return the language that accepts a table key which used to sit at the top level, or None."""
+    """Return the language that accepts a table key which used to sit at the top level, or None.
+
+    Promises:
+    - Return the name of the language whose runner now accepts a former top-level table key, or None when no
+      language claims it.
+    """
     for name in languages.BACKENDS:
         if key in getattr(languages.runner_for(name), 'moved_keys', ()):
             return name
@@ -220,6 +248,11 @@ def validate_table(table):
     """Raise ``ValueError`` naming the key unless ``table`` follows every rule of the configuration table.
 
     The rules are the plan's Validation paragraph; this checks values only (no file is looked at).
+
+    Promises:
+    - Return None for a table that follows every rule of ``[tool.test_graph]``, reading no file.
+    - Raise ``ValueError`` naming the first key that breaks a rule; a key that moved to a language entry names that
+      entry and ``init --convert``.
     """
     if not isinstance(table, dict):
         raise ValueError('[tool.test_graph] must be a table')
@@ -356,6 +389,11 @@ def exact_entry(pathBase, parts, key, isFile=False):
 
     Every part must be a real folder (no link or junction); the last must be a regular, non-link
     file when ``isFile``. Raises ``ValueError`` naming ``key``.
+
+    Promises:
+    - Return the joined path when each part names an entry of its parent exactly, case included.
+    - Raise ``ValueError`` naming ``key`` for a missing part, a link or junction, a part that is not a folder, or a
+      last part that is not a regular file when ``isFile`` is set.
     """
     pathCurrent = Path(pathBase)
     for index, part in enumerate(parts):
@@ -374,25 +412,41 @@ def exact_entry(pathBase, parts, key, isFile=False):
     return pathCurrent
 
 
+PYPROJECT_PROBLEM = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
+
+
+def read_pyproject_bytes(folder):
+    """Return the bytes of one folder's ``pyproject.toml`` through the session kernel's checked reader.
+
+    Promises:
+    - Return the file's bytes when it is a regular, non-link file of at most ``CONFIG_LIMIT`` bytes that does not
+      change during the read; return None when the folder has no such file.
+    - Raise ``ValueError`` with ``PYPROJECT_PROBLEM`` and no file content for a link, a non-file, a file that changes
+      during the read or one over the limit.
+    """
+    folder = Path(folder)
+    kernel = paths.session_kernel()
+    try:
+        return kernel.read_regular_bytes(folder / 'pyproject.toml', CONFIG_LIMIT, root=folder)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except (OSError, kernel.LifecycleError):
+        raise ValueError(PYPROJECT_PROBLEM) from None
+
+
 def read_pyproject(folder):
     """Return the parsed ``pyproject.toml`` of one folder as a dict, or None when the folder has no such file.
 
     The file must be a regular, non-link file of at most 64 KiB, in strict UTF-8 and TOML, parsed as data with
     ``tomllib``; anything else is a ``ValueError`` with fixed text and no file content.
     """
-    folder = Path(folder)
-    problem = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
-    kernel = paths.session_kernel()
-    try:
-        raw = kernel.read_regular_bytes(folder / 'pyproject.toml', CONFIG_LIMIT, root=folder)
-    except (FileNotFoundError, NotADirectoryError):
+    raw = read_pyproject_bytes(folder)
+    if raw is None:
         return None
-    except (OSError, kernel.LifecycleError):  # a link, a non-file, a change during the read or over the limit
-        raise ValueError(problem) from None
     try:
         return tomllib.loads(raw.decode('utf-8'))
     except (ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
-        raise ValueError(problem) from None
+        raise ValueError(PYPROJECT_PROBLEM) from None
 
 
 def settings_hash(table):

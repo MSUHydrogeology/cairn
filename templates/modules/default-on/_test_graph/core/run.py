@@ -203,7 +203,13 @@ def roster_module(root):
     """Return Cairn's roster module, or None when ``pyproject.toml`` has no ``test_graph_roster`` key.
 
     Any other value of the key that is not a table is refused. The module is imported only when the table is
-    there, so a project without a roster never loads it."""
+    there, so a project without a roster never loads it.
+
+    Promises:
+    - Return the roster module when ``pyproject.toml`` has a ``test_graph_roster`` table, importing it only then;
+      return None when the key is absent.
+    - Raise ``ValueError`` when the key holds something other than a table.
+    """
     parsed = test_graph_config.read_pyproject(root)
     tool = parsed.get('tool') if parsed is not None else None
     if not isinstance(tool, dict) or 'test_graph_roster' not in tool:
@@ -215,7 +221,12 @@ def roster_module(root):
 
 
 def platform_files(root):
-    """Read Cairn's existing test-file roster for this host."""
+    """Read Cairn's existing test-file roster for this host.
+
+    Promises:
+    - Return the roster's test files for this host (mac, linux or windows).
+    - Raise ``ValueError`` on another platform, when the project has no roster, or when the roster gives no files.
+    """
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
     if host is None:
         raise ValueError('cross-platform graph checks require macOS, Linux or Windows')
@@ -231,19 +242,35 @@ def platform_files(root):
 def host_roster(root):
     """This host's roster files, or None when there is no roster or the host is not mac, linux or windows.
 
-    Plain ``run`` and ``status`` leave out every test file not flagged for this host."""
+    Plain ``run`` and ``status`` leave out every test file not flagged for this host.
+
+    Promises:
+    - Return this host's roster files, or None when the project has no roster or the platform is not macOS, Linux or
+      Windows.
+    """
     if roster_module(root) is None or sys.platform not in ('darwin', 'linux', 'win32'):
         return None
     return platform_files(root)
 
 
 def release_only_files(root):
+    """Return the roster's release-only test files.
+
+    Promises:
+    - Return the roster's release-only paths, or an empty set when the project has no roster.
+    """
     roster = roster_module(root)
     return frozenset() if roster is None else roster.release_only_paths(root)
 
 
 def launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, **options):
-    """Launch a registered framework with its own execution and evidence transport."""
+    """Launch a registered framework with its own execution and evidence transport.
+
+    Promises:
+    - Return ``(status, raw)`` from the runner of ``backend`` for ``paths``.
+    - For a runner that reports its runtime, pass the approved identity from ``fingerprint`` and raise
+      ``ValueError`` when the reported runtime does not match it.
+    """
     runner = runner_for(backend)
     if runner.reports_runtime and fingerprint is not None:  # a runner that reports live checks its runtime against this first
         options['approved'] = environment.fingerprint_programs(fingerprint).get(environment.runner_identity_key(backend))
@@ -259,7 +286,11 @@ def launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fing
 
 
 def fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, config, **options):
-    """Build the same per-file merge rows from each plugin's verified report."""
+    """Build the same per-file merge rows from each plugin's verified report.
+
+    Promises:
+    - Return the runner's own per-file merge rows for a verified report, as its ``fold`` gives them.
+    """
     return runner_for(backend).fold(root, paths, status, raw, config=config, workers=workers, mark=mark, **options)
 
 
@@ -1299,7 +1330,16 @@ def _print_run_results(plan, results, accepted, out, groups=None):
 
 def run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=None, *,
                 config, preview=False, approved=None, resume=False, named=None):
-    """Preview the initial launches, or run them and publish admitted evidence."""
+    """Preview the initial launches, or run them and publish admitted evidence.
+
+    Promises:
+    - Return 2 for ``--files`` with ``--full`` or ``--spot``; with ``preview``, print the planned launches and
+      return 0 without running anything.
+    - Return 4, recording nothing, when a required canary file is missing, the run is outside its approved scope,
+      the tests are not committed, or the private checkout fails.
+    - Otherwise run the plan in a private checkout of HEAD and return the run's status after publishing the evidence
+      it admits.
+    """
     if named is not None and (full or spot is not None):
         print('usage: --files excludes --full and --spot', file=err)
         return 2
@@ -1610,11 +1650,21 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
 
 
 def release_config(candidate, config, paths):
-    """Scope ``config`` to the runners of ``paths`` and give it the identities the candidate rechecked."""
+    """Scope ``config`` to the runners of ``paths`` and give it the identities the candidate rechecked.
+
+    Promises:
+    - Return a copy of ``config`` scoped to the runners of ``paths`` and holding the identities the candidate
+      rechecked (``{}`` when none).
+    """
     return {**environment.scope_plugins(config, paths), 'identities': candidate.identities or {}}
 
 
 def release_fingerprint(root, config):
+    """Return the environment fingerprint a release check compares.
+
+    Promises:
+    - Return ``environment_fingerprint(root, config=config)`` for the release-scoped ``config``.
+    """
     return environment.environment_fingerprint(root, config=config)
 
 
@@ -1680,6 +1730,11 @@ def log_run(root, started, ended, exit_status):
     the plan's Test time and Test files run. A compiled run can add bounded compiler observations. Only a run
     that launched tests is logged, and logging never creates the store folder. A store that cannot be
     written records nothing, and the run's result is never changed.
+
+    Promises:
+    - Append one JSON line to the store's runs log for a run that launched tests: start, end, exit status, run
+      identity, file count, summed seconds and sorted file names (omitted for a very large run).
+    - Create no store folder, record nothing when the store cannot be written, and never change the run's result.
     """
     try:
         if not RUN_TOTALS.get('launched'):

@@ -30,7 +30,7 @@ from typing import Iterable, Mapping, NamedTuple
 
 import io
 import random
-from . import config as test_graph_config, environment, paths as test_graph_paths, roster as test_graph_roster, run, status, store, trees
+from . import config as test_graph_config, environment, paths as test_graph_paths, run, status, store, trees
 from .. import languages
 
 
@@ -200,6 +200,7 @@ def open_candidate(root: Path) -> Candidate:
       Reuse the saved project Python probe when the roster uses it, without running the interpreter.
     - Derive test membership from the verified committed tree.
     """
+    from . import roster as test_graph_roster  # loaded here so a command that opens no release candidate never loads it
 
     root = root.resolve(strict=True)
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
@@ -659,6 +660,15 @@ def run_release_spot_check(candidate, board, path_store, seed, out, err, *, conf
     Requires a passing release verdict. The sample is drawn from every release file the graph shows green,
     release-only files included. It passes only when every launch exits 0, every sampled file passes, and
     each no-skip-tier file's fresh skips pass ``release.skip_gap``. It writes nothing.
+
+    Promises:
+    - Return 0 only when the release verdict passes and every sampled file passes, each no-skip-tier file's fresh
+      skips are covered, and every launch exits 0; otherwise return 1.
+    - Sample a tenth (rounded up) of this host's green release files with ``seed`` (a fresh one when None), print
+      the seed and the sample, and run them in shuffled case order.
+    - Refuse with 1, running nothing further, when the verdict fails, the sample does not fit the named test limit,
+      or the checkout or environment changes before or during execution.
+    - Write nothing to the graph.
     """
     verdict = io.StringIO()
     try:

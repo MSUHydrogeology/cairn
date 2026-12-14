@@ -36,7 +36,12 @@ def _blob_of(path, ids):
 
 
 def nests_outside_functions(summary, name, qualName):
-    """Return True if ``qualName`` is nested in the top-level ``name`` with no function between them."""
+    """Return True if ``qualName`` is nested in the top-level ``name`` with no function between them.
+
+    Promises:
+    - Return True when ``qualName`` sits inside the top-level ``name`` through classes only; False when a function
+      lies between them or ``qualName`` is not under ``name``.
+    """
     if not qualName.startswith(name + '.'):
         return False
     parts = qualName.split('.')

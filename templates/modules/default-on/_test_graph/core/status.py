@@ -292,6 +292,11 @@ def with_skip_mark_leftout(tree, config):
 
     Set only when no roster decides (``ordinaryPlatform`` is None); a roster run returns ``config`` unchanged.
     Computed from the ``tree`` bytes the caller has just read. Release paths never call it.
+
+    Promises:
+    - Return a copy of ``config`` with ``ordinaryLeftOut``: the listed test files in ``tree`` that this host's skip
+      marks leave out.
+    - Return ``config`` unchanged when a roster decides the host's files (``ordinaryPlatform`` is set).
     """
     if config.get('ordinaryPlatform') is not None:
         return config
@@ -312,7 +317,12 @@ _OBSERVATION = re.compile(r'v1:([0-9a-f]{64}):[0-9a-f]{64}')
 
 
 def observation_backend(path, config):
-    """Return the file's backend when it binds a result to installed inputs."""
+    """Return the file's backend when it binds a result to installed inputs.
+
+    Promises:
+    - Return the runner that owns the test file when that runner binds results to an installed-input stamp;
+      otherwise None.
+    """
     if backend := paths.test_plugin(path, config):
         if getattr(runner_for(backend), 'observation_stamp', None) is not None:
             return backend
@@ -320,7 +330,13 @@ def observation_backend(path, config):
 
 
 def observation_matches(backend, binding, root, config, stamps):
-    """Check the binding against an installed-input stamp measured for this operation."""
+    """Check the binding against an installed-input stamp measured for this operation.
+
+    Promises:
+    - Return True when ``binding`` matches the backend's installed-input stamp measured once for this operation
+      (cached in ``stamps``), or when there is no backend and no binding.
+    - Return False for a malformed binding or a stamp the runner cannot measure.
+    """
     if backend is None:
         return binding is None
     if not isinstance(binding, str) or (match := _OBSERVATION.fullmatch(binding)) is None:
@@ -449,7 +465,12 @@ def board_report(board, tree, ids, *, config, cache=None):
 
 
 def print_unguarded(unguarded, out):
-    """Print the unguarded list (changed definitions no test guards); every string goes through ``_safe``."""
+    """Print the unguarded list (changed definitions no test guards); every string goes through ``_safe``.
+
+    Promises:
+    - Print nothing for an empty list; otherwise a heading and one line per changed definition no test guards, each
+      string made safe to show.
+    """
     if unguarded:
         print('unguarded changes (no test guards them):', file=out)
         for path, name in unguarded:
@@ -493,7 +514,12 @@ def find_misses(report, tree, ids, results, worktreeName, *, config):
 
 
 def print_misses(misses, out):
-    """Print one block per miss; every string goes through ``_safe``. A miss from ``run`` has no ``seq`` yet."""
+    """Print one block per miss; every string goes through ``_safe``. A miss from ``run`` has no ``seq`` yet.
+
+    Promises:
+    - Print one block per miss: the file, its run (when saved) and worktree, then each change since its pass,
+      marking with ``*`` a change no test guards, and a count of changes not listed; every string made safe to show.
+    """
     for miss in misses:
         where = (f"run {miss['seq']}, " if 'seq' in miss else '') + f"worktree {paths.display(miss['worktree'])}"
         print(f"miss: {paths.display(miss['path'])} was green, failed ({where})", file=out)
@@ -507,7 +533,12 @@ def print_misses(misses, out):
 
 
 def environment_scope(fingerprint, backends):
-    """Leave out the runner identities of runners outside ``backends``."""
+    """Leave out the runner identities of runners outside ``backends``.
+
+    Promises:
+    - Return the fingerprint with its runner identities kept only for runners in ``backends``; other programs stay.
+    - Return the fingerprint unchanged when it holds no runner identity.
+    """
     value = fingerprint.get('programs', '')
     if '@runner:' not in value:
         return fingerprint

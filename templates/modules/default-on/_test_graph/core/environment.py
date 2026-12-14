@@ -25,6 +25,9 @@ def is_listed(path, *, config):
 
     A test file, printable, with no ``::`` and not under the table's skip folder (those tests are
     outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to a runner.
+
+    Promises:
+    - Return True only for a printable test file path with no ``::`` that is outside the table's skip folder.
     """
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     return (test_graph_paths.is_test_file(path, config) and '::' not in path and path.isprintable()
@@ -176,12 +179,21 @@ def mark_expr(config, marker=None):
 
 
 def owner_marks(backend):
-    """Return True when the backend's runner honors a ``mark`` expression, so its canaries may split by program marker."""
+    """Return True when the backend's runner honors a ``mark`` expression, so its canaries may split by program marker.
+
+    Promises:
+    - Return True when the backend's runner applies ``mark`` expressions (``applies_marks``), else False.
+    """
     return bool(getattr(runner_for(backend), 'applies_marks', False))
 
 
 def canary_files(tree, backend, *, config):
-    """Return the listed test files of ``backend`` that its entry names as canaries, by file or by folder."""
+    """Return the listed test files of ``backend`` that its entry names as canaries, by file or by folder.
+
+    Promises:
+    - Return the listed test files of ``backend`` that its entry names as canaries, by file (``canaries``) or by
+      folder (``canary_folders``).
+    """
     entry = config['plugins'][backend]
     folders = tuple(entry['tests'].rstrip('/') + '/' + folder + '/' for folder in entry.get('canary_folders', ()))
     files = set(entry.get('canaries', ()))
@@ -230,16 +242,31 @@ def canary_parts(accepted, current, tree, *, config, backend):
 
 
 def marking_canary_files(tree, *, config):
-    """Return the canary files of every enabled runner that honors marks: the general canary's files."""
+    """Return the canary files of every enabled runner that honors marks: the general canary's files.
+
+    Promises:
+    - Return the canary files of every enabled runner that applies marks, as one set.
+    """
     return {path for backend in config['plugins'] if owner_marks(backend)
             for path in canary_files(tree, backend, config=config)}
 
 
 def runner_identity_key(backend):
+    """Return the fingerprint's programs key for a runner's identity.
+
+    Promises:
+    - Return ``@runner:<backend>``, a key outside the configured program and home-file names.
+    """
     return '@runner:' + backend  # outside the configured program and home-file namespaces
 
 
 def fingerprint_programs(fingerprint):
+    """Return the programs table stored in an environment fingerprint.
+
+    Promises:
+    - Return the decoded ``programs`` JSON object of ``fingerprint``.
+    - Return ``{}`` when the entry is missing, is not valid JSON or is not an object.
+    """
     try:
         programs = json.loads(fingerprint.get('programs', ''))
     except (TypeError, ValueError):
@@ -304,7 +331,12 @@ def environment_gate(board, full, err, *, explicit=False):
 
 
 def plugin_batches(paths, config):
-    """Group an already checked selection by its registered test owner."""
+    """Group an already checked selection by its registered test owner.
+
+    Promises:
+    - Return ``{runner: [paths]}``, keeping each runner's paths in the given order.
+    - Raise ``ValueError`` when a path has no runner plugin.
+    """
     batches = {}
     for path in paths:
         backend = test_graph_paths.test_plugin(path, config)
@@ -315,7 +347,12 @@ def plugin_batches(paths, config):
 
 
 def scope_plugins(config, paths):
-    """Return ``config`` with ``runPlugins``: the sorted runners that own ``paths``."""
+    """Return ``config`` with ``runPlugins``: the sorted runners that own ``paths``.
+
+    Promises:
+    - Return a copy of ``config`` with ``runPlugins`` set to the sorted runners that own ``paths``.
+    - Raise ``ValueError`` as ``plugin_batches`` does for a path with no runner.
+    """
     return {**config, 'runPlugins': tuple(sorted(plugin_batches(paths, config)))}
 
 

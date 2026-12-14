@@ -85,6 +85,11 @@ def is_plain(pathItem, pathParent):
     """Return True unless ``pathItem`` is a symlink or junction, or resolves outside ``pathParent``.
 
     A path that does not exist is plain. The check is the session kernel's ``assert_not_linked``.
+
+    Promises:
+    - Return True when ``pathItem`` is not a link or junction and stays inside ``pathParent``, as the session
+      kernel's ``assert_not_linked`` checks; a path that does not exist is plain.
+    - Return False otherwise.
     """
     kernel = paths.session_kernel()
     try:
@@ -99,6 +104,10 @@ def store_is_plain(pathStore):
 
     Check again before publishing because a run can take time and the
     store can be swapped meanwhile.
+
+    Promises:
+    - Return True when the store folder is plain (``is_plain``) inside the Git common directory that holds it; False
+      otherwise.
     """
     pathCommon = Path(pathStore).parent
     return is_plain(Path(pathStore), pathCommon)
@@ -164,6 +173,10 @@ def valid_path(path, roots=None, *, config):
     encodes to UTF-8) and be at most 400 characters. Whether it is also a test file is a separate
     rule (``paths.is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
     path must meet too.
+
+    Promises:
+    - Return True only for text of at most 400 printable characters under one of ``roots`` (default: the configured
+      roots, or exactly a configured root file) with no backslash, ``::``, or empty, ``.`` or ``..`` part.
     """
     return (
         isinstance(path, str) and len(path) <= 400 and path.isprintable()
@@ -204,6 +217,12 @@ def board_refusal(board, *, config):
 
     Well-formed ordinary records and misses from another worktree's test
     roots are dropped here. They do not invalidate the rest of the graph.
+
+    Promises:
+    - Return a fixed reason when an expanded graph is unusable (malformed fields, text that is not UTF-8, paths or
+      records outside the rules), else ``''``.
+    - Drop well-formed ordinary records and misses from another worktree's test roots, which do not make the rest
+      unusable.
     """
     stack = [board]
     while stack:
@@ -301,7 +320,11 @@ def valid_skips(path, skips, skipped):
 
 
 def empty_board():
-    """Return a graph with no records."""
+    """Return a graph with no records.
+
+    Promises:
+    - Return a graph of the current format with sequence 0, no fingerprints, no files and a fresh random generation.
+    """
     return {
         'format': FORMAT, 'seq': 0,
         'fingerprints': [], 'files': {}, 'generation': os.urandom(16).hex(),
@@ -309,7 +332,12 @@ def empty_board():
 
 
 class StoredBoardError(ValueError):
-    """A saved graph that must be left intact."""
+    """A saved graph that must be left intact.
+
+    Promises:
+    - Mark a saved graph that must be left intact; it is a ``ValueError``, so callers that refuse bad values also
+      refuse it.
+    """
 
 
 class _PublishRefused(Exception):
@@ -372,7 +400,14 @@ def _legacy_reason(name, version=None):
 
 
 def read_store_file(pathBoard, *, for_write=False):
-    """Read the canonical file and report an unavailable or incompatible graph."""
+    """Read the canonical file and report an unavailable or incompatible graph.
+
+    Promises:
+    - Return ``(graph, reason)``: the parsed graph, with ``''`` when it is usable, or a fixed reason when it is
+      missing, unreadable, older, newer or due for conversion.
+    - With ``for_write``, raise ``StoredBoardError`` instead of returning a reason for a graph a writer must not
+      touch.
+    """
     if not os.path.lexists(pathBoard):
         name = _legacy_result(pathBoard)
         if name and for_write:
@@ -507,6 +542,11 @@ def translate_stored_graph(pathStore, *, config, err):
     """Translate a format-11, -12 or -13 graph before a writing command reads it. Other formats are left alone.
 
     The writer lock is taken only when the saved graph has a format this converts.
+
+    Promises:
+    - Convert a saved format 11, 12 or 13 graph to the current format under the writer lock; leave any other graph
+      untouched without taking the lock.
+    - Raise ``StoredBoardError`` when the lock is refused or the conversion fails, leaving the saved file as it was.
     """
     board, _ = read_store_file(Path(pathStore) / GRAPH_NAME)
     if not _is_converted_format(board):
@@ -548,7 +588,13 @@ def _compact_board(board):
 
 
 def expand_board(board):
-    """Validate key references and expand them to complete input keys."""
+    """Validate key references and expand them to complete input keys.
+
+    Promises:
+    - Return the graph with every result key reference expanded to its complete input key.
+    - Raise ``ValueError`` for another format, a malformed or overlong key table, or a reference the table does not
+      hold.
+    """
     if not (isinstance(board, dict) and type(board.get('format')) is int and board['format'] == FORMAT):
         raise ValueError('the format number is not one this tool reads')
     table = board.get(_KEY_TABLE)

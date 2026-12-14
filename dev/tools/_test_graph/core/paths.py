@@ -81,6 +81,11 @@ def kind(path, config):
 
     A path under one of the table's ``unread_folders``, or named in its ``unread_files``, has no kind: the
     graph does not read it.
+
+    Promises:
+    - Return ``'root_file'`` for a configured root file, else the kind of the first configured root prefix that
+      holds the path.
+    - Return None for a path under ``unread_folders``, named in ``unread_files`` or outside every root.
     """
     if path in config['rootFiles']:
         return 'root_file'
@@ -93,12 +98,23 @@ def kind(path, config):
 
 
 def prebuilt_suffixes(config):
-    """Map configured compiled runners to the prebuilt suffixes their results depend on."""
+    """Map configured compiled runners to the prebuilt suffixes their results depend on.
+
+    Promises:
+    - Return ``{runner: suffixes}`` for each enabled runner that declares ``prebuilt_suffixes``; runners declaring
+      none are left out.
+    """
     return {name: suffixes for name in config.get('plugins', {})
             if (suffixes := getattr(languages.runner_for(name), 'prebuilt_suffixes', ()))}
 
 
 def is_prebuilt(path, suffixes, config):
+    """Return whether a path is a prebuilt artifact the graph reads.
+
+    Promises:
+    - Return True when the path's suffix, compared without case, is one of ``suffixes`` and the path is not unread
+      by the table.
+    """
     return (os.path.splitext(path)[1].casefold() in suffixes and not path.startswith(config.get('unread', ()))
             and path not in config.get('unreadFiles', ()))
 
@@ -121,39 +137,69 @@ def code_reader(path, config):
 
 
 def document_reader(path):
-    """Return the reader of a path that is a document, or None."""
+    """Return the reader of a path that is a document, or None.
+
+    Promises:
+    - Return the registered reader of ``path`` when its role is ``document``; otherwise None.
+    """
     reader = languages.reader_for(path)
     return reader if reader is not None and reader.ROLE == 'document' else None
 
 
 def is_prose(path):
-    """Return True for a prose file (regular Markdown)."""
+    """Return True for a prose file (regular Markdown).
+
+    Promises:
+    - Return True only for a path whose document reader calls it Markdown.
+    """
     reader = document_reader(path)
     return reader is not None and reader.is_markdown(path)
 
 
 def is_code_path(path, config):
-    """Return True for source in a walked or tracked code tree."""
+    """Return True for source in a walked or tracked code tree.
+
+    Promises:
+    - Return True when a code reader handles the path and its root kind is ``walked``, ``code``, ``plain`` or
+      ``declared``.
+    """
     return code_reader(path, config) is not None and kind(path, config) in ('walked', 'code', 'plain', 'declared')
 
 
 def is_declared_source(path, config):
-    """Identify tracked source whose declaration is compared by the selector."""
+    """Identify tracked source whose declaration is compared by the selector.
+
+    Promises:
+    - Return True for tracked Markdown or code under a ``declared`` root, whose declarations the selector compares.
+    """
     return is_declared_markdown(path, config) or (is_code_path(path, config) and kind(path, config) == 'declared')
 
 
 def is_declaration_document(path, config):
-    """Identify readable document promise owners for coverage inspection."""
+    """Identify readable document promise owners for coverage inspection.
+
+    Promises:
+    - Return True for a data file that a document reader can read, so coverage can inspect its declarations.
+    """
     return document_reader(path) is not None and is_data(path, config)
 
 
 def refused_source(content):
-    """Separate read refusals from regular source when both listings have its blob ID."""
+    """Separate read refusals from regular source when both listings have its blob ID.
+
+    Promises:
+    - Return True when the listed content starts with a NUL byte, the marker of a file the reader refused; False for
+      None or ordinary content.
+    """
     return content is not None and content.startswith(b'\0')
 
 
 def is_declared_markdown(path, config):
-    """Return whether this tracked Markdown file owns selector declarations."""
+    """Return whether this tracked Markdown file owns selector declarations.
+
+    Promises:
+    - Return True for Markdown under a ``declared`` root.
+    """
     return is_prose(path) and kind(path, config) == 'declared'
 
 
@@ -168,7 +214,14 @@ def in_support_folder(plugin, relative_path):
 
 
 def source_plugin(path, config):
-    """Find the enabled reader for a source file's declaration syntax under a configured root, if any."""
+    """Find the enabled reader for a source file's declaration syntax under a configured root, if any.
+
+    Promises:
+    - Return the enabled language whose declaration extension ends the path, when the path is under a configured
+      root.
+    - Return None when no language is enabled, the path is outside every root or no enabled language declares its
+      extension.
+    """
     settings = config.get('plugins')
     if not settings or kind(path, config) is None:
         return None
@@ -207,7 +260,12 @@ def is_test_file(path, config):
 
 
 def is_conftest(path, config):
-    """Return True for a shared test-support file (a ``conftest.py``) under the tests root."""
+    """Return True for a shared test-support file (a ``conftest.py``) under the tests root.
+
+    Promises:
+    - Return True when the path's code reader calls it shared test support (for Python, a ``conftest.py`` under the
+      tests root).
+    """
     reader = code_reader(path, config)
     return reader is not None and reader.is_support(path, config)
 
@@ -216,6 +274,10 @@ def is_data(path, config):
     """Return True for a file a root holds that is never parsed.
 
     A non-``.py`` file under a code root, and every file under any other root.
+
+    Promises:
+    - Return True for a file under a configured root that is not code: a file no code reader handles under a code
+      root, and every file under any other root.
     """
     return kind(path, config) is not None and not is_code_path(path, config)
 

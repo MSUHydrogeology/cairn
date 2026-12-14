@@ -21,13 +21,23 @@ from .. import languages
 
 
 def dotted_name(path, config):
-    """Return the module name of a code path, as its reader names it (a path no code reader handles names itself)."""
+    """Return the module name of a code path, as its reader names it (a path no code reader handles names itself).
+
+    Promises:
+    - Return the module name that the path's code reader gives it, or the path itself when no code reader handles
+      it.
+    """
     reader = paths.code_reader(path, config)
     return path if reader is None else reader.module_name(path, config)
 
 
 def summarize(path, rawBytes, config, needles=(), *, declarations=False):
-    """Return the facts (``core/facts.py``) of one code file, or None if its reader refuses it as opaque."""
+    """Return the facts (``core/facts.py``) of one code file, or None if its reader refuses it as opaque.
+
+    Promises:
+    - Return the facts of one code file from its reader, marked as a test when it is one; return None when the
+      reader refuses it as opaque.
+    """
     return languages.summarize(
         paths.code_reader(path, config), path, rawBytes, config, needles,
         declarations=declarations, isTest=paths.is_test_file(path, config),
@@ -40,6 +50,10 @@ def needle(path, config):
     Root files and Markdown under the tests root need the complete path.
     Other walked data uses its basename. Tracked data uses its basename and
     parent folder name, even when they occur in separate strings.
+
+    Promises:
+    - Return the complete path for a root file or a document named by its path; otherwise the basename and, for
+      tracked data, the parent folder name (``''`` for walked data).
     """
     parts = path.rsplit('/', 2)
     document = paths.document_reader(path)
@@ -49,7 +63,12 @@ def needle(path, config):
 
 
 def bindings(summary, name):
-    """Return the declared alternatives for a binding, or its ordinary single binding."""
+    """Return the declared alternatives for a binding, or its ordinary single binding.
+
+    Promises:
+    - Return a binding's declared alternatives when the summary has them, else a one-item tuple of its ordinary
+      binding, else ``()``.
+    """
     alternatives = summary.get('importAlternatives', {}).get(name)
     if alternatives is not None:
         return alternatives
@@ -421,11 +440,20 @@ def _guard_name(index, token):
 
 
 def under_tests(index, path):
-    """Return whether a path is under the tests root, where support code keeps import reach."""
+    """Return whether a path is under the tests root, where support code keeps import reach.
+
+    Promises:
+    - Return True exactly when ``path`` starts with the configured tests root.
+    """
     return path.startswith(index['config']['testsPrefix'])
 
 
 def unlinked(index, test):
-    """Return whether a test's ``Guards:`` list names nothing, so its reader's default links select it."""
+    """Return whether a test's ``Guards:`` list names nothing, so its reader's default links select it.
+
+    Promises:
+    - Return True for an indexed test whose ``Guards:`` list names no function and no file; False for a test with
+      guards or one the index does not hold.
+    """
     summary = index['tests'].get(test)
     return summary is not None and not (summary['promises'] or summary['fileGuards'])

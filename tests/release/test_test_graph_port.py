@@ -18,6 +18,16 @@ Guards:
 - dev.tools._test_graph.core.release._release_verdict
 - dev.tools._test_graph.core.release.run_release_spot_check
 - dev.tools.remote.main
+- dev.tools._test_graph.core.environment.plugin_batches
+- dev.tools._test_graph.core.run.roster_module
+- dev.tools._test_graph.core.run.platform_files
+- dev.tools._test_graph.core.run.host_roster
+- dev.tools._test_graph.core.run.release_only_files
+- dev.tools._test_graph.core.run.launch_plugin
+- dev.tools._test_graph.core.run.fold_plugin
+- dev.tools._test_graph.core.run.release_config
+- dev.tools._test_graph.core.run.release_fingerprint
+- dev.tools._test_graph.core.run.log_run
 
 Whole-file guard reasons:
 dev/tools/test_graph.py — program
