@@ -1,7 +1,7 @@
 # Plan: Group the source readers and move the graph scanner to core
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-source-reader-folder.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: none yet
