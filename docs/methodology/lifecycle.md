@@ -375,7 +375,7 @@ faithful at all three checkpoints of the loop:
 1. **Decision → implementation (#52) — the fidelity sign-off.** At plan-archive,
    the migration note confirms the **landed implementation commit matches the
    accepted Revised section**, and **names which Revised section governs**.
-   Append-only deliberation keeps superseded designs beside the chosen one, so
+   Revised sections keep superseded designs beside the chosen one, so
    "which section governs" is a real ambiguity (a reader once mistook an
    abandoned design for the accepted one); naming it removes the ambiguity. The
    sign-off rides the coverage-line discipline — it is *falsifiable* (cite the
@@ -575,7 +575,7 @@ does not exist. Work handed to such a plan is a `defer`
 ### The disposition vocabulary
 
 Use the disposition grammar already defined in `proposals.md` >
-"Response — disposition grammars" (they apply to outcome lines), **minus `reject`, plus `guard`**.
+"Review outcomes — disposition grammars" (they apply to outcome lines), **minus `reject`, plus `guard`**.
 The subtraction is deliberate: `reject` answers a *review finding*
 ("this critique is wrong"), and a follow-up that survived to
 archive-time is not rejected — it is `wontfix` **with a rationale**,

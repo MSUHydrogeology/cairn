@@ -621,3 +621,14 @@ def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):
         tree.add(path, text)
     _fold(tree, path, "proposal usual not-a-commit")
     assert tree.board("--next").stdout.startswith("NEXT: stop -- ")
+
+
+def test_a_security_review_entry_alone_is_not_the_proposals_review(tree):
+    path = "dev/proposals/2026-01-01-loader.md"
+    text = (tree.root / path).read_text(encoding="utf-8")
+    tree.add(path, text + SEC)
+    commit = _commit(tree, "security review")
+    tree.add(path, text)
+    _fold(tree, path, f"proposal security {commit} (Reviewer, 2026-01-03)")
+    out = tree.board("--next").stdout
+    assert "review" in out and "Maintainer Decision" not in out

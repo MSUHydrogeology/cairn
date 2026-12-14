@@ -472,14 +472,14 @@ ignored.
 
 ---
 
-## Response — disposition grammars
+## Review outcomes — disposition grammars
 
 Outcome lines under `## Review outcomes` use one of two disposition-grammar vocabularies
 depending on whether the implementing commit already exists. Pick the
 grammar based on context:
 
 **Proposal-Response grammar** (the implementing commit does NOT yet
-exist; the Response is part of the proposal-revision cycle, NOT a
+exist; the outcome line is part of the proposal-revision cycle, NOT a
 code-review record):
 
 * `accept` — accepted; the change will be incorporated in the
@@ -515,7 +515,7 @@ quoted authorization and `wontfix` is bounded by the two eligibility
 rules stated there.
 
 The split exists because the proposal-Response context predates any
-implementing commit — there is no `<sha>` to cite when the Response
+implementing commit — there is no `<sha>` to cite when the outcome line
 is part of the proposal's revision cycle. Conflating the two grammars
 created a "fill in a fake sha" failure mode that the split prevents.
 
@@ -523,7 +523,7 @@ For each numbered critique, write one disposition token from the
 grammar above plus a one-sentence rationale. No silent dropping.
 Brief is fine; precision matters more than length.
 
-**Worked example — proposal Response** (no implementing commit yet):
+**Worked example — proposal outcome line** (no implementing commit yet):
 
 * **[R1]** accept — will incorporate in the next revision.
 * **[R2]** accept with modification — author-specified change named
@@ -532,7 +532,7 @@ Brief is fine; precision matters more than length.
   the relevant module / section.
 * **[R4]** defer — depends on a default only the Maintainer can settle.
 
-**Worked example — code-review Response** (implementing commits exist,
+**Worked example — code-review outcome line** (implementing commits exist,
 so a `<sha>` is referenceable):
 
 * **[F1]** accept (merged at `<sha>`) — …
@@ -573,7 +573,7 @@ and not a summary of purpose written later. Measuring against the
 previous round would make declining a reviewer's suggested addition read
 as a cut, which it is not.
 
-**Declare in the Response or the Revised proposal:**
+**Declare in the outcome line or the Revised proposal:**
 
 ```
 **Scope delta**: preserved | degraded | lost
@@ -604,7 +604,7 @@ recommend one; neither may concede a baseline outcome.
 **Declining a reviewer's proposed expansion is not a reduction.** It
 never entered the baseline, so nothing was lost, no declaration is owed,
 and no remainder record exists to keep. Record the suggestion and the
-reason in the ordinary Response — *Alternatives considered* is the
+reason in the ordinary outcome line — *Alternatives considered* is the
 natural home when the idea is worth preserving.
 
 **And the resolution that should have to argue for itself.** When review
