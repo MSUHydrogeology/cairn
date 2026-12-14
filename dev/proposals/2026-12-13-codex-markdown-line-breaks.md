@@ -1,7 +1,7 @@
 # Put each Markdown paragraph on one source line
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
@@ -51,3 +51,11 @@ None.
 ## Review outcomes
 
 1. Taken. The summary names the cost to adopters. Verification exercises a local edit outside a slot and identifies the existing resolution procedure.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Take on Step 30 after you are done with Step 29, please. Thank you! I am headed to bed. I give you my acceptance in advance on the Step 30 proposal. I'm not even really sure it needs one, but it should have a plan, so that's the best way."
