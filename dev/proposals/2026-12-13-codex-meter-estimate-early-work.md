@@ -61,3 +61,20 @@ A direct declaration loses priority, a reply crosses an end or a project boundar
 ## Scope delta
 
 None in this initial proposal.
+
+## Review -- Codex (Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal seeks to recover a plan and a useful step estimate for replies that a verified launch and a later declaration connect to the same document. I read the proposal, the prior timing study, the committed assignment code, the cost guide and the archive cost-table path. I did not replay the private ledger or run tests.
+
+1. **The step estimate is not distinguishable in the cost table.** `assign_reply` in `dev/tools/_meter/stages.py` returns the same tied status and step for a direct declaration and an inherited assignment. `_cost_table` in `dev/tools/archive.py` groups those rows by step, model and tier, and joins test time using that step. The proposal preserves the step name and asks for prose explaining estimates, but specifies no way for a reader of an archived table to see how much was estimated. The 711 differing-step replies include 660 from two helpers, and the proposal says there are no independent labels for the early work. A wrong step can therefore be presented beside unrelated test time without a visible qualification. Specify how the report and archived table expose the estimated portion, or retain an unknown step for this case; explain the tradeoff if the Maintainer chooses otherwise.
+
+2. **The comparison does not establish which step describes the early work.** The 130-reply check hides the declared step and scores clues against that declaration, which the proposal itself says may describe a later task. It is a check of prediction of the later declaration, not an independent validation of the earlier replies. The prior study in `dev/plans/archive/2026-12-13-meter-launch-and-reporting.md` likewise says its seven-child plan control is too small to establish accuracy. State this limitation beside the 11-of-52 result and avoid using that result as evidence that launch is the more accurate early step; alternatively provide independently labeled early-work examples and their selection method.
+
+**Foundations**
+
+1. **Should this happen as framed?** Recovering the document can improve coverage; assigning a specific step needs the qualification above.
+2. **How does it fit the project?** It extends verified launch inheritance and affects current reports and future archive cost tables.
+3. **Best alternative.** Recover the document with an unknown step where the two step names differ.
+4. **What would show it wrong.** Independent early-work labels showing material misassignment, or changed totals, direct declarations or end handling.
