@@ -1,7 +1,7 @@
 # Plan: Install the consolidated tools and check model choices in Session
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-consolidate-project-tools.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan security 3b20e89b2 (Codex, 2026-12-14); plan usual c6021788c (Codex, 2026-12-14)
@@ -66,6 +66,10 @@ With Cairn Python 3.13.13 on Mac I ran `python -B dev/tools/test_graph.py run --
 2. Taken. Security 2. Step 1 escapes project text and the command checks cover the diagnostics.
 3. Taken. Security 3. Step 1 loads the checker only on request.
 4. Taken. Usual 1. Shown working moves the existing mapping cases and requires the installed command.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The selected tools install together or separately, and Session checks models only on request. The installer and Session checks passed. The final retirement rerun at 7999eec04 brought the Mac batch to 34 passing files across the three runs with Cairn Python 3.13.13. The independent review found no issue. I did not run other hosts or a whole graph. The [prose plan](2026-12-14-prose-tools.md) owns the separate release ZIP check.
 
 ## Plan costs
 
