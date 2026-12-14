@@ -1,10 +1,10 @@
 # Plan: Estimate the step for early delegated replies
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-meter-estimate-early-work.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: plan usual 05147cb82 (GPT-6.1 Terra, 2026-12-13); plan security 6d74c39a9 (GPT-6.2 Sol, 2026-12-13)
+**Reviews**: plan usual 05147cb82 (GPT-6.1 Terra, 2026-12-13); plan security 6d74c39a9 (GPT-6.2 Sol, 2026-12-13); code usual ea6ca8ce1 (GPT-6.1 Terra, 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
 
 ## Build summary
@@ -69,3 +69,7 @@ The implementer reports the required graph run, retained-ledger comparison, disp
 3. **Is there a simpler set of changes?** I found none that preserves the accepted launch, end and project boundaries. The changed public functions have `Promises:` blocks; the changed private functions are used inside their module.
 
 **Planned symbols checked:** none. No symbols were added.
+
+## Implementation closeout -- Codex -- 2026-12-13
+
+Meter now estimates early steps for helpers that confirm their launch document. It keeps direct assignments and recorded test times intact. The independent code review found no actionable defects. The comparison measures additional assignments and leaves the true early step unknown. All accepted work is complete.
