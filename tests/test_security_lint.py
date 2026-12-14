@@ -251,9 +251,9 @@ def test_every_manifest_verbatim_py_is_scanned_by_some_path() -> None:
     missing = shipped - targets
     assert not missing, f"shipped scripts not scanned: {sorted(missing)}"
     for dev in ("install/scaffold.py", "tests/check_cairn.py",
-                # content_scan moved to the content-security module (single
-                # source); it is now covered via the verbatim derivation.
-                "templates/modules/team-gated/content_scan.py"):
+                "templates/modules/team-gated/security.py",
+                "templates/modules/team-gated/_security/core/__init__.py",
+                "templates/modules/team-gated/_security/content/__init__.py"):
         assert dev in targets, dev
     # No bare directory target (the no-`-r` footgun) -- every target is a file.
     for t in _scan_targets():

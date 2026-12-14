@@ -32,7 +32,7 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
     ),
     "test_security_capability_install.py": (
         "capability install",
-        "What security capabilities the scaffold grants a target tree.",
+        "Which security files the project receives and which checks it selected.",
     ),
     "test_security_check.py": (
         "release gate entry point",
@@ -54,15 +54,15 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
     ),
     "test_security_net.py": (
         "security-net engine",
-        "The four-member engine tree installed under two destination trees.",
+        "One installed network engine shared by the API and website commands.",
     ),
     "test_security_stack.py": (
         "composed stack",
-        "How the security modules compose when more than one is installed.",
+        "How the shared audit coordinates content, integrity and Python checks.",
     ),
     "test_security_verification.py": (
         "verification activation",
-        "security_verification.py -- whether the shipped verification "
+        "security.py verify local -- whether the shipped verification "
         "actually runs in an adopter tree.",
     ),
     "test_skills_security.py": (
