@@ -1,11 +1,11 @@
 # Group prose tools, check model choices in Session and set up labels from the installer
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual e644905e7 (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
 
 ## Decision summary
@@ -34,7 +34,7 @@ Use `dev/tools/prose.py` and `dev/tools/_prose/`. Keep claims, links, snippets, 
 
 Offer `claims`, `links`, `snippets`, `diff` and `replace` for the individual jobs. The combined `check` runs each installed claim, link and snippet check in read-only mode. Name the checks run and any unavailable checks. Return failure if any check fails or none can run. A required individual check that is absent still fails. Keep the existing scopes for archival records, exceptions and external links. Neither a network request nor a write becomes implicit. Keep the current exact-match and file protections for replacement. Keep content scanning under Security.
 
-The required content installation already supplies comparison and replacement. It supplies the entry point too. Claim checking and documentation checks keep their own selections. Preserve configured command overrides. An agent who needs only link checking can still run just that.
+The required content installation already supplies comparison and replacement. It supplies the entry point too. Claim checking and documentation checks keep their own selections. Preserve configured command overrides. If a project requires its own checker, show the configured command and return an incomplete result with a nonzero exit. The agent must run that check separately. Never execute project command text as part of the combined check or count a bundled check as its substitute. An agent who needs only link checking can still run just that.
 
 ### Check the model mapping through Session
 
@@ -42,7 +42,7 @@ Use `session.py check-models` with the mapping checker in `dev/tools/_session/mo
 
 ### Put label setup with installation
 
-Use `install/labels.py` for both hosts. Offer `python install/labels.py --target <project> --forge github --dry-run` from the Cairn release, with the corresponding GitLab choice. Read the project's label manifest and identify the remote project from the target checkout. Show the destination. Never infer it from the Cairn checkout. Keep the shared comparison in one place and use separate functions for each host's client and identifiers.
+Use `install/labels.py` for both hosts. Offer `python install/labels.py --target <project> --forge github --dry-run` from the Cairn release, with the corresponding GitLab choice. Read the project's label manifest and identify the remote project from the target checkout. Show the host and project together. Use that pair for every client call, including discovery, reads and writes. A numeric project ID alone can point to another project on a different host. Stop before making changes if the client cannot address the target unambiguously. Never infer the destination from the Cairn checkout. Keep the shared comparison in one place and use separate functions for each host's client and identifiers.
 
 A dry run reads remote labels. Creating missing labels requires an explicit invocation with permission to write. Preserve the separate opt-in for changing existing colors and descriptions, the manifest override and each host's existing authentication checks. Installation and upgrade continue to copy the selected forms and label definitions without contacting the host. Neither runs the label command.
 
@@ -64,16 +64,13 @@ Update command references in the governing instructions and their shipped copies
 
 ## Evidence / verification plan
 
-I read the tools and installer. I did not contact either host or build the proposed commands. Use existing graph checks for the affected promises. Compare minimal and optional installs, including Architecture alone. Check that the combined command finds a bad link, reports a missing checker and leaves files alone. Exercise a refused replacement, a missing mapping and the existing filled-mapping case. Use disposable host clients to check target identity, dry run, unchanged labels and explicit updates. Check upgrades with a locally edited script and a custom command. Preserve protected checks and run the prose gates.
+I read the tools and installer. I did not contact either host or build the proposed commands. Use existing graph checks for the affected promises. Compare minimal and optional installs, including Architecture alone. Check that the combined command finds a bad link, reports a missing checker and leaves files alone. Exercise a refused replacement, a missing mapping and the existing filled-mapping case. Give disposable clients a different default host from the target. Check the host and project on each read and write, dry runs and unchanged labels. On fresh install and upgrade, configure a failing custom checker. Check that the combined command reports the separate duty and exits nonzero without running the override. Confirm the separate check still fails as expected. Check an upgrade with a locally edited script. Preserve protected checks and run the prose gates.
 
 ## Signals the change is wrong
 
 A required check silently disappears, Consumer needs an unrelated module, a routine session needs a new dependency, a label operation targets Cairn instead of the project, or an upgrade discards a local edit.
 
-## Review: proposal usual (Codex Reviewer, 2026-12-14)
+## Review outcomes
 
-I read the proposal, the current checker entry points, installer selection and label clients. I did not build the proposed commands, run the graph or contact a host. The heavy tier fits the change to installer and network-facing code; the Maintainer decides.
-
-1. **The combined check's treatment of a custom checker is unclear.** The proposal says it runs installed checks and preserves configured command overrides, but does not say whether it invokes an override or only the bundled checker. The `claim_check_command` token can name an adopter's own checker (`templates/modules/default-on/claim-check.md`), while the installer separately ships a default implementation (`install/_scaffold/config.py`). A combined command could report success after bypassing the project's required check. Define how `check` honors an override, or explicitly report that it cannot run it and retain the separate required invocation. Exercise a failing custom checker in a fresh install and upgrade, checking both the output and exit status.
-
-2. **The destination check needs to bind the host as well as the project.** The existing GitLab client resolves a numeric project ID, then calls `glab api` with that ID (`dev/tools/bootstrap_gitlab_labels.py`, `get_project_id` and `list_existing_labels`); IDs are host-specific. The new command runs from a separate Cairn release against a target checkout, so its working directory and client configuration can disagree about the host. A project ID alone cannot establish the displayed destination. Specify that resolution and every subsequent read and write use the target's same forge host and project, and fail visibly if they cannot be bound. Exercise conflicting target and client contexts with disposable clients, including a write, and assert the host and project used throughout.
+1. Taken. The combined command names an overridden check and reports incomplete. The configured check stays a separate duty.
+2. Taken. Label setup binds every call to the target host and project. The disposable clients exercise a conflicting default host.
