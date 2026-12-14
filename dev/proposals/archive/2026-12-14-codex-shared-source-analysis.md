@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 3d029e818 (Claude Opus 5.5, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -20,11 +20,11 @@ Proposed paths:
 
 ## Context
 
-[Code Map](../tools/_architecture/code_map/analysis.py) parses Python itself. For other languages it loads the test graph to borrow its readers. The [Consumer](../tools/_architecture/consumer/discovery.py) looks for Python names across files. A matching name alone cannot tell an agent which definition a caller uses.
+[Code Map](../../tools/_architecture/code_map/analysis.py) parses Python itself. For other languages it loads the test graph to borrow its readers. The [Consumer](../../tools/_architecture/consumer/discovery.py) looks for Python names across files. A matching name alone cannot tell an agent which definition a caller uses.
 
-The [reader interface](../plans/archive/2026-12-09-one-reader-interface.md) already gives each language a plugin. The [registry](../tools/_test_graph/languages/__init__.py) also knows about runners and test file names. The [C reader](../tools/_test_graph/languages/c/reader.py) asks launch and build code where to look for headers. The [index](../tools/_test_graph/core/index.py) resolves names and assigns tests to inputs. Moving those files together would bring test machinery into Architecture.
+The [reader interface](../../plans/archive/2026-12-09-one-reader-interface.md) already gives each language a plugin. The [registry](../../tools/_test_graph/languages/__init__.py) also knows about runners and test file names. The [C reader](../../tools/_test_graph/languages/c/reader.py) asks launch and build code where to look for headers. The [index](../../tools/_test_graph/core/index.py) resolves names and assigns tests to inputs. Moving those files together would bring test machinery into Architecture.
 
-[Issue #133](https://github.com/MSUHydrogeology/cairn/issues/133) reported that 195 of 243 MATLAB tests in LHM could never turn green. One cause was treating an unrelated Python method named `size` as a possible MATLAB target. The issue is closed. The [reader changes](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) establish behavior to preserve.
+[Issue #133](https://github.com/MSUHydrogeology/cairn/issues/133) reported that 195 of 243 MATLAB tests in LHM could never turn green. One cause was treating an unrelated Python method named `size` as a possible MATLAB target. The issue is closed. The [reader changes](2026-12-11-claude-matlab-reader-reach.md) establish behavior to preserve.
 
 ## Proposal
 
@@ -71,7 +71,7 @@ Update the installed Architecture, Consumer and graph guides, installer and upgr
 
 ## Evidence / verification plan
 
-I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I tried Cairn’s current readers on three local checkouts using Python 3.13.13. I converted copies of their settings and the two available saved graphs in temporary directories. I ran no adopter tests or models.
+I read the source at `73dde000f`, the [strategy note](../../strategy/2026-12-14-codex-shared-source-analysis.md), the reader work and the issue, which had no comments. I tried Cairn’s current readers on three local checkouts using Python 3.13.13. I converted copies of their settings and the two available saved graphs in temporary directories. I ran no adopter tests or models.
 
 - **LHM** at `6a25b1bc4`. Mapping `frontend` to `lhm_frontend` found four callers of `resolve_inside`. Using the folder name found none. Enabling MATLAB in memory found 242 tests, including 90 calling `size`. None linked to Python. Keep known links for the 148 tests with unresolved references.
 - **modflow_tools** at `22750170`. Removing dispatch and export settings lost the link from `dispatch_load` to `load_model` and the public export of `Model`. Preserve both without treating every possible branch as a definite call.
@@ -79,7 +79,7 @@ I read the source at `73dde000f`, the [strategy note](../strategy/2026-12-14-cod
 
 Compare against the same graph format. Existing conversion to format 14 retained 281 of 281 file entries in modflow_tools and 345 of 374 in LHM. The 29 lost entries held only records with unnamed skips. Count that separately from any change the reader move causes.
 
-Compare the existing ten reference models and a prose example before and after the move. Check a known caller, ambiguous names, missing required source and an unresolved use. Compare graph selections, keys and saved status on identical inputs. Test cold and warm reads. Stop for a Maintainer Decision on any selection change. Require the three [protected selection checks](../rules/protected-surfaces.md) to pass (`test_each_selection_route_selects_exactly_its_tests`, `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list`, `test_a_calls_edit_changes_its_promise_key`). At plan Security Review, require the release check to refuse a planted shared module from outside the installation.
+Compare the existing ten reference models and a prose example before and after the move. Check a known caller, ambiguous names, missing required source and an unresolved use. Compare graph selections, keys and saved status on identical inputs. Test cold and warm reads. Stop for a Maintainer Decision on any selection change. Require the three [protected selection checks](../../rules/protected-surfaces.md) to pass (`test_each_selection_route_selects_exactly_its_tests`, `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list`, `test_a_calls_edit_changes_its_promise_key`). At plan Security Review, require the release check to refuse a planted shared module from outside the installation.
 
 Try each tool alone, both and neither in disposable projects. Add them in both orders. Check one installed copy, upgrade with a local edit, host-independent source reading, and an Architecture outline with the graph and Meter absent. Check that inspected source with an observable side effect never runs.
 
