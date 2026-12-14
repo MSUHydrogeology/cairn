@@ -96,11 +96,10 @@ import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from functools import cache, wraps
+from functools import cache
 from typing import Callable
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
-_READERS = []  # the readers, loaded on the first lookup
 _RUNNER_FOLDERS = {'python': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
                    'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
 BACKENDS = tuple(_RUNNER_FOLDERS)  # the registered test backends
@@ -155,37 +154,24 @@ def test_files(plugin):
     return importlib.import_module(f'.{folder}.reader', __package__).TEST_FILES
 
 
-def reader_for(path):
-    """Return the reader module that handles ``path``, or None.
-
-    Parameters
-    ----------
-    path : str
-        A repository path, with ``/`` separators.
-
-    Returns
-    -------
-    module or None
-        The Python reader for a ``.py`` path, the MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran or Java reader
-        for a ``.m``, ``.js``, ``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` path (a project reads it only with that plugin), the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
+@cache
+def source_package():
+    """Promises:
+    - Use the checked source package beside this graph, independent of Architecture.
     """
-    if not _READERS:
-        from .c import reader as c  # noqa: PLC0415 (the readers import this module)
-        from .cpp import reader as cpp  # noqa: PLC0415
-        from .fortran import reader as fortran  # noqa: PLC0415
-        from .java import reader as java  # noqa: PLC0415
-        from .javascript import reader as javascript  # noqa: PLC0415
-        from .julia import reader as julia  # noqa: PLC0415
-        from .markdown import reader as markdown  # noqa: PLC0415
-        from .r import reader as r  # noqa: PLC0415
-        from .matlab import reader as matlab  # noqa: PLC0415
-        from .python import reader as python  # noqa: PLC0415
-        from .rust import reader as rust  # noqa: PLC0415
-        _READERS.extend((python, matlab, javascript, julia, rust, r, c, cpp, fortran, java, markdown))
-    for reader in _READERS:
-        if reader.handles(path):
-            return reader
-    return None
+    from ..core import paths
+    return paths.session_kernel().source_package(paths.repo_root_api())
+
+
+def reader_for(path):
+    """Promises:
+    - Return the graph adapter for the selected source plugin, or None for an unsupported path.
+    """
+    plugin = source_package().reader_for(path)
+    if plugin is None:
+        return None
+    folder = plugin.__name__.rsplit('.', 1)[-1]
+    return importlib.import_module(f'.{folder}.reader', __package__)
 
 
 def runner_for(backend):
@@ -214,29 +200,25 @@ def runner_for(backend):
 
 @contextmanager
 def reuse_source_analysis():
-    """Share source facts across the nested analyses of a single command."""
+    """Promises:
+    - Share source parses and graph cache entries for one command, including nested calls.
+    """
     if _SOURCE_ANALYSIS.get() is not None:
         yield
         return
-    token = _SOURCE_ANALYSIS.set({})
-    try:
-        yield
-    finally:
-        _SOURCE_ANALYSIS.reset(token)
+    with source_package().reuse_source_analysis():
+        token = _SOURCE_ANALYSIS.set({})
+        try:
+            yield
+        finally:
+            _SOURCE_ANALYSIS.reset(token)
 
 
 def source_fact(function):
-    """Memoize a read-only source fact only inside an active analysis."""
-    @wraps(function)
-    def read(*args, **kwargs):
-        analysis = _SOURCE_ANALYSIS.get()
-        if analysis is None:
-            return function(*args, **kwargs)
-        cached = analysis.get(function)
-        if cached is None:
-            cached = analysis[function] = cache(function)
-        return cached(*args, **kwargs)
-    return read
+    """Promises:
+    - Use the same command-local memo for graph adapter and source plugin calculations.
+    """
+    return source_package().source_fact(function)
 
 
 _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')

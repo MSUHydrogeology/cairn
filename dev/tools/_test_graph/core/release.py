@@ -64,10 +64,11 @@ def verify_candidate_checkout(root: Path):
 
 
 def lock_report(root, entries):
-    """Compare loaded graph modules and Git reader with committed lock rows.
+    """Compare graph modules, source plugins and Git reader with committed lock rows.
 
     Promises:
     - Refuse foreign module origins, malformed rows and mismatching hashes.
+    - Verify the loaded source package and each child against the committed installation.
     - Name missing rows and distinguish an absent install lock.
     """
     prefix = __package__.rsplit('.', 1)[0]
@@ -88,6 +89,33 @@ def lock_report(root, entries):
         if Path(module.__file__).absolute() != root / path or Path(module.__file__).resolve() != root / path:
             raise ValueError(f'the graph loaded a foreign module: {name}')
         loaded.add(path)
+    # Checked packages use a fresh namespace for each load. A guessed prefix
+    # would miss substitutions and could select a different installation.
+    try:
+        package = test_graph_paths.session_kernel().source_package(test_graph_paths.repo_root_api())
+    except RuntimeError as exc:
+        raise ValueError('the graph loaded a foreign source module') from exc
+    if package is not languages.source_package():
+        raise ValueError('the graph loaded a foreign source package')
+    namespace = package.__name__
+    members = {}
+    for filename, source in package.__cairn_sources__.items():
+        name = namespace if filename == '__init__.py' else namespace + '.' + filename[:-3]
+        module = package if name == namespace else getattr(package, filename[:-3], None)
+        path = 'dev/tools/_source_analysis/' + filename
+        if path not in entries:
+            raise ValueError(f'the graph loaded an uncommitted module: {name}')
+        origin = getattr(module, '__file__', None)
+        if (not origin or sys.modules.get(name) is not module or Path(origin).absolute() != root / path
+                or Path(origin).resolve() != root / path):
+            raise ValueError(f'the graph loaded a foreign module: {name}')
+        if test_graph_paths.session_kernel().read_regular_bytes(root / path, 1024 * 1024, root=root) != source:
+            raise ValueError(f'the loaded source differs from the candidate: {path}')
+        members[name] = path
+    for name in list(sys.modules):
+        if name.startswith(namespace + '.') and name not in members:
+            raise ValueError(f'the graph loaded an uncommitted module: {name}')
+    loaded.update(members.values())
     lock = 'dev/.cairn/cairn-lock.yml'
     if lock not in entries:
         return {'present': False, 'missing': []}

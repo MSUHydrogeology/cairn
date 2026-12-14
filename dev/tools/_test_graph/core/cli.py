@@ -400,13 +400,13 @@ def main(argv=None, out=None, err=None, start=None):
     """
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
-    parser = _build_parser()
     try:
+        paths.session_kernel()
+        languages.source_package()
+        parser = _build_parser()
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
-    try:
-        paths.session_kernel()
     except RuntimeError as refusal:
         print(f'test graph: {refusal}', file=err)
         return 2

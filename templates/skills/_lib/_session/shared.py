@@ -163,6 +163,64 @@ def _tool_rel() -> str:
     return rel
 
 
+_SOURCE_PACKAGE = None
+
+
+def _source_location(startup):
+    """Return the trusted read root and the installed or template reader folder."""
+    root = tool_folder()
+    if _tool_rel() == "templates/skills/_lib":
+        root = startup["repo_root"]() / "templates"
+        return root, root / "modules" / "default-on" / "_source_analysis"
+    return root, root / "_source_analysis"
+
+
+def source_syntax(startup):
+    """Load just the standalone Python syntax reader for a Code Map worker.
+
+    Promises:
+    - Execute only bounded regular source from the installed Python syntax module.
+    - Do not load any other language reader.
+    """
+    from .contained import read_regular_bytes
+
+    root, folder = _source_location(startup)
+    path = folder / "python_syntax.py"
+    data = read_regular_bytes(path, 1024 * 1024, root=root)
+    return startup["load_source"]("_cairn_python_syntax", path, data)
+
+
+def source_package(startup):
+    """Return the source readers belonging to this installation.
+
+    Promises:
+    - Build the package from bounded regular files read under this delivery only.
+    - Keep its namespace separate from other installations. Refuse a missing,
+      redirected or substituted member before using the package.
+    """
+    global _SOURCE_PACKAGE
+    from .contained import read_regular_bytes
+
+    root, folder = _source_location(startup)
+    if _SOURCE_PACKAGE is None:
+        try:
+            package = startup["load_source_package"](
+                "_cairn_source_analysis", folder,
+                lambda name: read_regular_bytes(folder / name, 1024 * 1024, root=root))
+        except (OSError, ImportError, SyntaxError, RuntimeError, ValueError) as exc:
+            raise LifecycleError("source readers are unavailable. Check the _source_analysis installation.") from exc
+        modules = {name: package if name == "__init__.py" else getattr(package, name[:-3])
+                   for name in package.__cairn_sources__}
+        _SOURCE_PACKAGE = package, modules
+    package, modules = _SOURCE_PACKAGE
+    for name, module in modules.items():
+        key = package.__name__ if module is package else package.__name__ + "." + name[:-3]
+        if (sys.modules.get(key) is not module or getattr(module, "__file__", None) != str(folder / name)
+                or (module is not package and getattr(package, name[:-3], None) is not module)):
+            raise LifecycleError("the loaded source readers changed. Restart with the installed tools.")
+    return package
+
+
 _GIT_READ_MODULE = None
 
 
