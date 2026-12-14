@@ -12,7 +12,7 @@ import stat
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-from ..providers import provider_for
+from ..providers import provider_for, verify_forks
 
 from .config import (
     ATTRIBUTION_LEAD_FACTOR,
@@ -156,26 +156,25 @@ def _open_search_folder(name, parent, identity):
 
 def _conversation_project(source_root, conversation, projects, *,
                           lead_factor=None, max_bytes=None, max_entries=None,
-                          declared_projects=(), attribution=None):  # vendor-ok: the saved files of one conversation
+                          declared_projects=(), provider):  # vendor-ok: the saved files of one conversation
     """Which one listed project do a conversation's saved files name most?
 
-    Searches the regular files under `brain/<conversation>/` (links skipped, any folder
+    Searches the regular files under the reader’s conversation folder (links skipped, any folder
     named `chunks` skipped unopened, at most MAX_ATTRIBUTION_DEPTH levels down,
     `max_entries` entries and `max_bytes` bytes) for each listed
     project's path text, and counts the files that name each project. When the search
     completes, the project with the most files wins if its count is at least
     `lead_factor` times the next project's. Returns
     `(alias, None, bytes read, entries)` for that project, else
-    `(None, reason, bytes read, entries)` with the reason `antigravity_projects_ambiguous`
-    (two or more named and none leads enough), `antigravity_search_incomplete` (a cap, an
-    unreadable file or folder, a folder replaced by a link: the count is not trusted) or
-    `antigravity_project_not_named`. Only the counts leave the search.
+    `(None, reason, bytes read, entries)` with the reader’s reason for an
+    incomplete or inconclusive search. Only the counts leave the search.
 
     On Mac and Linux the walk holds every folder open and opens each name inside
     its parent's handle with O_NOFOLLOW, so a folder swapped for a link after it
     was listed is refused, never followed out of the root. Windows has no such
     open: it walks by path, as the log stream does.
     """
+    attribution = provider.attribution
     if lead_factor is None:
         lead_factor = ATTRIBUTION_LEAD_FACTOR
     if max_bytes is None:
@@ -255,13 +254,13 @@ def _conversation_project(source_root, conversation, projects, *,
 
     if held:
         try:        # each folder below the source folder's parent opens from its parent's handle
-            with session_kernel().open_directory(Path(source_root, "brain", conversation),
+            with session_kernel().open_directory(Path(source_root, provider.CONVERSATION_ROOT, conversation),
                                           root=Path(source_root).parent) as top:
                 walk(top, 0)
         except (OSError, ValueError, session_kernel().LifecycleError):
             incomplete = True                 # a link, a missing folder, or no access
     else:
-        walk(os.path.join(source_root, "brain", conversation), 0)
+        walk(os.path.join(source_root, provider.CONVERSATION_ROOT, conversation), 0)
     alias, reason = attribution.decide(counts, incomplete, declared_projects, lead_factor)
     return alias, reason, used, entries
 
@@ -741,15 +740,7 @@ def _read_increment(source, relative, config, old, replay, left, reasons, attrib
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
                            agent_runs=None, stages=(), recovery=None,
-                           retained=(), repair=None):
-    conversation_tool = next((source["tool"] for source in config["sources"]
-                              if provider_for(source["tool"]).CONVERSATIONS), None)
-    ag_cfg = config["tools"].get(conversation_tool, {})
-    ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
-    ag_cache_read_field = ag_cfg.get("cache_read_field")
-    ag_lead_factor = ag_cfg.get("lead_factor", ATTRIBUTION_LEAD_FACTOR)
-    ag_max_bytes = ag_cfg.get("max_bytes", MAX_ATTRIBUTION_BYTES)
-    ag_max_entries = ag_cfg.get("max_entries", MAX_ATTRIBUTION_ENTRIES)
+                           retained=(), repairs):
     previous = {cursor["file_key"]: cursor for cursor in prior_cursors}
     declared_projects = {}
     for stage in stages:
@@ -776,36 +767,39 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         start_rows.setdefault(source["alias"], now_stamp)
         started_at = _parse_start(start_rows[source["alias"]])
         started_ns = int(started_at.timestamp()) * 1_000_000_000
+        provider = provider_for(source["tool"])
+        settings = config["tools"].get(provider.NAME, {})
+        repair = repairs.get(provider.NAME)
         conversations = {}        # each conversation's attribution, once per refresh
         def _conversation_attr(conv):
             nonlocal attribution_bytes, total_bytes, attribution_entries
             decided = conversations.get(conv)
             if decided is None:
-                if (attribution_bytes + ag_max_bytes > MAX_ATTRIBUTION_RUN_BYTES
-                        or total_bytes + ag_max_bytes > MAX_RUN_READ_BYTES
-                        or attribution_entries + ag_max_entries
+                if (attribution_bytes + settings["max_bytes"] > MAX_ATTRIBUTION_RUN_BYTES
+                        or total_bytes + settings["max_bytes"] > MAX_RUN_READ_BYTES
+                        or attribution_entries + settings["max_entries"]
                         > MAX_ATTRIBUTION_RUN_ENTRIES):
                     decided = "wait"
                 else:
                     named, unnamed, searched, listed = _conversation_project(
                         source["root"], conv, config["projects"],
-                        lead_factor=ag_lead_factor,
-                        max_bytes=ag_max_bytes,
-                        max_entries=ag_max_entries,
+                        lead_factor=settings["lead_factor"],
+                        max_bytes=settings["max_bytes"],
+                        max_entries=settings["max_entries"],
                         declared_projects=declared_projects.get(
                             scoped_run_key(source["tool"], "conversation", conv), ()),
-                        attribution=provider_for(source["tool"]).attribution)
+                        provider=provider)
                     attribution_bytes += searched
                     total_bytes += searched
                     attribution_entries += listed
                     decided = (named, unnamed)
                 conversations[conv] = decided
             return decided
-        if provider_for(source["tool"]).CONVERSATIONS:  # vendor-ok: its own bounded walker
+        if provider.CONVERSATIONS:  # vendor-ok: its own bounded walker
             # Its entries and files charge only the attribution caps, so a large
             # folder here can never fail the refresh for another source.
             files, entries, waiting = enumerate_conversations(
-                source["root"], log_filename=ag_log_filename)
+                source["root"], provider=provider, log_filename=settings["log_filename"])
             attribution_entries += entries
             if waiting:
                 reasons.add("catching_up")
@@ -819,7 +813,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         # their parents first use of the existing allowance. A growing
         # parent may have launched them before the append window.
         history_owners = set()
-        if recovery is not None and provider_for(source["tool"]).COPIED_HISTORY:
+        if recovery is not None and provider.COPIED_HISTORY:
             for row in retained:
                 if (row["run_kind"] == "subagent" and row["delegation"] is None
                         and row["ownership"] == "proven" and source["alias"] in row["source_aliases"]
@@ -856,9 +850,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 replay = False
             conversation = session_key = None
             repair_needed = False
-            if provider_for(source["tool"]).CONVERSATIONS:  # vendor-ok: source adapter
+            if provider.CONVERSATIONS:  # vendor-ok: source adapter
                 conversation = relative.split("/")[1]
-                session_key = provider_for(source["tool"]).reader.conversation_key(conversation)
+                session_key = provider.reader.conversation_key(conversation)
                 repair_needed = (
                     repair is not None and old is not None
                     and old["offset"] > 0 and old["line"] > 0
@@ -889,7 +883,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                             source, relative, config, old["offset"],
                             resume=r_resume, reread=True, max_lines=MAX_REREAD_LINES,
                             attribution=repair_attr,
-                            cache_read_field=ag_cache_read_field)
+                            cache_read_field=settings.get("cache_read_field"))
                         total_bytes += r_stream.bytes_read
                         if r_stream.terminal_reason in {"source_read_unavailable",
                                                         "source_changed"}:
@@ -913,7 +907,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     and (source["alias"] not in had_start
                          or enumerated["mtime_ns"] < started_ns)):
                 bookmark_reservation = (2 * MAX_LINE + 2
-                                        + (MAX_LINE + 1 if provider_for(source["tool"]).COPIED_HISTORY
+                                        + (MAX_LINE + 1 if provider.COPIED_HISTORY
                                            else 0))
                 if remaining < bookmark_reservation:
                     reasons.add("catching_up")
@@ -924,20 +918,20 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 except Unavailable as exc:
                     if exc.reason == "source_read_unavailable":
                         reasons.add("catching_up")       # left for the next run
-                    elif provider_for(source["tool"]).CONVERSATIONS:  # vendor-ok: one long line skips one log
+                    elif provider.CONVERSATIONS:  # vendor-ok: one long line skips one log
                         reasons.add("source_too_large")  # a line over MAX_LINE: this log only
                     else:
                         raise
                     continue
                 total_bytes += used
                 continue
-            if provider_for(source["tool"]).COPIED_HISTORY:
+            if provider.COPIED_HISTORY:
                 stream, batch, resumed, used = _read_history_piece(
                     source, relative, config, old, replay, enumerated["size"], remaining, reasons,
                     history=history)
             else:
                 attribution = None
-                if provider_for(source["tool"]).CONVERSATIONS:  # vendor-ok: one search per conversation
+                if provider.CONVERSATIONS:  # vendor-ok: one search per conversation
                     decided = _conversation_attr(conversation)
                     if decided == "wait":
                         reasons.add("catching_up")       # left for the next run
@@ -946,19 +940,19 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         continue
                     attribution = {conversation: decided}
                 stream, batch, resumed, used = _read_increment(
-                    source, relative, config, old, replay, remaining, reasons, attribution, ag_cache_read_field)
+                    source, relative, config, old, replay, remaining, reasons, attribution, settings.get("cache_read_field"))
             total_bytes += used
             if batch is None:
                 if old is not None:
                     cursors[file_key] = dict(old)
                 continue
             owner = batch.get("source_owner_key")
-            if provider_for(source["tool"]).LAUNCH == "nested":
+            if provider.LAUNCH == "nested":
                 sessions = batch["launch_sessions"]
                 owner = sessions[0] if len(sessions) == 1 else old["owner_key"] if resumed else None
             cursors[file_key] = _piece_cursor(
                 source, file_key, stream, old, resumed, owner_key=owner,
-                whole_log=provider_for(source["tool"]).COPIED_HISTORY and not batch.get("incremental"))
+                whole_log=provider.COPIED_HISTORY and not batch.get("incremental"))
             if stream.limit_stop:
                 reasons.add("catching_up")
             if replay:
@@ -970,24 +964,24 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     reasons.add("retained_recovery_partial")
                     continue
                 batch["replay"] = True
-            elif provider_for(source["tool"]).COPIED_HISTORY or not resumed or old["offset"] == 0:
+            elif provider.COPIED_HISTORY or not resumed or old["offset"] == 0:
                 # These readers already admitted this file from byte zero.
                 batch["can_anchor"] = True
             run_events += len(_kept_events(batch))
             batch["source_alias"] = source["alias"]
             batch["file_key"] = file_key
             batch["cursor"] = dict(cursors[file_key])
-            if not resumed or provider_for(source["tool"]).CONVERSATIONS:  # vendor-ok: copies keep their original time
+            if not resumed or provider.CONVERSATIONS:  # vendor-ok: copies keep their original time
                 batch["started_at"] = started_at
             batches.append(batch)
             if agent_runs is not None and not replay:
                 _gather_agent_runs(agent_runs, batch)
-        if provider_for(source["tool"]).LAUNCH in ("call", "nested"):
+        if provider.LAUNCH in ("call", "nested"):
             # An append has a new checked identity. Use its current bookmark
             # when a second read needs context outside the resume window.
             known = {**previous, **cursors}
             dropped = set()
-            if provider_for(source["tool"]).COPIED_HISTORY:
+            if provider.COPIED_HISTORY:
                 parents, dropped, used = _read_fork_parents(
                     source, config, files, known, batches[first_batch:], total_bytes)
                 total_bytes += used
@@ -1011,9 +1005,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         del cursors[file_key]
     for batch in batches:
         reasons.update(batch["issues"])
-    verified_forks, fork_conflicts = next((provider_for(source["tool"]).forks.verify_copied_forks(batches + context_batches)
-                             for source in config["sources"]
-                             if provider_for(source["tool"]).COPIED_HISTORY), ([], set()))
+    verified_forks, fork_conflicts = verify_forks(batches + context_batches)
     source_tools = {source["alias"]: source["tool"] for source in config["sources"]}
     def _fork_lineage(alias, child):
         return provider_for(source_tools[alias]).forks.lineage_key(child)
@@ -1069,7 +1061,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         recovery["events"] = merge_event_batches(
             {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
             for batch in batches if batch.get("replay"))
-    if repair is not None:
+    for repair in repairs.values():
         repair["events"] = {
             skey: merge_event_batches(sbatches)
             for skey, sbatches in repair["batches"].items()
@@ -1120,24 +1112,22 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         recovery = None
         if recover_recent:
             recovery = {"event_keys": {row["event_key"] for row in prior["events"]}}
-        conversation_sources = [source for source in config["sources"]
-                                if provider_for(source["tool"]).CONVERSATIONS]
-        ag_field = (config["tools"][conversation_sources[0]["tool"]].get("cache_read_field")
-                    if conversation_sources else None)
-        ag_aliases = {source["alias"] for source in conversation_sources}
-        target_sessions = _cache_read_targets(prior["events"], ag_field, ag_aliases)
-        repair = ({"field": ag_field, "aliases": ag_aliases,
-                   "sessions": target_sessions,
-                   "batches": {}, "events": {}, "failed": set()}
-                  if target_sessions else None)
+        repairs = {}
+        for tool, settings in config["tools"].items():
+            field = settings.get("cache_read_field")
+            aliases = {src["alias"] for src in config["sources"] if src["tool"] == tool}
+            sessions = _cache_read_targets(prior["events"], field, aliases)
+            if sessions:
+                repairs[tool] = {"field": field, "aliases": aliases, "sessions": sessions,
+                                 "batches": {}, "events": {}, "failed": set()}
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
          starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
             stages=scan_stages, recovery=recovery, retained=prior["events"],
-            repair=repair)
-        if repair is not None:
+            repairs=repairs)
+        for repair in repairs.values():
             prior = _fill_unknown_cache_reads(prior, repair)
         if recovery is not None:
             prior, incomplete = recover_retained(prior, recovery, scan_stages, changed_remotes, config)

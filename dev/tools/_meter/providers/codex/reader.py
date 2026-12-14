@@ -7,7 +7,7 @@ import json
 import os
 
 from . import NAME
-from .history import dedupe_checkpoint_sequence
+from .history import HISTORY_CONTRACT, dedupe_checkpoint_sequence
 from ...core.config import (
     Unavailable, checked_counter, identity_digest, reject_constant, safe_alias, strip_remote, checked_text,
     checked_timestamp, unique_object, windows_absolute_parts,
@@ -528,7 +528,7 @@ class Reader(FactReader):
         child = self.fork_metadata["child"]
         mark = self.fork_marker
         return {
-            "contract": "codex-copied-legacy/1",
+            "contract": HISTORY_CONTRACT,
             "source_aliases": list(self.batch.aliases),
             "child_key": identity_digest(NAME, child),
             "child_run_key": run_key_from_raw(child),

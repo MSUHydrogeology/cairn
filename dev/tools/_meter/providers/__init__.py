@@ -18,13 +18,36 @@ def provider_for(tool):
     return _READERS.get(tool) if isinstance(tool, str) else None
 
 
-def copied_history():
-    """Return the reader for the existing copied-history contract.
-
-    Promises:
-    - Interpret saved history even if that source has since been removed.
+def copied_history(proof):
+    """Promises:
+    - Select the handler for the saved proof's format even after consent changes.
+    - Reject missing, unknown or ambiguous formats.
     """
-    return next(p.history for p in _READERS.values() if p.COPIED_HISTORY)
+    if not isinstance(proof, dict):
+        raise ValueError
+    matches = [p.history for p in _READERS.values()
+               if p.COPIED_HISTORY and p.history.HISTORY_CONTRACT == proof.get("contract")]
+    if len(matches) != 1:
+        raise ValueError
+    return matches[0]
+
+
+def verify_forks(batches):
+    """Promises:
+    - Compare copied histories only within the provider that supplied each batch.
+    - Collect verified proofs and conflicts without counting a context log.
+    """
+    groups = {}
+    for batch in batches:
+        provider = provider_for(batch["tool"])
+        if provider.COPIED_HISTORY:
+            groups.setdefault(provider.NAME, []).append(batch)
+    proofs, conflicts = [], set()
+    for tool, logs in groups.items():
+        verified, disputed = provider_for(tool).forks.verify_copied_forks(logs)
+        proofs.extend(verified)
+        conflicts.update(disputed)
+    return proofs, conflicts
 
 
 def inferred_project_reasons(tool):

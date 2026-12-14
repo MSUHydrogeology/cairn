@@ -452,7 +452,9 @@ def load_ledger(raw, now=None):
         lineage_keys = []
         lineage_by_key = {}
         for lineage in ledger["lineages"]:
-            copied_history().validate_lineage(lineage)
+            if not isinstance(lineage, dict) or not isinstance(lineage.get("proofs"), list) or not lineage["proofs"]:
+                raise ValueError
+            copied_history(lineage["proofs"][0]).validate_lineage(lineage)
             lineage_keys.append(lineage["lineage_key"])
             lineage_by_key[lineage["lineage_key"]] = lineage
         if len(lineage_keys) != len(set(lineage_keys)):

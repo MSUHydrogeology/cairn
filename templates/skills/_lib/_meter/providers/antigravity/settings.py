@@ -5,6 +5,7 @@
 
 import re
 
+from . import CONVERSATION_LOG_FILENAME
 from ...core.config import (
     ATTRIBUTION_LEAD_FACTOR, MAX_ATTRIBUTION_BYTES, MAX_ATTRIBUTION_ENTRIES,
     windows_component,
@@ -26,7 +27,7 @@ def validate_settings(ag):
     - Fill defaults for absent settings and preserve a disabled cache field.
     """
     ag_defaults = {
-        "log_filename": "transcript.jsonl",
+        "log_filename": CONVERSATION_LOG_FILENAME,
         "cache_read_field": "cache_read_tokens",
         "lead_factor": ATTRIBUTION_LEAD_FACTOR,
         "max_bytes": MAX_ATTRIBUTION_BYTES,

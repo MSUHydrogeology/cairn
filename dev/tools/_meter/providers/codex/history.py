@@ -19,6 +19,8 @@ from ...core.config import (
 from ...core.pricing import _EVENT_KIND_NAMES
 
 
+HISTORY_CONTRACT = "codex-copied-legacy/1"
+
 _LINEAGE_SEQUENCE_FIELDS = {
     "event_key", "owner_key", "session_key", "turn_key", "root_key",
     "counter_family_key", "ordinal", "parent_ordinal", "kinds",
@@ -61,7 +63,7 @@ def _validate_lineage_sequence(sequence):
 def _validate_lineage_proof(proof):
     if not isinstance(proof, dict) or set(proof) != _LINEAGE_PROOF_FIELDS:
         raise ValueError
-    if proof["contract"] != "codex-copied-legacy/1":
+    if proof["contract"] != HISTORY_CONTRACT:
         raise ValueError
     safe_alias(proof["source_alias"])
     for name in ("child_file_key", "parent_key", "child_key", "session_key",

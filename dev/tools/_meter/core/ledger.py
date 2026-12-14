@@ -366,7 +366,15 @@ def new_ledger(prior, config, incoming_events, cursors, incoming_stages,
             for alias in sorted(stage_skipped_lines)
             if alias in valid_aliases
         }
-    lineages = copied_history().merge_lineage_history(prior["lineages"], verified_forks, fork_conflicts)
+    # Saved proofs identify the format even when their source is no longer enabled.
+    histories = {}
+    for row in prior["lineages"]:
+        histories.setdefault(copied_history(row["proofs"][0]), ([], []))[0].append(row)
+    for proof in verified_forks:
+        histories.setdefault(copied_history(proof), ([], []))[1].append(proof)
+    lineages = [row for handler, (saved, fresh) in histories.items()
+                for row in handler.merge_lineage_history(saved, fresh, fork_conflicts)]
+    lineages.sort(key=lambda row: row["lineage_key"])
     conflicting_children = {
         proof["child_key"]
         for lineage in lineages if lineage["state"] == "conflicting"
