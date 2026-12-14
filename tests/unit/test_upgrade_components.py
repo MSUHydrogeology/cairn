@@ -1113,20 +1113,34 @@ def test_upgrade_migrates_stock_claim_instructions_and_keeps_an_override(tmp_pat
         assert separate.returncode == 7 and marker.is_file()
 
 
-def test_adopted_prose_launcher_does_not_become_the_default_checker(tmp_path):
+def test_prose_collisions_do_not_enable_an_untrusted_default_checker(tmp_path):
     target = _install_from_tag(tmp_path, tag="v0.11.0", selection=(
         "modules:\n  - content-security\n  - claim-check\n"))
     launcher = target / "dev/tools/prose.py"
     different = b"# local command wrapper\n"
     launcher.write_bytes(different)
+    lock = read_lockfile(target)
     stage = _run_tagged_upgrade(target, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
-    authorization = re.search(r"dev/tools/prose\.py@[0-9a-f]{64}@[0-9a-f]{64}", stage.stdout)
-    assert authorization
+    assert "dev/tools/prose.py" in stage.stdout and "dev/tools/prose.py@" not in stage.stdout
+    blocked = _run_tagged_upgrade(target, "--apply", "--force", "--ack-review-only")
+    assert blocked.returncode != 0 and "dev/tools/prose.py" in blocked.stderr
+    assert launcher.read_bytes() == different and read_lockfile(target) == lock
+    launcher.unlink()
+
+    # The optional claims module can adopt a local component as a fork. Its
+    # published record still cannot make that component Cairn's default.
+    claims = target / "dev/tools/_prose/claims.py"
+    claims.parent.mkdir()
+    claims.write_bytes(different)
+    stage = _run_tagged_upgrade(target, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    authorization = re.search(r"dev/tools/_prose/claims\.py@[0-9a-f]{64}@[0-9a-f]{64}", stage.stdout)
+    assert authorization, stage.stdout + stage.stderr
     for flags in (("--adopt-collisions", authorization[0]), ("--stage",), ("--apply",)):
         result = _run_tagged_upgrade(target, *flags)
         assert result.returncode == 0, result.stdout + result.stderr
-    assert launcher.read_bytes() == different
+    assert launcher.is_file() and claims.read_bytes() == different
     assert read_lockfile(target)["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
     assert "python dev/tools/claim_check.py" in (target / "dev/modules/claim-check.md").read_text()
 

@@ -385,9 +385,9 @@ def test_retired_tools_wait_for_published_replacements(tmp_path):
     _commit_all(project, "fill project model mapping")
     before = {dst: _records(project)[dst] for dst in old_scripts}
     expected = {_PROSE_TOOL, "dev/tools/_prose/claims.py", "dev/tools/_session/model_selection.py"}
-    preview = _run_tagged_upgrade(project, "--plan")
+    preview = _run_tagged_upgrade(project, "--plan", "--full-list")
     assert preview.returncode == 0, preview.stderr
-    assert all(dst in preview.stdout for dst in expected)
+    assert all(dst in preview.stdout for dst in expected), preview.stdout
     assert "retired, kept" in preview.stdout
     stage = _run_tagged_upgrade(project, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
