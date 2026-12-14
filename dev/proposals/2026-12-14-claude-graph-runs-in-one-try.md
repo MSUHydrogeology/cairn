@@ -66,3 +66,16 @@ Shown working through the graph's own tests, extended in their existing files:
 - An interpreter change still stops and asks for `--new-environment`.
 - Ten caller files plus the canaries run without approval; eleven caller files stop once, naming `--maintainer-approved 11` and the full command.
 - The broad-run guard accepts the same run.
+
+## Review: proposal, light, 2026-12-14 (Reviewer, Claude)
+
+No verdict; these are findings with what closes each. Checked against the tree at `0b9f31b4c`: the 38 runner commits and the six canaries (`canary_folders = ["unit"]`) are correct; `run.py:720` is the notice. `run.py:1331` is the Promises text, not the refusal (the `return 4` is near line 1364), a small drift.
+
+1. **Item 1 has no way to tell "only runner files changed" apart.** The graph compares one fingerprint. The python runner's identity (`languages/python/runner.py` `_identity`) mixes the runner-file hashes with the project interpreter's observation (`stamp`), the settings hash, pytest's version and watched packages, and `is_admitted` (`core/status.py:562`) matches the whole identity exactly. The notice's "its installed program or Cairn's runner files" shows the graph cannot say which one changed. Close it: state how the runner-file hashes are compared separately (for example, the changed keys of the identity are all runner-file keys), and say what happens when runner files and settings both changed.
+2. **"Committed" is not shown.** The runner files are hashed from the running tool folder, which can hold uncommitted edits; the run itself uses a private checkout of HEAD. Close it: name the check that the hashed runner bytes equal HEAD's, or the no-flag path would accept an uncommitted runner. Add that case to the verification list.
+3. **Item 3 removes the limit's bound on canary cost.** The limit exists to ask the Maintainer before large runs. `canary_folders` is project-set, so an adopter with a wide canary folder gets an unbounded, unapproved run. Close it: either keep a separate canary ceiling, or record that the Maintainer accepts unbounded canary cost, with the measured six here.
+4. **Item 4 can teach agents to self-approve.** A printed command ending in `--maintainer-approved <count>` is paste-ready. Close it: print the approval as a named Maintainer step (today's "Ask the Maintainer to approve…" text), with only the non-approval part as a command.
+5. **Item 2 meets the marked-canary and Mac-only cases unsaid.** `_canary_batch` drops canary files outside `--files` (`run.py:683-695`); marked canaries, the conditional general fallback and Mac-only canaries (`run.py:439-470`, `952-961`) follow other paths. Close it: say item 2 covers all three or only the general canary.
+6. **Evidence limit.** The claim that the implementer could not give the approval is unmeasured: `run2.txt` shows the canary refusal only, and the Context says the preview never reached the count. The sequence is from scratchpad files, not committed. Treat the twelve-file count as the author's arithmetic; say so.
+
+Not run: no graph run or test file, per the review rules.
