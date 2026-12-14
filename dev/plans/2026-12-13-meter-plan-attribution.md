@@ -1,7 +1,7 @@
 # Plan: Meter plan attribution and complete archive rows
 
 **Source proposal**: [Meter plan assignments](../proposals/archive/2026-12-13-codex-meter-plan-attribution.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Meter consent](../measurement/README.md)
