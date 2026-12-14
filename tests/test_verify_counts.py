@@ -139,9 +139,8 @@ def _run_public_git_route(
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
     shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
-    for package in ("_session", "_git_read"):
-        shutil.copytree(CAIRN_ROOT / "dev/tools" / package, tools / package,
-                        ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_git_read", tools / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     helper = tools / "_git_read" / "__init__.py"
     helper_bytes = helper.read_bytes() + (
         b"\nimport os as _route_os\n"
@@ -310,9 +309,8 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
     shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
-    for package in ("_session", "_git_read"):
-        shutil.copytree(CAIRN_ROOT / "dev/tools" / package, tools / package,
-                        ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_git_read", tools / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     helper = tools / "_git_read" / "__init__.py"
     helper_bytes = helper.read_bytes() + (
         b"\nimport os as _binding_os\n"
@@ -506,9 +504,8 @@ def test_main_exit_status_separates_failure_from_visible_skip(
     scripts.mkdir()
     (tmp_path / "tools").mkdir()
     shutil.copy(VERIFY_COUNTS_SRC, scripts / "verify_counts.py")
-    for package in ("_session", "_git_read"):
-        shutil.copytree(CAIRN_ROOT / "dev" / "tools" / package, tmp_path / "tools" / package,
-                        ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", tmp_path / "tools" / "_git_read",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(CAIRN_ROOT / "dev" / "tools" / "tool_startup.py", tmp_path / "tools" / "tool_startup.py")
     root = f"Path({str(tmp_path)!r})"
     (scripts / "measurements.py").write_text(

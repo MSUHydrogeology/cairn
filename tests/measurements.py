@@ -61,14 +61,21 @@ _REPO_ROOT = _CAIRN_ROOT
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader package through the session kernel."""
+    """Load this delivery's sibling Git reader package from its files' bytes.
+
+    A standalone delivery keeps its tools in ``tools/``, which is not a Cairn
+    tool place, so this builds the package with ``load_source_package`` directly.
+    """
     folder = _REPO_ROOT / "dev" / "tools"
     if not folder.exists():
         folder = _REPO_ROOT / "tools"
     try:
-        startup = runpy.run_path(str(folder / "tool_startup.py"))
-        session = startup["load_package"](folder, "_session", "_cairn_measurements_session")
-        module = session.load_git_read_helper()
+        startup = folder / "tool_startup.py"
+        package = folder / "_git_read"
+        module = runpy.run_path(str(startup))["load_source_package"](
+            "_cairn_verified_git_read", package,
+            lambda name: (package / name).read_bytes(),
+            startup_source=startup.read_bytes())
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module
