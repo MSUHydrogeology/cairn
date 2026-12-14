@@ -117,6 +117,7 @@ def install_network_command(root: Path, command: str, *, drop_member=None) -> Pa
     tools = root / "dev/tools"
     engine = tools / "_security/network"
     engine.mkdir(parents=True)
+    (root / "AGENTS.md").write_text("# Scratch project\n", encoding="utf-8")
     (tools / "_security/core").mkdir()
     shutil.copy(source / "security.py", tools)
     shutil.copy(source / "_security/core/__init__.py", tools / "_security/core")
