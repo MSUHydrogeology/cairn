@@ -8,17 +8,17 @@ This record is the **ledger of declared exceptions** to that default: the places
 
 ## Exception 1 — `python-security`: `bandit` + `pip-audit`
 
-* **Module:** `python-security` (team-gated, opt-in; never default-on, never installed for a non-Python adopter).
-* **Executable dependencies:** `bandit` (static analysis) and `pip-audit` (dependency CVE check) — invoked as subprocesses by the orchestrator `security_audit.py` (installed in the adopter's `dev/tools/`).
+* **Module:** `security`. Only the Python audit needs these tools.
+* **Executable dependencies:** `bandit` (static analysis) and `pip-audit` (dependency CVE check) — invoked as subprocesses by the orchestrator `security.py audit` (installed in the adopter's `dev/tools/`).
 * **Why the exception is justified:** a Python static-analysis gate and a dependency-CVE check cannot be reimplemented stdlib-only without rebuilding two mature tools. The value (a real Python self-audit gate) requires them.
-* **Architectural rationale (framework Anchor 13 — the narrow-waist split):** the three-surface design keeps the dependency contained to the one surface that needs it. `security-review` (doctrine, language-neutral) and `content-security` (the stdlib injection apparatus) carry **no** runtime dependency; only `python-security` — explicitly Python, explicitly opt-in — does. The narrow waist is what lets the exception exist without taxing every adopter: a non-Python or stdlib-only adopter takes neither tool.
-* **Capability gate:** the dependency is acquired only by installing `python-security`, and the module's required `python_package` token must be filled before any install write (the selected-module required-token preflight). A missing tool at run time is reported loudly (the pass is DEGRADED / unavailable), never silently skipped.
+* **Architecture.** The Python plugin owns the scanner dependencies. Content scanning and independent review require neither executable.
+* **Capability gate.** Configure `python_package` for the audit. A legacy explicit Python selection still requires a package before any write. At run time a missing tool reports degraded evidence.
 
 ### Network-egress contract (pip-audit)
 
 `pip-audit`'s vulnerability lookup is a **network-egress boundary**, disclosed and constrained:
 
-* **Default off.** An unconfigured `security_audit.py` run does **not** egress, and the lookup **does not run at all** — the pass returns before pip-audit is invoked, so nothing is checked, not even against a local cache.
+* **Default off.** An unconfigured `security.py audit` run does **not** egress, and the lookup **does not run at all** — the pass returns before pip-audit is invoked, so nothing is checked, not even against a local cache.
 * **Opt-in.** `--allow-network` enables the remote lookup. Only package **names + versions** are sent to the **pinned** vulnerability service named in the orchestrator's fixed argument vector — never repository source, scientific data, credentials, or other IP. The tool runs with a closed-allowlist child environment, so `--allow-network` authorizes *that documented service* rather than whatever an environment variable points at.
 * **Fail-closed reporting.** A denied / offline / failed lookup is reported **unavailable, not clean**; so is a coverage set the run could not establish. A clean result from this leg requires zero `UNKNOWN` dispositions.
 * **Scope / blind spots.** pip-audit audits the **active interpreter's Python distributions only**. Conda-managed and locked-but-not-installed dependencies are outside that scope, and on Cairn's own canonical environment the gap is **147 of 391 unique conda-installed packages (37.6%), `as_of 2026-08-04`** — not an edge case. The orchestrator counts and reports them as *not audited*; it never looks any of them up. Closing that gap is tracked as a deferred follow-up, not by this module.
@@ -55,7 +55,7 @@ A different *category* from Exceptions 1 and 2, not a longer list of the same ki
 
 Four things it must state, each checkable:
 
-* **What is assumed installed.** **Gitleaks**, at a `(version, platform, architecture)` the admitted-artifact set records, and **Git**, which the runner invokes for its pre-execution configuration screen and which Gitleaks invokes **transitively** for the history leg. Two host executables, enumerated in `templates/modules/team-gated/portable_security_sweeps.py` as `TRUST_ROOTS` and in the module doctrine as an auditable list.
+* **What is assumed installed.** **Gitleaks**, at a `(version, platform, architecture)` the admitted-artifact set records, and **Git**, which the runner invokes for its pre-execution configuration screen and which Gitleaks invokes **transitively** for the history leg. Two host executables, enumerated in `templates/modules/team-gated/_security/sweep/__init__.py` as `TRUST_ROOTS` and in the module doctrine as an auditable list.
 * **What happens when it is absent.** **INCOMPLETE, exit `5`, loudly** — never clean, and never a silent skip. This is the opposite posture from Exception 2, where an absent `vermin` *skips* the floor check and the skip reads as a pass. Verified by `test_absent_gitleaks_is_incomplete_not_clean` and `test_cairns_own_run_with_gitleaks_absent_is_incomplete` in `tests/release/test_portable_security_sweeps.py`, run by a person typing `python -B dev/tools/test_graph.py run --files tests/release/test_portable_security_sweeps.py` — **Cairn has no CI**, so nothing runs them automatically.
 * **Why this is not a new dependency.** The scaffold **installs no scanner and executes none during installation** — doing so would move an executable trust root into the installer, which the module refuses by design. The shipped runtime stays **standard-library-only**: the runner imports nothing outside the standard library. The tool is an adopter-selected **dev/CI** dependency acquired only by selecting a team-gated, opt-in module that no preset selects.
 * **No network path, and this is where it differs from Exception 1.** Exception 1's `pip-audit` has an egress path (opt-in). This adapter has **none**: there is no `--allow-network`, no remote-data path and no advisory cache, and the child environment drops every inherited proxy variable by building from an allowlist. Re-introducing egress would be a new Decision, not a flag.
@@ -66,15 +66,15 @@ Four things it must state, each checkable:
 
 | File | Family |
 |---|---|
-| `portable_security_sweeps.py` | **code — MIT**, SPDX header in the first four lines |
-| `portable-security-sweeps.md` | **document template — MIT** |
+| `_security/sweep/__init__.py` | **code — MIT**, SPDX header in the first four lines |
+| `security.md` | **document template — MIT** |
 | `portable_security_policy.json` | **code — MIT.** A data asset with no comment syntax, so it carries **no header**; it is a machine-read policy input to an MIT script, not prose. |
 
 ## No exception — `api-access-security` and `web-hosting-security`
 
 **This section is not Exception 4.** It is here so the ledger records a capability family that *looks* like it should need an exception and does not, and so a later reader cannot mistake the tools named below for admitted dependencies.
 
-The two network-security capabilities install six Python sources — two facades and one four-member `_security_net` engine per capability — and **v1 of both is standard-library-only**. The complete import set across all six, measured rather than summarized: `argparse`, `hashlib`, `hmac`, `importlib.util`, `ipaddress`, `json`, `os`, `pathlib`, `re`, `secrets`, `shutil`, `socket`, `ssl`, `sys`, `tempfile`, `urllib.parse`. Nothing is installed into the adopter's environment, nothing is resolved from `PATH`, and no host executable is invoked — so unlike Exception 3 there is no external trust root to enumerate, and **Rule 10 of [`SAFETY.md`](SAFETY.md) does not attach to these modules.**
+The two commands share one standard-library network engine. They install no dependencies, resolve nothing from `PATH` and invoke no host executables. Rule 10 of [SAFETY.md](SAFETY.md) does not apply to these network commands.
 
 What *is* new is network egress from an installed runner, which is a safety boundary rather than a dependency: see [`SAFETY.md`](SAFETY.md) > *Rule 11*. A dependency budget and an egress boundary are different ledgers, and this record deliberately keeps them apart.
 
@@ -82,12 +82,12 @@ What *is* new is network egress from an installed runner, which is a safety boun
 
 | Tool | Named in | Status |
 |---|---|---|
-| Schemathesis | `api-access-security.md` | recommended companion for contract/authentication testing — **adopter's own choice, not installed** |
-| OPA, Cedar, OpenFGA | `api-access-security.md` | architectural choices the project owns; the module executes a *declared* matrix and implements no authorization model |
-| ZAP (API scan) | `api-access-security.md` | **excluded** — it is an active scanner; both capabilities' remote legs are passive |
-| `testssl.sh` | `web-hosting-security.md` | **deferred adapter** — a better local TLS analyser, deferred rather than shipped |
-| MDN HTTP Observatory | `web-hosting-security.md` | **deferred adapter**, kept as a documented extension |
-| Trivy | `web-hosting-security.md` | stays with `portable-security-sweeps`, which already owns the external-tool boundary (Exception 3) |
+| Schemathesis | `security.md` | recommended companion for contract/authentication testing — **adopter's own choice, not installed** |
+| OPA, Cedar, OpenFGA | `security.md` | architectural choices the project owns; the module executes a *declared* matrix and implements no authorization model |
+| ZAP (API scan) | `security.md` | **excluded** — it is an active scanner; both capabilities' remote legs are passive |
+| `testssl.sh` | `security.md` | **deferred adapter** — a better local TLS analyser, deferred rather than shipped |
+| MDN HTTP Observatory | `security.md` | **deferred adapter**, kept as a documented extension |
+| Trivy | `security.md` | stays with `portable-security-sweeps`, which already owns the external-tool boundary (Exception 3) |
 
 Shipping any one of them as an *adapter* would make it an external-tool dependency of Exception 3's category — an executable the scaffold neither installs nor ships, whose `PATH` resolution is execution authority. That would be a new declared exception and a Security Review, not a flag.
 
@@ -95,8 +95,8 @@ Shipping any one of them as an *adapter* would make it an external-tool dependen
 
 | File | Family |
 |---|---|
-| `api_access_security.py`, `web_hosting_security.py`, and the four `_security_net` members | **code — MIT**, SPDX header in the first four lines |
-| `api-access-security.md`, `web-hosting-security.md` | **document template — MIT** |
+| `_security/network/` command and shared engine sources | **code — MIT**, SPDX header in the first four lines |
+| `security.md` | **document template — MIT** |
 | `api_access_policy_stub.json`, `web_hosting_policy_stub.json` | **code — MIT.** Data assets with no comment syntax, so they carry **no header** — machine-read policy inputs to MIT scripts, not prose. |
 
 ## The canonical interpreter — Python 3.13.x

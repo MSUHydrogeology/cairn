@@ -15,7 +15,7 @@
 # install/_scaffold/config.py's _PRESETS):
 #
 #   Default-on (always): reflections, claim-check,
-#     documentation-plan, content-security, security-verification,
+#     documentation-plan, content-security, security,
 #     work-intents, and test-graph.
 #   Team-gated baseline: (none -- no axis fires a team-gated module).
 #

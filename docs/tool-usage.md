@@ -2,7 +2,7 @@
 
 <!-- promises: Provides worked invocations for common Cairn operations and explains their results. -->
 
-Cairn ships Python tools and scripts that use only the standard library. `dev/tools/` contains installed files: the selected profile, modules and installer mapping determine what reaches a project. Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`, `dev/tools/intent.py`) report repository state without blocking your work. Verification and security scripts return a non-zero exit code when their own check fails: `claim_check.py` for broken paths, `link_check.py` for broken links, and `portable_security_sweeps.py` for security findings. This page shows how to run each tool and read its output. `check_cairn.py` also reports advisory review-ID warnings; those warnings do not change its exit status.
+Cairn ships Python tools and scripts that use only the standard library. `dev/tools/` contains installed files: the selected profile, modules and installer mapping determine what reaches a project. Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`, `dev/tools/intent.py`) report repository state without blocking your work. Verification and security scripts return a non-zero exit code when their own check fails: `claim_check.py` for broken paths, `link_check.py` for broken links, and `security.py sweep` for security findings. This page shows how to run each tool and read its output. `check_cairn.py` also reports advisory review-ID warnings; those warnings do not change its exit status.
 
 Install paths below are the defaults; substitute your own if your profile placed them elsewhere. Tools marked *(team-gated)* install only when their module is selected.
 
@@ -98,18 +98,24 @@ python dev/tools/link_check.py --check-external # also probe http(s) links
 
 Deliberate missing targets can be recorded as exact source/target pairs with reasons in `dev/.cairn/scanner-check-allow.json`. Selecting `documentation-plan` installs the editable seed for its copy-at-root example. The doc-drift-prevention module describes the schema, legacy comment behavior and diagnostics. These entries do not suppress bad anchors or links to existing files outside the repository.
 
-## dev/tools/portable_security_sweeps.py — one measured offline secret sweep *(team-gated: portable-security-sweeps)*
+## Security commands
+
+Every project gets `python -I dev/tools/security.py content <files>`. Use a trusted checkout before reading outside text and have a person review hits. Use `content --audit` for the configured tracked files.
+
+With `security` installed, read `dev/modules/security.md` and compare the project's selected checks with `python dev/tools/security.py --help`. The command list shows availability. `verify local` reports only admitted local checks. An empty selection yields no evidence. `audit` needs a configured Python package. `api` and `web` require separate policy and authorization. Installation starts no checks.
+
+### Offline secret sweep
 
 This runs a local secret scan. It needs Gitleaks installed, and it never reports "clean" unless it fully ran.
 
-**Installation check.** The module installs three files as one group: `dev/tools/portable_security_sweeps.py`, `dev/.cairn/portable_security_policy.json`, and `dev/modules/portable-security-sweeps.md`. If they are not there, the module is not selected in your profile.
+**Installation check.** Confirm that `sweep` appears in help and that `dev/.cairn/portable_security_policy.json` is present. If either is missing, check the installation before continuing.
 
 **It installs no scanner.** You supply **Gitleaks** on `PATH` yourself. `git` must also be present — the runner calls it for a pre-execution configuration screen, and Gitleaks calls it transitively for the history leg.
 
 ```bash
-python dev/tools/portable_security_sweeps.py --target .
-python dev/tools/portable_security_sweeps.py --json    # deterministic summary
-python dev/tools/portable_security_sweeps.py --security-verification
+python dev/tools/security.py sweep --target .
+python dev/tools/security.py sweep --json    # deterministic summary
+python dev/tools/security.py sweep --security-verification
 ```
 
 **Offline by default, and there is no other mode.** No network flag exists; the child environment drops every inherited proxy variable.
@@ -138,7 +144,7 @@ Precedence is `20 > 10 > 5 > 0`, so a finding is never hidden behind an incomple
 **Admitting a new adapter version** — an operator act, never part of a sweep and never reachable from a standing command:
 
 ```bash
-python dev/tools/portable_security_sweeps.py \
+python dev/tools/security.py sweep \
     --verify-version-support /abs/path/to/candidate \
     --confirm-executing-an-unadmitted-binary
 ```

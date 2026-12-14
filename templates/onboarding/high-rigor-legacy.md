@@ -49,13 +49,15 @@ The `high-rigor-legacy` preset assumes the heaviest shape: 5+ humans + multiple 
   When you add another agent type, record it in the roster slot and walk
   the agent-team tour in `dev/modules/onboarding/`.
 
+<!-- cairn:if security_review in yes -->
 * [seed; id: read-security-review-module]
-  Read `dev/modules/security-review.md`. The high-rigor-legacy
-  preset installs the security-review module by default; legacy
+  Read `dev/modules/security.md`. The high-rigor-legacy
+  preset selects independent review by default; legacy
   codebases carry security boundaries that the
   proposal-lifecycle's normal review does not necessarily
   surface. Security-review is the explicit channel for that
   class of finding.
+<!-- cairn:endif -->
 
 * [seed; id: read-dual-language-tests-module]
   Read `dev/modules/dual-language-tests.md`. Multi-language
@@ -87,7 +89,7 @@ The `high-rigor-legacy` preset assumes the heaviest shape: 5+ humans + multiple 
   Walk `dev/modules/onboarding/agent-team-onboarding.md` together. The
   high-rigor-legacy profile expects multi-agent staffing; the
   second agent type's capability tier should be calibrated
-  against the security-review module's bar from day one.
+  against the security guide's bar from day one.
 <!-- cairn:endif -->
 
 * [seed; id: walk-dev-tour]
@@ -102,10 +104,7 @@ The `high-rigor-legacy` preset assumes the heaviest shape: 5+ humans + multiple 
   just this legacy tree, that improvement belongs upstream.
   Notice it, then draft a Cairn issue using `dev/upstream/foldback.md`
   and follow its publication protocol. The high-rigor-legacy profile
-  installs the content-security scanner
-  and the security-review checklist -- run `python
-  dev/tools/content_scan.py` over the drafted filing body and walk
-  the security-review checklist before it leaves the deployment.
+  includes the content scanner. Run `python dev/tools/security.py content` over the draft and apply the project’s independent review requirements before it leaves the deployment.
 
 <!-- cairn:if complexity in moderate,complex -->
 * [seed; id: fill-model-selection-mapping]

@@ -85,5 +85,5 @@ Use declared facts and a bounded inventory to recommend a starting level. Inspec
 
 Beyond the axes, two conditions select team-gated modules:
 
-* **Trust boundary?** Does untrusted input meet the system (deserialization, subprocess invocation, file / network I/O, path handling)? Ask separately about credentials, private data and network exposure. If a boundary exists, recommend the `security-review` module — the gate is trust-boundary-first; complexity tunes the review cadence and depth (see `modules/team-gated/security-review.md`).
+* **Trust boundary?** Does untrusted input meet the system (deserialization, subprocess invocation, file / network I/O, path handling)? Ask separately about credentials, private data and network exposure. If a boundary exists, recommend the `security` module for independent review — the gate is trust-boundary-first; complexity tunes the review cadence and depth (see `modules/team-gated/security.md`).
 * **Issue tracker?** Does the team use an issue tracker for gap / friction capture? If so, select the `issue-capture` module (see `modules/team-gated/issue-capture.md`).

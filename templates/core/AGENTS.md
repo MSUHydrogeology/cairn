@@ -59,7 +59,7 @@ Developers follow `dev/agent_collaboration.md` > "Verification" for required che
 (Filled from the `claim-check` default-on module when installed; otherwise write `N/A: claim-check not installed`.)
 <!-- cairn:end claim-check -->
 
-Filled from the `security-verification` default-on module when installed: leave the slot body empty so the merge can fill it.
+When the project selects local verification, the security guide fills this slot. Leave its body empty for the merge.
 <!-- cairn:slot security-verification -->
 <!-- cairn:end security-verification -->
 

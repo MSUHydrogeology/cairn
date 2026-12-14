@@ -56,7 +56,7 @@ The scaffold CLI entry point (`python install/scaffold.py`) and the shebang on t
 |------------|-------------|-------|
 | `git` | Engine (upgrade, lockfile, install) | Must be on PATH; minimum tested version: 2.30 |
 
-`git` is the only external executable the scaffold engine requires at runtime. No other subprocess-invoked binaries are required for the core engine. (The `python-security` optional module requires `bandit` and `pip-audit` — but those are opt-in, module-gated, and declared in `DEPENDENCY_BUDGET.md` Exception 1.)
+`git` is the only external executable the scaffold engine requires at runtime. No other subprocess-invoked binaries are required for the core engine. (The optional Python audit in `security` requires `bandit` and `pip-audit` — but those are opt-in, module-gated, and declared in `DEPENDENCY_BUDGET.md` Exception 1.)
 
 ### Encoding and filesystem assumptions
 
@@ -87,7 +87,7 @@ The following tools improve Cairn's quality assurance surface but are **degradab
 |------|--------|--------------|---------------------|
 | `claim_check.py` | `default-on` | Weaker-but-supported | Broken doc paths, stale line citations, wrong count claims pass undetected until human review |
 | `link_check` | `default-on` | Weaker-but-supported | Broken cross-references in docs pass undetected; doc rot accumulates silently |
-| `python-security` (`bandit` + `pip-audit`) | `python-security` (team-gated, opt-in) | Equivalent (for non-Python adopters); weaker for Python adopters | Python static-analysis + CVE scan missing for Python adopters; non-Python adopters never acquire this module |
+| `python-security` (`bandit` + `pip-audit`) | `security` (Python audit only) | Equivalent (for non-Python adopters); weaker for Python adopters | Python static-analysis + CVE scan missing for Python adopters; non-Python adopters need neither executable |
 | `doc-drift-prevention` | team-gated | Equivalent | Drift gate for generated/reference docs absent; docs can silently diverge from source of truth |
 
 ### Degraded-assurance state

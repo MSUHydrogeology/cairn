@@ -185,7 +185,7 @@ The full file starts with a comment listing the six-axis profile this preset exp
 > and show me the list of modules it would install.  Do not install
 > anything yet.
 
-The `--summary` flag only previews: nothing is written.  For the `solo-greenfield` profile you should see **7** modules listed <!-- verify: solo_greenfield_module_count --> in the preview: `reflections`, `claim-check`, `documentation-plan`, `content-security`, `security-verification`, `work-intents`, `test-graph`.
+The `--summary` flag only previews: nothing is written.  For the `solo-greenfield` profile you should see **7** modules listed <!-- verify: solo_greenfield_module_count --> in the preview: `reflections`, `claim-check`, `documentation-plan`, `content-security`, `work-intents`, `test-graph`, `security`.
 
 > **What the six axes are.** Cairn chooses installed modules based on six
 > parts of your project: **age** (greenfield or legacy), **size**

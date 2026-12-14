@@ -223,6 +223,8 @@ Off-the-shelf runtime LLM-guard frameworks target a different threat model (a li
 <!-- cairn:if security in full -->
 ## Local verification
 
+The dispatcher, its source-owned registry, its child result schema, its binding-mode schema, and every registry entry are **high-risk Security-Review surfaces**. Review changes even if the project has no standing local verification command.
+
 This module installs a **route, not any evidence**. It ships one standard-library, fixed-registry, local-only dispatcher: `dev/tools/security.py verify`. Run it with `python dev/tools/security.py verify local`.
 
 The dispatcher runs **no check itself**. It reads the selected checks in `security.checks`, looks each up in a **source-owned registry** compiled into the dispatcher's own file — no adopter file (not the profile, not the lockfile, not a policy file) can add an entry, a path, an argument, or an environment variable to it — runs that capability's own `local` runner as a child process under a hardened invocation, validates what comes back, and prints one aggregate verdict.

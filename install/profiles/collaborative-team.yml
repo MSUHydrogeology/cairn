@@ -14,7 +14,7 @@
 # Resulting module roster (from `preset: collaborative-team` expansion):
 #
 #   Default-on (always): reflections, claim-check,
-#     documentation-plan, content-security, security-verification,
+#     documentation-plan, content-security, security,
 #     work-intents, test-graph.
 #   Team-gated baseline: model-selection, doc-drift-prevention
 #     (axis-driven), plus dual-review added through the

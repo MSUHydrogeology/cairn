@@ -35,7 +35,7 @@ The matrix is **extensible**: a seventh axis can be added without disturbing the
 What an adoption installs is sorted into three layers. This is what makes "the invariant core is small" an honest claim.
 
 * **The core** — present in every adoption; what makes it Cairn at all. Eligible trivial repairs take the direct path with any needed test and no code review. Other substantive work starts with a proposal whose Maintainer Decision sets light, standard or heavy. Light keeps implementation and final verification on the accepted proposal; standard and heavy retain plan triage and their required reviews, checks and fences. Heavy adds one Security Review, at the plan stage. One person, the Maintainer, makes the final decisions. The record is committed in git: reviews fold into revisions and Decisions append. Agents coordinate by reading and writing files in a shared `dev/` folder. The core also includes the baseline coordination tier and the session routines.
-* **Default-on modules** — installed unless a dimension removes them: reflections, claim-check, documentation-plan, content-security, and security-verification. (The authoritative per-module rationale is the gate table in `install/BOOTSTRAP.md` > I-5.)
+* **Baseline and additional modules.** Every install receives content scanning. The profile selects other modules. The security toolset combines optional checks. The original presets retain their previous security duties. See `install/BOOTSTRAP.md` under I-5.
 * **Team-gated modules** — activated only when the team has the structure to run them: staffing guidance for a read the Maintainer has called, in the Dual-Review module; the domain-agent roster; the legacy-agent role and readiness map; the multi-language test architecture; the asynchronous and real-time coordination tiers.
 
 ### What your profile actually decides
@@ -55,10 +55,10 @@ flowchart LR
   AX --> SZ["size = medium or large"] --> DD
   AX --> SZL["size = large<br/>+ distinct scientific domains"] --> DA["domain-agents"]
 
-  JG --> SR["security-review<br/>a non-trivial trust boundary"]
+  JG --> SR["security review<br/>a non-trivial trust boundary"]
   JG --> IC["issue-capture<br/>the team uses an issue tracker"]
   JG --> EX["examples-gallery<br/>the project publishes one"]
-  JG --> PS["python-security<br/>the python_package token is filled"]
+  JG --> PS["Python audit<br/>the python_package token is filled"]
 ```
 
 *A complete six-axis profile does not complete the module selection. Most of the roster is derived — but four modules are not reachable from any axis: three are judgments about the project, and one waits on a profile token. If you fill in the six axes and stop, those four are the ones you silently skipped. Age is a similar case: setting `age: legacy` does not add `legacy-agent` by itself, so for an existing codebase you add it yourself; see [`../../docs/solo-legacy-recipe.md`](../../docs/solo-legacy-recipe.md).*

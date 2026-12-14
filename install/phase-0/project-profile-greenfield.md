@@ -42,5 +42,5 @@ A short, structured pass — a paragraph or two each:
 
 Two conditions select team-gated modules even for a greenfield project:
 
-* **Trust boundary?** If untrusted input meets the system (deserialization, subprocess invocation, file / network I/O, path handling), select the `security-review` module — the gate is trust-boundary-first, not complexity-gated (see `modules/team-gated/security-review.md`).
+* **Trust boundary?** If untrusted input meets the system (deserialization, subprocess invocation, file / network I/O, path handling), select the `security` module for independent review — the gate is trust-boundary-first, not complexity-gated (see `modules/team-gated/security.md`).
 * **Issue tracker?** If the team uses an issue tracker for gap / friction capture, select the `issue-capture` module (see `modules/team-gated/issue-capture.md`).

@@ -1,24 +1,6 @@
-<!-- The two `dev/tools/*_security.py` globs are ADOPTER-tree install destinations
-     of Rule 11's two team-gated modules. Cairn does not select those modules on
-     itself, so the paths deliberately do not resolve here; the reviewed sources
-     are `templates/modules/team-gated/api_access_security.py` and
-     `templates/modules/team-gated/web_hosting_security.py`.
-     `dev/tools/security_verification.py` is the same class for a DEFAULT-ON
-     module: it is the adopter-tree destination of the security-verification
-     dispatcher, which Cairn deliberately does not self-host (see that plan's
-     Scope, "Cairn does not self-host the dispatcher"). Its reviewed source is
-     `templates/modules/default-on/security_verification.py`, which the
-     Rule 7 self-check greps directly for exactly this reason. -->
 # SAFETY.md — bootstrap safety constraints (R-I)
 
 <!-- promises: Names installer safety boundaries and the checks that protect them. -->
-
-The following are adopter installation paths, with source templates described above.
-
-External-repo paths:
-- `dev/tools/security_verification.py`
-- `dev/tools/api_access_security.py`
-- `dev/tools/web_hosting_security.py`
 
 This document states the safety rules that govern every Cairn bootstrap run.  They are **non-negotiable** — they do not bend when a project is in a hurry or a block slot needs rich content.
 
@@ -111,15 +93,15 @@ Layout migration retires only the verified old copies after publishing the new l
 
 Upgrade reads the adopter's installed Git hooks in every mode, as an advisory, which the lock does not record and whose folder `core.hooksPath` may place outside the project; it prints each hook's name and never its text, names a hook it cannot read as unchecked, and never changes an exit code. On `--plan` and after a successful `--apply`, upgrade checks tracked text files that the lockfile does not record, plus the slots of those it does, for moved and retired Cairn paths. It skips Cairn's internal records and archived history, bounds its reads, and skips links. The report prints escaped file names and references from Cairn's own tables. It leaves the upgrade exit code unchanged.
 
-### The default-on security-verification dispatcher — a shipped file that runs a child
+### The local verification dispatcher — a shipped file that runs a child
 
-`security-verification` is **default-on**, so this is Layer-4 code in *every* adoption, not an opt-in surface. It is recorded here rather than under Rule 10 or Rule 11 because it triggers neither: it resolves no executable from `PATH` (its argv head is `sys.executable`) and it opens no socket. Five facts, and (d) is the one that must not be softened.
+The optional `security` toolset includes the local verifier. This Layer 4 command resolves no executable from `PATH` and opens no socket. It uses the approved Python to start a child. Rule 11 still applies to the network commands. Preserve all five safeguards below.
 
-* **(a) The scaffold now ships a file that executes a child process in an adopter tree.** `dev/tools/security_verification.py` launches a capability's own local runner as `[sys.executable, "-I", <registry runner path>, <registry argv mode>]`, `shell=False`, under a timeout and an output byte cap, with strict UTF-8 and strict JSON on the way back. Every element of that vector comes from the **source-owned registry inside the dispatcher file**; no adopter file — not the profile, not the lockfile, not a policy file — can add, steer, or substitute a child.
+* **(a) The scaffold now ships a file that executes a child process in an adopter tree.** `dev/tools/security.py verify` launches a capability's own local runner under isolated Python with launcher and command sources bound to the verified bytes, `shell=False`, under a timeout and an output byte cap, with strict UTF-8 and strict JSON on the way back. Every element of that vector comes from the **source-owned registry inside the dispatcher file**; no adopter file — not the profile, not the lockfile, not a policy file — can add, steer, or substitute a child.
 * **(b) Dispatch is gated on lockfile integrity and parent-computed digests.** The parent hashes the runner's bytes itself and compares against the lockfile record; a mismatch, a missing record, an unrecognized record key, or a symlinked runner or policy (leaf or parent directory) is **DEGRADED (20) with no child launched**. A digest the *child* reports is never read. Accepted residual, stated not closed: a same-user race between the digest read and the launch, on a trusted checkout, under the same threat model as the TOCTOU window above.
 * **(c) The child's environment is reduced from ambient.** The child gets an explicit minimal `env`, not a copy of the parent's; proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`) and credential-bearing variables are stripped rather than filtered. Raw child stdout and stderr are **never relayed**, at any aggregate level, so a child cannot paint the operator's terminal or forge a banner.
 * **(d) Command separation is not actor authentication.** The local / deployed split is a *command* boundary. Anyone — person or agent — with shell access in the tree can invoke another script directly, and **Cairn does not claim to distinguish a human process from an agent process.** Nothing in this apparatus authenticates who is running it.
-* **(e) The dispatcher, its source-owned registry, its child result schema, its binding-mode schema, and every registry entry are high-risk Security-Review surfaces.** That designation is carried on **three** channels, of which **two are tamper-evident** — the lockfile-recorded `dev/modules/security-verification.md`, and the hash-pinned dispatcher source itself, where the designation sits as a comment block at the registry definition site so a registry change and its review trigger are one artifact — **and one is not**: the adopter's `AGENTS.md` slot, which `<!-- cairn:customized -->` exempts from both the merge and the fidelity check. **An adopter who customizes that slot removes the designation from their governing document with no side file and no warning from any Cairn tool.** (e) is a **recorded residual, not a claim of coverage**; it is pinned as a characterization test, not closed.
+* **(e) The dispatcher, its source-owned registry, its child result schema, its binding-mode schema, and every registry entry are high-risk Security-Review surfaces.** That designation is carried on **up to three** channels, of which **two are tamper-evident** — the lockfile-recorded `dev/modules/security.md`, and the hash-pinned dispatcher source itself, where the designation sits as a comment block at the registry definition site so a registry change and its review trigger are one artifact — **and one is not**: the adopter's `AGENTS.md` slot when selected, which `<!-- cairn:customized -->` exempts from both the merge and the fidelity check. **An adopter who customizes that slot removes the designation from their governing document with no side file and no warning from any Cairn tool.** (e) is a **recorded residual, not a claim of coverage**; it is pinned as a characterization test, not closed.
 
 ## Rule 8 — The bootstrap profile is operationally-trusted input
 
@@ -145,7 +127,7 @@ The lockfile writer enforces this mechanically: it **refuses** to record a token
 ## Rule 10 — A shipped script that invokes a host executable declares its
 trust roots, and `PATH` resolution *is* execution authority
 
-The `portable-security-sweeps` module installs a script (`dev/tools/portable_security_sweeps.py`) that invokes **host executables**. That is a new boundary in this module family, and the distinction matters: the existing `python-security` runner executes `[sys.executable, "-I", "-m", …]` — a known interpreter — and uses `which()` only as *presence detection*. This runner executes **whatever `PATH` resolves**, so **`PATH` resolution is execution authority**, not a lookup.
+The `security` module includes a command (`dev/tools/security.py sweep`) that invokes **host executables**. That is a new boundary in this module family, and the distinction matters: the existing `python-security` runner executes `[sys.executable, "-I", "-m", …]` — a known interpreter — and uses `which()` only as *presence detection*. This runner executes **whatever `PATH` resolves**, so **`PATH` resolution is execution authority**, not a lookup.
 
 1. **The trust roots are enumerated, never generalized.** Exactly two: **`gitleaks`** (the adapter) and **`git`** — invoked by the runner for its pre-execution configuration screen, and invoked **transitively by Gitleaks** for the history leg. The second fact was found by *executing a logging shim*, not by reading documentation, and it was absent from the first enumeration of this module's trust set.
 2. **Validation is shape and containment, never provenance.** Absolute path; regular file; executable bit; and **neither the lexical nor the resolved path inside the tree under check** — a package-manager symlink is fine, a symlink whose target resolves into the candidate tree is refused. Both paths are checked, because each catches a case the other passes.
@@ -176,11 +158,11 @@ On Windows, the helper uses an isolated, validated Python worker. Its fixed oper
 
 ## Rule 11 — Cairn ships network egress, bounded by the connected peer
 
-Two selectable, team-gated modules — `api-access-security` and `web-hosting-security` — install scripts that **open outbound TCP connections and speak HTTP/HTTPS**.  Nothing in the scaffold does this; Rule 5 remains true about the installer and says nothing about what the installer installs.  This rule is what covers the shipped runners, and it states the controls *and* what they leave open.
+The security toolset includes API and web commands that **open outbound TCP connections and speak HTTP/HTTPS**.  Nothing in the scaffold does this; Rule 5 remains true about the installer and says nothing about what the installer installs.  This rule is what covers the shipped runners, and it states the controls *and* what they leave open.
 
-Both capabilities are **explicit-selection only** — no preset selects them and they are not in the default-on set — and each installs a facade (`dev/tools/api_access_security.py`, `dev/tools/web_hosting_security.py`) over one shared four-member engine package installed once per capability.  The engine is **standard-library-only**; see [`DEPENDENCY_BUDGET.md`](DEPENDENCY_BUDGET.md) > *No exception*.
+Both checks need explicit selection. No preset activates either check. `dev/tools/security.py api` and `dev/tools/security.py web` use one copy of the standard-library network engine and two separate policies. See [DEPENDENCY_BUDGET.md](DEPENDENCY_BUDGET.md).
 
-1. **The controlling property is the *connected peer*, not the requested address.**  All addressing and all socket work live in one function — `open_validated_connection` in the shipped `_security_net/net.py` — and nothing else in the package opens a socket.  It resolves **once**, refuses the **whole** answer set if *any* member falls outside the permitted address classes, connects to a literal address from that validated set, and then re-reads `getpeername()` and refuses unless the peer is **both** in the validated set **and** in a permitted class — closing the socket before one application byte is written.  There is no second lookup between validation and connection, which is the DNS-rebinding window; and the peer check is what makes the classification an SSRF control rather than a hint.  A module seam between "classify" and "connect" would be an invitation to a caller that skipped one, so there is no such seam.
+1. **The controlling property is the *connected peer*, not the requested address.**  All addressing and all socket work live in one function — `open_validated_connection` in the shipped `_security/network/net.py` — and nothing else in the package opens a socket.  It resolves **once**, refuses the **whole** answer set if *any* member falls outside the permitted address classes, connects to a literal address from that validated set, and then re-reads `getpeername()` and refuses unless the peer is **both** in the validated set **and** in a permitted class — closing the socket before one application byte is written.  There is no second lookup between validation and connection, which is the DNS-rebinding window; and the peer check is what makes the classification an SSRF control rather than a hint.  A module seam between "classify" and "connect" would be an invitation to a caller that skipped one, so there is no such seam.
 2. **Two legs, two disjoint address classes, and the split is the design.** The agent-facing `local` leg may reach **loopback only** — the policy host must be a loopback literal or the exact name `localhost`, checked as a *name allowlist before DNS* so a public hostname is refused without a lookup.  The Maintainer's `deployed-passive` leg may reach **public only**.  Neither leg can be talked into the other's class by a policy field.
 3. **Redirects are classified, never followed, and never resolve an attacker-chosen name.**  A `3xx` terminates the call with a fixed refusal token.  A `Location` host outside the policy's exact allowlist is refused **without a DNS lookup**, so the engine cannot be used as a resolver for a name of the peer's choosing.  Because nothing follows a redirect, nothing authenticating is ever carried to a second origin — there is no second request.
 4. **TLS is platform-trust-store verification with no weakening path.** `check_hostname` is on, `verify_mode` is `CERT_REQUIRED`, the floor is TLS 1.2, and there is **no policy field, CLI flag, or environment variable in either module that reaches either setting**.  On a verification failure the OpenSSL *code* is mapped to a fixed reason token; the human-readable verification message is never read, so a peer cannot choose text that reaches an output channel.
@@ -247,12 +229,12 @@ grep -rn '/Users/\|/home/\|C:\\Users\\' \
 
 Both commands should return zero matches.
 
-**And, for the default-on security-verification dispatcher** (Rule 7 > *The default-on security-verification dispatcher*): if the change touched `security_verification.py`, its registry, its child result schema, or its binding-mode schema, it takes a **Security Review** — and the designation must still be present on both tamper-evident channels:
+**And, for the local verification dispatcher** (Rule 7 > *The local verification dispatcher*): if the change touched `security.py verify`, its registry, its child result schema, or its binding-mode schema, it takes a **Security Review** — and the designation must still be present on both tamper-evident channels:
 
 ```
 grep -c 'high-risk Security-Review surface' \
-  templates/modules/default-on/security_verification.py \
-  dev/modules/security-verification.md
+  templates/modules/team-gated/_security/verify/__init__.py \
+  dev/modules/security.md
 ```
 
 Both counts should be non-zero. A zero on either is the designation having been dropped from a channel that is supposed to be hash-pinned.

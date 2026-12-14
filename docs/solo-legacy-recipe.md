@@ -28,7 +28,7 @@ modules_add:
   - legacy-agent
 ```
 
-Run `python install/scaffold.py --summary --config profile.yml` from a Cairn checkout — a release tag you have verified, per `install/PROVENANCE.md` — against a copy of this YAML. It should report an **8-module roster** — the seven modules kept by `solo-greenfield` (`reflections`, `claim-check`, `documentation-plan`, `content-security`, `security-verification`, `work-intents`, `test-graph`) plus `legacy-agent` — with **zero staffability warnings**. Confirm your own run matches, then install:
+Run `python install/scaffold.py --summary --config profile.yml` from a Cairn checkout — a release tag you have verified, per `install/PROVENANCE.md` — against a copy of this YAML. It should report an **8-module roster** — the seven modules kept by `solo-greenfield` (`reflections`, `claim-check`, `documentation-plan`, `content-security`, `work-intents`, `test-graph`, `security`) plus `legacy-agent` — with **zero staffability warnings**. Confirm your own run matches, then install:
 
 ```bash
 python install/scaffold.py --config profile.yml --target <your-repo>
@@ -38,7 +38,7 @@ The scaffold does not overwrite a file your repository already has — your own 
 
 **Two more modules, conditional on your own readiness-report findings — don't add them yet:**
 
-* Add `security-review` **if** your readiness report flags a real trust boundary — untrusted input meeting your system: file I/O reading external data, subprocess calls, path handling, credential or environment-variable use. A recharge model reading its own well-formed input files typically has none; a pipeline that ingests arbitrary user-supplied files typically does.
+* Choose `security` explicitly to include independent review **if** your readiness report flags a real trust boundary — untrusted input meeting your system: file I/O reading external data, subprocess calls, path handling, credential or environment-variable use. A recharge model reading its own well-formed input files typically has none; a pipeline that ingests arbitrary user-supplied files typically does.
 * Add `model-selection` **if** the pre-pass places your codebase at moderate-or-higher complexity. A small, disposable model at low complexity does not need it.
 
 Don't force-add these two up front — that pre-empts the readiness report's own job of telling you whether you need them. The recipe's whole point is that the pre-pass decides this, not a fixed checklist.

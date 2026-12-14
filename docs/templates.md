@@ -72,17 +72,17 @@ The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/me
 |-----|--------|---------------|
 | default-on | `claim-check` | project, team and compatibility presets |
 | default-on | `reflections` | project, team and compatibility presets |
-| default-on | `content-security` | starter, project, team and compatibility presets; adjustable in a full preset |
-| default-on | `security-verification` | compatibility presets or explicit choice; the evidence dispatcher gathers nothing until a capability is admitted |
+| required | `content-security` | every installation, including an empty list |
+| optional | `security` | one toolset for review, verification, offline sweeps, Python audits and network checks. Check the selected duties in the installation record. |
 | default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
 | default-on | `test-graph` | compatibility presets or explicit choice for Python or MATLAB projects with `tests/` |
 | default-on | `documentation-plan` | project, team and compatibility presets; installs `dev/tools/token_budget.py` |
-| token-gated | `python-security` | selected when `python_package` is declared and filled; never for a non-Python adopter |
+| check | Python audit | a full preset can select this check with a filled `python_package`. The other checks need no package. |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |
 | team-gated | `domain-agents` | the codebase is large *and* the agent team is multiple |
 | team-gated | `legacy-agent` | the codebase is legacy (the Age axis) |
 | team-gated | `dual-language-tests` | the codebase is multi-language |
-| team-gated | `security-review` | the project has a non-trivial trust boundary (untrusted input meets the system); trust-boundary-first, complexity tunes cadence/depth |
+| duty | Independent Security Review | select `security` for a trust boundary. Complexity sets review cadence and depth. |
 | team-gated | `issue-capture` | the team uses an issue tracker for gap / friction capture (the User Agent surface) |
 | team-gated | `architecture-review` | the codebase's architecture *accreted rather than was deliberately designed* (inherited legacy, merged prototypes, vibe-coded growth); not gated on team shape — a solo maintainer with an inherited legacy codebase qualifies. The installed rubric is `dev/measurement/architecture_review.md`. |
 | team-gated | `model-selection` | complexity is moderate or complex; instruments the capability-floor-by-role-and-risk discipline with a tier rubric and a per-role mapping template |

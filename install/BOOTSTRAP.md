@@ -68,9 +68,11 @@ Using the filled profiles and the rubrics in `install/dimensions/`, assign a sco
 From the six-axis profile, select the module set:
 
 1. **Invariant kernel** (always): the **lifecycle** (proposal → review → decision, plus the plan lifecycle for non-trivial accepted proposals); one designated Human Maintainer holding final Decision authority; commit-recorded deliberation (reviews fold into revisions, Decisions append); stigmergic coordination through a `dev/` tree; the baseline coordination tier; the session routines. These are non-negotiable — see `install/dimensions/README.md > The three module layers`.
-2. **Starting modules.** A new install without a preset or module list starts at Level 1 (`scientific-starter`). Choose `scientific-project` for the full development process or `scientific-team` for concurrent work and an offer to turn on Meter. The three older named presets keep their existing rosters. See [the adoption guide](on-ramp/README.md#choose-a-starting-route) for when to move up and how to see the files each choice installs.
+2. **Starting modules.** A new install without a preset or module list starts at Level 1 (`scientific-starter`). Choose `scientific-project` for the full development process or `scientific-team` for concurrent work and an offer to turn on Meter. The three older named presets keep their existing duties. See [the adoption guide](on-ramp/README.md#choose-a-starting-route) for when to move up and how to see the files each choice installs.
 
-   **Token-gated modules** are selected in the full presets when their declared profile token is filled; `python_package` selects `python-security`. Use an explicit full preset or module list for that choice. A `modules:` list is exact and is never widened by a token trigger.
+   **Security.** Every profile receives the basic content scanner, including an empty literal list. A previous request to remove it has no effect. Use `security` for one additional toolset. It adds the review protocol, verification, offline sweeps, language audits and API and website commands. The three compatibility presets retain local verification. The high-rigor preset also retains independent review. A new explicit choice includes review and local content verification. Installation runs no checks and authorizes no service access.
+
+   A filled `python_package` selects the Python audit on a full preset. A literal list selects only the listed additions. A package setting alone does not add the toolset to a literal list. Prior capability names retain their individual duties in `security.checks`. Review the summary, manifest and [dependency costs](DEPENDENCY_BUDGET.md) before applying.
 
    **How the installer merges module guidance.** Modules ship `<!-- cairn:merge-target: <dst> > <slot> -->` directives paired with `<!-- cairn:merge-content-start -->` / `<!-- cairn:merge-content-end -->` block delimiters that drive a **mechanical merge** at install time.  After modules are installed, the scaffold runs a merge pass:
 
@@ -90,7 +92,7 @@ From the six-axis profile, select the module set:
    | `domain-agents` | Size is large and the codebase partitions into distinct scientific domains |
    | `legacy-agent` | Age is legacy and a readiness map plus characterization-testing harness are needed |
    | `dual-language-tests` | Language is multi |
-   | `security-review` | The project has a non-trivial trust boundary (untrusted input meets the system: deserialization, subprocess, file/network I/O, path handling). Trust-boundary-first — complexity tunes the review cadence, not whether it installs |
+   | `security` | The project has a non-trivial trust boundary (untrusted input meets the system: deserialization, subprocess, file/network I/O, path handling). Trust-boundary-first — complexity tunes the review cadence, not whether it installs |
    | `issue-capture` | The team uses an issue tracker for gap / friction capture (the User Agent surface) |
    | `model-selection` | Complexity is moderate or complex — instruments the capability-floor-by-role-and-risk discipline (`docs/methodology/roles.md`) with a tier rubric and a per-role mapping template |
    | `doc-drift-prevention` | Size is medium or large, **or** Language is multi — docs proliferate and drift from code / examples at scale or across languages |
@@ -506,7 +508,7 @@ modules:
   - claim-check
   - documentation-plan
   - content-security
-  - security-verification
+  - security
   - work-intents
   - test-graph
   # Team-gated (add from templates/modules/team-gated/ as needed):
@@ -514,7 +516,6 @@ modules:
   # - domain-agents
   # - legacy-agent
   # - dual-language-tests
-  # - security-review
   # - issue-capture
   # - model-selection
   # - doc-drift-prevention
@@ -539,8 +540,8 @@ agent_team: concurrent-multi-type # age | size | complexity | language | human_t
 
 # Optional: compose on top of the preset's baseline roster.
 modules_add:                      # always installs (a staffability warning
-  - security-review               #   fires for an unstaffable add)
-modules_remove:                   # always removes; wins on a same-module
+  - security                      #   fires for an unstaffable add)
+modules_remove:                   # optional modules only; wins on a same-module
   - examples-gallery              #   conflict with modules_add
 ```
 
