@@ -8,8 +8,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import runpy
 import stat
 import sys
+import tempfile
 from pathlib import Path
 
 def _tool_dir():
@@ -100,8 +102,13 @@ def _startup(command):
                 name = path.relative_to(root).as_posix()
                 if audit_records.get(name) != "sha256:" + hashlib.sha256(data).hexdigest():
                     raise ValueError("changed audit bootstrap")
-    startup = {"__file__": str(startup_path), "__name__": "_cairn_security_startup"}
-    exec(compile(startup_source, str(startup_path), "exec", dont_inherit=True), startup)
+    # Bootstrap the shared byte loader from a private copy of the captured
+    # helper. Resolve project paths from its original, checked location.
+    with tempfile.TemporaryDirectory(prefix="cairn-security-startup-") as folder:
+        helper = Path(folder) / "tool_startup.py"
+        helper.write_bytes(startup_source)
+        startup = runpy.run_path(
+            str(helper), init_globals={"__cairn_startup_file__": str(startup_path)})
     core = startup["load_source"](
         "_cairn_security_core", core_path, core_source,
         attrs={"__cairn_startup_api__": startup, "__cairn_read_bootstrap__": _read_bootstrap})

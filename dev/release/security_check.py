@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import runpy
 import shutil
 import stat
 import subprocess
@@ -931,8 +932,13 @@ def _load_portable_sweeps_runner(root: Path, sources: Mapping[str, bytes]):
     """Load the runner and its dependencies from the checked candidate bytes."""
     startup_path = str(root / _STARTUP_PATH)
     startup_source = sources[_STARTUP_PATH]
-    startup = {"__file__": startup_path, "__name__": "_cairn_release_startup"}
-    exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
+    # Bootstrap the shared byte loader from a private copy of the captured
+    # helper. Resolve project paths from its original, checked location.
+    with tempfile.TemporaryDirectory(prefix="cairn-security-startup-") as folder:
+        helper = Path(folder) / "tool_startup.py"
+        helper.write_bytes(startup_source)
+        startup = runpy.run_path(
+            str(helper), init_globals={"__cairn_startup_file__": startup_path})
     git_source = sources[_GIT_READER_PATH]
     git_read = startup["load_source"](
         "_cairn_release_git_read", root / _GIT_READER_PATH, git_source,
