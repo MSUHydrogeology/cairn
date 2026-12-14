@@ -146,13 +146,16 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     lock = project / "dev/.cairn/cairn-lock.yml"
     before = lock.read_bytes()
     profile = project / "dev/.cairn/profile.yml"
-    before_profile = profile.read_bytes()
+    before_profile = profile.read_bytes() if profile.is_file() else None
     profile.write_text("project_name: Demo\ntest_command: pytest\nmodules: []\n", encoding="utf-8")
     stage = _upgrade(project, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
     denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
     assert denied.returncode != 0 and "disagree" in denied.stderr
-    profile.write_bytes(before_profile)
+    if before_profile is None:
+        profile.unlink()
+    else:
+        profile.write_bytes(before_profile)
     assert _upgrade(project, "--stage").returncode == 0
     legacy.write_bytes(original + b"\nChanged since review.\n")
     denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
@@ -194,7 +197,7 @@ def test_security_adoption_preserves_the_guide_and_refuses_an_executable_collisi
                        encoding="utf-8")
     assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
     installed_profile = target / "dev/.cairn/profile.yml"
-    installed_profile.write_bytes(installed_profile.read_bytes().replace(
+    installed_profile.write_bytes(profile.read_bytes().replace(
         b"preset: scientific-project", b"preset: scientific-team"))
     staged = _upgrade(target, "--stage")
     assert staged.returncode == 0, staged.stdout + staged.stderr

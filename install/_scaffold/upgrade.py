@@ -1024,7 +1024,7 @@ def _security_upgrade_state(target: Path, lock: dict[str, Any], templates_root: 
     # modules. Its list was copied from the original lock, so preserve its meaning.
     if isinstance(literal, list):
         if "security" not in literal:
-            requested = _OLD_SECURITY_MODULES.intersection(literal)
+            requested = set(literal).intersection(_OLD_SECURITY_MODULES)
         adds = literal
     if isinstance(adds, list):
         requested.update(_OLD_SECURITY_MODULES.intersection(adds))

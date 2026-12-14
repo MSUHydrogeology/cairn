@@ -1407,7 +1407,7 @@ def _prepare_security_adoption_project(target: Path, *, write_profile=True) -> N
         _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n")
     assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
     if not write_profile:
-        (target / "dev/.cairn/profile.yml").unlink()
+        (target / "dev/.cairn/profile.yml").unlink(missing_ok=True)
 
 
 @requires_shipped_templates
