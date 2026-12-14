@@ -1,11 +1,11 @@
 # Give Meter a shared core and one reader per provider
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: proposal usual 1be44ad66 (GPT-6.1 Terra, 2026-12-13)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Meter consent](../measurement/README.md#meter-consent)
 
 ## Decision summary
@@ -47,6 +47,12 @@ Each provider's `reader.py` describes where to look, interprets its settings and
 
 Remove the old mixed reader and launch decoder as their jobs move. Keep the core free of decisions based on provider names, including settings, saved history and warnings. Let the registered reader interpret provider-specific fields even when reading a saved ledger. Preserve existing identity calculations and never store raw identifiers or log text.
 
+### Reuse Session
+
+Keep [Session's file helpers](../tools/_session/contained.py), [lease lock](../tools/_session/lock.py) and [display encoder](../tools/_session/encoder.py). Meter already uses all three. Keep one access point for the Session package that the launcher supplies. Moving [`config.py`](../tools/_meter/config.py) under the core changes what `__package__` refers to. Its current lookup would miss the Session package attached to Meter's root.
+
+Have refresh, saved day and archive call one Meter helper that reads the ledger with Session's `read_regular_bytes`. Preserve each command's missing-file response. Check whether `open_regular` can replace the manual open in the Antigravity search without changing how it handles a changing file. Keep resume and partial-line handling in Meter. Session checks for changes on every completed read, while ordinary log scans can handle growth. Leave Session's handoff commands and interfaces unchanged.
+
 ### Deliver it to adopters
 
 Update the [installer](../../install/_scaffold/config.py), [layout catalog](../../install/_scaffold/layout_catalog.py), lock entries and both copies together. Preserve package loading from the launcher's own folder and the scientific starter's exclusion of Meter. I checked the v0.11.0 tag. Eight installed modules move out of the package root. The package initializer stays. Use the existing retirement mechanism for removed destinations. The Maintainer said “Assume no adopter edits to meter”. No custom migration or forwarding files for those old modules.
@@ -69,7 +75,8 @@ I inspected source and install mappings with Cairn Python 3.13.13 on Mac and Git
 
 * Replay identical retained inputs in memory. Compare assignments, reasons, counts, weighted totals and saved reports. Exercise each provider from synthetic logs through refresh, resume and recovery. Check copied history, a disputed launch, early step estimates and missing evidence.
 * Use the graph for affected existing tests. Repoint guards to their owners. [The install test](../../tests/test_meter_split.py) currently lists only top-level files. Compare recursive relative paths so each provider's `reader.py` is checked. Update [the starter check](../../tests/release/test_scientific_starter.py) too.
-* Check a fresh installation and an unedited v0.11.0 upgrade, the launcher and handoff, and an archive cost table. Confirm a missing package still reports unavailable. Check that saved reports need no log scan.
+* Start with synthetic logs, a saved ledger and bookmarks produced by the current Meter. Give the old and restructured versions the same appended work. Compare the next refresh, including assignments, reasons, totals and bookmarks. Refresh with no new input to catch double counting. Exercise recent recovery from a retained bookmark.
+* Separately check a fresh installation and an unedited v0.11.0 upgrade, launcher, handoff and archive cost table. Confirm a missing package still reports unavailable. Check that saved reports need no log scan.
 
 ## Signals the change is wrong
 
@@ -79,17 +86,8 @@ A provider's log format still changes the core, adding one requires another coun
 
 None in this initial proposal.
 
-## Review -- Codex (independent Proposal Reviewer) -- 2026-12-13
+## Review outcomes
 
-**Tier**: usual
+Proposal review `1be44ad66`
 
-The proposal aims to give each provider one reader while preserving Meter's accounting and consent. I read the proposal, the launcher, package initializer, scanner, installer retirement catalog and split tests at `7ffbeb489`. I did not run a refresh, an upgrade or tests; the line counts and replay results are not my measurements.
-
-**Finding 1:** The verification plan does not connect the existing saved state to the new refresh path. Comparing identical inputs in memory and reading saved reports without a scan do not show that a new reader resumes an old bookmark without losing or counting a reply twice. `dev/tools/_meter/scan.py:873-915` uses the old cursor and owner to choose append, reread or replay; lines 1171-1184 write and compare the resulting cursor. Add an upgrade check that starts with a ledger and bookmarks produced by the old Meter, appends synthetic provider logs, refreshes with the new Meter, and compares assignments, counts, reasons and cursors with the old Meter on the same inputs. Refresh again without new input and check that totals stay unchanged. Include the retained recovery case where an eligible old cursor is replayed. This makes the promise to keep saved data and results testable across the transition.
-
-**Foundations:**
-
-1. **Should this happen as framed?** The split addresses the mixed reader and provider branches I saw in the scanner and ledger. The state-transition check above is needed to support the unchanged-results claim.
-2. **How does it fit the project?** The launcher already loads a private package, and the installer catalogs its individual files. The proposed nested paths must remain installed together and preserve the launcher's unavailable response.
-3. **Best alternative.** Extract the mixed reader alone and leave the rest in place. It reduces the immediate move but leaves provider decisions in scanning and saved-history validation.
-4. **What would show it wrong?** An old ledger changes assignment or counts after refresh, a second refresh adds the same reply, or a provider change still requires a core accounting branch. I did not establish whether the proposed split can avoid every such branch.
+1. Taken. The verification plan now carries existing bookmarks through an append, an unchanged refresh and retained recovery, comparing both versions on the same inputs.
