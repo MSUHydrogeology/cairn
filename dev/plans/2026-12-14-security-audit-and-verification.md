@@ -2,10 +2,10 @@
 
 **Source proposal**: [Security toolset](../proposals/archive/2026-12-14-codex-security-toolset.md)
 **Proposal costs**: omit
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14)
+**Reviews**: plan usual 88207200a (Codex, 2026-12-14); plan security b9631be3c (Codex, 2026-12-14); code usual de6af6456 (Codex, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -77,6 +77,8 @@ During the existing mixed-tree audit and missing-engine checks, route a changed 
 2. Taken. The launcher binds the audit source set before first execution, with a mixed-tree marker check under Shown working.
 3. Taken. The current and legacy lock rules name positive evidence and the verification cases exercise all three admission states.
 4. Taken. The launcher owns the fixed engine refusal, with the API and website public command paths in Shown working.
+5. Taken, code review 1. The verifier fixture in `eca8cdaf7` selects a real legacy website check and then requires an explicitly empty current record to suppress it.
+6. Taken, code review 2. The same fixture replaces the policy parser after capture. Closeout records the marker evidence and the coordinated graph and coverage commands.
 
 ## Plan costs
 
@@ -85,13 +87,3 @@ During the existing mixed-tree audit and missing-engine checks, route a changed 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Codex (independent Reviewer) -- 2026-12-14
-
-1. **Admission evidence does not distinguish a selected legacy check from no check.** `tests/test_security_verification.py::TestRealFacadesDrivenByTheRealDispatcher::test_no_real_capability_selected_is_not_applicable` makes its legacy lock contain only `security-verification`, which is not a local capability. Its empty-record case also starts with no local capability. Both would pass if legacy selection always returned an empty roster or if an empty current record were ignored in favor of the module list. The plan requires both the old roster and an authoritative empty selection. Exercise `verify local` with a legacy lock naming an admitted local capability and a current lock whose modules name that capability but whose checks are empty. Assert the former dispatches the capability and the latter reports not applicable with no child.
-
-2. **Required verification evidence is incomplete at this handoff.** Shown working requires graph runs of seven named files, a coverage comparison, and recorded commands and results for the verifier marker, API policy parser binding and source replacement after capture. The implementation evidence records neither those commands and results nor the graph and coverage results. The test at `tests/test_security_verification.py:347` exercises replacement after capture, but its result has not been recorded here; the API parser test at line 1624 checks a missing supplied source, not a planted changed-source marker. Complete the coordinated graph and coverage work, run the remaining required marker probes, and record their commands and results before closing the plan.
-
-**Foundations:** I read the verifier binding, captured-byte handoff, network policy loader, audit orchestration and changed verification fixtures. The shared bounded wait reuses one helper in both callers; the Git and test-graph process wrappers have different jobs. I compared the Python source twins and found no differences. I did not run permanent tests. The coordinator reports that the graph batch and coverage are pending; the integration is still changing. I have not established the behavior of every network refusal or every moved Python audit case.
-
-**Planned symbols checked:** audit orchestration and preflight, bounded wait, language lookup, verifier selection and binding, network policy loading and captured-source dispatch. I did not inventory every moved public symbol or assess every Promise and Guard; use the pending coverage report to finish that inventory.
