@@ -692,7 +692,8 @@ def test_source_readers_follow_either_tools_selection(tmp_path: Path, modules: l
     assert main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
     prefix = "dev/tools/_source_analysis/"
     source = TEMPLATES / "modules/default-on/_source_analysis"
-    members = sorted(path.name for path in source.glob("*.py")) if modules else []
+    members = (sorted(path.relative_to(source).as_posix() for path in source.rglob("*.py"))
+               if modules else [])
     assert members or not modules
     expected = [(f"modules/default-on/_source_analysis/{name}", prefix + name, True)
                 for name in members]
@@ -701,7 +702,9 @@ def test_source_readers_follow_either_tools_selection(tmp_path: Path, modules: l
     rows = [(rec["src"], rec["dst"], rec["verbatim"]) for rec in lock["files"]
             if rec["dst"].startswith(prefix)]
     assert rows == expected
-    assert sorted(path.name for path in (target / prefix).glob("*.py")) == members
+    installed = target / prefix
+    assert sorted(path.relative_to(installed).as_posix()
+                  for path in installed.rglob("*.py")) == members
     for name in members:
         assert (target / prefix / name).read_bytes() == (source / name).read_bytes()
     assert (target / "dev/tools/architecture.py").exists() == ("architecture-review" in modules)

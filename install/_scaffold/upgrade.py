@@ -63,6 +63,7 @@ from .config import (
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _SOURCE_ANALYSIS_DST,
+    _TEST_GRAPH_SCANNER_RETIREMENT,
     _minimal_yaml_parse,
     duplicate_destinations,
     expand_preset,
@@ -854,7 +855,13 @@ def _read_cutover_file(root: Path, rel: str) -> bytes | None:
 
 
 def _project_tool_inputs(name: str) -> set[str]:
-    """Return the installed files loaded by the replacement subcommand."""
+    """Return the installed files that must be current before retirement."""
+    if name == _TEST_GRAPH_SCANNER_RETIREMENT[1]:
+        languages = ("c", "cpp", "fortran", "java", "javascript", "julia",
+                     "matlab", "python", "r", "rust")
+        return {"dev/tools/_test_graph/core/scan.py",
+                *(f"dev/tools/_test_graph/languages/{language}/reader.py"
+                  for language in languages)}
     required = {"dev/tools/tool_startup.py"}
     model = "dev/tools/_session/model_selection.py"
     required.update(dst for _, dst, _ in _SKILLS_MAPPINGS
@@ -955,7 +962,7 @@ def _classify_retired_records(
     target: Path, lock: dict[str, Any], templates_root: Path, *, git_gate: bool,
     only: set[str] | None = None, selected_old: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Sort each lockfile record for a retired file into one of five states.
+    """Classify lockfile records for files Cairn stopped shipping.
 
     The one classifier behind ``--plan``, ``--remove-retired`` and ``--finalize``.
     A record is *retired* only if its ``src`` and ``dst`` equal a row of
@@ -975,7 +982,7 @@ def _classify_retired_records(
       cached template, a migrated lockfile, a cache path other than the row's, a
       cache another record also names, or (when *git_gate*) git does not hold
       exactly these bytes in its last commit.
-    * ``pending`` -- the replacement command or its required records are incomplete,
+    * ``pending`` -- the replacement or its required records are incomplete,
       or the project intentionally still configures the old claim checker.
     * ``blocked`` -- a link, a folder or another non-file at the name, or a link
       or file standing as a folder above it.  Nothing is read through it.
@@ -1024,11 +1031,14 @@ def _classify_retired_records(
             continue
         if only is not None and dst_rel not in only:
             continue
-        row = rows.get((src_rel, dst_rel))
+        pair = (src_rel, dst_rel)
+        row = rows.get(pair)
         if row is None or (templates_root / src_rel).exists():
             continue
-        tool = Path(dst_rel).name
-        if tool in _PROJECT_TOOL_RETIREMENTS and selected_old and src_rel in selected_old:
+        scanner = pair == _TEST_GRAPH_SCANNER_RETIREMENT
+        tool = dst_rel if scanner else Path(dst_rel).name
+        replacement_required = scanner or tool in _PROJECT_TOOL_RETIREMENTS
+        if replacement_required and selected_old and src_rel in selected_old:
             continue
         verbatim, digests = row
         cache_rel = f"{_BASE_CACHE_REL}/{dst_rel}"
@@ -1041,7 +1051,7 @@ def _classify_retired_records(
         def decide(state: str) -> None:
             result["state"], result["words"] = state, words[state]
 
-        if tool in _PROJECT_TOOL_RETIREMENTS:
+        if replacement_required:
             if tool not in readiness:
                 readiness[tool] = _project_tool_replacement_ready(target, lock, templates_root, tool)
             if tool == "claim_check.py" and _OLD_CLAIM_INVOCATION.search(tokens.get(_CLAIM_TOKEN, "")):
@@ -1299,7 +1309,9 @@ def _compute_upgrade(
     # files, before anything else reads the project's copy, whatever `to_ref` is.
     selected_old = {
         rec["src"] for rec in lock.get("files", [])
-        if to_ref is not None and Path(rec["dst"]).name in _PROJECT_TOOL_RETIREMENTS
+        if to_ref is not None
+        and (Path(rec["dst"]).name in _PROJECT_TOOL_RETIREMENTS
+             or (rec["src"], rec["dst"]) == _TEST_GRAPH_SCANNER_RETIREMENT)
         and _theirs_bytes(cairn_root, templates_root, rec["src"], to_ref) is not None
     }
     lock_modules = set(transition.get("modules", succeed_retired_modules(lock.get("modules") or [])))
