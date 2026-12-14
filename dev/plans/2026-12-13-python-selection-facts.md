@@ -1,10 +1,11 @@
 # Plan: Python's selection facts leave the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13)
+**Proposal costs**: omit
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -12,10 +13,6 @@
 The graph core reads folder setup files, setup modules and requested setup names as reader facts with framework-free names, `init` asks each language for its defaults, `replay` reads saved seconds instead of a JUnit file, and the core's last pytest names and Python plugin names go.
 
 Plan 3 of five. Plan 4 adds skips and platform-only tests in every language; plan 5 brings the docs up to date. Paths are under `dev/tools/_test_graph/` unless written out.
-
-Proposed paths:
-- `dev/tools/_test_graph/languages/python/initialize.py`
-- `templates/modules/default-on/_test_graph/languages/python/initialize.py`
 
 ## What exists
 
@@ -35,7 +32,7 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/archive/2026-12-13-
 | `conftest.py` sets up the tests below it | reader `is_folder_setup` | R's `setup-*.R` and `helper-*.R` (the proposal's example) |
 | `pytest_plugins` registers setup modules | `setup_module_candidates`, `SETUP_REGISTRATION_UNIT`, `setupModules` | none known |
 | Fixtures a test asks for by name | `setupRequests`, `requestedNames`, `setup_kinds` | Rust's `rstest` fixtures (expected, not checked) |
-| A tracked interpreter as a result input | existing `project_inputs`, new flag `inputs_select` | MATLAB's `python` program, in this plan (the Plan change) |
+| A tracked interpreter as a result input | existing `project_inputs` | every runner that names inputs (MATLAB's and the compiled rows' already select, through their plugin guards) |
 | The guard mark's name | runner set `marker_keys` | any `applies_marks` runner |
 | `init` defaults and old-table conversion | `init_defaults`; the existing `program_keys` | Julia's `Project.toml`, R's `DESCRIPTION` |
 | Seconds per file in `replay` | the saved graph | every language now |
@@ -50,7 +47,7 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/archive/2026-12-13-
 | Reader `setup_kinds(layout)` | Renamed from `fixture_kinds`. Values `'by_name'` (reaches the tests that ask for it) and `'all_below'` (every test below; was `'autouse'` and `'hook'`). |
 | Summary and index names | `setupRequests` (was `fixtureArgs`), `setupModules` (was `plugins`), `requestedNames` (was `fixtureNames`); index `folderSetups` (was `conftests`), `setupModules` (was `plugins`), `setupProviders` (was `fixtureModules`, `index.py` line 369). `FACTS_FORMAT` goes from 6 to 7, which also discards Code Map's saved facts once (`templates/modules/team-gated/_code_map/analysis.py` line 184 reads it). |
 | `paths.is_folder_setup`, `guards.setup_closure` | Renamed from `is_conftest` and `fixture_closure`; bodies unchanged. |
-| Runner flag `inputs_select` | New. A change to one of the runner's `project_inputs` selects its tests. Python and MATLAB set it (the Plan change); the compiled rows' selection does not change. |
+| Runner flag `inputs_select` | Not added. Every runner with `project_inputs` selects on an edit to one (see The work item 2), so a flag would be set by all of them and carry nothing. |
 | Python runner `project_inputs(entry)` | Reuses the existing hook: returns the tracked `python_interpreter`. Replaces `config.python_input`. |
 | Runner set `marker_keys` | New, like `root_file_keys`: entry keys whose value is a mark name the table's other markers must differ from (Python: `guard_marker`). |
 | Runner hook `init_defaults(root, parsed, *, tests, required)` | New. Promises: return `{'tests', 'roots', 'pythonpath', 'entry', 'canary'}` (folder name; `(path, kind)` pairs; folder list; entry keys; `(relative path, text)` or None), or None when the language has no tests there; with `required`, refuse with its own fixed text instead of None. It writes nothing. |
@@ -62,7 +59,7 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/archive/2026-12-13-
 ## The work
 
 1. **Setup facts.** Rename the reader calls, summary fields and index keys in `languages/scan.py`, `languages/python/reader.py`, `core/paths.py`, `core/index.py`, `core/guards.py`, `core/keys.py`, `core/select.py` and `core/coverage.py`. `select.py` line 408 compares with the reader's `SETUP_REGISTRATION_UNIT`. `coverage`'s handoff reason `fixture-request` becomes `setup-request`. Raise `FACTS_FORMAT`. Reword the docstrings that say conftest, fixture or plug-in (`core/facts.py`, `core/select.py`, `core/guards.py`, `core/coupling.py`). Result-key names, such as `support:`, stay, so saved results stay current.
-2. **Tracked program inputs select.** Python's runner gains `project_inputs` and `inputs_select`; MATLAB's runner (`languages/matlab/runner.py`), which already has `project_inputs`, gains `inputs_select`, so an edit to its tracked `python` program selects its tests as Python's interpreter does (the Plan change). `config.python_input` and its uses in `config.py`, `keys.py` and `select.py` go; `_edited_owner_tests` compares the inputs of `inputs_select` runners.
+2. **Tracked program inputs select.** Python's runner gains `project_inputs`. `config.python_input` and its uses in `config.py`, `keys.py` and `select.py` go; `_edited_owner_tests` compares every runner's `input:` entries. MATLAB's and the compiled rows' tests already selected on an edit to their `project_inputs`: `guards.plugin_test_guards` gives every native test its setup file and its runner's inputs as file guards. The Plan changes are met with no flag.
 3. **Guard marker.** `config.py` gathers the mark names from every enabled entry's `marker_keys`; the refusal texts stay.
 4. **`init`.** `core/initialize.py` keeps the table text, validation, atomic write and the `--plugin` entry. It asks each runner offering `init_defaults` in registry order. Without `--plugin`, `required` is set only when one runner offers the hook (Python, today); with several, all are asked without it and none answering is a core refusal naming `--plugin`. Answers combine: roots and `pythonpath` are joined, and two different tests folders are refused. The core keeps writing each canary file inside `write_replacing`'s `before_replace` and removing it if the write fails, as lines 224 to 250 do now. `_init_testpaths`, package finding, the canary choice and its test text, and `pytest_config` move to `languages/python/initialize.py`. `convert_table` builds each language's entry from its runner's `program_keys`, turns `canary` into `canaries` and keeps `canary_folders` (both keys any entry may hold), and checks for tests with that language's test-file rule. No new conversion hook is needed. `cli.py` help and messages stop naming Python.
 5. **`replay`.** Remove `--junit` and `_junit_seconds`. `cli` passes `_saved_seconds`. `seconds X of Y` then means: X, the saved pass seconds of the selected files; Y, their sum over every file with a saved pass. An absent graph prints one stderr line, `no saved graph: no seconds`, and no seconds lines; a graph that cannot be read refuses with status 2, as a bad JUnit file does now. Update the usage lines in `core/cli.py`, `core/select.py`, `dev/tools/test_graph.py` and its shipped twin.
@@ -74,7 +71,6 @@ Doctrine surface: none. Plan 5 updates the docs.
 
 **Left in the core, by reason.** `store.py` line 411 drops Python's unnamed skips from an older graph; plan 4 gives every language named skips, so the rule becomes general there. `release.py` line 243 reads Python's version for the roster policy's `release_python`, a project policy key that names Python by design (`dev/plans/archive/2026-12-10-green-graph-release.md`). Making it neutral would rename an adopter's policy key, which no plan of this proposal lists.
 
-**Not changed: the compiled rows' program inputs.** `languages/build.py` line 767 gives C, C++, Fortran and Java tracked program inputs that still make saved passes stale without selecting. The Maintainer's word names MATLAB's; the closeout records the compiled rows as `Remaining:` for the Maintainer to place.
 
 ## Scope check
 
@@ -87,7 +83,7 @@ Plan 3 as the proposal lists it, plus three items in the proposal's scope that e
 - **Selection unchanged.** `test_each_selection_route_selects_exactly_its_tests` (including its four `conftest` routes and its `plugin-registration` route) and `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`), and `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`), pass with their existing expected selections unedited.
 - **Direct check.** `select` on `0e078f3d4~1 0e078f3d4` and `29cb2f600~1 29cb2f600` (both edit `tests/conftest.py`) prints the same output with base and final code, on one checkout frozen at `5bd8c26bf`. The closeout records both outputs' hashes.
 - **Interpreter input.** A temporary planted check, deleted before commit: in a project with a tracked relative `python_interpreter`, an edit to that file selects the Python tests, with base and final code.
-- **MATLAB's program input.** `test_each_selection_route_selects_exactly_its_tests` gains one route case, `matlab-program-input`: a project with a MATLAB entry whose `python` program is a tracked relative file and one MATLAB test; an edit to that program selects that test. It fails at the base code, where the test is not selected. No other case's expected selection changes; if the shared fixture cannot take a MATLAB entry without that, the case builds its own project. The Plan change authorizes this edit to a protected test.
+- **MATLAB's program input.** `test_each_selection_route_selects_exactly_its_tests` gains one route case, `matlab-program-input`: a project with a MATLAB entry whose `python` program is a tracked relative file and one MATLAB test; an edit to that program selects that test, and an unchanged tree selects nothing. No other case's expected selection changes; if the shared fixture cannot take a MATLAB entry without that, the case builds its own project. The Plan change authorizes this edit to a protected test.
 - **`init`.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups`, `test_init_reads_the_one_testpaths_folder_and_refuses_others` and `test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multiline_key` (`tests/unit/test_test_graph_select.py`) pass unedited. After the commit, only `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py` runs (the Maintainer's rule for that file, recorded in plan 2).
 - **Saved results survive.** `test_init_convert_converts_a_format_13_graph_keeping_file_records_and_python_results` and `test_format_11_graph_converts_on_write_and_keeps_its_results` (`tests/test_test_graph_store.py`) pass unedited.
 - **`replay`.** The replay case in `tests/test_test_graph_git_reads.py` passes. A direct run over two commits with Cairn's saved graph prints seconds lines, and one X is compared with a sum computed by hand from the saved records.
@@ -119,3 +115,15 @@ Read as: MATLAB's runner sets `inputs_select` in this plan (The work item 2), an
 Relayed by the coordinating session in the Implementer's brief (not the Maintainer's own words): "the parity rule in dev/modules/test-graph.md ("The test selector is language-neutral") also covers the compiled languages, so give C, C++, Fortran and Java's tracked program inputs the same inputs_select treatment as MATLAB's".
 
 Read as: the parity rule in `dev/modules/test-graph.md` ("selection follows the same rules in every language") reaches the compiled rows, so an edit to a file `languages/build.py`'s `project_inputs` names for C, C++, Fortran or Java selects that language's tests, as Python's interpreter and MATLAB's `python` program do (The work item 2). This replaces "Not changed: the compiled rows' program inputs".
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-14
+
+Items 1 to 8 landed in `346a5d0bb`, with lock rows in `2ba58c061`. One finding changes the plan's premise: at `5bd8c26bf` and at the base `03f7832f6`, an edit to MATLAB's tracked `python` program, or to a C or Java `project_inputs` path, already selected that language's tests, through `guards.plugin_test_guards`. A temporary probe (Mac, Python 3.12) gave the same selections at base and final code for Python's interpreter, MATLAB's `python`, C's `cc` and Java's `javac`; an unchanged tree selected nothing. So `inputs_select` was not added, and the new `matlab-program-input` route case passes at the base code too, unlike "Shown working" first said. One edge is new for the native rows: an input over 2 MiB, or one Git cannot read, keys as `unverified:`, so `select` now picks that language's tests on every run. Its saved passes were already never current; Python's interpreter behaved this way before.
+
+Checks, all by temporary scripts deleted after use: the 39 key cases of `tests/unit/test_test_graph_select.py` gave identical selections and stale sets at base and final code; `select` on `0e078f3d4` and `29cb2f600` in a clone frozen at `5bd8c26bf` printed identical output with both (stdout SHA-256 `6996b6b222fc9d00...` and `8baf175d728ccb23...`); `init` wrote the same table for a `src/` and a flat layout, refused a project with no package and removed its canary when the write failed; `init --convert` and the guard-marker refusals matched base. `replay` over `921cbe57b` and `c825a7f1a` printed `seconds 1704.3 of 9813.4`; the same sums computed from the raw saved graph gave 1704.3 and 9813.4. An absent graph printed `no saved graph: no seconds`; an unreadable one exited 2. The roster refused a project with no graph table. Search 1 and `git grep -i fixture` find 0 core lines; search 2 finds no import beyond the registry; the Python plugin names left are `release.py` line 244 and `store.py` line 447. `verify_integrity` passes for 194 files; shipped copies match byte for byte.
+
+Two test edits beyond the plan: the roster fixture also needed `test_a_missing_roster_table_refuses_the_release_roster` to write its table before listing tests, since a project with no table is now refused; Guards lines move to `setup_closure`, `is_folder_setup`, both runners' `project_inputs` and `init_defaults`. `coverage 4eea2d221 2ba58c061` exits 1 on three rows: the reworded top-of-file promise blocks of `core/guards.py`, `core/initialize.py` and `core/select.py` have no guarding test.
+
+Not run: every permanent test file. `select 4eea2d221 2ba58c061` names 31 files for the coordinator's graph run, plus `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py`.
+
+Remaining: the graph run of those files, count to the Maintainer first. Home: the Maintainer's quoted word in plan 2's "Every plugin still runs".
