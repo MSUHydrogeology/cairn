@@ -27,9 +27,9 @@ Guards:
 - install._scaffold.slotmerge.check_slot_fidelity
 - templates/modules/team-gated/_security/network/api.py
 - templates/modules/team-gated/_security/network/web.py
-- dev/modules/security-verification.md
+- dev/modules/security.md
 - templates/modules/team-gated/_security/verify/__init__.py
-- templates/modules/default-on/security-verification.md
+- templates/modules/team-gated/security.md
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.slotmerge.apply_module_merges
@@ -41,9 +41,9 @@ Guards:
 Whole-file guard reasons:
 templates/modules/team-gated/_security/network/api.py — program
 templates/modules/team-gated/_security/network/web.py — program
-dev/modules/security-verification.md — copy
+dev/modules/security.md — copy
 templates/modules/team-gated/_security/verify/__init__.py — computed-load
-templates/modules/default-on/security-verification.md — copy
+templates/modules/team-gated/security.md — copy
 templates/modules/team-gated/_security/content/__init__.py — document
 
 Checks:
@@ -1444,14 +1444,14 @@ class TestRealFacadesDrivenByTheRealDispatcher:
     never the facade CLI invoked directly in place of the dispatcher.
 
     **History.** This class originally characterized a defect rather than
-    guarding a working seam: `_security_net/report.py`'s
+    guarding a working seam: `_security/network/report.py`'s
     `child_document(..., details: dict, ...)` and both facades' `_emit`
     built `details` as a JSON OBJECT, while
-    `security_verification.py`'s `_evaluate_capability` requires
+    `_security/verify/__init__.py`'s `_evaluate_capability` requires
     `isinstance(details, str)` and DEGRADES otherwise -- so every real leg
     that reached child-launch degraded, regardless of the capability's own
     evidence. That contract mismatch is now fixed: both facades render
-    `details` through `_security_net/report.py`'s `render_details`, a
+    `details` through `_security/network/report.py`'s `render_details`, a
     single scrubbed string built from exactly the closed-vocabulary content
     already proven clean on stdout (notes, a refusal's `code:reason`, and
     each finding's already-scrubbed fields) -- never a nested object, and
@@ -1517,7 +1517,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
             self, tmp_path: Path) -> None:
         """Same demonstration as the api-access-security node, run against
         web-hosting-security -- confirming the fix is systemic (both
-        facades share `_security_net/report.py`'s `render_details` /
+        facades share `_security/network/report.py`'s `render_details` /
         `child_document`), not an artifact of one facade's own code."""
         target = _g_scaffold(
             tmp_path, ["security-verification", _WEB_MODULE],
@@ -1651,8 +1651,15 @@ class TestRealFacadesDrivenByTheRealDispatcher:
             }.items():
                 monkeypatch.setenv(name, value)
 
+            source_path = target / policy_source
+            marker_path = tmp_path / "changed-policy-ran"
+            source_path.write_bytes(engine_paths[policy_source] + (
+                "\nfrom pathlib import Path\n"
+                f"Path({str(marker_path)!r}).write_text('ran')\n").encode())
             selected_names = installed._load_api_local_credential_names(
                 target, engine_paths)
+            assert not marker_path.exists()
+            source_path.write_bytes(engine_paths[policy_source])
             selected_env = installed._build_child_env(selected_names)
             assert set(selected_names) == {
                 "CAIRN_API_P1_CREDENTIAL", "CAIRN_API_P2_CREDENTIAL"}
@@ -1780,6 +1787,35 @@ class TestRealFacadesDrivenByTheRealDispatcher:
         assert obj["aggregate"] == "NOT_APPLICABLE"
         assert obj["evidence_count"] == 0
         assert obj["legs"] == []
+
+    @pytest.mark.parametrize("record", ["legacy", "empty"])
+    def test_admission_record_controls_an_installed_capability(
+            self, tmp_path: Path, record: str) -> None:
+        target = _g_scaffold(
+            tmp_path, ["security-verification", _WEB_MODULE],
+            target_name="g-admission")
+        lock = _lockfile_object(target)
+        if record == "legacy":
+            del lock["security"]
+            lock["modules"] = ["security-verification", _WEB_MODULE]
+            lock["files"] = [row for row in lock["files"]
+                             if row["dst"] != "dev/tools/security.py"]
+        else:
+            lock["security"] = {"checks": []}
+        _write_lockfile_body(target, lock)
+
+        proc = _run_dispatcher_local(target)
+        report = _machine_object(proc)
+        if record == "legacy":
+            assert proc.returncode == 5, proc.stdout + proc.stderr
+            [leg] = report["legs"]
+            assert leg["module_id"] == _WEB_MODULE
+            assert leg["child_launched"] is True
+            assert leg["aggregate_label"] == "INCOMPLETE"
+        else:
+            assert proc.returncode == 0, proc.stdout + proc.stderr
+            assert report["aggregate"] == "NOT_APPLICABLE"
+            assert report["legs"] == []
 
 
 class TestInstalledGitReadBindingThroughDispatcher:
