@@ -145,7 +145,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:b966d561db37bd513163e90c6b4c7cb1b0e229f2644ba257d508f96ed4da71ca",
+      "hash": "sha256:5b9488c0aff64215d406988b7cf0a14d2cc674f0b34524a3bffba756de66e934",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -264,7 +264,7 @@
     },
     {
       "dst": "dev/modules/work-intents.md",
-      "hash": "sha256:04f4c1e4680ca808fbf62c58b5cf0ea1a66cd3126990fe513cf42958b61d8bf1",
+      "hash": "sha256:4030a851d23c4f36a8909cfc12b95d87d8af14667e3cf1e45123c6a44a83b868",
       "src": "modules/default-on/work-intents.md",
       "unrecoverable_base": true,
       "verbatim": false
