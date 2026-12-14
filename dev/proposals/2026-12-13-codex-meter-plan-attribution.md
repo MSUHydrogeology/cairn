@@ -63,3 +63,20 @@ An archive omits a known row because another plan used the display budget. A chi
 ## Scope delta
 
 None proposed.
+
+## Review -- GPT-6.1 Terra (independent Proposal Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+I read the proposal and the archive and Meter paths at commit `d9d1d6565`. I checked the selection and aggregation code, the stage assignment and recovery paths, and the proposal review rules. I did not run a provider refresh, reproduce the private ledger audit, verify the pricing sources, or run tests. The stated counts and rates remain the author's evidence, not mine.
+
+**Finding:** Filtering before the display cap does not by itself give each requested archive all its rows. `dev/tools/_meter/ledger.py` caps plan-step entries at 200, and `dev/tools/archive.py:436` reads those detailed entries. A single plan, or a batch of requested plans, can itself exceed 200 combinations. Then requested rows still collapse into `other` and do not reach the archive. Specify an uncapped, bounded-by-ledger archive view, or an explicit visible incomplete result when selected rows exceed its limit; exercise a requested plan or batch exceeding 200 rows. This closes the gap between the stated outcome and the proposed selection order.
+
+The existing assignment code checks the parent's timeline after launch and stops inheritance when it changes (`dev/tools/_meter/stages.py:264-273`). The proposed binding changes that behavior, while retaining the child's explicit end and conflict checks. Folded daily aggregates retain their assigned plan but not the detailed evidence needed to reconsider each reply (`dev/tools/_meter/ledger.py:1098-1118`); the proposal correctly limits recovery to eligible retained replies. The single saved-report comparison demonstrates a plausible cap loss but does not establish what every archive contained at its original close.
+
+**Foundations:**
+
+1. **Should this happen as framed?** The archive omission and unexplained assignment gaps are distinct, observable problems. The archive limit above needs a specified outcome for large requested sets.
+2. **How does it fit the project?** It uses the existing bounded ledger, assignment rules and archive entry point; the proposed module split also requires installed copies and mapping.
+3. **Best alternative.** Repair only archive selection and leave inheritance unchanged. That avoids changing accepted launch evidence but leaves verified children unassigned after parent movement.
+4. **What would show it wrong?** A requested known row disappears, ambiguous or ended child evidence acquires an assignment, or project totals change unexpectedly. The proposal names checks for these cases; the large requested-set case needs the check above.
