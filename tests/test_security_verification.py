@@ -361,8 +361,7 @@ class TestDispatchBehavior:
         argv = calls[0]
         assert argv[:3] == [sys.executable, "-I", "-c"]
         assert argv[6] == str(tmp_path / "dev/tools/security.py")
-        assert argv[7] == "fixture"
-        assert tuple(argv[8:]) == entry.argv_mode
+        assert argv[8:] == ["fixture", *entry.argv_mode]
         assert entry.argv_mode == ("local", "--child-document")
 
     # Declared exception (internal hook): Hook: _CHILD_TIMEOUT_S lowered; the real ceiling is 60 s with no public override.
