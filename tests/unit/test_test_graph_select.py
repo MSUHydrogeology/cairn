@@ -362,11 +362,14 @@ def test_coverage_between_commits_lists_the_changes_own_missing_promises(project
     old = "dev/old_owner.py"
     _write(project, old, f"def kept():\n{block}    return 1\n\ndef _was_private():\n    return 2\n".encode())
     _write(project, "dev/untouched.py", b"def left_alone():\n    return 1\n")
-    _commit_fixture(project, "dev")
+    # Keep uncovered declarations out of this comparison of missing promises.
+    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept"))
+    _commit_fixture(project, "dev", TARGET)
     _write(project, old, f"def kept():\n{block}    return 1\n\ndef was_private():\n    return 2\n".encode())
     _write(project, "dev/added.py", f"def fresh():\n    return 1\n\ndef documented():\n{block}    return 1\n".encode())
     _write(project, "dev/bare.py", b"VALUE = 1\n")
-    _commit_fixture(project, "dev")
+    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.added.documented"))
+    _commit_fixture(project, "dev", TARGET)
     out, err = _command(project, "coverage", "HEAD~1", "HEAD")
     assert "missing-symbol-promise\tdev/added.py:fresh\n" in err
     assert "missing-symbol-promise\tdev/old_owner.py:was_private\n" in err
@@ -376,11 +379,13 @@ def test_coverage_between_commits_lists_the_changes_own_missing_promises(project
     assert "missing-" not in out and not any(line.startswith("new\t") for line in err.splitlines())
     # A moved function counts as new where it lands; a block there clears it.
     _git(project, "mv", "dev/added.py", "dev/moved.py")
-    _commit_fixture(project, "dev")
+    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.moved.documented"))
+    _commit_fixture(project, "dev", TARGET)
     _, err = _command(project, "coverage", "HEAD~1", "HEAD")
     assert "missing-symbol-promise\tdev/moved.py:fresh\n" in err and "dev/added.py" not in err
     _write(project, "dev/moved.py", f"def fresh():\n{block}    return 1\n".encode())
-    _commit_fixture(project, "dev")
+    _write(project, TARGET, _guarded("dev.component.result", "dev.old_owner.kept", "dev.moved.fresh"))
+    _commit_fixture(project, "dev", TARGET)
     _, err = _command(project, "coverage", "HEAD~1", "HEAD")
     assert "missing-" not in err
 
