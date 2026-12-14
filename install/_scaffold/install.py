@@ -44,6 +44,9 @@ from .config import (
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
     module_specs,
+    security_axes,
+    security_modules,
+    security_settings,
     _MODULE_DISCOVERY,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
@@ -158,7 +161,7 @@ from .lockfile import (
 
 
 def module_merge_directives(
-    templates_root: Path, installed_modules: list[str],
+    templates_root: Path, installed_modules: list[str], security: dict | None = None,
 ) -> list[tuple[str, str, str]]:
     """The ordered ``(target_rel, slot_name, content)`` merge directives
     declared by *installed_modules*.
@@ -197,6 +200,8 @@ def module_merge_directives(
             if not module_src.is_file():
                 continue
             module_text = module_src.read_text(encoding="utf-8")
+            if spec.dst == "dev/modules/security.md":
+                module_text = strip_conditional_regions(module_text, security_axes(installed_modules, security))
             out.extend(parse_module_merge_directives(module_text))
     return out
 
@@ -206,6 +211,7 @@ def run_module_merge_pass(
     target_root: Path,
     installed_modules: list[str],
     *,
+    security: dict | None = None,
     non_interactive: bool,
     dry_run: bool = False,
 ) -> tuple[list[ModuleMergeResult], list[tuple[str, str, str]]]:
@@ -224,7 +230,7 @@ def run_module_merge_pass(
     result with fidelity warnings; dry-run mode does not write.
     """
     results: list[ModuleMergeResult] = []
-    expected = module_merge_directives(templates_root, installed_modules)
+    expected = module_merge_directives(templates_root, installed_modules, security)
     for target_rel, slot_name, content in expected:
         results.append(
             merge_module_into_slot(
@@ -366,7 +372,7 @@ _LEGACY_SEED_MODULES = {
     "read-coordination-doctrine": "work-intents",
     "install-work-intent-hooks": "work-intents",
     "read-dual-review-module": "dual-review",
-    "read-security-review-module": "security-review",
+    "read-security-review-module": "security",
     "read-dual-language-tests-module": "dual-language-tests",
     "read-legacy-agent-module": "legacy-agent",
     "fill-model-selection-mapping": "model-selection",
@@ -980,11 +986,11 @@ def capture_model_selection_mapping(
 #: match byte-for-byte for that capability's policy.
 _CAPABILITY_NOTICE_MODULES: dict[str, dict[str, str]] = {
     "api-access-security": {
-        "facade": "dev/tools/api_access_security.py",
+        "facade": "dev/tools/security.py api",
         "target_label": "base url",
     },
     "web-hosting-security": {
-        "facade": "dev/tools/web_hosting_security.py",
+        "facade": "dev/tools/security.py web",
         "target_label": "https origin",
     },
 }
@@ -1006,9 +1012,19 @@ def capability_install_notice_lines(module_names: "list[str]") -> "list[str]":
     url` must be byte-for-byte the policy's normalized target -- the
     runner enforces this, this renderer only states it); and **that no
     deployed credential is read during install or during local evidence**.
+
+    Promises:
+    - For the security bundle, describe both installed network commands,
+      their prerequisites and the limits on who may use them.
     """
     selected = set(module_names)
     lines: list[str] = []
+    if "security" in selected:
+        selected.update(_CAPABILITY_NOTICE_MODULES)
+        lines.extend((
+            "Security adds 12 Python files and three policies. No external scanners are installed.",
+            "Audits and sweeps need their own tools. Installation authorizes no scan, contact or credential access.",
+        ))
     for name, info in _CAPABILITY_NOTICE_MODULES.items():
         if name not in selected:
             continue
@@ -1232,7 +1248,7 @@ def onboarding_optional_modules(modules: list[str], preset: object) -> list[str]
     """Promises: Triggered offers use their own evidence before appearing on a board."""
     if preset == SCIENTIFIC_STARTER:
         return []
-    selected = {*modules, "adopter-release", "scientific-operator"}
+    selected = {*modules, "content-security", "adopter-release", "scientific-operator"}
     if preset in ADOPTION_LEVELS:
         selected.add("test-graph")
     return [name for name in _MODULE_DISCOVERY if name not in selected]
@@ -1683,6 +1699,7 @@ def install_modules(
     tokens: dict[str, str],
     module_names: list[str],
     *,
+    security: dict | None = None,
     dry_run: bool = False,
     force: bool = False,
     forge: str | None = ANY_FORGE,
@@ -1696,7 +1713,7 @@ def install_modules(
     installs every row.
 
     Promises:
-    - installs only selected known modules; unknown names are reported
+    - installs the required content scanner and selected known modules; unknown names are reported
     and skipped, and mapped destinations are checked before writing.
     - installs the shared Markdown parser once when either Architecture or
     doc drift is selected.
@@ -1705,7 +1722,7 @@ def install_modules(
     modules_root = templates_root / "modules"
     results: list[InstallResult] = []
     known = set(_MODULE_MAPPINGS)
-    names = succeed_retired_modules(list(module_names))
+    names = security_modules(succeed_retired_modules(list(module_names)))
     for name in names:
         if name not in known:
             print(
@@ -1728,6 +1745,7 @@ def install_modules(
             _install_one(
                 src, dst, tokens, target,
                 dry_run=dry_run, force=force, verbatim=spec.verbatim,
+                axes=security_axes(names, security) if spec.dst == "dev/modules/security.md" else None,
             )
         )
     return results
@@ -1849,6 +1867,7 @@ def print_report(
     modules: list[str] | None = None,
     *,
     merge_results: list[ModuleMergeResult] | None = None,
+    security: dict | None = None,
 ) -> None:
     """Print a human-readable post-scaffold report to stdout.
 
@@ -1986,10 +2005,12 @@ def print_report(
     absent_slots = []
     live_slots = all_slots
     if modules is not None:
+        duties = security_settings(modules) if security is None else security
+        selected = set(modules).union(duties["checks"])
         absent_slots = [
             (path, slot) for path, slot in all_slots
             if slot in suppliers
-            and not any(name in modules for name in suppliers[slot])
+            and not any(name in selected for name in suppliers[slot])
         ]
         live_slots = [s for s in all_slots if s not in absent_slots]
 
@@ -2064,7 +2085,7 @@ def install_manifest(
     ]
     # Skills install unconditionally (like core); always in the manifest.
     entries.extend(installed_skills(preset))
-    names = sorted(_MODULE_MAPPINGS) if modules is None else modules
+    names = sorted(_MODULE_MAPPINGS) if modules is None else security_modules(modules)
     if modules is None:
         forge = ANY_FORGE
     for _, spec in module_specs(names, _MODULE_MAPPINGS):
@@ -2358,6 +2379,7 @@ def write_install_lockfile(
     allow_secret_tokens: tuple[str, ...] = (),
     onboarding_preset: str | None = None,
     board_offers: list[str] | None = None,
+    security: dict[str, list[str]] | None = None,
     forge: str | None = ANY_FORGE,
 ) -> dict[str, Any] | None:
     """Write ``dev/.cairn/cairn-lock.yml`` + the scoped base-template cache.
@@ -2373,6 +2395,7 @@ def write_install_lockfile(
     not a cached base).
 
     Promises:
+    - Record selected security checks separately from installed modules.
     - refuses to attest a tree that differs from its clean installed
     ancestor and writes lockfile plus base cache only when clean-state and
     secret-token checks pass.
@@ -2419,7 +2442,7 @@ def write_install_lockfile(
             onboarding_overlay = _rendered_onboarding_overlay(
                 onboarding_preset,
                 preset_src.read_text(encoding="utf-8"),
-                profile.get("axes"),
+                {**(profile.get("axes") or {}), **security_axes(modules, security)},
                 modules,
             )
     elif modules:
@@ -2450,14 +2473,14 @@ def write_install_lockfile(
     # refuses.
     merge_overlay: dict[str, list[tuple[str, str]]] = {}
     for merge_target_rel, merge_slot, merge_content in (
-        module_merge_directives(templates_root, modules)
+        module_merge_directives(templates_root, modules, security)
     ):
         merge_overlay.setdefault(merge_target_rel, []).append(
             (merge_slot, merge_content)
         )
 
     preset = profile.get("preset")
-    render_axes = prose_axes(preset, profile.get("axes"))
+    render_axes = {**prose_axes(preset, profile.get("axes")), **security_axes(modules, security)}
     for src_rel, dst_rel, verbatim in _lock_file_list(
             modules, optional, preset=preset, forge=forge):
         src = templates_root / src_rel
@@ -2558,6 +2581,7 @@ def write_install_lockfile(
         "source_licenses": _source_licenses,
         "profile": profile,
         "modules": sorted(modules),
+        "security": security_settings(modules) if security is None else security,
         "optional_templates": sorted(dst for _, dst in optional),
         "tokens": dict(tokens),
         "files": file_records,

@@ -89,8 +89,7 @@ _DEFAULT_ON_MODULES: tuple[str, ...] = (
     "reflections",
     "claim-check",
     "documentation-plan",
-    # Measured-zero install cost, with a loud modules_remove opt-out for an
-    # adopter whose agents ingest only operator-attached content.
+    # The content scanner is also required on literal and level rosters.
     "content-security",
     # The dispatcher checks explicitly declared security capabilities. A stock
     # install has none, so its local run reports NOT APPLICABLE.
@@ -1909,10 +1908,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/_intent/cli.py",
                     "dev/tools/_intent/cli.py", verbatim=True),
     ],
-    "security-review": [
-        InstallSpec("team-gated/security-review.md",
-                    "dev/modules/security-review.md"),
-    ],
     "issue-capture": [
         InstallSpec("team-gated/issue-capture.md",
                     "dev/modules/issue-capture.md"),
@@ -2136,16 +2131,15 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/examples-gallery.md",
                     "dev/modules/examples-gallery.md"),
     ],
-    # Security hardening: the content-integrity scanner,
-    # shipped to adopters so their agents can scan working-tree files /
-    # incoming PRs for prompt-injection patterns before ingesting them. The
-    # verbatim script is single-sourced here (Cairn's own check_cairn composes
-    # the same file), the 1:many claim-check pattern.
+    # Required even on a literal empty roster. Keep the scanner independent
+    # of optional audits, network checks and the local dispatcher.
     "content-security": [
-        InstallSpec("team-gated/content-security.md",
-                    "dev/modules/content-security.md"),
-        InstallSpec("team-gated/content_scan.py",
-                    "dev/tools/content_scan.py", verbatim=True),
+        InstallSpec("team-gated/security.md", "dev/modules/security.md"),
+        InstallSpec("team-gated/security.py", "dev/tools/security.py", verbatim=True),
+        InstallSpec("team-gated/_security/core/__init__.py",
+                    "dev/tools/_security/core/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/content/__init__.py",
+                    "dev/tools/_security/content/__init__.py", verbatim=True),
         # The audit's policy inputs (audited-roots manifest,
         # reviewed-residual baseline, URL allowlist).  All verbatim -- policy
         # data, not token-substituted templates.  They install into dev/.cairn/
@@ -2171,53 +2165,38 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/remote.md", "dev/modules/remote.md"),
         InstallSpec("team-gated/remote.py", "dev/tools/remote.py", verbatim=True),
     ],
-    # The Python security gate stack (
-    # surface 3).  Team-gated + opt-in -- never default-on, and never
-    # installed for a non-Python adopter.  v1 self-audit scope only (a
-    # drift / content-injection tripwire on the adopter's *own trusted
-    # tree*), explicitly NOT a reviewer for untrusted PRs that can modify
-    # the apparatus itself. The module includes the audit runner, the
-    # templated Bandit gate, and the adopted-executable source gate.
-    # ``python_package`` has
-    # no safe default, so it is a required token (the selected-module
-    # required-token preflight refuses a fresh install / adopt / upgrade
-    # that selects this module without a filled value -- fail closed before
-    # any write).
-    "python-security": [
-        InstallSpec("team-gated/python-security.md",
-                    "dev/modules/python-security.md"),
-        # The standalone orchestrator: SR-1 integrity preflight +
-        # content-scan (when content-security installed) + bandit over
-        # {{python_package}} + the adopted-executable source gate + pip-audit
-        # (egress opt-in).  Verbatim -- code, no token substitution; it reads
-        # python_package + the installed roster from the lockfile at runtime.
-        InstallSpec("team-gated/security_audit.py",
-                    "dev/tools/security_audit.py", verbatim=True),
-    ],
-    # Portable offline security sweeps (portable-security-sweeps, 2026-08-05):
-    # a team-gated, opt-in cross-language secret-exposure tripwire.  The module
-    # **installs no scanner**: it ships a stdlib orchestrator + a strict JSON
-    # policy and drives one host adapter (Gitleaks, offline, no network flag)
-    # over two scan questions.  The scaffold executes no scanner during
-    # installation -- that would move an executable trust root into the
-    # installer.
-    #
-    # The three specs are **registered as one group and pinned as one group by
-    # tests/release/test_portable_security_sweeps.py**.  The engine performs
-    # no group-completeness refusal for _MODULE_MAPPINGS, so the pin is
-    # test-side and the comment must not imply otherwise.
-    #
-    # The module declares **no required token** -- unlike the "python-security"
-    # key one entry above, whose gate needs {{python_package}}.  Its doctrine
-    # is substituted; the runner and the policy are verbatim assets (the policy
-    # is the first .json Cairn ships under templates/).
-    "portable-security-sweeps": [
-        InstallSpec("team-gated/portable-security-sweeps.md",
-                    "dev/modules/portable-security-sweeps.md"),
-        InstallSpec("team-gated/portable_security_sweeps.py",
-                    "dev/tools/portable_security_sweeps.py", verbatim=True),
+    # The file set is independent of which checks the project has authorized.
+    "security": [
+        InstallSpec("team-gated/_security/core/process.py",
+                    "dev/tools/_security/core/process.py", verbatim=True),
+        InstallSpec("team-gated/_security/sweep/__init__.py",
+                    "dev/tools/_security/sweep/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/audit/__init__.py",
+                    "dev/tools/_security/audit/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/verify/__init__.py",
+                    "dev/tools/_security/verify/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/languages/__init__.py",
+                    "dev/tools/_security/languages/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/languages/python/__init__.py",
+                    "dev/tools/_security/languages/python/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/__init__.py",
+                    "dev/tools/_security/network/__init__.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/net.py",
+                    "dev/tools/_security/network/net.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/policy.py",
+                    "dev/tools/_security/network/policy.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/report.py",
+                    "dev/tools/_security/network/report.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/api.py",
+                    "dev/tools/_security/network/api.py", verbatim=True),
+        InstallSpec("team-gated/_security/network/web.py",
+                    "dev/tools/_security/network/web.py", verbatim=True),
         InstallSpec("team-gated/portable_security_policy.json",
                     "dev/.cairn/portable_security_policy.json", verbatim=True),
+        InstallSpec("team-gated/api_access_policy_stub.json",
+                    "dev/.cairn/api-access-policy.json"),
+        InstallSpec("team-gated/web_hosting_policy_stub.json",
+                    "dev/.cairn/web-hosting-policy.json"),
     ],
     "adopter-release": [
         InstallSpec("team-gated/adopter-release.md", "dev/modules/adopter-release.md"),
@@ -2232,70 +2211,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     ],
     "validation": [
         InstallSpec("team-gated/validation.md", "dev/modules/validation.md"),
-    ],
-    # api-web-security-modules (2026-08-10): two narrow, independently
-    # selectable network-security capabilities.  Team-gated and reachable only
-    # through an explicit modules_add or an exact modules: list -- deliberately
-    # absent from _PRESETS and _DEFAULT_ON_MODULES, because applicability is
-    # not derivable from Cairn's six axes (a project either has a
-    # cross-principal API / a hosted site or it does not).
-    #
-    # **One engine source tree, installed twice.**  The four
-    # `team-gated/_security_net/*` members are listed in BOTH groups with
-    # DIFFERENT destinations -- `dev/tools/_api_access_security/` and
-    # `dev/tools/_web_hosting_security/`.  install_manifest refuses duplicate
-    # *destinations* and only destinations, so one source feeding two
-    # destinations is accepted; two sources feeding one destination is not.
-    # The cost is that an adopter selecting both carries two byte-identical
-    # copies, each independently hash-pinned; the alternative was two
-    # hand-written TLS clients, and one security surface reviewed once is worth
-    # more than a duplicated byte saved.  `dev/tools/<name>.py` +
-    # `dev/tools/_<name>/` is also the facade-engine convention
-    # `_facade_engine_dir` already recognises, so a forked facade gets the
-    # existing advisory.
-    #
-    # Each group is COMPLETE by construction -- doctrine, facade, four engine
-    # members, policy stub -- because install_modules warns and continues on a
-    # missing source, so a partial group would install silently.  That fail-open
-    # is closed from two ends that need no engine change: a Cairn-side test that
-    # every src here exists under templates/, and the shipped runner's own
-    # import self-check, which exits 20 / DEGRADED before any policy read.
-    #
-    # The policy stubs are substituted (adopter-filled configuration); the
-    # facades and engine members are verbatim executables.
-    "api-access-security": [
-        InstallSpec("team-gated/api-security-README.md", "dev/tools/_api_access_security/README.md"),
-        InstallSpec("team-gated/api-access-security.md",
-                    "dev/modules/api-access-security.md"),
-        InstallSpec("team-gated/api_access_security.py",
-                    "dev/tools/api_access_security.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/__init__.py",
-                    "dev/tools/_api_access_security/__init__.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/policy.py",
-                    "dev/tools/_api_access_security/policy.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/net.py",
-                    "dev/tools/_api_access_security/net.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/report.py",
-                    "dev/tools/_api_access_security/report.py", verbatim=True),
-        InstallSpec("team-gated/api_access_policy_stub.json",
-                    "dev/.cairn/api-access-policy.json"),
-    ],
-    "web-hosting-security": [
-        InstallSpec("team-gated/web-security-README.md", "dev/tools/_web_hosting_security/README.md"),
-        InstallSpec("team-gated/web-hosting-security.md",
-                    "dev/modules/web-hosting-security.md"),
-        InstallSpec("team-gated/web_hosting_security.py",
-                    "dev/tools/web_hosting_security.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/__init__.py",
-                    "dev/tools/_web_hosting_security/__init__.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/policy.py",
-                    "dev/tools/_web_hosting_security/policy.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/net.py",
-                    "dev/tools/_web_hosting_security/net.py", verbatim=True),
-        InstallSpec("team-gated/_security_net/report.py",
-                    "dev/tools/_web_hosting_security/report.py", verbatim=True),
-        InstallSpec("team-gated/web_hosting_policy_stub.json",
-                    "dev/.cairn/web-hosting-policy.json"),
     ],
     # Architecture-review (modflow_tools doctrine-parity fold, 2026-06-01):
     # a triggered remediation / on-ramp module for an adopter whose
@@ -2332,14 +2247,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/_architecture/consumer/discovery.py",
                     "dev/tools/_architecture/consumer/discovery.py", verbatim=True),
         InstallSpec("team-gated/consumer.md", "dev/modules/consumer.md"),
-    ],
-    # The default-on dispatcher installs the module guide and verbatim
-    # executable. The registry controls which capabilities it can run.
-    "security-verification": [
-        InstallSpec("default-on/security-verification.md",
-                    "dev/modules/security-verification.md"),
-        InstallSpec("default-on/security_verification.py",
-                    "dev/tools/security_verification.py", verbatim=True),
     ],
 }
 
@@ -2398,7 +2305,7 @@ _GITIGNORE_SEEDS: dict[str, tuple[str, ...]] = {
 #: conventions (the most likely predecessor forms); the flag is **advisory** --
 #: it never deletes or edits the local form, the adopter reconciles or retires.
 _MODULE_SUPERSEDES: dict[str, tuple[str, ...]] = {
-    "security-review": ("dev/security_review_protocols.md",),
+    "security": ("dev/security_review_protocols.md",),
     "model-selection": ("dev/model_tier_mapping.md",),
     "architecture-review": ("dev/architecture_review.md", "dev/measurement/architecture_review.md"),
 }
@@ -2476,6 +2383,68 @@ _MODULE_SUCCESSORS: dict[str, str] = {
 _RETIRED_WITHOUT_SUCCESSOR = frozenset({"incident-trackers"})
 
 
+# Historical identifiers describe duties in security.checks. Do not turn
+# these into module successors: migration needs the individual selections.
+_SECURITY_CHECKS = frozenset({
+    "content-security", "security-review", "python-security",
+    "portable-security-sweeps", "api-access-security", "web-hosting-security",
+    "security-verification",
+})
+
+
+def security_modules(names: list[str]) -> list[str]:
+    """Resolve security file ownership after all profile overrides.
+
+    Promises:
+    - Include the content baseline once. Map each other security capability
+      to the optional toolset once, preserving unrelated choices in order.
+    """
+    return list(dict.fromkeys([
+        *("security" if name in _SECURITY_CHECKS and name != "content-security"
+          else name for name in names), "content-security",
+    ]))
+
+
+def security_settings(names: list[str], *, recorded: object = ...) -> dict[str, list[str]]:
+    """Separate selected checks from the files available to run them.
+
+    Promises:
+    - Reject malformed recorded settings. Keep a recorded empty list empty.
+    - Retain earlier selections, including a verifier with no admitted checks.
+    - An explicit new toolset adds review and local content verification,
+      without choosing a network check or granting external access.
+    """
+    if recorded is not ...:
+        if not isinstance(recorded, dict) or set(recorded) != {"checks"}:
+            raise ValueError("invalid security settings in the installation record")
+        values = recorded["checks"]
+        if (not isinstance(values, list)
+                or any(not isinstance(x, str) or x not in _SECURITY_CHECKS for x in values)
+                or len(set(values)) != len(values)):
+            raise ValueError("security checks must be distinct, recognized capability names")
+        return {"checks": sorted(values)}
+    checks = _SECURITY_CHECKS.intersection(names)
+    if "security" in names:
+        checks = checks.union(("content-security", "security-review", "security-verification"))
+    return {"checks": sorted(checks)}
+
+
+def security_axes(modules: list[str], settings: dict | None = None) -> dict[str, str]:
+    """Choose guide sections and standing instructions.
+
+    Promises:
+    - Render the full guide only for installations receiving the optional tools.
+    - Give review and verification duties only to projects selecting each duty.
+    """
+    active = (security_settings(modules) if settings is None
+              else security_settings(modules, recorded=settings))
+    return {
+        "security": "full" if "security" in security_modules(modules) else "basic",
+        "security_review": "yes" if "security-review" in active["checks"] else "no",
+        "security_verify": "yes" if "security-verification" in active["checks"] else "no",
+    }
+
+
 def succeed_retired_modules(names: list[str]) -> list[str]:
     """Return current module names in selection order, omitting retirements with no successor."""
     return list(dict.fromkeys(_MODULE_SUCCESSORS.get(name, name) for name in names
@@ -2494,7 +2463,6 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "legacy-agent": ("Focus agent work on inherited-system risks.", "dev/modules/legacy-agent.md", "Identify one inherited area where the guidance applies.", "A candidate legacy-system focus."),
     "dual-language-tests": ("Map behavior that crosses language boundaries.", "dev/modules/dual-language-tests.md", "Identify one behavior needing cross-language coverage.", "A candidate test mapping."),
     "work-intents": ("Claim files before editing and declare plan steps so costs land on the plan.", "dev/tools/intent.py", "Read the module, then claim one file with `python dev/tools/intent.py claim`.", "A recorded claim, released by the commit that covers it."),
-    "security-review": ("Identify trust boundaries that may need review.", "dev/modules/security-review.md", "Name one trust boundary and a candidate trigger for Maintainer consideration.", "A boundary and trigger proposal."),
     "issue-capture": ("Choose a route for capturing friction or gaps.", "dev/modules/issue-capture.md", "Choose how to record one gap; do not create an external issue without authorization.", "A capture route."),
     "model-selection": ("Record the team's actual model assignments.", "dev/.cairn/model-selection-mapping.yml", "Fill the mapping and run python dev/tools/check_model_selection.py.", "A checked model assignment map."),
     "test-graph": ("Cairn's test graph runs only the tests a change can affect, and remembers what passed (for the agent; Python projects).", "dev/tools/test_graph.py", "Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes.", "A [tool.test_graph] table and a first green run."),
@@ -2505,13 +2473,9 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "benchmarking": ("Design a repeatable speed or memory comparison when the project has a benchmark or a proposed performance change.", "dev/modules/benchmarking.md", "Choose one performance question, a fixed workload and a known answer.", "A candidate benchmark design and baseline record."),
     "validation": ("Design checks for a scientific workflow that has run guidance, observation data or a comparison command.", "dev/modules/validation.md", "Choose one scientific objective and an independent reference.", "An objective with a proposed check, tolerance and owner."),
     "remote": ("Run commands or the test graph on a host over SSH or Windows Subsystem for Linux, including virtual machines.", "dev/tools/remote.py", "Read the module, write the host file, then run `python dev/tools/remote.py sync <host>`.", "A synced host checkout and a command run there."),
-    "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
-    "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
-    "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
-    "api-access-security": ("Check authorized cross-principal API access.", "dev/.cairn/api-access-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
-    "web-hosting-security": ("Check authorized web-hosting configuration.", "dev/.cairn/web-hosting-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
+    "content-security": ("Scan untrusted text before an agent reads it.", "dev/modules/security.md", "Check the content roots and reviewed baseline.", "Content scanning ready for project inputs."),
+    "security": ("Add offline sweeps, language audits, independent review, local verification and API and website checks.", "dev/modules/security.md", "Review the selected checks and their prerequisites before use.", "A record of the applicable checks and approvals."),
     "architecture-review": ("Reviews how the project fits together as it grows.", "dev/measurement/architecture_review.md", "Read dev/modules/architecture-review.md and schedule the first review on the planning board.", "One review row with a concrete trigger and a link to the assessment."),
-    "security-verification": ("Find out what the selected security checks report.", "dev/tools/security_verification.py", "When your role and existing permissions allow, run `python dev/tools/security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 
 # SHA-256 of each UTF-8 inventory entry from its opening marker through the
@@ -2532,6 +2496,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
         "b00d739c2784e4517291fea28e2b33cac716df2f1acf633f3d49f4da9fb71bb5",
     ),
     "content-security": (
+        "413522468b71373e44058f862d1612eb80535aa7dccef7d8c794fe4648476fdb",
         "f397bc1a4cbd57c22d263359f9c544b3e924a79c7a2a81f3414d9399146a3adf",
         "439d1adbfcb7b111b78822ec59dc3ec44e705b30569d258016929da642f52b63",
     ),
@@ -2573,6 +2538,7 @@ _RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
     "reflections": ("b50d9660ed9947256831f53a5cfa3414ad765f375ea752fb1443ae605299bcfd",),
     "remote": ("0e48a5340a07f848d931e40c74b89956afb8bc3aad3a1d74c90d501c0afa2e2b",),
     "scientific-operator": ("f7e71f8986755913f416b575045651085836e87d842246f0088f7372f7a184e8",),
+    "security": ("21331a6024e2b4037bf9e37709d9afbbe68a0a2c932706fdbb40218ee4c5e888",),
     "security-review": ("ea2ee661dddf9aed104721d5ea2e4ca7ba1e3d9df06520faf1acab6f5c054706",),
     "security-verification": (
         "b0a3f5e98e3ab2b570f2200163945ec4510de1ec130a6ca3e3cf74593c9455ae",
@@ -3032,7 +2998,8 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
 
     Promises:
     - Resolve the selected level's roster or preserve a compatibility preset's
-      original floor. Explicit module removals win over additions.
+      original floor. Content scanning stays installed. Other explicit
+      removals win over additions. Preserve selected checks before bundling.
     """
     preset_name = str(cfg.get("preset") or "").strip()
     if preset_name not in _PRESETS:
@@ -3043,7 +3010,8 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
 
     resolved_axes = resolve_axes(preset_name, cfg)
     if preset_name == SCIENTIFIC_STARTER:
-        if (cfg.get("modules_add") or cfg.get("modules_remove")
+        removes = _as_str_list(cfg.get("modules_remove"), "modules_remove")
+        if (cfg.get("modules_add") or set(removes) - {"content-security"}
                 or resolved_axes != _PRESETS[preset_name]["axes"]):
             raise PresetError(
                 "the scientific-starter roster is fixed. Choose an existing full "
@@ -3054,7 +3022,9 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
             "preset": preset_name, "axes": resolved_axes, "modules": modules,
             "modules_add": [], "modules_remove": [],
             "removed_default_on": [name for name in _DEFAULT_ON_MODULES if name not in modules],
-            "token_gated": [], "staffability_warnings": [],
+            "token_gated": [], "security": security_settings(modules),
+            "staffability_warnings": (["Basic content scanning is required. The former removal has no effect."]
+                                      if cfg.get("modules_remove") else []),
         }
 
     # Level presets own their rosters. Older names keep their shared roster.
@@ -3072,7 +3042,7 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
     # Step 3: explicit overrides (validate names first).
     adds = succeed_retired_modules(_as_str_list(cfg.get("modules_add"), "modules_add"))
     removes = succeed_retired_modules(_as_str_list(cfg.get("modules_remove"), "modules_remove"))
-    known = set(_MODULE_MAPPINGS) | set(_DEFAULT_ON_MODULES)
+    known = set(_MODULE_MAPPINGS) | set(_DEFAULT_ON_MODULES) | _SECURITY_CHECKS
     for name in adds + removes:
         if name not in known:
             raise PresetError(
@@ -3102,11 +3072,21 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
         if name in (_DEFAULT_ON_MODULES if preset_name not in ADOPTION_LEVELS else baseline):
             removed_default_on.append(name)
 
-    ordered = _canonical_order(roster)
+    if "security" in removes:
+        roster.difference_update(_SECURITY_CHECKS - {"content-security"})
+    if "content-security" in removes:
+        warnings.append("Basic content scanning is required. The former removal has no effect.")
+        removed_default_on = [key for key in removed_default_on if key != "content-security"]
+    roster.add("content-security")
+    settings = security_settings(sorted(roster))
+    settings["checks"] = [check for check in settings["checks"]
+                          if check == "content-security" or check not in removes]
+    ordered = _canonical_order(set(security_modules(sorted(roster))))
     summary: dict[str, object] = {
         "preset": preset_name,
         "axes": resolved_axes,
         "modules": ordered,
+        "security": settings,
         "modules_add": adds,
         "modules_remove": removes,
         "removed_default_on": removed_default_on,

@@ -82,6 +82,9 @@ from .config import (
     missing_required_tokens,
     reference_script_token_defaults,
     select_optional_templates,
+    security_axes,
+    security_modules,
+    security_settings,
     succeed_retired_modules,
     token_gated_modules,
 )
@@ -216,12 +219,14 @@ def _fresh_selection(
             raise PresetError("a profile may not set both `preset:` and `modules:`; "
                               "use a literal list or tune a preset with modules_add/modules_remove.")
         modules = succeed_retired_modules(_as_str_list(cfg["modules"], "modules"))
+        modules = security_modules(modules)
         unknown = [name for name in modules if name not in _MODULE_MAPPINGS]
         if unknown:
             raise PresetError("unknown module(s): " + ", ".join(map(_display_name, unknown)))
         return cfg, modules, cfg, None
     if "preset" not in cfg:
-        if token_gated_modules(cfg) or cfg.get("modules_add") or cfg.get("modules_remove"):
+        if (token_gated_modules(cfg) or cfg.get("modules_add")
+                or set(_as_str_list(cfg.get("modules_remove"), "modules_remove")) - {"content-security"}):
             raise PresetError("choose a preset or an explicit module list for these module settings.")
         cfg["preset"] = SCIENTIFIC_STARTER
     modules, summary = expand_preset(cfg)
@@ -234,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     Promises:
     - A fresh install seeds local copy ignores and uses guarded regular skill
       copies for an in-use alternate harness.
+    - Include basic content scanning on every install. Explicit lists select
+      additional modules. Keep the checks in the lock separate from the files.
     - A fresh profile without a module selection uses the scientific starter.
       The same roster is visible through summary and its selected manifest.
       The unrestricted manifest still lists every installable file.
@@ -264,6 +271,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error loading config: {exc}", file=sys.stderr)
         return 1
     preset_name = preset_summary["preset"] if preset_summary is not None else None
+    if preset_summary is None:
+        selected = _as_str_list(cfg["modules"], "modules")
+        if "security" in selected:
+            selected.extend(token_gated_modules(cfg))
+        security = security_settings(selected)
+    else:
+        security = preset_summary["security"]
     optional = select_optional_templates(resolved_axes)
     # The forge is read once, before any module file is chosen: it decides which
     # label tool issue-capture installs, lists and locks.
@@ -283,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(lines))
         else:
             sys.stdout.write(format_profile_summary(cfg))
+        print("Basic content scanning is required. Installation runs no scans.")
+        print("Selected checks:", ", ".join(security["checks"]) or "no optional checks")
         notice = capability_install_notice_lines(modules)
         if notice:
             print("\n".join(notice))
@@ -357,7 +373,7 @@ def main(argv: list[str] | None = None) -> int:
     # files, no lockfile / module-state mutation) on the first unfilled one.
     # Runs ahead of the --dry-run report too, so a dry run surfaces the gap
     # rather than printing a falsely-clean plan.
-    required_gaps = missing_required_tokens(modules, tokens)
+    required_gaps = missing_required_tokens([*modules, *security["checks"]], tokens)
     if required_gaps:
         by_module: dict[str, list[str]] = {}
         for module, token in required_gaps:
@@ -568,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
                 and status in {"installed", "dry-run"}
                 for path, _tokens, _slots, status in core_results
             ),
-            axes=embedded_axes, force=args.force,
+            axes={**embedded_axes, **security_axes(modules, security)}, force=args.force,
         )
     except ScaffoldSecurityError as exc:
         print(f"error: onboarding install refused: {exc}", file=sys.stderr)
@@ -582,7 +598,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Installing modules: "
           f"{', '.join(_display_name(name) for name in modules) or '(none)'} ...")
     module_results = install_modules(
-        templates_root, target, tokens, modules, force=args.force, forge=forge
+        templates_root, target, tokens, modules, force=args.force, forge=forge, security=security
     )
     warn_label_tool_without_forge(modules, forge)
 
@@ -625,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     non_interactive = args.non_interactive or not sys.stdin.isatty()
     try:
         merge_results, fidelity_warnings = run_module_merge_pass(
-            templates_root, target, modules,
+            templates_root, target, modules, security=security,
             non_interactive=non_interactive,
         )
     except DuplicateSlotError as exc:
@@ -648,7 +664,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print_report(
         target, dirs_created, install_results,
-        modules=modules, merge_results=merge_results,
+        modules=modules, merge_results=merge_results, security=security,
     )
 
     # model-selection interactive capture (foldback #2): when the module is
@@ -721,13 +737,13 @@ def main(argv: list[str] | None = None) -> int:
     # just above: the scaffold prints a command for the adopter to run and
     # never runs it (mechanically -- every subprocess the
     # install makes must be `git`, and none may name the dispatcher).
-    if "security-verification" in modules:
+    if "security-verification" in security["checks"]:
         print(
             "\nNOTE (security-verification) -- an evidence ROUTE was\n"
             "installed, and nothing was inspected. The scaffold ran no host\n"
             "tool and makes no claim about this repository. Run the\n"
             "dispatcher yourself to see what it reports:\n"
-            "  python dev/tools/security_verification.py local\n"
+            "  python dev/tools/security.py verify local\n"
             "Its registry admits a fixed, source-owned set of capabilities.\n"
             "The content-security leg is a pattern tripwire over configured\n"
             "tracked text, not proof of safety or checkout authenticity.\n"
@@ -748,7 +764,7 @@ def main(argv: list[str] | None = None) -> int:
         lock = write_install_lockfile(
             target, cairn_root, templates_root,
             tokens=tokens, modules=modules, optional=optional,
-            profile=lock_profile,
+            profile=lock_profile, security=security,
             onboarding_preset=preset_name,
             board_offers=install_board_tokens(modules, preset=preset_name) if board_written else None,
             forge=forge,
