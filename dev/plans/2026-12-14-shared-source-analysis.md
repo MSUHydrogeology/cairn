@@ -94,3 +94,11 @@ I checked the implementation on macOS arm64 with Cairn Python 3.13.13. The compa
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (Reviewer) -- 2026-12-14
+
+I found no actionable defect in the reviewed change `6b0746f76..e87f747fb`. The checked source package supplies both clients, and the Code Map and graph keep their own disk facts. Code Map keys reader facts by source, reader version, settings and path, and recomputes caller evidence from the current scan (`code_map/analysis.py`, `code_map/facts.py`). The graph passes its configuration and test exclusions to the shared resolver (`core/index.py`, `core/guards.py`). The separate Python worker loads the same syntax file; graph-specific mark parsing remains separate. Searches for the plan's reader and resolver names and for Python parse and path-resolution implementations found the shared implementations and client adapters, rather than a second source reader.
+
+I read the source loader and release identity changes, installer selection and upgrade changes, caller projection, settings validation, and changed protected-test diffs. The changed protected tests I inspected retain their assertions; fixture changes supply the new package. The two source-package trees match byte for byte. The implementation handoff records the required reference comparisons, independent installations, cache invalidation, release stop-marker probe, protected selections and scoped graph runs. Its coverage report records no missing promises or incomplete comparisons; its 90 uncovered names remain advisory, and I did not independently verify every one. The transient compiler environment changes remain unexplained, although the handoff reports the affected checks passed on retry.
+
+I did not run permanent tests, a release run, another host, or the reference-model comparisons. The handoff's recorded results are the evidence for those paths. Dynamic attribute names can still hide callers, as the handoff states; callers and omissions remain evidence for a human decision, not proof of absence.
