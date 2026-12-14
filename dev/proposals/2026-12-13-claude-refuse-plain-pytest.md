@@ -74,3 +74,25 @@ It can be got around with `--noconftest`, a fake `--graph-results`, a copied tes
 
 - A legitimate tool or person needs plain pytest on Cairn's tests often enough to want an override.
 - Agents start passing `--noconftest` or a fake `--graph-results` routinely.
+
+## Review -- Claude (Reviewer, light) -- 2026-12-13
+
+**Tier**: usual
+
+The idea is sound: a one-line refusal at the moment of the mistake is cheaper than a fifth round of rewording. I read the proposal against the tree at `f2dcd00f0`. I ran no test and did not repeat the throwaway-worktree measurement.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. `--graph-results` is passed at `dev/tools/_test_graph/languages/python/runner.py` line 312 (twin under `templates/modules/default-on/`), and `pytest_configure` at `tests/conftest.py` line 638 already hosts the guard.
+2. **How does it fit?** It makes the direct-pytest route in the broad-run guard dead (finding 2).
+3. **Best alternative.** None better; the proposal's own list stands.
+4. **What would show it wrong.** The two signals listed are enough.
+
+**Findings**
+
+1. **The document list is not set-wide.** Item 4 names four documents. About 40 test-module docstrings carry a "Run:" line with `python -m pytest tests/...` or `bootstrap/tests/...` (for example `tests/test_skills_onboarding.py:24`, `tests/test_content_scan.py:14`, `tests/test_python_floor.py:17`). `install/SAFETY.md` lines 669 and 675 and `install/DEPENDENCY_BUDGET.md` line 119 also say plain pytest. After the change each tells a reader to run a command that now refuses. Satisfier: add them to item 4, or name why they stay, and re-run the search.
+2. **The README paragraph on direct pytest is missing.** `tests/README.md` lines 33 to 37 teach `CAIRN_APPROVED_TEST_FILES` and `CAIRN_FULL_SUITE` for direct pytest. Item 3 removes the guard code that only a plain run reaches, but "Documentation surface" says only one sentence is added to the README. Satisfier: list those lines and `testing.md`'s approval pointer as edited, and say which of `_approved_partial_files` and `_approved_whole_suite` are removed.
+3. **"The implementation names each one it removes" leaves scope open.** This is a rule-weakening check, so the removal list belongs in the proposal. Satisfier: name the functions and env variables now.
+4. **BOOTSTRAP and DEPENDENCY_BUDGET are install files.** If adopters receive them, the graph command for Cairn's own tests would reach them. Satisfier: state whether they ship, or confirm the edit is Cairn-only wording.
+
+**Does any rule weaken?** The direct-pytest approval route is removed; the graph route keeps the same bound. Intended, but say so in the Decision summary.
