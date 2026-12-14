@@ -401,8 +401,8 @@ def main(argv=None, out=None, err=None, start=None):
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
     try:
-        paths.session_kernel()
-        languages.source_package()
+        # Recheck before parsing. The parser reads adapter constants even for --help.
+        paths.session_kernel().source_package(paths.repo_root_api())
         parser = _build_parser()
         args = parser.parse_args(argv)
     except SystemExit as stop:

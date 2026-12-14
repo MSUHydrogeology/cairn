@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The graph adapter for the R source reader."""
+"""The graph adapter for the R source reader.
+
+Promises:
+- Recognize ``test-*.R`` files and name cases from literal ``test_that`` titles.
+- Recognize skip calls and use the shared R reader for source facts.
+"""
 
 import re
 

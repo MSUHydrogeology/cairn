@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The graph adapter for the Rust source reader."""
+"""The graph adapter for the Rust source reader.
+
+Promises:
+- Recognize ``test_*.rs`` files, name cases from function declarations, and recognize ignore attributes.
+- Use the shared Rust reader for source facts, snapshot inputs and links.
+"""
 
 import re
 

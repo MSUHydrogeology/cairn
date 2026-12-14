@@ -11,17 +11,29 @@ ROLE = 'document'
 
 
 def handles(path):
-    """Return True for a Markdown or notebook path."""
+    """Recognize a Markdown or notebook path.
+
+    Promises:
+    - Accept ``.md`` and ``.ipynb`` suffixes regardless of case.
+    """
     return path.lower().endswith(('.md', '.ipynb'))
 
 
 def is_markdown(path):
-    """Return True for a Markdown file (a ``.md`` suffix in any case)."""
+    """Recognize a Markdown path.
+
+    Promises:
+    - Accept the ``.md`` suffix regardless of case.
+    """
     return path.lower().endswith('.md')
 
 
 def is_notebook(path):
-    """Return True for a notebook (the ``.ipynb`` suffix)."""
+    """Recognize the notebook suffix used when reading declarations.
+
+    Promises:
+    - Return True for a path ending in the exact suffix ``.ipynb``.
+    """
     return path.endswith('.ipynb')
 
 

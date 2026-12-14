@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The graph adapter for the Java source reader."""
+"""The graph adapter for the Java source reader.
+
+Promises:
+- Recognize Java files with a stem ending in ``test`` and name cases from their void methods.
+- Recognize annotation and assumption skip forms and use the shared Java reader for snapshot links.
+"""
 
 import re
 

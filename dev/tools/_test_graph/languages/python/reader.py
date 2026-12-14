@@ -616,7 +616,11 @@ def is_folder_setup(path, config):
 
 
 def is_package_init(path):
-    """Return True for a package's ``__init__.py``."""
+    """Recognize a Python package initializer.
+
+    Promises:
+    - Return True for a path ending in ``/__init__.py``.
+    """
     return path.endswith('/__init__.py')
 
 
@@ -641,7 +645,11 @@ def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False
 
 
 def declared_input(path, raw):
-    """Raise unless ``raw`` is a readable file whose every promise block is written out."""
+    """Check Python source used as a declared graph input.
+
+    Promises:
+    - Refuse source that does not decode as UTF-8, fails to parse, or has an empty Promise block.
+    """
     raw.decode('utf-8')
     tree = _source_tree(normalize_newlines(raw))
     definitions = _collect_definitions(tree.body, '', [])
@@ -650,7 +658,12 @@ def declared_input(path, raw):
 
 
 def guard_declaration(raw, config):
-    """Read normalized test promise and file guard declarations."""
+    """Read Python test guards from the module docstring.
+
+    Promises:
+    - Return symbol guards, file guards and unreadable lines as separate sets.
+    - Return None when source is absent, oversized or unreadable.
+    """
     return _guard_declaration(raw, config)
 
 

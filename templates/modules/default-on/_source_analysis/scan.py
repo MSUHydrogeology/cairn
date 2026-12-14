@@ -23,6 +23,11 @@ _PROMISE_SUFFIX = facts.PROMISE_SUFFIX
 
 @dataclass(frozen=True)
 class FileDeclarations:
+    """The declarations from a file's opening comments.
+
+    Promises:
+    - Keep the promise, guard and call entries as separate tuples of strings.
+    """
     promises: tuple[str, ...]
     guards: tuple[str, ...]
     calls: tuple[str, ...]
@@ -56,6 +61,12 @@ def header_lines(lines, marker, skip=None):
 
 
 def file_path(value):
+    """Check the spelling of a file path in a declaration.
+
+    Promises:
+    - Accept repository-relative paths of at most 240 characters with nonempty slash-separated parts.
+    - Reject path parts that start or end with a dot. Open no files.
+    """
     parts = value.split('/')
     return bool(value) and len(value) <= 240 and all(
         _FILE_PATH_PART.fullmatch(part) and not part.startswith('.') and not part.endswith('.')
@@ -64,7 +75,11 @@ def file_path(value):
 
 
 def guard_entry(value):
-    """Return True for a guard that names a file (``path``), a folder (``path/``) or one definition of a file (``path::name``)."""
+    """Check the spelling of a guard entry.
+
+    Promises:
+    - Accept a file path, a folder path ending in ``/``, or a file path and member name joined by ``::``.
+    """
     if value.endswith('/') and '::' not in value:
         return file_path(value[:-1])
     path, separator, member = value.partition('::')
@@ -141,18 +156,33 @@ def sections(comments):
 
 
 def normalized(lines):
+    """Fold whitespace in declaration text.
+
+    Promises:
+    - Join the supplied lines with single spaces between their words.
+    """
     return ' '.join(' '.join(lines).split())
 
 
 def decode(raw):
-    """Return a source's text with LF line ends, or raise ValueError for bytes this reader does not read."""
+    """Decode source bytes as UTF-8.
+
+    Promises:
+    - Remove an initial UTF-8 byte order mark and convert CRLF and CR to LF.
+    - Raise ValueError for oversized or unreadable source or a NUL byte.
+    """
     if not isinstance(raw, bytes) or len(raw) > SIZE_LIMIT_BYTES or b'\0' in raw:
         raise ValueError('unreadable source')
     return raw.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
 
 
 def declarations(comments):
-    """Read Promises, Guards and Calls from a block of header comment text."""
+    """Read Promises, Guards and Calls from a header comment block.
+
+    Promises:
+    - Return the entries in source order and keep only the first occurrence of each guard or call.
+    - Raise ValueError for a malformed declaration.
+    """
     found, issues = sections(comments)
     if issues:
         raise ValueError('invalid declaration: use "- exact/repository/file" lines, one list of each kind')
@@ -207,18 +237,29 @@ class Reader:
     """
 
     def __init__(self, *, suffix, parse, resolve=None):
+        """Promises:
+        - Use the supplied suffix and parser for source reads and the optional resolver for path references.
+        """
         self.suffix = suffix
         self._parse = parse
         self.resolve = resolve
 
     def parse(self, raw):
-        """Return parsed source, or None for unreadable or oversized bytes."""
+        """Read bounded source bytes through the supplied parser.
+
+        Promises:
+        - Return None for unreadable or oversized input. Pass accepted bytes to the parser unchanged.
+        """
         if not isinstance(raw, bytes) or len(raw) > SIZE_LIMIT_BYTES:
             return None
         return self._parse(raw)
 
     def handles(self, path):
-        """Return True for a source path of this language."""
+        """Recognize paths for this reader.
+
+        Promises:
+        - Return True for a path that ends in the supplied suffix.
+        """
         return path.endswith(self.suffix)
 
     def summarize(self, path, raw, config=None, *, declarations=False):
@@ -270,7 +311,9 @@ class Reader:
 
 
 def path_module_name(path, config):
-    """Return the repository path as the module name for file-based plugins."""
+    """Promises:
+    - Use the supplied repository path unchanged as the module name.
+    """
     return path
 
 

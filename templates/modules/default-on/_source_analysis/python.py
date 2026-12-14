@@ -19,12 +19,20 @@ _PROMISE_SUFFIX = facts.PROMISE_SUFFIX
 
 
 def handles(path):
-    """Return True for a Python source path."""
+    """Recognize Python source paths.
+
+    Promises:
+    - Return True for a path ending in the exact suffix ``.py``.
+    """
     return path.endswith('.py')
 
 
 def normalize_newlines(raw):
-    """Normalize CRLF and bare CR to LF, preserving the other bytes."""
+    """Normalize byte-level line endings.
+
+    Promises:
+    - Convert CRLF and bare CR to LF and preserve every other byte.
+    """
     return raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
 
 
@@ -164,7 +172,11 @@ def module_name(path, config):
 
 
 def is_special(name):
-    """Return whether the name starts and ends with a double underscore."""
+    """Recognize a special Python name.
+
+    Promises:
+    - Return True when a name starts and ends with two underscores.
+    """
     return name.startswith('__') and name.endswith('__')
 
 
@@ -402,7 +414,11 @@ def _commands(tree):
 
 
 def span(node):
-    """Return the first and last source lines of a statement, including its decorators."""
+    """Read a statement's source span.
+
+    Promises:
+    - Return its inclusive first and last source lines, including any decorators.
+    """
     return min([node.lineno, *(item.lineno for item in getattr(node, 'decorator_list', ()))]), node.end_lineno
 
 

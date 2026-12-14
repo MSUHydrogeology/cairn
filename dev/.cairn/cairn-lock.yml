@@ -405,7 +405,7 @@
     {
       "base_hash": "sha256:fa82052403fb0e4216753e78563c38f966b0b09c3daf48464a025d0d67a90ee4",
       "dst": "dev/tools/_architecture/code_map/scan.py",
-      "hash": "sha256:f3442f591d40072908f3f292fe020d22c8b1c138296144185b83a6c338207fd6",
+      "hash": "sha256:e3167ec9709fd9be63621fee0a39c78bf615d7ae820a8d095bab726166ac847a",
       "src": "modules/team-gated/_architecture/code_map/scan.py",
       "verbatim": true
     },
@@ -958,25 +958,25 @@
     },
     {
       "dst": "dev/tools/_source_analysis/julia.py",
-      "hash": "sha256:5c0d97fd02a09da5d7d9fff9178ab2963d538a96cd685b1896ca618895f16bdf",
+      "hash": "sha256:029c9c308e56404e5695dc7b32dc923327ced07828f27687e45239ae8f616b36",
       "src": "modules/default-on/_source_analysis/julia.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_source_analysis/markdown.py",
-      "hash": "sha256:9a000d132dfb0dcba470a88a0e4292912c7eb55122b2867bbc20ddd3ac92df01",
+      "hash": "sha256:4c6061ee9970bd82e805633315ae176fa495e1b94aa1b5839d6227328cad9d11",
       "src": "modules/default-on/_source_analysis/markdown.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_source_analysis/matlab.py",
-      "hash": "sha256:2eadb082bcf19271dd8223a784f2b2e3fedd2263dd98fde92e3b942d957851da",
+      "hash": "sha256:e744b5dce165d0872533a64a00a0c4401f414e76e677c51e94295045bb4b4051",
       "src": "modules/default-on/_source_analysis/matlab.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_source_analysis/python.py",
-      "hash": "sha256:5f938508072891000d64ab622cfd6b2f2aeee4ff1ab030c8dc468bdcbac3cd53",
+      "hash": "sha256:0589169ac75362ab17622374bcde38fce1623b304282bfc1ed5bf761bc9be7d4",
       "src": "modules/default-on/_source_analysis/python.py",
       "verbatim": true
     },
@@ -1006,7 +1006,7 @@
     },
     {
       "dst": "dev/tools/_source_analysis/scan.py",
-      "hash": "sha256:9b8231633bfc8ce9e73bcec3cf06ff98da26d6df19e4e6e1ab4f1da3c1169797",
+      "hash": "sha256:e0b9b2a3333d7e9b3c9f2b13d0e0538d14e58618bd7093f4cbcd42a0f3d8c6c2",
       "src": "modules/default-on/_source_analysis/scan.py",
       "verbatim": true
     },
@@ -1025,7 +1025,7 @@
     {
       "base_hash": "sha256:6979baa8f80fe1d5103a45e0561e73d367fbc317af3192b91b3427a3028badfb",
       "dst": "dev/tools/_test_graph/core/cli.py",
-      "hash": "sha256:7e92e076671d49683ee1ecb116f6c01c0883334ad8fd97ecebc5fc5dd214771d",
+      "hash": "sha256:e044250744ff6581810a2f6f345ad54fb05e5ef09fafc7a48d0ef2506d9e9717",
       "src": "modules/default-on/_test_graph/core/cli.py",
       "verbatim": true
     },
@@ -1188,7 +1188,7 @@
     {
       "base_hash": "sha256:c9321ebcb40506dae8fd2581e8341a15bec76766d660bde5fa05fe815bf35bb2",
       "dst": "dev/tools/_test_graph/languages/c/reader.py",
-      "hash": "sha256:1ec4431a8cd8323015dad9bd93291f2bb8285a2216c59f7c624f09f36801228c",
+      "hash": "sha256:b762a22764ab13b1a9a90ec4c9f1fb757deab01432f9a93796eb87473ec50e80",
       "src": "modules/default-on/_test_graph/languages/c/reader.py",
       "verbatim": true
     },
@@ -1208,7 +1208,7 @@
     {
       "base_hash": "sha256:c1b621feb6af5597610fab2d54a74226ea4dadd1f67cf4fdbd87ac2d0001b6cf",
       "dst": "dev/tools/_test_graph/languages/cpp/reader.py",
-      "hash": "sha256:7533d9289c37e70907e71b98098199c0c3a4485f7560f920cdedf0683767956f",
+      "hash": "sha256:1bf9dda102318f4d75f824b0c0399c7ba79a828eddceb5ee0636adbef62b7c96",
       "src": "modules/default-on/_test_graph/languages/cpp/reader.py",
       "verbatim": true
     },
@@ -1228,7 +1228,7 @@
     {
       "base_hash": "sha256:65c75acbc96dec9e9ef9bf8241047e22f28990c5d33a96781f96e558ba2cf516",
       "dst": "dev/tools/_test_graph/languages/fortran/reader.py",
-      "hash": "sha256:6bc70e331828c4aa45431fc92a7b56ce9c2f685516fbf34fc784ea48adbbe2a6",
+      "hash": "sha256:181173a0cf09263f69945105ab509e45b4bd976d9513229326e19b216eca5989",
       "src": "modules/default-on/_test_graph/languages/fortran/reader.py",
       "verbatim": true
     },
@@ -1289,7 +1289,7 @@
     {
       "base_hash": "sha256:d03d265428005fe8085aeed2ec831530603ed90a99a4dbcc6b9756f984d17f29",
       "dst": "dev/tools/_test_graph/languages/java/reader.py",
-      "hash": "sha256:bf1e8f4610e0eb5ef9f2b402aef3382c7ec6e34b8f9af8a4639da88bf54b1662",
+      "hash": "sha256:2cc594cc913ed8a5378d7d19a239f79d1ddea20066e695101251a7309426e139",
       "src": "modules/default-on/_test_graph/languages/java/reader.py",
       "verbatim": true
     },
@@ -1309,7 +1309,7 @@
     {
       "base_hash": "sha256:716517e5a19ec6024997fdbd8881f3ab17b15ca6205e588de9d4c7893f5379d8",
       "dst": "dev/tools/_test_graph/languages/javascript/reader.py",
-      "hash": "sha256:82fbc81eb61872d6486d26a6d74cca31274b77bb49bef25616632a45687dc283",
+      "hash": "sha256:2e4601c5743481e3ff57db22a27f0fb9fe2119cfb64339ea70adb92632781ffc",
       "src": "modules/default-on/_test_graph/languages/javascript/reader.py",
       "verbatim": true
     },
@@ -1336,7 +1336,7 @@
     {
       "base_hash": "sha256:16c894ba91a4772eac2adfb9996fd3c37a6556a507c8d0f555a129de9d502c9a",
       "dst": "dev/tools/_test_graph/languages/julia/reader.py",
-      "hash": "sha256:1de8eee9d27deba8f53affc549f72e31ab3817d7893545fbb69df51a673eb4cd",
+      "hash": "sha256:a6c949cc37bee64e88043ff1ab9770eb0db5c981540d6c8119e0fb4fdf6072c7",
       "src": "modules/default-on/_test_graph/languages/julia/reader.py",
       "verbatim": true
     },
@@ -1369,7 +1369,7 @@
     },
     {
       "dst": "dev/tools/_test_graph/languages/markdown/reader.py",
-      "hash": "sha256:141896df78667c3ce2e25b30f78b5b3525aff396ddb75f89eb4c4e6289001ac6",
+      "hash": "sha256:2d1c7021a42d0e896eb268c102e968a0858c02c6aa3e8258f177bdb8e54a15f5",
       "src": "modules/default-on/_test_graph/languages/markdown/reader.py",
       "verbatim": true
     },
@@ -1435,7 +1435,7 @@
     {
       "base_hash": "sha256:5a8485d93e20e65742ca8db720af762edd81539bf77658be4befe56df40ddfb8",
       "dst": "dev/tools/_test_graph/languages/python/reader.py",
-      "hash": "sha256:17d96dbb0594443e3f8339e317718f27f591eed1162f77a08b8cec87e3bfbad1",
+      "hash": "sha256:841913f544561b998fefc1eb5d3e8304476b21f56bd77c6e6da31b4dadd24c76",
       "src": "modules/default-on/_test_graph/languages/python/reader.py",
       "verbatim": true
     },
@@ -1455,7 +1455,7 @@
     {
       "base_hash": "sha256:8f1d27e2b14e8662eda52064dea1e209e33f2d933e17e74874c998ec342b32be",
       "dst": "dev/tools/_test_graph/languages/r/reader.py",
-      "hash": "sha256:6d6720d7cad729a8fc81960b6a184732588bacb87a20a97ad1ed154127987e0f",
+      "hash": "sha256:cdfbf03b7bcd429642c0c1dac2b9fa273bd615c91767bf53fbd63c488355cb1b",
       "src": "modules/default-on/_test_graph/languages/r/reader.py",
       "verbatim": true
     },
@@ -1482,7 +1482,7 @@
     {
       "base_hash": "sha256:7308803f1457cdf5ab8c1d422b02821af01b3526eee089e2b320a0615641dbe5",
       "dst": "dev/tools/_test_graph/languages/rust/reader.py",
-      "hash": "sha256:bd30f77fd26cb841a16ec73302bc28152b98dd6fbe2510dabb99834061a78780",
+      "hash": "sha256:b789c3c5e315251d5161b82757c0c329af375c3d71dfb90edc4fc5076b6e73d6",
       "src": "modules/default-on/_test_graph/languages/rust/reader.py",
       "verbatim": true
     },
@@ -1496,7 +1496,7 @@
     {
       "base_hash": "sha256:f5fb840c10943e88c374206faeef7abd51ad31ab503c77dc13bfaa4955b1633e",
       "dst": "dev/tools/_test_graph/languages/scan.py",
-      "hash": "sha256:e36dd19302dbc05754d62d6a8eb95e0a480378cc7f353f405b10650aeeae67bd",
+      "hash": "sha256:df2487b99afe89020a2b7f956a807bb3a7293d104ae0247fb9b00cc5b1b644ba",
       "src": "modules/default-on/_test_graph/languages/scan.py",
       "verbatim": true
     },

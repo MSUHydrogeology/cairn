@@ -37,6 +37,9 @@ class SourceLayout(dict):
     """
 
     def __init__(self, fields, *, parsed, group_ranges, owner_ranges, code, merge_overlaps=False):
+        """Promises:
+        - Keep the supplied parsed file, grouped ranges, ordered owner ranges and code lines.
+        """
         super().__init__(fields)
         self.parsed = parsed
         self.group_ranges = group_ranges
@@ -87,10 +90,11 @@ def _merge_groups(groups):
 
 
 class Reader:
-    """The reader interface of ``core/facts.py`` over one language's parser.
+    """The graph interface over one language's parser.
 
-    The default operations use ``Parsed``. A plugin with another parser can supply the ordered text, bytes and
-    layout that the shared digest and grouping operations consume.
+    Promises:
+    - Supply digests, guard declarations, layout, marks and skips from the configured source reader.
+    - Allow a plugin to supply its own canonical hash input and line layout.
     """
 
     ROLE = 'code'
@@ -98,6 +102,10 @@ class Reader:
 
     def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False, reach_by_names=None,
                  language=None, cases=None, header=None, source=None):
+        """Promises:
+        - Use the supplied source reader or create one from the parser and resolver.
+        - Keep the graph's reach flags and test-case rules with that reader.
+        """
         self.PLUGIN = plugin
         self.suffix = suffix
         self.private_reach = private_reach
@@ -129,31 +137,49 @@ class Reader:
         return self.source.parse(raw)
 
     def handles(self, path):
-        """Return True for a source path of this language (the core reads it only with the plugin configured)."""
+        """Recognize paths for this graph reader.
+
+        Promises:
+        - Return True for a source path ending in the language's suffix.
+        """
         return path.endswith(self.suffix)
 
     def module_name(self, path, config):
-        """Return the name the index keys a file by: its path (these languages have no dotted module names)."""
+        """Name a module in the graph index.
+
+        Promises:
+        - Use the supplied path unchanged unless a plugin supplies its own module naming rule.
+        """
         return path
 
     def is_special(self, name):
-        """Return False: no method name needs a class-wide guard."""
+        """Promises:
+        - Use no class-wide guard for a special method name by default.
+        """
         return False
 
     def is_folder_setup(self, path, config):
-        """Return False: no file sets up every test in its folder and below."""
+        """Promises:
+        - Treat no file as shared folder setup by default.
+        """
         return False
 
     def is_package_init(self, path):
-        """Return False: there is no package marker file."""
+        """Promises:
+        - Treat no path as a package initializer by default.
+        """
         return False
 
     def setup_module_candidates(self, folder, name):
-        """Return no paths: a folder setup file registers no setup modules."""
+        """Promises:
+        - Return no registered setup paths by default.
+        """
         return ()
 
     def setup_kinds(self, layout):
-        """Return no setup definitions: no test asks for setup by name."""
+        """Promises:
+        - Return an empty mapping when the plugin supplies no named setup definitions.
+        """
         return {}
 
     @staticmethod
@@ -243,7 +269,11 @@ class Reader:
         return blob if data is None else 'code:' + hashlib.sha256(data).hexdigest()
 
     def declared_input(self, path, raw):
-        """Raise unless ``raw`` is a readable file whose every promise block is written out."""
+        """Check source used as a declared graph input.
+
+        Promises:
+        - Raise ValueError for unreadable source, invalid declarations or an empty Promise block.
+        """
         parsed = self._parsed(raw)
         if parsed is None:
             raise ValueError('unreadable source')
@@ -253,7 +283,12 @@ class Reader:
             raise ValueError('empty promise declaration')
 
     def guard_declaration(self, raw, config):
-        """Read ``(symbol guards, file guards, unreadable lines)``; a ``path::name`` guard is a file guard."""
+        """Read a test file's header guards.
+
+        Promises:
+        - Return an empty symbol guard set, the file guards and unreadable lines.
+        - Keep ``path::name`` entries with the file guards. Return None when source cannot be read.
+        """
         parsed = self._parsed(raw) if raw is not None else None
         if parsed is None:
             return None

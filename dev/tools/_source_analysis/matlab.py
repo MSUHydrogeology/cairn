@@ -618,7 +618,11 @@ def _calls(tokens, receiver=None):
 
 @_source_fact
 def source_references(raw):
-    """Read the test's callable spellings and each instance method's own-object calls."""
+    """Read callable names from parsed MATLAB source.
+
+    Promises:
+    - Return callable names, methods called through their own object, and a flag for unsettled references.
+    """
     item = _parsed(raw)
     tokens, _code = _tokenize(line or '' for line in item.code)
     calls, own_calls, partial = set(), set(), item.static_methods

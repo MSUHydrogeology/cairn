@@ -58,6 +58,10 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     symbol_rows: list[dict[str, Any]] = []
     outline_mode = not discovery and bool(args.get("outline") or args.get("planned") or args.get("recommend"))
     caller_mode = outline_mode or discovery is not None
+    package = None
+    if caller_mode:
+        with contextlib.suppress(OSError, ImportError, RuntimeError, ValueError):
+            package = session.source_package(startup)
     source_batch: list[tuple[str, bytes, str]] = []
     sources: dict[str, dict[str, Any]] = {}
     discovery_facts: dict[str, dict[str, Any]] = {}
@@ -246,10 +250,10 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 finally:
                     total_bytes += read_count[0]
                 continue
-            suffix = os.path.splitext(relative)[1]
-            reader_suffixes = {".py", ".m", ".js", ".jl", ".rs", ".R", ".c", ".cpp", ".f90", ".java"}
-            if record["language"] != "Python" and not (outline_mode and suffix in reader_suffixes):
-                continue
+            if record["language"] != "Python":
+                reader = package.reader_for(relative) if outline_mode and package is not None else None
+                if reader is None or reader.ROLE != "code":
+                    continue
             if not parsing_open:
                 record["analysis"] = "incomplete"
                 diagnostics.append(launcher.diagnostic(
@@ -348,12 +352,11 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             project_table = None
         settings = {}
         gaps = ["pyproject.toml is unavailable or invalid"] if settings_error else []
-        try:
-            package = session.source_package(startup)
+        if package is None:
+            gaps.append("the installed source readers are unavailable")
+        else:
             settings, issues = package.python.resolution_settings(project_table, paths - unavailable)
             gaps.extend(issues)
-        except (OSError, ImportError, RuntimeError, ValueError):
-            gaps.append("the installed source readers are unavailable")
         remaining = max(0.0, deadline - time.monotonic())
         started = time.monotonic()
         scope = {"settings": settings, "paths": sorted(paths), "unreadable": sorted(unavailable),

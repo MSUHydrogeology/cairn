@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The graph adapter for the JavaScript source reader."""
+"""The graph adapter for the JavaScript source reader.
+
+Promises:
+- Recognize ``*.test.js`` files and name cases from literal ``test`` and ``it`` titles.
+- Recognize skip and todo forms and use the shared JavaScript reader for source facts.
+"""
 
 import re
 

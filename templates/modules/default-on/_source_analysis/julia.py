@@ -180,14 +180,23 @@ def add_module_members(summary, raw):
 
 
 def source_chains(raw):
-    """Return Julia's qualified name chains with literal text masked."""
+    """Read qualified names from parsed Julia source.
+
+    Promises:
+    - Return each dotted name as a tuple of its parts, with string contents ignored.
+    """
     parsed = _parse(raw)
     text = _masked('\n'.join(line for line in parsed.code if line))
     return {tuple(match.group().split('.')) for match in re.finditer(r'\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*!?)+', text)}
 
 
 def summarize(path, raw, config=None, *, declarations=False):
-    """Summarize Julia source and its qualified module members, or refuse opaque input."""
+    """Summarize Julia source and its module members.
+
+    Promises:
+    - Keep qualified members, visibility and literal include targets. Flag computed or unsettled includes.
+    - Return None when the source cannot be read.
+    """
     facts = add_module_members(SOURCE_READER.summarize(path, raw, config, declarations=declarations), raw)
     if facts is not None:
         facts['chains'] = source_chains(raw)

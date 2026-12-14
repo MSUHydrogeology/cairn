@@ -26,7 +26,12 @@ _reader.install(__name__)
 
 
 def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
-    """Project Julia module members into graph facts and retain the test's qualified references."""
+    """Summarize Julia graph facts.
+
+    Promises:
+    - Keep qualified module members and include dotted name references when the file is read as a test.
+    - Return None when the shared reader refuses the source.
+    """
     result = _source.add_module_members(
         _reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest), raw)
     if result is not None and isTest:

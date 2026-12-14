@@ -16,6 +16,11 @@ _reader.install(__name__)
 
 
 def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
-    """Summarize C++ graph facts with configured include roots for test reach."""
+    """Summarize C++ graph facts.
+
+    Promises:
+    - Supply configured compiler include roots when summarizing tests.
+    - Preserve the source reader's refusal and the graph's test facts.
+    """
     roots = include_roots(config, PLUGIN) if isTest else ()
     return _reader.summarize(path, raw, {'includeRoots': roots}, needles, declarations=declarations, isTest=isTest)

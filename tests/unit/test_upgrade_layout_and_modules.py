@@ -1802,6 +1802,12 @@ def install_selected_templates(tmp_path_factory: pytest.TempPathFactory):
         s.install_core(templates, target, tokens, axes=axes, preset=preset)
         s.install_skills(templates, target, tokens, preset=preset)
         s.install_optional(templates, target, tokens, optional)
+        # The legacy presets select the test graph, whose shared readers need lock records.
+        for src, dst, _ in s.install_manifest(modules):
+            if dst.startswith("dev/tools/_source_analysis/"):
+                raw = (TEMPLATES_ROOT / src).read_bytes()
+                _put(templates, src, raw)
+                _put(target, dst, raw)
         if with_inventory:
             s.install_onboarding(templates, target, None, modules=modules)
         assert s.write_install_lockfile(

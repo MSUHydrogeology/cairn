@@ -19,17 +19,29 @@ _TRACKED_MARKDOWN = b'\0regular Markdown '
 
 
 def declared_input(path, raw):
-    """Raise unless ``raw`` is a readable document with at most one well-formed promise block."""
+    """Check a document used as a declared graph input.
+
+    Promises:
+    - Raise ValueError for an unreadable document or a malformed, repeated or empty Promise block.
+    """
     read_document(raw, notebook=is_notebook(path))
 
 
 def named_by_path(path, config):
-    """Return True for a Markdown file under the tests root, which a module names by its complete path."""
+    """Identify Markdown under the tests root.
+
+    Promises:
+    - Return True for a path ending in ``.md`` under the configured tests root.
+    """
     return path.startswith(config['testsPrefix']) and path.endswith('.md')
 
 
 def tag_tracked(path, found):
-    """Mark the content of a tracked regular Markdown file in ``(blob id, content)``, so its type is kept."""
+    """Keep the file type with its tracked Markdown content.
+
+    Promises:
+    - Add the regular Markdown marker to readable tracked Markdown bytes and preserve the blob ID.
+    """
     oid, payload = found
     if payload is not None and is_markdown(path) and oid != _UNREADABLE_ID:
         return oid, _TRACKED_MARKDOWN + payload
@@ -37,17 +49,29 @@ def tag_tracked(path, found):
 
 
 def untag_tracked(content):
-    """Return ``content`` without the mark ``tag_tracked`` gave it."""
+    """Read the contents of a tracked Markdown entry.
+
+    Promises:
+    - Remove an initial regular Markdown marker and preserve every other byte.
+    """
     return content.removeprefix(_TRACKED_MARKDOWN)
 
 
 def is_tracked(content):
-    """Return True for content that ``tag_tracked`` marked."""
+    """Recognize content marked by the graph.
+
+    Promises:
+    - Return True only when the content begins with the regular Markdown marker.
+    """
     return content.startswith(_TRACKED_MARKDOWN)
 
 
 def data_value(path, blobId, content):
-    """Keep Markdown file type beside its blob id for later comparisons."""
+    """Give the graph a value for comparing a document in two trees.
+
+    Promises:
+    - Store the Markdown type marker beside the blob ID. For other paths store only the blob ID.
+    """
     raw = blobId.encode('ascii')
     if not is_markdown(path):
         return raw
@@ -57,5 +81,9 @@ def data_value(path, blobId, content):
 
 
 def is_regular_value(value):
-    """Return True for a value ``data_value`` made for a regular Markdown file."""
+    """Recognize the value of a regular Markdown file.
+
+    Promises:
+    - Return True only for values beginning with the regular Markdown file marker.
+    """
     return value.startswith(_MARKDOWN_FILE)

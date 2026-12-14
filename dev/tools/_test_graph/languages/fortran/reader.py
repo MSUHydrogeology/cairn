@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The graph adapter for the Fortran source reader."""
+"""The graph adapter for the Fortran source reader.
+
+Promises:
+- Recognize ``test_*.f90`` files and name test cases from their ``cairn_begin`` calls.
+- Recognize ``cairn_skip`` forms and use the shared Fortran reader for definitions and snapshot links.
+"""
 
 import re
 
