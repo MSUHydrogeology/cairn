@@ -19,7 +19,7 @@ Proposed paths:
 
 ## What exists
 
-Line numbers are at `5bd8c26bf`, after the split (`dev/plans/2026-12-13-split-store-and-select.md`).
+Line numbers are at `5bd8c26bf`, after the split (`dev/plans/archive/2026-12-13-split-store-and-select.md`).
 
 - **Search 1** (`git grep -i -E "pytest|xdist|conftest|junit"` over `core/`) finds 62 lines. Setup facts: 32 (`index.py` 16, `guards.py` 6, `select.py` 6, `keys.py` 2, `paths.py` 2). `replay --junit`: 10 (`select.py` 7, `cli.py` 3). `init`: 13 (`initialize.py`). The format-13 translation: 7 (`store.py` 44 and 419 to 433). Searches 2 and 3 find 0. `git grep -i fixture` over `core/` finds 28 lines.
 - **Setup facts are already reader calls, with pytest names.** The core calls `reader.is_support`, `plugin_candidates` and `fixture_kinds` and reads the summary fields `fixtureArgs`, `plugins` and `fixtureNames`; `scan.Reader` answers them neutrally for the other nine languages. Two names clash: `index['plugins']` (setup modules) beside `config['plugins']` (languages), and "support" for both `conftest.py` and `TestFiles.support_prefixes`. `select.py` line 408 names the unit `'@pytest_plugins'`; `keys.py` line 77 names the kind `'fixture'`.

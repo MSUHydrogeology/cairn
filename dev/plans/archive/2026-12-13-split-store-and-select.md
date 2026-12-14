@@ -1,11 +1,11 @@
 # Plan: split the graph core's two largest files by job
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual 43307c10e (Claude (Reviewer), 2026-12-13); code usual 56b838141 (Claude (independent Reviewer), 2026-12-13)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -154,8 +154,35 @@ Not changed, by reason:
   - `tests/test_native_runners.py::test_a_test_file_is_named_by_its_path_and_settings_without_reading_it`: predates the split. Its configuration enables only MATLAB. Since `d553f908c`, a `.py` file is a test file only when `python` is enabled. `paths.test_plugin` behaves exactly as the base's `plugins.test_plugin` behind `select.test_plugin` did.
 - The Implementer reran the two failing files at `3a064fc46`, on darwin with the conda `cairn` Python 3.13, from a clean detached worktree: `run --files tests/release/test_test_graph_port.py tests/test_native_runners.py --new-environment --retry -n 2`. It started at 00:14:30 and ended at 00:26:28 EST on 2026-12-14, with 169 passed and 4 failed (pytest time 688.6 s), exit 1. The split's failure now passes. The four that remain are the four that predate the split, listed above.
 
-Remaining: none from this plan. The four failures that predate the split come from `d553f908c` and `0e078f3d4`. The coordinating session routed them on 2026-12-14 to plan 2's Implementer, who fixes the three from `d553f908c` and the defect behind the plain-pytest refusal. Home: [plan 2](2026-12-13-pytest-out-of-the-graph-core.md).
+Remaining: none from this plan. The four failures that predate the split come from `d553f908c` and `0e078f3d4`. The coordinating session routed them on 2026-12-14 to plan 2's Implementer, who fixes the three from `d553f908c` and the defect behind the plain-pytest refusal. Home: [plan 2](../2026-12-13-pytest-out-of-the-graph-core.md).
 
 ## Plan change -- Maintainer -- 2026-12-13
 
 Relayed to the Implementer by the coordinating session, the Maintainer wrote: "All of those new private helpers need promises, and therefore guards" and then "public helpers, sorry". Each helper that lost its underscore in the split gets a `Promises:` list and a test that guards it. This overrides the code review's note that they need none.
+
+## Plan costs
+
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19252 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | claude-opus-5-5 | high | 1 | 72260.2 | none | unknown | none |
+| closeout | claude-opus-5-5 | high | 3 | 259542.6 | none | unknown | none |
+| revise-code | claude-opus-5-5 | high | 67 | 6277826 | none | unknown | none |
+| code-review | claude-opus-5-5 | high | 81 | 4135007.4 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 3 | 271643.2 | none | unknown | none |
+| implement | claude-opus-5-5 | high | 230 | 15504435 | none | unknown | none |
+| revise | claude-opus-5-5 | high | 49 | 3456798.8 | none | unknown | none |
+| review | claude-sonnet-5-5 | medium | 3 | 45555.3 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 1 | 101871 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-opus-5-5 | high | 9 | 789819.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; archive | claude-sonnet-5-5 | medium | 9 | 262871 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-opus-5-5 | high | 16 | 1243891.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment-decision | claude-sonnet-5-5 | medium | 12 | 375544.5 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; amendment | claude-opus-5-5 | high | 11 | 847621 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; decision | claude-opus-5-5 | high | 3 | 257478.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; response | claude-opus-5-5 | high | 15 | 1184597.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal | claude-opus-5-5 | high | 20 | 1676582.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-claude-test-graph-plugin-boundary.md&#58; proposal-review | claude-opus-5-5 | high | 18 | 610406.4 | none | unknown | none |
+
+Commits: 15 before the archive commit (changed the plan or name it).
