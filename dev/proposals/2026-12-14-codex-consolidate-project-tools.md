@@ -69,3 +69,11 @@ I read the tools and installer. I did not contact either host or build the propo
 ## Signals the change is wrong
 
 A required check silently disappears, Consumer needs an unrelated module, a routine session needs a new dependency, a label operation targets Cairn instead of the project, or an upgrade discards a local edit.
+
+## Review: proposal usual (Codex Reviewer, 2026-12-14)
+
+I read the proposal, the current checker entry points, installer selection and label clients. I did not build the proposed commands, run the graph or contact a host. The heavy tier fits the change to installer and network-facing code; the Maintainer decides.
+
+1. **The combined check's treatment of a custom checker is unclear.** The proposal says it runs installed checks and preserves configured command overrides, but does not say whether it invokes an override or only the bundled checker. The `claim_check_command` token can name an adopter's own checker (`templates/modules/default-on/claim-check.md`), while the installer separately ships a default implementation (`install/_scaffold/config.py`). A combined command could report success after bypassing the project's required check. Define how `check` honors an override, or explicitly report that it cannot run it and retain the separate required invocation. Exercise a failing custom checker in a fresh install and upgrade, checking both the output and exit status.
+
+2. **The destination check needs to bind the host as well as the project.** The existing GitLab client resolves a numeric project ID, then calls `glab api` with that ID (`dev/tools/bootstrap_gitlab_labels.py`, `get_project_id` and `list_existing_labels`); IDs are host-specific. The new command runs from a separate Cairn release against a target checkout, so its working directory and client configuration can disagree about the host. A project ID alone cannot establish the displayed destination. Specify that resolution and every subsequent read and write use the target's same forge host and project, and fail visibly if they cannot be bound. Exercise conflicting target and client contexts with disposable clients, including a write, and assert the host and project used throughout.
