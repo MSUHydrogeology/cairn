@@ -80,6 +80,9 @@ class Reader(FactReader):
     """
 
     def __init__(self, batch):
+        """Promises:
+        - Identify the conversation from this batch alone and start without a parent.
+        """
         super().__init__(batch)
         self.identity = _conversation_id(batch.conversation, batch.relative)
         self.parent = self.started = self.model = None

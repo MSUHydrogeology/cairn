@@ -175,10 +175,7 @@ class _LineCutter:
         self.pending = b""
 
     def feed(self, block):
-        """Promises:
-        - Return complete lines across byte blocks and keep the unfinished tail.
-        - Report source_budget_exceeded if a line or the tail exceeds MAX_LINE.
-        """
+        """Return complete lines and keep the unfinished tail for the next block."""
         data = self.pending + block
         lines, start, reason = [], 0, None
         while True:
@@ -244,6 +241,9 @@ class ApprovedLineStream:
 
     def __init__(self, root, relative, budget, *, piece=False, max_lines=None,
                  tail=False, resume=None, reread=False, context=None):
+        """Promises:
+        - Record the approved root, relative name and limits without reading until iteration.
+        """
         self.root = root
         self.relative = relative
         self.budget = budget
@@ -388,6 +388,9 @@ class ApprovedLineStream:
         return len(prefix)
 
     def __iter__(self):
+        """Promises:
+        - Yield only complete lines and report source_budget_exceeded for an oversized line or tail.
+        """
         from ..providers import provider_for
         if self._started:
             self.terminal_reason = "source_read_unavailable"

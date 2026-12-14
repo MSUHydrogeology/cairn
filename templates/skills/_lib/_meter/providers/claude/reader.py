@@ -197,6 +197,9 @@ class Reader(FactReader):
     earliest_duplicate_time = True
 
     def __init__(self, batch):
+        """Promises:
+        - Start a fresh batch without carrying over calls, results or summaries.
+        """
         super().__init__(batch)
         self.pending_calls, self.call_results = {}, {}
         self.transcripts, self.summaries = set(), set()

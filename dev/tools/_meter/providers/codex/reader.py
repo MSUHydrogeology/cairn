@@ -218,6 +218,9 @@ class Reader(FactReader):
     resume_types = {"session_meta", "turn_context", "event_msg", "response_item"}
 
     def __init__(self, batch):
+        """Promises:
+        - Start without a verified owner or prior turns and bind only a single source alias.
+        """
         super().__init__(batch)
         self.owner = self.active_owner = self.source_header_key = self.parent_header_key = None
         self.fork_metadata = self.native_parent = self.fork_marker = None

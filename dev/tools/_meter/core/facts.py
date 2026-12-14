@@ -271,6 +271,9 @@ class FactReader:
     earliest_duplicate_time = False
 
     def __init__(self, batch):
+        """Promises:
+        - Keep one batch as the destination for this reader’s evidence without opening a log.
+        """
         self.batch = batch
 
     def resume_record(self, record):

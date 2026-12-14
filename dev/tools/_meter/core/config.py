@@ -88,6 +88,9 @@ class Unavailable(Exception):
     """
 
     def __init__(self, reason="unavailable"):
+        """Promises:
+        - Retain a lower-case reason code or fall back to unavailable for unsafe text.
+        """
         self.reason = reason if re.fullmatch(r"[a-z][a-z0-9_]*", reason or "") else "unavailable"
         super().__init__(self.reason)
 
