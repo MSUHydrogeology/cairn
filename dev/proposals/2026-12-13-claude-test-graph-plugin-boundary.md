@@ -1,7 +1,7 @@
 # Draw the test graph's plugin boundary and move pytest out of the core
 
 **Author**: Claude
-**Status**: proposed
+**Status**: accepted
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
@@ -9,9 +9,11 @@
 
 ## Decision summary
 
-Proposed at standard tier. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response below governs: it adds the core's direct imports of plugin modules, moves Python's package check onto the runner identity Julia and R already use (the Correction below), the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
+Accepted at standard tier, with the Response and Correction governing. The test graph's core keeps only what every language shares and names no language or test framework. Each language folder supplies only what differs. pytest support moves from `core/` into `languages/python/`, through optional hooks shaped to Python's full capabilities so other languages can adopt them later. No language is the default. The core alone reads the formats it owns, and each plugin carries its own test-file naming rule. The test-graph documentation is brought up to date, with a drawing of the layers in `docs/testing.md`. Which tests a change selects stays the same. The Response adds the core's direct imports of plugin modules, moves Python's package check onto the runner identity Julia and R already use (the Correction below), the run-file limits as graph settings (a rule-text change), and the exact boundary searches.
 
-Proposed paths: `dev/plans/2026-12-13-test-graph-plugin-boundary.md` (code) and `dev/plans/2026-12-13-test-graph-docs.md` (documentation, after the code plan).
+The work is split into four plans, in order, so each is one reviewable change as the Maintainer asked: the core owns the shared formats (progress file, strict JSON, naming rules, imports and public names, the `launch.py` rename); pytest leaves the core (graph format 14, pre-launch check, skip marks, Python's package check, no default language, run-file limits, release names); Python's selection facts (`conftest.py`, `pytest_plugins` and fixtures as reader facts, `init`, the replay tool); and the documentation.
+
+Proposed paths: `dev/plans/2026-12-13-graph-core-owns-shared-formats.md`, `dev/plans/2026-12-13-pytest-out-of-the-graph-core.md`, `dev/plans/2026-12-13-python-selection-facts.md` and `dev/plans/2026-12-13-test-graph-docs.md`.
 
 ## Context
 
@@ -131,3 +133,9 @@ Two corrections to the Response, both checked at `97d9728df`.
 **No new environment hook.** Julia and R already report their installed packages through the plugin interface the core calls: R's `identity_facts` hashes each listed package as installed (`languages/r/runner.py` lines 199 to 203: "an upgrade of a listed package changes the identity") and R offers `observation_stamp`; Julia's row checks its manifest (`languages/julia/runner.py` line 60, `precheck` and `identity_facts` at line 147). The core binds each runner's identity into the environment fingerprint (`languages/__init__.py`, "What a runner gives the core"). Only Python reaches the fingerprint by a separate path: the core measures its watched distributions itself (`core/store.py` lines 2137 to 2139 and 2288 to 2364). So Python moves onto the channel Julia and R already use, and the environment-observation hook the Response added is dropped. If Python's watched distributions need something that channel lacks, the plan widens the existing elements for every language.
 
 **Prior Decision.** This proposal finishes the accepted [language-neutral core proposal](archive/2026-12-08-claude-language-neutral-test-graph-core.md), whose Maintainer direction was "a robust language neutral core with plugins for each language. Nothing about its core should change unless different languages introduce different concepts that need integration." That work made Python the first plugin but left pytest's handling in the core.
+
+## Decision -- Maintainer -- 2026-12-13
+
+**ACCEPTED** at standard tier, with the Response and Correction. The Maintainer wrote:
+
+> "Yes, I accept the plugin boundary proposal with the Response and Correction. at the standard tier. Be sure the plan that gets written stays at an appropriate length. If needed, use multiple plans."
