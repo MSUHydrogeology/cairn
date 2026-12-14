@@ -22,12 +22,20 @@ Promises:
 - Load a private package folder of a tool folder (``load_package``) once, only
   from a real folder inside that tool folder, in a known place, and refuse a
   missing or linked one with ``RuntimeError`` before any of its code runs.
+- Build a package only from caller-checked bytes (``load_source_package``); see
+  its promises.
 - Use only the standard library and needs no Python newer than 3.11.
 """
 
+import ast
+import builtins
+import hashlib
 import importlib.machinery
 import importlib.util
+import os
+import re
 import sys
+import types
 from pathlib import Path
 
 _THIS_FILE = Path(globals().get("__cairn_startup_file__", __file__)).resolve()
@@ -165,3 +173,148 @@ def load_source(name, path, source, *, register=False, attrs=None):
             del sys.modules[name]
         raise
     return module
+
+
+_PACKAGE_FILE = re.compile(r"[a-z_][a-z0-9_]*[.]py")
+_STARTUP_MAX_BYTES = 1024 * 1024
+
+
+def _package_files(init_source):
+    """Return the ``PACKAGE_FILES`` tuple of *init_source* without running it."""
+    try:
+        tree = ast.parse(init_source)
+    except (SyntaxError, ValueError):
+        raise RuntimeError("package __init__.py does not parse") from None
+    found = [node.value for node in tree.body
+             if isinstance(node, ast.Assign) and len(node.targets) == 1
+             and isinstance(node.targets[0], ast.Name)
+             and node.targets[0].id == "PACKAGE_FILES"]
+    if len(found) != 1:
+        raise RuntimeError("package __init__.py names no single PACKAGE_FILES")
+    try:
+        files = ast.literal_eval(found[0])
+    except ValueError:
+        raise RuntimeError("package PACKAGE_FILES is not a literal") from None
+    if (not isinstance(files, tuple) or not files or files[0] != "__init__.py"
+            or len(set(files)) != len(files)
+            or any(not isinstance(item, str) or not _PACKAGE_FILE.fullmatch(item)
+                   for item in files)):
+        raise RuntimeError("package PACKAGE_FILES is malformed")
+    return files
+
+
+def load_source_package(name, folder, sources, *, pins=None, startup_source=None):
+    """Build a package from caller-checked source bytes and return it.
+
+    Promises:
+    - Take the package's file names from the ``PACKAGE_FILES`` tuple of the
+      supplied ``__init__.py`` without running it, and raise ``RuntimeError``
+      before any file runs for a mapping whose names are not exactly those
+      files, a value that is not bytes, or, when *pins* (file name to SHA-256
+      hex) is given, a pin set that is not those files or a file whose digest
+      differs from its pin.
+    - *sources* maps each file name to its checked bytes, or is a function that
+      returns the checked bytes of one named file; each file is then read once,
+      ``__init__.py`` first.
+    - Give the package a name unique to this load, built from *name*, and never
+      read or fill ``sys.modules`` under *name* itself.
+    - Set the package's ``__path__`` to ``[]`` and register each file under the
+      unique name before it runs. A relative import in the package reaches only
+      the supplied files, run from their bytes with no bytecode cache, and never
+      the disk.
+    - Run ``__init__.py`` first and every other file once. If any file fails,
+      remove every file registered by this load and re-raise.
+    - Record the supplied bytes on the package as ``__cairn_sources__`` and the
+      startup helper's bytes as ``__cairn_startup_source__``: *startup_source*,
+      or else this file's bytes, read once here.
+    """
+    folder = os.fspath(folder)
+    if callable(sources):
+        read = sources
+        init_source = read("__init__.py")
+        if not isinstance(init_source, bytes):
+            raise RuntimeError("package source is not bytes")
+        files = _package_files(init_source)
+        supplied = {"__init__.py": init_source}
+        for file_name in files[1:]:
+            supplied[file_name] = read(file_name)
+    else:
+        supplied = dict(sources)
+        init_source = supplied.get("__init__.py")
+        if not isinstance(init_source, bytes):
+            raise RuntimeError("package sources have no __init__.py bytes")
+        files = _package_files(init_source)
+    if set(supplied) != set(files):
+        raise RuntimeError("package sources are not exactly the package's files")
+    if any(not isinstance(data, bytes) for data in supplied.values()):
+        raise RuntimeError("package source is not bytes")
+    if pins is not None:
+        if set(pins) != set(files):
+            raise RuntimeError("package pins are not exactly the package's files")
+        for file_name in files:
+            if hashlib.sha256(supplied[file_name]).hexdigest() != pins[file_name]:
+                raise RuntimeError("package source does not match its pin")
+    if startup_source is None:
+        with open(_THIS_FILE, "rb") as handle:
+            startup_source = handle.read(_STARTUP_MAX_BYTES + 1)
+        if len(startup_source) > _STARTUP_MAX_BYTES:
+            raise RuntimeError("startup helper is too large")
+    elif not isinstance(startup_source, bytes):
+        raise RuntimeError("startup source is not bytes")
+
+    unique = f"{name}_{os.urandom(8).hex()}"
+    if unique in sys.modules:
+        raise RuntimeError("package load name is already taken")
+    stems = {file_name[:-3]: file_name for file_name in files[1:]}
+    started = {}
+
+    def member_import(target, globals=None, locals=None, fromlist=(), level=0):
+        if level == 0:
+            return builtins.__import__(target, globals, locals, fromlist, 0)
+        if level != 1 or not globals or globals.get("__package__") != unique:
+            raise ImportError("relative import outside its package")
+        if target:
+            return run(target)
+        for item in fromlist or ():
+            if item in stems:
+                run(item)
+        return package
+
+    member_builtins = dict(builtins.__dict__, __import__=member_import)
+
+    def build(fullname, file_name, *, is_package):
+        path = os.path.join(folder, file_name)
+        loader = _SourceBytesLoader(fullname, path, supplied[file_name])
+        spec = importlib.util.spec_from_file_location(
+            fullname, path, loader=loader,
+            submodule_search_locations=[] if is_package else None)
+        module = importlib.util.module_from_spec(spec)
+        module.__builtins__ = member_builtins
+        sys.modules[fullname] = module
+        return module, loader
+
+    def run(stem):
+        if stem not in stems:
+            raise ModuleNotFoundError(f"no package file {stem}.py")
+        if stem in started:
+            return started[stem]
+        module, loader = build(f"{unique}.{stem}", stems[stem], is_package=False)
+        started[stem] = module
+        setattr(package, stem, module)
+        loader.exec_module(module)
+        return module
+
+    try:
+        package, loader = build(unique, "__init__.py", is_package=True)
+        package.__path__ = []
+        package.__cairn_sources__ = types.MappingProxyType(dict(supplied))
+        package.__cairn_startup_source__ = startup_source
+        loader.exec_module(package)
+        for stem in stems:
+            run(stem)
+    except BaseException:
+        for key in [key for key in sys.modules
+                    if key == unique or key.startswith(unique + ".")]:
+            del sys.modules[key]
+        raise
+    return package

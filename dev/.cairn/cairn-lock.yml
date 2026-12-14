@@ -1440,7 +1440,7 @@
     },
     {
       "dst": "dev/tools/tool_startup.py",
-      "hash": "sha256:b3588f099b77929b38dee6177ea2ee23a4dd73924173e6f92cdb591325508904",
+      "hash": "sha256:804ecc3c05ad114bcca1f7a55ec3c3a7f7afd315689387277ce079dddf02a618",
       "src": "skills/_lib/tool_startup.py",
       "verbatim": true
     },

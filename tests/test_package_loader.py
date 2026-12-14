@@ -12,6 +12,7 @@ named refusal of the two callers that had no loader before: the graph and
 
 Guards:
 - dev.tools.tool_startup.load_package
+- dev.tools.tool_startup.load_source_package
 - dev.tools._test_graph.core.paths.display
 - dev/tools/prose_diff.py
 - dev.tools._test_graph.core.paths.session_kernel
@@ -25,6 +26,7 @@ dev/tools/test_graph.py — program
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import shutil
 import subprocess
@@ -108,6 +110,61 @@ def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
     with pytest.raises(ImportError):
         helper.load_package(tools, "_session", "loader_test_failed")
     assert not [key for key in sys.modules if key.startswith("loader_test_failed")]
+
+
+def _source_package(marker: Path) -> dict[str, bytes]:
+    """A two-file package whose files each leave a mark when they run."""
+    note = f"open({str(marker)!r}, 'a').write(__name__.rpartition('.')[2] + '\\n')\n"
+    return {
+        "__init__.py": ("PACKAGE_FILES = ('__init__.py', 'member.py')\n" + note
+                        + "from . import member\n").encode(),
+        "member.py": (note + "VALUE = 'supplied'\n").encode(),
+    }
+
+
+@pytest.mark.parametrize("damage", ["missing", "extra", "renamed", "changed"])
+def test_a_source_package_that_is_not_exactly_its_files_is_refused_before_running(tmp_path, damage):
+    helper = _helper(_tools(tmp_path / "project", "tool_startup.py"))
+    marker = tmp_path / "marker"
+    sources = _source_package(marker)
+    pins = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
+    if damage == "missing":
+        del sources["member.py"]
+    elif damage == "extra":
+        sources["other.py"] = b"VALUE = 1\n"
+    elif damage == "renamed":
+        sources["other.py"] = sources.pop("member.py")
+    else:
+        sources["member.py"] += b"VALUE = 'changed'\n"
+    with pytest.raises(RuntimeError):
+        helper.load_source_package("loader_test_source_refused", tmp_path, sources, pins=pins)
+    assert not marker.exists()
+    assert not [key for key in sys.modules if key.startswith("loader_test_source_refused")]
+
+
+def test_a_source_package_runs_only_supplied_bytes_and_never_reads_its_folder(tmp_path):
+    helper = _helper(_tools(tmp_path / "project", "tool_startup.py"))
+    marker = tmp_path / "marker"
+    planted = tmp_path / "planted"
+    folder = tmp_path / "package"
+    folder.mkdir()
+    (folder / "extra.py").write_text(f"open({str(planted)!r}, 'w')\n", encoding="utf-8")
+    (folder / "member.py").write_text(f"open({str(planted)!r}, 'w')\nVALUE = 'disk'\n",
+                                      encoding="utf-8")
+    subprocess.run([sys.executable, "-m", "py_compile", str(folder / "member.py")], check=True)
+    sources = _source_package(marker)
+    sources["member.py"] += b"try:\n    from . import extra\nexcept ImportError:\n    EXTRA = None\n"
+    package = helper.load_source_package("loader_test_source_disk", folder, sources)
+    try:
+        assert package.member.VALUE == "supplied" and package.member.EXTRA is None
+        assert package.__path__ == []
+        assert dict(package.__cairn_sources__) == sources
+        assert marker.read_text(encoding="utf-8").split() == [package.__name__, "member"]
+        assert not planted.exists()
+        assert "loader_test_source_disk" not in sys.modules
+    finally:
+        for key in [k for k in sys.modules if k.startswith("loader_test_source_disk")]:
+            del sys.modules[key]
 
 
 GRAPH_FILES = ("test_graph.py", "tool_startup.py", "_test_graph")
