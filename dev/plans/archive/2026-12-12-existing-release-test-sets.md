@@ -129,7 +129,7 @@ The named corrective run at `8f4c3bd1d` used `run --retry --files tests/release/
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 20897 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -142,6 +142,8 @@ Overall coverage is unknown. Recent attribution recovery was partial. 20897 proj
 | revise-plan | gpt-6.2-sol | high | 5 | 400248.6 | none | unknown | none |
 | plan-review | gpt-6.2-sol | high | 8 | 545855.2 | none | unknown | none |
 | draft-plan | gpt-6.2-sol | high | 4 | 266959.4 | none | unknown | none |
+| implement-move | gpt-6.1-terra | medium | 103 | 587719.2 | 2939.1 s | unknown | 37 |
+| plan-review | gpt-6.1-terra | medium | 17 | 88764.2 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).
 

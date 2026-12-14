@@ -109,18 +109,18 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19611 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 83269.6 | none | unknown |
-| closeout | gpt-6.2-sol | high | 1 | 88357.2 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 14 | 1156564 | 46.1 s | unknown |
-| Repair Java nested type owner lookup | gpt-6.2-sol | high | 11 | 869202.4 | none | unknown |
-| Resolve Java type candidates and unavailable inputs | gpt-6.2-sol | high | 18 | 1552958.4 | none | unknown |
-| code-review | gpt-6.2-sol | high | 38 | 1383743.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 30 | 2383229 | 44.4 s | unknown |
-| revise-plan | gpt-6.2-sol | high | 3 | 250529 | none | unknown |
-| plan-review | gpt-6.2-sol | high | 28 | 1357175.4 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 4 | 349094.8 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 1 | 88357.2 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 14 | 1156564 | 46.1 s | unknown | none |
+| Repair Java nested type owner lookup | gpt-6.2-sol | high | 19 | 1566191.6 | none | unknown | none |
+| Resolve Java type candidates and unavailable inputs | gpt-6.2-sol | high | 18 | 1552958.4 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 48 | 1629419.6 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 30 | 2383229 | 44.4 s | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 3 | 250529 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 28 | 1357175.4 | none | unknown | none |
 
 Commits: 15 before the archive commit (changed the plan or name it).

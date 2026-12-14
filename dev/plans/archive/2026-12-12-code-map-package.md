@@ -105,24 +105,24 @@ I compared all six package files and the launcher at `62dcf2bf6` with their ship
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 25174 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 11467.6 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 7 | 106286.4 | none | unknown | none |
 | closeout | gpt-6.2-sol | high | 12 | 173456.8 | none | unknown | none |
 | verification-fixes | gpt-6.2-sol | high | 16 | 1749363.6 | 334.4 s | unknown | 3 |
 | code-review | gpt-6.2-sol | high | 9 | 1046112.8 | none | unknown | none |
 | implementation-closeout | gpt-6.2-sol | high | 7 | 611790 | none | unknown | none |
 | implementation | gpt-6.2-sol | high | 70 | 6325336.6 | 164.5 s | unknown | 4 |
 | plan-response | gpt-6.2-sol | high | 5 | 384262.4 | none | unknown | none |
-| plan-review | gpt-6.2-sol | high | 19 | 1308946 | none | 183.36 s (1 run) | none |
+| plan-review | gpt-6.2-sol | high | 28 | 1490707.6 | none | 183.36 s (1 run) | none |
 | security-review | gpt-6.2-sol | high | 12 | 168845.2 | none | unknown | none |
 | plan | gpt-6.2-sol | high | 9 | 616618.8 | none | unknown | none |
-| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 183.321 s (1 run) | unknown |
-| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 141.629 s (1 run) | unknown |
+| plan-review | gpt-6.1-terra | medium | 18 | 88475.6 | none | 183.321 s (1 run) | none |
+| code-review | gpt-6.1-terra | medium | 14 | 102035 | none | 141.629 s (1 run) | none |
 | dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; decision | gpt-6.2-sol | high | 10 | 669753 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; proposal-response | gpt-6.2-sol | high | 10 | 294195.2 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-codex-architecture-tool-and-release-sweep.md&#58; proposal-review | gpt-6.2-sol | high | 15 | 318929.6 | none | 164.509 s (1 run) | none |

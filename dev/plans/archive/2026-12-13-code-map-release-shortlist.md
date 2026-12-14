@@ -117,13 +117,13 @@ I reviewed commit `f97b430ff`, the accepted proposal, Sweep F, the Code Map CLI,
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 25849 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 21765.2 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 8 | 178848.4 | none | unknown | none |
 | review-response | gpt-6.2-sol | high | 7 | 167604.4 | none | unknown | none |
 | implementation-review | gpt-6.2-sol | high | 9 | 215159.6 | none | unknown | none |
 | code-review | gpt-6.1-terra | medium | 8 | 31312.4 | none | unknown | none |
@@ -131,8 +131,9 @@ Agent turnaround sums the observed dispatches and shows their count. Timing uses
 | evaluation | gpt-6.2-sol | high | 39 | 980048.6 | none | unknown | none |
 | plan-response | gpt-6.2-sol | high | 5 | 510504.6 | none | unknown | none |
 | plan-security-review | gpt-6.2-sol | high | 21 | 256720 | none | unknown | none |
-| plan-review | gpt-6.2-sol | high | 17 | 3165286.8 | none | 334.188 s (1 run) | none |
+| plan-review | gpt-6.2-sol | high | 26 | 3346512 | none | 334.188 s (1 run) | none |
 | plan | gpt-6.2-sol | high | 9 | 848485.6 | none | unknown | none |
-| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 334.142 s (1 run) | unknown |
+| plan-review | gpt-6.1-terra | medium | 16 | 83551 | none | 334.142 s (1 run) | none |
+| implementation-review | gpt-6.1-terra | medium | 5 | 44207 | none | unknown | none |
 
 Commits: 9 before the archive commit (changed the plan or name it).

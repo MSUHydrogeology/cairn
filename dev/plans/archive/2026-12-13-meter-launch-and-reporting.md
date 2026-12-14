@@ -97,19 +97,19 @@ The new launch routes recover already counted work. The saved routes validate on
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19869 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.3-astra | frontier | 1 | 95910.4 | none | unknown | none |
+| archive | gpt-6.3-astra | frontier | 6 | 603840 | none | unknown | none |
 | closing | gpt-6.3-astra | frontier | 15 | 1519715.2 | none | unknown | none |
 | code-review | gpt-6.3-astra | frontier | 13 | 1181427.2 | none | unknown | none |
-| code-review | gpt-6.1-terra | medium | 8 | 66510.8 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 12 | 98044.6 | none | unknown | none |
 | verification | gpt-6.3-astra | frontier | 88 | 7341880 | none | unknown | none |
 | implementation | gpt-6.3-astra | frontier | 40 | 3288595.2 | none | unknown | none |
 | guides | gpt-6.3-astra | frontier | 14 | 1026499.2 | none | unknown | none |
 | revision | gpt-6.3-astra | frontier | 10 | 537739.2 | none | unknown | none |
-| plan-review | gpt-6.2-sol | high | 13 | 153217.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 25 | 369540 | none | unknown | none |
 | plan-review | gpt-6.3-astra | frontier | 31 | 1685092.8 | none | unknown | none |
 | plan-review | gpt-6.1-terra | medium | 16 | 81622.2 | none | unknown | none |
 | planning | gpt-6.3-astra | frontier | 18 | 725625.6 | none | unknown | none |

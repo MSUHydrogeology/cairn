@@ -455,11 +455,11 @@ Remaining: `coverage <base> <head>` handoff is for the coordinator at landing. H
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 22806 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | claude-opus-5-5 | high | 4 | 237710.2 | none | unknown | none |
+| archive | claude-opus-5-5 | high | 8 | 500322.6 | none | unknown | none |
 | archive | claude-sonnet-5-5 | medium | 9 | 269719.9 | none | unknown | none |
 | closeout | claude-sonnet-5-5 | medium | 1 | 27602.3 | none | unknown | none |
 | 2 | claude-sonnet-5-5 | medium | 12 | 898278 | none | unknown | none |

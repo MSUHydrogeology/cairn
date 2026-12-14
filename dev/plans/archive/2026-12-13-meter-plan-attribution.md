@@ -103,27 +103,28 @@ I requested the 36 plan paths from the original audit on the saved ledger. All 3
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 23821 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.3-astra | frontier | 1 | unknown | none | unknown | none |
-| closeout | gpt-6.3-astra | frontier | 5 | unknown | none | unknown | none |
-| code-review | gpt-6.3-astra | frontier | 23 | unknown | none | unknown | none |
-| verification | gpt-6.3-astra | frontier | 26 | unknown | 63.1 s | unknown | 5 |
-| implementation | gpt-6.3-astra | frontier | 31 | unknown | none | unknown | none |
-| review-response | gpt-6.3-astra | frontier | 5 | unknown | none | unknown | none |
-| plan-review | gpt-6.3-astra | frontier | 28 | unknown | none | unknown | none |
+| archive | gpt-6.3-astra | frontier | 7 | 738462.4 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 5 | 514771.2 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 23 | 2309323.2 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 26 | 2484048 | 63.1 s | unknown | 5 |
+| implementation | gpt-6.3-astra | frontier | 31 | 3038464 | none | unknown | none |
+| review-response | gpt-6.3-astra | frontier | 5 | 393748.8 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 28 | 2057425.6 | none | unknown | none |
 | security-review | gpt-6.2-sol | high | 7 | 93996.8 | none | unknown | none |
-| planning | gpt-6.3-astra | frontier | 16 | unknown | none | unknown | none |
-| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 102.095 s (1 run) | unknown |
-| plan-review | gpt-6.2-sol | high | unknown | unknown | unknown | 168.306 s (1 run) | unknown |
-| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 100.943 s (1 run) | unknown |
-| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; decision | gpt-6.3-astra | frontier | 3 | unknown | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal-response | gpt-6.3-astra | frontier | 8 | unknown | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal-review | gpt-6.3-astra | frontier | 15 | unknown | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 16 | 1106764.8 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 19 | 103247.4 | none | 102.095 s (1 run) | none |
+| plan-review | gpt-6.2-sol | high | 17 | 306428.8 | none | 168.306 s (1 run) | none |
+| code-review | gpt-6.1-terra | medium | 41 | 238527.6 | none | 100.943 s (1 run) | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; decision | gpt-6.3-astra | frontier | 3 | 199491.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal-response | gpt-6.3-astra | frontier | 8 | 376888 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal-review | gpt-6.3-astra | frontier | 15 | 720976 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal | gpt-6.2-sol | high | 7 | 548843.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-13-codex-meter-plan-attribution.md&#58; proposal-review | gpt-6.1-terra | medium | 25 | 119865 | none | unknown | none |
 
 Commits: 10 before the archive commit (changed the plan or name it).

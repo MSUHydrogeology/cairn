@@ -272,19 +272,20 @@ Remaining: the whole-checkout prose check and content audit still report three l
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19260 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 76384 | none | unknown |
-| closeout | gpt-6.2-sol | high | 3 | 239425.2 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 26 | 2047017.6 | 466.5 s | unknown |
-| code-review | gpt-6.2-sol | high | 56 | 4183137.8 | none | unknown |
-| implement | gpt-6.2-sol | high | 68 | 4191712.4 | 896.4 s | unknown |
-| plan revision | claude-opus-5-5 | high | 2 | 146099.4 | none | unknown |
-| security review | claude-opus-5-5 | high | 2 | 152550 | none | unknown |
-| plan review | claude-opus-5-5 | high | 4 | 305801.4 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 2 | 148875.4 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-retire-rules-md.md&#58; proposal | claude-opus-5-5 | high | 33 | 2197573.6 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 4 | 320316.8 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 3 | 239425.2 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 26 | 2047017.6 | 466.5 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 116 | 5599554.2 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 254 | 7944143.6 | 896.4 s | unknown | none |
+| plan revision | claude-opus-5-5 | high | 2 | 146099.4 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 2 | 152550 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 26 | 1506478.8 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 2 | 148875.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-retire-rules-md.md&#58; proposal | claude-opus-5-5 | high | 33 | 2197573.6 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 37 | 905235.5 | none | unknown | none |
 
 Commits: 20 before the archive commit (changed the plan or name it).

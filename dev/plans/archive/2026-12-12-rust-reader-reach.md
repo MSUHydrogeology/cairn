@@ -136,17 +136,18 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_git_reads.py` with
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19606 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| closeout | gpt-6.2-sol | high | 3 | 224923 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 17 | 1222486.4 | 45.5 s | unknown |
-| Repair Rust required path and nested group evidence | gpt-6.2-sol | high | 10 | 687413 | none | unknown |
-| Implement Rust links and required input classification | gpt-6.2-sol | high | 22 | 1571312 | none | unknown |
-| code-review | gpt-6.2-sol | high | 32 | 1351312.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 37 | 2655218.6 | 47.8 s | unknown |
-| revise-plan | gpt-6.2-sol | high | 3 | 218924 | none | unknown |
-| plan-review | gpt-6.2-sol | high | 25 | 1369215.8 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 3 | 224923 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 17 | 1222486.4 | 45.5 s | unknown | none |
+| Repair Rust required path and nested group evidence | gpt-6.2-sol | high | 19 | 1424057.2 | none | unknown | none |
+| Implement Rust links and required input classification | gpt-6.2-sol | high | 22 | 1571312 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 53 | 1780137.8 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 37 | 2655218.6 | 47.8 s | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 3 | 218924 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 25 | 1369215.8 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 5 | 378339.4 | none | unknown | none |
 
 Commits: 15 before the archive commit (changed the plan or name it).

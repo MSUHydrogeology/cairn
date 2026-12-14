@@ -134,18 +134,19 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19661 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| closeout | gpt-6.2-sol | high | 5 | 142194.4 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 47 | 1235325.2 | 62.6 s | unknown |
-| Resolve current worktree file types and declare the coverage predicate | gpt-6.2-sol | high | 22 | 588033.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 204 | 5043857.2 | 1191.5 s | unknown |
-| Repair shared reader publication checks | gpt-6.2-sol | high | 24 | 563608 | none | unknown |
-| code-review | gpt-6.2-sol | high | 17 | 504137.2 | none | unknown |
-| Resolve shared per-file reader reach | gpt-6.2-sol | high | 58 | 1224161.6 | none | unknown |
-| revise-plan | gpt-6.2-sol | high | 6 | 128396.4 | none | unknown |
-| plan-review | gpt-6.2-sol | high | 27 | 563280.8 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 5 | 142194.4 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 50 | 1354309.6 | 62.6 s | unknown | none |
+| Resolve current worktree file types and declare the coverage predicate | gpt-6.2-sol | high | 26 | 688645.6 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 210 | 5140220.4 | 1191.5 s | unknown | none |
+| Repair shared reader publication checks | gpt-6.2-sol | high | 24 | 563608 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 51 | 1159239.2 | none | unknown | none |
+| Resolve shared per-file reader reach | gpt-6.2-sol | high | 58 | 1224161.6 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 6 | 128396.4 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 27 | 563280.8 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 4 | 127594 | none | unknown | none |
 
 Commits: 24 before the archive commit (changed the plan or name it).

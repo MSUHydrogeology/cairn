@@ -76,13 +76,13 @@ Meter now estimates early steps for helpers that confirm their launch document. 
 
 ## Plan costs
 
-Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 18980 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.3-astra | frontier | 3 | 191123.2 | none | unknown | none |
+| archive | gpt-6.3-astra | frontier | 10 | 706395.2 | none | unknown | none |
 | closeout | gpt-6.3-astra | frontier | 2 | 134769.6 | none | unknown | none |
 | code-review | gpt-6.3-astra | frontier | 8 | 580305.6 | none | unknown | none |
 | code-review | gpt-6.1-terra | medium | 10 | 54391.4 | none | 54.54 s (1 run) | none |

@@ -103,7 +103,7 @@ After the fix, `select HEAD~1 HEAD` named only `tests/unit/test_test_graph_selec
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 24273 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -118,6 +118,7 @@ Overall coverage is unknown. Recent attribution recovery was partial. 24273 proj
 | plan | claude-opus-5-5 | high | 8 | 448387.6 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-claude-protect-selection-rules.md&#58; revise | claude-opus-5-5 | high | 39 | 2477424.8 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-claude-protect-selection-rules.md&#58; proposal-review | claude-opus-5-5 | high | 32 | 1247854.8 | none | unknown | none |
+| archive | claude-opus-5-5 | high | 4 | 183483.4 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).
 

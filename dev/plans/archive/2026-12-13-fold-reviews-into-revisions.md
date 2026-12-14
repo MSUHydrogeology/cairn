@@ -93,11 +93,11 @@ All eight items and the four code-review findings are done. The 100-file refresh
 
 ## Plan costs
 
-Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19186 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | claude-sonnet-5-5 | medium | 2 | 67638.2 | none | unknown | none |
+| archive | claude-sonnet-5-5 | medium | 3 | 99748.3 | none | unknown | none |
 | 10 | claude-sonnet-5-5 | medium | 20 | 619953 | none | unknown | none |
 | code review | claude-sonnet-5-5 | medium | 2 | 42567 | none | unknown | none |
 | 9 | claude-sonnet-5-5 | medium | 20 | 571260.3 | none | unknown | none |

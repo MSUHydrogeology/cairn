@@ -133,16 +133,17 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19619 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| closeout | gpt-6.2-sol | high | 5 | 80036.4 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 24 | 570342.4 | 52.7 s | unknown |
-| Resolve Fortran module and required input reach | gpt-6.2-sol | high | 34 | 1983084.2 | none | unknown |
-| code-review | gpt-6.2-sol | high | 46 | 1120493.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 45 | 1501418.6 | 54.1 s | unknown |
-| revise-plan | gpt-6.2-sol | high | 1 | 104689 | none | unknown |
-| plan-review | gpt-6.2-sol | high | 33 | 2107763 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 5 | 80036.4 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 24 | 570342.4 | 52.7 s | unknown | none |
+| Resolve Fortran module and required input reach | gpt-6.2-sol | high | 48 | 2183328.6 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 136 | 5553600.8 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 45 | 1501418.6 | 54.1 s | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 1 | 104689 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 42 | 2395340.6 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 5 | 94672 | none | unknown | none |
 
 Commits: 15 before the archive commit (changed the plan or name it).

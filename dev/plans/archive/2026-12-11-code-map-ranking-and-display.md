@@ -214,7 +214,7 @@ Remaining: The prior busy-Mac parser-budget interruption did not recur in the me
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 22227 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -226,5 +226,16 @@ Overall coverage is unknown. Recent attribution recovery was partial. 22227 proj
 | 5 | gpt-6.2-sol | high | 14 | 1257685.2 | 132.3 s | unknown | 4 |
 | 2 | gpt-6.2-sol | high | 5 | 448498.4 | none | unknown | none |
 | 1 | gpt-6.2-sol | high | 18 | 1519909.6 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 2 | 186073.2 | none | unknown | none |
+| 1 | gpt-6.1-terra | medium | 70 | 329780.2 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 11 | 830128.6 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 42067.2 | none | unknown | none |
+| plan | claude-sonnet-5-5 | medium | 10 | 257035.7 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 1 | 78020.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-code-map-ranking-and-display.md&#58; proposal review | claude-sonnet-5-5 | medium | 16 | 294221 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-code-map-ranking-and-display.md&#58; proposal review | claude-opus-5-5 | high | 9 | 609393.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-code-map-ranking-and-display.md&#58; review | claude-sonnet-5-5 | medium | 1 | 21397 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-code-map-ranking-and-display.md&#58; draft | claude-sonnet-5-5 | medium | 14 | 334174.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-code-map-ranking-and-display.md&#58; draft | claude-opus-5-5 | high | 3 | 209579.4 | none | unknown | none |
 
 Commits: 10 before the archive commit (changed the plan or name it).

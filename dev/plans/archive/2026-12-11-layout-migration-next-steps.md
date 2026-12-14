@@ -245,16 +245,16 @@ Remaining: the broader graph refresh. The one-file run reported 92 stale files o
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 17974 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 3 | 210303.6 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 23 | 1555947.8 | 164.2 s | unknown |
-| code-review | gpt-6.2-sol | high | 18 | 1187406.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 46 | 2880281.6 | 163.1 s | unknown |
-| plan authoring | claude-opus-5-5 | high | 60 | 4063031.2 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal | claude-opus-5-5 | high | 15 | 831661.6 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal review | claude-opus-5-5 | high | 1 | 75568.4 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 8 | 560995.6 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 23 | 1555947.8 | 164.2 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 44 | 1629273.4 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 107 | 4000706 | 163.1 s | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 72 | 4858774.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal | claude-opus-5-5 | high | 15 | 831661.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal review | claude-opus-5-5 | high | 1 | 75568.4 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).

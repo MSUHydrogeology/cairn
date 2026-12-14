@@ -248,7 +248,7 @@ Landed on `0.11.1-dev` in six commits: `6b07bc715` (the plan, with the review an
 
 ## Plan costs
 
-Saved Meter ledger. Overall coverage is unknown. Recent attribution recovery was partial. 22806 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -256,11 +256,11 @@ Saved Meter ledger. Overall coverage is unknown. Recent attribution recovery was
 | 8 | claude-opus-5-5 | high | 156 | 11679844 | none | unknown | none |
 | behavior check | claude-opus-5-5 | high | 2 | 270918 | none | unknown | none |
 | code-review | claude-opus-5-5 | high | 11 | 527585.4 | none | unknown | none |
-| plan-review | claude-sonnet-5-5 | medium | 13 | 386799.9 | none | unknown | none |
-| plan-review | claude-opus-5-5 | high | 165 | 10194013.4 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 18 | 463932.3 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 279 | 23484024 | none | unknown | none |
 | plan | claude-opus-5-5 | high | 79 | 5729623.4 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; plan | claude-sonnet-5-5 | medium | 15 | 418582.2 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; plan | claude-opus-5-5 | high | 37 | 3172322.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; plan | claude-sonnet-5-5 | medium | 94 | 2411070.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; plan | claude-opus-5-5 | high | 43 | 3495994.6 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; revise | claude-sonnet-5-5 | medium | 4 | 86959.9 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; proposal-review | claude-opus-5-5 | high | 59 | 3470064 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-claude-promise-graph-selection.md&#58; proposal-review | claude-sonnet-5-5 | medium | 5 | 128379.4 | none | unknown | none |

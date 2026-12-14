@@ -196,11 +196,11 @@ All three findings accepted; the plan is revised in place. I ran no tests.
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19846 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gemini-4-hydrogen-high | low | 1 | 25899.6 | none | unknown | none |
+| archive | gemini-4-hydrogen-high | low | 8 | 206422.5 | none | unknown | none |
 | implement | gemini-4-hydrogen-high | low | 103 | 3923274.075 | 215.6 s | unknown | 14 |
 | code review | gemini-4-hydrogen-high | low | 55 | 2247860.7 | none | unknown | none |
 | code review | gemini-4-neon-high | medium | 5 | 391383.15 | none | unknown | none |
@@ -210,7 +210,7 @@ Overall coverage is unknown. Recent attribution recovery was partial. 19846 proj
 | plan-review-response | claude-opus-5-5 | high | 9 | 612262.8 | none | unknown | none |
 | plan | claude-opus-5-5 | high | 65 | 4495703.6 | none | unknown | none |
 | plan-security-review | claude-opus-5-5 | high | 25 | 1183410 | none | unknown | none |
-| plan review | claude-opus-5-5 | high | 2 | 176363.6 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 9 | 490913.2 | none | unknown | none |
 | plan-review | claude-sonnet-5-5 | medium | 3 | 69563.8 | none | unknown | none |
 
 Commits: 15 before the archive commit (changed the plan or name it).

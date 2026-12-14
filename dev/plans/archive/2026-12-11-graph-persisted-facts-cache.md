@@ -173,22 +173,25 @@ Remaining: the repo-wide prose check flagged three literal control characters in
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 17730 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 58987.4 | none | unknown |
-| closeout | gpt-6.2-sol | high | 6 | 367932.8 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 75 | 2685004.6 | 892.7 s | unknown |
-| code-review | gpt-6.2-sol | high | 37 | 974330.4 | none | unknown |
-| implement | claude-sonnet-5-5-medium | medium | 8 | unknown | 858.6 s | unknown |
-| implement | gemini-4-neon-high | medium | 12 | unknown | 858.6 s | unknown |
-| implement | gemini-4-hydrogen-high | low | 59 | unknown | 858.6 s | unknown |
-| plan-review | gemini-4-hydrogen-high | low | 9 | unknown | none | unknown |
-| plan-review | gemini-4-neon-high | medium | 1 | unknown | none | unknown |
-| plan-review | gemini-4-hydrogen-tiered-high | low | 33 | unknown | none | unknown |
-| plan | gemini-4-hydrogen-high | low | 11 | unknown | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal review | claude-opus-5-5 | high | 18 | 1370223.6 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal | claude-opus-5-5 | high | 73 | 3902770.8 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 6 | 365995.8 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 6 | 367932.8 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 75 | 2685004.6 | 892.7 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 72 | 1513976 | 1281.4 s | unknown | none |
+| implement | claude-sonnet-5-5-medium | medium | 8 | unknown | 858.6 s | unknown | none |
+| implement | gemini-4-neon-high | medium | 12 | unknown | 858.6 s | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 59 | unknown | 858.6 s | unknown | none |
+| plan-review | gemini-4-hydrogen-high | low | 9 | unknown | none | unknown | none |
+| plan-review | gemini-4-neon-high | medium | 1 | unknown | none | unknown | none |
+| plan-review | gemini-4-hydrogen-tiered-high | low | 33 | 1110066.9 | none | unknown | none |
+| plan | gemini-4-hydrogen-high | low | 11 | unknown | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal review | claude-opus-5-5 | high | 44 | 2659077.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal | claude-opus-5-5 | high | 73 | 3902770.8 | none | unknown | none |
+| code-review | gemini-4-hydrogen-high | low | 1 | 682555.5 | 1281.4 s | unknown | none |
+| code-review | gemini-4-neon-high | medium | 8 | 2104179.45 | 1281.4 s | unknown | none |
+| code-review | claude-sonnet-5-5-medium | medium | 13 | unknown | 1281.4 s | unknown | none |
 
 Commits: 9 before the archive commit (changed the plan or name it).

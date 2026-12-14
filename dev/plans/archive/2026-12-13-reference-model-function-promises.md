@@ -87,7 +87,7 @@ This is the proposal, with four readings for the review:
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 25743 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -105,6 +105,7 @@ Overall coverage is unknown. Recent attribution recovery was partial. 25743 proj
 | 1 | claude-opus-5-5 | high | 48 | 2310923 | none | unknown | none |
 | plan-response | claude-opus-5-5 | high | 5 | 348374.2 | none | unknown | none |
 | plan-review | claude-opus-5-5 | high | 4 | 233019 | none | unknown | none |
+| archive | claude-sonnet-5-5 | medium | 7 | 97885.9 | none | unknown | none |
 
 Commits: 24 before the archive commit (changed the plan or name it).
 

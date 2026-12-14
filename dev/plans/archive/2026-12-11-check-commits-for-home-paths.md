@@ -217,7 +217,7 @@ Remaining: none.
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 20424 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -228,14 +228,17 @@ Overall coverage is unknown. Recent attribution recovery was partial. 20424 proj
 | code review | claude-sonnet-5-5 | medium | 2 | 34467.2 | none | unknown | none |
 | implement | claude-opus-5-5 | high | 28 | 2439834.8 | none | unknown | none |
 | D | claude-sonnet-5-5 | medium | 44 | 1008943.6 | none | unknown | none |
-| implement | claude-sonnet-5-5 | medium | 37 | 1151117.7 | none | unknown | none |
+| implement | claude-sonnet-5-5 | medium | 51 | 1526653.6 | none | unknown | none |
 | plan revision | claude-opus-5-5 | high | 3 | 263412.8 | none | unknown | none |
 | Security Review | claude-opus-5-5 | high | 16 | 965303.6 | none | unknown | none |
 | plan | claude-opus-5-5 | high | 71 | 4335667.4 | none | unknown | none |
 | security-review | claude-sonnet-5-5 | medium | 2 | 57641.5 | none | unknown | none |
 | plan review | claude-opus-5-5 | high | 5 | 332272.4 | none | unknown | none |
 | plan-review | claude-sonnet-5-5 | medium | 2 | 49077.8 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-opus-5-5 | high | 21 | 1291978 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-sonnet-5-5 | medium | 11 | 317915.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-opus-5-5 | high | 23 | 1384867.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-sonnet-5-5 | medium | 30 | 794626.7 | none | unknown | none |
+| archive | claude-opus-5-5 | high | 2 | 184962 | none | unknown | none |
+| Security Review | claude-sonnet-5-5 | medium | 14 | 332093.3 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 10 | 327565.1 | none | unknown | none |
 
 Commits: 12 before the archive commit (changed the plan or name it).

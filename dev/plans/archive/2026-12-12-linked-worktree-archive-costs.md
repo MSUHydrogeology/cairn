@@ -48,13 +48,13 @@ Matches the [accepted heavy proposal](../../proposals/archive/2026-12-12-codex-l
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 23569 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 26596.4 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 9 | 258954 | none | unknown | none |
 | closeout | gpt-6.2-sol | high | 6 | 167347.6 | none | unknown | none |
 | code-review | gpt-6.2-sol | high | 6 | 165008.4 | none | unknown | none |
 | implementation-closeout | gpt-6.2-sol | high | 16 | 437820.4 | none | unknown | none |
@@ -65,17 +65,18 @@ Agent turnaround sums the observed dispatches and shows their count. Timing uses
 | 2 | gpt-6.1-terra | medium | 42 | 202554.8 | none | unknown | none |
 | implementation | gpt-6.2-sol | high | 31 | 1138208.8 | none | unknown | none |
 | plan-response | gpt-6.2-sol | high | 9 | 207140.8 | none | 140.099 s (1 run) | none |
-| plan-review | gpt-6.2-sol | high | 47 | 727106.8 | none | 259.37 s (1 run) | none |
+| plan-review | gpt-6.2-sol | high | 58 | 872602.8 | none | 259.37 s (1 run) | none |
 | plan | gpt-6.2-sol | high | 29 | 595708.8 | none | 178.748 s (1 run) | none |
-| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 102.446 s (1 run) | unknown |
-| implementation | gpt-6.1-terra | medium | unknown | unknown | unknown | 692.016 s (2 runs) | unknown |
+| plan-review | gpt-6.1-terra | medium | 20 | 97677.2 | none | 102.446 s (1 run) | none |
+| implementation | gpt-6.1-terra | medium | 53 | 260648.6 | none | 692.016 s (2 runs) | none |
 | implementation-promises | gpt-6.1-terra | medium | unknown | unknown | unknown | 56.675 s (1 run) | unknown |
 | implementation-root-reuse | gpt-6.1-terra | medium | unknown | unknown | unknown | 63.468 s (1 run) | unknown |
-| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 69.195 s (1 run) | unknown |
+| code-review | gpt-6.1-terra | medium | 13 | 76138.6 | none | 69.195 s (1 run) | none |
 | dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; decision | gpt-6.2-sol | high | 5 | 94342.4 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal-response | gpt-6.2-sol | high | 31 | 440989.6 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal-review | gpt-6.2-sol | high | 27 | 381494 | none | unknown | none |
-| dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal | gpt-6.2-sol | high | 42 | 1692016.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal-review | gpt-6.2-sol | high | 39 | 642234.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal | gpt-6.2-sol | high | 71 | 2141437.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-12-codex-linked-worktree-archive-costs.md&#58; proposal | gpt-6.1-terra | medium | 21 | 108061 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).
 

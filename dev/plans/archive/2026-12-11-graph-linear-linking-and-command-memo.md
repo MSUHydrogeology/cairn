@@ -133,21 +133,21 @@ I checked (Python `3.13`, macOS): `diff -rq -x __pycache__ dev/tools/_test_graph
 
 ## Plan costs
 
-Overall coverage is unknown. Refresh reported partial coverage (catching_up). Recent attribution recovery was partial. 17200 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gemini-4-hydrogen-high | low | 1 | unknown | none | unknown |
-| code-review | gemini-4-hydrogen-high | low | 6 | unknown | none | unknown |
-| code-review | gemini-4-neon-high | medium | 23 | unknown | none | unknown |
-| code-review | gemini-4-hydrogen-tiered-high | low | 59 | unknown | none | unknown |
-| implement | gemini-4-hydrogen-high | low | 39 | unknown | 738.4 s | unknown |
-| implement | gemini-4-neon-high | medium | 2 | unknown | 738.4 s | unknown |
-| revise-plan | gemini-4-hydrogen-high | low | 3 | unknown | none | unknown |
-| plan-review | gemini-4-hydrogen-high | low | 4 | unknown | none | unknown |
-| plan-review | gemini-4-hydrogen-tiered-high | low | 28 | unknown | none | unknown |
-| plan | gemini-4-hydrogen-high | low | 12 | unknown | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal review | claude-opus-5-5 | high | 18 | 1370223.6 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal | claude-opus-5-5 | high | 73 | 3902770.8 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gemini-4-hydrogen-high | low | 7 | unknown | none | unknown | none |
+| code-review | gemini-4-hydrogen-high | low | 6 | unknown | none | unknown | none |
+| code-review | gemini-4-neon-high | medium | 23 | unknown | none | unknown | none |
+| code-review | gemini-4-hydrogen-tiered-high | low | 59 | 1674760.425 | none | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 39 | unknown | 738.4 s | unknown | none |
+| implement | gemini-4-neon-high | medium | 2 | unknown | 738.4 s | unknown | none |
+| revise-plan | gemini-4-hydrogen-high | low | 3 | unknown | none | unknown | none |
+| plan-review | gemini-4-hydrogen-high | low | 4 | unknown | none | unknown | none |
+| plan-review | gemini-4-hydrogen-tiered-high | low | 28 | 1081415.25 | none | unknown | none |
+| plan | gemini-4-hydrogen-high | low | 12 | unknown | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal review | claude-opus-5-5 | high | 44 | 2659077.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal | claude-opus-5-5 | high | 73 | 3902770.8 | none | unknown | none |
 
 Commits: 7 before the archive commit (changed the plan or name it).

@@ -62,7 +62,7 @@ This is the installer portion of the accepted Step 11 proposal. The two host set
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 20897 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -77,6 +77,7 @@ Overall coverage is unknown. Recent attribution recovery was partial. 20897 proj
 | revise-plan | gpt-6.2-sol | high | 9 | 166627.6 | none | unknown | none |
 | plan-review | gpt-6.2-sol | high | 11 | 219921.2 | none | unknown | none |
 | draft-plan | gpt-6.2-sol | high | 12 | 193664 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 12 | 85315.4 | none | unknown | none |
 
 Commits: 42 before the archive commit (changed the plan or name it).
 

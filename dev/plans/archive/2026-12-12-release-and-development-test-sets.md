@@ -142,16 +142,16 @@ The `select` command reported release-only tests because only the run command re
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 20897 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 21641.6 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 2 | 47287.2 | none | unknown | none |
 | closeout | gpt-6.2-sol | high | 1 | 21406 | none | unknown | none |
 | code-review | gpt-6.2-sol | high | 4 | 95278.4 | none | unknown | none |
 | record-implementation-evidence | gpt-6.2-sol | high | 1 | 20258.4 | none | unknown | none |
 | implement-move | gpt-6.2-sol | high | 11 | 931571.4 | none | unknown | none |
-| implement | gpt-6.2-sol | high | 117 | 7517137 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 218 | 9983434.6 | none | unknown | none |
 | plan-response | claude-opus-5-5 | high | 8 | 633019.2 | none | unknown | none |
 | plan-review | claude-opus-5-5 | high | 7 | 498001.2 | none | unknown | none |
 | plan-review | claude-sonnet-5-5 | medium | 5 | 92762.4 | none | unknown | none |

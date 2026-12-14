@@ -124,21 +124,21 @@ Commit `7e7361318` works on macOS and on Windows (`Python 3.13.17 ARM64`) and is
 
 ## Plan costs
 
-Overall coverage is unknown. Refresh reported partial coverage (catching_up). Recent attribution recovery was partial. 17118 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gemini-4-hydrogen-high | low | 2 | unknown | none | unknown |
-| code-review | gemini-4-hydrogen-high | low | 7 | unknown | none | unknown |
-| code-review | gemini-4-hydrogen-tiered-high | low | 38 | unknown | none | unknown |
-| implement | gemini-4-hydrogen-high | low | 60 | unknown | 815.1 s | unknown |
-| implement | gemini-4-neon-high | medium | 11 | unknown | 815.1 s | unknown |
-| revise-plan | gemini-4-hydrogen-high | low | 2 | unknown | none | unknown |
-| plan-review | gemini-4-hydrogen-high | low | 7 | unknown | none | unknown |
-| plan-review | gemini-4-hydrogen-tiered-high | low | 55 | unknown | none | unknown |
-| plan | gemini-4-hydrogen-high | low | 19 | unknown | none | unknown |
-| plan | gemini-4-neon-high | medium | 1 | unknown | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-crlf-working-copies.md&#58; review | claude-sonnet-5-5 | medium | 2 | 67230.1 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-graph-crlf-working-copies.md&#58; proposal | claude-opus-5-5 | high | 30 | 2373150.8 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gemini-4-hydrogen-high | low | 6 | unknown | none | unknown | none |
+| code-review | gemini-4-hydrogen-high | low | 7 | unknown | none | unknown | none |
+| code-review | gemini-4-hydrogen-tiered-high | low | 38 | 1126483.425 | none | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 60 | unknown | 815.1 s | unknown | none |
+| implement | gemini-4-neon-high | medium | 11 | unknown | 815.1 s | unknown | none |
+| revise-plan | gemini-4-hydrogen-high | low | 2 | unknown | none | unknown | none |
+| plan-review | gemini-4-hydrogen-high | low | 7 | unknown | none | unknown | none |
+| plan-review | gemini-4-hydrogen-tiered-high | low | 55 | 1317227.55 | none | unknown | none |
+| plan | gemini-4-hydrogen-high | low | 19 | unknown | none | unknown | none |
+| plan | gemini-4-neon-high | medium | 1 | unknown | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-crlf-working-copies.md&#58; review | claude-sonnet-5-5 | medium | 2 | 67230.1 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-crlf-working-copies.md&#58; proposal | claude-opus-5-5 | high | 30 | 2373150.8 | none | unknown | none |
 
 Commits: 7 before the archive commit (changed the plan or name it).

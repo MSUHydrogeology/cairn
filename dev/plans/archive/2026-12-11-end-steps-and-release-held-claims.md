@@ -173,17 +173,19 @@ Clean pass (`5cac86529`) with no blocking findings. Noted the non-blocking obser
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19717 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| code review | gemini-4-hydrogen-high | low | 39 | 1296112.5 | none | unknown |
-| code-review | gemini-4-hydrogen-high | low | 4 | 101335.725 | none | unknown |
-| implement | gemini-4-hydrogen-high | low | 58 | 3256149 | 178.4 s | unknown |
-| implement | gemini-4-neon-high | medium | 22 | 1212839.85 | 178.4 s | unknown |
-| plan authoring | claude-opus-5-5 | high | 98 | 6604311.4 | none | unknown |
-| plan revision | claude-opus-5-5 | high | 2 | 101210.2 | none | unknown |
-| plan-review | claude-opus-5-5 | high | 1 | 52969.6 | none | unknown |
-| plan review | claude-opus-5-5 | high | 1 | 55883.2 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| code review | gemini-4-hydrogen-high | low | 39 | 1296112.5 | none | unknown | none |
+| code-review | gemini-4-hydrogen-high | low | 4 | 101335.725 | none | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 58 | 3256149 | 178.4 s | unknown | none |
+| implement | gemini-4-neon-high | medium | 22 | 1212839.85 | 178.4 s | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 98 | 6604311.4 | none | unknown | none |
+| plan revision | claude-opus-5-5 | high | 2 | 101210.2 | none | unknown | none |
+| plan-review | claude-opus-5-5 | high | 1 | 52969.6 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 1 | 55883.2 | none | unknown | none |
+| archive | gemini-4-hydrogen-high | low | 8 | 154561.5 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 18 | 543137 | none | unknown | none |
 
 Commits: 10 before the archive commit (changed the plan or name it).

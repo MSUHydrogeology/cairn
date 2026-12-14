@@ -51,23 +51,23 @@ The standard-tier [Decision](../../proposals/archive/2026-12-12-codex-code-map-f
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 22797 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 2 | 124347.2 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 11 | 721882.8 | none | unknown | none |
 | code-review-response | gpt-6.2-sol | high | 33 | 2131194.2 | 161 s | unknown | 2 |
-| code-review | gpt-6.2-sol | high | 15 | 953485.2 | none | 180.983 s (1 run) | none |
-| implementation | gpt-6.2-sol | high | 78 | 2512625.8 | 161.8 s | 609 s (1 run) | 2 |
+| code-review | gpt-6.2-sol | high | 40 | 1328624 | none | 180.983 s (1 run) | none |
+| implementation | gpt-6.2-sol | high | 125 | 3540628.2 | 161.8 s | 609 s (1 run) | 2 |
 | guard-labels | gpt-6.2-sol | high | 6 | 139709.2 | none | unknown | none |
 | promises-and-guards | gpt-6.2-sol | high | 6 | 132929.2 | none | unknown | none |
 | plan-review-response | gpt-6.2-sol | high | 7 | 162107.6 | none | unknown | none |
 | plan-review | gpt-6.2-sol | high | 10 | 199354.4 | none | unknown | none |
 | planning | gpt-6.2-sol | high | 15 | 328326 | none | unknown | none |
-| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 124.591 s (1 run) | unknown |
-| implementation | gpt-6.1-terra | medium | unknown | unknown | unknown | 1015.2 s (1 run) | unknown |
+| plan-review | gpt-6.1-terra | medium | 18 | 117758 | none | 124.591 s (1 run) | none |
+| implementation | gpt-6.1-terra | medium | 79 | 347220.4 | 161.8 s | 1015.2 s (1 run) | 2 |
 
 Commits: 11 before the archive commit (changed the plan or name it).
 

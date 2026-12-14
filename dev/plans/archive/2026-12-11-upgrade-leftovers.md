@@ -326,15 +326,20 @@ On the shared branch at `6a692407b`, the Mac graph recorded 244 passes, zero ski
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Refresh reported partial coverage (catching_up). Recent attribution recovery was partial. 19010 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| implement | gpt-6.2-sol | high | 33 | 394607.6 | 932.9 s | unknown |
-| plan revision | claude-opus-5-5 | high | 6 | 504564.2 | none | unknown |
-| security review | claude-opus-5-5 | high | 36 | 4866906.6 | none | unknown |
-| plan review | claude-opus-5-5 | high | 5 | 378577 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 103 | 6888219.8 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-upgrade-leftovers.md&#58; proposal | claude-opus-5-5 | high | 45 | 3260891.4 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| implement | gpt-6.2-sol | high | 411 | 9066400.4 | 932.9 s | unknown | none |
+| plan revision | claude-opus-5-5 | high | 6 | 504564.2 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 36 | 4866906.6 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 28 | 2300926.6 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 128 | 12104058 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-upgrade-leftovers.md&#58; proposal | claude-opus-5-5 | high | 45 | 3260891.4 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 6 | 178646.8 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 3 | 92540 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 85 | 2357884 | 373.7 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 59 | 1230513.2 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 10 | 373058.4 | none | unknown | none |
 
 Commits: 17 before the archive commit (changed the plan or name it).

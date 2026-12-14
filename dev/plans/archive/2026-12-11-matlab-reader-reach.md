@@ -211,21 +211,22 @@ Remaining: Apply and verify the same reader outcomes across the other nine langu
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19590 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| closeout | gpt-6.2-sol | high | 3 | 195918.4 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 17 | 1117582 | 27.9 s | unknown |
-| Repair bare literal MATLAB calls | gpt-6.2-sol | high | 9 | 271528.8 | none | unknown |
-| Commit 2 MATLAB reader | gpt-6.2-sol | high | 64 | 2438062.4 | none | unknown |
-| code-review | gpt-6.2-sol | high | 57 | 1696052 | none | unknown |
-| implement | gpt-6.2-sol | high | 136 | 4507298.8 | 627.8 s | unknown |
-| plan review | claude-opus-5-5 | high | 47 | 4175565 | none | unknown |
-| plan | claude-opus-5-5 | high | 62 | 3437884.8 | none | unknown |
-| plan review | claude-sonnet-5-5 | medium | 8 | 195776 | none | unknown |
-| plan-review | claude-sonnet-5-5 | medium | 4 | 69228.6 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 17 | 1443007 | none | unknown |
-| plan authoring | claude-sonnet-5-5 | medium | 13 | 368633.5 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 3 | 195918.4 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 17 | 1117582 | 27.9 s | unknown | none |
+| Repair bare literal MATLAB calls | gpt-6.2-sol | high | 11 | 346371.2 | none | unknown | none |
+| Commit 2 MATLAB reader | gpt-6.2-sol | high | 64 | 2438062.4 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 76 | 2301027.6 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 136 | 4507298.8 | 627.8 s | unknown | none |
+| plan review | claude-opus-5-5 | high | 47 | 4175565 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 62 | 3437884.8 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 8 | 195776 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 69228.6 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 17 | 1443007 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 22 | 615697.3 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 5 | 365462.6 | none | unknown | none |
 
 Commits: 17 before the archive commit (changed the plan or name it).

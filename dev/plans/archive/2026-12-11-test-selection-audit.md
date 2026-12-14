@@ -725,14 +725,14 @@ I asked: "May I make that one-line repair and rerun the Mac test file?" The Main
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 22072 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | closeout | gpt-6.2-sol | high | 2 | 171297.6 | none | unknown | none |
 | 5 | gpt-6.2-sol | high | 105 | 5625840.2 | 2185.6 s | unknown | 64 |
 | code-review | gpt-6.2-sol | high | 9 | 620344.4 | none | unknown | none |
-| 5 | gpt-6.1-terra | medium | 14 | 510772 | 2185.6 s | unknown | 64 |
+| 5 | gpt-6.1-terra | medium | 163 | 1449769.8 | 2185.6 s | unknown | 64 |
 | 6 | gpt-6.2-sol | high | 78 | 2224717.2 | none | unknown | none |
 | 3 | gpt-6.2-sol | high | 174 | 10713806.4 | none | unknown | none |
 | 2 | gpt-6.2-sol | high | 66 | 5803984.8 | none | unknown | none |
@@ -742,6 +742,10 @@ Overall coverage is unknown. Recent attribution recovery was partial. 22072 proj
 | plan review | claude-opus-5-5 | high | 5 | 377826 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-11-claude-test-selection-audit.md&#58; proposal | claude-opus-5-5 | high | 93 | 6013484.4 | none | unknown | none |
 | dev&#47;proposals&#47;2026-12-11-claude-test-selection-audit.md&#58; proposal review | claude-opus-5-5 | high | 11 | 816532.2 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 1 | 83870.8 | none | unknown | none |
+| 1 | gpt-6.1-terra | medium | 825 | 12285189 | none | unknown | none |
+| Security Review | claude-sonnet-5-5 | medium | 24 | 690819.7 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 12 | 311465.5 | none | unknown | none |
 
 Commits: 38 before the archive commit (changed the plan or name it).
 

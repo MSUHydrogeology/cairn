@@ -110,17 +110,18 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 ## Plan costs
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19619 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| closeout | gpt-6.2-sol | high | 1 | 96868.6 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 17 | 1520567.6 | 53.6 s | unknown |
-| Repair Julia importer literal include chains | gpt-6.2-sol | high | 11 | 1022988.4 | none | unknown |
-| Classify Julia include and package reach | gpt-6.2-sol | high | 22 | 2172861 | none | unknown |
-| code-review | gpt-6.2-sol | high | 45 | 2623886.4 | none | unknown |
-| implement | gpt-6.2-sol | high | 30 | 2602859.8 | 51.3 s | unknown |
-| revise-plan | gpt-6.2-sol | high | 1 | 90053.6 | none | unknown |
-| plan-review | gpt-6.2-sol | high | 32 | 1343777.4 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 1 | 96868.6 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 17 | 1520567.6 | 53.6 s | unknown | none |
+| Repair Julia importer literal include chains | gpt-6.2-sol | high | 19 | 1843026 | none | unknown | none |
+| Classify Julia include and package reach | gpt-6.2-sol | high | 22 | 2172861 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 61 | 2983638 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 30 | 2602859.8 | 51.3 s | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 1 | 90053.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 35 | 1665083.4 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 3 | 287685.4 | none | unknown | none |
 
 Commits: 16 before the archive commit (changed the plan or name it).

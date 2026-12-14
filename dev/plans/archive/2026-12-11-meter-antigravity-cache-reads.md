@@ -169,7 +169,7 @@ Marked `ready-to-archive`.
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19759 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -177,8 +177,9 @@ Overall coverage is unknown. Recent attribution recovery was partial. 19759 proj
 | code review | gemini-4-neon-high | medium | 2 | 295434.6 | none | unknown | none |
 | implement | gemini-4-hydrogen-high | low | 43 | 2333619.675 | 97.6 s | unknown | none |
 | implement | gemini-4-neon-high | medium | 12 | 1382685.3 | 97.6 s | unknown | none |
-| plan review | claude-opus-5-5 | high | 76 | 4389768 | none | unknown | none |
-| plan review | claude-sonnet-5-5 | medium | 28 | 529447.8 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 131 | 9508381.4 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 95 | 1821850.1 | none | unknown | none |
 | plan-review | claude-sonnet-5-5 | medium | 3 | 70572 | none | unknown | none |
+| archive | gemini-4-hydrogen-high | low | 5 | 690276.075 | none | unknown | none |
 
 Commits: 10 before the archive commit (changed the plan or name it).

@@ -69,7 +69,7 @@ Same as the proposal, with two additions. Codex's code-map package plan also edi
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 25621 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -77,9 +77,10 @@ Overall coverage is unknown. Recent attribution recovery was partial. 25621 proj
 | 6 | claude-opus-5-5 | high | 50 | 1619258 | none | unknown | none |
 | 2 | claude-sonnet-5-5 | medium | 81 | 4824956.8 | none | unknown | none |
 | 5 | claude-opus-5-5 | high | 89 | 5392408.6 | none | unknown | none |
-| 2 | claude-opus-5-5 | high | 37 | 2027348.2 | none | unknown | none |
+| 2 | claude-opus-5-5 | high | 50 | 3056148.8 | none | unknown | none |
 | 1 | claude-sonnet-5-5 | medium | 34 | 1132374.7 | none | unknown | none |
 | plan-review | claude-opus-5-5 | high | 6 | 211077 | none | unknown | none |
+| archive | claude-sonnet-5-5 | medium | 2 | 39855.1 | none | unknown | none |
 
 Commits: 12 before the archive commit (changed the plan or name it).
 

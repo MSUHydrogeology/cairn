@@ -198,20 +198,21 @@ The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Pyt
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19379 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 1 | 86819.2 | none | unknown |
-| closeout | gpt-6.2-sol | high | 5 | 442030 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 9 | 775991 | 51.4 s | unknown |
-| code-review | gpt-6.2-sol | high | 20 | 1670263.2 | none | unknown |
-| implement | gpt-6.2-sol | high | 16 | 1343126.8 | 50.5 s | unknown |
-| plan revision | claude-opus-5-5 | high | 6 | 407031.8 | none | unknown |
-| security review | claude-opus-5-5 | high | 5 | 349125.8 | none | unknown |
-| plan review | claude-opus-5-5 | high | 3 | 205326.2 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 42 | 2489646.6 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-opus-5-5 | high | 8 | 674487.4 | none | unknown |
-| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-sonnet-5-5 | medium | 10 | 222716.5 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 6 | 537375 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 5 | 442030 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 9 | 775991 | 51.4 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 48 | 2096122.4 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 73 | 2191819.2 | 50.5 s | unknown | none |
+| plan revision | claude-opus-5-5 | high | 137 | 12700809 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 5 | 349125.8 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 38 | 1752441 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 61 | 5393803.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-opus-5-5 | high | 8 | 674487.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-sonnet-5-5 | medium | 18 | 408227.6 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 12 | 393792.7 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).

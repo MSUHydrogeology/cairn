@@ -110,13 +110,13 @@ The three readers now use one accounting core. I found no change in the measured
 
 ## Plan costs
 
-Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19191 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| archive | gpt-6.3-astra | frontier | 2 | 61526.4 | none | unknown | none |
+| archive | gpt-6.3-astra | frontier | 7 | 228102.4 | none | unknown | none |
 | code-revision | gpt-6.3-astra | frontier | 18 | 2166537.6 | none | unknown | none |
 | code-review | gpt-6.3-astra | frontier | 14 | 1460051.2 | none | unknown | none |
 | code-review | gpt-6.1-terra | medium | 11 | 83713 | none | 100.158 s (1 run) | none |

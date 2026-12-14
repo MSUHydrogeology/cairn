@@ -286,16 +286,18 @@ All 11 stale Mac test files from the Maintainer-approved selection (`Python 3.13
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 19749 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| revise-code | gpt-6.2-sol | high | 39 | 3129103.8 | 25.1 s | unknown |
-| code-review | gpt-6.2-sol | high | 14 | 1000607 | none | unknown |
-| implement | gpt-6.2-sol | high | 102 | 5088657.2 | 63.3 s | unknown |
-| plan revision | claude-opus-5-5 | high | 21 | 1434755.6 | none | unknown |
-| security review | claude-opus-5-5 | high | 18 | 1198447.6 | none | unknown |
-| plan review | claude-opus-5-5 | high | 4 | 227567 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 51 | 3450238.4 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| revise-code | gpt-6.2-sol | high | 44 | 4876161.2 | 25.1 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 44 | 1633291.8 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 102 | 5088657.2 | 63.3 s | unknown | none |
+| plan revision | claude-opus-5-5 | high | 21 | 1434755.6 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 18 | 1198447.6 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 25 | 1821952.4 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 67 | 6882805 | none | unknown | none |
+| archive | gemini-4-hydrogen-high | low | 5 | 122705.475 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 17 | 584781 | none | unknown | none |
 
 Commits: 18 before the archive commit (changed the plan or name it).

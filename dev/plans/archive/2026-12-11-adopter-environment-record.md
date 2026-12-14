@@ -199,18 +199,19 @@ The Maintainer accepted closing this plan without a Windows MATLAB run: “We do
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 18475 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| archive | gpt-6.2-sol | high | 2 | 22330.4 | none | unknown |
-| closeout | gpt-6.2-sol | high | 22 | 922414.6 | none | unknown |
-| revise-code | gpt-6.2-sol | high | 66 | 6099408.8 | 564.4 s | unknown |
-| code-review | gpt-6.2-sol | high | 24 | 2086506.8 | none | unknown |
-| implement | gpt-6.2-sol | high | 113 | 8827107 | 636.1 s | unknown |
-| plan revision | claude-opus-5-5 | high | 17 | 957482 | none | unknown |
-| security review | claude-opus-5-5 | high | 8 | 407739.6 | none | unknown |
-| plan review | claude-opus-5-5 | high | 3 | 154112 | none | unknown |
-| plan authoring | claude-opus-5-5 | high | 19 | 923210.2 | none | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 7 | 92644.4 | none | unknown | none |
+| closeout | gpt-6.2-sol | high | 22 | 922414.6 | none | unknown | none |
+| revise-code | gpt-6.2-sol | high | 101 | 6641896 | 564.4 s | unknown | none |
+| code-review | gpt-6.2-sol | high | 59 | 2845893.6 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 340 | 13175842.6 | 636.1 s | unknown | none |
+| plan revision | claude-opus-5-5 | high | 173 | 9583181.8 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 8 | 407739.6 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 41 | 2385481.4 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 19 | 923210.2 | none | unknown | none |
+| plan authoring | claude-sonnet-5-5 | medium | 9 | 341529.9 | none | unknown | none |
 
 Commits: 16 before the archive commit (changed the plan or name it).

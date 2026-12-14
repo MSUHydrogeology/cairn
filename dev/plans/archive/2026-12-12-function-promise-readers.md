@@ -84,7 +84,7 @@ Not containers in this plan: Rust `trait` and inline `mod`, C++ `union`, Fortran
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 25171 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -96,6 +96,7 @@ Overall coverage is unknown. Recent attribution recovery was partial. 25171 proj
 | revise | claude-opus-5-5 | high | 8 | 485959.4 | none | unknown | none |
 | plan-review | claude-opus-5-5 | high | 8 | 355062.8 | none | unknown | none |
 | plan | claude-opus-5-5 | high | 16 | 1130913 | none | unknown | none |
+| archive | claude-opus-5-5 | high | 6 | 300778.6 | none | unknown | none |
 
 Commits: 13 before the archive commit (changed the plan or name it).
 

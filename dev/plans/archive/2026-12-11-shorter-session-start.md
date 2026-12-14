@@ -235,7 +235,7 @@ I found no scope delta. The trial demonstrates one simulated tool context, not a
 
 <!-- The archive command fills this table from saved measurements. -->
 
-Overall coverage is unknown. Recent attribution recovery was partial. 21062 project replies have no plan assignment.
+Overall coverage is unknown. Step costs can include estimates for delegated replies. Test time comes from recorded runs. Recent attribution recovery was partial. 19193 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -247,6 +247,20 @@ Overall coverage is unknown. Recent attribution recovery was partial. 21062 proj
 | implement-atomic-skill | gpt-6.2-sol | high | 28 | 814138.8 | none | unknown | none |
 | implement | gpt-6.2-sol | high | 19 | 539254.8 | none | unknown | none |
 | start-implementation | gpt-6.2-sol | high | 3 | 73496.8 | none | unknown | none |
+| archive | gpt-6.2-sol | high | 1 | 74297.8 | none | unknown | none |
+| verify | gpt-6.1-terra | medium | 72 | 272871.4 | 606.9 s | unknown | 40 |
+| implement-atomic-skill | gpt-6.1-terra | medium | 27 | 105692.8 | none | unknown | none |
+| implement | gpt-6.1-terra | medium | 63 | 302592.6 | none | unknown | none |
+| plan revision | claude-opus-5-5 | high | 127 | 8788339.8 | none | unknown | none |
+| plan-revision | claude-opus-5-5 | high | 29 | 3397178.8 | none | unknown | none |
+| plan revision | claude-sonnet-5-5 | medium | 6 | 236156.1 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 89 | 6223159.4 | none | unknown | none |
+| security review | claude-opus-5-5 | high | 2 | 107883.8 | none | unknown | none |
+| plan-security-review | claude-opus-5-5 | high | 22 | 1050768.8 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 12 | 643664.4 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 5 | 104742.1 | none | unknown | none |
+| plan review | claude-sonnet-5-5 | medium | 11 | 438177.6 | none | unknown | none |
+| plan authoring | claude-opus-5-5 | high | 12 | 782494 | none | unknown | none |
 
 Commits: 16 before the archive commit (changed the plan or name it).
 
