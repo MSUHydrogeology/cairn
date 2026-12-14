@@ -13,7 +13,7 @@ Give an agent a place to find a due Architecture review and a way to schedule th
 
 ## What exists
 
-The [installer](../../install/_scaffold/install.py) renders the existing four fields of each module task for onboarding and inventory. The Architecture task in [config](../../install/_scaffold/config.py) promises no additional obligation. The [module](../../templates/modules/team-gated/architecture-review.md) repeats that assurance. The [assessment](../../templates/modules/team-gated/architecture_review_template.md) already holds the five lenses and project evidence. Step 33's [guidance](../proposals/2026-12-14-codex-architecture-guidance.md) supplies the review method. Keep that change separate.
+The [installer](../../install/_scaffold/install.py) renders the existing four fields of each module task for onboarding and inventory. The Architecture task in [config](../../install/_scaffold/config.py) promises no additional obligation. The [module](../../templates/modules/team-gated/architecture-review.md) repeats that assurance. The [assessment](../../templates/modules/team-gated/architecture_review_template.md) already holds the five lenses and project evidence. Step 33's [guidance](../proposals/archive/2026-12-14-codex-architecture-guidance.md) supplies the review method. Keep that change separate.
 
 **Planned symbols.** None. Reuse the existing discovery row, onboarding task, editable board, assessment and developer entry. The board reader does not determine whether a review is due.
 

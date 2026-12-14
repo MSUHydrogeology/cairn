@@ -18,7 +18,7 @@ The agent looks for work the project could make easier to change or test. A revi
 
 The [module](../../../templates/modules/team-gated/architecture-review.md) says it adds no standing routine. The [onboarding task](../../../install/_scaffold/config.py) points to the assessment. A plan can lead to a search for similar code, but the team may never ask whether the original division of work still makes sense. The Maintainer initiated this release's reorganizations.
 
-[Step 33](../2026-12-14-codex-architecture-guidance.md) teaches how to examine a system. A separate question remains. Who starts that examination when nobody has proposed a change?
+[Step 33](2026-12-14-codex-architecture-guidance.md) teaches how to examine a system. A separate question remains. Who starts that examination when nobody has proposed a change?
 
 ## Proposal
 

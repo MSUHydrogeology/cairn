@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 1cff70d6c (Codex, 2026-12-14)
-**Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -18,11 +18,11 @@ An architecture review should discover opportunities before the Maintainer has t
 
 The Maintainer initiated this release's reorganizations. The agents could keep adding to a flat group of tools without asking whether several of them were implementing the same responsibility. A search for a helper by name misses this problem.
 
-[Meter's proposal](archive/2026-12-13-codex-meter-core-and-providers.md) found one 799-line reader interpreting three providers and separate assignment code naming providers too. Moving the reader alone would still have left provider rules in two places. The [test graph review](archive/2026-12-13-claude-test-graph-plugin-boundary.md) found language-specific decisions inside an existing shared core. A tidy folder tree can conceal the same problem.
+[Meter's proposal](2026-12-13-codex-meter-core-and-providers.md) found one 799-line reader interpreting three providers and separate assignment code naming providers too. Moving the reader alone would still have left provider rules in two places. The [test graph review](2026-12-13-claude-test-graph-plugin-boundary.md) found language-specific decisions inside an existing shared core. A tidy folder tree can conceal the same problem.
 
-The [architecture guide](../../templates/modules/team-gated/architecture-review.md) helps an agent find possible reuse. The [assessment template](../../templates/modules/team-gated/architecture_review_template.md#4-extensibility) asks whether a new capability fits through a stable extension point. An agent who has found two similar functions still has to decide which differences matter, whether there is a shared responsibility and where it should live.
+The [architecture guide](../../../templates/modules/team-gated/architecture-review.md) helps an agent find possible reuse. The [assessment template](../../../templates/modules/team-gated/architecture_review_template.md#4-extensibility) asks whether a new capability fits through a stable extension point. An agent who has found two similar functions still has to decide which differences matter, whether there is a shared responsibility and where it should live.
 
-Cairn made those decisions repeatedly in this release. Its [release assessment](../measurement/architecture_review.md#v0111-release-assessment--2026-12-13) records where consolidating code helped and where keeping similar code apart made sense. The [Architecture proposal](archive/2026-12-14-codex-architecture-and-consumer.md) adds another example. Use the delivered layout once Step 31 lands.
+Cairn made those decisions repeatedly in this release. Its [release assessment](../../measurement/architecture_review.md#v0111-release-assessment--2026-12-13) records where consolidating code helped and where keeping similar code apart made sense. The [Architecture proposal](2026-12-14-codex-architecture-and-consumer.md) adds another example. Use the delivered layout once Step 31 lands.
 
 ## Proposal
 
@@ -34,13 +34,13 @@ Make the agent responsible for the first diagnosis. Put this method in the guide
 4. **Replay a change and a test.** Walk the last real change and the next credible variation through both designs. Name the files and decisions each would touch. Show where a caller could check the shared result with a small input, which public Promise that test would guard and which end-to-end checks still matter. Distinguish observations from expected savings. Never weaken a test to make a design look simpler.
 5. **Bring the finding forward.** In the existing assessment, proposal or plan, lead with the change worth making, its evidence, the cost of moving callers and tests, and what to preserve or retire. Include the case for staying put. For routine work, inspect the affected workflow and its siblings in proportion to the change. Raise a wider opportunity when evidence appears, even on a light change with no plan. Carry on with the requested work and seek a Decision before widening scope. No separate record is required for a light change.
 
-Use short contrasting examples drawn from the following work. Keep Cairn's historical evidence in the [local assessment](../measurement/architecture_review.md). Translate the lessons into adopter tasks in the shipped guide.
+Use short contrasting examples drawn from the following work. Keep Cairn's historical evidence in the [local assessment](../../measurement/architecture_review.md). Translate the lessons into adopter tasks in the shipped guide.
 
 | This release | An adopter's decision |
 |---|---|
-| [Test graph](archive/2026-12-13-claude-test-graph-plugin-boundary.md) shares progress reading but keeps language-specific visibility rules separate. | Two instruments have one result format. Read that format once. Let each instrument interpret its own missing-value codes. |
-| [Meter](archive/2026-12-13-codex-meter-core-and-providers.md) keeps source-specific log interpretation beside each reader. | Two stations label observation times differently. Each reader supplies a time in agreed units. One calculation joins the observations to model output. A reader that needs extra files may own those helpers. |
-| [Code Map](../plans/archive/2026-12-12-code-map-package.md) separates traversal, analysis and saved facts. Step 31 lets the Consumer reuse the scan. | A model inventory and a retirement review both need the same list of inputs. Give one component responsibility for finding the inputs. Let each caller decide what the inventory means. |
+| [Test graph](2026-12-13-claude-test-graph-plugin-boundary.md) shares progress reading but keeps language-specific visibility rules separate. | Two instruments have one result format. Read that format once. Let each instrument interpret its own missing-value codes. |
+| [Meter](2026-12-13-codex-meter-core-and-providers.md) keeps source-specific log interpretation beside each reader. | Two stations label observation times differently. Each reader supplies a time in agreed units. One calculation joins the observations to model output. A reader that needs extra files may own those helpers. |
+| [Code Map](../../plans/archive/2026-12-12-code-map-package.md) separates traversal, analysis and saved facts. Step 31 lets the Consumer reuse the scan. | A model inventory and a retirement review both need the same list of inputs. Give one component responsibility for finding the inputs. Let each caller decide what the inventory means. |
 
 Work one example through from discovery to recommendation. A notebook and a batch tool each read a station file, convert timestamps and join observations to a model. A third station adds a time zone. Inspect both paths and their tests. If joining requires a full run to check one missing hour, show how one shared join on dated observations can be checked with two rows. Put time interpretation in each reader. Retain checks that both entry points pass the correct units. Explain when conversion must stay separate, for example when a station reports a daily total and another reports an instantaneous rate.
 
