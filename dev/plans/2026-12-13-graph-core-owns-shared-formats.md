@@ -60,3 +60,16 @@ This is plan 1's scope as the proposal lists it: progress file, strict JSON, nam
 - **Checks no weaker.** A temporary probe, not kept, feeds `load_json` and `ProgressReader` a repeated key, `NaN`, invalid UTF-8, input over the cap, a file line before the header and a second header, and records that each is refused. The code review answers, for each moved check, what could now pass that failed before.
 - **The boundary.** Re-run the proposal's three searches over `core/`. Search 2 falls from 6 to 4; the remaining 4 are plan 2's. Search 3 falls from 11 to 0; its known positive, `languages/__init__.py`, rises from 16. Search 1 stays at or below 241.
 - **Prose and copies.** Run `claim_check`, `tests/check_cairn.py`, byte equality of each shipped copy and its source, and `test_graph.py coverage BASE HEAD` at handoff.
+
+## Plan review -- claude-e4f56026 (independent Reviewer) -- 2026-12-13
+
+I read the plan at `cc1739f30` against the tree: both progress readers, the store's JSON pair, `native.py`'s copy, `_launch_plugin`, `source_hashes` and the `_RETIRED_INSTALLS` rules. I ran nothing. Most "What exists" claims hold.
+
+1. **Length.** The plan is 1,358 words; the template says about 1,000, and the Maintainer asked for multiple plans if needed. Closed by splitting: plan 1a is work items 1 and 2 (formats, progress file, naming rules); plan 1b is items 3 to 6 (imports, public names, the `launch.py` rename, shipped copies). The mechanical renames then do not hide the security-relevant merge in one review.
+2. **Run-log mark.** Item 4 puts the "launched" mark in `_launch_plugin` for every runner, but today it is set after `runner.run` returns and only when `runner.native` (`core/store.py` 1883). Python (`native = False`, `python/runner.py` 35) sets it inside its launch (line 219), after its prefix refusal and before the child starts, so a timeout still logs. Closed by wording: the core sets it before `runner.run`, and a refusal before any start must not log a launch. Name which.
+3. **Identity key.** `source_hashes` emits `native_sha256` (`native.py` 183, 927) and three tests assert the key (`test_native_runners.py` 853, `test_interpreted_rows.py` 270 and 1019). Item 5 says only that identity hashes `launch.py` and `core/process.py`. Closed by stating the key names (`launch_sha256`, `process_sha256`?) and listing those tests.
+4. **Merged-check strength.** Python's pass check requires node ids under their file and finite seconds; interpreted's requires neither. The plan routes both through hooks, which is safe. Closed by one sentence saying the shared line check is the weaker form, so interpreted gains the finite check and Python keeps its node-id hook. The plan implies this but does not say it.
+5. **Retired row.** The v0.11.0 `native.py` template digest must come from `git show v0.11.0:` of the shipped template path (the dev copy has changed since). Closed by naming that source.
+6. **Drift.** `reference-model/README.md` mentions `native.py`; item 5's list omits it.
+
+Foundations: (1) Reuse search found nothing missed; the merge is the right reuse. (2) Arc gaps are findings 2, 3 and 6. (3) Simpler: no; the work-list is sound, only its size is a problem.
