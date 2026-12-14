@@ -415,7 +415,7 @@ Everything under the candidate's `.git/` is candidate-controlled. Two controls, 
 
 New installs start with an empty exception list. Ordinary stage and apply keep your existing policy. Review older exceptions and keep only entries that your project has reviewed and still needs.
 
-The policy lives at `dev/.cairn/portable_security_policy.json`, with the project's other settings. A project that installed it under `dev/tools/` or `scripts/` has it moved there by the upgrade, edits kept. In Cairn's own tree a second file of the same name, `dev/release/portable_security_policy.json`, is the release-scan policy: it names Cairn's own history and is not this module's default. The adopter file starts with no `fingerprints`.
+The policy lives at `dev/.cairn/portable_security_policy.json`, with the project's other settings. A project that installed it under `dev/tools/` or `scripts/` has it moved there by the upgrade, edits kept. Cairn uses a separate policy for its own release history. That file stays in Cairn’s source repository. The adopter file starts with no `fingerprints`.
 
 ```
 python dev/tools/security.py sweep --target . --policy dev/.cairn/portable_security_policy.json

@@ -1862,7 +1862,12 @@ def test_retired_file_replacements_are_installed():
     installed = {dst for _, dst, _ in s.install_manifest()}
     for _, old_path, _, _, replacement in C._RETIRED_INSTALLS:
         if replacement is not None:
-            assert replacement.split()[0] in installed, (old_path, replacement)
+            entry = shlex.split(replacement.removeprefix("python "))[0]
+            if entry == "install/labels.py":
+                assert old_path.endswith(("/bootstrap_github_labels.py", "/bootstrap_gitlab_labels.py"))
+                assert (ROOT / entry).is_file()
+            else:
+                assert entry in installed, (old_path, replacement)
 
 
 def test_a_planted_record_for_a_plain_project_file_is_never_retired(

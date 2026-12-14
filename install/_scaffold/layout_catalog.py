@@ -126,6 +126,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/_git_read/reads.py', 'dev/tools/_git_read/reads.py', True, 'templates/skills/_lib/_git_read/reads.py', 'dev/tools/_git_read/reads.py'),
     ('skills', 'templates/skills/_lib/_git_read/hook_index.py', 'dev/tools/_git_read/hook_index.py', True, 'templates/skills/_lib/_git_read/hook_index.py', 'dev/tools/_git_read/hook_index.py'),
     ('skills', 'templates/skills/_lib/tool_startup.py', 'dev/tools/tool_startup.py', True, 'templates/skills/_lib/tool_startup.py', 'dev/tools/tool_startup.py'),
+    ('skills', 'templates/skills/_lib/_session/model_selection.py', 'dev/tools/_session/model_selection.py', True, 'templates/skills/_lib/_session/model_selection.py', 'dev/tools/_session/model_selection.py'),
     ('skills', 'templates/skills/_lib/_session/environment.py', 'dev/tools/_session/environment.py', True, 'templates/skills/_lib/_session/environment.py', 'dev/tools/_session/environment.py'),
     ('module:work-intents', 'templates/modules/team-gated/intent.py', 'tools/intent.py', True, 'templates/modules/team-gated/intent.py', 'dev/tools/intent.py'),
     ('skills', 'templates/skills/_lib/meter.py', 'tools/meter.py', True, 'templates/skills/_lib/meter.py', 'dev/tools/meter.py'),
