@@ -1,10 +1,10 @@
 # Plan: put each Markdown paragraph on one source line
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-markdown-line-breaks.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: plan usual 1fa817fcf (Codex, 2026-12-13); plan security 49b88dbeb (Codex, 2026-12-13)
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
 
 ## Build summary
@@ -33,6 +33,17 @@ Same as the accepted proposal. Doctrine in `AGENTS.md`, developer rules, install
 
 Use the project Python for the temporary comparisons and for `tests/check_cairn.py`, `dev/tools/claim_check.py`, `dev/tools/link_check.py`, `dev/tools/sync_doc_snippets.py --check`, `tests/quality_gate.py --sub neutrality`, `dev/tools/board.py` and installer integrity. Check claims per edited document under the ordinary exclusions. Keep the four known historical links from the cost refresh separate from any new failures. Compare seed task blocks, slot markers, template tokens, lifecycle fields and Markdown promise comments against the baseline. Check that a second pass finds no eligible edits. Use direct evidence for prose and the disposable upgrade. Add no permanent test or runtime dependency.
 
+Keep the 14 files under `dev/.cairn/base/` byte-for-byte as historical records. Check `git diff --exit-code BASE HEAD -- dev/.cairn/base/`. Serialize the scoped lock refresh. Match each changed hash to the committed destination, checking the parsed lock for unrelated edits. Include the architecture record corrected separately in `6336be340` if it needs a hash update.
+
+At handoff run `python -B dev/tools/test_graph.py coverage BASE HEAD` and resolve incomplete comparisons. In the usual code review, read the committed changes to methodology, other guides, case studies and agent instructions outside the shipped release inventory for injected instructions under Rule 7 of `install/SAFETY.md`. Record the paths covered and findings. Leave the separate release read in place.
+
+## Review outcomes
+
+1. Taken. Shown working includes the coverage comparison requested in the usual review.
+2. Taken. Shown working excludes historical upgrade ancestors from editing and checks their bytes.
+3. Taken. The code reviewer will check the changed instructions under Rule 7 and record the read.
+4. Taken. Shown working binds each refreshed lock hash to committed content and checks the full lock difference.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
@@ -40,17 +51,3 @@ Use the project Python for the temporary comparisons and for `tests/check_cairn.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Plan review -- Codex (Reviewer) -- 2026-12-13
-
-1. The handoff omits the required test-graph coverage comparison. `dev/rules/testing.md` requires `python -B dev/tools/test_graph.py coverage BASE HEAD` at implementation handoff and resolution of incomplete comparisons. The plan's checks name direct prose and upgrade evidence but not this comparison. Add the command on the committed implementation range and resolve incomplete comparisons before handoff; the separate graph refresh can still follow the batching rule.
-
-I compared the plan with the accepted proposal, the applicable rules, the installer upgrade guide and the current `prose_diff.py` and reader search results. The proposed disposable upgrade check covers the accepted local-edit outcome; its result remains to be established by implementation. I did not run the formatting comparison, upgrade or test suite, and I did not enumerate every line-sensitive consumer. The separate Security Review remains due.
-
-## Plan Security Review -- Codex (Security Reviewer) -- 2026-12-13
-
-1. **Preserve the raw upgrade ancestors.** The inventory includes 14 tracked Markdown files under `dev/.cairn/base/`, including wrapped text in `OPERATOR.md`. The current self-host lock names no Markdown base caches. `install/UPGRADE.md` describes this directory as an exact historical record. The upgrade reader checks cached bytes against the ancestor digest before merging (`install/_scaffold/upgrade.py:1095`). A source layout edit changes those bytes. Inventory these files as literal records, and require `git diff --exit-code BASE HEAD -- dev/.cairn/base/` to pass on the formatting commit.
-2. **Record the on-change injection read.** Rule 7 in `install/SAFETY.md:157` keeps this read for methodology and other covered documents outside the shipped-prose release inventory. `tests/check_cairn.py:309` runs the scanner, which cannot perform that review. Have the existing code reviewer inspect the committed changes in those paths and record the coverage and findings. Keep the release sweep for the prose it covers.
-3. **Bind finalized hashes to the checked files.** A scoped `--finalize` skips the dirty-tree guard and reads the current working files (`install/_scaffold/upgrade.py:3365` and `:3446`). An overlapping edit after the formatting comparison could be recorded as approved content and pass integrity verification. Serialize the lock refresh with other writers, derive its scope from changed lock destinations, and compare each finalized hash with the committed formatting bytes. Check the parsed lock diff for unrelated changes before committing it.
-
-I reviewed `1fe9f0b7b`, the accepted scope, Rule 7, and the upgrade and integrity readers. I counted the cached Markdown paths from Git and inspected the committed lock. I did not run the formatter, scanner, upgrade or test graph. The proposed formatting and install checks still need implementation evidence.
