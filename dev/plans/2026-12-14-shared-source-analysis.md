@@ -1,7 +1,7 @@
 # Plan: Share source analysis between Architecture and the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-shared-source-analysis.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual dd933588a (Codex Terra, 2026-12-14); plan security 14db4cedd (Codex Sol, 2026-12-14)
