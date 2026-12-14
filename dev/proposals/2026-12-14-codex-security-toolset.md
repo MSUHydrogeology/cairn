@@ -1,8 +1,8 @@
 # Include content scanning everywhere and offer one additional security toolset
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual 4ea7f9a52 (Codex, 2026-12-14)
@@ -102,3 +102,11 @@ A project can omit basic content scanning, a move changes other checks without a
 1. Taken. “Preserve what runs” records the duties before migration and settles conflicting settings before applying them.
 2. Taken. “Keep independent checks independent” and the evidence plan cover both loaders before first execution.
 3. Taken. “Upgrade once” requires edited instructions to remain active and the evidence plan follows a local trigger through upgrade.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer wrote
+
+> Okay, I accept the security proposal as revised. Go ahead to implementation
