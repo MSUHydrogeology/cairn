@@ -1,7 +1,7 @@
 # Plan: Upgrade to the consolidated project tools
 
 **Source proposal**: [Consolidate project tools](../proposals/archive/2026-12-14-codex-consolidate-project-tools.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Proposal costs**: omit
 **Opened**: 2026-12-14
@@ -62,6 +62,10 @@ The v0.11.0 cases exercise a filled mapping, custom checker, edited legacy tool 
 1. Taken, Security Review. Work item 1 and the public collision check bind the new default to Cairn's selected source and the verified stage bytes.
 2. Taken, Security Review. Work item 3 requires the current guide instruction and the trusted baseline, and the review-only check exercises that distinction.
 3. Taken, Security Review. Work item 3 and the missing or linked replacement check preserve pending records in both finalization forms.
+
+## Implementation closeout -- Codex -- 2026-12-14
+
+The v0.11.0 project kept its filled model mapping, custom checker and edited old tool. The installer waited for working replacements. In the stock retirement probe, explicit removal cleared six unchanged scripts and retained the edited seventh. The graph passed the corrected case and the independent review found no additional issue. I did not change the checks for a stale stage or a protected launcher.
 
 ## Plan costs
 
