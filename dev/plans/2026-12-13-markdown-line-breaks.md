@@ -1,7 +1,7 @@
 # Plan: put each Markdown paragraph on one source line
 
 **Source proposal**: dev/proposals/archive/2026-12-13-codex-markdown-line-breaks.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-13
 **Reviews**: none yet
