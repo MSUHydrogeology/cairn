@@ -200,10 +200,7 @@ copies.
    `_constant` repeated `core/store.py` `_refuse_duplicates` and
    `_refuse_constant`. One `formats.load_json` now serves the store, the
    interpreted rows, MATLAB and Rust.
-3. `dev/tools/_meter/config.py` `_object` and `_constant` repeat
-   `_unique_object` and `_reject_constant` in the same file (carried over from
-   `meter.py` at v0.10.0). `readers.py` imports the second pair. Removes about
-   9 lines. Preserving check: the Meter reader tests.
+3. Done. Meter’s configuration and log readers now share `unique_object` and `reject_constant` in `dev/tools/_meter/core/config.py`. The Meter reader tests check the result.
 
 Optional, low value: the one-line JSON hash in `core/environment.py` `binding`,
 `core/release.py`, `core/config.py` (two) and `languages/python/environment.py`

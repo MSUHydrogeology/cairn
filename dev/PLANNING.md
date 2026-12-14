@@ -91,6 +91,7 @@ Focus (Maintainer, 2026-12-07): unattended operation, moved from v0.11. The Dash
 | 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
 | 5 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 | 6 | Consolidate the security functions in `dev/tools/` into one `security` toolset. | Propose how to group the existing tools and share common work while preserving each independent check and when it runs. | [Protected surfaces](rules/protected-surfaces.md) · [Current tools](tools/) |
+| 7 | Improve the architecture module’s guidance on organizing code. | Use the Test Graph, Code Map and Meter changes to show when to split a large file, share helpers and keep language or provider details in plugins. Needs a proposal. | [Architecture module](../templates/modules/team-gated/architecture-review.md) · [Cairn examples](measurement/architecture_review.md) |
 
 ## Deferred follow-ups
 
