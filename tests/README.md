@@ -55,7 +55,7 @@ The registry supports two entry types:
 
 Worked example (the number and its comment share one line):
 
-> Cairn's `claim_check` watch file is currently 1722 lines `<!-- verify: claim_check_watch_file_lines -->`.
+> Cairn's `claims.py` watch file is currently 1770 lines `<!-- verify: claim_check_watch_file_lines -->`.
 
 `verify_counts.py` re-measures that file and flags the line above if the line count changes.
 
