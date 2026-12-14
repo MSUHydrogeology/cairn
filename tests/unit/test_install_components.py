@@ -749,7 +749,7 @@ class TestInstallLockfileRecordsKeepTheirShape:
     RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
                    "src", "verbatim"}
     TOP_KEYS = {"board_offers", "cairn_commit", "cairn_version", "files",
-                "modules", "optional_templates", "profile", "schema",
+                "modules", "optional_templates", "profile", "schema", "security",
                 "source_licenses", "source_repository", "tokens"}
 
     @pytest.mark.parametrize("preset", (*ONBOARDING_TASK_COUNTS, None))
@@ -784,6 +784,7 @@ class TestInstallLockfileRecordsKeepTheirShape:
         lock = read_lockfile(target)
         assert lock is not None
         assert set(lock) == self.TOP_KEYS
+        assert set(lock["security"]) == {"checks"}
         keys: set[str] = set()
         for record in lock["files"]:
             keys |= set(record)

@@ -120,14 +120,17 @@ def test_selected_modules_have_usable_tasks(tmp_path: Path) -> None:
     ).hexdigest()
 
 
-def test_empty_selection_has_no_module_tasks(tmp_path: Path) -> None:
+def test_empty_selection_keeps_only_the_content_baseline(tmp_path: Path) -> None:
     cfg = tmp_path / "profile.yml"
     cfg.write_text("project_name: EmptyRoster\ntest_command: pytest\nmodules: []\n",
                    encoding="utf-8")
     assert main(["--config", str(cfg), "--target", str(tmp_path),
                  "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
     assert "**reflections**" not in _seed_slot(tmp_path)
-    assert "module id=" not in (tmp_path / "dev/modules/README.md").read_text()
+    inventory = (tmp_path / "dev/modules/README.md").read_text()
+    assert [line for line in inventory.splitlines() if "module id=" in line] == [
+        "<!-- cairn:module id=content-security -->"
+    ]
 
 
 def test_unselected_modules_have_no_tasks_or_inventory_rows(tmp_path: Path) -> None:
