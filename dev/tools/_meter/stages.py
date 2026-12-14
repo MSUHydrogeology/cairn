@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import re
+from bisect import bisect_right
 from datetime import datetime, timezone
+from operator import itemgetter
 from pathlib import Path
 
 from .config import (
@@ -229,9 +231,9 @@ def _build_stage_index(stages, events=()):
 
 
 def _stage_at(timeline, instant_dt):
-    if not timeline:
-        return None
-    return next((entry for entry in reversed(timeline) if entry[0] <= instant_dt), None)
+    """Return the active entry and the index of the first later declaration."""
+    following = bisect_right(timeline, instant_dt, key=itemgetter(0))
+    return (timeline[following - 1] if following else None), following
 
 
 def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
@@ -241,8 +243,9 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
     - Prefer a run's own declaration. An explicit end stops inheritance.
     - A corroborated launch keeps the parent's step at launch across later
       switches. A child message alone cannot establish that continuity.
-    - For paired calls, do not backfill before a child's first declaration.
-      Allow one verified intermediary and respect every contributing end.
+    - Before a paired child's first declaration, estimate its step at launch
+      only if that first declaration starts work on the same document.
+    - Allow one verified intermediary and respect every contributing end.
     - Never inherit through missing, conflicting or out-of-order evidence.
     """
     kind = record["run_kind"]
@@ -255,7 +258,7 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
     timeline = stage_index.get((project_alias, key), ())
     if timeline is None:
         return "untied", None, None, "conflict"
-    own = _stage_at(timeline, instant_dt)
+    own, _ = _stage_at(timeline, instant_dt)
     if own is None and timeline and kind == "subagent" and not scope:
         own = timeline[0]  # Preserve the original unscoped subagent convention.
     if own is not None:
@@ -271,9 +274,13 @@ def assign_reply(project_alias, record, instant_dt, stage_index, source_tools):
             "no_launch" if kind == "subagent" else "no_declaration")
         return "untied", None, None, reason
 
+    inherited = _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools)
     if timeline and "kind" in link:
-        return "untied", None, None, "before_declaration"
-    return _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools)
+        _, first_plan, first_step = timeline[0]
+        if (first_step == ARCHIVE_STAGE_END or inherited[0] != "tied"
+                or first_plan != inherited[1]):
+            return "untied", None, None, "before_declaration"
+    return inherited
 
 
 def _launch_step(link, project_alias, record, instant_dt, stage_index, source_tools):
@@ -282,10 +289,11 @@ def _launch_step(link, project_alias, record, instant_dt, stage_index, source_to
     parent = stage_index.get((project_alias, link["parent_scope"]), ())
     if parent is None or instant_dt < start:
         return "untied", None, None, "conflict"
+    launch, following = _stage_at(parent, start)
     if "kind" in link:
         finish = _parse_utc_instant(link["finished_at"])
         if link["kind"] == "call":
-            if any(start < dt <= finish for dt, _, _ in parent):
+            if following < len(parent) and parent[following][0] <= finish:
                 return "untied", None, None, "conflict"
         elif instant_dt > finish:
             return "untied", None, None, "no_launch"
@@ -295,16 +303,17 @@ def _launch_step(link, project_alias, record, instant_dt, stage_index, source_to
                     or _parse_utc_instant(ancestor["started_at"]) > start):
                 return "untied", None, None, "no_launch_step"
             return _launch_step(ancestor, project_alias, record, instant_dt, stage_index, source_tools)
-    launch = _stage_at(parent, start)
     if launch is None or launch[2] == ARCHIVE_STAGE_END:
         return "untied", None, None, "no_launch_step"
     _, plan, step = launch
     switched = False
-    for stamp, other_plan, other_step in parent:
-        if start < stamp <= instant_dt:
-            if other_step == ARCHIVE_STAGE_END:
-                return "untied", None, None, "parent_ended"
-            switched |= (other_plan, other_step) != (plan, step)
+    for index in range(following, len(parent)):
+        stamp, other_plan, other_step = parent[index]
+        if stamp > instant_dt:
+            break
+        if other_step == ARCHIVE_STAGE_END:
+            return "untied", None, None, "parent_ended"
+        switched |= (other_plan, other_step) != (plan, step)
     if switched:
         tools = {source_tools.get(alias) for alias in record["source_aliases"]}
         if tools not in ({"claude"}, {"codex"}):  # vendor-ok: only these readers corroborate both sides

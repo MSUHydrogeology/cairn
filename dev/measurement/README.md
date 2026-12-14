@@ -89,7 +89,9 @@ The child's own declaration wins. Declare the parent step before launch. A verif
 * For `codex`, Meter accepts a direct launch event or a paired `spawn_agent` call and result. The returned task name must match one child's path and recorded parent. Its creation time must fall within the call, with no change of step during launch.
 * For `claude`, Meter matches an Agent or Task request with its result. A child can pass a step through one intermediary. For that nested launch, Meter uses the structured child ID when available. Otherwise it can use the final ID and usage block when the child's own log agrees on source, session, project and timing. A copied block could misassign costs if the real launcher is missing. Only the child's log contributes usage.
 
-Treat these assignments as estimates. Neither new route fills time before a child's first known declaration. Missing records, deeper chains and ambiguous matches can leave replies unassigned. Check the reasons below before requesting recent recovery.
+For a paired launch, Meter can assign retained replies from before the child's first declaration. The declaration must start work on the same plan or proposal in the same project. Meter estimates the earlier step from the parent's step at launch. If the child first declares another document or ends work, those early replies stay unassigned. Meter leaves replies already combined into daily totals alone.
+
+Treat inherited assignments as estimates. Missing records, deeper chains and ambiguous matches can leave replies unassigned. Check the reasons below before requesting recent recovery.
 
 ## Read the Meter report
 

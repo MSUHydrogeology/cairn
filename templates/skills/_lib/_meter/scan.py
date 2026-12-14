@@ -1462,6 +1462,7 @@ def plan_costs(root, refresh, archive_paths=None):
     - With ``refresh``, read the logs first; never raise for a failed read.
     - For exact archive paths, return every matching plan-step row from
       either a fresh or saved read, or report that costs were unavailable.
+    - Explain in the report note that delegated step costs can be estimates.
     """
     try:
         home = _fixed_user_home()
@@ -1495,6 +1496,7 @@ def plan_costs(root, refresh, archive_paths=None):
                 raw, config, project["alias"], _models_for(models, project["alias"]), archive_paths,
                 saved_at=_now_utc()))
             note = "Saved Meter ledger. Overall coverage is unknown."
+        note += " Step costs can include estimates for delegated replies. Test time comes from recorded runs."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
             note += " Recent attribution recovery was partial."
         if report["untied"]:
