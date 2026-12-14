@@ -1287,7 +1287,7 @@ def _install_observable_git_read(target: Path, marker: Path) -> None:
     This positive tripwire proves the test marker is observable through the
     real dispatcher before each binding mutation is applied.
     """
-    helper_rel = "dev/tools/git_read.py"
+    helper_rel = "dev/tools/_git_read/__init__.py"
     helper = target / helper_rel
     source = helper.read_bytes()
     source += (
@@ -1314,6 +1314,9 @@ def _write_target_cwd_decoy(root: Path, marker: Path) -> None:
     digest = hashlib.sha256(decoy.read_bytes()).hexdigest()
     (tools / "git_read.py.sha256").write_text(digest + "\n",
                                                 encoding="ascii")
+    decoy_package = tools / "_git_read"
+    decoy_package.mkdir()
+    (decoy_package / "__init__.py").write_bytes(decoy.read_bytes())
 
 
 class TestEveryRegistryFieldIsExplicitAndATwelfthIsRefused:
@@ -1861,12 +1864,12 @@ class TestInstalledGitReadBindingThroughDispatcher:
         assert not decoy_marker.exists(), "CWD supplied the helper"
         marker.unlink()
 
-        helper = target / "dev" / "tools" / "git_read.py"
+        helper = target / "dev" / "tools" / "_git_read" / "__init__.py"
         original_helper = helper.read_bytes()
         if mutation == "missing-record":
             lock = _lockfile_object(target)
             lock["files"] = [item for item in lock["files"]
-                             if item.get("dst") != "dev/tools/git_read.py"]
+                             if item.get("dst") != "dev/tools/_git_read/__init__.py"]
             _write_lockfile_body(target, lock)
         elif mutation == "missing-leaf":
             helper.unlink()
@@ -1914,7 +1917,7 @@ class TestInstalledGitReadBindingThroughDispatcher:
                 # resolved root moves too, so it refuses the missing lock first.
                 assert "install lockfile unavailable" in leg["detail"]
             else:
-                assert "dev/tools/git_read.py" in leg["detail"]
+                assert "dev/tools/_git_read/__init__.py" in leg["detail"]
         assert not marker.exists(), "mutated helper ran its positive tripwire"
         assert not decoy_marker.exists(), "CWD supplied the helper"
 
@@ -2108,13 +2111,13 @@ class TestHostileChildAndTamperedBindingThroughTheInstalledDispatcher:
                      "dev/tools/tool_startup.py", id="content-root-helper-unrecorded"),
         pytest.param("content-security", "linked-leaf", "dev/tools/tool_startup.py",
                      id="content-root-helper-linked"),
-        pytest.param("content-security", "linked-parent", "dev/tools/git_read.py",
+        pytest.param("content-security", "linked-parent", "dev/tools/_git_read/__init__.py",
                      id="content-member-parent-linked"),
         pytest.param("content-security", "unrecognized-key",
                      "dev/.cairn/content_scan_allowlist.txt",
                      id="content-member-unknown-key"),
         pytest.param("content-security", "wrong-typed-living-state",
-                     "dev/tools/git_read.py", id="content-member-wrong-type"),
+                     "dev/tools/_git_read/__init__.py", id="content-member-wrong-type"),
     ])
     def test_a_tampered_binding_degrades_before_the_runner_launches(
             self, tmp_path: Path, module_id: str, mutation: str,
