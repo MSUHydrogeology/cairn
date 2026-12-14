@@ -1,10 +1,10 @@
 # Plan: Python's selection facts leave the graph core
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-test-graph-plugin-boundary.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
-**Reviews**: none yet
+**Reviews**: plan usual a2b666d4d (Claude (independent Reviewer), 2026-12-13)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -24,8 +24,8 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/2026-12-13-split-st
 - **Search 1** (`git grep -i -E "pytest|xdist|conftest|junit"` over `core/`) finds 62 lines. Setup facts: 32 (`index.py` 16, `guards.py` 6, `select.py` 6, `keys.py` 2, `paths.py` 2). `replay --junit`: 10 (`select.py` 7, `cli.py` 3). `init`: 13 (`initialize.py`). The format-13 translation: 7 (`store.py` 44 and 419 to 433). Searches 2 and 3 find 0. `git grep -i fixture` over `core/` finds 28 lines.
 - **Setup facts are already reader calls, with pytest names.** The core calls `reader.is_support`, `plugin_candidates` and `fixture_kinds` and reads the summary fields `fixtureArgs`, `plugins` and `fixtureNames`; `scan.Reader` answers them neutrally for the other nine languages. Two names clash: `index['plugins']` (setup modules) beside `config['plugins']` (languages), and "support" for both `conftest.py` and `TestFiles.support_prefixes`. `select.py` line 408 names the unit `'@pytest_plugins'`; `keys.py` line 77 names the kind `'fixture'`.
 - **`replay --junit`** (`select._junit_seconds`) maps pytest's class names to `.py` paths. No test or document uses it. Every runner already saves each file's `seconds` (`store.py` line 59).
-- **`init`** (`core/initialize.py`) reads pytest's `testpaths`, finds Python packages, picks or writes a Python canary test and writes `pytest_config`; `convert_table` lists Python's six old keys (line 266).
-- **Python plugin names in the core** (`'python'` as a language, not the tools' interpreter): `config.py` 77 (`python_input`) and 347 (`guard_marker`, handed over by plan 2); `keys.py` 351; `initialize.py` 123, 258, 276, 277; `roster.py` 188 and 202 (a Python fallback when no language is enabled); `release.py` 243; `store.py` 411.
+- **`init`** (`core/initialize.py`) reads pytest's `testpaths`, finds Python packages, picks or writes a Python canary test and writes `pytest_config`; `convert_table` lists six old keys (line 266), the same set as Python's `program_keys` (`languages/python/runner.py` line 659).
+- **Python plugin names in the core** (`'python'` as a language, not the tools' interpreter): `config.py` 77 (`python_input`) and 347 (`guard_marker`, handed over by plan 2); `keys.py` 351; `initialize.py` 123, 258, 276, 277; `roster.py` 188 and 202 (a Python fallback, reached only when `pyproject.toml` has no graph table, as in the fixtures of `tests/contract/test_test_graph_roster.py`); `release.py` 243; `store.py` 411.
 - **Only Python's project input selects.** `select._edited_owner_tests` compares `input:` keys only for Python's tracked interpreter (line 254). MATLAB's tracked `python` program, a `project_inputs` path, makes saved passes stale but selects nothing there.
 
 **Python capabilities this plan moves, and who could use them.**
@@ -35,9 +35,9 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/2026-12-13-split-st
 | `conftest.py` sets up the tests below it | reader `is_folder_setup` | R's `setup-*.R` and `helper-*.R` (the proposal's example) |
 | `pytest_plugins` registers setup modules | `setup_module_candidates`, `SETUP_REGISTRATION_UNIT`, `setupModules` | none known |
 | Fixtures a test asks for by name | `setupRequests`, `requestedNames`, `setup_kinds` | Rust's `rstest` fixtures (expected, not checked) |
-| A tracked interpreter as a result input | existing `project_inputs`, new flag `inputs_select` | MATLAB's `python` program, after a Decision |
+| A tracked interpreter as a result input | existing `project_inputs`, new flag `inputs_select` | MATLAB's `python` program, in this plan (the Plan change) |
 | The guard mark's name | runner set `marker_keys` | any `applies_marks` runner |
-| `init` defaults and old-table conversion | `init_defaults`, `entry_from_moved` | Julia's `Project.toml`, R's `DESCRIPTION` |
+| `init` defaults and old-table conversion | `init_defaults`; the existing `program_keys` | Julia's `Project.toml`, R's `DESCRIPTION` |
 | Seconds per file in `replay` | the saved graph | every language now |
 
 **Planned symbols.**
@@ -48,68 +48,68 @@ Line numbers are at `5bd8c26bf`, after the split (`dev/plans/2026-12-13-split-st
 | Reader `setup_module_candidates(folder, name)` | Renamed from `plugin_candidates`: the paths one registration could name, in order. |
 | Reader constant `SETUP_REGISTRATION_UNIT` | New, default None: the file-level unit whose change alters what a folder setup file registers (Python: `'@pytest_plugins'`). |
 | Reader `setup_kinds(layout)` | Renamed from `fixture_kinds`. Values `'by_name'` (reaches the tests that ask for it) and `'all_below'` (every test below; was `'autouse'` and `'hook'`). |
-| Summary and index names | `setupRequests` (was `fixtureArgs`), `setupModules` (was `plugins`), `requestedNames` (was `fixtureNames`); index `folderSetups`, `setupModules`, `setupProviders`. `FACTS_FORMAT` goes from 6 to 7. |
+| Summary and index names | `setupRequests` (was `fixtureArgs`), `setupModules` (was `plugins`), `requestedNames` (was `fixtureNames`); index `folderSetups` (was `conftests`), `setupModules` (was `plugins`), `setupProviders` (was `fixtureModules`, `index.py` line 369). `FACTS_FORMAT` goes from 6 to 7, which also discards Code Map's saved facts once (`templates/modules/team-gated/_code_map/analysis.py` line 184 reads it). |
 | `paths.is_folder_setup`, `guards.setup_closure` | Renamed from `is_conftest` and `fixture_closure`; bodies unchanged. |
-| Runner flag `inputs_select` | New. A change to one of the runner's `project_inputs` selects its tests. Python sets it; no other runner's selection changes. |
+| Runner flag `inputs_select` | New. A change to one of the runner's `project_inputs` selects its tests. Python and MATLAB set it (the Plan change); the compiled rows' selection does not change. |
 | Python runner `project_inputs(entry)` | Reuses the existing hook: returns the tracked `python_interpreter`. Replaces `config.python_input`. |
 | Runner set `marker_keys` | New, like `root_file_keys`: entry keys whose value is a mark name the table's other markers must differ from (Python: `guard_marker`). |
-| Runner hook `init_defaults(root, parsed, *, tests, required)` | New. Promises: return the tests folder, code roots, `pythonpath`, entry keys and any canary file to write, or None when the language has no tests there; with `required`, refuse with its own fixed text instead of None. |
-| Runner hook `entry_from_moved(moved)` | New. Promises: return the entry keys an older table's top-level keys become (Python: `canary` becomes `canaries`). |
+| Runner hook `init_defaults(root, parsed, *, tests, required)` | New. Promises: return `{'tests', 'roots', 'pythonpath', 'entry', 'canary'}` (folder name; `(path, kind)` pairs; folder list; entry keys; `(relative path, text)` or None), or None when the language has no tests there; with `required`, refuse with its own fixed text instead of None. It writes nothing. |
 | `dev/tools/_test_graph/languages/python/initialize.py` | New: Python's `init` defaults, moved from `core/initialize.py`. |
-| Registry `FORMAT_13_NAMES` | New, in `languages/__init__.py`: the runner names and fingerprint part a format-13 graph used. |
-| `cli._saved_seconds(root, config)` | New private helper: the newest saved seconds of each test file, or `{}`. |
+| Registry `FORMAT_13_NAMES` | New, in `languages/__init__.py`: the runner names and fingerprint part a format-13 graph used. It relocates those strings to the registry, which names every language; it goes with the format-13 conversion under the `_CONVERTED_FROM` rule (`store.py` line 47). |
+| `cli._saved_seconds(root, config)` | New private helper: each test file's seconds from its newest `pass` record; a file with none is left out. |
 | `select.replay(root, pathCommits, seconds, out, err, config)` | Extended: takes seconds instead of a JUnit path. |
 
 ## The work
 
 1. **Setup facts.** Rename the reader calls, summary fields and index keys in `languages/scan.py`, `languages/python/reader.py`, `core/paths.py`, `core/index.py`, `core/guards.py`, `core/keys.py`, `core/select.py` and `core/coverage.py`. `select.py` line 408 compares with the reader's `SETUP_REGISTRATION_UNIT`. `coverage`'s handoff reason `fixture-request` becomes `setup-request`. Raise `FACTS_FORMAT`. Reword the docstrings that say conftest, fixture or plug-in (`core/facts.py`, `core/select.py`, `core/guards.py`, `core/coupling.py`). Result-key names, such as `support:`, stay, so saved results stay current.
-2. **Python's interpreter input.** Python's runner gains `project_inputs` and `inputs_select`. `config.python_input` and its uses in `config.py`, `keys.py` and `select.py` go; `_edited_owner_tests` compares the inputs of `inputs_select` runners.
+2. **Tracked program inputs select.** Python's runner gains `project_inputs` and `inputs_select`; MATLAB's runner (`languages/matlab/runner.py`), which already has `project_inputs`, gains `inputs_select`, so an edit to its tracked `python` program selects its tests as Python's interpreter does (the Plan change). `config.python_input` and its uses in `config.py`, `keys.py` and `select.py` go; `_edited_owner_tests` compares the inputs of `inputs_select` runners.
 3. **Guard marker.** `config.py` gathers the mark names from every enabled entry's `marker_keys`; the refusal texts stay.
-4. **`init`.** `core/initialize.py` keeps the table text, validation, atomic write and the `--plugin` entry. It asks each runner offering `init_defaults`, with `required` when there is no `--plugin`. `_init_testpaths`, package finding, the canary choice and its test text, and `pytest_config` move to `languages/python/initialize.py`. `convert_table` builds each language's entry through `entry_from_moved` and that language's test-file rule. `cli.py` help and messages stop naming Python.
-5. **`replay`.** Remove `--junit` and `_junit_seconds`. `cli` passes `_saved_seconds`; an absent or unreadable graph prints no seconds lines, as a run without `--junit` does now. Update the usage lines in `core/cli.py`, `core/select.py`, `dev/tools/test_graph.py` and its shipped twin.
-6. **Format-13 translation.** `store._runner_names_of_old_graph` takes its names from `FORMAT_13_NAMES`; line 44 is reworded. It drops and renames exactly what it does now.
-7. **Roster.** `roster.py` line 188 tests whether a language names its files by suffix (`name_test is None`), and line 202 uses only enabled languages.
+4. **`init`.** `core/initialize.py` keeps the table text, validation, atomic write and the `--plugin` entry. It asks each runner offering `init_defaults` in registry order. Without `--plugin`, `required` is set only when one runner offers the hook (Python, today); with several, all are asked without it and none answering is a core refusal naming `--plugin`. Answers combine: roots and `pythonpath` are joined, and two different tests folders are refused. The core keeps writing each canary file inside `write_replacing`'s `before_replace` and removing it if the write fails, as lines 224 to 250 do now. `_init_testpaths`, package finding, the canary choice and its test text, and `pytest_config` move to `languages/python/initialize.py`. `convert_table` builds each language's entry from its runner's `program_keys`, turns `canary` into `canaries` and keeps `canary_folders` (both keys any entry may hold), and checks for tests with that language's test-file rule. No new conversion hook is needed. `cli.py` help and messages stop naming Python.
+5. **`replay`.** Remove `--junit` and `_junit_seconds`. `cli` passes `_saved_seconds`. `seconds X of Y` then means: X, the saved pass seconds of the selected files; Y, their sum over every file with a saved pass. An absent graph prints one stderr line, `no saved graph: no seconds`, and no seconds lines; a graph that cannot be read refuses with status 2, as a bad JUnit file does now. Update the usage lines in `core/cli.py`, `core/select.py`, `dev/tools/test_graph.py` and its shipped twin.
+6. **Format-13 translation.** `store._runner_names_of_old_graph` takes its names from `FORMAT_13_NAMES`; line 44 is reworded. It drops and renames exactly what it does now. Search 1 reaches 0 here by relocation, not deletion.
+7. **Roster.** `roster.py` line 188 tests whether a language names its files by suffix (`name_test is None`). Line 202 uses only enabled languages, and a `pyproject.toml` with no graph table, or one enabling no language, is refused with fixed text instead of finding no tests. The `_config` fixture of `tests/contract/test_test_graph_roster.py` adds a Python entry, so its tests check what they checked before.
 8. **Shipped copies.** Mirror every change under `templates/modules/default-on/_test_graph/`, add `templates/modules/default-on/_test_graph/languages/python/initialize.py` with an `InstallSpec` in `install/_scaffold/config.py`, update `tests/quality_gate_unused_def_whitelist.py` if a name it lists changes, refresh lock rows, and repoint any `Guards:` line naming a renamed or moved function.
 
 Doctrine surface: none. Plan 5 updates the docs.
 
 **Left in the core, by reason.** `store.py` line 411 drops Python's unnamed skips from an older graph; plan 4 gives every language named skips, so the rule becomes general there. `release.py` line 243 reads Python's version for the roster policy's `release_python`, a project policy key that names Python by design (`dev/plans/archive/2026-12-10-green-graph-release.md`). Making it neutral would rename an adopter's policy key, which no plan of this proposal lists.
 
-**Not changed: MATLAB's tracked program input.** Making every `project_inputs` path select would change selection, which needs a proposal (`dev/rules/protected-surfaces.md`). The closeout records it as `Remaining:` for the Maintainer to place.
+**Not changed: the compiled rows' program inputs.** `languages/build.py` line 767 gives C, C++, Fortran and Java tracked program inputs that still make saved passes stale without selecting. The Maintainer's word names MATLAB's; the closeout records the compiled rows as `Remaining:` for the Maintainer to place.
 
 ## Scope check
 
-Plan 3 as the proposal lists it, plus three items in the proposal's scope that earlier plans left: plan 2's `guard_marker` handoff, the other Python plugin names above (change 1, "names no language"), and the 7 format-13 lines, since the proposal says each boundary search "must find nothing after the change". Two exceptions are named above with reasons.
+Plan 3 as the proposal lists it, plus three items in the proposal's scope that earlier plans left: plan 2's `guard_marker` handoff, the other Python plugin names above (change 1, "names no language"), and the 7 format-13 lines, since the proposal says each boundary search "must find nothing after the change". Two exceptions are named above with reasons. The Plan change adds one selection change: MATLAB's tracked program input selects its tests, as Python's does.
 
-`replay` uses a lighter mechanism than a hook: saved seconds give each selection's seconds for every language, with no parser. Nothing else differs.
+`replay` uses a lighter mechanism than a hook: saved seconds give each selection's seconds for every language, with no parser. It differs from `--junit` in two ways: Y covers only files with a saved pass, not one whole run, and seconds come from each file's latest pass, not from one run.
 
 ## Shown working
 
-- **Selection unchanged.** `test_each_selection_route_selects_exactly_its_tests` (including its four `conftest` routes and its `plugin-registration` route) and `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`), and `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`), pass with expected selections unedited.
+- **Selection unchanged.** `test_each_selection_route_selects_exactly_its_tests` (including its four `conftest` routes and its `plugin-registration` route) and `test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_that_have_no_list` (`tests/unit/test_test_graph_select.py`), and `test_a_calls_edit_changes_its_promise_key` (`tests/test_test_graph_matlab_reader.py`), pass with their existing expected selections unedited.
 - **Direct check.** `select` on `0e078f3d4~1 0e078f3d4` and `29cb2f600~1 29cb2f600` (both edit `tests/conftest.py`) prints the same output with base and final code, on one checkout frozen at `5bd8c26bf`. The closeout records both outputs' hashes.
 - **Interpreter input.** A temporary planted check, deleted before commit: in a project with a tracked relative `python_interpreter`, an edit to that file selects the Python tests, with base and final code.
+- **MATLAB's program input.** `test_each_selection_route_selects_exactly_its_tests` gains one route case, `matlab-program-input`: a project with a MATLAB entry whose `python` program is a tracked relative file and one MATLAB test; an edit to that program selects that test. It fails at the base code, where the test is not selected. No other case's expected selection changes; if the shared fixture cannot take a MATLAB entry without that, the case builds its own project. The Plan change authorizes this edit to a protected test.
 - **`init`.** `test_init_and_the_table_refuse_unsafe_or_incomplete_setups`, `test_init_reads_the_one_testpaths_folder_and_refuses_others` and `test_init_convert_moves_an_older_python_table_and_refuses_a_commented_multiline_key` (`tests/unit/test_test_graph_select.py`) pass unedited. After the commit, only `test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green` of `tests/release/test_test_graph_port.py` runs (the Maintainer's rule for that file, recorded in plan 2).
 - **Saved results survive.** `test_init_convert_converts_a_format_13_graph_keeping_file_records_and_python_results` and `test_format_11_graph_converts_on_write_and_keeps_its_results` (`tests/test_test_graph_store.py`) pass unedited.
-- **`replay`.** The replay case in `tests/test_test_graph_git_reads.py` passes; a direct run over two commits with Cairn's saved graph prints seconds lines.
+- **`replay`.** The replay case in `tests/test_test_graph_git_reads.py` passes. A direct run over two commits with Cairn's saved graph prints seconds lines, and one X is compared with a sum computed by hand from the saved records.
+- **Roster.** `tests/contract/test_test_graph_roster.py` passes with only its fixture changed; a project with no graph table gets the refusal once, by a scratch probe.
 - **Checks no weaker.** A scratch table probes the guard-marker refusal once; the code review answers what could now pass that failed before.
 - **The boundary.** At the last commit, search 1 finds 0 core lines (62 at `5bd8c26bf`), searches 2 and 3 stay 0, `git grep -i fixture` finds 0 (28), and the Python plugin names fall from 11 lines to the 2 named above.
 - **Graph run.** The changed test files join plans 1 and 2's deferred graph run; the count goes to the Maintainer first. Plain `pytest` is never run on them.
 - **Copies and prose.** Shipped copies match byte for byte; `install/verify_integrity.py`, `claim_check` and `tests/check_cairn.py` pass.
 
-## Plan review -- Claude (independent Reviewer) -- 2026-12-13
+## Review outcomes
 
-I read the plan against `56b838141` and ran read-only searches. I ran no test. Checked and matching: search 1 finds 62 core lines, `git grep -i fixture` 28, the Python plugin names 11 lines, and every named test and commit exists. `replay --junit` has no test or document use.
+Plan review `a2b666d4d` (Claude (independent Reviewer), 2026-12-13):
 
-**Finding 1 (claim).** "Nothing else differs" for `replay` is wrong. `select.replay` prints `seconds X of Y` with `Y = sum(seconds.values())` of one full JUnit run (`select.py` lines 627 and 691 to 736). Saved seconds are per file, from mixed runs, with up to three records per outcome (`store.py` lines 59 and 655); files never run add nothing to `Y`, and a quick skip or fail record could be "newest". Also an unreadable graph now prints nothing, where a bad JUnit file refused with status 2. Closed by: the plan states which record `_saved_seconds` takes (newest pass, else none), that `of Y` covers only files with one, and what the silent case does (or a one-line stderr note); the direct run is compared with one hand-computed number.
+1. Taken: `_saved_seconds` takes the newest pass record; The work item 5 says what X and Y cover, prints a stderr line for an absent graph and refuses an unreadable one with status 2; Scope check states both differences; Shown working compares one X with a hand-computed sum.
+2. Taken: a project with no graph table, or no enabled language, is refused with fixed text instead of finding no tests (The work item 7), and the roster fixture adds a Python entry; Shown working probes the refusal once.
+3. Taken: the `init_defaults` row lists its fields and says it writes nothing; The work item 4 keeps canary writing and rollback in the core and states the `required` and combining rules.
+4. Taken: `convert_table` uses the runner's existing `program_keys`; `entry_from_moved` is dropped.
+5. Taken: the `FORMAT_13_NAMES` row and The work item 6 say search 1 reaches 0 there by relocation, and tie its removal to the `_CONVERTED_FROM` rule.
+6. Taken: the summary and index row names the Code Map reader of `FACTS_FORMAT` and maps `setupProviders` to `index['fixtureModules']`.
 
-**Finding 2 (fail-open).** Change 7 drops the `("python",)` fallback at `roster.py` line 202. `validate_table` always requires a language, so the fallback is reached only with no table; there the tier check now finds no tests and flags no unplaced file. Closed by: naming that case and either keeping a registry default or refusing with fixed text, shown once with a project that has no table.
+## Plan change -- Maintainer -- 2026-12-13
 
-**Finding 3 (design).** `init_defaults` has no return shape. Core `initialize.py` lines 224 to 250 create `tests/canary` before the replace and delete it if the write fails, and say how two runners both given `required` combine. Closed by: the field list in Planned symbols, which side owns the rollback, and the `required` rule.
+Relayed by the coordinating session, about the parity gap (an edit to MATLAB's tracked program input makes saved passes stale but selects no tests, where Python's selects), the Maintainer wrote: "No need for a proposal, it's completely fine. Make the change in Plan 3"
 
-**Finding 4 (reuse).** `convert_table`'s six-key tuple (line 266) equals the Python runner's `program_keys` (`runner.py` line 660), and `moved_keys` is already a hook. Only `canary` becomes `canaries`. Closed by: the core using `program_keys`, with the new hook (or `marker_keys`) justified where it differs.
-
-**Finding 5 (consistency).** `FORMAT_13_NAMES` moves the strings `pytestIni` and `@runner:pytest` into `languages/__init__.py`, which meets search 1 by relocation. Closed by: saying so, tying its removal to the `_CONVERTED_FROM` rule, or the Maintainer's word.
-
-**Finding 6 (arc).** `FACTS_FORMAT` is read by `templates/modules/team-gated/_code_map/analysis.py` line 184, so the raise resets Code Map facts; and `setupProviders` is never tied to `index['fixtureModules']` (`index.py` line 369). Closed by: naming both.
-
-Foundations: (1) Finding 4. (2) Findings 3 and 6. (3) None.
+Read as: MATLAB's runner sets `inputs_select` in this plan (The work item 2), and the protected selection-route test gains the `matlab-program-input` case (Shown working).
