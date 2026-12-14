@@ -1,7 +1,7 @@
 # Plan: Fold each review into the revision that answers it
 
 **Source proposal**: dev/proposals/archive/2026-12-13-claude-fold-reviews-into-revisions.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-13
 **Reviews**: plan usual ae2bf61a4 (Agent (independent Reviewer), 2026-12-13)
