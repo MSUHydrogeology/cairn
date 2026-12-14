@@ -74,3 +74,56 @@ Relayed to the Implementer by the coordinating session, the Maintainer wrote: "P
 2. The session kernel's `_load_git_read_helper`, which the graph calls across packages, becomes public (no underscore) in `dev/tools/_session/` and its shipped copy, with every caller, guard and lock row following.
 
 The Maintainer also said the planned core `environment.py` name stays as it is.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-13
+
+The split works: `store.py` keeps the saved graph and its format conversion, `select.py` keeps selection, replay and failure spread, and every other job sits in a file named for it. The code landed in `1d1bb4843` (the split), `cee694671` (Plan change item 2) and `01c8e10e3` (Plan change item 1). The graph run of the changed test files has not happened; see Remaining.
+
+**Import map (step 1).** The final layout, lowest first: `formats`, `facts`, `paths`, `process`, `config`, `trees`, `roster`, `index`, `guards`, `keys`, `select`, `store`, `environment`, `status`, `run`, `release`, `initialize`, `coverage`, `coupling`, `launcher`, `cli`. At `01c8e10e3` a parse of every import statement, function-level ones included, finds 21 modules, 81 edges and no cycle. The same check finds 3 cycles at the base `60a1a8e8b` (select and coverage, release and store, store and status), so it can see one. Placed differently from the plan's grouping:
+
+- `paths` sits below `process`, which calls `paths.session_kernel`, and `roster` sits after `trees`, because its test listing uses the Git reader.
+- A ninth new file, `guards.py`, holds guard resolution (about 830 lines). `keys.result_keys` uses the guard rules and `select.select_tests` uses `result_keys`, so the shared rules sit below both. `coverage.py`'s `_index_guards`, `_owner_names`, `_explicit`, `_member` and `_resolve` moved there too, without the underscore.
+- `run` comes before `release`, so `run_release` and the spot check stay in `release.py`. `_release_config` and `_release_fingerprint` moved down to `run.py` as `release_config` and `release_fingerprint`.
+- `plugins.py`'s `source_plugin` and `test_plugin` merged with `select.py`'s two wrappers into one function each that takes the configuration, so callers pass `config` (behaviour unchanged).
+- 109 private names called from more than one file lost their underscore. `store._roster` became `run.roster_module`, because `roster` is already a local and a module name. Its import stays lazy, so a project with no roster never loads `roster.py`. The lazy accessors `_status_core` and `_coverage_module` were removed; callers import the module.
+
+**No behaviour change.** Base code (`60a1a8e8b`) and final code (`01c8e10e3`) were each run through `cli.main` against one checkout frozen at `60a1a8e8b`, sharing the saved graph:
+
+| Command | Exit code (base, final) | stdout SHA-256, first 16 hex (base = final unless shown) | stderr SHA-256, first 16 hex |
+|---|---|---|---|
+| `select d553f908c~1 d553f908c` | 0, 0 | `3910a281ff8f33e3` (36 lines) | `1608b5d4825b5994` |
+| `select 14649b74b~1 14649b74b` | 0, 0 | `269a71e9e7b32fd3` (35 lines) | `8c8b601e6bb5d37d` |
+| `select 0e078f3d4~3 0e078f3d4` | 0, 0 | `6996b6b222fc9d00` (4 lines) | `a063b72dfe507a7f` |
+| `coverage --current` | 0, 0 | `f8cded9fed7e06bd` (3,125 lines) | `e8dc6615f36b1a38` |
+| `status` | 1, 1 | base `0190a6b2fa2e98bf`, final `387e702f3cfecf21` (390 lines each) | empty |
+
+`status` differs in two lines only. The base says "environment: accepted by the graph" and the final code says it is not, with the same change on the summary line. The cause is the Python runner's identity, not the split's logic. `python/runner.py` `_identity` hashes the bytes of `languages/interpreted.py` and `languages/python/runner.py`, and the split edited both files' imports. So the graph's promise that a runner-code edit needs a new acceptance applies, and the next `run` re-accepts the environment. The other 388 lines match. `coverage 14649b74b~1 14649b74b` and the other two ranges were also identical in an earlier run against the live checkout.
+
+**Selection unchanged.** The body and decorators of `test_each_selection_route_selects_exactly_its_tests` are identical at base and HEAD (compared by Python's parser). Only the module names in the file's imports changed. Its graph run is part of Remaining.
+
+**Nothing left behind.** A search for every moved or renamed name in every form (`select.`, `store.`, `plugins.` and their aliases, `from ... import`, and `core.<module>.<name>` and `core/<module>.py::<name>` guard forms), over `dev/`, `templates/`, `tests/` and `reference-model/`, finds 1,075 hits at the base. One of them is the known caller `languages/launch.py:733`. At `01c8e10e3` it finds none.
+
+**Shipped copy.** `diff -r` of `dev/tools/_test_graph/` against `templates/modules/default-on/_test_graph/` shows no difference. `install/verify_integrity.py --target .` reports OK for 193 files at `01c8e10e3`. `core/plugins.py` has a retired-install row with its v0.11.0 digest that points at `core/paths.py`.
+
+**Tests (step 6).** 15 test files changed their imports, guards or patch sites. The three dead guards in `tests/test_test_graph_store.py`: `_excluded_on_platform` and `_platform_companions` now name `languages/python/marks.py`, and `release_project_python_stamp`, which has no replacement, was removed. `tests/verify_reference_graph.py`'s embedded script and the whitelist comment in `tests/quality_gate_unused_def_whitelist.py` follow the moves too. No test changes what it checks: only call sites, guard names, labels and patch targets follow the moved names. In `tests/test_native_runners.py`, the `test_plugin` calls now pass a configuration.
+
+**Plan change item 1 (checked reads).** Each read was read before it changed. Changed to the kernel's `read_regular_bytes`:
+
+- `config.read_pyproject` reads `pyproject.toml` (64 KiB). An lstat check followed by a plain `open` could follow a link swapped in between.
+- `initialize._init_testpaths` reads `pytest.ini` (64 KiB). It had only a size check and followed a link.
+- `initialize.init_table` and `convert_table` reread `pyproject.toml` with a plain `open` after `read_pyproject` had checked it. One helper, `_read_pyproject_bytes`, serves both and keeps the `ValueError` text `cli` prints.
+- `store._convert_format` reads the original graph's bytes (16 MiB) for the backup. It used `read_bytes` after a checked read.
+
+A scratch probe, not kept, confirmed that a missing `pyproject.toml` still gives None and a plain one parses. A linked or oversized `pyproject.toml`, and a linked `pytest.ini`, are refused with the old fixed text. `init` on a plain project still writes its table.
+
+Not changed, by reason:
+
+- `trees.py`'s data-file reads: its walk already refuses links at every level, and data files are hashed at any size.
+- `select.py`'s `replay --commits` and `--junit` files: the person names those files on the command line.
+- `roster.py`'s line counts: they only feed a report.
+- `formats.py`'s progress reader and `process.py`'s temporary files: these are the graph's own private files.
+- The writer lock and the backup write: the Maintainer kept them as they are.
+
+**Plan change item 2.** `_load_git_read_helper` is now `load_git_read_helper` in `dev/tools/_session/{shared,interpreter,skill_copies}.py` and their shipped copies, with `core/trees.py` and `tests/test_session_interpreter.py` following. Its lock rows went in with `5b66289a6`, another session's commit that took the shared lock file, and `cee694671` brought the files in line.
+
+Remaining: run the 16 changed test files once through the graph (`python -B dev/tools/test_graph.py run --files ...`): the 15 above plus `tests/test_session_interpreter.py`. That is over 10 files, so the count goes to the Maintainer first. Plain `pytest` was not run. Home: the Maintainer's word on the count, relayed by the coordinating session.
