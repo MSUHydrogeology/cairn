@@ -1,12 +1,12 @@
 # Give a project that adopts Architecture a first review and a next one
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
-**Proposed tier**: light
-**Plan review**: not required(no plan: light tier)
+**Status**: awaiting-decision
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
-**Rules that apply**: [Conventions](../rules/conventions.md), [Planning board](../rules/planning-board.md), [Testing](../rules/testing.md)
+**Reviews**: proposal usual cd16b6041 (Codex, 2026-12-14)
+**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Planning board](../rules/planning-board.md), [Testing](../rules/testing.md)
 
 ## Decision summary
 
@@ -22,7 +22,7 @@ The [module](../../templates/modules/team-gated/architecture-review.md) says it 
 
 ## Proposal
 
-**At adoption.** The agent doing the existing Architecture onboarding task reads the guide and schedules the first review on the project's board. If there is working code, review it at the first planning opportunity. For an empty project, use the first end-to-end workflow as the trigger. On an existing installation, the next developer who takes up planning checks for a review row. If the project has already assessed its structure, use that assessment to choose what comes next. Keep project edits and avoid duplicate rows.
+**At adoption.** Replace the architecture task's claim of “no expanded architecture obligation” with a direction to use the guide and schedule the first review. Keep the four fields, entry path, selection, rendering and upgrade behavior. This text lives in the installer, so the protected-surface rule requires a heavy plan. The agent doing the existing Architecture onboarding task reads the guide and schedules the first review on the project's board. If there is working code, review it at the first planning opportunity. For an empty project, use the first end-to-end workflow as the trigger. On an existing installation, the next developer who takes up planning checks for a review row. If the project has already assessed its structure, use that assessment to choose what comes next. Keep project edits and avoid duplicate rows.
 
 **As work proceeds.** Put a short direction at Developer entry in the collaboration guide. Where Architecture is in use, the agent choosing work reads the project's actual board and checks the review trigger. The agent finishing a milestone checks it too. An arrived milestone or date makes the review a candidate for the next authorized work. A board entry grants no permission to start during session orientation. The board tool need not interpret dates or prose. If two recent changes touched the same unrelated components, or testing a single calculation requires setting up the whole application, bring the review forward and name the example. Do not interrupt an active assignment.
 
@@ -46,31 +46,16 @@ A release-only check misses projects that rarely publish. Reviewing the entire s
 
 ## Documentation / doctrine surface
 
-Give the review cycle one home in the installed architecture guide. Point to it from the existing assessment's setup instructions and the local and shipped collaboration guides. Keep the local assessment and release sweep consistent. Preserve editable assessments and the five existing lenses. Leave plan and proposal templates, installer behavior, session automation, the board reader and release conditions unchanged.
+Change only the Architecture first-use wording in the installer. Give the review cycle one home in the installed architecture guide. Point to it from the existing assessment's setup instructions and the local and shipped collaboration guides. Keep the local assessment and release sweep consistent. Preserve editable assessments and the five existing lenses. Leave plan and proposal templates, installer behavior, session automation, the board reader and release conditions unchanged.
 
 ## Evidence / verification plan
 
-Walk a new empty project, an established project with an edited assessment and a project without Architecture through onboarding and the next planning session. Follow a milestone, a date and an early warning from the board to the guide, the existing assessment and the next row. Check that a coincident release assessment runs once, that a project without the module has no new duty and that a review finding alone never authorizes implementation. Check installed links, claims, snippets, content and neutrality. No new permanent tests.
+Read the rendered task on a fresh install. Compare the installer change with the old mapping and verify that old project text survives upgrade. Walk a new empty project, an established project with an edited assessment and a project without Architecture through onboarding and the next planning session. Follow a milestone, a date and an early warning from the board to the guide, the existing assessment and the next row. Check that a coincident release assessment runs once, that a project without the module has no new duty and that a review finding alone never authorizes implementation. Check installed links, claims, snippets, content and neutrality. No new permanent tests.
 
 ## Signals the change is wrong
 
 The review still waits for the Maintainer to recognize a design problem, the agent has to infer the trigger from an optional guide, two rows accumulate, local assessment text is replaced, a quiet project repeatedly runs scans, or a release waits for the review.
 
-## Review -- Codex (Reviewer) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal gives an Architecture project a visible occasion to assess its whole design, while leaving actual design changes to the Maintainer. The board and existing assessment offer a small way to remember the next occasion without a timer or a release gate.
-
-**Finding 1.** The existing onboarding text contradicts the proposed standing duty. `install/_scaffold/config.py:2513` tells an adopter that Architecture yields “no expanded architecture obligation”; the proposal adds an ongoing board trigger and review. The documentation surface leaves installer behavior unchanged but does not account for that generated text. An adopter could follow the onboarding result and miss the cycle. Identify how the shipped onboarding text will be made consistent with the new duty, while preserving the stated installer behavior and adopter edits, and include that route in verification.
-
-**Foundations**
-
-1. **Should this happen as framed?** A board trigger is a proportionate way to make periodic assessment visible; its timing remains a project judgment.
-2. **How does it fit the project?** It builds on the installed Architecture guide, onboarding task, assessment and board. The current module explicitly says it adds no standing routine, so that statement also needs updating.
-3. **Best alternative.** Keep assessments on demand; this avoids recurring work but depends on someone recognizing the need first.
-4. **What would show it wrong?** Repeated reviews with no useful question, duplicate rows, or a release waiting on the assessment would challenge the proposal's benefit and boundaries.
-
-**Does any rule weaken or disappear?** The existing module's no-standing-routine statement changes deliberately; I found no proposed weakening of change authorization or release checks.
-
-**Coverage.** I read the proposal, the module, Cairn's assessment, the onboarding inventory and board rules. I did not run an installation or simulate the proposed workflow; the proposal's verification plan calls for those scenarios. The frequency and benefit of future reviews remain unmeasured.
+1. Taken. At adoption replaces the conflicting onboarding words. Verification follows the rendered task and checks that existing project edits survive.
