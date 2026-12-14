@@ -58,3 +58,16 @@ A Mac reference run that changes result or needs a new setting; a Linux default 
 ## Scope delta
 
 None yet.
+
+## Review: proposal, usual tier (Claude Reviewer, 2026-12-14)
+
+Read at `50ba28edf`; I ran no tests.
+
+1. **Linux default path misses the usual install places.** Item 1 relies on "the graph's fixed system path". That path is `os.defpath` (`core/process.py:62`), which on Linux is `/bin:/usr/bin` (checked with `python3 -c "import os;print(os.defpath)"`). Julia, Node 26, R and Rust are rarely installed there (`/usr/local/bin`, `~/.cargo/bin`, tarballs). Item 5 would then install them and the bare-name defaults would still miss. Satisfier: name where each tool goes on the VM (for example a symlink in `/usr/bin`, which needs approval), or add a per-platform default directory list to item 1. Say which.
+2. **Item 4's claim is wrong; the reference tool is broken now.** `reference_cli.py:617` and `:704` call `launch.refuse_host()`, which `b09911d3b` deleted (`git grep` finds no definition at HEAD). Every reference run fails with `AttributeError`, on the Mac too. Line 12's docstring promise also still says "a host other than the Mac". Satisfier: say so in Context, remove both calls and the promise, and state that the Mac's "nothing changed" check (Evidence, first bullet) depends on this repair.
+3. **Roster filter not in scope.** The rule at `dev/rules/development-environment.md:106` says Linux release checks take `.py` files only (`core/roster.py`) and must be widened after installing tools. Item 5 and the Evidence plan omit this. Satisfier: add the widening, or state that the Linux check is a manual reference run only.
+4. **Item 2's "reports itself as clang" is ordered wrong.** The flag is added before the program is first run: `build.py:55`, `:86` (probe flags `-x c++`), `:159` (the `-dM -E` version probe). Detection needs a separate run of `c++ --version` before these. Satisfier: state the detect-first order and that `:55`, `:86`, `:159` and `:466` all use it.
+5. **Version requirements missing.** Node must be major 26 (`javascript/runner.py:14`); Java is JDK 11. Satisfier: put these in item 5, and say what happens if the distro package is older.
+6. **Mac-only helpers on other hosts.** `_clang`, `_clangxx` and `_java_bin` (`build.py:106-117`) call `xcrun` and `java_home`; item 1 should say they are bypassed off the Mac, not just that the defaults change.
+
+Not checked: GCC, `libquadmath` on aarch64, or any runner on Linux.
