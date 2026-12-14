@@ -1,10 +1,10 @@
 # Plan: Let a project record its own environment settings
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-project-environment-settings.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 5292546bb (Reviewer, 2026-12-14); plan security f233e0059 (Security Review, 2026-12-14)
+**Reviews**: plan usual 5292546bb (Reviewer, 2026-12-14); plan security f233e0059 (Security Review, 2026-12-14); code usual 6f80267cf (Reviewer, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -80,22 +80,15 @@ Run applicable standing prose gates for prose. Keep canonical runtimes and stand
 10. Taken, security review 3: item 3 says the JavaScript read permissions are not widened.
 11. Taken, security review 4: item 2 reads a recorded value whose declared kind changed as `stale`; Shown working tests it.
 12. Taken, security review 5: item 2 and `declared_settings` use `read_regular_bytes` and show descriptions through `encode_display`.
+13. Taken, code review 1: `e5eb2bbb6` also swept in another writer's staged files (`dev/tools/_architecture/consumer/checks.py`, its twin under `templates/modules/team-gated/_architecture/consumer/`, and `tests/test_consumer.py`). They belong to the Architecture and Consumer plan (`dev/plans/2026-12-14-architecture-and-consumer.md`, Step 31), not to this plan; the cause was a bare `git commit` on a shared index.
+14. Taken, code review 2: `test_interpreted_rows.py` asserts the JavaScript, Julia and R children, `scratch_env` (Rust and MATLAB) and the ordinary Python run carry a `CAIRN_SETTING_X` and drop it when `release_env_drop` lists it; `test_compiled_runners.py` asserts the build environment carries it.
+15. Taken, code review 3: `_project_check` now requires `value.isprintable()` for both kinds, in the dev file and its twin; `test_session_environment.py` refuses a Unicode line separator and a right-to-left override.
+16. Taken, code review 4: the test-graph module sentence says a compiled language's compiler children receive the settings too.
+17. Taken, code review 5: closeout record. Planted case, run on the Mac with Node v26.14.0 through a disposable script: the JavaScript runner's `_child` env had no bare `NODE_OPTIONS`, `CAIRN_SETTING_NODE_OPTIONS` held `--require=/tmp/planted.js`, and a real `node -p` saw `[null, "--require=/tmp/planted.js"]`; `execution_environment` held no bare `NODE_OPTIONS`. `python tests/check_cairn.py` reports 6 issues, none in files this plan touches (strategy and release-evidence links, a scanner-allow entry, CHANGELOG line 578). Twins match by `cmp`.
+18. Observation, code review 6: a hand-edited record entry under an undeclared name loads as `undeclared` with its value unchecked, as the plan intends; nothing passes it on. No change.
 
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review: Internal (Reviewer, 2026-12-14)
-
-Findings only; no verdict. I read `e5eb2bbb6`, `0c7d2d3d6` and `98c50c8f2` against the plan, and ran one disposable probe (a temporary repo with a real list and record, no mocks). I ran no permanent test file. I did not run Linux or Windows.
-
-1. **Unrelated work is in the implementation commit.** `e5eb2bbb6` also adds `dev/tools/_architecture/consumer/checks.py` and its twin under `templates/modules/team-gated/_architecture/consumer/` (528 lines each) and changes `tests/test_consumer.py` (58 lines). None belongs to this plan, and the commit body does not mention them. Closes it: the author names the owning plan for these files in the closeout, or the Maintainer notes they were reviewed elsewhere.
-2. **The ordinary Python run and the five native wirings have no test.** The plan's Shown working promises a setting reaches a Python test "in an ordinary and a release run" and a native child. Only `execution_environment` (release) and `process.child_env` are tested, with `project_setting_variables` patched. Deleting the `_project_settings` lines in the `else` branch of `start_pytest`, or `root=`/`drop=` in `r/runner.py`, `julia/runner.py`, `javascript/runner.py`, `interpreted.scratch_env` or `build.py`, fails no test (grep of `CAIRN_SETTING` in `tests/` finds only the three files above). Closes it: in the existing runner tests, assert that each row's `child(...)` environment and the ordinary-run environment carry a patched `CAIRN_SETTING_X`.
-3. **A `text` value is not "printable".** Plan item 2 says printable; `_project_check` excludes only ASCII controls. The probe recorded a value holding the Unicode line separator and it reached `child_env` unchanged; a right-to-left override is also accepted. Closes it: add `value.isprintable()` to the `text` branch, in the dev file and its twin.
-4. **Compile children get the settings too.** `build.py` `self.env` serves `Build.child` for compilers as well as test programs; the plan names only the test-run environment. Closes it: say so in the test-graph module sentence, or pass settings only for `kind='run'`.
-5. **Closeout gaps.** The planted `NODE_OPTIONS` command is not recorded (the plan asks for it); `python tests/check_cairn.py` has no result; twins match (I checked with `cmp`).
-6. Observation: a hand-edited record entry under an undeclared name now loads as `undeclared` with its value unchecked (I loaded a dict value under `CAIRN_EVIL`); before, the read refused it. The plan intends this and nothing passes such a value on.
-
-Probe established: real list and record reach `child_env` as `CAIRN_SETTING_*` only, `drop` and a malformed or linked list behave as promised. Not run: all graph runs, Node, other hosts.

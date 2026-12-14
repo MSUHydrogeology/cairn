@@ -216,6 +216,13 @@ def _state(tmp_path, tracked):
     return state, root, state.build
 
 
+def test_the_build_environment_carries_the_declared_settings(tmp_path, monkeypatch):
+    kernel = process.paths.session_kernel()
+    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    assert _state(tmp_path, {})[0].env["CAIRN_SETTING_X"] == "recorded"
+
+
 def test_a_module_the_compiler_lists_by_a_relative_name_is_read_in_the_build_folder(tmp_path):
     state, root, folder = _state(tmp_path, {})
     (folder / "case_json.mod").write_text("")

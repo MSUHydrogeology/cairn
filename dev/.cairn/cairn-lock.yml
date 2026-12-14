@@ -264,7 +264,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:b5afa15c8c7e89db999bec06c62bb2d35594c1f32271ffd610742f60524ede79",
+      "hash": "sha256:4364ae4edb691838dcf44e20b393beedc3bd4dde4cf18a74f44159574589dbb3",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -776,7 +776,7 @@
     {
       "base_hash": "sha256:dbb1686d1541fe92051345887d922e78c84c7c7e420ec62f1463b1d27b4b141a",
       "dst": "dev/tools/_session/environment.py",
-      "hash": "sha256:36cef394c02df94e05b3ebe144191b97bbbf3ca52e20a72494fd3ce145febd36",
+      "hash": "sha256:27d0b3f4526c6188dd2354f55ae5c6d96111ba7e44fd5d31811522470ecec7c9",
       "src": "skills/_lib/_session/environment.py",
       "verbatim": true
     },

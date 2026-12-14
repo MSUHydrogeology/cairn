@@ -122,6 +122,16 @@ def _recorded(monkeypatch, row, config=CONFIG, **runtime):
     return seen[0]
 
 
+@pytest.mark.parametrize("name", ["javascript", "julia", "r"])
+def test_each_language_child_carries_the_declared_settings(monkeypatch, name):
+    kernel = process.paths.session_kernel()
+    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    assert _recorded(monkeypatch, ROWS[name])[1]["CAIRN_SETTING_X"] == "recorded"
+    held = {**CONFIG, "release_env_drop": ["cairn_setting_x"]}
+    assert "CAIRN_SETTING_X" not in _recorded(monkeypatch, ROWS[name], config=held)[1]
+
+
 def test_javascript_child_runs_under_node_permission_with_one_write_folder(monkeypatch):
     argv, env, cwd, limits, options = _recorded(monkeypatch, ROWS["javascript"])
     assert argv == ["/opt/tool/bin/tool", "--permission", f"--allow-fs-read={CHECKOUT}", f"--allow-fs-read={FOLDER}",
@@ -183,6 +193,12 @@ def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
     assert rest[rest.index("-m") + 1] == environment.mark_expr(config)
     assert argv[-2:] == ["--", "tests/test_interpreted_rows.py"]
     assert not {"PYTEST_ADDOPTS", "PYTEST_PLUGINS", "CAIRN_FULL_SUITE"} & set(env)
+    kernel = python.test_graph_paths.session_kernel()
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config=config)
+    assert seen[1][1]["CAIRN_SETTING_X"] == "recorded"
+    python.start_pytest(ROOT, ["tests/test_interpreted_rows.py"], config={**config, "release_env_drop": ["cairn_setting_x"]})
+    assert "CAIRN_SETTING_X" not in seen[2][1]
 
 
 # ---------------------------------------------------------------------------
@@ -525,6 +541,10 @@ def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(t
     unit = interpreted.Unit(SimpleNamespace(config={}, root=tmp_path), [], tmp_path, (), "stop-check")
     assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == process.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
     assert interpreted.scratch_env(unit, {"TMPDIR": "/given"})["TMPDIR"] == "/given"
+    kernel = process.paths.session_kernel()
+    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    assert interpreted.scratch_env(unit, {})["CAIRN_SETTING_X"] == "recorded"
     answer, seen = [0, b"child output", b"end\n"], []
 
     def run(argv, env, cwd, limits, **options):

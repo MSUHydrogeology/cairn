@@ -126,7 +126,7 @@ def declared_settings(root: Path):
 def _project_check(root, name, value, kind, *, reading=False):
     """Validate a declared ``path`` or ``text`` value and return its state (a bad value is stale on reading)."""
     try:
-        if not _credential_text(value, r'[^\x00-\x1f\x7f]{1,1024}'):
+        if not isinstance(value, str) or not value.isprintable() or not _credential_text(value, r'.{1,1024}'):
             _refuse('settings', name, 'give one printable line of at most 1,024 characters that is not shaped like a '
                     'credential; record credentials under credentials')
         if kind == 'text':

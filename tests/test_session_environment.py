@@ -163,7 +163,7 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     lifecycle.set_environment(root, 'settings', 'LABEL', {'not_used': True}, replace=True)
     assert lifecycle.project_setting_variables(root) == {'CAIRN_SETTING_DATA_DIR': str(data)}
     for name, value in (('CAIRN_OWN', 'x'), ('OTHER', 'x'), ('LABEL', 'AKIAIOSFODNN7EXAMPLE'),
-                        ('DATA_DIR', 'relative/path'), ('DATA_DIR', str(root / 'inside'))):
+                        ('DATA_DIR', 'relative/path'), ('DATA_DIR', str(root / 'inside')), ('LABEL', 'a\u2028b'), ('LABEL', 'a\u202eb')):
         with pytest.raises(lifecycle.LifecycleError):
             lifecycle.set_environment(root, 'settings', name, value, replace=True)
     _declare(root, DATA_DIR='text')
