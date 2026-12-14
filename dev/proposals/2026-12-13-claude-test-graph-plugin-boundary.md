@@ -87,3 +87,22 @@ The parity rule (`dev/modules/test-graph.md`, "The parity rule") already says th
 ## Signals the change is wrong
 
 A change in which tests any edit selects; a saved result lost in conversion; a configured Python project that stops running without a message naming the fix; a plugin importing a private core name; `core/` still naming a test framework, or a hook that only pytest's shape could implement; a progress, report or skip check that accepts something it refused before; or a doc statement the code does not bear out.
+
+## Review -- Claude (claude-e4f56026, Proposal Reviewer) -- 2026-12-13
+
+**Tier**: usual
+
+The proposal aims to make the test graph's core name no language or test framework, so every language plugs in through one interface, with Python as a full user of it rather than the core's hidden default. I read commit `867241575` under `dev/tools/_test_graph/`, checked each cited line, and reproduced the count with Python's `ast`: 217 lines in 72 top-level functions, matching the proposal. The progress readers, the three file-name definitions and the eight private imports are as stated. I ran no tests.
+
+**Finding 1: the crossing inventory misses the core's direct imports of plugin modules.** `core/store.py` lines 93 and 94 import `languages.python.reader` and `languages.python.environment`, `core/release.py` line 246 imports the reader, and `core/store.py` line 2300 imports `interpreted`. They do three jobs. They parse Python for guard and skip marks (`store.py` lines 1032 and 1140), which the skip-mark hook covers. They measure installed Python distributions for the environment fingerprint (`store.py` lines 2139, 2289 to 2293 and 2364), and no listed hook covers that. They read the run-file limits `ROUTINE_RUN_FILE_THRESHOLD` and `BROAD_RUN_FILE_THRESHOLD` from `tests/conftest.py` (`store.py` line 3205, `release.py` line 299). Those limits apply to every language, but they live in a pytest file. To fix this, add a fourth crossing that lists these imports. Add environment observation to the hook list. State where the run-file limits will live. If they leave `conftest.py`, revisit "No rule text changes" (`dev/rules/testing.md` names the routine limit).
+
+**Finding 2: the boundary check's known positive doesn't match its own search.** The 217 counts only lines inside functions. Across all of `core/`, the same terms match 232 lines. Fifteen are at module level, including `store.py` lines 127, 1672 and 1673 and `plugins.py` line 41, which the proposal cites. The check also searches for "language names", but `python` appears on 225 core lines and the core keeps its own interpreter. `junit` (10 lines) is unlisted. To fix this, name the exact search terms, the allowed interpreter references and whether docstrings count, and give the count at `9ec573a1b` for that same search.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes. The module page promises a framework-free core, and the code breaks that promise.
+2. **How does it fit the project?** It replaces Sweep F items 1 and 2, uses the existing `live_progress`-style hook declarations, and changes the graph format, every plugin and the shipped copies.
+3. **Best alternative.** Keep pytest in the core and document the exception. That costs less, but the parity rule stays false.
+4. **What would show it wrong.** A hook only pytest's shape could fill, a selection change, or saved results lost in the format-14 conversion.
+
+**Does any rule weaken or disappear?** No. The module page's "tests no framework name" becomes true rather than being removed.
