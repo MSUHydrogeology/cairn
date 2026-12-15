@@ -1,16 +1,16 @@
 # Let agents reword guidance without breaking tests
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 5b7808e42 (GPT-6.1 Terra, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
 
 ## Decision summary
 
-Remove tests' dependence on particular phrasing and move the small template checks out of the slow upgrade file.
+Remove wording checks in Markdown and diagnostic tests and move the template checks out of the slow upgrade file.
 
 Keep every check that catches a broken installation, reference, or refusal. Clarify the test-writing rule here and for adopters. Leave the graph, its configuration, and all release requirements alone. I propose heavy tier for one plan-stage Security Review of the protected installer tests and their guards.
 
@@ -24,18 +24,20 @@ The only changed input for [the layout and upgrade tests](../../tests/unit/test_
 
 ## Proposal
 
-**Read the assertions once.** At `774277faf` I counted 70 entries ending in `.md`, including four globs, in the opening Guards lists of 31 tracked Python test files under `tests/`. Review those files, including the seven above. Follow their fixtures to the actual assertions. The count leaves out implicit inputs and wider patterns. I have yet to classify each assertion. Include the observed operator upgrade case below. No permanent scanner or new test cases.
+**Find the assertions.** At `774277faf` I counted 70 entries ending in `.md`, including four globs, in the opening Guards lists of 31 tracked Python test files under `tests/`. Review those files, including the seven above. Follow their fixtures to the actual assertions. The count leaves out implicit inputs and wider patterns.
+
+Search all of `tests/` once for wording checks on Markdown, exceptions, warnings, and command output, including tests without Markdown guards. Check the search against [the installer warning](../../tests/test_engine_copy_fallback_contained.py) at lines 220–221. Its two fixed phrases identify separate warnings. Keep evidence of both conditions and the check that a forged line cannot appear. Classify matches by reading the code. Report gaps. No permanent scanner or new test cases.
 
 For each wording dependency, identify what could break and how to see it through the public interface. Replace the assertion with that check, or remove it if it only enforces editorial preference. Remove a guard and its reason only after its last real dependency leaves the file. Check overlapping globs. Record the remaining protection for each cut in the plan.
 
 | Example | Change or keep |
 |---|---|
-| `TestTemplateGatingSafety` in the layout tests | Move the three existing cases to a small file under `tests/unit/`. Check team choice, installation, marker removal, project-name substitution, and integrity. Use the supplied name and the unresolved token in place of the fixed heading “Contributing to Demo.” |
+| `TestTemplateGatingSafety` in the layout tests | Fold the three cases into [the installer component tests](../../tests/unit/test_install_components.py). Keep team choice, installation, marker removal, project-name substitution, and integrity. Check the supplied name and the unresolved token in place of the fixed heading “Contributing to Demo.” |
 | Directory and merge cases in that same file | Make the old base and local change with fixture data independent of the current guide title. Establish that the base differs from upstream. Keep the directory, recovery, and no-write checks. Remove the guide guard from this file only once its remaining uses are setup. |
 | [Section citations](../../tests/test_documentation_plan_module.py) | Resolve the headings actually cited by shipped files. Keep the controls that catch an empty extraction. Retire the fixed list of three headings where the references already supply the targets. |
 | [Operator upgrade](../../tests/release/test_upgrade.py) | Replace the quoted advice about recording an edit with the observed mismatch, affected path, successful finalize, and preserved project and upstream edits. Keep the exact project content supplied by the fixture. |
 
-Reuse the existing [optional installation checks](../../tests/unit/test_install_components.py) where they cover the same path. Keep a narrow guard on each real template the moved assertions consume, including the contributor template. Avoid a shared fixture that pulls the large test file back into the small one. Keep checks of paths, slot syntax, copy fidelity, and module inventory. An inventory guard still responds to content edits.
+Both files already run on the same hosts and in the same environment checks. The component file took 6.94 seconds in the same preview. Reuse its optional installation cases. Guard each real template the moved assertions consume, including the contributor template. Avoid importing the large test file into the small one. Keep checks of paths, slot syntax, copy fidelity, and inventory.
 
 ## Rationale
 
@@ -65,18 +67,6 @@ A harmless rewrite still fails, a missing target or lost edit passes, a guard di
 
 **Scope delta**: preserved. No change to graph behavior or agent evaluation.
 
-## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-15
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to make harmless rewording safe while preserving checks for broken installs and refusals. I read the proposal at `c3043891a`, the review rules, and the cited template and citation tests. I also searched for diagnostic assertions. I did not run tests or classify the full inventory.
-
-1. **The proposed sweep misses wording assertions without Markdown guards.** The proposal limits its read to 31 files with Markdown entries in their opening Guards lists, plus the operator case. But `tests/test_engine_copy_fallback_contained.py` has no Markdown guard and asserts the diagnostic phrases “is forked from upstream” and “source-version skew” at lines 220–221. A harmless diagnostic rewording can therefore still fail, contrary to the proposed rule and signal. Expand the inventory to find diagnostic wording dependencies across tests outside that list, while respecting the Maintainer's direction to leave graph machinery alone; classify each and preserve its actual behavioral and security protections. Alternatively explicitly narrow the claimed outcome and obtain the Maintainer's disposition of the remaining cases.
-
-**Foundations**
-
-1. **Should this happen as framed?** Removing brittle wording dependencies is useful, but the inventory needs to match the stated outcome.
-2. **How does it fit the project?** It builds on the existing prohibition on wording tests and retains the graph and existing refusal checks.
-3. **Best alternative.** Change only the observed cases and document that other wording dependencies remain; this costs less now but leaves the general outcome unmet.
-4. **What would show it wrong?** A harmless rewording that fails a retained assertion, or a broken install or refusal that passes after an assertion is removed.
-5. **Does any rule weaken or disappear?** The proposed wording replaces an ambiguous exception with a stricter rule; I saw no intended weakening. Its final effect depends on the implementation and preserved checks.
+1. Taken. Search all tests for diagnostic wording checks, including the two warnings the reviewer found outside the Markdown list. Preserve distinct warning and refusal behavior.
