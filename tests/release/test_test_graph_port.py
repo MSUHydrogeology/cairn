@@ -36,6 +36,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -116,11 +117,13 @@ def graph_root(tmp_path, monkeypatch):
     _copy_graph_tools(tmp_path)
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     config = config.partition("\n[tool.test_graph_roster]")[0] + "\n"
-    for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
-        (tmp_path / directory).mkdir()
-        (tmp_path / directory / ".keep").touch()
-    for name in ("AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
-                 "NOTICE.md", "OPERATOR.md", "README.md", "SECURITY.md"):
+    settings = tomllib.loads(config)["tool"]["test_graph"]
+    for row in settings["roots"]:
+        directory = tmp_path / row["path"]
+        if not directory.exists():
+            directory.mkdir(parents=True)
+            (directory / ".keep").touch()
+    for name in settings["root_files"]:
         (tmp_path / name).touch()
     (tmp_path / "pyproject.toml").write_text(config, encoding="utf-8")
     (tmp_path / "dev/component.py").write_bytes(b"def result():\n    return 1\n")
