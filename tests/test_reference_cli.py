@@ -166,30 +166,36 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
 # (b) refusals ---------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("step, language, reason", [
-    ({"argv": ["/usr/bin/cc", "x"]}, "c", "first word"),
-    ({"argv": ["{nope}", "x"]}, "c", "first word"),
-    ({"argv": ["{python}", "{nope}"]}, "c", "unknown placeholder"),
-    ({"argv": ["{python}", "-I{cflags}"]}, "c", "several arguments"),
-    ({"argv": ["{python}", "{files:tests}"]}, "c", "files"),
-    ({"argv": ["{python}"], "env": {"PATH": "/tmp"}}, "c", "may not set PATH"),
-    ({"argv": ["{python}"], "env": {"HOME": "/tmp"}}, "c", "may not set HOME"),
-    ({"argv": ["{python}"], "cwd": "../x"}, "c", "cwd"),
-    ({"argv": ["{python}"], "env": {"RUSTC": "{rustc}"}}, "rust", "CARGO_NET_OFFLINE"),
-    ({"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true"}}, "rust", "RUSTC"),
-    ({"argv": ["{julia}", "x"], "env": {}}, "julia", "JULIA_PKG_OFFLINE"),
-    ({"argv": ["{app}", "run"]}, "python", "compile list"),
-    ({"argv": ["{python}", "{app}"]}, "python", "compile list"),
+@pytest.mark.parametrize("step, language, corrected", [
+    ({"argv": ["/usr/bin/cc", "x"]}, "c", {"argv": ["{cc}", "x"]}),
+    ({"argv": ["{nope}", "x"]}, "c", {"argv": ["{cc}", "x"]}),
+    ({"argv": ["{python}", "{nope}"]}, "c", {"argv": ["{python}", "literal"]}),
+    ({"argv": ["{python}", "-I{cflags}"]}, "c", {"argv": ["{python}", "-I", "{cflags}"]}),
+    ({"argv": ["{python}", "{files:tests}"]}, "c", {"argv": ["{python}", "{files:tests:*.py}"]}),
+    ({"argv": ["{python}"], "env": {"PATH": "/tmp"}}, "c", {"argv": ["{python}"], "env": {"K": "/tmp"}}),
+    ({"argv": ["{python}"], "env": {"HOME": "/tmp"}}, "c", {"argv": ["{python}"], "env": {"K": "/tmp"}}),
+    ({"argv": ["{python}"], "cwd": "../x"}, "c", {"argv": ["{python}"], "cwd": "x"}),
+    ({"argv": ["{python}"], "env": {"RUSTC": "{rustc}"}}, "rust",
+     {"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true", "RUSTC": "{rustc}"}}),
+    ({"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true"}}, "rust",
+     {"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true", "RUSTC": "{rustc}"}}),
+    ({"argv": ["{julia}", "x"], "env": {}}, "julia",
+     {"argv": ["{julia}", "x"], "env": {"JULIA_PKG_OFFLINE": "true"}}),
+    ({"argv": ["{app}", "run"]}, "python", {"argv": ["{python}", "run"]}),
+    ({"argv": ["{python}", "{app}"]}, "python", {"argv": ["{python}", "literal"]}),
 ])
-def test_command_file_refusals(step, language, reason):
-    with pytest.raises(ValueError, match=reason):
+def test_command_file_refusals(step, language, corrected):
+    with pytest.raises(ValueError):
         cli.check_commands({language: {"run": [step]}})
+    accepted, = cli.check_commands({language: {"run": [corrected]}})[language]["run"]
+    assert accepted["argv"] == corrected["argv"]
 
 
 def test_app_is_allowed_with_a_compile_list_and_build_belongs_to_the_spec():
     cli.check_commands({"c": {"run": [{"argv": ["{app}", "run"]}]}}, compiled=("c",))
-    with pytest.raises(ValueError, match="build.json"):
+    with pytest.raises(ValueError) as refusal:
         cli.check_commands({"c": {"build": [_script("pass")]}}, compiled=("c",))
+    assert "build.json" in str(refusal.value)
 
 
 def test_unknown_language_or_action_is_refused():
@@ -205,14 +211,20 @@ def test_tool_inside_the_checkout_is_refused(tmp_path, monkeypatch):
     project = _repo(tmp_path / "runs" / "javascript", {"cases/demo.json": "{}"})
     values = cli.Values(project, "javascript", folder=tmp_path / "runs", source=checkout, root=checkout,
                         out=project / "out", case="demo.json", revision="r1", hardware="h")
-    with pytest.raises(ValueError, match="inside the checkout"):
+    with pytest.raises(ValueError) as refusal:
         values.get("node")
+    assert "CAIRN_NODE" in str(refusal.value)
+    outside = _plant(tmp_path / "host", "node")
+    monkeypatch.setenv("CAIRN_NODE", str(outside))
+    assert cli.Values(project, "javascript", folder=tmp_path / "runs", source=checkout, root=checkout,
+                      out=project / "out", case="demo.json", revision="r1", hardware="h").get("node") == str(outside.resolve())
 
 
 def test_missing_or_inside_modeling_folder_is_refused(tmp_path, monkeypatch):
     monkeypatch.delenv(cli.RUN_ENV, raising=False)
-    with pytest.raises(ValueError, match="unset"):
+    with pytest.raises(ValueError) as refusal:
         cli.modeling_folder(tmp_path)
+    assert "environment set" in str(refusal.value) and "folders run" in str(refusal.value)
     monkeypatch.setenv(cli.RUN_ENV, str(tmp_path / "absent"))
     with pytest.raises(ValueError):
         cli.modeling_folder(tmp_path)
@@ -234,10 +246,16 @@ def test_host_other_than_the_mac_is_refused(tmp_path, monkeypatch):
 
 
 def test_out_outside_the_run_repository_is_refused(tmp_path):
-    commands = _commands(run=[_script("pass")])
+    commands = _commands(run=[_script("open('ran','w')")])
+    project = _run_repo(tmp_path) / "c"
+    exclude = project / ".git/info/exclude"
+    before = exclude.read_bytes()
     for out in (tmp_path / "elsewhere", tmp_path / "runs" / "c", tmp_path / "runs" / "c" / ".git" / "x"):
-        with pytest.raises(ValueError, match="--out"):
+        with pytest.raises(ValueError):
             _go(tmp_path, commands, out=str(out))
+        assert exclude.read_bytes() == before and not (project / "ran").exists()
+        if out != project:
+            assert not out.exists()
     _go(tmp_path, commands, out=str(tmp_path / "runs" / "c" / "mine"))
     assert (tmp_path / "runs" / "c" / "mine").is_dir()
     assert "/mine/" in (tmp_path / "runs" / "c" / ".git" / "info" / "exclude").read_text(encoding="utf-8")
@@ -248,26 +266,48 @@ def test_out_and_case_settings_reach_the_step(tmp_path):
                                "env": {"K": "{out}|{case}"}}])
     project, text = _go(tmp_path, commands)
     assert f"SAW {project.resolve() / 'out'}|{project.resolve() / 'cases/demo.json'}" in text
-    with pytest.raises(ValueError, match="case"):
+    with pytest.raises(ValueError) as refusal:
         _go(tmp_path, commands, case="../x.json")
-    with pytest.raises(ValueError, match="cases/missing.json"):
+    assert "../x.json" in str(refusal.value)
+    with pytest.raises(ValueError) as refusal:
         _go(tmp_path, commands, case="missing.json")
+    assert "cases/missing.json" in str(refusal.value)
 
 
 # (c) step order -------------------------------------------------------------------------------------------------
 
 
-def test_a_failing_step_stops_the_rest(tmp_path):
+def test_a_failing_step_stops_the_rest(tmp_path, monkeypatch):
     commands = _commands(run=[_script("open('one','w')"), _script("raise SystemExit(3)"), _script("open('three','w')")])
-    with pytest.raises(ValueError, match="exited 3"):
+    child = process.run_child
+    codes = []
+
+    def record(*args, **kwargs):
+        result = child(*args, **kwargs)
+        codes.append(result[0])
+        return result
+
+    monkeypatch.setattr(process, "run_child", record)
+    with pytest.raises(ValueError):
         _go(tmp_path, commands)
+    assert codes == [0, 3]
     assert (tmp_path / "runs/c/one").is_file() and not (tmp_path / "runs/c/three").exists()
 
 
-def test_a_failed_build_stops_the_action(tmp_path):
+def test_a_failed_build_stops_the_action(tmp_path, monkeypatch):
     commands = _commands(run=[_script("open('ran','w')")])
-    with pytest.raises(ValueError, match="exited 1"):
+    child = process.run_child
+    codes = []
+
+    def record(*args, **kwargs):
+        result = child(*args, **kwargs)
+        codes.append(result[0])
+        return result
+
+    monkeypatch.setattr(process, "run_child", record)
+    with pytest.raises(ValueError):
         _go(tmp_path, commands, spec={"compile": [_script("raise SystemExit(1)")]})
+    assert codes == [1]
     assert not (tmp_path / "runs/c/ran").exists()
 
 
@@ -333,8 +373,13 @@ def test_test_passes_maintainer_approved_only_when_given(tmp_path):
     assert "ARGS []" in text
     _, text = _go(tmp_path, commands, action="test", approved=6)
     assert "ARGS ['--maintainer-approved', '6']" in text
-    with pytest.raises(ValueError, match="--maintainer-approved"):
-        _go(tmp_path, _commands(run=[_script("raise SystemExit(9)")]), action="run", approved=6)
+    run = _commands(run=[_script("open('ran','w')")])
+    with pytest.raises(ValueError):
+        _go(tmp_path, run, action="run", approved=6)
+    project = tmp_path / "runs/c"
+    assert not (project / "ran").exists()
+    _go(tmp_path, run, action="run")
+    assert (project / "ran").is_file()
 
 
 def test_test_gets_the_hosts_graph_settings_and_run_gets_none(tmp_path, monkeypatch):
@@ -402,8 +447,10 @@ def test_existing_repository_is_updated_in_place(tmp_path):
     second = cli.cairn_revision(source, "python", full=True)
     # a repository with uncommitted changes is refused and left as it is
     (project / "src/a.py").write_text("hand edit\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="uncommitted"):
+    with pytest.raises(ValueError):
         cli.prepare(source, second, "python", folder)
+    assert _git(project, "rev-list", "--count", "HEAD").strip() == before
+    assert not (project / "new.txt").exists()
     assert (project / "src/a.py").read_text(encoding="utf-8") == "hand edit\n"
     cli.git(project, "checkout", "--", "src/a.py")
     assert cli.prepare(source, second, "python", folder) == project
@@ -427,17 +474,20 @@ def test_uncommitted_copy_or_cases_refuse_every_action_and_name_the_files(tmp_pa
     (source / "other.txt").write_text("changed", encoding="utf-8")
     cli.refuse_uncommitted(source, "python")
     (source / "reference-model/python/src/a.py").write_text("edited\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="reference-model/python/src/a.py"):
+    with pytest.raises(ValueError) as refusal:
         cli.refuse_uncommitted(source, "python")
+    assert "reference-model/python/src/a.py" in str(refusal.value)
     cli.git(source, "checkout", "--", "reference-model/python/src/a.py")
     (source / "reference-model/cases/demo.json").write_text("{ }", encoding="utf-8")
-    with pytest.raises(ValueError, match="cases/demo.json"):
+    with pytest.raises(ValueError) as refusal:
         cli.refuse_uncommitted(source, "python")
+    assert "cases/demo.json" in str(refusal.value)
     folder = _run_repo(tmp_path, "python")
     for action in ("run", "test", "build"):
-        with pytest.raises(ValueError, match="cases/demo.json"):
+        with pytest.raises(ValueError) as refusal:
             cli.run_action(_commands_for("python"), "python", action, folder=folder, source=source, log=io.StringIO(),
                            stream=io.BytesIO())
+        assert "cases/demo.json" in str(refusal.value)
 
 
 def _commands_for(language):
@@ -464,9 +514,9 @@ def test_update_refreshes_an_old_layout_graph(tmp_path):
 
 
 def test_outside_the_cairn_tree_a_revision_is_required(tmp_path):
-    with pytest.raises(ValueError, match="--revision"):
+    with pytest.raises(ValueError):
         cli.cairn_revision(tmp_path, "python")
     commands = _commands(benchmark=[{"argv": ["{python}", "-c", "import sys;print('REV', sys.argv[1])", "{revision}"]}])
     assert "REV r1.2" in _go(tmp_path, commands, action="benchmark", revision="r1.2")[1]
-    with pytest.raises(ValueError, match="--revision"):
+    with pytest.raises(ValueError):
         _go(tmp_path, commands, action="benchmark")

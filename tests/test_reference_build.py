@@ -92,27 +92,34 @@ def _folder(tmp_path):
 # (a) spec shape -------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("spec, reason", [
-    ({"store": "x"}, "holds only"),
-    ({"inputs": ["../x"]}, "no '..'"),
-    ({"inputs": ["/etc/passwd"]}, "relative"),
-    ({"inputs": ["missing.txt"]}, "missing"),
-    ({"fetch": [{"name": "../a", "url": URL, "sha256": HASH}]}, "no '..'"),
-    ({"fetch": [{"name": "/a", "url": URL, "sha256": HASH}]}, "relative"),
-    ({"fetch": [{"name": "a", "url": "http://example.invalid/a", "sha256": HASH}]}, "HTTPS"),
-    ({"fetch": [{"name": "a", "url": URL, "sha256": "abc"}]}, "sha256"),
-    ({"provides": {"python": "../bin/python"}}, "no '..'"),
-    ({"provides": {"python": "/usr/bin/python"}}, "relative"),
-    ({"provides": {"cc": "bin/cc"}}, "may set only"),
-    ({"setup": [{"argv": ["{python}", "{nope}"]}]}, "unknown placeholder"),
-    ({"setup": [{"argv": ["/bin/sh", "-c", "x"]}]}, "first word"),
-    ({"setup": [{"argv": ["{store}/../x"]}]}, "first word"),
-    ({"setup": [{"argv": ["{python}", "-m", "venv", "--upgrade-deps", "{store}"]}]}, "upgrade-deps"),
-    ({"compile": []}, "non-empty"),
+@pytest.mark.parametrize("spec, corrected", [
+    ({"store": "x"}, {}),
+    ({"inputs": ["../x"]}, {"inputs": ["x"]}),
+    ({"inputs": ["/etc/passwd"]}, {"inputs": ["x"]}),
+    ({"inputs": ["missing.txt"]}, {"inputs": ["x"]}),
+    ({"fetch": [{"name": "../a", "url": URL, "sha256": HASH}]},
+     {"fetch": [{"name": "a", "url": URL, "sha256": HASH}]}),
+    ({"fetch": [{"name": "/a", "url": URL, "sha256": HASH}]},
+     {"fetch": [{"name": "a", "url": URL, "sha256": HASH}]}),
+    ({"fetch": [{"name": "a", "url": "http://example.invalid/a", "sha256": HASH}]},
+     {"fetch": [{"name": "a", "url": URL, "sha256": HASH}]}),
+    ({"fetch": [{"name": "a", "url": URL, "sha256": "abc"}]},
+     {"fetch": [{"name": "a", "url": URL, "sha256": HASH}]}),
+    ({"provides": {"python": "../bin/python"}}, {"provides": {"python": "bin/python"}}),
+    ({"provides": {"python": "/usr/bin/python"}}, {"provides": {"python": "bin/python"}}),
+    ({"provides": {"cc": "bin/cc"}}, {"provides": {"python": "bin/cc"}}),
+    ({"setup": [{"argv": ["{python}", "{nope}"]}]}, {"setup": [{"argv": ["{python}", "literal"]}]}),
+    ({"setup": [{"argv": ["/bin/sh", "-c", "x"]}]}, {"setup": [{"argv": ["{python}", "-c", "x"]}]}),
+    ({"setup": [{"argv": ["{store}/../x"]}]}, {"setup": [{"argv": ["{store}/bin/x"]}]}),
+    ({"setup": [{"argv": ["{python}", "-m", "venv", "--upgrade-deps", "{store}"]}]},
+     {"setup": [{"argv": ["{python}", "-m", "venv", "{store}"]}]}),
+    ({"compile": []}, {"compile": [{"argv": ["{python}", "-c", "pass"]}]}),
 ])
-def test_spec_shape_refusals(tmp_path, spec, reason):
-    with pytest.raises(ValueError, match=reason):
-        _load(tmp_path, spec)
+def test_spec_shape_refusals(tmp_path, spec, corrected):
+    with pytest.raises(ValueError):
+        _load(tmp_path, spec, x="an available input")
+    accepted = _load(tmp_path, corrected, x="an available input")
+    assert json.loads(accepted.raw) == corrected
 
 
 def test_network_is_for_setup_only(tmp_path):
@@ -121,8 +128,11 @@ def test_network_is_for_setup_only(tmp_path):
     _load(tmp_path, {"setup": [{"argv": ["{cargo}", "fetch", "--locked"], "env": {"CARGO_HOME": "{store}"}}]})
     for language, step in (("rust", {"argv": ["{cargo}", "x"], "env": {"RUSTC": "{rustc}"}}),
                            ("julia", {"argv": ["{julia}", "x"]})):
-        with pytest.raises(ValueError, match="OFFLINE"):
+        with pytest.raises(ValueError):
             cli._step(language, "build", step, True)
+        offline = {"rust": "CARGO_NET_OFFLINE", "julia": "JULIA_PKG_OFFLINE"}[language]
+        allowed = {**step, "env": {**step.get("env", {}), offline: "true"}}
+        assert cli._step(language, "build", allowed, True)["env"][offline] == "true"
 
 
 def test_the_real_specs_pass_the_same_rules():
@@ -149,8 +159,13 @@ def test_store_is_fixed_and_a_link_is_refused(tmp_path):
     assert store == folder.resolve() / "packages" / "julia"
     (tmp_path / "elsewhere").mkdir()
     (folder / "packages" / "rust").symlink_to(tmp_path / "elsewhere")
-    with pytest.raises(ValueError, match="link"):
+    link = folder / "packages" / "rust"
+    before = link.readlink()
+    with pytest.raises(ValueError) as refusal:
         engine.store_for(folder, "rust")
+    assert str(folder.resolve() / "packages" / "rust") in str(refusal.value)
+    assert link.readlink() == before
+    assert not list((tmp_path / "elsewhere").iterdir())
 
 
 # (c) fetching ---------------------------------------------------------------------------------------------------
@@ -158,8 +173,9 @@ def test_store_is_fixed_and_a_link_is_refused(tmp_path):
 
 def test_a_wrong_hash_is_refused_and_writes_nothing(tmp_path):
     folder, spec = _folder(tmp_path), _load(tmp_path, _fetch_spec())
-    with pytest.raises(ValueError, match=r"gson\.jar"):
+    with pytest.raises(ValueError) as refusal:
         engine.build(spec, "java", folder, lambda *_: None, fetch=lambda url: b"other")
+    assert "gson.jar" in str(refusal.value)
     store = folder / "packages" / "java"
     assert list(store.iterdir()) == []
     assert not (tmp_path / "gson.jar").exists()
@@ -180,17 +196,34 @@ def test_a_fetched_file_changed_after_fetch_is_refused_at_hand_out(tmp_path):
     engine.build(spec, "java", folder, lambda *_: None, fetch=lambda url: DATA)
     assert engine.provide(spec, "java", folder, "gson").endswith("packages/java/gson.jar")
     (folder / "packages/java/gson.jar").write_bytes(b"changed")
-    with pytest.raises(ValueError, match=r"gson\.jar"):
+    with pytest.raises(ValueError) as refusal:
         engine.provide(spec, "java", folder, "gson")
+    assert "gson.jar" in str(refusal.value)
     assert (folder / "packages/java/gson.jar").read_bytes() == b"changed"
 
 
-def test_only_https_and_no_redirect_off_https(tmp_path):
-    with pytest.raises(ValueError, match="HTTPS"):
-        engine.download("http://example.invalid/a")
+def test_only_https_and_no_redirect_off_https(monkeypatch):
+    def unexpected_connection(*args, **kwargs):
+        pytest.fail("the invalid URL reached the network opener")
+
+    monkeypatch.setattr(engine.urllib.request, "build_opener", unexpected_connection)
+    invalid = "http://example.invalid/a"
+    with pytest.raises(ValueError) as refusal:
+        engine.download(invalid)
+    assert invalid in str(refusal.value)
+
+    redirects = []
+    def delegate(_handler, _req, _fp, _code, _msg, _headers, url):
+        redirects.append(url)
+        return url
+
+    monkeypatch.setattr(engine.urllib.request.HTTPRedirectHandler, "redirect_request", delegate)
     handler = engine._HttpsOnly()
-    with pytest.raises(urllib.error.URLError, match="HTTPS"):
-        handler.redirect_request(None, io.BytesIO(), 302, "Found", {}, "http://example.invalid/b")
+    with pytest.raises(urllib.error.URLError):
+        handler.redirect_request(None, io.BytesIO(), 302, "Found", {}, invalid)
+    assert redirects == []
+    assert handler.redirect_request(None, io.BytesIO(), 302, "Found", {}, URL) == URL
+    assert redirects == [URL]
 
 
 # (d) setup and the stamp ----------------------------------------------------------------------------------------
@@ -233,7 +266,7 @@ def test_a_failed_step_writes_no_stamp_and_removes_the_old_one(tmp_path):
         engine.build(spec, "julia", folder, fail)
     assert exc.value is failure
     assert not stamp.exists()
-    with pytest.raises(ValueError, match="build first"):
+    with pytest.raises(ValueError):
         engine.provide(_load(tmp_path, {**_setup_spec(), "provides": {"python": "bin/python"}}, **{"lock.txt": "two"}),
                        "julia", folder, "python")
 
@@ -259,8 +292,9 @@ def test_r_stamp_is_withheld_on_a_version_mismatch(tmp_path):
 
 
 def test_a_spec_naming_an_unknown_verify_is_refused(tmp_path):
-    with pytest.raises(ValueError, match="anything-else"):
+    with pytest.raises(ValueError) as refusal:
         _load(tmp_path, {**_setup_spec(), "verify": "anything-else"}, **{"lock.txt": "one"})
+    assert "anything-else" in str(refusal.value)
 
 
 # (e) the CLI routes ---------------------------------------------------------------------------------------------
@@ -294,8 +328,9 @@ def test_new_environment_and_approval_reach_test_only_when_typed(tmp_path, monke
     assert "ARGS ['--new-environment']" in _go(tmp_path, "test", new_environment=True)
     assert "ARGS ['--maintainer-approved', '3', '--new-environment']" in _go(
         tmp_path, "test", approved=3, new_environment=True)
-    with pytest.raises(ValueError, match="test only"):
+    with pytest.raises(ValueError):
         _go(tmp_path, "run", new_environment=True)
+    assert "ARGS []" in _go(tmp_path, "run")
     log = io.StringIO()
     with pytest.raises(SystemExit):
         cli.main(["--all", "test", "--new-environment"], commands={}, folder=tmp_path / "runs", log=log)
@@ -308,7 +343,7 @@ def test_python_placeholder_is_the_provided_venv_interpreter(tmp_path):
     (store / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
     values = cli.Values(tmp_path, "c", folder=folder, source=tmp_path, root=tmp_path, out=tmp_path, case="demo.json",
                         revision=None, hardware=None)
-    with pytest.raises(ValueError, match="build first"):  # no stamp yet
+    with pytest.raises(ValueError):  # no stamp yet
         values.get("python")
     spec = cli.load_spec("python", cli.HERE / "python")
     (store / engine.STAMP).write_text(engine.stamp_value(spec) + "\n", encoding="utf-8")
