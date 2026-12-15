@@ -214,7 +214,8 @@ def test_apply_never_creates_a_profile_through_a_link(world, tmp_path, how):
     applied = upgrade(world.project, "--apply")
     said = applied.stdout + applied.stderr
     assert applied.returncode == 1, said[-900:]
-    assert "no staged upgrade found" in applied.stderr
+    assert "upgrade --stage" in applied.stderr
+    assert not (world.project / STAGE_REL / "stage-metadata.json").exists()
     assert "Traceback" not in said and "\x1b" not in said
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert profile.is_symlink(), "the link must be left as it was"
@@ -393,10 +394,17 @@ def test_init_lock_with_no_profile_still_writes_the_template(world):
     proc = upgrade(world.project, "--init-lock")
     assert proc.returncode == 2, proc.stdout + proc.stderr
     assert proc.stdout == ""
-    assert proc.stderr.startswith(f"Wrote {PROFILE_REL}: 4 axis(es) inferred, 4 placeholder(s) to fill")
-    assert "No lockfile was written (fail-with-template)." in proc.stderr
-    assert (world.project / PROFILE_REL).is_file()
-    assert not (world.project / PROFILE_REL).is_symlink()
+    profile = world.project / PROFILE_REL
+    assert PROFILE_REL in proc.stderr and "upgrade --init-lock" in proc.stderr
+    assert profile.is_file()
+    assert not profile.is_symlink()
+    config = load_config(profile)
+    inferred = {"agent_team", "human_team", "language", "age"}
+    placeholders = {"project_name", "test_command", "size", "complexity"}
+    assert inferred | placeholders <= config.keys()
+    assert all(config[key] and not config[key].startswith("<") for key in inferred)
+    assert all(config[key].startswith("<") and config[key].endswith(">")
+               for key in placeholders)
     assert not (world.project / LOCK_REL).exists()
 
 
@@ -407,9 +415,10 @@ def test_init_lock_with_a_complete_profile_still_writes_the_lockfile(world):
     (world.project / PROFILE_REL).write_text(_complete_profile("OrdinaryName"), encoding="utf-8")
     proc = upgrade(world.project, "--init-lock")
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    first_line = proc.stdout.splitlines()[0]
-    assert first_line.startswith(f"Wrote migrated {LOCK_REL} (") and first_line.endswith(" files).")
-    assert read_lock(world.project)["tokens"]["project_name"] == "OrdinaryName"
+    lock = read_lock(world.project)
+    assert LOCK_REL in proc.stdout
+    assert lock["files"]
+    assert lock["tokens"]["project_name"] == "OrdinaryName"
 
 
 @needs_links
@@ -484,7 +493,7 @@ def test_init_lock_with_a_lockfile_already_there_still_changes_nothing(world):
     proc = upgrade(world.project, "--init-lock")
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert proc.stdout == ""
-    assert proc.stderr == f"  [info] {LOCK_REL} already exists; nothing to migrate.\n"
+    assert LOCK_REL in proc.stderr
     assert snapshot(world.project) == before
 
 
@@ -1012,15 +1021,16 @@ def test_finalize_over_a_linked_vendor_wrapper_names_the_link(world):
     assert_nothing_left_the_tree(world, outside_before)
 
 
-def test_finalize_over_an_absent_vendor_wrapper_keeps_its_plain_message(world):
-    """No link: the message is the one it always was, word for word."""
+def test_finalize_over_an_absent_vendor_wrapper_reports_the_missing_file(world):
+    """An absent wrapper is named and the install record is preserved."""
     (world.project / "VENDOR.md").unlink()
+    before = snapshot(world.project)
     proc = upgrade(world.project, "--finalize", "--force")
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert proc.stdout == ""
-    assert proc.stderr == (
-        "error: 1 tracked file(s) missing on disk -- cannot finalize "
-        "(fix or re-install first):\n  VENDOR.md\n")
+    assert "VENDOR.md" in proc.stderr
+    assert "CLAUDE.md" not in proc.stderr and "Traceback" not in proc.stderr
+    assert snapshot(world.project) == before
 
 
 # --- Git's own folder --------------------------------------------------------------

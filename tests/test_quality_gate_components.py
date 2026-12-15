@@ -90,7 +90,7 @@ class TestExitCodes:
         # confirmed its scan, not silently skipped.
         assert "[neutrality]" in out
         assert "fail=0" in out
-        assert "(no findings)" in out
+        assert "info=0" in out
         assert "[order-independence]" not in out
         assert "[redundancy]" not in out
 

@@ -657,7 +657,9 @@ class TestUnrecognizedKeyRefusal:
 from install.scaffold import (  # noqa: E402
     expand_preset, format_profile_summary, main as scaffold_main,
 )
-from install._scaffold.config import _DEFAULT_ON_MODULES  # noqa: E402
+from install._scaffold.config import (  # noqa: E402
+    _DEFAULT_ON_MODULES, security_axes, strip_conditional_regions,
+)
 from install._scaffold.install import module_merge_directives  # noqa: E402
 from install._scaffold.slotmerge import check_slot_fidelity  # noqa: E402
 from tests._windows_programs import make_symlink
@@ -1044,19 +1046,21 @@ class TestTheHighRiskDesignationChannels:
         rc, target = _scaffold(tmp_path, "modules:\n" + "".join(
             f"  - {name}\n" for name in duties))
         assert rc == 0
-        doctrine = (target / DOCTRINE_DST).read_text(encoding="utf-8")
-        assert "high-risk Security-Review surfaces" in doctrine
-        assert "Review changes even if the project has no standing local verification command" in doctrine
         agents = (target / "AGENTS.md").read_text(encoding="utf-8")
         assert (STANDING_COMMAND in agents) == ("security" in duties)
 
+        lock = _lockfile_object(target)
+        axes = security_axes(lock["modules"], lock["security"])
+        assert axes["security"] == "full"
+        assert axes["security_verify"] == ("yes" if "security" in duties else "no")
         channels = (
             (DOCTRINE_DST, DOCTRINE_SRC),
             (DISPATCHER_DST, DISPATCHER_SRC),
         )
         for rel, src in channels:
             if rel == DOCTRINE_DST:
-                assert "security.py verify local" in doctrine
+                expected = strip_conditional_regions(src.read_text(encoding="utf-8"), axes)
+                assert (target / rel).read_text(encoding="utf-8") == expected
             else:
                 assert (target / rel).read_bytes() == src.read_bytes(), rel
 

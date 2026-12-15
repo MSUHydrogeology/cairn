@@ -200,7 +200,10 @@ def test_F1_sitecustomize_canonical_preload_is_refused(tmp_path):
     proc = _run([str(LAUNCHER)], cwd=tmp_path, env_extra={"PYTHONPATH": str(decoy)})
     assert "PWNED" not in proc.stdout, "attacker main() executed -- preload bypass"
     assert proc.returncode != 0
-    assert "preload hijack" in proc.stderr or "ScaffoldLoaderError" in proc.stderr
+    assert "ScaffoldLoaderError:" in proc.stderr
+    cached_file = decoy / "install" / "_scaffold" / "__init__.py"
+    assert "install._scaffold" in proc.stderr
+    assert repr(str(cached_file))[1:-1] in proc.stderr
 
 
 def test_F2_submodule_symlink_escape_is_refused(tmp_path):
@@ -218,7 +221,8 @@ def test_F2_submodule_symlink_escape_is_refused(tmp_path):
     proc = _run(["-c", probe], cwd=tmp_path, env_extra={"PYTHONPATH": str(boot.parent)})
     assert "LOADED" not in proc.stdout, "symlinked-out submodule executed -- escape"
     assert proc.returncode != 0
-    assert "escapes the Cairn root" in proc.stderr
+    assert "ScaffoldLoaderError:" in proc.stderr
+    assert str((outside / "security.py").resolve()) in proc.stderr
 
 
 def test_F4_failed_load_leaves_clean_namespace_and_retry_is_clean(tmp_path):
@@ -274,7 +278,7 @@ def test_R1_guard_rejects_a_polluted_cached_child(tmp_path, monkeypatch):
     evil = types.ModuleType("install._scaffold.evilchild")
     evil.__file__ = str(tmp_path / "evil.py")            # outside the engine dir
     monkeypatch.setitem(sys.modules, "install._scaffold.evilchild", evil)
-    with pytest.raises(G.ScaffoldLoaderError, match="polluted namespace"):
+    with pytest.raises(G.ScaffoldLoaderError, match=r"install\._scaffold\.evilchild"):
         G.install(ENGINE_INIT.parent, CAIRN_ROOT)
 
 
@@ -301,7 +305,8 @@ def test_R1_direct_child_symlink_escape_is_refused_end_to_end(tmp_path):
     proc = _run(["-c", "import install._scaffold.security"], cwd=tmp_path,
                 env_extra={"PYTHONPATH": str(root)})
     assert proc.returncode != 0, "direct symlinked-child import was not refused"
-    assert "escapes the Cairn root" in proc.stderr
+    assert "ScaffoldLoaderError:" in proc.stderr
+    assert str((outside / "security.py").resolve()) in proc.stderr
 
 
 # --- re-review-2: the guard's own bootstrap + an unverifiable cached child -----
@@ -329,7 +334,8 @@ def test_RR2_symlinked_guard_refused_via_launcher(tmp_path):
                 env_extra={"PYTHONPATH": str(boot.parent)})
     assert "PWNED_GUARD" not in proc.stdout, "symlinked guard executed (launcher)"
     assert proc.returncode != 0
-    assert "failed path verification" in proc.stderr
+    assert "RuntimeError:" in proc.stderr
+    assert str((boot / "_scaffold").resolve() / "_guard.py") in proc.stderr
 
 
 def test_RR2_symlinked_guard_refused_via_direct_import(tmp_path):
@@ -339,7 +345,8 @@ def test_RR2_symlinked_guard_refused_via_direct_import(tmp_path):
                 env_extra={"PYTHONPATH": str(boot.parent)})
     assert "PWNED_GUARD" not in proc.stdout, "symlinked guard executed (direct import)"
     assert proc.returncode != 0
-    assert "failed path verification" in proc.stderr
+    assert "RuntimeError:" in proc.stderr
+    assert str((boot / "_scaffold").resolve() / "_guard.py") in proc.stderr
 
 
 # Declared exception (internal hook): preloads a polluted install._scaffold child in sys.modules and calls the private _guard.install; no public route installs a foreign cached child.
@@ -350,5 +357,5 @@ def test_RR2_cached_child_without_file_is_rejected(monkeypatch):
     from install._scaffold import _guard as G  # noqa: PLC0415
     evil = types.ModuleType("install._scaffold.evil_nofile")   # deliberately no __file__
     monkeypatch.setitem(sys.modules, "install._scaffold.evil_nofile", evil)
-    with pytest.raises(G.ScaffoldLoaderError, match="no source path"):
+    with pytest.raises(G.ScaffoldLoaderError, match=r"install\._scaffold\.evil_nofile"):
         G.install(ENGINE_INIT.parent, CAIRN_ROOT)
