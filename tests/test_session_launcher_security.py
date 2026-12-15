@@ -501,8 +501,10 @@ def test_stale_interpreter_path_degrades_with_guidance(repo, stale_kind, capsys)
         except (OSError, NotImplementedError):
             pytest.skip("host refused to create a symlink")
         stale = str(link_dir / "python")
-    _binding_path(repo).write_text(
-        json.dumps({"interpreter": stale}), encoding="utf-8")
+    cfg = _binding_path(repo)
+    payload = json.dumps({"interpreter": stale})
+    cfg.write_text(payload, encoding="utf-8")
+    before = cfg.read_bytes()
 
     rc = lifecycle.main(["session-start"])
 
@@ -516,24 +518,8 @@ def test_stale_interpreter_path_degrades_with_guidance(repo, stale_kind, capsys)
     # The warning prints a path with `/` on Windows so it can be pasted back.
     assert stale.replace(os.sep, "/") in err
     assert sys.executable.replace(os.sep, "/") in err
-
-
-def test_stale_binding_is_not_rewritten(repo):
-    """The resolver contains no write path against `local-env.json`
-    today -- this is a forward regression guard against the explicitly-
-    rejected auto-rebind alternative, not a guard against a mechanism that
-    presently exists."""
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    cfg = _binding_path(repo)
-    stale = str(repo / "no" / "such" / "python")
-    payload = json.dumps({"interpreter": stale})
-    cfg.write_text(payload, encoding="utf-8")
-    before = cfg.read_bytes()
-
-    lifecycle.main(["session-start"])
-
-    assert cfg.read_bytes() == before
+    if stale_kind == "plain-absent":
+        assert cfg.read_bytes() == before
 
 
 @pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0,

@@ -134,18 +134,6 @@ def test_session_start_lists_commits_since_handoff(repo, monkeypatch, capsys):
     assert "commits since last 'Handoff' handoff" in out
 
 
-def test_session_start_ep4_fallback_without_handoff(repo, monkeypatch, capsys):
-    # No "Handoff" commit exists -> graceful fallback, never a crash.
-    monkeypatch.chdir(repo)
-
-    rc = lifecycle.main(["session-start", "--fallback-commits", "5"])
-
-    captured = capsys.readouterr()
-    assert rc == 0
-    assert "initial commit" in captured.out  # the fallback window shows history
-    assert "no 'Handoff' commit found" in captured.err  # the loud note
-
-
 def test_session_start_finds_a_lowercase_handoff_commit(repo, monkeypatch, capsys):
     _commit(repo, "handoff: prior session arc")
     _commit(repo, "work after the handoff")
@@ -162,8 +150,17 @@ def test_session_start_finds_a_lowercase_handoff_commit(repo, monkeypatch, capsy
 
 
 def test_session_start_a_mid_subject_handoff_is_not_the_marker(repo, monkeypatch, capsys):
-    _commit(repo, "notes on the handoff: x")
+    # No "Handoff" commit exists -> graceful fallback, never a crash.
     monkeypatch.chdir(repo)
+
+    rc = lifecycle.main(["session-start", "--fallback-commits", "5"])
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "initial commit" in captured.out  # the fallback window shows history
+    assert "no 'Handoff' commit found" in captured.err  # the loud note
+
+    _commit(repo, "notes on the handoff: x")
 
     rc = lifecycle.main(["session-start", "--fallback-commits", "5"])
 
@@ -189,23 +186,14 @@ def test_session_start_surfaces_in_flight_threads(repo, monkeypatch, capsys):
     )
     monkeypatch.chdir(repo)
 
-    lifecycle.main(["session-start"])
+    rc = lifecycle.main(["session-start"])
 
-    out = capsys.readouterr().out
+    out, err = capsys.readouterr()
+    assert rc == 0
+    assert "intent.py" in err
     assert "2026-06-01-x-thing.md -- proposed" in out
     assert "_template.md" not in out  # the template is not an in-flight thread
     assert "_example.md" not in out  # nor is the worked example
-
-
-def test_session_start_skips_absent_intent_tool(repo, monkeypatch, capsys):
-    # intent.py is not a sibling of the template module, so the active-intent
-    # read is skipped with a note rather than crashing.
-    monkeypatch.chdir(repo)
-
-    rc = lifecycle.main(["session-start"])
-
-    assert rc == 0
-    assert "intent.py" in capsys.readouterr().err
 
 
 def test_session_end_writes_reflection_scaffold(repo, monkeypatch, capsys):

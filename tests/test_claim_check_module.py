@@ -201,12 +201,6 @@ class TestClaimCheckAllowDirective:
         assert "dev/.cairn/cairn-lock.yml" in out
         assert "exempted" in out
 
-    def test_no_directive_behaviour_unchanged(self, cc, tmp_path):
-        _make_repo(tmp_path)
-        hard, _ = cc.check_text("see `dev/.cairn/cairn-lock.yml`", tmp_path)
-        assert len(hard) == 1
-        assert hard[0].kind == "path"
-
     def test_directive_does_not_silence_local_line_bounds(
         self, cc, tmp_path
     ):
@@ -248,20 +242,6 @@ class TestClaimCheckAllowDirective:
         assert hard == []
         assert cc.parse_allow_directives(text) == []
 
-    def test_default_exempt_runtime_path_does_not_hard_flag(
-        self, cc, tmp_path
-    ):
-        # fold-back #42: dev/intents.jsonl is a gitignored framework runtime
-        # path (created on first work-intent claim), so it is legitimately
-        # absent from a clean tree and must never hard-flag -- even though
-        # `dev` IS a real top-level dir here -- with no per-document
-        # directive needed.
-        _make_repo(tmp_path)
-        assert not (tmp_path / "dev" / "intents.jsonl").exists()
-        text = "the work-intent log lives at `dev/intents.jsonl`."
-        hard, _soft = cc.check_text(text, tmp_path)
-        assert hard == []
-
 
 # ---------------------------------------------------------------------------
 # Self-host: the framework machine-state exempt set (exact + /-terminated
@@ -282,7 +262,9 @@ class TestDefaultExemptFrameworkPaths:
 
     def test_exact_machine_state_path_exempt(self, cc, tmp_path):
         _make_repo(tmp_path)
+        assert not (tmp_path / "dev" / "intents.jsonl").exists()
         text = ("config `dev/.cairn/metrics-config.json`, "
+                "log `dev/intents.jsonl`, "
                 "binding `dev/.cairn/local-env.json`")
         hard, _soft = cc.check_text(text, tmp_path)
         assert hard == []
@@ -314,7 +296,9 @@ class TestDefaultExemptFrameworkPaths:
         # committed-class file under it still hard-flags.
         _make_repo(tmp_path)
         hard, _soft = cc.check_text("missing `dev/.cairn/cairn-lock.yml`", tmp_path)
-        assert [f.token for f in hard] == ["dev/.cairn/cairn-lock.yml"]
+        assert len(hard) == 1
+        assert hard[0].kind == "path"
+        assert hard[0].token == "dev/.cairn/cairn-lock.yml"
 
 
 # --- `path::node` node citations -------------------------------------------
@@ -392,10 +376,7 @@ def test_node_citation_whose_path_half_is_a_directory_is_flagged(cc, tmp_path):
     hard = _hard(cc, tmp_path, "A guard cites `tests::test_x`.\n")
     assert len(hard) == 1, [f.message for f in hard]
 
-
-def test_bare_directory_path_is_still_accepted(cc, tmp_path):
-    """The fix must not spill onto the bare-path branch: a directory
-    is a legitimate path claim when cited without a `::node`."""
+    # A bare directory remains a valid path claim.
     hard = _hard(cc, tmp_path, "See `tests`.\n")
     assert hard == [], [f.message for f in hard]
 
@@ -517,28 +498,15 @@ class TestLifecycleArchiveResolution:
         assert "lifecycle-state violation" in hard[0].message
         assert "duplicate identity" in hard[0].message
 
-    def test_line_bounds_checked_against_archived_file_in_bounds(
+    def test_line_bounds_checked_against_archived_file_out_of_bounds(
         self, cc, tmp_path
     ):
-        # "A fixture cites the final valid line and then one line
-        # beyond it" (proposal Evidence/verification plan) -- in-bounds
-        # half: the final valid line of the *archived* file.
         _make_lifecycle_repo(tmp_path)
         _write_lines(
             tmp_path / "dev" / "proposals" / "archive" / "foo.md", 5
         )
         hard, _soft = cc.check_text("see `dev/proposals/foo.md:5`", tmp_path)
         assert hard == []
-
-    def test_line_bounds_checked_against_archived_file_out_of_bounds(
-        self, cc, tmp_path
-    ):
-        # Out-of-bounds half: one line beyond the archived file's actual
-        # count.  Moving a file to archive/ does not waive a stale bound.
-        _make_lifecycle_repo(tmp_path)
-        _write_lines(
-            tmp_path / "dev" / "proposals" / "archive" / "foo.md", 5
-        )
         hard, _soft = cc.check_text("see `dev/proposals/foo.md:6`", tmp_path)
         assert len(hard) == 1
         assert hard[0].kind == "line-bounds"

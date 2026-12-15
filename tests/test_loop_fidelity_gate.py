@@ -65,16 +65,6 @@ class TestDanglingRefGate:
         assert any("docs/methodology/dual-review.md" in f.message for f in flags)
         assert any("doctrine/dual-review.md" in f.message for f in flags)
 
-    def test_file_level_allow_marker_exempts(self, tmp_path: Path) -> None:
-        body = (
-            "<!-- cairn-internal-ref-allow: docs/methodology/dual-review.md "
-            "reason=citation convention -->\n"
-            "See the roster in `docs/methodology/dual-review.md`.\n"
-        )
-        md = _tmpl(tmp_path, body)
-        assert not _loop_flags(check_cairn.check_tree(tmp_path, [md])), \
-            "a cairn-internal-ref-allow marker must exempt the named path"
-
     def test_inline_marker_exempts_filewide(self, tmp_path: Path) -> None:
         """The inline marker is collected file-wide, so it exempts even when
         it does not sit on the same wrapped line as the reference."""

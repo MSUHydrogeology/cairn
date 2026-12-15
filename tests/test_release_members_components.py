@@ -64,14 +64,6 @@ def check(capsys):
     return run
 
 
-def test_comparator_refuses_stale_report(project: Path, check):
-    report = project / "pytest.xml"
-    report.touch(exist_ok=False)
-    result = check(project, report, report.stat().st_mtime_ns + 1)
-    assert result.returncode != 0
-    assert "passed" not in result.stdout
-
-
 def _xml(*, classname: str = "tests.test_security_lint",
          name: str = "test_ok", outcome: str | None = None) -> ET.Element:
     suite = ET.Element("testsuite", tests="1", failures="0", errors="0", skipped="0")
@@ -183,6 +175,21 @@ def test_report_refusals(evidence, check, fault: str, reason: str):
     result = check(root, report, start)
     assert result.returncode != 0, fault
     assert reason in result.stderr, result.stderr
+    if fault == "stale":
+        assert "passed" not in result.stdout
+        empty = root / "pytest.xml"
+        empty.touch(exist_ok=False)
+        result = check(root, empty, empty.stat().st_mtime_ns + 1)
+        assert result.returncode != 0
+        assert "passed" not in result.stdout
+    elif fault == "file-disagrees":
+        assert result.returncode == 1, result.stderr
+        if os.name == "nt":
+            case.set("file", r"tests\test_security_marker.py")
+            ET.ElementTree(suite).write(report, encoding="utf-8")
+            result = check(root, report, start)
+            assert result.returncode == 1, result.stderr
+            assert reason in result.stderr, result.stderr
 
 
 @pytest.mark.parametrize("file_identity", [
@@ -220,16 +227,6 @@ def test_backslash_file_field_is_accepted_on_windows(evidence, check):
     ET.ElementTree(suite).write(report, encoding="utf-8")
     result = check(root, report, start)
     assert result.returncode == 0, result.stderr
-
-
-def test_file_field_naming_another_file_is_refused(evidence, check):
-    root, report, start = evidence
-    suite = _xml()
-    suite[0].set("file", "tests/test_security_marker.py".replace("/", os.sep))
-    ET.ElementTree(suite).write(report, encoding="utf-8")
-    result = check(root, report, start)
-    assert result.returncode == 1, result.stderr
-    assert "test file and classname identities disagree" in result.stderr
 
 
 def test_dotdot_in_a_windows_file_field_is_refused(evidence, check):

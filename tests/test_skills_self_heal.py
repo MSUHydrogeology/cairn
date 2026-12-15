@@ -134,7 +134,20 @@ def _snapshot(*tops: Path) -> dict:
     return state
 
 
-def test_session_start_creates_regular_copy_and_leaves_ignore_bytes(
+def test_session_start_skips_absent_claude_parent(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve(), claude_parent=False)
+    _init_repo(root)
+
+    rc, _out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert not (root / ".claude").exists()
+    assert not (root / "dev/.cairn/skill-copy.lock").exists()
+    assert not (root / "dev/.cairn/skill-copy-receipt.json").exists()
+
+
+def test_session_start_refreshes_unchanged_receipted_copy(
         tmp_path: Path, monkeypatch, capsys) -> None:
     root = _adopter_tree(tmp_path.resolve())
     _init_repo(root)
@@ -155,27 +168,6 @@ def test_session_start_creates_regular_copy_and_leaves_ignore_bytes(
     assert (root / ".gitignore").read_bytes() == gitignore
     assert "copied" in out
 
-
-def test_session_start_skips_absent_claude_parent(
-        tmp_path: Path, monkeypatch, capsys) -> None:
-    root = _adopter_tree(tmp_path.resolve(), claude_parent=False)
-    _init_repo(root)
-
-    rc, _out, _err = _start(root, monkeypatch, capsys)
-
-    assert rc == 0
-    assert not (root / ".claude").exists()
-    assert not (root / "dev/.cairn/skill-copy.lock").exists()
-    assert not (root / "dev/.cairn/skill-copy-receipt.json").exists()
-
-
-def test_session_start_refreshes_unchanged_receipted_copy(
-        tmp_path: Path, monkeypatch, capsys) -> None:
-    root = _adopter_tree(tmp_path.resolve())
-    _init_repo(root)
-    _start(root, monkeypatch, capsys)
-    canonical = root / ".agents/skills/session-start/SKILL.md"
-    copied = _claude_skills(root) / "session-start/SKILL.md"
     canonical.write_text("canonical revision two\n", encoding="utf-8")
 
     rc, out, _err = _start(root, monkeypatch, capsys)

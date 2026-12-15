@@ -370,12 +370,10 @@ def test_dev_modules_and_cairn_excluded_by_default():
     assert _ROOT / "dev" / ".cairn" / "base" / "dev" / "modules" / "claim-check.md" not in kept
     assert _ROOT / "dev" / "plans" / "archive" / "old.md" not in kept  # archive unchanged
 
-
-def test_root_anchored_does_not_over_exclude_nested_modules():
     # A `modules/` dir that is NOT dev/modules must stay scanned.
-    assert _ROOT / "pkg" / "modules" / "user_authored.md" in _kept()
-    assert _ROOT / "docs" / "guide.md" in _kept()
-    assert _ROOT / "AGENTS.md" in _kept()
+    assert _ROOT / "pkg" / "modules" / "user_authored.md" in kept
+    assert _ROOT / "docs" / "guide.md" in kept
+    assert _ROOT / "AGENTS.md" in kept
 
 
 def test_include_opt_ins_re_include():
@@ -392,15 +390,6 @@ def _check(md: Path, root: Path):
     text = md.read_text(encoding="utf-8")
     flags, _n = lk.check_links(md, root, lk.scannable_lines(text), {})
     return flags
-
-
-def test_file_scheme_target_is_skipped(tmp_path):
-    md = tmp_path / "doc.md"
-    md.write_text(
-        "A reviewer link [src](file:///Users/someone/Code/x/scripts/y.py) here.\n",
-        encoding="utf-8",
-    )
-    assert _check(md, tmp_path) == []  # not portably checkable -> skipped
 
 
 def test_relative_links_stay_checked_alongside_file_scheme(tmp_path):

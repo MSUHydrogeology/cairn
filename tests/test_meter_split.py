@@ -92,6 +92,7 @@ def test_a_launcher_at_another_path_gets_its_own_package(tmp_path):
     tools = _install(tmp_path)
     here, other = _load(LAUNCHER), _load(tools / "meter.py")
     assert here._package is not other._package
+    assert callable(here.plan_costs)
 
 
 # --- the package is trusted only from the launcher's own folder ------------
@@ -101,6 +102,11 @@ def test_a_missing_package_gives_the_closed_unavailable_receipt(tmp_path):
     tools = _install(tmp_path)
     shutil.rmtree(tools / "_meter")
     _closed_receipt(_run(tools, "refresh", "--json"))
+    done = _run(tools, "--json")
+    assert done.returncode == 5 and json.loads(done.stdout)["collection"] == "unavailable"
+    assert "Traceback" not in done.stderr
+    with pytest.raises(RuntimeError):
+        _load(tools / "meter.py")
 
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])
@@ -135,14 +141,6 @@ def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path, package):
     assert not marker.exists()
 
 
-def test_the_status_line_is_closed_when_the_package_is_missing(tmp_path):
-    tools = _install(tmp_path)
-    shutil.rmtree(tools / "_meter")
-    done = _run(tools, "--json")
-    assert done.returncode == 5 and json.loads(done.stdout)["collection"] == "unavailable"
-    assert "Traceback" not in done.stderr
-
-
 def test_a_launcher_outside_a_known_cairn_place_is_refused(tmp_path):
     tools = tmp_path / "tools"
     tools.mkdir()
@@ -154,13 +152,6 @@ def test_a_launcher_outside_a_known_cairn_place_is_refused(tmp_path):
         else:
             (tools / item.name).write_bytes(item.read_bytes())
     _closed_receipt(_run(tools, "refresh", "--json"))
-
-
-def test_a_launcher_imported_without_its_package_raises_instead_of_loading_nothing(tmp_path):
-    tools = _install(tmp_path)
-    shutil.rmtree(tools / "_meter")
-    with pytest.raises(RuntimeError):
-        _load(tools / "meter.py")
 
 
 # --- a patch on the launcher reaches the moved code ------------------------
@@ -183,14 +174,6 @@ def test_a_name_set_in_the_namespace_dictionary_reaches_the_code_that_moved_when
         assert module._package.config.now_utc() == "patched"
     finally:
         module._package.config.now_utc = original
-
-
-# --- the public call archive uses ------------------------------------------
-
-
-def test_plan_costs_is_a_public_call_of_the_launcher():
-    module = _load(LAUNCHER)
-    assert callable(module.plan_costs)
 
 
 # --- install rows ----------------------------------------------------------

@@ -69,13 +69,6 @@ def test_two_loads_of_one_launcher_share_one_package_and_lock_state():
     assert first._package is second._package
 
 
-def test_a_launcher_at_another_path_gets_its_own_package(tmp_path):
-    tools = install_session(tmp_path)
-    here, other = _load(LAUNCHER), _load(tools / "session.py")
-    assert here._package is not other._package
-    assert here.HandoffLock is not other.HandoffLock
-
-
 # --- the package folder is trusted only from the launcher's own folder -----
 
 
@@ -145,9 +138,11 @@ def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
 
 def test_the_tool_folder_is_the_one_repo_root_names(tmp_path):
     module = _load(LAUNCHER)
+    installed = _load(install_session(tmp_path) / "session.py")
+    assert module._package is not installed._package
+    assert module.HandoffLock is not installed.HandoffLock
     assert module.tool_folder() == LIB
     assert module._tool_rel() == "templates/skills/_lib"
-    installed = _load(install_session(tmp_path) / "session.py")
     assert installed.tool_folder() == (tmp_path / "dev" / "tools").resolve()
     assert installed._tool_rel() == "dev/tools"
 

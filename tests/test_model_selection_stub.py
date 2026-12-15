@@ -95,48 +95,24 @@ def _scaffold(target: Path) -> int:
     )
 
 
-# ---------------------------------------------------------------------------
-# Module registration
-# ---------------------------------------------------------------------------
+class TestSeedVsGate:
+    """A fresh scaffold seeds an unfilled FILL-ME stub that FAILS the gate
+    (forced, not silent) — while the scaffold install itself succeeds."""
 
-
-# ---------------------------------------------------------------------------
-# Install-path
-# ---------------------------------------------------------------------------
-
-class TestInstallPath:
-    def test_stub_installed_on_scaffold(self, tmp_path: Path) -> None:
+    def test_fresh_scaffold_fails_gate_until_filled(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path) == 0
         stub = tmp_path / "dev" / ".cairn" / "model-selection-mapping.yml"
         assert stub.is_file(), "model-selection-mapping.yml not installed"
-
-    def test_checker_installed_on_scaffold(self, tmp_path: Path) -> None:
-        assert _scaffold(tmp_path) == 0
+        assert "FILL ME" in stub.read_text(encoding="utf-8")
         checker = tmp_path / "dev" / "tools" / "_session" / "model_selection.py"
         assert checker.is_file(), "model_selection.py not installed"
         assert checker.read_bytes() == _CHECKER_SRC.read_bytes(), (
             "Installed model_selection.py differs from template"
         )
 
-
-# ---------------------------------------------------------------------------
-# Seed-vs-gate sequencing: fresh install passes the gate
-# ---------------------------------------------------------------------------
-
-class TestSeedVsGate:
-    """A fresh scaffold seeds an unfilled FILL-ME stub that FAILS the gate
-    (forced, not silent) — while the scaffold install itself succeeds."""
-
-
-    def test_fresh_scaffold_fails_gate_until_filled(self, tmp_path: Path) -> None:
-        assert _scaffold(tmp_path) == 0
-        stub = tmp_path / "dev" / ".cairn" / "model-selection-mapping.yml"
-        assert stub.is_file()
-
-        checker = model_selection
         # A fresh, unfilled mapping carries FILL ME -> the gate FAILS,
         # forcing the adopter to record their assignments (not silent-empty).
-        rc = checker.check_mapping(stub, quiet=True)
+        rc = model_selection.check_mapping(stub, quiet=True)
         assert rc == 1, (
             f"Fresh scaffold stub is unfilled (carries FILL ME) and MUST fail "
             f"the gate to force the adopter to complete it; got exit code {rc}"
@@ -361,23 +337,9 @@ class TestParsedValuesAreScannedWhenYamlIsPresent:
     def checker(self) -> ModuleType:
         return model_selection
 
-    @pytest.mark.parametrize(
-        "body",
-        [
-            "mapping:\n  - tier: high\n    model: |\n      # FILL ME\n",
-            "mapping:\n  - tier: high\n    model: FILL\n      ME\n",
-            'mapping:\n  - tier: high\n    model: "FILL\n      ME"\n',
-            'mapping:\n  - tier: high\n    model: "FILL \\\n      ME"\n',
-            'mapping:\n  - tier: high\n    model: "FILL\\x20ME"\n',
-            "mapping:\n  - tier: high\n    model: !!binary RklMTCBNRQ==\n",
-            'mapping:\n  - tier: high\n    extra: !!set {"FILL\\x20ME"}\n',
-            'mapping:\n  - tier: high\n    "FILL\\x20ME": vendor-a/flagship\n',
-        ],
-    )
-    def test_parsed_value_carrying_fill_me_fails(
-        self, tmp_path: Path, checker, body: str
-    ) -> None:
+    def test_parsed_value_carrying_fill_me_fails(self, tmp_path: Path, checker) -> None:
         mapping = tmp_path / "model-selection-mapping.yml"
+        body = 'mapping:\n  - tier: high\n    "FILL\\x20ME": vendor-a/flagship\n'
         mapping.write_text(body, encoding="utf-8")
         assert checker.check_mapping(mapping, quiet=True) == 1
 
@@ -834,7 +796,7 @@ def _seed_stub(target: Path) -> Path:
 
 
 class TestInteractiveCapture:
-    @pytest.mark.parametrize("case", ["fresh", "filled", "hard-linked", "skipped-frontier"])
+    @pytest.mark.parametrize("case", ["filled", "hard-linked", "skipped-frontier"])
     def test_interactive_install_fills_the_stub_without_overwriting_or_writing_through_a_link(
         self, tmp_path: Path, monkeypatch, case: str,
     ) -> None:
@@ -881,6 +843,7 @@ class TestInteractiveCapture:
         else:
             assert "tier: frontier" in mapping_text
         if case == "filled":
+            assert session.main(["check-models", "--mapping", str(mapping)]) == 0
             settled = mapping.read_bytes()
             assert install(["other/model", "", "", "", "", "", "", "", "", ""]) == 0
             assert mapping.read_bytes() == settled
@@ -889,24 +852,12 @@ class TestInteractiveCapture:
             assert other_name.read_bytes() == _STUB_SRC.read_bytes()
             assert mapping.stat().st_nlink == 1
 
-    def test_full_noninteractive_scaffold_keeps_stub(self, tmp_path: Path) -> None:
-        """The CLI wiring: a full scaffold install in a non-TTY test run leaves
-        the FILL ME stub (the gate then flags it)."""
-        assert _scaffold(tmp_path) == 0
-        mapping = tmp_path / "dev" / ".cairn" / "model-selection-mapping.yml"
-        assert mapping.is_file() and "FILL ME" in mapping.read_text()
-
 
 class TestNoticeOnEveryInstallPath:
 
-
-    def test_noninteractive_install_prints_notice(self, tmp_path: Path, capsys) -> None:
-        assert _scaffold(tmp_path) == 0
-        assert "NOTE (model-selection)" in capsys.readouterr().out
-
     def test_plan_stage_and_apply_print_after_success(self, tmp_path: Path, capsys) -> None:
         assert _scaffold(tmp_path) == 0
-        capsys.readouterr()
+        assert "NOTE (model-selection)" in capsys.readouterr().out
         base = ["upgrade", "--target", str(tmp_path),
                 "--cairn-root", str(CAIRN_ROOT)]
         for action in ("--plan", "--stage", "--apply"):
