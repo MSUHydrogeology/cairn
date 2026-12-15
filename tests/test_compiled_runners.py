@@ -163,8 +163,11 @@ def test_a_native_child_gets_declared_settings_as_prefixed_names_only(tmp_path, 
     root = _plain_repo(tmp_path, "malformed")
     _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
     monkeypatch.setattr(kernel, "project_setting_variables", original_reader)
-    with pytest.raises(ValueError, match="Invalid environment declarations"):
+    with pytest.raises(kernel.LifecycleError) as source:
+        kernel.project_setting_variables(root)
+    with pytest.raises(ValueError) as refusal:
         process.child_env(root=root)
+    assert str(refusal.value) == str(source.value)
 
 
 def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):

@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:5fa1e95a786396a727428dab67397465898645b9303bc3a0cf7a83b799e35d8b",
+      "hash": "sha256:7d6a2a26c5e44f6001093462869bc0acf8e66264d7e2f6c2b91b60bc2e67d4fd",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -258,7 +258,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:c062cefcf1756fcc719f3c25f3857db340525bed3d405c50714cf0f468002142",
+      "hash": "sha256:358afccd814f937b14df7f208286338988da832897e2c68adf037cf4b0209d8f",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false

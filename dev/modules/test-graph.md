@@ -170,6 +170,6 @@ For example, declare an input folder setting in the local record with `python de
 
 A `path` value is a path outside the checkout that the tests can use. JavaScript tests run under Node's permission model, which does not widen its read list, so they see it as text.
 
-A malformed declaration stops the run. If you used a development version with `dev/environment_settings.json`, keep the edited file as a reference and declare needed settings manually in each worktree. Cairn does not import it. If a declaration has a leftover value, use `environment set declarations NAME <json> --replace` to clear it, then confirm and record the value again.
+A malformed declaration stops the run. If you used a development version with `environment_settings.json` at the top of `dev/`, keep the edited file as a reference and declare needed settings manually in each worktree. Cairn does not import it. If a declaration has a leftover value, use `environment set declarations NAME <json> --replace` to clear it, then confirm and record the value again.
 
 Cairn applies its own independent release checks in addition to the graph verdict.

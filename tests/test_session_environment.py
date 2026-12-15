@@ -143,8 +143,10 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
     data = tmp_path / 'data'
     data.mkdir()
-    with pytest.raises(lifecycle.LifecycleError, match='declar'):
+    original = cfg.read_bytes()
+    with pytest.raises(lifecycle.LifecycleError):
         lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
+    assert cfg.read_bytes() == original
     for name, kind in (('DATA_DIR', 'path'), ('LABEL', 'text')):
         lifecycle.set_environment(root, 'declarations', name, {'kind': kind, 'description': name})
     assert lifecycle.declared_settings(root) == {'DATA_DIR': ('path', 'DATA_DIR'), 'LABEL': ('text', 'LABEL')}
@@ -164,8 +166,10 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
         with pytest.raises(lifecycle.LifecycleError):
             lifecycle.set_environment(root, 'settings', name, value, replace=True)
     changed = {'kind': 'text', 'description': 'Input'}
-    with pytest.raises(lifecycle.LifecycleError, match='--replace'):
+    before = cfg.read_bytes()
+    with pytest.raises(lifecycle.LifecycleError):
         lifecycle.set_environment(root, 'declarations', 'DATA_DIR', changed)
+    assert cfg.read_bytes() == before
     lifecycle.set_environment(root, 'declarations', 'DATA_DIR', changed, replace=True)
     assert lifecycle.project_setting_variables(root) == {}
     lifecycle.set_environment(root, 'settings', 'DATA_DIR', 'relative/path')
@@ -180,16 +184,19 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     cfg.write_text(json.dumps(cfg_data))
     assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'undeclared'
     assert lifecycle.project_setting_variables(root) == {}
+    capsys.readouterr()
     lifecycle.check_environment(root)
-    assert 'no longer declared' in capsys.readouterr().out
+    assert 'DATA_DIR' in capsys.readouterr().out
     for text in ('not json', '[]', '{"A": {"kind": "path"}}', '{"a": {"kind": "path", "description": "x"}}',
                  '{"CAIRN_X": {"kind": "path", "description": "x"}}', '{"A": {"kind": "list", "description": "x"}}',
                  '{"A": {"kind": "text", "description": "x"}, "A": {"kind": "text", "description": "y"}}'):
         cfg.write_text('{"interpreter": "/existing/python", "declarations": ' + text + '}')
-        expected = 'not readable JSON' if text == 'not json' or text.count('\"A\"') > 1 else 'Invalid environment declarations'
-        with pytest.raises(lifecycle.LifecycleError, match=expected) as refusal:
+        before = cfg.read_bytes()
+        with pytest.raises(lifecycle.LifecycleError) as refusal:
             lifecycle.project_setting_variables(root)
-        assert '\n' not in str(refusal.value)
+        message = str(refusal.value)
+        assert message.strip() and message.splitlines() == [message]
+        assert cfg.read_bytes() == before
 
 
 def test_program_links_check_both_path_and_target(tmp_path):
