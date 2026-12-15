@@ -2683,12 +2683,12 @@ def test_a_cached_template_that_will_not_go_keeps_the_record_so_a_rerun_finishes
             return False
         return real(path, target, expected, **kw)
 
-    monkeypatch.setattr(U, "_remove_unchanged_file", refuse_the_cache)
-    code, out, _err = _step(capsys, retirement_project)
+    with monkeypatch.context() as patch:
+        patch.setattr(U, "_remove_unchanged_file", refuse_the_cache)
+        code, out, _err = _step(capsys, retirement_project)
     assert code == 0, out
     assert not markdown.exists() and cache.is_file()
     assert NEXT_SESSION in _records(retirement_project)
-    monkeypatch.undo()
     code, out, _err = _step(capsys, retirement_project)
     assert code == 0, out
     assert not cache.exists() and NEXT_SESSION not in _records(retirement_project)
