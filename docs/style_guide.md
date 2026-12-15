@@ -15,6 +15,7 @@ Cairn's code should be easy for a research team to inspect and change. This huma
 | Commands | Keep entry points small and make failures visible with useful diagnostics and exit status. |
 | Promises | Record public behavior with the source that owns it. |
 | Tests | Exercise public promises and meaningful refusal cases, not implementation wording. |
+| Prose | Cairn prefers the Oxford comma before the final “and” or “or” in a list of three or more items. For example, “Agents can simplify, consolidate, or retire code.” |
 | Markdown | Write each paragraph and each list item on one line, and put no blank line between items of one list. |
 
 ## Imports and dependencies

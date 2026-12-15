@@ -250,6 +250,7 @@ On 2026-10-27, every entry's authors, year, title, venue and identifier were als
 
 ## Where to read more
 
+* [Cairn’s style guide](style_guide.md) explains project preferences such as the Oxford comma. Each project can choose its own house style.
 * The accepted proposal, with the full evidence and the review record: [`dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md`](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-10-26-claude-writing-for-the-reader.md).
 * The reasoning behind it, in [the rationale](methodology/rationale.md), under "The comprehension floor".
 * The [glossary](glossary.md) for any Cairn term used above.
