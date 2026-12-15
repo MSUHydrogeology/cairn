@@ -91,33 +91,34 @@ def test_minimal_report_passes(evidence, check):
     assert check(root, report, start).returncode == 0
 
 
-@pytest.mark.parametrize("fault,reason", [
-    ("absent", "report is absent or malformed"),
-    ("stale", "report is stale or has a future modification time"),
-    ("future", "report is stale or has a future modification time"),
-    ("malformed", "report is absent or malformed"),
-    ("dtd", "report contains unsupported XML declarations"),
-    ("utf16", "report is absent or malformed"),
-    ("symlink", "report must be a regular, non-symlink file"),
-    ("oversized", "report exceeds the size limit"),
-    ("empty", "required files without successful executed cases"),
-    ("counts", "suite counts are absent or disagree"),
-    ("duplicate", "ambiguous or duplicate test identity"),
-    ("two-suites", "report must describe exactly one pytest suite"),
-    ("unknown-class", "test classname does not resolve to exactly one source file"),
-    ("ambiguous-class", "test classname does not resolve to exactly one source file"),
-    ("file-disagrees", "test file and classname identities disagree"),
-    ("missing-name", "ambiguous or duplicate test identity"),
-    ("nested-case", "test case has ambiguous outcomes"),
-    ("two-outcomes", "test case has ambiguous outcomes"),
-    ("no-success", "required files without successful executed cases"),
-    ("skipped", "a required file has a skipped case"),
-    ("failure", "a required file has a failed case"),
-    ("error", "a required file has a failed case"),
-    ("missing-source", "test file is missing or outside the project"),
+@pytest.mark.parametrize("fault,code", [
+    ("absent", "refused"),
+    ("stale", "refused"),
+    ("future", "refused"),
+    ("malformed", "refused"),
+    ("dtd", "refused"),
+    ("utf16", "refused"),
+    ("symlink", "refused"),
+    ("oversized", "refused"),
+    ("empty", "required-file-no-pass"),
+    ("counts", "refused"),
+    ("duplicate", "refused"),
+    ("two-suites", "refused"),
+    ("unknown-class", "refused"),
+    ("ambiguous-class", "refused"),
+    ("file-disagrees", "refused"),
+    ("missing-name", "refused"),
+    ("nested-case", "refused"),
+    ("two-outcomes", "refused"),
+    ("no-success", "required-file-no-pass"),
+    ("skipped", "required-case-skipped"),
+    ("failure", "required-case-failed"),
+    ("error", "required-case-failed"),
+    ("missing-source", "refused"),
 ])
-def test_report_refusals(evidence, check, fault: str, reason: str):
+def test_report_refusals(evidence, check, fault: str, code: str):
     root, report, start = evidence
+    assert check(root, report, start).returncode == 0
     suite = _xml()
     case = suite.find("testcase")
     assert case is not None
@@ -172,9 +173,20 @@ def test_report_refusals(evidence, check, fault: str, reason: str):
         else:
             suite = _xml(outcome=fault)
         ET.ElementTree(suite).write(report, encoding="utf-8")
+    before = {path: path.lstat() for path in root.rglob("*")}
+    small_report = report.read_bytes() if report.is_file() and fault != "oversized" else None
     result = check(root, report, start)
-    assert result.returncode != 0, fault
-    assert reason in result.stderr, result.stderr
+    assert result.returncode == 1 and result.stdout == "", (fault, result)
+    assert result.stderr.rstrip().endswith(f"[{code}]"), result.stderr
+    assert before.keys() == set(root.rglob("*"))
+    for path, info in before.items():
+        now = path.lstat()
+        assert (now.st_mode, now.st_size, now.st_mtime_ns) == (
+            info.st_mode, info.st_size, info.st_mtime_ns), path
+    if small_report is not None:
+        assert report.read_bytes() == small_report
+    if code != "refused":
+        assert VICTIM in result.stderr
     if fault == "stale":
         assert "passed" not in result.stdout
         empty = root / "pytest.xml"
@@ -189,7 +201,7 @@ def test_report_refusals(evidence, check, fault: str, reason: str):
             ET.ElementTree(suite).write(report, encoding="utf-8")
             result = check(root, report, start)
             assert result.returncode == 1, result.stderr
-            assert reason in result.stderr, result.stderr
+            assert result.stderr.rstrip().endswith(f"[{code}]"), result.stderr
 
 
 @pytest.mark.parametrize("file_identity", [

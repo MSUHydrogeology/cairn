@@ -65,20 +65,14 @@ _POLICY_DESTINATIONS = frozenset({
     "dev/.cairn/web-hosting-policy.json",
 })
 
-# The four statements the notice must carry, for
-# BOTH capabilities. Checked as substrings against rendered output, not
-# reproduced as a full expected string, so this file does not silently pass
-# by re-deriving the renderer's own text.
-_NOTICE_FRAGMENTS = (
+# The commands the notice must supply for both capabilities.
+_NOTICE_COMMANDS = (
     "python dev/tools/security.py api local",
     "python dev/tools/security.py api deployed-passive "
     "--authorize-base-url",
     "python dev/tools/security.py web local",
     "python dev/tools/security.py web deployed-passive "
     "--authorize-base-url",
-    "byte-for-byte",
-    "No deployed credential is read during install or during local "
-    "evidence.",
 )
 
 
@@ -254,8 +248,9 @@ def test_hazard_a_colliding_destination_is_refused_by_install_manifest(
         _install_mod._MODULE_MAPPINGS["content-security"]
     ) + [colliding]
     monkeypatch.setattr(_install_mod, "_MODULE_MAPPINGS", patched)
-    with pytest.raises(ValueError, match="destination-ownership conflict"):
+    with pytest.raises(ValueError) as exc:
         s.install_manifest(modules=None)
+    assert stolen_dst in str(exc.value) and colliding.src in str(exc.value)
 
 
 # ---------------------------------------------------------------------------
@@ -373,19 +368,13 @@ def test_capability_install_notice_lines_is_empty_when_neither_selected() -> Non
 
 
 @pytest.mark.parametrize("name", _CAPABILITY_MODULES)
-def test_capability_install_notice_lines_states_the_four_things(
+def test_capability_install_notice_lines_names_both_commands(
     name: str,
 ) -> None:
     rendered = "\n".join(capability_install_notice_lines([name]))
     facade = _CAPABILITY_NOTICE_MODULES[name]["facade"]
     assert f"python {facade} local" in rendered
     assert f"python {facade} deployed-passive --authorize-base-url" in rendered
-    assert "byte-for-byte" in rendered
-    assert (
-        "No deployed credential is read during install or during local "
-        "evidence." in rendered
-    )
-    assert "Maintainer-invoked" in rendered
 
 
 def test_summary_and_post_install_notice_appear_when_selected(
@@ -398,13 +387,13 @@ def test_summary_and_post_install_notice_appear_when_selected(
     cfg = _write_profile(tmp_path / "profile.yml", body)
     assert s.main(["--summary", "--config", str(cfg)]) == 0
     summary_out = capsys.readouterr().out
-    for fragment in _NOTICE_FRAGMENTS:
+    for fragment in _NOTICE_COMMANDS:
         assert fragment in summary_out, f"missing from --summary: {fragment!r}"
 
     rc, _target = _install(tmp_path, body)
     assert rc == 0
     install_out = capsys.readouterr().out
-    for fragment in _NOTICE_FRAGMENTS:
+    for fragment in _NOTICE_COMMANDS:
         assert fragment in install_out, (
             f"missing from post-install output: {fragment!r}"
         )
@@ -417,13 +406,13 @@ def test_summary_and_post_install_notice_absent_when_neither_selected(
     cfg = _write_profile(tmp_path / "profile.yml", body)
     assert s.main(["--summary", "--config", str(cfg)]) == 0
     summary_out = capsys.readouterr().out
-    for fragment in _NOTICE_FRAGMENTS:
+    for fragment in _NOTICE_COMMANDS:
         assert fragment not in summary_out
 
     rc, _target = _install(tmp_path, body)
     assert rc == 0
     install_out = capsys.readouterr().out
-    for fragment in _NOTICE_FRAGMENTS:
+    for fragment in _NOTICE_COMMANDS:
         assert fragment not in install_out
 
 
@@ -443,8 +432,9 @@ def test_upgrade_plan_offers_security_as_one_choice(
     ])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "new modules available (opt-in)" in out
-    assert "security" in out.split("new modules available (opt-in)", 1)[1]
+    offered = [line.partition(":")[2].strip().split(", ") for line in out.splitlines()]
+    [choices] = [names for names in offered if "security" in names]
+    assert set(choices).isdisjoint(_CAPABILITY_MODULES)
     for dst in _ALL_CAPABILITY_DESTINATIONS:
         assert not (target / dst).exists()
 

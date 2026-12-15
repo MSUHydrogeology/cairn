@@ -290,7 +290,7 @@ def test_session_start_refuses_redirected_lock_before_updates(
         if junction.returncode:
             pytest.skip(f"could not create benign junction: {junction.stderr}")
 
-    rc, out, err = _start(root, monkeypatch, capsys)
+    rc, _, _ = _start(root, monkeypatch, capsys)
 
     assert rc == 0
     if redirect == "symlink":
@@ -302,9 +302,17 @@ def test_session_start_refuses_redirected_lock_before_updates(
     assert not (outside / "skill-copy-receipt.json").exists()
     assert not (root / "dev/.cairn/skill-copy-receipt.json").exists()
     assert not (_claude_skills(root) / "session-start/SKILL.md").exists()
-    report = out + err
-    assert "skill-copy lock refused" in report
-    assert "no copy or receipt updates" in report
+    if redirect == "symlink":
+        lock.unlink()
+    else:
+        state_dir.rmdir()
+        state_dir.mkdir()
+    rc, _, _ = _start(root, monkeypatch, capsys)
+    assert rc == 0
+    assert (_claude_skills(root) / "session-start/SKILL.md").read_bytes() == (
+        root / ".agents/skills/session-start/SKILL.md").read_bytes()
+    assert "session-start/SKILL.md" in _receipt(root)["files"]
+    assert marker.read_bytes() == b"untouched lock target"
 
 
 def _real_folder(root: Path, outside: Path) -> None:
