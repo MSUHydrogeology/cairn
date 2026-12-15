@@ -354,7 +354,9 @@ def fill_existing_slot(sc: Scenario, body: str = "Adopter text.\n") -> None:
 
 def change_existing_placeholder(text: str) -> str:
     assert slot_block("existing-slot") in text
-    return text.replace(
+    # A placeholder-only change keeps the filled text and stages no file.
+    # Change ordinary prose too so the staged merge has a recorded kind.
+    return "Release note.\n\n" + text.replace(
         slot_block("existing-slot"),
         slot_block("existing-slot", "New placeholder.\n"))
 
@@ -394,8 +396,7 @@ def test_plan_and_stage_name_a_filled_slot_whose_placeholder_upstream_changed(
         assert json.loads(metadata.read_bytes())["kinds"][README_DST] == "clean-locally-modified"
         staged = (scenario.project / "dev" / ".cairn-upgrade" / "files"
                   / "dev" / "README.md")
-        assert (not staged.exists()
-                or "New placeholder." not in staged.read_text(encoding="utf-8"))
+        assert staged.read_text(encoding="utf-8") == "Release note.\n\n" + read_readme(scenario)
     assert "Adopter text." in read_readme(scenario)
 
 

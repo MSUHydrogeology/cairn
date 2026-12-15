@@ -107,7 +107,8 @@ def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
                               .read_text(encoding="utf-8"))
         transition = metadata["security_transition"]
         assert transition["add_content"]
-        assert "content-security" in transition["settings"]["checks"]
+        assert "content-security" in transition["modules"]
+        assert transition["settings"]["checks"] == sorted(checks)
     if checks == ["content-security"]:
         lock_path = project / "dev/.cairn/cairn-lock.yml"
         original_lock = lock_path.read_bytes()

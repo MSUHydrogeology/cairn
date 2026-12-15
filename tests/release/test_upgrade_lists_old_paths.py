@@ -108,10 +108,11 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     assert "dev/tools/pulse.py" not in full
 
     historical = _scaffold(*plan, "--full-list", "--to", "v0.10.1").stdout
-    note = next(line for line in historical.splitlines() if ascii("notes.md") in line)
+    note, = [line for line in historical.splitlines() if ascii("notes.md") in line]
     assert "scripts/run_security_verification.py" in note
-    assert "dev/tools/intent.py prune" in note
+    # The selected tag still ships the verifier and pruning script in dev/tools.
     assert OLD_PATH not in note and NEW_PATH not in note
+    assert "prune_intents.py" not in note and "dev/tools/intent.py prune" not in note
 
 
 def test_consolidated_tool_advice_respects_historical_sources_and_keeps_automation(tmp_path):
