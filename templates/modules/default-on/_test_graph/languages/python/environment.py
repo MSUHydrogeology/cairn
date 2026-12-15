@@ -105,12 +105,19 @@ def measure_roots(watched, roots):
 
 
 def identity(measurement):
-    """Return a stable fingerprint for a measurement."""
+    """Promises:
+    - Return a stable SHA-256 fingerprint of the measured installation roots and watched versions,
+      independent of dictionary key order.
+    """
     return hashlib.sha256(json.dumps(measurement, sort_keys=True).encode('utf-8')).hexdigest()
 
 
 def observe(watched):
-    """Report versions and all watched modules already imported in this process."""
+    """Promises:
+    - Return the installation measurement and the files and search paths of watched modules and
+      submodules already loaded in this process, without importing them. Record a missing file as None.
+    - Return None if the measurement fails or the process cannot read import origins.
+    """
     try:
         measured = measure(watched)
         imports = {}

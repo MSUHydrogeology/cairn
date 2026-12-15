@@ -422,10 +422,10 @@ def read_pyproject_bytes(folder):
 
 
 def read_pyproject(folder):
-    """Return the parsed ``pyproject.toml`` of one folder as a dict, or None when the folder has no such file.
-
-    The file must be a regular, non-link file of at most 64 KiB, in strict UTF-8 and TOML, parsed as data with
-    ``tomllib``; anything else is a ``ValueError`` with fixed text and no file content.
+    """Promises:
+    - Parse the folder's ``pyproject.toml`` as UTF-8 TOML data. Return a dict, or None if the file is absent.
+    - Raise ``ValueError`` with fixed text and no file content for a link, a nonregular file, a file over
+      64 KiB, a failed or inconsistent read, or invalid UTF-8 or TOML.
     """
     raw = read_pyproject_bytes(folder)
     if raw is None:
@@ -437,10 +437,9 @@ def read_pyproject(folder):
 
 
 def settings_hash(table):
-    """Return the hash of the settings that can change a test's result: the environment fingerprint's part.
-
-    The table minus ``_CLERICAL_KEYS`` and, in each language's entry, the keys its runner calls clerical (what it
-    binds into its own identity or only uses to find canary files), as sorted JSON. A key not named there counts.
+    """Promises:
+    - Return the SHA-256 of the graph settings as sorted JSON, independent of key order.
+    - Omit only the keys the core marks as clerical and, in each plugin entry, those its runner marks as clerical.
     """
     kept = {key: value for key, value in table.items() if key not in _CLERICAL_KEYS}
     plugins = kept.get('plugins')
@@ -453,20 +452,14 @@ def settings_hash(table):
 
 
 def load_config(start):
-    """Return the validated ``[tool.test_graph]`` table of the repository the tool is in, as a plain dict.
-
-    The walk goes from ``start`` (the tool's folder) upward and stops at the first folder that holds a
-    ``.git`` entry (folder or file); it never looks above it. That folder is the root, and its
-    ``pyproject.toml`` must hold the table. A table found in any folder without a ``.git`` entry, or
-    none in the one with it, is refused. The old ``tool.test_board`` key is refused as well.
-    The result holds the table's own keys with their validated
-    values, plus ``root`` (a ``Path``), ``toolFolder`` (the tool's folder, ``/``-separated, relative to the
-    root: ``start``), ``packagePrefix``, ``packageName``, ``testsPrefix`` and ``kinds``
-    (prefix ending in ``/`` to ``walked``, ``code``, ``plain`` or ``listed``), ``hash`` (SHA-256 of the
-    table alone, as sorted JSON, so it is the same in every worktree) and ``settingsHash`` (``settings_hash``).
-
-    Every failure is a ``ValueError`` naming the key and the rule, or one with fixed text for a file that
-    cannot be read; no file content is quoted. Nothing is imported or run.
+    """Promises:
+    - Walk up from the tool folder ``start`` only to the first folder with a ``.git`` entry. Read the
+      ``[tool.test_graph]`` table there without importing or running project code.
+    - Return a dict with the validated table, repository root, relative tool folder, root kinds,
+      package and test prefixes, plugin inputs and import paths. Include the SHA-256 of the table
+      alone as sorted JSON in ``hash`` and the result of ``settings_hash`` in ``settingsHash``.
+    - Raise ``ValueError`` for a missing repository, a missing, misplaced or invalid table, the old
+      ``tool.test_board`` key or invalid configured paths. Report the rule or read error without quoting file content.
     """
     folder = Path(start).resolve()
     while True:

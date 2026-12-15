@@ -27,11 +27,10 @@ from . import environment as test_graph_environment, facts, keys as test_graph_k
 
 
 def green(board: dict, path: str, unchanged) -> dict:
-    """Classify one file's records using ``unchanged(record, kind)`` as input proof.
-
-    ``unchanged(record, kind)`` must return true only when the selector proves that the
-    record's inputs still apply to the current candidate. The newest live
-    pass/skip and failure sequence determine the state, matching graph rules.
+    """Promises:
+    - For the given path, return the newest record whose inputs ``unchanged(record, kind)`` confirms
+      still apply and its green, skipped or failed state. At equal sequence prefer pass, then skip, then failure.
+    - Return stale with no record when none applies.
     """
     entry = board.get('files', {}).get(path, {})
     states = {'pass': 'green', 'skip': 'skipped', 'fail': 'failed'}
@@ -72,12 +71,10 @@ _SHOWN_MISSES = 5
 
 
 def render_board(report, out, codeLabel='package'):
-    """Print the report as plain text by folder; every stored or read string goes through ``_safe``.
-
-    Per folder: the counts of green, stale, failed and skipped files, then each file
-    that is not plainly green (with its reason, the recording worktree and
-    seconds for a failure, the skip count, or the unguarded flag); then the
-    unguarded list.
+    """Promises:
+    - Write the report to ``out`` as plain text with counts of green, stale, failed and skipped files by folder.
+    - Show stale reasons, failure worktrees and times, skips and unguarded changes, including skips
+      and warnings on green files. Use ``codeLabel`` for change warnings and list unguarded changes last.
     """
     folders = {}
     for path in report['files']:
