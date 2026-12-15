@@ -39,3 +39,11 @@ Use disposable comparisons with `test_graph.py select` for an ordinary sentence 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-15
+
+**Findings:** None.
+
+**Coverage:** I compared the plan at `2f80db63f` with the accepted proposal and its Maintainer modification. I read the citation reader and its nonempty-source controls in `tests/test_documentation_plan_module.py`, the component test locations, and the guide-dependent upgrade fixtures in `tests/unit/test_upgrade_layout_and_modules.py`. I repeated the plan's warning search against `tests/test_engine_copy_fallback_contained.py` and searched assertions on command output across tests and examples; the latter found wording in `tests/test_scaffold_loader_checks.py`. The inventory step includes those surfaces. I checked that the plan retains the citation controls, fixture independence, and the two warning conditions, and that it calls for the graph selection comparisons and negative controls in the accepted proposal.
+
+I did not run tests or exhaustively classify the repository's assertions. The scope of the inventory and the adequacy of each replacement remain to be established during implementation; a search alone cannot prove the absence of indirectly constructed wording pins. The independent Security Review covers the protected checks.
