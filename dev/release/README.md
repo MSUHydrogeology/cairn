@@ -13,6 +13,7 @@ Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its tools live
 - `evidence/v0.10.1-publication-metadata-2026-12-10.md` records the public v0.10.1 release and Zenodo metadata and archive comparison.
 - `evidence/v0.11.1-sweeps-2026-12-13.md` records the v0.11.1 release sweeps, their fixes and the findings left for the Maintainer.
 - [December 14 sweeps](evidence/v0.11.1-sweeps-2026-12-14.md) cover the later tool moves, test reductions, upgrades and Meter recovery.
+- [December 15 Sweep A](evidence/v0.11.1-sweep-a-2026-12-15.md) reads the docs against the release under the revised Sweep A.
 - `portable_security_policy.json` contains Cairn's reviewed exceptions for its release scans. The optional adopter module ships its own empty default, which Cairn's own tree keeps at `dev/.cairn/portable_security_policy.json`.
 
 ## Historical snapshot
