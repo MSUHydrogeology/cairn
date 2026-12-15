@@ -1,7 +1,7 @@
 # Trim repeated work in the remaining tool tests
 
 **Author**: Astra and Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-14
@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-I recommend accepting 28 fewer cases in 11 files at light tier and authorizing one Security Review for a further 107 cases in 26 files.
+The Maintainer accepted 28 fewer cases in 11 files at light tier and authorized one Security Review for a further 107 cases in 26 files.
 
-The first group keeps the test graph’s exact selection expectations. For the second group, keep any cut that does not clear Security Review out of implementation. If you decline that review, leave all 107 cases in place. Together the two groups could remove 82 test functions and 135 cases. These are source counts before host skips. I measured no runtime savings.
+The first group keeps the test graph’s exact selection expectations. The second group awaits review and a decision. Together the two groups could remove 82 test functions and 135 cases. These are source counts before host skips. I measured no runtime savings.
 
 ## Context
 
@@ -184,3 +184,11 @@ Keep the original if a merge loses an input, route, refusal, negative control, s
 2. Taken. Removed all 13 rows that saved no cases. I also dropped the snapshot merge because `tests/test_verify_counts.py:81` loads the local verifier and the excluded measurement helper.
 3. Taken. The eight shared selection rows retain the named test and all its expected selections.
 4. Taken. Shortened the decision text, context, alternatives and keep list. The evidence tables and inventory retain the requested file-level detail.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accept 28 and authorize one Security Review for 107"
