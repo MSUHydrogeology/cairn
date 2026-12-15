@@ -1,8 +1,8 @@
 # Give all ten languages the same direct-caller behavior across files
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: standard
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 4a8a7c582 (Claude Opus 5.5, 2026-12-15)
@@ -78,3 +78,11 @@ Preserved. All ten languages are in scope.
 2. Taken. Specify MATLAB visibility and C and C++ header pairing. Limit the namesake check to excluded candidates.
 3. Taken. Preserve the file-wide MATLAB declaration and `test_a_calls_edit_changes_its_promise_key`, including overlap with automatic links.
 4. Taken. Allow separate plans while requiring one release for all ten languages.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Okay, I accept the proposal as revised. Go ahead with implementation"
