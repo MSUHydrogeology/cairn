@@ -146,7 +146,7 @@ def snapshot_inputs(paths, config):
 
 
 _IDENTIFIER = r'[A-Za-z_]\w*'
-_STRING = re.compile(r'(?:br|r|cr)(#*)".*?"\1|"(?:\\.|[^"\\])*"', re.DOTALL)
+_STRING = re.compile(r"""(?:br|r|cr)(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])'""", re.DOTALL)
 _CFG = re.compile(r'#\s*\[\s*cfg(?:_attr)?\b')
 _PATH = re.compile(r'#\s*\[\s*path\s*=\s*"([^"\n]+)"\s*\]')
 _MODULE_OR_ATTRIBUTE = re.compile(
@@ -333,11 +333,14 @@ def _function_calls(parsed, text, bindings):
     functions = [item for item in parsed.definitions if item.kind == 'function']
     owners = {n: item.name for item in functions for n in item.own}
     imports = {None: bindings.pop(None, {})}
-    start, line = 0, 1
+    start, line, depth = 0, 1, 0
     for offset in sorted(bindings):
+        # A definition's digest spans trailing lines up to the next item.
+        # A use after the closing brace belongs to the file, even on that same line.
         line += text.count('\n', start, offset)
+        depth += text.count('{', start, offset) - text.count('}', start, offset)
         start = offset
-        local = imports.setdefault(owners.get(line), {})
+        local = imports.setdefault(owners.get(line) if depth else None, {})
         for name, choices in bindings[offset].items():
             local.setdefault(name, set()).update(choices)
     lines = text.split('\n')
@@ -362,8 +365,9 @@ def complete_snapshot(code, modules, inputs, config, *, callers=None, source_cal
     - Bind the manifest for every Rust test, including an unreadable test. Retain required input dependency paths.
     - Mark unreadable required inputs unavailable. Open no files and run no code.
     - Resolve file-local module links for explicitly supplied caller paths without requiring a test setup.
-    - When requested, bind visible calls per enclosing function, including imports from sibling modules declared
-      in the library root. Require the configured Cargo manifest.
+    - When requested, bind calls by function, including imports from siblings declared in the library root.
+      Keep imports inside a function local and imports between functions visible across the file.
+      Require the configured Cargo manifest.
     """
     setup = config.get('plugins', {}).get(PLUGIN, {}).get('setup')
     manifest = posixpath.join(posixpath.dirname(setup), 'Cargo.toml') if setup else 'Cargo.toml'
