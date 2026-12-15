@@ -248,15 +248,15 @@ python install/scaffold.py upgrade --target <repo> --plan --full-list
 
 [Record edits to installed files](#recording-an-edit-you-made). Run the affected commands under project rules from the trusted project checkout. Confirm the expected checks actually run. Verify integrity and commit the changes before removing old copies.
 
-The preview groups retired files by what Cairn can remove.
+The preview covers retired files from the releases that can upgrade directly. For 0.12.0 those are v0.10.0, v0.10.1, and v0.11.0. `--remove-retired` leaves files from earlier releases alone unless a supported release also installed that version at the same path.
 
 ```
-retired, untouched        2: scripts/onboarding_activate.py, scripts/_onboarding/cli.py
-retired, already deleted  1: dev/NEXT_SESSION.md
-retired, kept             1: dev/collaboration_agreement.md
+retired, untouched        2: dev/tools/claim_check.py, dev/tools/link_check.py
+retired, already deleted  1: dev/tools/prose_diff.py
+retired, kept             1: dev/modules/content-security.md
 ```
 
-Read the reason on each kept file. Cairn must match the version to a tagged release at that exact path. A file moved from `scripts/` to `dev/tools/` may therefore stay even if you never edited it. Cairn also keeps local edits, links, folders, and files whose original or cached template is missing or differs from your last commit.
+Read the reason on each kept file. A move alone does not establish that a supported release installed the file at its new path. Cairn also keeps local edits, links, folders, and files whose original or cached template is missing or differs from your last commit.
 
 Only after checking the full list and the callers outside it, use the removal command the report offers. Wait if any replacement is missing, an active caller still needs an old file or apply stopped before writing the new lockfile.
 
@@ -266,12 +266,12 @@ python install/scaffold.py upgrade --target <repo> --remove-retired
 
 Cairn removes known unchanged copies recoverable with `git restore <path>`, clears their lockfile records and Markdown caches, and clears records for files you already deleted. Repeat an interrupted removal if retired records remain. Run `python install/verify_integrity.py --target <repo>` and commit the verified retirement separately.
 
-For a moved or edited file that Cairn cannot match, review the file and its callers. Bare `--finalize` skips an unrecognized copy even with `--force`.
+For a file listed as `retired, kept`, review the file and its callers. Bare `--finalize` skips an unrecognized retired copy even with `--force`.
 
 - To keep the file, run `--finalize <path>` to record the reviewed contents.
 - To remove it, deliberately delete the file and run `--finalize <path>` to clear its record. You can also clear records for deleted files with `--remove-retired`.
 
-For `illegal living_state opt-out` on the old fold-back record, run `--remove-retired` or explicitly finalize that path. After either route, verify integrity and commit the changes.
+After either route, verify integrity and commit the changes.
 
 ### Project-owned incident records
 
