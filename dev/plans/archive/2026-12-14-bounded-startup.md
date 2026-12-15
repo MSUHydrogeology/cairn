@@ -1,11 +1,11 @@
 # Plan: Load shared services from checked sources
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -66,9 +66,28 @@ The comparison reported no missing Promises. I checked the two possible moves of
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on the 2 UTC days with work in this table was 78.2% (11,127 of 14,224 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 3 | 167057.6 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 18 | 1076223.2 | none | unknown | none |
+| verify | gpt-6.3-astra | frontier | 34 | 2514733.6 | none | unknown | none |
+| verify | gpt-6.2-sol | high | 40 | 803767.6 | none | unknown | none |
+| revising-code | gpt-6.3-astra | frontier | 9 | 1065908.4 | none | unknown | none |
+| integration | gpt-6.3-astra | frontier | 87 | 8443984.8 | 585 s | unknown | 31 |
+| coverage | gpt-6.3-astra | frontier | 17 | 834791.2 | none | unknown | none |
+| startup | gpt-6.3-astra | frontier | 16 | 1405570.4 | none | unknown | none |
+| revise-plan | gpt-6.3-astra | frontier | 3 | 248394 | none | unknown | none |
+| integration-inventory | gpt-6.3-astra | frontier | 26 | 2098646 | none | unknown | none |
+| plan-security | gpt-6.3-astra | frontier | 9 | 525484.4 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 3 | 48807.8 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 27 | 1642695.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-claude-low-level-modules.md&#58; proposal | claude-opus-5-5 | high | 24 | 2153225.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-claude-low-level-modules.md&#58; proposal-review | claude-opus-5-5 | high | 16 | 1039059.6 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-claude-low-level-modules.md&#58; proposal review | claude-opus-5-5 | high | 22 | 930109.4 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

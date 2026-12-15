@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md), [Working agreements](../../rules/working-agreements.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -67,9 +67,17 @@ The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 70.1% (1,637 of 2,336 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| verify | gpt-6.3-astra | frontier | 189 | 15518217.2 | 2420.7 s | unknown | 97 |
+| fix-graph | gpt-6.3-astra | frontier | 12 | 1241476 | none | unknown | none |
+| remove-duplicates | gpt-6.3-astra | frontier | 7 | 615226 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 44 | 3528462.4 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 19 | 889367.6 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
-**Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -45,7 +45,7 @@ At `8cd4ea4ca`, `dev/tools/_git_read/paths.py` checks both ordinary files and ex
 3. Retire both old backends. Keep the Git protocol in `dev/tools/_git_read/worker.py` and export Git operations from `__init__.py`. Use process for hooks-path discovery too, preserving user settings and absence behavior. Keep executable selection, blob validation, hook snapshots and cleanup in their existing owners. Make cross-module calls public with Promises.
 4. In the Git worker and both generated programs in `dev/tools/_security/sweep/__init__.py`, carry startup, files, inspection, process and Git bytes from the verified load. Verify exact member sets and SHA-256 hashes before execution, including the Windows sweep runner. Use startup’s in-memory service and Git loaders without a disk fallback. Check payload sizes against existing limits. Import `stat` in the generated shim.
 5. Route ZIP reads through `read_release` in `reads.py`. Preserve repository boundaries, offline settings, literal selectors, 30-second deadline, per-command limits and error handling. Restrict archive to the validated ZIP prefix, commit and path list. Support security’s metadata, status, tree, index, blob batch and nonwriting hash operations. Keep general Git forms unchanged. Archive’s `check-ignore` has no supported form and stays alongside its Git write.
-6. Coordinate each move with startup, install inventory, Consumer checks, fixtures and lock updates. Commit byte-identical copies under `templates/skills/_lib/` and `templates/modules/team-gated/_security/` and refreshed hashes with the change. Update the worker reference in [development environments](../rules/development-environment.md) and software guides.
+6. Coordinate each move with startup, install inventory, Consumer checks, fixtures and lock updates. Commit byte-identical copies under `templates/skills/_lib/` and `templates/modules/team-gated/_security/` and refreshed hashes with the change. Update the worker reference in [development environments](../../rules/development-environment.md) and software guides.
 
 ZIP reads the exact root and two keep paths (4 KiB), annotated tag hash, type and peeled commit (128 bytes), recursive long listing (8 MiB), keep blob (64 KiB) and archive (64 MiB) from the named release repository. Exercise an annotated tag. Publication's check-ref-format is a process operation. Security reads the root, HEAD, porcelain status, object format, recursive tree, stage list, nonwriting blob hash, size and batch contents in its selected repository. Use 40- or 64-digit IDs for security and cap release reads at the caller's bound. Bootstrap validation remains independent until the helper set is checked.
 
@@ -74,9 +74,16 @@ The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 70.1% (1,637 of 2,336 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| revising-code | gpt-6.3-astra | frontier | 10 | 1060664.4 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 42 | 3423264 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 5 | 39779.2 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 25 | 1126155.6 | none | unknown | none |
+
+Commits: 9 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

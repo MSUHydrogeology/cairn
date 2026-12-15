@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14); plan security 220069e12 (Astra, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md), [Testing](../../rules/testing.md)
 
 ## Build summary
 
@@ -68,9 +68,19 @@ The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 70.1% (1,637 of 2,336 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| windows-verification | gpt-6.3-astra | frontier | 4 | 333823.6 | none | unknown | none |
+| consolidate-tests | gpt-6.3-astra | frontier | 52 | 4389196.8 | none | unknown | none |
+| security-review | gpt-6.3-astra | frontier | 14 | 643800.4 | none | unknown | none |
+| revising-code | gpt-6.3-astra | frontier | 9 | 754114 | none | unknown | none |
+| declarations | gpt-6.3-astra | frontier | 19 | 1291283.6 | none | unknown | none |
+| implement | gpt-6.3-astra | frontier | 62 | 4746341.2 | none | unknown | none |
+| draft | gpt-6.3-astra | frontier | 27 | 1240564.8 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 

@@ -2,11 +2,11 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
 **Proposal costs**: omit
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -55,7 +55,7 @@ On Mac with Cairn Python 3.13.13 I verified a fresh installation and a tagged v0
 
 The installer reads tool_startup.py independently from its own templates before it can use the shared services. Both staging callers now keep the original descriptor identity. Commit f7b271f1c checked replacement and lock publication and ecdbbf420 documented the four callers. Commit 36caba833 restored three current inventory digests and checked all 50 digests against the current table and eight local tags on Mac with Cairn Python 3.13.13.
 
-The [earlier upgrade sweep](../release/evidence/v0.11.1-sweeps-2026-12-13.md#not-changed) traced the old-path warning to quoted slot markers in the retired scanner. Removing the unchanged old Git reader remains an explicit adopter choice through `--remove-retired`.
+The [earlier upgrade sweep](../../release/evidence/v0.11.1-sweeps-2026-12-13.md#not-changed) traced the old-path warning to quoted slot markers in the retired scanner. Removing the unchanged old Git reader remains an explicit adopter choice through `--remove-retired`.
 
 The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records the graph results for all five plans.
 
@@ -63,9 +63,24 @@ The [startup plan](2026-12-14-bounded-startup.md#shared-verification) records th
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 70.1% (1,637 of 2,336 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| verification | gpt-6.3-astra | frontier | 34 | 2945158.8 | 91.8 s | unknown | 5 |
+| windows-verification | gpt-6.3-astra | frontier | 9 | 784433.2 | none | unknown | none |
+| windows-timeout | gpt-6.3-astra | frontier | 40 | 3804687.6 | none | unknown | none |
+| inventory | gpt-6.3-astra | frontier | 5 | 328146 | none | unknown | none |
+| public-contracts | gpt-6.3-astra | frontier | 26 | 1929728.8 | 1645 s | unknown | none |
+| revise | gpt-6.3-astra | frontier | 14 | 886994.8 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 24 | 1410028 | none | unknown | none |
+| fixture | gpt-6.3-astra | frontier | 14 | 807962.8 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 24 | 1520102.8 | none | unknown | none |
+| plan-security | gpt-6.3-astra | frontier | 6 | 259852 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 2 | 19991 | none | unknown | none |
+| planning | gpt-6.3-astra | frontier | 9 | 597189.2 | none | unknown | none |
+
+Commits: 14 before the archive commit (changed the plan or name it).
 
 ## Review outcomes
 
