@@ -1,7 +1,7 @@
 # Plan: Check the shared readers' version in the graph's fact cache and remove Code Map's link ceiling
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-reader-version-and-review-links.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual cd1ee8b05 (Claude (independent Plan Reviewer, claude-opus-5-5), 2026-12-14); code usual 902881a91 (Claude (independent Code Reviewer, claude-opus-5-5), 2026-12-14)
@@ -73,3 +73,22 @@ The Maintainer's words, verbatim:
 > "Throwing away perfectly good facts is not something we want. How much time is wasted isn't as important as the waste itself. Building sloppy code makes it hard to maintain and difficult to use--not to mention inefficient!."
 
 > "Rewrite the plan as needed"
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-15
+
+It works. Steps 1 to 5 landed in `c837b334b`. Code review fixes landed in `631948ff6` (the raise rule beside the shared `FACTS_FORMAT`) and `46e6bc934` (the version-mismatch assertion). The changelog line came with the archive.
+
+The build matches the text above. `LifecycleError` now subclasses `RuntimeError`, so `store.py:916` treats a failure to load the shared readers like any other unreadable cache.
+
+Evidence, Mac, Cairn Python 3.13.13:
+
+- Graph run at `c837b334b`: `tests/test_code_map_outline.py` and `tests/unit/test_test_graph_select.py`, 93 passed; the graph withheld the select file's result because Codex changed its inputs during the run.
+- Graph run after it: `tests/security/test_code_map.py` and `tests/unit/test_test_graph_select.py`, 122 passed and 4 skipped (host skips); both recorded green.
+- Graph run at `46e6bc934`: `tests/unit/test_test_graph_select.py`, green, with the new assertion.
+- `map --root . --recommend` on the bytes of `c837b334b` (code reviewer): exit 0 in 15.7 s, status `complete`, 36,556 callers (16,108 from `tests/`, including `tests/test_interpreted_rows.py:181`), 1,699 exports, no link-limit gap, 11.8 MB of output.
+- The shared `facts.json` header after two graph runs: format 8, readers 7, generation 2, 5,100 entries, so the second run reloaded facts saved under format 8.
+- `verify_integrity.py --target .`: OK, 239 files, at `631948ff6`. `tests/check_cairn.py`: OK, 225 Markdown files. `prose.py claims` on this plan: 0.
+
+Not run: Linux and Windows graph runs; the graph's other stale files, which the release check covers. No plain `pytest` was used.
+
+Uncertain: Code Map's worker memory now grows with the number of links, bounded only by the command time limit. Nobody has run it on a project larger than Cairn.
