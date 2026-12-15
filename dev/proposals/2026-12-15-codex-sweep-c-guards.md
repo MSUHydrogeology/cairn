@@ -54,3 +54,21 @@ A relevant edit misses its test. A model source or model test edit starts a Cair
 ## Scope delta
 
 None. Keep existing tests and all their assertions.
+
+## Review -- Codex (GPT-6) -- 2026-12-15
+
+**Tier**: usual
+
+The useful boundary is that a build instruction selects Cairn’s infrastructure checks and an edit to a model stays with that model.
+
+1. **Check the order promised by `Spec.link`.** [The CLI](../../reference-model/reference_cli.py#L550) passes those arguments to the linker. The [expansion check](../../tests/test_reference_cli.py#L165) accepts any nonempty list of resolved strings. If the property reversed the two arguments from [the C specification](../../reference-model/c/build.json), that check would still pass. In [the existing real-spec loop](../../tests/test_reference_build.py#L130), keep the loaded spec and compare its `link` with the declared list, or an empty list when omitted. That checks order and the default without pinning a compiler flag.
+2. **Check the negative control across Cairn’s tests.** A [listed root](../tools/_test_graph/core/guards.py#L643) can select a test that lists the folder without an explicit guard. At `ecaa6cf42` I checked all 167 Cairn test files with the Python reader’s listing detector on a disposable export. None listed this root. Use the full test inventory for the proposed selection and key comparison on a model source and a model test. No model execution is needed.
+
+**Foundations**
+
+1. **Should this happen as framed?** The seven links follow real outputs once the proposed observation and fingerprint assertions are in place.
+2. **How does it fit the project?** All ten model configurations already name their own test roots. Cairn’s [test scope](../tools/_test_graph/core/paths.py) stays under `tests/`.
+3. **Best alternative.** Keeping the engine outside the roots preserves stale-result detection but leaves the reported selection miss.
+4. **What would show it wrong.** A changed model file selects any Cairn test or changes its saved key.
+
+I read the committed sources and used Cairn Python 3.13.13 on Mac. I ran no permanent test and did not exercise the proposed configuration. No rule weakens or disappears.
