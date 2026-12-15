@@ -4,6 +4,8 @@
 
 # Doc governance — where content lives
 
+<!-- promises: Explains where to put governing rules, project conventions and descriptive documentation, and how to point readers to one authoritative copy. -->
+
 This document routes Cairn's documentation and doctrine content into two areas: the **governing layer** (`AGENTS.md`, `agent_collaboration.md`) carrying *prescription* — how to build, how to decide, how to coordinate — and the **descriptive layer** (`docs/`) carrying *description* — what the project is, what its conventions are, where common content lives. Each area has its own routing rules and its own way of resisting drift.
 
 The doctrine is organized into two halves:

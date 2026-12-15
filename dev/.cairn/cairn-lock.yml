@@ -278,7 +278,7 @@
     },
     {
       "dst": "dev/plans/_example.md",
-      "hash": "sha256:0d5f2ece77e966fdf6b9c2f0973aa6c2ff2c8cc261dafbce092a011320e92b03",
+      "hash": "sha256:2f6b2369c0eadc85cb3d4d079c9e7d0b97a3c87f691a50a0a6bfc936d239e3f4",
       "src": "core/dev/plans/_example.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -314,7 +314,7 @@
     {
       "base_hash": "sha256:8eaba8152ac406354d0fc471af885fb9e49aa4df6d9ae4d85a525edbaa1dce33",
       "dst": "dev/reflections/README.md",
-      "hash": "sha256:029f1fee370034f6578a652f20f8e02245d08fe4079d606541e105a0d467aaf6",
+      "hash": "sha256:1231c3b608a1b810fd5bc332579311e56b503ec40d9a595fdfbb2bf60d3330a6",
       "src": "modules/default-on/reflections-README.md",
       "verbatim": true
     },

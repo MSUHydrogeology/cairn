@@ -1,5 +1,5 @@
 <!-- Example: the real Cairn plan for the proposal in
-`dev/proposals/_example.md`, copied as it was after its reviews were folded, except that its cost table is
+`dev/proposals/_example.md`, copied as it was after its reviews were folded, with the worker references shortened and its cost table
 removed. Not a live plan. It names Cairn's own tools and files, so copy its form
 and length, not its content. -->
 <!-- link-check-allow: ../rules/protected-surfaces.md, archive/2026-12-09-ship-the-vm-tool.md, archive/2026-12-09-graph-trusts-what-the-project-trusts.md -->
@@ -20,7 +20,7 @@ Restore bounded Python test execution and saved graph results on Windows through
 ## What exists
 
 - `run_child` in `dev/tools/_test_graph/languages/native.py` holds the timeout, merged output cap, watcher, process-group cleanup and optional report descriptor. `launch_pytest` in `dev/tools/_test_graph/languages/python/runner.py` uses it with live echo and without a report descriptor. Python's existing result file then goes through the graph's usual validation. The adopted copy lives under `templates/modules/default-on/_test_graph/languages/native.py`.
-- `install_worker_job` in `dev/tools/_architecture/code_map/filesystem.py` and `_worker_job` in `dev/tools/_git_read/windows.py` create an unnamed Windows Job Object, set kill-on-close and enroll a trusted worker before it runs the requested work. Reuse those ordering and handle patterns. Their current interfaces own their tool's worker and cannot confirm that all descendants of this launcher have exited. Keep the Windows adapter private to `native.py`; importing the protected Git or code-map machinery would add unrelated policy and an installed dependency.
+- Code Map's `install_worker_job` and the Git reader's `_worker_job` create an unnamed Windows Job Object, set kill-on-close and enroll a trusted worker before it runs the requested work. Reuse those ordering and handle patterns. Their current interfaces own their tool's worker and cannot confirm that all descendants of this launcher have exited. Keep the Windows adapter private to `native.py`; importing the protected Git or code-map machinery would add unrelated policy and an installed dependency.
 - The [remote plan](archive/2026-12-09-ship-the-vm-tool.md#implementation-and-host-evidence-partial-2026-12-09) records a Windows preview that exited 0 and a real run that exited 4 with WinError 32 and no graph result at `1c4eed307`. A disposable native Windows child probe then hit missing `os.pread` and missing `os.killpg`. The probe confirms a launcher defect. The process holding the checkout during the remote failure has not been identified.
 
 ## The work

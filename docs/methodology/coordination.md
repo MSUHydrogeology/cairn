@@ -1,5 +1,7 @@
 # Coordination
 
+<!-- promises: Explains how contributors use shared records, work intents and activity events to coordinate edits, and when a conflict blocks work. -->
+
 Multiple contributors — human and AI — work on one codebase without colliding. Cairn's answer has two parts: a **default coordination substrate** — stigmergy through a shared `dev/` tree — and a **Coordination module** of three tiers that escalate with team concurrency.
 
 ## Stigmergy — the `dev/` tree

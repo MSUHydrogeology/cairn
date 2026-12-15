@@ -1,5 +1,7 @@
 # The Dual-Review model
 
+<!-- promises: Sets out the questions for proposal, plan and code reviews, how reviewers stay independent, and who can end a review loop. -->
+
 Cairn's most distinctive practice is its review model. A change does not ship because its author is confident; it ships because a fresh reviewer who did not write it has questioned its foundations, in writing, and the reasoning held up. There is **one review stance at every stage**. What changes from stage to stage is the questions it asks, not the kind of reviewer. A proposal's ceremony tier sets the number of passes, not a reviewer type or stance.
 
 ## One stance, three stages

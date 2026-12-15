@@ -26,7 +26,7 @@ Neighbor ranking normalizes identifiers by splitting underscores and lower-to-up
 
 Use `python -I dev/tools/architecture.py consumer discover --root PATH` to find private Python definitions without an apparent reference. Check the reported gaps and look for registration by name, external callers and recovery paths before drawing conclusions. Discovery leaves the cache untouched.
 
-For an approved pass, the [Consumer guide](../dev/modules/consumer.md) explains how an independent reviewer checks the record against two commits with `architecture.py consumer check`. Neither command removes anything.
+For an approved pass, the [Consumer guide](../templates/modules/team-gated/consumer.md) explains how an independent reviewer checks the record against two commits with `architecture.py consumer check`. Neither command removes anything.
 
 ## Finding code to reuse
 

@@ -1,6 +1,8 @@
 # Consolidation review -- the manual half of the redundancy gate
 
-The redundancy check in `scripts/quality_gate.py` automatically runs **R1**, which finds similar passages by comparing short sequences of words, and **R6**, which finds Python function definitions that the scanned code does not reference, using Python's built-in syntax-tree reader. Two parts of the original Sweep-G consolidation review remain **manual** because a static tool cannot make these judgments reliably:
+<!-- promises: Gives reviewers checklists for deciding which capabilities to keep and when repeated wording serves a purpose. Records the reasons for past decisions. -->
+
+The command `python tests/quality_gate.py --sub redundancy` runs **R1**, which finds similar passages by comparing short sequences of words, and **R6**, which finds Python function definitions that the scanned code does not reference, using Python's built-in syntax-tree reader. Two parts of the original Sweep-G consolidation review remain **manual** because a static tool cannot make these judgments reliably:
 
 * **R7 -- capability necessity.** Per dimension, are all the listed capabilities still warranted, or has the surface accumulated noise that should be pruned?  Answering well requires judgment about what each capability is *for*; the R6 detector finds dead defs, not dead capabilities.
 * **R1's layer-contract filter.** R1 lists passages that may overlap. Some overlap is **expected**: L1 is the governing rule, and L2 is a shorter version of that rule for a particular module or use. L2 may repeat L1's wording. R1's adjustable threshold reduces noise, but a person must decide whether each listed overlap is appropriate.
