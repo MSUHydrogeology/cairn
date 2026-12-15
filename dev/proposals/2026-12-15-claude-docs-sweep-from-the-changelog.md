@@ -1,7 +1,7 @@
 # Drive Sweep A from the changelog
 
 **Author**: Claude (claude-opus-5-5)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
@@ -46,3 +46,11 @@ Run `python dev/tools/prose.py claims` and `python tests/check_cairn.py` on the 
 2. Taken: the paragraph says "Read each against what the release now does and bring it into line."
 3. Taken: "each changed tool's `--help` text", "only in `install/UPGRADE.md` and the changelog" and "is described on a page reachable from `docs/README.md`".
 4. Taken: the Rationale drops the Code Map example; `c837b334b` updated its page in the same commit.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the proposal at light tier"
