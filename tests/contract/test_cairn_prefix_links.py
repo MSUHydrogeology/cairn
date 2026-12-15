@@ -1,10 +1,10 @@
 """Framework-side guard for ``cairn/``-prefixed template tokens (fold-back #41).
 
 Guards:
-- templates/
+- templates/**/*.md
 
 Whole-file guard reasons:
-templates/ — folder
+templates/**/*.md — document
 
 Module/template docs cite Cairn's own tree as backticked ``cairn/<rel-path>``
 prose tokens -- the #25 / B.1 form.  The *adopter's* ``claim_check``

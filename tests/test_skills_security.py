@@ -22,7 +22,8 @@ Guards:
 - templates.skills._lib._session.start.cmd_session_start
 - templates.skills._lib._session.end.cmd_session_end
 - templates.skills._lib._session.end._do_reflection
-- templates/skills/
+- templates/skills/*/*.md
+- templates/skills/_lib/**
 - templates/skills/_lib/session.py
 - install._scaffold.config._SKILLS_GITIGNORE
 - install._scaffold.install.write_install_lockfile
@@ -35,7 +36,8 @@ Guards:
 - templates/skills/session-start/drain.md
 
 Whole-file guard reasons:
-templates/skills/ — folder
+templates/skills/*/*.md — document
+templates/skills/_lib/** — computed-load
 templates/skills/_lib/session.py — program
 templates/skills/session-end/SKILL.md — document
 templates/skills/session-start/SKILL.md — document

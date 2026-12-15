@@ -24,6 +24,7 @@ Guards:
 - dev.tools._test_graph.core.index.resolve_member
 - dev.tools._test_graph.core.index.test_import_entities
 - dev.tools._test_graph.core.guards.users
+- dev.tools._test_graph.core.index.resolve_guard_globs
 - dev.tools._source_analysis.resolver.direct_users
 - dev.tools._source_analysis.resolver.resolve_member
 - dev.tools._source_analysis.resolver.resolve_references
@@ -44,7 +45,7 @@ Guards:
 - dev.tools._source_analysis.reuse_source_analysis
 - dev.tools._test_graph.languages.reuse_source_analysis
 - dev.tools._test_graph.core.scan.Reader.summarize
-- tests/
+- tests/**/*.py
 - dev.tools._test_graph.core.config.plugin_inputs
 - dev.tools._test_graph.languages.python.runner.project_inputs
 - dev.tools._test_graph.languages.matlab.runner.project_inputs
@@ -100,7 +101,7 @@ Guards:
 - dev.tools._test_graph.core.trees.regular_prose
 
 Whole-file guard reasons:
-tests/ — folder
+tests/**/*.py — document
 """
 
 import ast
@@ -321,13 +322,13 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(proje
         '        return 3\n', encoding="utf-8")
     broad = project / "tests/test_broad_guard.py"
     broad.write_text(
-        '"""Broad guard fixture.\n\nGuards:\n- dev/tools/\n"""\n'
+        '"""Broad guard fixture.\n\nGuards:\n- dev/tools/**\n"""\n'
         'def test_broad_guard():\n    pass\n', encoding="utf-8")
     (project / TARGET).write_text(
         '"""Explicit guard fixture.\n\nGuards:\n- dev.component.result\n"""\n'
         'from dev.component import result\n\ndef test_result():\n    assert result() == 1\n',
         encoding="utf-8")
-    # Its folder guard reaches ``result`` only through this caller.
+    # Its glob guard reaches ``result`` only through this caller.
     _write(project, "dev/tools/_test_graph/core/select.py",
            b"from dev.component import result\n\n\ndef load_config():\n    return result()\n")
     _commit_fixture(project, "dev", "docs", "tests")
@@ -349,7 +350,7 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(proje
     assert "guard-coverage\tdev/component.py:result\tbroader-file-guard" in report
     assert "guard-coverage\tdev/imported.py:api\timport-only" in report
     assert "incomplete\tdocs/maintained.md" in issues
-    assert "guard-coverage\tdev/tools/_test_graph/core/select.py:load_config\tbroader-folder-guard" in report
+    assert "guard-coverage\tdev/tools/_test_graph/core/select.py:load_config\tbroader-glob-guard" in report
     assert "promise-caller-reach\t1\n" in report
     # A function key counts only the guards that name it, not its file's.
     assert "most-guarded\tdev/component.py\t1\n" in report and "most-guarded\tdev/component.py:result\t1\n" in report
@@ -493,16 +494,18 @@ def test_a_body_edit_of_an_unguarded_promised_owner_is_named_unguarded(config):
     assert select.select_tests(guarded, reworded, config)["unguarded"] == []
 
 
-def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_agrees(project):
+def test_a_glob_guard_selects_matching_top_level_and_nested_files(project):
     guarded = "tests/test_pkg_folder.py"
     other = "tests/test_other_folder.py"
     member = {"dev/pkg/a.py": (b"VALUE = 1\n", b"VALUE = 2\n"),
-              "dev/pkg/data.json": (b"{}\n", b'{"x": 1}\n')}
+              "dev/pkg/nested/b.py": (b"VALUE = 1\n", b"VALUE = 2\n")}
+    unrelated = "dev/pkg/notes.md"
     for path, (original, _) in member.items():
         _write(project, path, original)
+    _write(project, unrelated, b"Notes.\n")
     _write(project, "dev/other/a.py", b"VALUE = 1\n")
-    _write(project, guarded, _guarded("dev/pkg/"))
-    _write(project, other, _guarded("dev/other/"))
+    _write(project, guarded, _guarded("dev/pkg/**/*.py"))
+    _write(project, other, _guarded("dev/other/**"))
     _commit_fixture(project, "dev", "tests")
     cfg = graph_config.load_config(project / "dev/tools")
     before, _ = trees.read_worktree(project, cfg)
@@ -511,6 +514,9 @@ def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_
         after, _ = trees.read_worktree(project, cfg)
         assert select.select_tests(before, after, cfg)["selected"] == [guarded]
         _write(project, path, original)
+    _write(project, unrelated, b"More notes.\n")
+    after, _ = trees.read_worktree(project, cfg)
+    assert select.select_tests(before, after, cfg)["selected"] == []
     listing = dict(line.split("\t") for line in _command(project, "lookup", "dev/pkg/a.py")[0].splitlines())
     assert "guard" in listing[guarded].split(",")
     assert other not in listing
@@ -532,7 +538,7 @@ def test_a_top_of_file_promise_edit_selects_tests_whose_list_names_the_file_or_t
         "tests/test_names.py": "- dev/hubmod.py",
         "tests/test_module.py": "- dev.hubmod",
         "tests/test_other.py": "- dev.other.thing",
-        "tests/test_folder.py": "- dev/",
+        "tests/test_folder.py": "- dev/**",
         "tests/test_dotted.py": "- dev.hubmod.work",
         "tests/test_unparsed.py": "- dev.other.thing\n- this line is not an entry!",
     }
@@ -621,7 +627,7 @@ def _lacks_python_promises(name, raw, config):
 
 
 def _whole_guards_without_blocks(root, config, tracked=None):
-    """Return the Python and Markdown files some test under ``root`` guards whole that lack their promises.
+    """Return the Python and Markdown files named by literal whole-file guards that lack their promises.
 
     Reads the ``Guards:`` lists with the graph's parser, the Python promises with ``_lacks_python_promises``
     and the Markdown block with its document reader. A block with no words in it is no block. With
@@ -766,7 +772,7 @@ def _key_files():
         "tests/test_prose.py": _guarded("docs/guide.md"),
         "tests/test_prose_text.py": _guarded(body="NAME = 'docs/guide.md'\n\n\ndef test_prose_text():\n    pass\n"),
         "tests/test_declared.py": _guarded("templates/docs/guide.md"),
-        "tests/test_templates_dir.py": _guarded("templates/docs/"),
+        "tests/test_templates_dir.py": _guarded("templates/docs/**"),
         "tests/test_mod.py": _guarded("templates/mod.py"),
         "tests/test_support.py": _guarded(
             imports="from tests.support import build, Maker\n\n\n",
@@ -1070,7 +1076,7 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(config):
         "templates/notes.md": b"Notes.\n",
         guide: guidance,
         TARGET: _guarded(guide),
-        NEIGHBOR: _guarded("templates/skills/_lib/"),
+        NEIGHBOR: _guarded("templates/skills/_lib/**"),
         whole: _guarded(template),
         undeclared: _guarded("templates/undeclared.py"),
         incidental: b'from pathlib import Path\ndef test_it():\n    return "_lib", "session.py", "policy.json", list(Path("templates").iterdir())\n',
@@ -1124,7 +1130,7 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(projec
     (root / document).parent.mkdir()
     for path in (document, config_file, "tests/README.md"):
         (root / path).write_text("before\n", encoding="utf-8")
-    for path, guard in ((TARGET, document), (NEIGHBOR, "docs/notes/")):
+    for path, guard in ((TARGET, document), (NEIGHBOR, "docs/notes/**")):
         (root / path).write_text(
             f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
     (root / lister).write_text(

@@ -16,7 +16,7 @@ Guards:
 - install/_scaffold/__init__.py
 - install/_scaffold/slotmerge.py
 - install/_scaffold/upgrade.py
-- templates/skills/_lib/_session/
+- templates/skills/_lib/_session/*.py
 - install/_scaffold/security.py
 - install/_scaffold/install.py
 - install._scaffold.install.seed_gitignore
@@ -34,7 +34,7 @@ Whole-file guard reasons:
 install/_scaffold/__init__.py — document
 install/_scaffold/slotmerge.py — document
 install/_scaffold/upgrade.py — document
-templates/skills/_lib/_session/ — folder
+templates/skills/_lib/_session/*.py — document
 install/_scaffold/security.py — computed-load
 install/_scaffold/install.py — document
 

@@ -23,12 +23,12 @@ Guards:
 - dev.release.security_check.is_blocking
 - dev.release.security_check.scan_targets
 - tests/check_cairn.py
-- templates/
+- templates/**/*.py
 - install._scaffold.install.install_manifest
 
 Whole-file guard reasons:
 tests/check_cairn.py — document
-templates/ — folder
+templates/**/*.py — document
 
 Checks:
 - The dev gate fails on any MEDIUM-or-higher Bandit finding that is not in its allowlist.
@@ -96,10 +96,9 @@ def _templates_py_on_disk(root: Path) -> set[str]:
     """Every ``.py`` physically present under ``templates/``, repo-relative.
 
     ``Path.rglob`` does not descend symlinked directories in Python 3.13, so
-    "physically present" is glob-scoped rather than filesystem-scoped. That is
-    a deliberate choice, not a default: it is kept, and the condition under
-    which it and the filesystem agree is asserted by
-    ``test_templates_tree_contains_no_symlink`` below."""
+    "physically present" relies on the independent checkout and Git index
+    link checks in ``tests/check_cairn.py``. Step 5 of
+    ``dev/release/RELEASE_PROCESS.md`` runs them after the graph verdict."""
     return {
         p.relative_to(root).as_posix()
         for p in (root / "templates").rglob("*.py")

@@ -10,15 +10,15 @@ Guards:
 - dev/tools/_security/content/__init__.py
 - dev/tools/session.py
 - templates/skills/_lib/session.py
-- dev/tools/_session/
-- templates/skills/_lib/_session/
+- dev/tools/_session/**
+- templates/skills/_lib/_session/**
 
 Whole-file guard reasons:
 dev/tools/_security/content/__init__.py — computed-load
 dev/tools/session.py — copy
 templates/skills/_lib/session.py — document
-dev/tools/_session/ — folder
-templates/skills/_lib/_session/ — folder
+dev/tools/_session/** — computed-load
+templates/skills/_lib/_session/** — computed-load
 
 Checks:
 - The kernel carries its own encoder and needs no loader.

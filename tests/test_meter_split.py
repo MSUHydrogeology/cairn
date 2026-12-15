@@ -14,13 +14,13 @@ Guards:
 - install/_scaffold/config.py::offers_meter
 - install._scaffold.config._SKILLS_MAPPINGS
 - templates/skills/_lib/meter.py
-- templates/skills/_lib/_meter/
+- templates/skills/_lib/_meter/**
 - install/_scaffold/layout_catalog.py
 - templates/skills/_lib/tool_startup.py::load_package
 
 Whole-file guard reasons:
 templates/skills/_lib/meter.py — program
-templates/skills/_lib/_meter/ — folder
+templates/skills/_lib/_meter/** — computed-load
 install/_scaffold/layout_catalog.py — document
 """
 from __future__ import annotations

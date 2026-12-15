@@ -6,13 +6,13 @@ Guards:
 - templates/modules/team-gated/_prose/replace.py
 - templates/skills/_lib/_bounded/files/__init__.py::open_regular
 - templates/skills/_lib/_bounded/files/__init__.py::write_replacing
-- dev/tools/_git_read/
+- dev/tools/_git_read/**
 
 Whole-file guard reasons:
 templates/modules/team-gated/prose.py — program
 templates/modules/team-gated/_prose/diff.py — program
 templates/modules/team-gated/_prose/replace.py — program
-dev/tools/_git_read/ — folder
+dev/tools/_git_read/** — computed-load
 """
 from __future__ import annotations
 

@@ -35,11 +35,11 @@ Guards:
 - templates.skills._lib._git_read.paths.worktree_exclusions
 - tests/fixtures/native_git_fixture.cs
 - templates.skills._lib._git_read.worker.capture_windows_git
-- templates/skills/_lib/_git_read/
+- templates/skills/_lib/_git_read/**
 
 Whole-file guard reasons:
 tests/fixtures/native_git_fixture.cs — program
-templates/skills/_lib/_git_read/ — folder
+templates/skills/_lib/_git_read/** — computed-load
 """
 from __future__ import annotations
 

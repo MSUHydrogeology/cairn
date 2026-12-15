@@ -8,7 +8,9 @@ structure and geometry.
 Guards:
 - install._scaffold.config.KNOWN_TOKENS
 - install._scaffold.slotmerge.find_unfilled_tokens
-- templates/core/
+- templates/core/**/*.md
+- templates/core/**/*.txt
+- templates/core/**/*.yml
 - dev/agent_collaboration.md
 - dev/proposals/_template.md
 - dev/plans/_template.md
@@ -25,7 +27,9 @@ Guards:
 - dev/modules/onboarding/dev-tour.md
 
 Whole-file guard reasons:
-templates/core/ — folder
+templates/core/**/*.md — document
+templates/core/**/*.txt — document
+templates/core/**/*.yml — document
 dev/agent_collaboration.md — document
 dev/proposals/_template.md — document
 dev/plans/_template.md — document

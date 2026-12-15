@@ -34,7 +34,7 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - templates/core/OPERATOR.md
-- templates/modules/default-on/_source_analysis/
+- templates/modules/default-on/_source_analysis/**/*.py
 - templates/modules/team-gated/architecture.py
 - templates/modules/team-gated/_prose/markdown.py
 - templates/modules/team-gated/_architecture/__init__.py
@@ -58,7 +58,7 @@ install/profiles/solo-greenfield.yml — document
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
 templates/core/OPERATOR.md — copy
-templates/modules/default-on/_source_analysis/ — folder
+templates/modules/default-on/_source_analysis/**/*.py — copy
 templates/modules/team-gated/architecture.py — copy
 templates/modules/team-gated/_prose/markdown.py — copy
 templates/modules/team-gated/_architecture/__init__.py — copy

@@ -1,10 +1,10 @@
 """Floor check: vermin-based Python minimum-version assertion.
 
 Guards:
-- install/_scaffold/
+- install/_scaffold/**/*.py
 
 Whole-file guard reasons:
-install/_scaffold/ — folder
+install/_scaffold/**/*.py — document
 
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).
 
