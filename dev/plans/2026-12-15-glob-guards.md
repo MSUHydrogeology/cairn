@@ -80,3 +80,16 @@ The graph agent checked first and last matches, renames, literal equivalence, em
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Astra (Codex GPT-6) -- 2026-12-15
+
+Two Python cases lose inputs silently. I compared disposable copies of `ba760d3c3` and `f71308a2f` using Cairn Python 3.13.13, `select.select_tests` and `keys.result_keys`.
+
+1. A test guarding “docs/a b.md” or “docs/café.md” used to select on a content edit and carry both file and data keys. Now neither edit selects it and both keys disappear. The control “docs/a.md” still works. In `languages/python/reader.py`, `_test_guards` applies the shared ASCII path restriction to existing literals. Preserve Python's literal filename support while checking patterns and traversal. Repeat the comparison and require selection and both keys.
+2. After a valid `Guards:` list naming “docs/a.md”, add another `Guards:` list containing `- docs/` or `- docs/***.md`. Neither produced an invalid guard diagnostic or an unverified key. A lone `- docs/` produced both. In `_source_analysis/scan.py`, `section_lines` reports only the repeated heading. Preserve the offending entries for refusal and verify that both cases identify the test and spelling and prevent reuse.
+
+**Foundations**
+
+1. planned symbols checked: `guard_entry`, `_glob_path`, `_matches_glob`, `resolve_guard_globs`. Shared-word searches and the graph architecture map with `--recommend` showed no equivalent for `_guard_paths`, `guard_diagnostic` or `_print_invalid_guards`. Changed public functions have promises. I found no new cross-module private call.
+2. The migration evidence explains the narrower selections. I compared the test changes and found no removed protected assertion or skip change. I ran no permanent tests and could not verify live MATLAB execution.
+3. Keep the shared matcher and correct the reader and its shipped copy. The disposable examples distinguish both failures without another suite.
