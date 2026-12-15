@@ -84,3 +84,16 @@ The Maintainer clarified the goal across all five plans as fewer tests and autho
 - In test_security_stack and test_security_verification keep one bounded timeout per caller with a ready descendant. Remove duplicate sleepers. Keep overflow, normal exit and uncertain cleanup distinct. In test_code_map combine the nested parser lock proof with the public command deadline and keep the successful parse control. Preserve forced Windows job closure and normal Git exit.
 - In test_git_read reduce repeated worker reply variants on the same closed reason check and duplicate missing-reason probes. Keep exact membership, malformed data, typed errors and non-disclosure. Cover changed and missing embedded inputs once per validation path. Use the existing worker bootstrap checks. In test_portable_security_sweeps pair the two corruption modes with the two member types instead of multiplying them. Keep the release reader refusal classes and 64-digit positive control. Use disposable probes for implementation details where no distinct external Promise remains.
 - Check staging substitutions in test_security_leaf against the same identity contract. Keep pre-snapshot and post-snapshot refusals, hard links and redirects, mode failure and real destination and victim checks.
+
+## Plan review -- Astra (Internal Security Reviewer, test reductions) -- 2026-12-14
+
+1. **Keep both reader corruptions in the generated shim.** At `8cd4ea4ca` the shim test damaged or removed a Git reader file. At `ecdbbf420` [the shim](../tools/_security/sweep/__init__.py#L2258) loads services separately. Pairing a changed service with a missing reader would miss a shim that dropped the reader pins and accepted altered code. The [worker](../tools/_git_read/worker.py#L133) checks its own reader digest earlier. Keep changed and missing `worker.py` with exit 3 and an empty log. Split service damage between changed `posix.py` in the shim and missing `checked.py` in the worker. My disposable Python probe of the committed `SERVICE_LOADER` rejected both altered and absent service bytes at the same dictionary comparison before loading.
+2. **Preserve a mode that distinguishes copying from creation.** [Session's option case](../../tests/test_session_contained.py#L343) expects 0600 twice. With a 077 permission mask, [creation at 0666](../tools/_bounded/files/__init__.py#L133) alone achieves that. In the combined POSIX case keep the ban on setting mode by name, set a distinct mode such as 0640 before the default replacement and verify both bytes and mode.
+
+**Foundations**
+
+1. The Windows API cases already prove dispatch and handle closure. Keep both invalid process number bounds and the expired unknown-owner refusal.
+2. Carry the audit elapsed-time bound and exact timeout status into the ready descendant case. Preserve Code Map's incomplete status, empty files and execution marker alongside lock release and successful parsing.
+3. Keep the creation hard link, descriptor-mode symlink and final hard link in [staging](../../tests/test_security_leaf.py#L169). The extra hard link during mode setting repeats the first identity check. Missing worker reasons need one case. Keep a near-match string and an unhashable list.
+
+I reviewed the reductions at `44dfe6d64`. I ran no permanent tests or native host checks.
