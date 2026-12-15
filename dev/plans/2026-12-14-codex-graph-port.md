@@ -1,10 +1,10 @@
 # Plan: Keep end-to-end graph checks at release
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-graph-port.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual fb8f562bf (Codex, 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -24,8 +24,9 @@ I checked the existing `project` and `_record_passes` setup in `tests/test_test_
 | Shared project fixture | Reuse the store suite's small committed project in both direct suites; do not create another graph copy. |
 | Shared saved-result helper | Reuse the store suite's result-key and saved-pass setup for prepared inputs to both suites. |
 
+Extend the existing `tests/_graph_fixture.py` with the shared setup. Use it in `tests/test_test_graph_run.py` for ordinary runs and `tests/test_test_graph_release.py` for release decisions.
+
 Proposed paths:
-- `tests/_graph_fixture.py`
 - `tests/test_test_graph_run.py`
 - `tests/test_test_graph_release.py`
 
