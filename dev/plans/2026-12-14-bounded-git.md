@@ -78,3 +78,13 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 1. Taken. Specify both release read inventories and controls.
 2. Taken. Assign local tag validation to process.
 3. Taken. Validate both sides of the worker and retain distinct controls.
+
+## Code review -- Astra -- 2026-12-14
+
+**Foundations**
+
+1. **What already exists?** At `68be536fd`, planned symbols checked: `checked_bytes`, `checked_digest`, both capture backends, `Snapshot`, `read_release`, `_release_args` and worker entry points. Code Map with `--recommend` and a source search show that `release_command` serves both sides. The extra service payload builder and loader carry the same checked inputs to the worker and sweep. The ZIP caller retains its narrower path policy.
+2. **Is the arc complete?** On a Mac copy with Cairn Python 3.13.13, I called `set_cancel_check(lambda: True)` then `read_release` with the absolute directory and `("rev-parse", "--show-toplevel")`. Git ran and returned 128 outside a repository. The reader reported completed. In reads.py the POSIX release path and the hooks lookup omit the callback that `capture_process` passes. Pass it to both and verify that a cancelled read does not launch Git. Keep the hooks caller's absent answer.
+3. **Is there a simpler set of changes?** Use the existing cancellation parameter. Keep the changed-source and 64-digit object controls distinct from ordinary Git reads. Graph coverage lists the Git and release guards. I did not run permanent or native Windows tests.
+
+The promoted helpers have public names. Add callable Promises to the changed `worktree_exclusions`, `select_git`, `run_git`, `read_version`, `read_blobs`, `read_origin_from_config` and `read_hook_index` in paths.py, reads.py and hook_index.py. The existing module descriptions and short summaries leave these public functions without their own blocks.

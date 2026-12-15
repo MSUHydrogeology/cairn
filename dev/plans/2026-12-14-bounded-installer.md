@@ -66,3 +66,11 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 2. Taken. Identify the independent reader at each landing.
 3. Taken. Carry identity through both staging callers and test substitution.
 4. Taken. Preserve installer permission failures and check the old file.
+
+## Code review -- Astra -- 2026-12-14
+
+**Foundations**
+
+1. **What already exists?** At `68be536fd`, planned symbols checked: `startup_kernel`, `_files`, `_read_regular_bytes`, `_stage_exclusive`, `_write_by_replacing`, `stage_bytes` and `replace_staged`. The additional `discard_staged` and `StagedFileChanged` reuse the same descriptor identity. Code Map with `--recommend` on the tools and searches in the installer distinguish the target checks from the common rename.
+2. **Is the arc complete?** I traced the staged pair into layout_migration.py and upgrade.py, including cleanup and the last lock write. The hooks advisory keeps the separate no-Git and failed-lookup outcomes. The changed sample supplies the common sources. The graph lists the security leaf and upgrade checks. I did not repeat the installation or run permanent tests. Native permission handling remains unverified in this read.
+3. **Is there a simpler set of changes?** Keep the common staging function. Its changed installer entry `_stage_exclusive` in security.py is still private despite calls from upgrade.py and layout_migration.py. Give that entry a public name and callable Promises for the staged identity, mode and refusal. Update the callers, mutation record and guards together. The changed cross-module `_read_regular_bytes` already has Promises and also needs a public name. These private spellings predate the migration. The new replacement and discard entries already use public names.
