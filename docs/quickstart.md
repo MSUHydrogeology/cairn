@@ -123,10 +123,10 @@ The install creates `CHANGELOG.md` from Cairn's template, so the example starts 
 > Maintainer chooses the route and may authorize an agent to perform the
 > install.
 
-> **Windows is new.**  The Windows commands were added in October 2026,
-> and Cairn's own tests run on macOS.  The installer and tools are plain
-> Python with no shell dependencies, so they are expected to work, but if
-> a step fails on Windows, please
+> **Windows is new.**  The Windows commands were added in October 2026.
+> Before each release, Cairn's tests run on macOS, Linux and Windows, and
+> on Windows they run this page's PowerShell install steps.  If a step
+> fails on Windows, please
 > [open an issue](https://github.com/MSUHydrogeology/cairn/issues) with
 > what you ran and what it printed.
 
@@ -258,10 +258,10 @@ The report also lists **20 unfilled block slots** -- placeholders your agent fil
 
 > **Where the agent will write.** A proposal is a Markdown file such
 > as `dev/proposals/2026-XX-XX-<slug>.md`.  Its header has the fields
-> `Author`, `Status`, `Review`, `Plan review`, `Opened` and `In brief`,
-> and it starts at `Status: awaiting-review`.  Below the header come
-> sections such as Context, Proposal, Alternatives considered and
-> Evidence / verification plan.  A review is
+> `Author`, `Status`, `Proposed tier`, `Plan review`, `Opened`, `Reviews`
+> and `Rules that apply`, and it starts at `Status: awaiting-review`.
+> Below the header come a Decision summary and sections such as Context,
+> Proposal, Alternatives considered and Evidence / verification plan.  A review is
 > appended and committed, and the author's next revision folds it in; a
 > decision is appended later.  The file and its git history are the record.  See
 > [`dev/proposals/_template.md`](../templates/core/dev/proposals/_template.md)

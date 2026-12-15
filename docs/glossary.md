@@ -84,13 +84,13 @@ If a term you needed is missing, that is a defect worth reporting.
 
 **Promise** — behaviour a caller can rely on, including what is refused, written down with the code that keeps it. See [Testing that scales](testing.md).
 
-**Guard** — a test's list of the promises it checks, in a `Guards:` list. A guard is how the test graph knows which tests an edit can affect.
+**Guard** — an entry in a test's `Guards:` list, naming a function or file whose promises the test checks. A guard is how the test graph knows which tests an edit can affect.
 
 **Test graph** — Cairn's record of which test results are still good, built from promises and guards. It selects only the tests a change can affect and keeps each machine's results. See [Testing that scales](testing.md).
 
-**Plugin** — one language's folder in the test graph, such as the Python or Java plugin. It says how to read that language's source and how to run and report its tests; the graph's core reaches languages only through them.
+**Plugin** — one language's folder in the test graph, such as the Python or Java plugin. It adapts the shared reader's facts for the graph and says how to run and report that language's tests; the graph's core reaches languages only through them.
 
-**Reader** — the part of a plugin that turns a file into facts for selection: what each function promises, what it uses and what a test guards. It runs nothing.
+**Reader** — the shared code, in `dev/tools/_source_analysis/languages/`, that turns one file of a language into facts: what each function promises, what it uses and what a test guards. The test graph and Code Map both use it. It runs nothing.
 
 **Runner** — the part of a plugin that starts a language's tests and reports each file's result and skipped tests back to the graph.
 

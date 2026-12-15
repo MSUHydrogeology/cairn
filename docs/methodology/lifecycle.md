@@ -106,7 +106,7 @@ The plan-open commit creates the plan and archives the source proposal: the deli
 * **implementing** — held by the implementer; implementation commits land.
 * **awaiting-code-review** — held by a code reviewer, who is never the implementing agent.
 * **revising-code** — held by the implementer, answering code-review findings; the answer carries it to `ready-to-archive`, and back to `awaiting-code-review` only for a further pass the caps allow (`dual-review.md` > "Caps and closure").
-* **ready-to-archive** — held by whoever closes the loop: review has passed and the archive commit is owed.
+* **ready-to-archive** — held by whoever closes the loop: the code review is answered and the archive commit is owed.
 * **archived** — lasting truth has migrated to durable homes (topic docs, the changelog, the roadmap) and the plan is archived.
 
 ### Implementation completion and human operations

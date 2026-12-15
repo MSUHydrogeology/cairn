@@ -62,4 +62,4 @@ In PowerShell, which cannot set a variable in front of a command, set it for thi
 $env:CAIRN_HANDOFF_OWNER = '1'; python dev/tools/session.py session-end --handoff; Remove-Item Env:CAIRN_HANDOFF_OWNER
 ```
 
-The command writes no reflection scaffold and prints no thread survey. Under the existing designation-marker and fail-closed lock guards, it prunes eligible reflections, surfaces active intents, and attempts to prune eligible released intent pairs. The marker is an anti-accidental-run gate, not an authorization control. The command does not fill in the owner's reflection or perform the scrub, note, custom steps or handoff commit.
+The command writes no reflection scaffold and prints no thread survey. Under the existing designation-marker and fail-closed lock guards, it prunes eligible reflections, surfaces active intents, and attempts to prune eligible released intent pairs. The marker is an anti-accidental-run gate, not an authorization control. The command does not fill in the owner's reflection or perform the scrub, custom steps or handoff commit.

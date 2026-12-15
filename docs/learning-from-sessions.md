@@ -11,7 +11,7 @@ Cairn's session-end routine, called goodnight, moves what was learned into the p
 1. **Each agent writes a reflection.** It is a few lines: what shipped, what went well, what went wrong, and how Cairn's own rules and tools helped or got in the way. The reflection is private. It is never committed, and it is pruned after its retention period.
 2. **Each agent checks its private memory.** If it saved a note this session that would guide other agents on the project, it offers that note to you as a candidate for a shared rule. It removes from its memory anything a shared rule already says, so one tool does not keep its own copy of a rule that then drifts from the project's.
 3. **One agent prepares the handoff.** You name it. Before the old reflections are pruned, it reads them all and summarizes what they show in one tracked file, `agent_observations.md` in `dev/rules/`. Each problem gets one short entry: the observation in a sentence or two, then the evidence in brief. If the problem is already there, the agent adds a date and writes no second entry.
-4. **The same agent tidies the board** and leaves a local note for the next session.
+4. **The same agent tidies the board.** The board, plans and issues carry the work to the next session; no separate note is left.
 
 ## How an observation becomes a rule
 

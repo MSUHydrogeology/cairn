@@ -1,6 +1,6 @@
 # Upgrade a Cairn installation
 
-<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. It also names the order of the hooks check, the full file list, the old skills link and the moved rules table. -->
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. It also names the order of the hooks check, the full file list, the old skills link and the moved rules table. Says what a project using the test graph changes after the upgrade. -->
 
 Cairn stages an upgrade for you to review before it changes your project. It merges upstream changes with your local edits and keeps the sections you filled in. Review both conflicts and cleanly merged text. A clean merge tells you how the text fit together. You still decide whether the new instructions agree with your project's rules.
 
@@ -171,6 +171,16 @@ The calls now go through `python -I dev/tools/security.py`.
 | `api_access_security.py` | `api` |
 | `web_hosting_security.py` | `web` |
 | `security_verification.py local` | `verify local` |
+
+## Updating the test graph
+
+If your project uses the test graph, check these after applying the upgrade.
+
+- **Settings table.** The graph refuses a `[tool.test_graph]` table that still has Python's keys, such as `pytest_config`, `python_interpreter` or `canary`, at its top level. Run `python dev/tools/test_graph.py init --convert` once and commit `pyproject.toml`. It moves each key into its language's `[tool.test_graph.plugins.<name>]` entry, then converts the saved graph and keeps the original beside it. If it cannot move the keys itself, it writes nothing and prints the section to add.
+- **First run.** The first run after the upgrade may report a changed environment and ask for `--new-environment`, and saved results go stale once.
+- **Renamed commands.** `certify --release` is now `run --release`, `roster cert-files` is `roster release-files`, and pytest's `--graph-certification` is `--graph-release-launch`. `status` now exits 1 when a file is not green or accepted. `replay` no longer takes `--junit`. Change scripts that use the old forms.
+- **Java and C.** Gson has no default jar any more: if your Java tests use it, set `CAIRN_GSON` or `gson` in the plugin table. C or C++ test code that calls `cairn_skip(why)` directly must pass the line as a second argument, or use `CAIRN_SKIP(why)`.
+- **Moved code.** A script that imported from the graph's `languages/native.py` imports from `core/process.py` or `languages/launch.py`. A script that loaded `git_read.py` by path uses `tool_startup.load_git_reader`. `upgrade --remove-retired` removes unchanged old copies.
 
 ## Moving the architecture review into measurements
 

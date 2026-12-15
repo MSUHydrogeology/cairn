@@ -51,7 +51,7 @@ The interpreted runners (JavaScript, Julia, R, Rust, MATLAB and Python) are rows
 
 ## Upgrading saved results
 
-Run `git rev-parse --git-common-dir` to find the shared Git directory. Cairn v0.11.0 reads format 13 from `test-graph/graph-<platform>.json`. The next `run` converts a format-11 or format-12 graph at that name: it keeps the original as `graph-<platform>.format-<N>.json` beside it, writes format 13, and prints one line naming the backup. The conversion drops saved release receipts and each Python result that counts skipped cases without naming them; those files show stale until the next `run`. `status` reports the format and changes nothing.
+Run `git rev-parse --git-common-dir` to find the shared Git directory. The graph saves format 14 in `test-graph/graph-<platform>.json`. The next `run` converts a format-11, 12 or 13 graph at that name, as `init --convert` does after it moves an older table: it keeps the original as `graph-<platform>.format-<N>.json` beside it, writes format 14, and prints one line naming the backup. The conversion drops a format-12 graph's saved release receipts and each result that counts skipped cases without naming them; those files show stale until the next `run`. `status` reports the format and changes nothing.
 
 If the runner reports an older graph anywhere else, or a format older than 11, move the reported file to a backup location before recording new results, then rebuild with `run --files` for the tests you need, including any named canaries. Keep old snapshot blobs with your backup if you need them. A short format-99 pointer file can stay in place.
 

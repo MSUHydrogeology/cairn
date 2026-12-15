@@ -13,7 +13,7 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:a26b5f2d5fff84dd1b4a1eb910b3e0024faf9893db68def1272074bf3072867a",
+      "hash": "sha256:4b68c548f7607f75029b5f0aec9a05a73b6178854ac81566d39e0201db0e3d80",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -264,7 +264,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:d2434d4ccba8661fd1a98967f2e56488282ab78490d36efde9703405e24cb884",
+      "hash": "sha256:08b891f046e8246730cf45ca5a423abca681efaf0837e9af98ec1d16522b512d",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false

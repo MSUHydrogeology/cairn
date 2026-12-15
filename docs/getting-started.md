@@ -37,11 +37,11 @@ A reviewer who did not write it — a fresh session of an agent counts, and the 
 
 ### 3. Decide
 
-The **Maintainer** appends the `## Decision` section: accept, reject, or supersede. Agents can propose and review, but only the Maintainer decides whether the change goes ahead. An accepted proposal stays active until the work starts: it moves to the proposal archive in the commit that opens its plan, or, for a small change, in the commit that implements it.
+The **Maintainer** appends the `## Decision` section: accept, reject, or supersede. Agents can propose and review, but only the Maintainer decides whether the change goes ahead. The Decision also sets the tier, light by default. An accepted proposal stays active until its work is under way or done: it moves to the proposal archive in the commit that opens its plan, or, for light work, in a later commit after its final check is recorded.
 
 So far, Cairn's own archive has no proposals with `rejected` status. That describes this project's record, not a target for yours: many ideas end in conversation before anyone opens a proposal, and a proposal can be rejected.
 
-A small accepted proposal can be implemented and archived in one commit. A larger one opens a **plan** in the development records first, which sequences the implementation and gets its own review before the work archives. The `greet` change is small enough for the one-commit path.
+A light proposal has no plan: the agent implements it, records the final check in the proposal, then archives it. A non-trivial standard or heavy proposal opens a **plan** in the development records first, which sequences the implementation and gets its own review before the work archives. The `greet` change needs no plan.
 
 ### 4. Implement — include tests, docs and examples
 
@@ -53,7 +53,7 @@ The archived proposal (and plan, if there is one) records the decision and its r
 
 ## What to do next
 
-* **Working through chat?** See [upgrading an install](tool-usage.md#upgrading-an-existing-install) and [starting or ending a session](tool-usage.md#starting-and-ending-a-session). Cairn upgrades directly from either of the two previous minor releases; at 0.9 that means 0.7 or 0.8. An older project goes one release at a time.
+* **Working through chat?** See [upgrading an install](tool-usage.md#upgrading-an-existing-install) and [starting or ending a session](tool-usage.md#starting-and-ending-a-session). The [upgrade guide](../install/UPGRADE.md) says, for each earlier release, which route to take; a project older than it lists goes one release at a time.
 * **Just exploring?** Read [`docs/methodology/`](methodology/) as a handbook and let it inform how your team already works.
 * **Ready to adopt?** Install it with the scaffold and a profile — see the [on-ramp](../install/on-ramp/README.md) for how to choose one, and [`quickstart.md`](quickstart.md) to try the smallest install on a throwaway repository first.
 * **Need to learn the craft Cairn assumes** (testing, reproducibility, working with AI agents)? See [`further-reading.md`](further-reading.md); Cairn points you to those resources rather than re-teaching them.
