@@ -67,3 +67,18 @@ After committing, use graph coverage and run the selector’s set unchanged. Com
 ## Signals the change is wrong
 
 Reject a shortcut if a case depends on order, a copy changes which check fires, an earlier refusal satisfies a profile check or the new setup costs more than it saves.
+
+## Review -- Codex (Reviewer) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal aims to reduce repeated installation while preserving the checks, and to make eight profile checks reach the operation they claim to check. I found no proposal finding. I read the named tests, the stage builder, the apply and recovery path, and the applicable testing and protected-surface rules. The existing profile tests call apply without planting a stage; `_apply_upgrade` returns when stage metadata is absent, before calling `_self_heal_profile_config`. The proposed successful staged apply and clean-profile control address that gap. The existing hostile-metadata test checks refusal and compares a project snapshot for each input; the proposal retains those checks and requires restoring metadata and discarding a changed project.
+
+I did not run tests or the graph, verify the installation counts or timings, or demonstrate that a relocated stage works. Those remain implementation evidence, especially on Windows where the proposal reports no successful baseline. The reuse is conditional on preserving behavior; copying Git administration also requires rebinding under `dev/rules/protected-surfaces.md`.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes: sharing matching setup can remove repeated work while retaining distinct inputs and checks; the eight current checks can pass before recovery runs.
+2. **How does it fit the project?** It builds on the session fixtures in the named tests and the existing `_plant_stage` helper; it changes development tests, not the shipped upgrade behavior.
+3. **Best alternative.** Keep the existing isolated setup and repair only the eight profile checks; this preserves the current isolation cost without claiming a speed improvement.
+4. **What would show it wrong.** A reused project changes which branch is reached or leaks a prior case's state, the repaired checks pass without a successful apply, or measured setup costs exceed the savings.
