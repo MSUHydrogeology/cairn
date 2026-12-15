@@ -62,18 +62,24 @@ _NAME = re.compile(r'[A-Za-z0-9_+@.-]+')
 
 
 def tool_file(config, name):
-    """Return a tool-folder path ``name`` below the configured tool folder."""
+    """Promises:
+    - Join the configured tool folder and ``name`` with a slash, omitting empty parts.
+    """
     return '/'.join(part for part in (config['toolFolder'], name) if part)
 
 
 def folder(config, plugin):
-    """Return the folder (posix, ``''`` for the root) that holds the plugin's setup file and its package files."""
+    """Promises:
+    - Return the configured plugin setup file's parent as a POSIX path, or ``''`` for the project root.
+    """
     parent = PurePosixPath(config['plugins'][plugin]['setup']).parent
     return '' if str(parent) == '.' else parent.as_posix()
 
 
 def join(base, name):
-    """Return ``name`` below the posix folder ``base`` (``''`` is the root)."""
+    """Promises:
+    - Return ``name`` unchanged for an empty base, otherwise append it to ``base`` with a slash.
+    """
     return f'{base}/{name}' if base else name
 
 
@@ -361,10 +367,11 @@ def host_folder(env_name, root, value=None):
 
 
 def check_pins(found, allowed=None):
-    """Check ``(name, version, checksum)`` entries read from a language's lock file; return them sorted.
+    """Check package pins from a language's lock file.
 
-    A package without a checksum is refused. With ``allowed`` (a set of names), a package outside it is refused
-    too; the shipped runners pass none.
+    Promises:
+    - Return sorted ``(name, version, checksum)`` tuples.
+    - Raise ``ValueError`` for a malformed entry, a missing checksum or a name outside a supplied ``allowed`` set.
     """
     pins = []
     for entry in found:
@@ -427,9 +434,11 @@ def read_places(data):
 
 
 def refuse_files(tracked, patterns):
-    """Refuse a tracked file whose path matches a pattern (a file that changes what a language loads).
+    """Check for tracked files that change what a language loads.
 
-    Names compare without regard to case, because the Mac's disk reads ``.CARGO`` as ``.cargo``.
+    Promises:
+    - Match tracked paths against the forbidden patterns without regard to case.
+    - Raise ``ValueError`` naming the first matching path in sorted order.
     """
     folded = [pattern.casefold() for pattern in patterns]
     for name in sorted(tracked):
@@ -449,19 +458,24 @@ def _field(value):
 
 
 def request_lines(commit, root, driver, setup, files, *, extra=()):
-    """Return the request a child reads: tab-separated lines ``protocol``, ``commit``, ``root``, ``driver``,
-    ``setup``, ``file`` (path, absolute path) and any ``extra`` ``(key, value)`` pairs."""
+    """Promises:
+    - Return UTF-8 bytes with tab-separated fields on each line. Write the protocol, commit, root, driver and
+      setup, then any extra key-value pairs, then each requested file's relative and absolute paths in order.
+    - Raise ``ValueError`` for empty or nonprintable fields.
+    """
     lines = [('protocol', str(PROTOCOL)), ('commit', commit), ('root', str(root)), ('driver', str(driver)),
              ('setup', str(setup)), *extra, *(('file', path, str(absolute)) for path, absolute in files)]
     return ''.join('\t'.join(_field(part) for part in line) + '\n' for line in lines).encode('utf-8')
 
 
 def parse_lines(text):
-    """Read a child's line report into the report dictionary ``validate_report`` takes.
+    """Read a child's line report.
 
-    The lines are ``commit``, ``runtime`` (path, version), ``file`` (path, origin), ``plan`` (path, case), ``case``
-    (path, case, outcome, seconds), ``skip`` (path, case, kind, reason, where), ``refuse`` (code) and a closing
-    ``end``. A report with no ``end`` is cut short and refused; any unknown or repeated line is refused.
+    Promises:
+    - Parse text or UTF-8 bytes into the dictionary ``validate_report`` takes. Keep plan, case and skip
+      entries for that check.
+    - Require a final ``end`` line with a newline. Raise ``ValueError`` for a truncated report, unknown or
+      malformed lines, repeated commit, runtime, refusal or file declarations, or a plan before its file.
     """
     if isinstance(text, bytes):
         try:
@@ -526,8 +540,10 @@ def plain_reason(text):
 
 
 def check_origins(root, reported):
-    """Check ``(requested, reported)`` path pairs: each reported source path equals the requested absolute path,
-    which lies inside the private checkout."""
+    """Promises:
+    - Raise ``ValueError`` unless each reported path exactly matches the requested absolute path under
+      the checkout root. Compare paths without resolving links.
+    """
     root = Path(root)
     for requested, found in reported:
         if (not isinstance(found, str) or found != requested or not Path(requested).is_absolute()
