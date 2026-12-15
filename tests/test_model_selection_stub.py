@@ -11,7 +11,7 @@ Guards:
 - install._scaffold.install.model_selection_notice_lines
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_adopt_module
-- install._scaffold.security._read_regular_bytes
+- install._scaffold.security.read_regular_bytes
 - install._scaffold.security._assert_safe_write
 - templates.skills._lib._session.model_selection.check_mapping
 - templates.skills._lib.session.cmd_check_models

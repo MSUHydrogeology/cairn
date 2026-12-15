@@ -824,7 +824,10 @@ def validate_report(report: object, returncode: int) -> str | None:
 
 
 def run_bandit() -> int:
-    """Run Bandit over the derived surface; fail closed on absence/error."""
+    """Promises:
+    - Run Bandit on the derived targets. Refuse a pass on an invalid inventory,
+      a missing scanner or a scan failure.
+    """
     # `install_manifest` REFUSES a malformed mapping (duplicate destinations)
     # by raising ValueError. This wrapper is legibility, not new safety:
     # main() wraps run_bandit() in no handler, so an uncaught ValueError
@@ -1088,7 +1091,10 @@ def _run_release_bandit(expected_head: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Dispatch the two separate release checks for the exact named commit."""
+    """Promises:
+    - Dispatch one check for the named full commit ID and restore the previous
+      reader on return. Return 2 for invalid arguments.
+    """
     args = [] if argv is None else argv
     if len(args) == 2 and _is_full_sha(args[1]):
         option, head = args

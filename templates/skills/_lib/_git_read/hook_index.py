@@ -258,7 +258,11 @@ def _cleanup_hook_index(directory: str, path: str) -> bool:
 
 def read_hook_index(target: str | os.PathLike[str], args: tuple[str, ...], *,
                     index_file: str | None = None) -> ReadResult:
-    """Run one fixed intent hook index read using a private byte snapshot."""
+    """Promises:
+    - Run only an allowed hook index read. With an explicit index, read a private
+      snapshot and report failure for an invalid locator, changed index or
+      repository, or incomplete cleanup.
+    """
     try:
         if not isinstance(args, tuple) or args not in _HOOK_INDEX_READS:
             raise GitReadError("unsupported-hook-index-read")

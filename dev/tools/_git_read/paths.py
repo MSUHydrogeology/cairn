@@ -32,7 +32,10 @@ def _under(path: str, root: str) -> bool:
 
 
 def worktree_exclusions(target: str | os.PathLike[str]) -> tuple[str, ...]:
-    """Discover enclosing worktree/bare-repository roots before Git executes."""
+    """Promises:
+    - Return enclosing worktree and bare repository roots for both spellings
+      of the target. Refuse unavailable targets and unreadable markers.
+    """
     lexical_target = files.absolute(target)
     try:
         resolved_target = os.path.realpath(lexical_target, strict=True)
@@ -147,7 +150,10 @@ def select_git_with_exclusions(target: str | os.PathLike[str], path_value: str |
 
 
 def select_git(target: str | os.PathLike[str], path_value: str | None = None) -> Snapshot | None:
-    """Select the first absolute PATH Git executable, after exclusion discovery."""
+    """Promises:
+    - Return the first Git snapshot found on an absolute PATH entry or None
+      if absent. Refuse a candidate inside an inspected repository.
+    """
     return select_git_with_exclusions(target, path_value, worktree_exclusions(target))
 
 

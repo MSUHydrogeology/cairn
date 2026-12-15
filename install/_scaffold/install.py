@@ -137,8 +137,8 @@ from .security import (
     ScaffoldSecurityError,
     _assert_fanout_contained,
     _assert_safe_write,
-    _read_regular_bytes,
-    _write_by_replacing,
+    read_regular_bytes,
+    write_by_replacing,
     startup_kernel,
 )
 from .slotmerge import (
@@ -352,7 +352,7 @@ def seed_gitignore(
             )
     if not entries:
         return []
-    raw = _read_regular_bytes(gitignore, single_link=True) or b""
+    raw = read_regular_bytes(gitignore, single_link=True) or b""
     existing = {ln.strip() for ln in raw.splitlines()}
     to_add = [e for e in entries if e.encode("utf-8") not in existing]
     if not to_add or dry_run:
@@ -361,7 +361,7 @@ def seed_gitignore(
         raise ScaffoldSecurityError(".gitignore is not writable")
     prefix = raw + (b"\n" if raw and not raw.endswith(b"\n") else b"")
     block = ("\n".join(to_add) + "\n").encode("utf-8")
-    _write_by_replacing(gitignore, prefix + block, target)
+    write_by_replacing(gitignore, prefix + block, target)
     return to_add
 
 
@@ -616,7 +616,7 @@ def load_vendor_targets(templates_root: Path) -> list[dict[str, Any]]:
     path = templates_root / "skills" / "_data" / "vendor_targets.yml"
     try:
         _assert_ordinary_skill_path(path, templates_root)
-        raw = _read_regular_bytes(path, limit=256_000)
+        raw = read_regular_bytes(path, limit=256_000)
     except FileNotFoundError:
         return []
     if raw is None:
@@ -753,7 +753,7 @@ def fan_out_skills(
 
             def read_regular(path: Path, limit: int | None = None) -> bytes:
                 guard(path)
-                data = _read_regular_bytes(path, limit=limit)
+                data = read_regular_bytes(path, limit=limit)
                 if data is None:
                     raise FileNotFoundError(path)
                 return data
@@ -764,7 +764,7 @@ def fan_out_skills(
                 dst,
                 assert_path=guard,
                 read_regular=read_regular,
-                replace_regular=lambda path, data: _write_by_replacing(path, data, target),
+                replace_regular=lambda path, data: write_by_replacing(path, data, target),
                 git_read=lambda args: _git_read_helper().run_git(
                     str(target), args, timeout=10, output_limit=65_536,
                 ),
@@ -849,7 +849,7 @@ def model_selection_notice_lines(target: Path) -> list[str]:
         return unreadable
     try:
         _assert_safe_write(mapping, target)
-        raw = _read_regular_bytes(mapping)
+        raw = read_regular_bytes(mapping)
         if raw is None:
             return []
         text = raw.decode("utf-8", errors="strict")
@@ -906,7 +906,7 @@ def capture_model_selection_mapping(
         return False
     _assert_safe_write(mapping, target)
     try:
-        raw = _read_regular_bytes(mapping)
+        raw = read_regular_bytes(mapping)
         text = raw.decode("utf-8", errors="strict") if raw is not None else ""
     except (ScaffoldSecurityError, OSError, UnicodeError):
         return False
@@ -968,7 +968,7 @@ def capture_model_selection_mapping(
             f"    task_family: {_yaml_dq(r['task_family'])}",
             f"    source: {_yaml_dq(r['source'])}",
         ]
-    _write_by_replacing(
+    write_by_replacing(
         mapping, ("\n".join(lines) + "\n").encode("utf-8"), target
     )
     print(f"  model-selection: wrote {len(rows)} tier mapping(s) to "
@@ -1682,7 +1682,7 @@ def install_onboarding(
             for rel in (new_src, old_src):
                 doc_src = cairn_root / rel
                 _assert_safe_write(doc_src, cairn_root)
-                raw = _read_regular_bytes(doc_src)
+                raw = read_regular_bytes(doc_src)
                 if raw is not None:
                     break
             if raw is None:
@@ -2599,5 +2599,5 @@ def write_install_lockfile(
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     _assert_safe_write(lock_path, target)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    _write_by_replacing(lock_path, _emit_lock_yaml(lock).encode("utf-8"), target)
+    write_by_replacing(lock_path, _emit_lock_yaml(lock).encode("utf-8"), target)
     return lock

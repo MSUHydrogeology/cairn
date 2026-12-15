@@ -93,6 +93,11 @@ def settings_dir() -> Path:
 def load_package(tool_dir, package: str, module_name: str, *, attrs=None):
     """Load the private package folder *package* of *tool_dir* once and return it.
 
+    Promises:
+    - Load a direct child of a known tool directory, reusing a completed load.
+      Reject a redirected package and remove a failed load.
+    - Supply the service loader and source reader before running the initializer.
+
     The folder must be a real folder with a real ``__init__.py``, directly inside
     *tool_dir*, which must be a known Cairn place. It is loaded by path under
     *module_name* (never through ``sys.path``); a fully loaded earlier load is

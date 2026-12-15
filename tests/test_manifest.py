@@ -268,7 +268,7 @@ class TestProvenanceWarning:
         def invalid_listing(target, args, **kwargs):
             if args[0] == "ls-tree":
                 seen.append(True)
-                monkeypatch.setattr(helper, "checked_bytes", refuse_read)
+                monkeypatch.setattr(helper.files, "checked_bytes", refuse_read)
                 return types.SimpleNamespace(state="completed", returncode=0,
                     stdout=b"100644 blob " + b"a" * 40 + b"\t" + name + b"\0")
             return original(target, args, **kwargs)

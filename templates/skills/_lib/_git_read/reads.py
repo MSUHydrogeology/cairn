@@ -438,7 +438,10 @@ def _run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
 
 def read_version(target: str | os.PathLike[str], *,
                  path_value: str | None = None) -> ReadResult:
-    """Read the validated Git version, preserving absence/failure separately."""
+    """Promises:
+    - Return the validated Git version for the target, distinguishing a missing
+      executable from a failed probe.
+    """
     try:
         target_path = files.absolute(target)
         snapshot = paths.select_git(target_path, path_value)
@@ -454,7 +457,11 @@ def run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
             path_value: str | None = None,
             timeout: float = DEFAULT_TIMEOUT_SECONDS,
             output_limit: int = OUTPUT_MAX_BYTES) -> ReadResult:
-    """Run one source-owned Git read form with fixed offline host settings."""
+    """Promises:
+    - Run a supported read offline under the supplied time and output limits.
+    - Return a failed result for refused arguments, invalid budgets or
+      incomplete capture. Report missing Git separately.
+    """
     try:
         return _run_git(target, args, executable=executable, path_value=path_value,
                         timeout=timeout, output_limit=output_limit)
@@ -483,8 +490,8 @@ def read_hooks_path(
     - Reuse a selected executable when supplied. With windows_home disabled,
       pass only HOME and XDG_CONFIG_HOME from the environment.
     - Return the hooks folder Git prints for the target, honoring a global or
-      system ``core.hooksPath``, or None when Git cannot be found, fails or prints
-      nothing.
+      system ``core.hooksPath``, or None on cancellation, missing Git, failure
+      or empty output.
     - Read no repository content and never raise for a Git or operating-system
       failure.
     """
@@ -500,7 +507,7 @@ def read_hooks_path(
             [snapshot.resolved, "-C", target, "rev-parse", "--git-path", "hooks"],
             env={n: os.environ[n] for n in names if n in os.environ},
             cwd=neutral_cwd(target), timeout=10, stdout_limit=ROOTS_MAX_BYTES,
-            stderr_limit=STDERR_MAX_BYTES)
+            stderr_limit=STDERR_MAX_BYTES, cancelled=cancellation_requested)
         if result.state != "completed" or result.returncode:
             return None
         return result.stdout.decode(locale.getpreferredencoding(False)).strip() or None
@@ -547,11 +554,12 @@ def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
                timeout: float = 60.0) -> dict[str, bytes | None]:
     """Read blobs by 40-hex id, each checked against its id, in output-bounded groups.
 
-    Returns ``{id: bytes}``; ``None`` marks an object that is missing, not a
-    blob or larger than ``limit``. The reads run offline, ignore replace refs
-    and need Git 2.45. A failed or inconsistent batch, an id that is not 40
-    lowercase hex digits, a ``limit`` outside ``0..BLOB_LIMIT_MAX_BYTES`` or a
-    SHA-1 that differs from the id raises ``GitReadError``.
+    Promises:
+    - Return bytes by id, with None for missing, non-blob or oversized objects.
+      Read offline with Git 2.45 or later and ignore replacement references.
+    - Raise GitReadError for a failed or inconsistent batch, an id other than
+      40 lowercase hex digits, a limit outside 0..BLOB_LIMIT_MAX_BYTES or a
+      SHA-1 that differs from the id.
     """
     if (isinstance(limit, bool) or not isinstance(limit, int)
             or limit < 0 or limit > BLOB_LIMIT_MAX_BYTES or timeout <= 0 or timeout > 60):
@@ -633,7 +641,11 @@ def read_origin_from_config(config_bytes: bytes, *,
                             executable: Snapshot | None = None,
                             path_value: str | None = None,
                             timeout: float = ORIGIN_CONFIG_TIMEOUT_SECONDS) -> ReadResult:
-    """Return only one direct origin URL from approved, bounded config bytes."""
+    """Promises:
+    - Return only one direct origin URL from bounded configuration bytes.
+    - Report failure for invalid input, an ambiguous result, an excluded
+      executable or a failed query. Report missing Git separately.
+    """
     try:
         if (not isinstance(config_bytes, bytes)
                 or len(config_bytes) > ORIGIN_CONFIG_MAX_BYTES
@@ -748,7 +760,7 @@ def read_release(target, args, *, timeout=30, output_limit=HISTORY_MAX_BYTES, in
     """Promises:
     - Return status and both byte streams for a fixed local release read.
     - Refuse writes, remote commands and malformed inputs before launch.
-    - Fail on a changed executable, timeout, excess output or incomplete capture.
+    - Fail on a changed executable, cancellation, timeout, excess output or incomplete capture.
     """
     try:
         target = files.absolute(target)
@@ -769,7 +781,8 @@ def read_release(target, args, *, timeout=30, output_limit=HISTORY_MAX_BYTES, in
             if result.state != "completed":
                 return process.ProcessResult("failed", None, b"", result.reason)
             return result
-        result = process.run(command, env, cwd, timeout, output_limit, STDERR_MAX_BYTES, input_data)
+        result = process.run(command, env, cwd, timeout, output_limit, STDERR_MAX_BYTES,
+                             input_data, cancelled=cancellation_requested)
         if result.state != "completed":
             return result._replace(returncode=None)
         return result

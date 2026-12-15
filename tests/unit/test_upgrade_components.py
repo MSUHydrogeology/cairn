@@ -1812,7 +1812,7 @@ def test_bad_ancestor_uses_review_recovery_and_preserves_evidence(
 
     if bad_evidence == "unreadable-cache":
         # Existing read seam isolates the cache's unreadable state.
-        read_regular = upgrade_module._read_regular_bytes
+        read_regular = upgrade_module.read_regular_bytes
 
         def read_with_unreadable_ancestor(path: Path):
             if path == cache:
@@ -1820,7 +1820,7 @@ def test_bad_ancestor_uses_review_recovery_and_preserves_evidence(
             return read_regular(path)
 
         with monkeypatch.context() as patcher:
-            patcher.setattr(upgrade_module, "_read_regular_bytes",
+            patcher.setattr(upgrade_module, "read_regular_bytes",
                             read_with_unreadable_ancestor)
             assert _upgrade_project(project, "--stage") == 0
     else:

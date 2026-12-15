@@ -25,9 +25,9 @@ the sibling file, which pins the same kind of project and is not edited here.
 Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.security.ScaffoldSecurityError
-- install._scaffold.security._read_regular_bytes
-- install._scaffold.security._stage_exclusive
-- install._scaffold.security._write_by_replacing
+- install._scaffold.security.read_regular_bytes
+- install._scaffold.security.stage_exclusive
+- install._scaffold.security.write_by_replacing
 - install._scaffold.security._assert_safe_write
 - install._scaffold.upgrade._lockfile_refusal
 - install._scaffold.upgrade._refuse_if_linked

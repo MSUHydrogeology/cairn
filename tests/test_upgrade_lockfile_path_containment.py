@@ -36,8 +36,8 @@ Guards:
 - install._scaffold.upgrade._theirs_bytes
 - install._scaffold.upgrade._theirs_text
 - install._scaffold.security.ScaffoldSecurityError
-- install._scaffold.security._read_regular_bytes
-- install._scaffold.security._write_by_replacing
+- install._scaffold.security.read_regular_bytes
+- install._scaffold.security.write_by_replacing
 - install._scaffold.security._assert_safe_write
 - install._scaffold.upgrade._lockfile_refusal
 - install._scaffold.upgrade._contained_lockfile_path

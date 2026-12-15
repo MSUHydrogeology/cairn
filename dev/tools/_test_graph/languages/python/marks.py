@@ -211,7 +211,10 @@ def platform_companions(config):
 
 
 def pytest_settings(path):
-    """Read the supported pytest settings without importing checkout code."""
+    """Promises:
+    - Read supported pytest settings without importing checkout code.
+      Return an empty mapping for a missing file and refuse an unsafe read.
+    """
     kernel = test_graph_paths.file_service()
     try:
         raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)

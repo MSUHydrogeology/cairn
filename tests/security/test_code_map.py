@@ -526,8 +526,6 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
             "templates/skills/_lib/_bounded/files/__init__.py": 1,
             "dev/tools/_session/contained.py": 1,
             "templates/skills/_lib/_session/contained.py": 1,
-        },
-        "_read_regular_bytes": {
             "install/_scaffold/security.py": 1,
         },
     }

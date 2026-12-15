@@ -3,7 +3,7 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.security._assert_safe_write
-- install._scaffold.security._stage_exclusive
+- install._scaffold.security.stage_exclusive
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install.reconcile_generated_blocks
 - install._scaffold.config.select_optional_templates
@@ -1182,7 +1182,7 @@ def test_adoption_replaces_hardlinked_discovery_without_changing_victim(
     assert destination.stat().st_nlink == 1
 
 
-# Declared exception (internal hook): injects a failure in internal _stage_exclusive during adoption; no public way to fail the stage.
+# Declared exception (internal hook): injects a staging failure during adoption. The command cannot force this failure.
 @requires_intent_package
 def test_adoption_failed_board_stage_does_not_record_success(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
@@ -1194,14 +1194,14 @@ def test_adoption_failed_board_stage_does_not_record_success(
     lock_path = target / s._LOCKFILE_REL
     planning = target / "dev/PLANNING.md"
     lock_before, board_before = lock_path.read_bytes(), planning.read_bytes()
-    stage = U._stage_exclusive
+    stage = U.stage_exclusive
 
-    def refuse_board(path: Path, data: bytes, root: Path) -> Path:
+    def refuse_board(path: Path, data: bytes, root: Path) -> tuple[Path, os.stat_result]:
         if path == planning:
             raise PermissionError("board staging refused")
         return stage(path, data, root)
 
-    monkeypatch.setattr(U, "_stage_exclusive", refuse_board)
+    monkeypatch.setattr(U, "stage_exclusive", refuse_board)
     with pytest.raises(PermissionError, match="board staging refused"):
         s.main(["upgrade", "--target", str(target), "--cairn-root",
                 str(CAIRN_ROOT), "--adopt-module", "dual-review"])

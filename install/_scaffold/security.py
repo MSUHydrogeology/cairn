@@ -35,10 +35,15 @@ class ScaffoldSecurityError(Exception):
 _GIT_READ_MAX_BYTES = 256 * 1024
 
 
-def _git_read_plain_bytes(path: str) -> bytes | None:
+def read_kernel_bytes(path: str) -> bytes | None:
     """The file's bytes when no part of *path* is a link and the file is a
     regular file of at most ``_GIT_READ_MAX_BYTES``; otherwise ``None``, read
-    nothing. A missing file counts as not regular."""
+    nothing. A missing file counts as not regular.
+
+    Promises:
+    - Return bounded regular-file bytes or None for a missing, linked,
+      oversized, substituted or unreadable source.
+    """
     current = os.path.splitdrive(path)[0] + os.sep
     info = None
     try:
@@ -68,8 +73,10 @@ def _git_read_plain_bytes(path: str) -> bytes | None:
     return None if len(raw) > _GIT_READ_MAX_BYTES else raw
 
 
-def _git_read_lib() -> str:
-    """The shipped kernel folder that holds ``tool_startup.py`` and ``_git_read/``."""
+def kernel_folder() -> str:
+    """Promises:
+    - Locate the shipped kernel relative to the engine in this download.
+    """
     return os.path.abspath(os.path.join(
         os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib"))
 
@@ -82,11 +89,11 @@ def startup_kernel():
     import runpy
     import tempfile
 
-    lib = _git_read_lib()
+    lib = kernel_folder()
 
     try:
         startup_path = os.path.join(lib, "tool_startup.py")
-        startup_source = _git_read_plain_bytes(startup_path)
+        startup_source = read_kernel_bytes(startup_path)
         if startup_source is None:
             raise RuntimeError("invalid startup helper")
         # Run the bytes just read from a private copy, as the release check does.
@@ -113,13 +120,15 @@ def _files():
         ) from None
 
 
-def _read_regular_bytes(
+def read_regular_bytes(
     path: Path, *, single_link: bool = False, limit: int | None = None,
 ) -> bytes | None:
     """Read through one guarded regular-file descriptor.
 
     Promises:
-    - Refuse redirected or non-regular reads and enforce an optional byte limit.
+    - Return bytes for a regular file and None for a missing file.
+    - Refuse redirected or non-regular reads. Enforce the requested link
+      count and byte limit, distinguishing excess bytes from other refusals.
     """
     files = _files()
     try:
@@ -132,10 +141,18 @@ def _read_regular_bytes(
         raise ScaffoldSecurityError("refusing to read a non-regular file") from exc
 
 
-def _stage_exclusive(
+def stage_exclusive(
     path: Path, data: bytes, target: Path, *, mode: int | None = None, sync: bool = False,
 ) -> tuple[Path, os.stat_result]:
-    """Stage beside a guarded destination. Layout supplies its own exact mode."""
+    """Stage beside a guarded destination without changing the destination.
+
+    Promises:
+    - Return a fresh sibling path and the identity from its open descriptor.
+      Refuse a redirected destination or a substituted sibling.
+    - Apply an explicit mode and flush to disk when requested. Otherwise
+      preserve only ordinary read and write bits of a regular POSIX file.
+      Fail if a required permission change fails.
+    """
     _assert_safe_write(path, target)
     files = _files()
     if mode is None and hasattr(os, "fchmod"):
@@ -178,9 +195,12 @@ def discard_staged(staged) -> None:
     _files().discard_staged(staged)
 
 
-def _write_by_replacing(path: Path, data: bytes, target: Path) -> None:
-    """Atomically replace a guarded destination with exclusive staged bytes."""
-    staged = _stage_exclusive(path, data, target)
+def write_by_replacing(path: Path, data: bytes, target: Path) -> None:
+    """Promises:
+    - Atomically replace a guarded destination with exclusive staged bytes.
+      On failure leave the destination and any substituted sibling untouched.
+    """
+    staged = stage_exclusive(path, data, target)
     try:
         replace_staged(staged, path, target)
     except BaseException:

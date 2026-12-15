@@ -38,12 +38,11 @@ _HANDOFF_LEASE_SECONDS = 900
 class HandoffLock:
     """A fail-closed, single-owner lock for the destructive full-handoff path.
 
-    A local atomic lockfile -- the only
-    race-free mutual-exclusion primitive (an intents-log read carries a TOCTOU
-    race).  The stale-lock escape is **not age-only**: a held lock is
-    reclaimed *only* when the lease has expired **and** the holder is provably
-    dead (same host, pid gone).  Cross-host locks, live holders, and fresh
-    leases all **fail closed**; a genuinely stuck lock needs manual cleanup.
+    Promises:
+    - Create one owner atomically. Reclaim a local lock only after its lease
+      expires and process inspection confirms that the holder is gone.
+    - Leave other hosts' locks alone unless the caller sets foreign_after.
+    - Release the lock on normal and exceptional exit from its context.
 
     Used as a context manager so the lockfile is removed on **both clean exit
     and unexpected exception**. *path* (default: ``handoff.lock`` in the state

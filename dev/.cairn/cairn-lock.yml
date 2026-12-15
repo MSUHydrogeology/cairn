@@ -468,7 +468,7 @@
     },
     {
       "dst": "dev/tools/_bounded/process/posix.py",
-      "hash": "sha256:d9b9b95774e9a46d219c0e3a5534ed6bab3b883717c5e7ad090229a424c614db",
+      "hash": "sha256:f4ae40c682b7220868a56cabab7a3633fe8ee6c2390da8a8e0a1d29a596c7e97",
       "src": "skills/_lib/_bounded/process/posix.py",
       "verbatim": true
     },
@@ -480,25 +480,25 @@
     },
     {
       "dst": "dev/tools/_git_read/__init__.py",
-      "hash": "sha256:562736fe38fd4b63e7441458c83829675e3cc00bd767dae270ccee4155a2ab06",
+      "hash": "sha256:50ffc9b8fa871ce2b777cc9a5327b5c0fbbda294278e530eb0004276f8273aca",
       "src": "skills/_lib/_git_read/__init__.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_git_read/hook_index.py",
-      "hash": "sha256:7b780409507ef315e3b7d7981f3f04a445d2b337dacfc6aef47e2a9c027be49d",
+      "hash": "sha256:42c4dfc857d80c1dc948863c4b7212e1464e7b040ea0682c6944b6c69933142d",
       "src": "skills/_lib/_git_read/hook_index.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_git_read/paths.py",
-      "hash": "sha256:2a12bc4947a7652a82b1897a78de0fb0e4b6a1a1622a886d8e3138e2fbd4e8e4",
+      "hash": "sha256:bdd0cef05a15a9435f48c9295efbd29606008de532ba9da395612ef6e9a38910",
       "src": "skills/_lib/_git_read/paths.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_git_read/reads.py",
-      "hash": "sha256:1299f51e69af600ab80973ebdec03c8922ced59042f0bd1d0b4def2ad7a57f1e",
+      "hash": "sha256:caa0205c777c4886a4dd644362a8d108e9ab277a80a1e05e96edabb7a43ac7ab",
       "src": "skills/_lib/_git_read/reads.py",
       "verbatim": true
     },
@@ -921,7 +921,7 @@
     },
     {
       "dst": "dev/tools/_session/lock.py",
-      "hash": "sha256:55d7bb5f3d39cc5e602718b5dd57149fc874c193f96afade5b63f699c2af5875",
+      "hash": "sha256:57506c97ae225e320020f840a2d85365b294cf0bcd34c8ed9601e9a8748b274a",
       "src": "skills/_lib/_session/lock.py",
       "verbatim": true
     },
@@ -1127,7 +1127,7 @@
     {
       "base_hash": "sha256:2b037a18acd83e9dbc59d00900733121e6850ce7b3048cdceeb004cdbc61700c",
       "dst": "dev/tools/_test_graph/core/initialize.py",
-      "hash": "sha256:f01db93f4a21a514a4933787810c15cd10e10b5fbbe4e9c42964de8dd77a2b78",
+      "hash": "sha256:82b19a62e711e5942e35311b02829e4a921a34dc7c38ee035a6617fdf91d5934",
       "src": "modules/default-on/_test_graph/core/initialize.py",
       "verbatim": true
     },
@@ -1468,7 +1468,7 @@
     {
       "base_hash": "sha256:fa83fdb3ba199f4cbc91888f10bcfe19ecd2a77fe0fc0bc4e42667fd94514b0e",
       "dst": "dev/tools/_test_graph/languages/python/marks.py",
-      "hash": "sha256:4b34f151b2c1e1806e19e031de60d0d330220ec52d6b8d6c5ad1b7843760ae43",
+      "hash": "sha256:566efcce6b1cd2acb490febc4faf01987d59d684fd838c0186aa8160b5e70143",
       "src": "modules/default-on/_test_graph/languages/python/marks.py",
       "verbatim": true
     },
@@ -1610,7 +1610,7 @@
     {
       "base_hash": "sha256:9d014c3c0e0eebef001a0081285c06174918bbe3ccc3cb22c2368fa64774707f",
       "dst": "dev/tools/tool_startup.py",
-      "hash": "sha256:cee1788d3939be173eb6803dad1ca61881798db6d2d18bb7a7fca3d7d9886041",
+      "hash": "sha256:5dd146c6457a7d44091c587b3e2e91a0a73284ce8bb442c7d4bfd6ff734c173a",
       "src": "skills/_lib/tool_startup.py",
       "verbatim": true
     },

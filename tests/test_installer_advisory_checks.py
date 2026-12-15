@@ -17,7 +17,7 @@ Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.upgrade._old_path_lines
 - install._scaffold.security._assert_safe_write
-- install._scaffold.security._read_regular_bytes
+- install._scaffold.security.read_regular_bytes
 - install/scaffold.py
 
 Whole-file guard reasons:

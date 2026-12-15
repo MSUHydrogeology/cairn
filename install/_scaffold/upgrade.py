@@ -85,16 +85,16 @@ from .config import (
     token_value_unfilled,
 )
 from .security import (
-    _git_read_plain_bytes,
-    _git_read_lib,
+    read_kernel_bytes,
+    kernel_folder,
     _GIT_READ_MAX_BYTES,
     _assert_safe_write,
-    _read_regular_bytes,
+    read_regular_bytes,
     _remove_unchanged_file,
-    _stage_exclusive,
+    stage_exclusive,
     discard_staged,
     replace_staged,
-    _write_by_replacing,
+    write_by_replacing,
     ScaffoldSecurityError,
 )
 from .merge import SlotError, merge_file, parse_slots
@@ -252,7 +252,7 @@ _GIT_READ_OTHER_TEXT = (
 
 def _git_read_helper_paths() -> tuple[str, ...]:
     """The Git reader's files, in the folder ``lockfile._git_read_helper`` reads."""
-    folder = os.path.join(_git_read_lib(), "_git_read")
+    folder = os.path.join(kernel_folder(), "_git_read")
     try:
         names = sorted(os.listdir(folder))
     except OSError:
@@ -270,7 +270,7 @@ def _git_read_binding_refusal() -> str | None:
     else:
         return None
     for path in _git_read_helper_paths():
-        raw = _git_read_plain_bytes(path)
+        raw = read_kernel_bytes(path)
         if raw is not None and b"\r\n" in raw:
             return _GIT_READ_CRLF_TEXT
     return _GIT_READ_OTHER_TEXT
@@ -851,7 +851,7 @@ def _read_cutover_file(root: Path, rel: str) -> bytes | None:
     path = root / rel
     try:
         _assert_safe_write(path, root)
-        return _read_regular_bytes(path, single_link=True, limit=1024 * 1024)
+        return read_regular_bytes(path, single_link=True, limit=1024 * 1024)
     except (ScaffoldSecurityError, OSError):
         return None
 
@@ -1023,7 +1023,7 @@ def _classify_retired_records(
         path = target / rel
         try:
             _assert_safe_write(path, target)
-            return _read_regular_bytes(path)
+            return read_regular_bytes(path)
         except (ScaffoldSecurityError, OSError):
             return None
 
@@ -1067,7 +1067,7 @@ def _classify_retired_records(
         path = target / dst_rel
         try:
             _assert_safe_write(path, target)
-            data = _read_regular_bytes(path)
+            data = read_regular_bytes(path)
         except (ScaffoldSecurityError, OSError):
             decide("blocked")
             continue
@@ -1145,7 +1145,7 @@ def _security_upgrade_state(target: Path, lock: dict[str, Any], templates_root: 
     requested = set(old_checks)
     profile_path = target / _PROFILE_REL
     _assert_safe_write(profile_path, target)
-    raw = _read_regular_bytes(profile_path, limit=1024 * 1024) if os.path.lexists(profile_path) else None
+    raw = read_regular_bytes(profile_path, limit=1024 * 1024) if os.path.lexists(profile_path) else None
     try:
         cfg = load_config(profile_path, text=raw.decode("utf-8")) if raw is not None else {}
     except (OSError, ValueError):
@@ -1238,7 +1238,7 @@ def _security_guide_handoff(
     for dst in sorted(guides):
         path = target / dst
         _assert_safe_write(path, target)
-        raw = _read_regular_bytes(path, limit=1024 * 1024)
+        raw = read_regular_bytes(path, limit=1024 * 1024)
         evidence[dst] = _sha256_hex(raw) if raw is not None else None
         item = shipped.get(dst)
         if raw is not None and not (item and item["state"] == "untouched"
@@ -1267,7 +1267,7 @@ def _security_cutover_complete(
         path = target / dst
         try:
             _assert_safe_write(path, target)
-            raw = _read_regular_bytes(path)
+            raw = read_regular_bytes(path)
         except (ScaffoldSecurityError, OSError):
             return False
         if raw is None or (((dst == _SECURITY_GUIDE and not allow_guide_edit) or dst.endswith(".py"))
@@ -1378,7 +1378,7 @@ def _compute_upgrade(
         model_mapping = dst == _MODEL_SELECTION_MAP
         if sweep_policy or project_setting or model_mapping:
             _assert_safe_write(dst_abs, target)
-            ours_bytes = _read_regular_bytes(dst_abs)
+            ours_bytes = read_regular_bytes(dst_abs)
             if ours_bytes is not None and (sweep_policy or model_mapping or not verbatim):
                 plans.append(FilePlan(dst, "up-to-date", None,
                                       "project model mapping kept" if model_mapping else
@@ -1670,7 +1670,7 @@ def _compute_upgrade(
             if base_path is None:
                 raise ValueError("missing ancestor path")
             _assert_safe_write(base_path, target)
-            base_bytes = _read_regular_bytes(base_path)
+            base_bytes = read_regular_bytes(base_path)
             if base_bytes is None:
                 raise ValueError("saved ancestor is missing")
             checked_base_hash = "sha256:" + _sha256_hex(base_bytes)
@@ -1855,7 +1855,7 @@ def _old_tool_hook_notes(
             notes.append(unchecked.format(name))
             continue
         try:
-            raw = _read_regular_bytes(path, single_link=True, limit=_HOOK_READ_LIMIT)
+            raw = read_regular_bytes(path, single_link=True, limit=_HOOK_READ_LIMIT)
         except (OSError, ScaffoldSecurityError):
             raw = None
         if raw is None:
@@ -2200,7 +2200,7 @@ def _write_stage(
             continue
         # A file can become a directory between --plan and --stage. Keep
         # unaffected staged files, but bind this stage to the hard block.
-        ours_bytes = _read_regular_bytes(dst_abs)
+        ours_bytes = read_regular_bytes(dst_abs)
         # Skip a genuine no-op (the applied content already on disk).
         if ours_bytes is not None:
             ours_text = ours_bytes.decode("utf-8")
@@ -2837,7 +2837,7 @@ def _cmd_init_lock(
     lock_path = target / _LOCKFILE_REL
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    _write_by_replacing(lock_path, _emit_lock_yaml(lock).encode("utf-8"), target)
+    write_by_replacing(lock_path, _emit_lock_yaml(lock).encode("utf-8"), target)
     print(f"Wrote migrated {_LOCKFILE_REL} ({len(records)} files).")
     print(f"  verbatim scripts (hash-tracked): "
           f"{len(classification['verbatim'])}")
@@ -2936,9 +2936,9 @@ def _commit_lock_and_caches(
     try:
         for cache_path, raw in cache_writes:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            pending.append((_stage_exclusive(cache_path, raw, target), cache_path))
+            pending.append((stage_exclusive(cache_path, raw, target), cache_path))
         lock_path.parent.mkdir(parents=True, exist_ok=True)
-        staged = _stage_exclusive(
+        staged = stage_exclusive(
             lock_path, _emit_lock_yaml(lock).encode("utf-8"), target
         )
         pending.append((staged, lock_path))
@@ -3035,7 +3035,7 @@ def _inventory_stage_bytes(
     if rec is None or not inventory.is_file():
         return None
     _assert_safe_write(inventory, target)
-    ours = _read_regular_bytes(inventory)
+    ours = read_regular_bytes(inventory)
     if ours is None:
         raise ModuleDiscoveryConflict(
             f"{_INVENTORY_DST} could not be read safely; fix it, then re-run --stage")
@@ -3198,7 +3198,7 @@ def _apply_board_offers(
         if not blocks:
             return handled, []
         data = _insert_board_blocks(text, blocks).encode("utf-8")
-        _write_by_replacing(planning, data, target)
+        write_by_replacing(planning, data, target)
         _record_discovery_outputs(target, templates_root, new_lock, [(planning, data)], [])
         # Every generated item starts with its bold title. Use the written text
         # so the board and the terminal show the same titles.
@@ -3438,7 +3438,7 @@ def _cmd_adopt_module(
             return 2
         try:
             _assert_safe_write(dst, target)
-            _read_regular_bytes(dst, single_link=True, limit=1024 * 1024)
+            read_regular_bytes(dst, single_link=True, limit=1024 * 1024)
         except ScaffoldSecurityError as exc:
             print(f"error: shared reader adoption refused: {_display_name(str(exc))}", file=sys.stderr)
             return 2
@@ -3450,7 +3450,7 @@ def _cmd_adopt_module(
             for spec in specs:
                 dst = target / spec.dst
                 _assert_safe_write(dst, target)
-                old = _read_regular_bytes(dst)
+                old = read_regular_bytes(dst)
                 source = _theirs_bytes(cairn_root, templates_root, f"modules/{spec.src}", None)
                 if source is None:
                     raise ScaffoldSecurityError(f"missing security template for {spec.dst}")
@@ -3459,7 +3459,7 @@ def _cmd_adopt_module(
                 sources[spec.dst] = source
             guide = target / _SECURITY_GUIDE
             _assert_safe_write(guide, target)
-            current = _read_regular_bytes(guide)
+            current = read_regular_bytes(guide)
             template = _theirs_bytes(cairn_root, templates_root, _SECURITY_GUIDE_SRC, None)
             guide_record = next(rec for rec in new_files if rec["dst"] == _SECURITY_GUIDE)
             saved = guide_record.get("base_cache")
@@ -3467,7 +3467,7 @@ def _cmd_adopt_module(
                 raise ScaffoldSecurityError(f"restore {_SECURITY_GUIDE} and its saved ancestor before adoption")
             cache_path = target / saved
             _assert_safe_write(cache_path, target)
-            base = _read_regular_bytes(cache_path)
+            base = read_regular_bytes(cache_path)
             if base is None or guide_record.get("base_hash") != "sha256:" + _sha256_hex(base):
                 raise ScaffoldSecurityError(f"restore the verified ancestor of {_SECURITY_GUIDE} before adoption")
             old_axes = security_axes(modules, _recorded_security(lock))
@@ -3484,7 +3484,7 @@ def _cmd_adopt_module(
             if "AGENTS.md" in lock_dsts:
                 agents = target / "AGENTS.md"
                 _assert_safe_write(agents, target)
-                current = _read_regular_bytes(agents)
+                current = read_regular_bytes(agents)
                 if current is None:
                     raise ScaffoldSecurityError("restore AGENTS.md before security adoption")
                 security_writes["AGENTS.md"] = _security_slots(
@@ -3571,7 +3571,7 @@ def _cmd_adopt_module(
     for rec in new_files:
         dst = rec["dst"]
         if dst in security_writes:
-            _write_by_replacing(target / dst, security_writes[dst], target)
+            write_by_replacing(target / dst, security_writes[dst], target)
             rec["hash"] = "sha256:" + _sha256_hex(security_writes[dst])
     lock["files"] = new_files
     lock["modules"] = adopted_modules
@@ -4056,7 +4056,7 @@ def _cmd_finalize_lockfile(
     if cleared_ids:
         lock["files"] = [r for r in files if id(r) not in cleared_ids]
     (target / _LOCKFILE_REL).parent.mkdir(parents=True, exist_ok=True)
-    _write_by_replacing(
+    write_by_replacing(
         target / _LOCKFILE_REL, _emit_lock_yaml(lock).encode("utf-8"), target
     )
     for dst_rel in cleared:
@@ -4254,7 +4254,7 @@ def _working_file_differs(
     path = project / name
     try:
         _assert_safe_write(path, project)
-        data = _read_regular_bytes(path)
+        data = read_regular_bytes(path)
         mode = path.lstat().st_mode if data is not None and check_mode else 0
     except (ScaffoldSecurityError, OSError, RuntimeError):
         return True
@@ -4522,7 +4522,7 @@ def _succeed_profile_modules(target: Path) -> None:
     """
     path = target / "dev" / ".cairn" / "profile.yml"
     try:
-        raw = _read_regular_bytes(path, limit=1024 * 1024)
+        raw = read_regular_bytes(path, limit=1024 * 1024)
         if raw is None:
             return
         text = raw.decode("utf-8")
@@ -4542,7 +4542,7 @@ def _succeed_profile_modules(target: Path) -> None:
                 lambda m: succeed_retired_modules([m.group(1)])[0], line)
     updated = "".join(lines)
     if updated != text:
-        _write_by_replacing(path, updated.encode("utf-8"), target)
+        write_by_replacing(path, updated.encode("utf-8"), target)
         print("  Renamed retired modules in dev/.cairn/profile.yml: "
               "coordination-tiers -> work-intents, testing-discipline -> test-graph.")
 
@@ -4709,7 +4709,7 @@ def _apply_upgrade(
                 live = target / dst
                 _assert_safe_write(live, target)
                 if (by_dst.get(dst, {}).get("src") == source
-                        and _read_regular_bytes(live) is not None
+                        and read_regular_bytes(live) is not None
                         and (not pending_guides or dst != _SECURITY_GUIDE)):
                     continue
                 raise ScaffoldSecurityError(f"replacement {dst} is missing from the stage; run --stage again")
@@ -4719,7 +4719,7 @@ def _apply_upgrade(
                 raise ScaffoldSecurityError(f"staged record for {dst} differs from the security catalog")
             if not (dst.endswith(".py") or dst == _SECURITY_GUIDE):
                 continue
-            raw = _read_regular_bytes(files_dir / dst)
+            raw = read_regular_bytes(files_dir / dst)
             if raw is None:
                 raise ScaffoldSecurityError(f"staged replacement {dst} is missing; run --stage again")
             if dst.endswith(".py"):
@@ -4790,7 +4790,7 @@ def _apply_upgrade(
         cache_abs = _contained_lockfile_path(
             target, cache_rel, "base_cache", "the project")
         _assert_safe_write(cache_abs, target)
-        raw = _read_regular_bytes(cache_abs)
+        raw = read_regular_bytes(cache_abs)
         return "sha256:" + _sha256_hex(raw) if raw is not None else ""
 
     def current_lock_matches_stage() -> dict[str, Any] | None:
@@ -4864,7 +4864,7 @@ def _apply_upgrade(
         try:
             path = stage / "recovery-base" / dst
             _assert_safe_write(path, target)
-            raw = _read_regular_bytes(path)
+            raw = read_regular_bytes(path)
         except (OSError, ScaffoldSecurityError):
             raw = None
         if raw is None or "sha256:" + _sha256_hex(raw) != item.get("new_upstream_hash"):
@@ -4991,7 +4991,7 @@ def _apply_upgrade(
         try:
             recovered_file = target / dst
             _assert_safe_write(recovered_file, target)
-            recovered_bytes = _read_regular_bytes(recovered_file)
+            recovered_bytes = read_regular_bytes(recovered_file)
             new_cache = _contained_lockfile_path(
                 target, item["new_base_cache"], "base_cache", "the project")
             _assert_safe_write(new_cache, target)
@@ -5061,7 +5061,7 @@ def _apply_upgrade(
         dst = rec["dst"]
         sweep_policy = _is_project_sweep_policy(rec)
         if dst in staged_meta and (sweep_policy or dst in _SECURITY_SETTINGS or dst == _MODEL_SELECTION_MAP):
-            if _read_regular_bytes(target / dst) is not None:
+            if read_regular_bytes(target / dst) is not None:
                 if dst == _MODEL_SELECTION_MAP:
                     kind = "model mapping"
                 else:
@@ -5145,7 +5145,7 @@ def _apply_upgrade(
         _assert_safe_write(dst_abs, target)
         dst_abs.parent.mkdir(parents=True, exist_ok=True)
         if staged in checked_install_bytes:
-            _write_by_replacing(dst_abs, checked_install_bytes[staged], target)
+            write_by_replacing(dst_abs, checked_install_bytes[staged], target)
         else:
             dst_abs.write_text(
                 (files_dir / staged).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
@@ -5182,7 +5182,7 @@ def _apply_upgrade(
         _assert_safe_write(cache_abs, target)
         try:
             cache_abs.parent.mkdir(parents=True, exist_ok=True)
-            _write_by_replacing(cache_abs, raw, target)
+            write_by_replacing(cache_abs, raw, target)
         except OSError:
             print(f"error: could not establish the recovered ancestor for {dst}; "
                   "the original cache and lockfile remain, and the stage was kept.",
@@ -5270,11 +5270,11 @@ def _apply_upgrade(
                     and rec.get("src") != "core/VENDOR.md"
                     and rec["dst"] in copied_bases):
                 moved_cache = f"{_BASE_CACHE_REL}/{rec['dst']}"
-                if _read_regular_bytes(_contained_lockfile_path(
+                if read_regular_bytes(_contained_lockfile_path(
                         target, moved_cache, "base_cache", "the project")) is not None:
                     rec["base_cache"] = moved_cache
             if rec.get("base_cache"):
-                cache_raw = _read_regular_bytes(_contained_lockfile_path(
+                cache_raw = read_regular_bytes(_contained_lockfile_path(
                     target, rec["base_cache"], "base_cache", "the project"))
                 if cache_raw is not None:
                     rec["base_hash"] = "sha256:" + _sha256_hex(cache_raw)
@@ -5330,7 +5330,7 @@ def _apply_upgrade(
         old_modules=[str(n) for n in (lock.get("modules") or [])], ledger=ledger)
     new_lock["board_offers"] = sorted(ledger | board_handled)
     (target / _LOCKFILE_REL).parent.mkdir(parents=True, exist_ok=True)
-    _write_by_replacing(
+    write_by_replacing(
         target / _LOCKFILE_REL, _emit_lock_yaml(new_lock).encode("utf-8"), target
     )
     _succeed_profile_modules(target)
@@ -5887,13 +5887,13 @@ def _layout_heal_rendered(target: Path, rec: dict[str, Any], profile: dict[str, 
     ``(None, message)`` to keep it and name it, ``(None, None)`` when its saved
     ancestor names none of the settings. The ancestor is read as
     ``_compute_upgrade`` reads a merge ancestor; the project file with
-    ``_assert_safe_write`` then ``_read_regular_bytes``."""
+    ``_assert_safe_write`` then ``read_regular_bytes``."""
     dst = rec["dst"]
     unreadable = f"kept {dst}: could not be read safely; correct it by hand"
     try:
         base_path = target / rec["base_cache"]
         _assert_safe_write(base_path, target)
-        base_bytes = _read_regular_bytes(base_path)
+        base_bytes = read_regular_bytes(base_path)
         if base_bytes is None or "sha256:" + _sha256_hex(base_bytes) != rec.get("base_hash"):
             raise ValueError("saved ancestor digest does not match")
         base_text = base_bytes.decode("utf-8")
@@ -5911,7 +5911,7 @@ def _layout_heal_rendered(target: Path, rec: dict[str, Any], profile: dict[str, 
     try:
         path = target / dst
         _assert_safe_write(path, target)
-        raw = _read_regular_bytes(path)
+        raw = read_regular_bytes(path)
         if raw is None:
             raise ValueError("project file is missing")
         ours = raw.decode("utf-8")
@@ -5961,7 +5961,7 @@ def _cmd_heal_layout(target: Path, lock: dict[str, Any], force: bool) -> int:
         profile_path = target / _PROFILE_REL
         try:
             _assert_safe_write(profile_path, target)
-            profile_raw = _read_regular_bytes(profile_path) or b""
+            profile_raw = read_regular_bytes(profile_path) or b""
         except (OSError, ScaffoldSecurityError):
             profile_raw = b""
         for name, value, new in tokens:
@@ -5969,7 +5969,7 @@ def _cmd_heal_layout(target: Path, lock: dict[str, Any], force: bool) -> int:
                 print(f"note: {_PROFILE_REL} also names {value}; change it there to "
                       f"python {new}.")
     for rec, data in writes:
-        _write_by_replacing(target / rec["dst"], data, target)
+        write_by_replacing(target / rec["dst"], data, target)
         rec["hash"] = _layout_digest(data)
         print(f"Rewrote {rec['dst']}.")
     for rec in findings:
@@ -6084,7 +6084,7 @@ def _owner_move_cache(target: Path, move: _OwnerMove, rec: dict[str, Any],
         raise ScaffoldSecurityError("the saved ancestor does not belong to the old architecture review")
     old_path = _contained_lockfile_path(target, old, "base_cache", "the project")
     _assert_safe_write(old_path, target)
-    raw = _read_regular_bytes(old_path)
+    raw = read_regular_bytes(old_path)
     if raw is None or rec.get("base_hash") != "sha256:" + _sha256_hex(raw):
         raise ScaffoldSecurityError("the old architecture review ancestor could not be verified")
     new = f"{_BASE_CACHE_REL}/{move.new}"
@@ -6092,7 +6092,7 @@ def _owner_move_cache(target: Path, move: _OwnerMove, rec: dict[str, Any],
         raise ScaffoldSecurityError("the new architecture review cache belongs to another record")
     new_path = target / new
     _assert_safe_write(new_path, target)
-    present = _read_regular_bytes(new_path)
+    present = read_regular_bytes(new_path)
     if present is not None and present != raw:
         raise ScaffoldSecurityError("the new architecture review cache already holds different bytes")
     rec["base_cache"] = new
@@ -6135,7 +6135,7 @@ def _cmd_record_move(target: Path, templates_root: Path, lock: dict[str, Any],
     for rel in (move.new, move.old):
         path = target / rel
         _assert_safe_write(path, target)
-        contents.append(_read_regular_bytes(path))
+        contents.append(read_regular_bytes(path))
     new, old = contents
     if rec["dst"] == move.new:
         note = (f" A file is also at {move.old} and was left alone."
@@ -6386,7 +6386,7 @@ def _old_path_lines(
                 break
             read_limit = min(file_limit, bytes_left - 1)
             try:
-                raw = _read_regular_bytes(path, limit=read_limit)
+                raw = read_regular_bytes(path, limit=read_limit)
             except (ScaffoldSecurityError, OSError):
                 bytes_left -= read_limit + 1
                 skipped.append(f"    {shown} (refused by the safe read)")

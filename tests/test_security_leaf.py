@@ -21,8 +21,9 @@ Guards:
 - install/_scaffold/install.py
 - install._scaffold.install.seed_gitignore
 - install._scaffold.security.ScaffoldSecurityError
-- install._scaffold.security._read_regular_bytes
-- install._scaffold.security._write_by_replacing
+- install._scaffold.security.read_regular_bytes
+- install._scaffold.security.write_by_replacing
+- install._scaffold.security.stage_exclusive
 - install._scaffold.security.replace_staged
 - templates/skills/_lib/_bounded/files/__init__.py::stage_bytes
 - templates/skills/_lib/_bounded/files/__init__.py::replace_staged
@@ -69,7 +70,7 @@ _GUARD_CALLS = {
 #: Each must call a containment guard on its destination. Pinned so a later
 #: extraction that relocates one without its guard fails this test.
 _GUARDED_WRITE_FUNCS = {
-    "_stage_exclusive",
+    "stage_exclusive",
     "replace_staged",
     "_install_one",
     "write_binding",
@@ -124,7 +125,7 @@ class TestReadRegularBytesRefusesAnythingElse:
         with monkeypatch.context() as mp:
             mp.setattr(os, "open", swap_on_open)
             with pytest.raises(S.ScaffoldSecurityError):
-                S._read_regular_bytes(candidate)
+                S.read_regular_bytes(candidate)
         assert victim.read_bytes() == b"outside"
 
 
@@ -135,14 +136,14 @@ class TestReadRegularBytesRefusesAnythingElse:
         directory = tmp_path / "directory"
         directory.mkdir()
         with pytest.raises(S.ScaffoldSecurityError):
-            S._read_regular_bytes(directory)
+            S.read_regular_bytes(directory)
         with pytest.raises(S.ScaffoldSecurityError):
-            S._read_regular_bytes(Path("/dev/null"))
+            S.read_regular_bytes(Path("/dev/null"))
         if hasattr(os, "mkfifo"):
             pipe = tmp_path / "pipe"
             os.mkfifo(pipe)
             with pytest.raises(S.ScaffoldSecurityError):
-                S._read_regular_bytes(pipe)
+                S.read_regular_bytes(pipe)
 
 
 class TestWriteByReplacing:
@@ -155,10 +156,10 @@ class TestWriteByReplacing:
         dst = tmp_path / "file"
         dst.write_bytes(b"old")
         dst.chmod(0o4755)
-        S._write_by_replacing(dst, b"new", tmp_path)
+        S.write_by_replacing(dst, b"new", tmp_path)
         assert stat.S_IMODE(dst.stat().st_mode) == 0o644
         dst.chmod(0o640)
-        S._write_by_replacing(dst, b"again", tmp_path)
+        S.write_by_replacing(dst, b"again", tmp_path)
         assert stat.S_IMODE(dst.stat().st_mode) == 0o640
 
 
@@ -187,7 +188,7 @@ class TestWriteByReplacing:
 
         monkeypatch.setattr(S.os, "fchmod", swap_then_chmod)
         with pytest.raises(S.ScaffoldSecurityError):
-            S._write_by_replacing(dst, b"new", target)
+            S.write_by_replacing(dst, b"new", target)
         assert dst.read_bytes() == b"old"
         assert victim.read_bytes() == b"outside"
         assert stat.S_IMODE(victim.stat().st_mode) == 0o600

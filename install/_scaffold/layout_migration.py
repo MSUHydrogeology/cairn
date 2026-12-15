@@ -23,9 +23,9 @@ from .lockfile import _git_read_helper, _resolve_commit_oid, _sha256_hex
 from .security import (
     ScaffoldSecurityError,
     _assert_safe_write,
-    _read_regular_bytes,
+    read_regular_bytes,
     _remove_unchanged_file,
-    _stage_exclusive,
+    stage_exclusive,
     discard_staged,
     replace_staged,
 )
@@ -187,7 +187,7 @@ def read_state(target: Path, name: str, *, publisher: Path | None = None) -> Fil
             raise ScaffoldSecurityError(f"{name} has unexpected hard links") from exc
         if not stat.S_ISREG(published.st_mode) or _identity(published) != _identity(before):
             raise ScaffoldSecurityError(f"{name} has unexpected hard links")
-    raw = _read_regular_bytes(path, single_link=not linked)
+    raw = read_regular_bytes(path, single_link=not linked)
     try:
         after = path.lstat()
     except FileNotFoundError as exc:
@@ -233,7 +233,7 @@ def _folders(target: Path, folder: Path) -> None:
 
 def _flushed_temp(target: Path, path: Path, raw: bytes, mode: int) -> tuple[Path, os.stat_result]:
     _folders(target, path.parent)
-    return _stage_exclusive(path, raw, target, mode=mode, sync=True)
+    return stage_exclusive(path, raw, target, mode=mode, sync=True)
 
 
 def _local_mode(mode: int) -> int:

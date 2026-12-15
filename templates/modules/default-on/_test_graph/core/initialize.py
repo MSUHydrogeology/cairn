@@ -43,6 +43,10 @@ def _answers(root, parsed, plugin, folderTests):
 def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root=None, source_roots=None):
     """Append a complete default ``[tool.test_graph]`` table to the repository's ``pyproject.toml``.
 
+    Promises:
+    - Append the runner defaults and requested native entries in the nearest
+      repository. Reject invalid inputs before writing the table.
+
     The repository is the first folder holding ``.git`` from ``start`` upward. Each runner that offers
     ``init_defaults`` names its tests folder, roots, ``pythonpath``, entry and any canary test to write; ``plugin``
     adds a native language's entry. Return ``(root, roots, pythonpath, entries, written)``: the root folders, the

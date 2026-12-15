@@ -84,6 +84,10 @@ GitReadError = files.FileError
 
 
 class ReadResult(NamedTuple):
+    """Promises:
+    - Distinguish a completed command from missing Git and a failed read.
+    - Carry the exit code, output bytes and any refusal reason.
+    """
     state: str
     returncode: int | None
     stdout: bytes
@@ -91,7 +95,9 @@ class ReadResult(NamedTuple):
 
     @property
     def ok(self) -> bool:
-        """True only for a completed read whose return code is 0."""
+        """Promises:
+        - Return true only for a completed read whose return code is 0.
+        """
         return self.state == "completed" and self.returncode == 0
 
 

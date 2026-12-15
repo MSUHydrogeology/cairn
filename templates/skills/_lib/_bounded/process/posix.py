@@ -50,8 +50,9 @@ def capture(argv, env, cwd, timeout, stdout_limit, stderr_limit, input_data=None
             *, cancelled=None, observe_child=None, stderr_mode=subprocess.PIPE) -> ProcessResult:
     """Promises:
     - Capture the requested streams under the caller's time and byte limits.
-    - Stop the owned group before reaping its leader. Fail on cancellation,
-      incomplete input or cleanup, overflow or timeout.
+    - Stop the owned group before reaping its leader and confirm absence
+      afterwards. Fail on cancellation, incomplete input or cleanup, overflow
+      or timeout.
     """
     reason = "process-or-cleanup-incomplete"
     if cancelled is not None and cancelled():
@@ -279,13 +280,17 @@ def capture(argv, env, cwd, timeout, stdout_limit, stderr_limit, input_data=None
             kill_sent = True
             try:
                 process.wait(timeout=max(0.0, cleanup_deadline - time.monotonic()))
+                leader_reaped = True
             except (subprocess.TimeoutExpired, ChildProcessError, OSError):
                 pass
         selector.close()
         process.stdout.close()
         if process.stderr is not None:
             process.stderr.close()
-    if failed or code is None:
-        return ProcessResult("failed", code, b"", reason)
+        # A closed pipe and successful signal do not prove every member exited.
+        # After collection use signal zero only, within the original budget.
+        cleanup_ok = leader_reaped and inspection.group_empty(group_id, cleanup_deadline)
+    if failed or code is None or not cleanup_ok:
+        return ProcessResult("failed", code, b"", reason, cleanup_ok=cleanup_ok)
     return ProcessResult("completed", code, bytes(streams[process.stdout]),
                          stderr=bytes(streams.get(process.stderr, b"")))

@@ -7,7 +7,7 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.security.ScaffoldSecurityError
 - install._scaffold.install.fan_out_skills
-- install._scaffold.security._write_by_replacing
+- install._scaffold.security.write_by_replacing
 - install/scaffold.py
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
@@ -136,14 +136,14 @@ def test_retry_preserves_copy_bytes_after_receipt_publication_fails(tmp_path: Pa
     old_receipt = receipt.read_bytes()
     canonical.write_text("canonical revision after interruption\n", encoding="utf-8")
     intended_copy = canonical.read_bytes()
-    real_replace = INS._write_by_replacing
+    real_replace = INS.write_by_replacing
 
     def fail_receipt(path: Path, data: bytes, root: Path) -> None:
         if path == receipt:
             raise OSError("receipt publication interrupted")
         real_replace(path, data, root)
 
-    monkeypatch.setattr(INS, "_write_by_replacing", fail_receipt)
+    monkeypatch.setattr(INS, "write_by_replacing", fail_receipt)
     with pytest.raises(ScaffoldSecurityError):
         INS.fan_out_skills(TEMPLATES_ROOT, target)
     assert copied.read_bytes() == intended_copy
