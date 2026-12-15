@@ -61,6 +61,7 @@ from tests._upgrade_fixture import (
     _commit,
     _copy_project,
     _digest,
+    _diverge_agents_base,
     _git,
     _install,
     _make_pre_split,
@@ -1744,24 +1745,6 @@ _DIRECTORY_SOURCES = (
     "core/AGENTS.md", "core/VENDOR.md", "core/NOTICE.md",
     "core/dev/modules/README.md", "skills/_data/vendor_targets.yml",
 )
-
-
-def _diverge_agents_base(target: Path) -> None:
-    """Give the old base and the local edit a first line absent upstream."""
-    base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
-    installed = target / "AGENTS.md"
-    upstream = base.read_bytes()
-    previous = b"<!-- previous version -->\n"
-    old = previous + upstream
-    assert old != upstream
-    base.write_bytes(old)
-    # The base contains tokens. The installed file already has their values.
-    installed.write_bytes(previous + installed.read_bytes() + b"\n<!-- keep me -->\n")
-    lock = s.read_lockfile(target)
-    rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
-    rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())
-    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
-        s._emit_lock_yaml(lock), encoding="utf-8")
 
 
 @requires_shipped_templates

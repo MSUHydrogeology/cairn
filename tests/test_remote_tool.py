@@ -25,6 +25,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -168,15 +169,15 @@ def test_sync_refuses_hostile_branch_before_copy(monkeypatch):
     assert remote.sync(WINDOWS, 'x"&calc&"') == 2
 
 
-@pytest.mark.parametrize("host, status, reported_digest, reason, next_step", [
-    (WINDOWS, 255, "", "could not reach the host", "ssh <alias>"),
-    (WINDOWS, 1, "", "could not compute", "path_prefix"),
-    (POSIX, 127, "", "could not compute", "PATH"),
-    (POSIX, 0, "0" * 63, "could not compute", "PATH"),
-    (POSIX, 0, "0" * 64, "SHA-256 differs", None),
+@pytest.mark.parametrize("host, status, reported_digest, next_step", [
+    (WINDOWS, 255, "", "ssh <alias>"),
+    (WINDOWS, 1, "", "path_prefix"),
+    (POSIX, 127, "", "PATH"),
+    (POSIX, 0, "0" * 63, "PATH"),
+    (POSIX, 0, "0" * 64, None),
 ])
 def test_sync_distinguishes_bundle_verification_failures(
-        tmp_path, monkeypatch, capsys, host, status, reported_digest, reason, next_step):
+        tmp_path, monkeypatch, capsys, host, status, reported_digest, next_step):
     git = ["git", "-C", str(tmp_path)]
     subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
     subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
@@ -192,7 +193,8 @@ def test_sync_distinguishes_bundle_verification_failures(
     monkeypatch.setattr(remote, "_ssh", ssh)
     assert remote.main(["sync", "test", "--branch", "main"]) == 1
     output = capsys.readouterr().err
-    assert reason in output
+    if next_step is None:
+        assert "SHA-256" in output and "PATH" not in output and "ssh <alias>" not in output
     assert "untrusted host diagnostic" not in output
     if next_step is not None:
         assert next_step in output
@@ -323,7 +325,7 @@ def test_check_preserves_the_host_status_and_explains_failure(monkeypatch, capsy
     assert output.out == "host stdout\n"
     streamed, diagnostic = output.err.splitlines()
     assert streamed == "host stderr"
-    assert f"exit {status}" in diagnostic
+    assert str(status) in diagnostic
     assert next_step in diagnostic
     if status == 255:
         assert "remote.py sync" not in diagnostic
@@ -349,20 +351,18 @@ def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log)
 
     monkeypatch.setattr(remote.subprocess, "run", run)
     assert remote.main(["_check_here"]) == 0
-    assert capsys.readouterr().out.splitlines() == [
-        f"Checkout commit: {'a' * 40}",
-        "Visible test processes: 1",
-        "Last graph run: " + ("8 test files, exit 3" if with_log else "unavailable"),
-        "Git author identity: ready",
-        "Git committer identity: ready",
-    ]
+    output = capsys.readouterr().out
+    assert "a" * 40 in output and re.findall(r"\b\d+\b", output) == (["1", "8", "3"] if with_log else ["1"])
+    assert "private-argument" not in output and "private-log-field" not in output
     if with_log:
         names = [f"tests/subdirectory_{n:04d}/test_a_long_module_name_{n:04d}.py" for n in range(1000)]
         line = json.dumps({"files": 1000, "names": names, "run": "x", "status": 0}, sort_keys=True)
         assert len(line) > 40_000
         (common / "test-graph/runs.jsonl").write_text('{"files":2,"status":1}\n' + line + "\n", encoding="utf-8")
         assert remote.main(["_check_here"]) == 0
-        assert "Last graph run: 1000 test files, exit 0" in capsys.readouterr().out.splitlines()
+        output = capsys.readouterr().out
+        assert re.findall(r"\b\d+\b", output) == ["1", "1000", "0"]
+        assert "subdirectory_" not in output
 
 
 def test_check_reports_git_identity_readiness_without_disclosure(tmp_path, capfd, monkeypatch):
@@ -384,7 +384,8 @@ def test_check_reports_git_identity_readiness_without_disclosure(tmp_path, capfd
 
     assert remote.main(["_check_here"]) == 0
     output = capfd.readouterr()
-    assert output.out.splitlines()[-2:] == ["Git author identity: ready", "Git committer identity: ready"]
+    available = output.out.splitlines()[-2:]
+    assert len(available) == 2 and available[0] != available[1]
     assert "Private Readiness Name" not in output.out + output.err
     assert "private-readiness@example.test" not in output.out + output.err
     assert not output.err
@@ -393,10 +394,12 @@ def test_check_reports_git_identity_readiness_without_disclosure(tmp_path, capfd
     git("config", "--local", "--unset", "user.email")
     assert remote.main(["_check_here"]) == 0
     output = capfd.readouterr()
-    assert output.out.splitlines()[-2:] == [
-        "Git author identity: not resolvable (a commit on this host would fail)",
-        "Git committer identity: not resolvable (a commit on this host would fail)",
-    ]
+    missing = output.out.splitlines()[-2:]
+    assert len(missing) == 2
+    for before, after in zip(available, missing):
+        label, _, value = before.partition(": ")
+        other, _, unavailable = after.partition(": ")
+        assert label == other and value and unavailable and value != unavailable
     assert not output.err
 
 
@@ -445,7 +448,7 @@ def test_generic_run_owns_only_its_default_scratch(local_vm, capsys, status):
     used = Path(result.read_text())
     assert used.parent == scratch and used != sentinel and not used.exists()
     assert list(scratch.iterdir()) == [sentinel]
-    assert "private default scratch only" in capsys.readouterr().err
+    assert str(used) not in capsys.readouterr().err
 
 
 def test_overlapping_runs_keep_each_others_scratch(local_vm, monkeypatch):

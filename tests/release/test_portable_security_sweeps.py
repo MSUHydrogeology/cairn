@@ -2668,18 +2668,19 @@ def test_verify_version_support_refuses_a_candidate_that_invokes_an_unaccounted_
     host_git_dir.mkdir()
     host_git = git_shim(host_git_dir / "git", host_log)
     monkeypatch.setattr(sys.modules[__name__], "REAL_GIT", str(host_git))
+    attempted = tmp_path / "rev-list-status"
     cand = fake_tool(
         tmp_path / "candidate-bin", findings=[],
         extra="import subprocess\n"
-              "subprocess.run(['git', 'rev-list', '--all'], "
-              "capture_output=True)\n",
+              "blocked = subprocess.run(['git', 'rev-list', '--all'], capture_output=True)\n"
+              f"with open({str(attempted)!r}, 'w') as log: log.write(str(blocked.returncode))\n",
         ideal_redaction=True,
     )
     runner = runner_copy(tmp_path)
     rc, record, out = _admit_cmd(runner, cand, sweep_target)
     assert rc == 20, out
     assert record["admit"] is False
-    assert "the adapter attempted an unsupported Git operation" in record["refusals"]
+    assert int(attempted.read_text()) != 0 and record["refusals"]
     host_calls = read_log(host_log)
     assert any(row["argv"] == ["--version"] for row in host_calls), host_calls
     assert any("config" in row["argv"] for row in host_calls), host_calls

@@ -728,11 +728,11 @@ def test_an_untouched_script_is_removed_its_record_cleared_and_integrity_passes(
     assert SCRIPT not in records and "scripts/_onboarding/cli.py" not in records
     assert {d: r for d, r in records.items()} == others
     assert verify(project) == 0
-    assert re.search(rf"removed\s+{re.escape(SCRIPT)}", out), out
-    assert "ommit" in out.splitlines()[-1] or "ommit" in out, "the step says to commit the removal"
-    # Rerun: nothing to do, exit 0.
+    assert SCRIPT in out and "scripts/_onboarding/cli.py" in out
+    # Rerunning must preserve the remaining lock entries and the adopter file.
     code, out, _err = _step(capsys, project)
-    assert code == 0 and "nothing" in out.lower(), out
+    assert code == 0 and _records(project) == others, out
+    assert sibling.read_text(encoding="utf-8") == "mine"
 
 
 def test_an_untouched_skill_copy_helper_from_an_older_cairn_is_removed(

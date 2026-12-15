@@ -178,7 +178,9 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     assert _upgrade(project, "--stage").returncode == 0
     legacy.write_bytes(original + b"\nChanged since review.\n")
     denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
-    assert denied.returncode != 0 and "guides changed" in denied.stderr
+    assert denied.returncode != 0 and "--stage" in denied.stderr
+    assert legacy.read_bytes() == original + b"\nChanged since review.\n"
+    guide_refusal = denied.stderr
     legacy.write_bytes(original)
     guide = project / _STAGED_GUIDE
     staged = guide.read_bytes()
@@ -188,7 +190,9 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     changed["security_transition"]["settings"]["checks"] = []
     metadata.write_text(json.dumps(changed), encoding="utf-8")
     denied = _upgrade(project, "--apply", "--force")
-    assert denied.returncode != 0 and "staged security choices changed" in denied.stderr
+    assert denied.returncode != 0 and "--stage" in denied.stderr
+    assert denied.stderr != guide_refusal
+    assert guide.read_bytes() == staged and json.loads(metadata.read_bytes()) == changed
     metadata.write_bytes(original_metadata)
     assert b"<<<<<<< ours" in staged
     unresolved = hashlib.sha256(staged).hexdigest()

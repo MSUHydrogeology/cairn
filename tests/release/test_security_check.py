@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -107,16 +108,16 @@ def test_nested_committed_leaf_is_verified_and_mutations_refuse(repo) -> None:
     head = security_check._head_commit()
     security_check._verify_committed_checkout(repo, head)
     leaf.write_bytes(b"x = 3\n")
-    with pytest.raises(security_check._RepoStateError, match="does not match"):
+    with pytest.raises(security_check._RepoStateError, match=r"nested/leaf\.py.*" + head):
         security_check._verify_committed_checkout(repo, head)
     leaf.write_bytes(b"x = 2\n")
     extra = leaf.parent / "extra.py"
     extra.write_bytes(b"ignored = True\n")
-    with pytest.raises(security_check._RepoStateError, match="exactly.*paths"):
+    with pytest.raises(security_check._RepoStateError, match=r"extra=.*nested/extra\.py"):
         security_check._verify_committed_checkout(repo, head)
     extra.unlink()
     leaf.unlink()
-    with pytest.raises(security_check._RepoStateError, match="exactly.*paths"):
+    with pytest.raises(security_check._RepoStateError, match=r"missing=.*nested/leaf\.py"):
         security_check._verify_committed_checkout(repo, head)
 
 
@@ -131,14 +132,14 @@ def test_committed_mode_uses_host_capability_and_complete_index(repo) -> None:
         security_check._verify_committed_checkout(repo, head)
         _setup_git("update-index", "--chmod=-x", "tracked.py", cwd=repo)
         with pytest.raises(security_check._RepoStateError,
-                           match="index does not match"):
+                           match=r"changed=.*tracked\.py"):
             security_check._verify_committed_checkout(repo, head)
     else:
         leaf.chmod(0o755)
         security_check._verify_committed_checkout(repo, head)
         leaf.chmod(0o644)
         with pytest.raises(security_check._RepoStateError,
-                           match="wrong executable mode"):
+                           match=r"tracked\.py"):
             security_check._verify_committed_checkout(repo, head)
 
 
@@ -147,27 +148,31 @@ def test_committed_index_refuses_mode_drift_from_tree(repo) -> None:
     expected = security_check._committed_blobs(repo, security_check._head_commit())
     _setup_git("update-index", "--chmod=+x", "tracked.py", cwd=repo)
     with pytest.raises(security_check._RepoStateError,
-                       match="index does not match.*tracked.py"):
+                       match=r"changed=.*tracked\.py"):
         security_check._verify_committed_index(repo, expected)
 
 
 # Declared exception (internal hook): monkeypatches the private _git_bytes_at to return unmerged, duplicate and malformed index records; no public route produces them.
-@pytest.mark.parametrize("records, message", [
+@pytest.mark.parametrize("records, field", [
     (b"100644 0123456789abcdef0123456789abcdef01234567 1\ttracked.py\0",
-     "non-stage-0"),
+     "tracked.py"),
     (b"100644 0123456789abcdef0123456789abcdef01234567 0\ttracked.py\0"
      b"100644 0123456789abcdef0123456789abcdef01234567 0\ttracked.py\0",
-     "repeats path"),
-    (b"not an index entry\0", "malformed stage entry"),
+     "tracked.py"),
+    (b"not an index entry\0", "git ls-files"),
 ])
 def test_committed_index_refuses_unmerged_duplicate_and_malformed_entries(
-        monkeypatch, repo, records: bytes, message: str) -> None:
+        monkeypatch, repo, records: bytes, field: str) -> None:
     monkeypatch.setattr(
         security_check, "_git_bytes_at",
         lambda *_args, **_kwargs: subprocess.CompletedProcess(
             args=[], returncode=0, stdout=records, stderr=b""))
-    with pytest.raises(security_check._RepoStateError, match=message):
-        security_check._verify_committed_index(repo, {"tracked.py": ("100644", "0")})
+    expected = {"tracked.py": ("100644", "0123456789abcdef0123456789abcdef01234567")}
+    with pytest.raises(security_check._RepoStateError) as refusal:
+        security_check._verify_committed_index(repo, expected)
+    assert field in str(refusal.value)
+    if field == "git ls-files":
+        assert isinstance(refusal.value.__cause__, ValueError)
 
 
 def test_preflight_passes_on_a_clean_checkout_and_returns_the_real_head(repo) -> None:
@@ -245,8 +250,7 @@ def test_preflight_fails_closed_when_git_is_unavailable(repo, monkeypatch,
     rc, head = security_check.repo_state_preflight()
     assert (rc, head) == (1, None)
     err = capsys.readouterr().err
-    assert "git was not found on PATH" in err
-    assert "FAIL CLOSED" in err
+    assert "git" in err and "PATH" in err
 
 
 def test_postflight_refuses_a_head_that_moved_mid_run(repo, capsys) -> None:
@@ -361,13 +365,14 @@ def test_fail_closed_when_the_manifest_refuses(monkeypatch, capsys) -> None:
     one destination) by raising ValueError. The gate must report that as a
     security failure, not as a traceback -- a scan set that cannot be
     enumerated is not a scan set that came back empty."""
+    fault = ValueError("fixture-duplicate-destination")
     def _refuse():
-        raise ValueError("destination-ownership conflict")
+        raise fault
 
     monkeypatch.setattr(security_check, "scan_targets", _refuse)
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "destination-ownership conflict" in err
+    assert str(fault) in err
     assert "Traceback" not in err
 
 
@@ -584,7 +589,7 @@ def test_a_live_allowlist_entry_passes(monkeypatch, capsys) -> None:
     monkeypatch.setattr(security_check, "ALLOWLIST", {key: "fixture rationale"})
     _bandit_report(monkeypatch, [_finding(*key, "MEDIUM")])
     assert security_check.run_bandit() == 0
-    assert "1 live allowlist entr" in capsys.readouterr().out
+    assert re.findall(r"\b\d+\b", capsys.readouterr().out)[-1] == str(len(security_check.ALLOWLIST))
 
     # Simulate the spelling returned by a native Windows Path after containment:
     # the public run_bandit path must still match the slash-keyed allowance.
@@ -613,7 +618,7 @@ def test_a_live_allowlist_entry_passes(monkeypatch, capsys) -> None:
     windows_finding["filename"] = r"C:\cairn\templates\skills\_lib\board.py"
     _bandit_report(monkeypatch, [windows_finding])
     assert security_check.run_bandit() == 0
-    assert "1 live allowlist entr" in capsys.readouterr().out
+    assert re.findall(r"\b\d+\b", capsys.readouterr().out)[-1] == str(len(security_check.ALLOWLIST))
 
 
 def test_an_absent_allowlist_entry_fails_closed(monkeypatch, capsys) -> None:
@@ -696,18 +701,18 @@ _WELL_FORMED_LOW = {
 }
 
 
-@pytest.mark.parametrize("stdout,rc,because", [
-    ("{}", 0, "required key 'errors' is absent"),
-    ('{"errors": [], "results": []}', 1, "contradict"),
-    ('{"errors": [], "results": {}}', 0, "not a list"),
-    ("[]", 0, "not an object"),
-    ("null", 0, "not an object"),
-    ('{"errors": [], "results": [{"test_id": "B1"}]}', 1, "missing required"),
-    ('{"errors": {}, "results": []}', 0, "not a list"),
-    ('{"errors": [], "results": [1]}', 1, "not an object"),
+@pytest.mark.parametrize("stdout,rc", [
+    ("{}", 0),
+    ('{"errors": [], "results": []}', 1),
+    ('{"errors": [], "results": {}}', 0),
+    ("[]", 0),
+    ("null", 0),
+    ('{"errors": [], "results": [{"test_id": "B1"}]}', 1),
+    ('{"errors": {}, "results": []}', 0),
+    ('{"errors": [], "results": [1]}', 1),
 ])
 def test_a_malformed_report_fails_closed_with_a_message(
-        monkeypatch, capsys, stdout, rc, because) -> None:
+        monkeypatch, capsys, stdout, rc) -> None:
     class _Proc:
         returncode = rc
         stdout = ""
@@ -717,18 +722,14 @@ def test_a_malformed_report_fails_closed_with_a_message(
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     captured = capsys.readouterr()
-    assert because in captured.err
+    problem = security_check.validate_report(json.loads(stdout), rc)
+    assert problem and problem in captured.err
     assert captured.out == ""
 
 
-@pytest.mark.parametrize("errors,because", [
-    ([1], "errors[0] is int, not an object"),
-    ([{}], "errors[0] is missing required field"),
-    ([{"filename": None, "reason": "nope"}],
-     "errors[0].filename is not a string"),
-])
+@pytest.mark.parametrize("errors", [[1], [{}], [{"filename": None, "reason": "nope"}]])
 def test_malformed_bandit_error_entries_fail_closed(
-        monkeypatch, capsys, errors, because) -> None:
+        monkeypatch, capsys, errors) -> None:
     class _Proc:
         returncode = 0
         stdout = json.dumps({"errors": errors, "results": []})
@@ -737,7 +738,8 @@ def test_malformed_bandit_error_entries_fail_closed(
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert because in err
+    problem = security_check.validate_report(json.loads(_Proc.stdout), 0)
+    assert problem and "errors[0]" in problem and problem in err
 
 
 def test_an_unknown_severity_is_unclassifiable_not_low(monkeypatch,
@@ -757,7 +759,7 @@ def test_an_unknown_severity_is_unclassifiable_not_low(monkeypatch,
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
-    assert "issue_severity 'CRITICAL'" in err
+    assert "issue_severity" in err and "CRITICAL" in err
 
 
 def test_a_well_formed_low_only_report_still_passes(monkeypatch, capsys) -> None:
@@ -773,7 +775,7 @@ def test_a_well_formed_low_only_report_still_passes(monkeypatch, capsys) -> None
     monkeypatch.setattr(security_check, "ALLOWLIST", {})
     _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 0
-    assert "Bandit clean" in capsys.readouterr().out
+    assert re.findall(r"\b\d+\b", capsys.readouterr().out)[-1] == "0"
 
 
 @pytest.mark.skipif(not _bandit_available(), reason="bandit not installed")

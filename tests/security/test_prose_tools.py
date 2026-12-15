@@ -443,7 +443,7 @@ def test_report_shows_bounded_raw_evidence_for_yaml_svg_and_python_gaps(tmp_path
     assert 'before="Old rule" ; after=""' in result.stdout
     assert 'RAW CHANGED checks.py [before lines 1-2, after lines 1-2]' in result.stdout
     assert "Guard is removed." in result.stdout
-    assert "GAPS checks.py: 2 short Python string constants skipped" in result.stdout
+    assert re.search(r"^GAPS checks\.py: 2\b", result.stdout, re.M)
 
 
 def test_report_marks_raw_span_cap_and_invalid_utf8_incomplete(tmp_path: Path) -> None:
@@ -640,7 +640,7 @@ def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp
     assert "CHANGED rules.py" in result.stdout
     assert "docstring now" in result.stdout
     assert "constant now" in result.stdout
-    assert "GAPS rules.py: 4 short Python string constants skipped" in result.stdout
+    assert re.search(r"^GAPS rules\.py: 4\b", result.stdout, re.M)
 
 
 def test_report_cli_refuses_a_substituted_git_helper(tmp_path: Path) -> None:

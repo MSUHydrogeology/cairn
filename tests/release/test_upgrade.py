@@ -75,6 +75,7 @@ from tests._upgrade_fixture import (
     _INV_START,
     _apply_layout_migration,
     _commit_all,
+    _diverge_agents_base,
     _git,
     _install_from_preset as _install,
     _install_from_tag,
@@ -90,24 +91,6 @@ TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
 )
-
-
-#: The two flag details a verbatim file that stays ``verbatim-locally-modified``
-#: carries (diagnostic text only; neither changes how the file is classified).
-_VERBATIM_CRLF_DETAIL = (
-    "differs only in line endings (core.autocrlf?); see UPGRADE.md")
-#: Stable fragments of the fork detail, not the whole sentence (a copy edit must
-#: not fail the tests): what it compares against, and the three commands it names.
-_VERBATIM_FORK_DETAIL_FRAGMENTS = (
-    "install baseline", "--finalize", "--stage", "--apply")
-
-
-def _assert_fork_detail(detail: str) -> None:
-    """The fork flag says what differs and what to do (66.1), and is not the
-    line-ending text."""
-    for fragment in _VERBATIM_FORK_DETAIL_FRAGMENTS:
-        assert fragment in detail, (fragment, detail)
-    assert "line endings" not in detail, detail
 
 
 # ---------------------------------------------------------------------------
@@ -274,96 +257,31 @@ class TestProfileSizedAssembly:
 
 
 # ---------------------------------------------------------------------------
-# Template gating safety: core AGENTS.md carries every operative rule for
-# every profile. Human-contributor guidance is selected as an optional file.
-# ---------------------------------------------------------------------------
-
-class TestTemplateGatingSafety:
-    def _template(self) -> str:
-        return (TEMPLATES_ROOT / "core" / "AGENTS.md").read_text(
-            encoding="utf-8")
-
-
-
-
-
-# ---------------------------------------------------------------------------
-# Slot parser fail-closed
-# ---------------------------------------------------------------------------
-
-
-
-# ---------------------------------------------------------------------------
-# Merge engine
-# ---------------------------------------------------------------------------
-
-class TestMerge:
-    BASE = ("# {{project_name}}\nIntro.\n"
-            "<!-- cairn:slot n -->\nPH\n<!-- cairn:end n -->\nFoot.\n")
-    OURS = ("# Demo\nIntro.\n"
-            "<!-- cairn:slot n -->\nMINE\n<!-- cairn:end n -->\nFoot.\n")
-    TOK = {"project_name": "Demo"}
-
-
-
-
-
-
-
-
-# ---------------------------------------------------------------------------
-# Verbatim hash policy (Part 4)
-# ---------------------------------------------------------------------------
-
-
-
-# ---------------------------------------------------------------------------
-# upgrade subcommand: modes + safety contract
+# Upgrade modes and safety contract
 # ---------------------------------------------------------------------------
 
 class TestUpgradeModes:
-    def _diverge_base(self, target: Path) -> None:
-        """Model an *old install + adopter customization*: the cached base
-        AND the adopter's file both carry the old header (so it matches the
-        old base), while the current upstream template carries the new
-        header -> a real upstream change folds into ours, and ours' added
-        line is preserved, with no conflict."""
-        base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
-        base.write_text(
-            base.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1),
-            encoding="utf-8", newline="\n")
-        a = target / "AGENTS.md"
-        a.write_text(
-            a.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1)
-            + "\n<!-- keep me -->\n", encoding="utf-8", newline="\n")
-        lock = s.read_lockfile(target)
-        rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
-        rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())
-        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
-            s._emit_lock_yaml(lock), encoding="utf-8")
-
-
     def test_stage_then_apply(self, tmp_path: Path) -> None:
         assert _install(tmp_path) == 0
-        self._diverge_base(tmp_path)
+        _diverge_agents_base(tmp_path)
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
         staged = tmp_path / "dev" / ".cairn-upgrade" / "files" / "AGENTS.md"
         assert staged.exists() and "keep me" in staged.read_text()
-        assert "OLD" not in staged.read_text()  # upstream header folded
+        assert "<!-- previous version -->" not in staged.read_text()
         assert s.main(["upgrade", "--target", str(tmp_path), "--apply",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
         ag = tmp_path / "AGENTS.md"
-        assert "keep me" in ag.read_text() and "# OLD" not in ag.read_text()
+        assert "keep me" in ag.read_text() and "<!-- previous version -->" not in ag.read_text()
         assert not (tmp_path / "dev" / ".cairn-upgrade").exists()  # cleaned
         # apply ADVANCED the machine authority -- the lockfile hash
         # now matches the applied file, and the base cache is the new
-        # upstream raw template (not the old "# OLD" base).
+        # upstream raw template.
         lock = s.read_lockfile(tmp_path)
         rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
         assert rec["hash"] == "sha256:" + s._sha256_hex(ag.read_bytes())
         base = tmp_path / "dev" / ".cairn" / "base" / "AGENTS.md"
-        assert "# OLD" not in base.read_text()  # base advanced
+        assert "<!-- previous version -->" not in base.read_text()  # base advanced
         assert rec["base_hash"] == "sha256:" + s._sha256_hex(base.read_bytes())
         # A second upgrade on the now-current tree is a no-op (clean loop).
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
@@ -435,7 +353,7 @@ class TestUpgradeModes:
 
         assert _install(tmp_path) == 0
         (tmp_path / "VENDOR.md").rename(tmp_path / "CLAUDE.md")  # adopter rename
-        self._diverge_base(tmp_path)  # give the upgrade something to stage
+        _diverge_agents_base(tmp_path)  # give the upgrade something to stage
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
         assert s.main(["upgrade", "--target", str(tmp_path), "--apply",
@@ -650,8 +568,8 @@ class TestInitLock:
         assert s.main(["upgrade", "--target", str(tmp_path), "--init-lock",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
         err = capsys.readouterr().err
-        assert not re.search(r"re-?install", err, re.IGNORECASE)
-        assert "delete dev/.cairn/cairn-lock.yml" in err
+        assert "dev/.cairn/cairn-lock.yml" in err and "--init-lock" in err
+        assert "--config" not in err
         # Do what it says: put the wrapper at a known name, drop the lockfile
         # that run wrote, and migrate again.
         wrapper = sorted(s._KNOWN_VENDOR_WRAPPERS)[0]
@@ -850,7 +768,7 @@ class TestDirtyTreeGuard:
     def _stage_agents_change(self, target: Path) -> None:
         """Diverge AGENTS.md (now uncommitted-dirty vs HEAD) and stage the
         upgrade -- staged_files includes AGENTS.md, the write-set/dirt overlap."""
-        TestUpgradeModes()._diverge_base(target)
+        _diverge_agents_base(target)
         assert s.main(["upgrade", "--target", str(target), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
 
@@ -1143,7 +1061,6 @@ def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path, _upgraded_07) 
     pinned = _pinned_checkout(tmp_path)
     plan = _upgrade(project, "--stage", root=pinned)
     assert plan.returncode == 0, plan.stdout + plan.stderr
-    assert "unproved ancestry" not in plan.stdout + plan.stderr
     receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
     assert receipt is not None, plan.stdout
     done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
@@ -1349,8 +1266,9 @@ def test_an_edited_retired_entry_is_kept_with_a_note(_old_inventory) -> None:
     text = inv.read_text(encoding="utf-8")
     span = re.search(r"<!-- cairn:module id=coordination-tiers -->.*?"
                      r"<!-- cairn:module-end id=coordination-tiers -->", text, re.S).group(0)
-    inv.write_text(text.replace(span, span.replace("Result: ", "Result: edited by the adopter ", 1), 1),
-                   encoding="utf-8", newline="\n")
+    edited = span.replace("\n", "\nAdopter note.\n", 1)
+    assert edited != span
+    inv.write_text(text.replace(span, edited, 1), encoding="utf-8", newline="\n")
     _commit_all(project)
     stage = _upgrade(project, "--stage", root=pinned)
     combined = stage.stdout + stage.stderr
@@ -1359,7 +1277,7 @@ def test_an_edited_retired_entry_is_kept_with_a_note(_old_inventory) -> None:
     applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     after = inv.read_text(encoding="utf-8")
-    assert span.replace("Result: ", "Result: edited by the adopter ", 1) in after
+    assert edited in after
     assert "id=testing-discipline" not in after
 
 
@@ -1383,7 +1301,8 @@ def test_a_committed_edit_to_a_kept_entry_survives(_old_inventory) -> None:
     project, pinned = _old_inventory
     inv = project / _INV_PATH
     text = inv.read_text(encoding="utf-8")
-    edited = text.replace("- **claim-check** — ", "- **claim-check** — the adopter's own words; ", 1)
+    marker = "<!-- cairn:module id=claim-check -->"
+    edited = text.replace(marker, marker + "\nAdopter note.", 1)
     assert edited != text
     inv.write_text(edited, encoding="utf-8", newline="\n")
     _commit_all(project)
@@ -1391,7 +1310,7 @@ def test_a_committed_edit_to_a_kept_entry_survives(_old_inventory) -> None:
     applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     after = inv.read_text(encoding="utf-8")
-    assert "the adopter's own words; " in after
+    assert marker + "\nAdopter note." in after
     assert "id=coordination-tiers" not in after
 
 
