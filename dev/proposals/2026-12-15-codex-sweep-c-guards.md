@@ -1,8 +1,8 @@
 # Connect the remaining Sweep C Promises to their tests
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: light
+**Status**: accepted
+**Tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual b629d5bd0 (Codex GPT-6, 2026-12-15)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Add seven function guards to existing tests and let Cairn select its two build infrastructure tests when their inputs change. Each reference model keeps its own test graph.
+Add seven function guards to existing tests and let Cairn select its two build infrastructure tests for changes to top-level infrastructure in `reference-model/`. Each reference model keeps its own test graph.
 
 ## Context
 
@@ -29,7 +29,7 @@ Add these symbols to the existing Guards lists. Keep each test in its current su
 | [Native runners](../../tests/test_native_runners.py) | `launch.join` locates the committed R package list at the repository root. |
 | [Store](../../tests/test_test_graph_store.py) | In the existing watched-distribution check, verify `environment.observe` reports the installed version and loaded module location. Check that `environment.identity` ignores mapping order and distinguishes different measurements. Guard both. |
 
-Add `reference-model` as a `listed` root in [Cairn’s graph table](../../pyproject.toml). The selector compares tracked file identities for the existing explicit guards. Update the outside-root comments in [build](../../tests/test_reference_build.py) and [CLI](../../tests/test_reference_cli.py). Retain their computed-load guards. Cairn already checks the build specifications as data. No model suite joins Cairn’s roster. Changing the roots changes the environment fingerprint, so the graph checks the canary.
+Add `reference-model` as a `listed` root in [Cairn’s graph table](../../pyproject.toml). Exclude all its subfolders with `unread_folders`, including shared cases and the case reader. Keep the explicit guards for build inputs the [build](../../tests/test_reference_build.py) and [CLI](../../tests/test_reference_cli.py) tests read. Update their comments to distinguish top-level selection from existing saved input checks on nested build specifications. No model suite joins Cairn’s roster. Changing the roots changes the environment fingerprint, so the graph checks the canary.
 
 In the existing loop over real build specifications, compare the loaded `Spec.link` with the linker arguments in the JSON file, in order. Expect an empty list when the file omits them.
 
@@ -65,3 +65,11 @@ None. Keep existing tests and all their assertions.
 ## Maintainer addition -- 2026-12-15
 
 “Make sure with reference-model/ that the models themselves are tested by their own tests. But the infrastructure is fine to test with our main Cairn tests”
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer’s words, verbatim:
+
+> Accept at light tier, but do not select the language-specific reference models as data, just the main folder
