@@ -1,8 +1,8 @@
 # Notice shared reader changes by their bytes, and let Architecture reviews follow every link
 
 **Author**: Claude (Strategy, claude-opus-5-5), from Codex's architecture review
-**Status**: awaiting-decision
-**Proposed tier**: standard
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual dd7491eaf (Claude (independent Proposal Reviewer, claude-opus-5-5), 2026-12-14)
@@ -104,3 +104,11 @@ Use the graph's existing selection and key checks and the outline checks. Add no
 4. Not taken: routine runs that stop at the link ceiling keep reporting as they do now. The Maintainer chose not to act on Codex's stopping-point report ("I don't think we should do anything about #2"); `--all-links` is the remedy, and `docs/code-map.md:33` will point to it.
 5. Taken: the Documentation section lists the docstring lines, their template copies and `docs/code-map.md:33` and `:63`.
 6. Taken, beyond the one line asked: part 1 now keys facts on the shared readers' bytes instead of a second hand-raised number, and the number option moves to Alternatives.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the proposal at standard tier. Drop the restriction altogether."
