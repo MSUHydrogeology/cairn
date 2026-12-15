@@ -4,7 +4,7 @@ The install lockfile is the second trust anchor: ``install/verify_integrity.py``
 attests the shipped Cairn apparatus against the recorded hashes. This module owns
 that surface -- the lockfile path/cache/profile constants, the living-state
 exclusion set, the secret-token guard, the deterministic JSON-as-YAML emit, the
-stdlib-only ``read_lockfile`` parse, the Cairn version/commit/behind-by provenance
+stdlib-only ``read_lockfile`` parse, the Cairn version and revision comparison
 helpers, and the verbatim-script hash policy (``classify_verbatim``, which uses
 ``_sha256_hex`` here).
 
@@ -33,6 +33,8 @@ Promises:
   tampered with.
 - Reports a forked facade with no trusted upstream as unconfirmed.
 - Reports a verbatim file changed in place as locally modified.
+- Reports matching revision IDs or counts commits in the selected source
+  absent from the recorded revision. An unavailable comparison never blocks.
 - Needs no Python newer than 3.11.
 """
 from __future__ import annotations
@@ -290,9 +292,10 @@ def _cairn_provenance(cairn_root: Path) -> tuple[str, list[str]]:
 
 def _behind_by_n(cairn_root: Path, lock_commit: str | None,
                  new_commit: str | None) -> str:
-    """#54 adoption->canonical drift surfacing: a one-line message for how far
-    the adopter's installed Cairn ref (*lock_commit*) is behind canonical
-    (*new_commit*).
+    """Compare the recorded revision with the selected source revision.
+
+    Only identical IDs establish a match. The one-way count can also be
+    zero when the selected revision is an ancestor of the recorded one.
 
     **Degrades gracefully.** If either ref is missing or the ``unknown``
     sentinel (a non-git / packaged-release source, per ``_cairn_commit``), or
@@ -314,7 +317,7 @@ def _behind_by_n(cairn_root: Path, lock_commit: str | None,
         return ("adoption drift: behind-by-N check unavailable "
                 "(refs not comparable)")
     if lock_commit == new_commit:
-        return "adoption drift: installed tree is current with canonical"
+        return "adoption drift: recorded revision matches the selected source revision"
     resolved_new = _resolve_commit_oid(cairn_root, new_commit)
     if resolved_new is None:
         return "adoption drift: behind-by-N check unavailable (refs not comparable)"
@@ -330,8 +333,9 @@ def _behind_by_n(cairn_root: Path, lock_commit: str | None,
     count = r.stdout.strip()
     if not re.fullmatch(rb"[0-9]{1,20}", count):
         return "adoption drift: behind-by-N check unavailable (git error)"
-    return ("adoption drift: installed tree is behind canonical by "
-            f"{count.decode('ascii')} commit(s)")
+    unit = "commit" if count == b"1" else "commits"
+    return (f"adoption drift: the selected source has {count.decode('ascii')} "
+            f"{unit} absent from the recorded revision")
 
 
 def _refuse_secret_tokens(

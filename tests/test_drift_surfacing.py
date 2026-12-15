@@ -1,9 +1,8 @@
 """
 The #54 adoption->canonical drift surfacing (cairn-loop-fidelity-verification).
 
-``upgrade --plan`` compares the Cairn commit the adopter's lockfile records
-(the installed ref) with the canonical source's commit and prints a one-line
-surfacing message. Informational, never blocks.
+``upgrade --plan`` compares the lockfile's recorded revision with the selected
+source revision. The one-line report never blocks an upgrade.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
@@ -75,9 +74,8 @@ def _cairn_without_git(tmp_path: Path) -> Path:
 def test_upgrade_plan_reports_the_drift_from_canonical_and_never_fails(
     tmp_path, capsys, case
 ):
-    """The plan says how many commits the installed version trails the source, that
-    it is current, or that the comparison is unavailable (an unknown version, one
-    git cannot resolve, a source with no git history); it exits 0 each time."""
+    """The plan reports the one-way commit count, matching revision IDs or
+    an unavailable comparison. It exits 0 each time."""
     target = tmp_path / "project"
     if case == "source-not-a-git-repo":
         source = _cairn_without_git(tmp_path)
@@ -89,8 +87,9 @@ def test_upgrade_plan_reports_the_drift_from_canonical_and_never_fails(
             old = _git(source, "rev-parse", "--short", "HEAD~2")
         except (OSError, subprocess.CalledProcessError):
             pytest.skip("the Cairn source has no git history here")
-        expected = {"behind": f"behind canonical by {_git(source, 'rev-list', '--count', old + '..' + head)} ",
-                    "current": "current with canonical",
+        count = _git(source, "rev-list", "--count", old + ".." + head)
+        expected = {"behind": f"selected source has {count} commits absent from the recorded revision",
+                    "current": "recorded revision matches the selected source revision",
                     "version-unknown": "unavailable",
                     "version-git-does-not-know": "unavailable"}[case]
     _install(target, source)

@@ -785,13 +785,13 @@ def test_upgrade_plan_never_runs_a_program_from_the_cairn_source(tmp_path: Path)
 
     safe = _scaffold(lab, plan)
     assert safe.returncode == 0, safe.stdout + safe.stderr
-    assert "installed tree is current with canonical" in safe.stdout + safe.stderr
+    assert "recorded revision matches the selected source revision" in safe.stdout + safe.stderr
     lab.assert_no_program_ran()
 
     refused = _scaffold(lab, plan, hostile_bin=hostile_bin)
     assert refused.returncode == 0, refused.stdout + refused.stderr
     assert "behind-by-N check unavailable" in refused.stdout + refused.stderr
-    assert "current with canonical" not in refused.stdout + refused.stderr
+    assert "recorded revision matches" not in refused.stdout + refused.stderr
     lab.assert_no_program_ran(source)
 
     to_ref = _scaffold(lab, [*plan, "--to", "HEAD"], hostile_bin=hostile_bin)
