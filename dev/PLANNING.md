@@ -115,7 +115,7 @@ The focus remains unattended operation. The Consumer trials are scheduled here, 
 
 Not scheduled; each returns when its trigger fires.
 
-- When preparing v1.0, revisit which releases can upgrade directly and which retired files Cairn may remove automatically. Decide how both policies should work across major versions.
+- At v1.0, revisit upgrade support and file retirement.
 
 - Outside adopter interview and testimonial. Resume when an outside adopter agrees to participate. [Survey strategy](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end.
