@@ -1,10 +1,10 @@
 # Plan: Load shared services from checked sources
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -65,11 +65,4 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 1. Taken. The work specifies the initial loader and atomic caller switch, commands and installer boundary.
 2. Taken. Check both source routes and direct-child compatibility.
 3. Taken. The release bootstrap checks the full service set before running it.
-
-## Code review -- Astra -- 2026-12-14
-
-**Foundations**
-
-1. **What already exists?** At `68be536fd`, planned symbols checked: `read_source`, `_source_identity`, `load_source_package`, `load_service`, `load_git_reader`, `bounded_service` and `_release_reader`. Code Map with `--recommend` and a source search show that the additional `captured_services` groups the launcher's inputs and reuses the checked loaders. No new private service entry is needed.
-2. **Is the arc complete?** I traced the cut sweep in security_check.py through the committed blob comparison to the captured runner. The checked sources include the reader, process, inspection and files before the reader handles the policy. The direct-child package loader keeps its location check. Captured process refuses absent inspection. Changed fixtures carry the new package, and the sweep test now damages service members too. Graph coverage includes the package loader and release security callers. Host results were pending. I did not run permanent tests.
-3. **Is there a simpler set of changes?** Keeping the first read separate avoids relying on the package under inspection. The additional loaders have callable Promises. The changed `load_package` in tool_startup.py still has its contract in the module header. Put its public behavior, including the injected service and source accessors, in its own Promises block. The graph's missing-promise report alone does not distinguish a shared header from a callable contract.
+4. Taken in code review. Give load_package its own Promises for direct children, injected accessors and failed loads.

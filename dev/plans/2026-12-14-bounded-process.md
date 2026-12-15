@@ -1,10 +1,11 @@
 # Plan: Share process supervision and confirm security cleanup
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-code-review
+**Proposal costs**: omit
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md)
 
 ## Build summary
@@ -71,13 +72,5 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 2. Taken. Keep each result distinct through the caller.
 3. Taken. Keep forced termination separate from normal exit.
 4. Taken. Require confirmed death and preserve lock controls.
-
-## Code review -- Astra -- 2026-12-14
-
-**Foundations**
-
-1. **What already exists?** At `68be536fd`, planned symbols checked: `run`, `_run_files`, `_stop_group`, `WindowsJob`, `pid_alive`, `group_empty` and both observer paths. Code Map with `--recommend` and a source search show that the additional `run_text` decodes the common result for release commands. The new public process entries have Promises. Session treats an unknown owner as live for lock purposes.
-2. **Is the arc complete?** Pipe capture can report success without proof that the group is gone. On a Mac copy of the commit with Cairn Python 3.13.13, I made `process.inspection.group_empty` return false and called `process.run([sys.executable, "-c", "pass"], None, None, 3, 512, 512)`. It reported completed and cleanup successful. In `_bounded/process/posix.py`, check absence after collecting the leader within the original cleanup deadline, as the file runner does. Report failed cleanup on uncertainty. Keep terminating signals before collection. Repeat that probe and a normal exit.
-3. **Is there a simpler set of changes?** Reuse the existing observer. The audit and verify probes only reach the file runner. Keep the separate pipe check. The Git publication test moved its shell and stdin assertions to the actual launch. The lock test still checks denied inspection. Graph coverage includes these callers. Native host results were pending. I ran no permanent tests.
-
-Add callable Promises to the changed release `run_bandit` and `main` entries in security_check.py. Their module description alone leaves the public behavior split across the file.
+5. Taken in code review. Confirm group absence after collecting a pipe worker, within the existing cleanup deadline. Preserve the separate timeout and output reasons.
+6. Taken in code review. State the public contracts for run_bandit and main in the release checker.

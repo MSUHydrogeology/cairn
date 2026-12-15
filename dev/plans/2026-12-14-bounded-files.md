@@ -1,10 +1,11 @@
 # Plan: Share checked file access
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-code-review
+**Proposal costs**: omit
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -71,11 +72,4 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 1. Taken. Keep mandatory mode restoration for Archive.
 2. Taken. Document both identity policies and keep their separate controls.
 3. Taken. Preserve both Windows controls and retarget their Guards.
-
-## Code review -- Astra -- 2026-12-14
-
-**Foundations**
-
-1. **What already exists?** At `68be536fd`, planned symbols checked: `WindowsAPI`, `open_directory`, `open_regular`, `read_regular_bytes`, `write_replacing`, `_file_errors` and `file_service`. Code Map with `--recommend` and searches for file identity and streaming showed different requirements in Meter, the executable checker and ordinary reads. The additional staged-file checks serve the installer too.
-2. **Is the arc complete?** I traced the graph's streaming digest, Session exception translation, the link checker and Archive's required mode restoration. The changed report test now checks written bytes. The Windows decoder and held-parent cases still exercise different refusals. The graph report lists the affected callers. I did not run permanent tests or verify native Windows handle behavior. The shared file entries have callable Promises. The changed `init_table` in graph core/initialize.py and `pytest_settings` in languages/python/marks.py still lack them. Add the result and refusal each caller relies on.
-3. **Is there a simpler set of changes?** Keep the two identity comparisons. Applying the executable mode exception to ordinary files would weaken the latter check. The graph and plugin each need a file accessor because the isolated plugin receives its own tool directory. I found no new private call between those services.
+4. Taken in code review. State how init_table and pytest_settings handle results and refusals in both copies.

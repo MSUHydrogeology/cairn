@@ -1,10 +1,11 @@
 # Plan: Use the shared services in the installer
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-code-review
+**Proposal costs**: omit
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14); code usual bccf485c9 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -23,9 +24,9 @@ The installer reads a missing file as absent. A directory, redirect, object subs
 |---|---|
 | startup_kernel | Move the independent startup check from the lockfile into the standard-library security leaf. Return the source kernel path, verified helper bytes and loader namespace for this installation. Refuse redirected or invalid sources. |
 | _files | New cached accessor. Load the file service through that startup namespace without loading the Git reader or any target code. |
-| _read_regular_bytes | Reuse the shared regular stream. Preserve missing-file, single-link, size-limit and scaffold error behavior. |
-| _stage_exclusive | Keep staged-path ownership for the installer’s multi-file updates, reusing the shared exclusive write where the same guarantees hold. |
-| _write_by_replacing | Reuse the shared replacement operation with the installer’s target check, file modes and staged identity checks. |
+| read_regular_bytes | Reuse the shared regular stream. Preserve missing-file, single-link, size-limit and scaffold error behavior. |
+| stage_exclusive | Keep staged-path ownership for the installer’s multi-file updates, reusing the shared exclusive write where the same guarantees hold. |
+| write_by_replacing | Reuse the shared replacement operation with the installer’s target check, file modes and staged identity checks. |
 | stage_bytes | Extract the shared exclusive sibling write. Return the created name and identity after flushing. Preserve descriptor-relative writes, optional modes and sync. Clean up only a name still owned by this write. |
 | replace_staged | Extract the rename, rechecking the staged identity after the caller’s veto point. On failure preserve the destination and never unlink a replacement. |
 
@@ -66,11 +67,4 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 2. Taken. Identify the independent reader at each landing.
 3. Taken. Carry identity through both staging callers and test substitution.
 4. Taken. Preserve installer permission failures and check the old file.
-
-## Code review -- Astra -- 2026-12-14
-
-**Foundations**
-
-1. **What already exists?** At `68be536fd`, planned symbols checked: `startup_kernel`, `_files`, `_read_regular_bytes`, `_stage_exclusive`, `_write_by_replacing`, `stage_bytes` and `replace_staged`. The additional `discard_staged` and `StagedFileChanged` reuse the same descriptor identity. Code Map with `--recommend` on the tools and searches in the installer distinguish the target checks from the common rename.
-2. **Is the arc complete?** I traced the staged pair into layout_migration.py and upgrade.py, including cleanup and the last lock write. The hooks advisory keeps the separate no-Git and failed-lookup outcomes. The changed sample supplies the common sources. The graph lists the security leaf and upgrade checks. I did not repeat the installation or run permanent tests. Native permission handling remains unverified in this read.
-3. **Is there a simpler set of changes?** Keep the common staging function. Its changed installer entry `_stage_exclusive` in security.py is still private despite calls from upgrade.py and layout_migration.py. Give that entry a public name and callable Promises for the staged identity, mode and refusal. Update the callers, mutation record and guards together. The changed cross-module `_read_regular_bytes` already has Promises and also needs a public name. These private spellings predate the migration. The new replacement and discard entries already use public names.
+5. Taken in code review. Make stage_exclusive and read_regular_bytes public, declare the identity and mode contract, and update callers, guards and mutation inventory together.
