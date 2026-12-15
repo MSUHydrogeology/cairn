@@ -451,7 +451,7 @@ def test_matlab_launcher_from_record_override_and_stale(matlab_project, tmp_path
     matlab, root, config, launcher, log = matlab_project
     _program_record(root, matlab=launcher)
     assert matlab.identity(root, config=config)["launcher"] == str(launcher)
-    missing = tmp_path / launcher.name
+    missing = tmp_path / "absent-install" / "bin" / launcher.name
     assert not missing.exists()
     _program_record(root, matlab=missing)
     record = root / ".git/cairn/local-env.json"
