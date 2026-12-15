@@ -7,7 +7,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on 2026-12-10, DOI [10.5281/zenodo.25076341](https://doi.org/10.5281/zenodo.25076341). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.12 is ready for release preparation on `0.11.1-dev`. Next is v0.13 on `0.13-dev`, focused on unattended operation. Work that waits on an outside event is under "Deferred follow-ups" below.
+- **Now:** v0.12 is ready for release preparation on `0.12-dev`. Next is v0.13 on `0.13-dev`, focused on unattended operation. Work that waits on an outside event is under "Deferred follow-ups" below.
 
 ## Waiting on you
 
@@ -16,7 +16,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.12
 
-The release grew beyond the original bug fixes. Earlier records and the development branch use its working number, v0.11.1.
+The release grew beyond the original bug fixes. Earlier records use its working number, v0.11.1.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
