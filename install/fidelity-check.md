@@ -173,9 +173,9 @@ git show <cairn_commit>:templates/core/AGENTS.md | head -5
 
 Compare with the installed `AGENTS.md` header.  If the project has customized the file (filled slots, added conventions), the comparison is to the template structure and placeholder locations, not verbatim content.
 
-**Profile-conditional regions (`cairn:if`).** The core `AGENTS.md` template (and any future core template) may carry `<!-- cairn:if AXIS in val1,val2 -->` … `<!-- cairn:endif -->` regions that are resolved by the installer using the lockfile's embedded `profile.axes`.  An auditor comparing the raw template against the installed file will see sections absent from the install — this is correct and expected, not a gap.  To reproduce the expected installed content, apply the strip with the profile's axes (the `strip_conditional_regions` function in `install/_scaffold/config.py`).  The strip runs consistently at **every** materialization point (install, lockfile expected hash, and the 3-way merge ancestor/`theirs` sides), so the lockfile's recorded hash matches the *stripped* installed file for any given profile — meaning `verify_integrity` stays consistent without code change.
+**Profile-specific instructions.** Compare the installed sections with the approved preset. The installer resolves `cairn:if` regions before recording file hashes. For example, Scientific Starter gets short lifecycle instructions in `AGENTS.md` and `dev/agent_collaboration.md`. A full preset gets the full process. A section for another preset should be absent.
 
-The gated set is conservative and auditable: the **never-gate-a-bright-line rule** holds that no IR1–IR13 safety rule (Git workflow, lifecycle, review, verifying claims, session routines, roles) may ever be wrapped in a `cairn:if` region.  Currently the only gated section in the core `AGENTS.md` template is `## Human contributors` (`human_team in small-multi,large-multi`), which is informational to a solo maintainer who ships no `CONTRIBUTING.md`.  The test suite asserts this constraint so an auditor can trust that a stripped install never omits a bright-line rule.
+Keep the safety check for every profile. Confirm that profile choices preserve the required Git, lifecycle, review, verification, session and role safeguards (IR1–IR13). No conditional section may switch off those requirements.
 
 ### 2. Module presence check
 
@@ -201,18 +201,19 @@ For each slot listed as `na`, confirm there is an explicit `N/A: <reason>` betwe
 
 ### 4. Vendor-neutrality check
 
-Run the lint from BOOTSTRAP.md Act II-5 against the installed files — **scoped to the doctrine / template files** (it excludes `dev/proposals/` and `dev/plans/`, where Reviews / Responses / Decisions name their reviewer for attribution).  Record the result (`pass` / `fail` with matches), treating the three sanctioned classes as allowed, not findings: deliberation-artifact attribution, filename citations, and the `CLAUDE.md` vendor-addendum reference.
+Follow the [Install Guide's check for shared instructions](BOOTSTRAP.md#check-shared-instructions), including its exceptions for attribution, filename citations, wrapper references and the project's model mapping. Record the result and explain any matches.
 
 **Vendor-wrapper drift note.** If the adopter installed the thin wrapper (`VENDOR.md`, renamed to the tool's file), confirm it stayed thin: it should open by importing `AGENTS.md` (`@AGENTS.md`) and carry *only* harness-specific habits. A wrapper that has grown to duplicate canonical `AGENTS.md` content — the test command, the git rules, the session routines, the required-reading list — has drifted into a fat fourth doc; flag it to fold the duplicated content back to its single source (`AGENTS.md` > "Vendor addendum").
 
 ### 5. Token check
 
-Run `grep -r '{{' <target>/AGENTS.md <target>/dev/`.  Every match must be one of:
+Look for [profile settings](BOOTSTRAP.md#appendix-a--placeholder-tokens-in-core-templates) the installer should have filled. From the project root, search tracked installed files, excluding the original templates that Cairn keeps for upgrades.
 
-* a **document-author placeholder** kept unfilled by design — `{{Maintainer}}`, `{{author}}`, `{{reviewer}}` in the proposal template, `{{assessor}}` in the phase-0 templates;
-* a token listed in the manifest's **`deferred_tokens:`** block (each with a reason) — a legitimately deferred command-token whose script the adopter has not supplied yet.
+```text
+git grep -nE '[{][{][[:space:]]*(project_name|test_command|claim_check_command|python_package)[[:space:]]*[}][}]' -- . ':!dev/.cairn/base/**'
+```
 
-Any other `{{...}}` is an unfilled-token finding. (The deferral is an adopter audit convention, not an automated gate: neither `scaffold.py` nor `check_cairn.py` parses or acts on the `deferred_tokens:` block. `scaffold.py` installs templates and does not read the manifest; `check_cairn.py` is Cairn's *self*-check over template source, which carries `{{tokens}}` by design — so the token check is run **by the adopter, against the installed target**, not by Cairn's tooling over Cairn's own tree.)
+Check new untracked files separately. Inspect any matches in the installed files. A profile setting left in place of a required value is a finding. For a legitimately deferred command whose script is unavailable, check the reason recorded in the manifest's `deferred_tokens` list. This is a manual check. Keep prompts for future authors, such as `{{proposal title}}`, in reusable templates.
 
 ### 6. Core-completeness probe
 
