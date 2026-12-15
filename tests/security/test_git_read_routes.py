@@ -447,7 +447,9 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
                                 extra_dirs=(stub_dir,)))
     assert "git" in path_refused, "the sweep did not refuse the repository's own git"
     stand_in = hostile_bin / ("git.exe" if os.name == "nt" else "git")
-    assert repr(str(stand_in)) in path_refused["git"]["reason"]
+    # Windows executable lookup can retain the extension spelling from PATHEXT.
+    reason = path_refused["git"]["reason"]
+    assert os.path.normcase(repr(str(stand_in))) in os.path.normcase(reason), reason
     assert "preflight" not in path_refused
     lab.assert_no_program_ran()
     assert not adapter_ran.exists()
