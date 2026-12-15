@@ -1,8 +1,8 @@
 # Batch the release checkout comparisons
 
 **Author**: Codex
-**Status**: awaiting-decision
-**Proposed tier**: heavy
+**Status**: accepted
+**Tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 984fdea27 (GPT-6.2 Sol, 2026-12-15)
@@ -56,3 +56,11 @@ A changed file or malformed response passes, a link is followed instead of compa
 
 1. Taken. Git independently hashes the bytes in each process before any later comparison uses them. A fresh read checks both the listed objects and the local bytes at every checkpoint.
 2. Taken. The proposal identifies the initial Git route, later checked route, scratch cost, refusal cases, and end-to-end timing. The slow path is the repeated launches through the checked reader.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED**. The Maintainer wrote:
+
+> Accept at heavy tier and proceed through the cut checks
