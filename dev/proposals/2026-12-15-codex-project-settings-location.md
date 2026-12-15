@@ -1,16 +1,16 @@
 # Keep environment declarations and values in the worktree’s local record
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 5b9eff300 (Codex, 2026-12-15)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
 
 ## Decision summary
 
-Stop installing `dev/environment_settings.json` and keep declarations with their values in the worktree’s untracked environment record. A new checkout will learn which settings it needs during setup instead of receiving a list through Git.
+Stop installing `dev/environment_settings.json` and keep declarations and values in the worktree’s untracked environment record. On a fresh checkout, `AGENTS.md` directs the agent to set up that record and check the project’s requirements before running the affected tools or tests.
 
 ## Context
 
@@ -19,6 +19,10 @@ The [project settings plan](../plans/archive/2026-12-14-project-environment-sett
 The feature is in the 0.12.0 changelog. No local release tag contains the introducing commit `e5eb2bbb6`. I checked the v0.11.0 installer and templates and found no environment settings file. A project that tried a development checkout could still have one.
 
 ## Proposal
+
+Add the same setup instruction to Cairn’s `AGENTS.md` and its template. On a fresh checkout, use the project’s Python from the worktree root to run `python dev/tools/session.py environment init`. If the command proposes a record, show the person the interpreter and destination. Run the printed confirmation command only after the person agrees. Keep any existing record. This records which Python to use. It does not install Python or create a virtual environment.
+
+Use the existing project conventions section in `AGENTS.md` to name the setup instructions for tools that need local settings. For example, a project can say its input tests need a folder named `DATA_DIR` and explain what belongs there. Omit all machine paths and values from those instructions. Before the affected run, the agent checks `python dev/tools/session.py environment check` against those instructions, asks about missing entries one at a time, and records only confirmed answers. An empty list alone cannot establish that setup is complete.
 
 Use the existing `local-env.json` in the worktree’s Git administration directory. Keep values in `settings`. Let the existing `session.py environment set` command record a declaration in a separate `declarations` section of that same file. For example, the confirmed declaration for `DATA_DIR` says its kind is `path` and describes the input folder. The person confirms the actual folder separately. A declaration with no value remains visible in `environment check`. Old records need no rewrite.
 
@@ -36,11 +40,13 @@ Moving the list into the tracked project configuration directory would still dis
 
 ## Documentation / doctrine surface
 
-In both development README tables, distinguish the configuration a project shares from the environment record a worktree keeps locally. Update the development environment guide, both test graph guides, the session help, and the 0.12.0 changelog entry. Show how to declare a name and set its value using the existing confirmation rule. Preserve the archived plan.
+Put the fresh checkout instruction in both agent entry files. Replace the top-level file row in both development README tables with a note about the local record outside the tracked tree. Update the development environment guide, both test graph guides, the session help, and the 0.12.0 changelog entry. Show how to declare a name and set its value using the existing confirmation rule. Preserve the archived plan.
 
 ## Evidence / verification plan
 
 Inspect the manifest, a disposable fresh install, and an upgrade from v0.11.0. Verify that none installs an environment settings file. Check integrity before and after upgrading a development install containing a locally edited copy. Check that a link cannot redirect the local record.
+
+Follow the installed `AGENTS.md` in a fresh clone with the input folder example. Confirm the preview leaves no record, setup identifies the required folder before any affected run, and a repeat visit keeps the record without asking again. Use disposable example data only.
 
 Adapt existing session and runner tests, preserving their refusal cases. Run the selector and affected tests through the graph. Use two disposable worktrees with different values for the same name. Check that each sees only its own settings, that Python and compiled tests receive them, and that an undeclared or stale value stays out. Verify that adding a setting leaves Git clean. Check local and shipped copies, claims, links, snippets, and neutrality.
 
@@ -50,21 +56,14 @@ An existing record stops working, a project inherits another’s settings, a che
 
 ## Scope delta
 
-**Scope delta**: lost — automatic distribution of the list of names to every checkout. **disposition**: accept, subject to the Maintainer’s Decision. A project can describe what tests need in its setup instructions. The agent still asks about one missing entry at a time.
+**Scope delta**: lost — automatic distribution of a machine-readable list of names to every checkout. **disposition**: accept, subject to the Maintainer’s Decision. The agent follows project setup instructions to learn which local settings the task needs.
+
+## Review outcomes
+
+- Fresh checkout discovery — taken. The proposal names the agent entry point, the project conventions section, and the setup check before the first affected run. Verification includes a fresh clone and a second visit.
 
 ## Maintainer addition -- 2026-12-15
 
 The Maintainer wrote, “paths are machine-specific” and “It should absolutely not be a tracked file, either”.
 
-## Review -- Codex GPT-6 (independent Proposal Reviewer) -- 2026-12-15
-
-**Finding — A new checkout has no required discovery path.** The proposal says a checkout learns needed settings during setup, but says only that a project *can* describe them in setup instructions. Today `project_setting_variables` in `dev/tools/_session/environment.py` returns no variables when there are no declarations; the proposed local record starts empty. A test can therefore run without a setting the project needs, and `environment check` cannot show a declaration it has never learned. The Maintainer has since directed that `AGENTS.md` instruct fresh checkouts to set up the local environment. Specify where projects record the names and descriptions, how that instruction reaches them before relevant tests, and include a fresh-checkout example and a check that exercises the route. The choice to stop automatic distribution remains explicit in the scope delta.
-
-**Foundations**
-
-1. **Should this happen as framed?** The Maintainer's stated direction rules out the tracked file. A per-worktree record fits machine-specific values, subject to the discovery gap above.
-2. **How does it fit the project?** The existing session reader validates declarations and supplies the graph, while the local record already holds confirmed values. The change must carry both inputs through temporary checkouts together.
-3. **Best alternative.** A separate untracked worktree file keeps declarations local but adds another record and read. Keeping both in the existing record avoids that split, at the cost of changing its schema.
-4. **What would show it wrong?** A fresh checkout cannot discover a needed setting, an old value is silently trusted without a confirmed declaration, or a temporary checkout reads another worktree's values.
-
-**Coverage:** I read the proposal at `18090d92f`, the review rules, the environment guide, and the declaration and graph variable reader. I did not run tests, inspect every installer path or independently verify release tags. Migration and link safety remain implementation checks; the separate plan-stage Security Review remains required.
+The Maintainer added, “There should be AGENTS.md instructions for a fresh checkout, then, telling it to set up the local environment.”
