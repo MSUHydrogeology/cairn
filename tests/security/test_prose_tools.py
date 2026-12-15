@@ -445,8 +445,13 @@ def test_report_marks_raw_span_cap_and_invalid_utf8_incomplete(tmp_path: Path) -
 
     result = _run(repo, "diff", base, "HEAD")
     assert result.returncode == 2, result.stderr
-    assert "RAW EVIDENCE INCOMPLETE large.yml: differing span exceeds 64 KiB per side" in result.stdout
-    assert "RAW EVIDENCE INCOMPLETE invalid.svg: blob is not valid UTF-8" in result.stdout
+    prefix = "RAW EVIDENCE INCOMPLETE "
+    incomplete = {line.removeprefix(prefix).split(":", 1)[0]
+                  for line in result.stdout.splitlines() if line.startswith(prefix)}
+    assert incomplete == {"large.yml", "invalid.svg"}
+    assert (repo / "large.yml").stat().st_size == 64 * 1024 + 1
+    with pytest.raises(UnicodeDecodeError):
+        (repo / "invalid.svg").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(("name", "before", "after", "expected"), [

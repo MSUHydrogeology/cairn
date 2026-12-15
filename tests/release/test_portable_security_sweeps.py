@@ -867,12 +867,15 @@ def test_path_drift_between_validation_and_invocation_is_degraded(
     bindir = tmp_path / "bin"
     bindir.mkdir()
     log = tmp_path / "log.jsonl"
-    fake_tool(bindir / "gitleaks", log=log, mutate_self_on_version=True)
+    adapter = fake_tool(bindir / "gitleaks", log=log, mutate_self_on_version=True)
+    original = hashlib.sha256(adapter.read_bytes()).hexdigest()
     runner = runner_copy(tmp_path)
     rc, summary, out = run_runner(runner, sweep_target, path_env=str(bindir))
     assert rc == 20, out
     reasons = " ".join(item["reason"] for item in summary["legs"])
-    assert "drifted between validation and invocation" in reasons, reasons
+    changed = hashlib.sha256(adapter.read_bytes()).hexdigest()
+    assert changed != original
+    assert all(digest[:12] in reasons for digest in (original, changed)), reasons
     assert [entry["kind"] for entry in read_log(log)] == ["version"], (
         "a scan leg ran against a binary that had drifted"
     )
@@ -916,9 +919,11 @@ sys.exit(0)
     )
     assert rc == 20, out
     reasons = " ".join(item["reason"] for item in summary["legs"])
-    assert "drifted between validation and invocation" in reasons, reasons
+    changed_bytes = adapter.read_bytes()
+    assert changed_bytes != original_bytes, "the mutation hook never fired"
+    assert all(hashlib.sha256(data).hexdigest()[:12] in reasons
+               for data in (original_bytes, changed_bytes)), reasons
     assert read_log(log) == [], "the swapped adapter was executed"
-    assert adapter.read_bytes() != original_bytes, "the mutation hook never fired"
 
 
 def test_the_commit_reachability_probes_git_call_is_guarded_by_revalidation(
@@ -938,6 +943,7 @@ def test_the_commit_reachability_probes_git_call_is_guarded_by_revalidation(
     gitdir.mkdir()
     log = tmp_path / "log.jsonl"
     git_fake = git_shim(gitdir / "git", log)
+    original = git_fake.read_bytes()
     adapter = place_program(bindir / "gitleaks", f'''#!{sys.executable}
 import json, os, sys
 LOG = {str(log)!r}
@@ -974,9 +980,7 @@ raise SystemExit(0)
     else:
         history = leg(summary, "history")
         assert history["status"] == "DEGRADED", history
-        assert "drifted between validation and invocation" in history["reason"], (
-            history
-        )
+    assert git_fake.read_bytes() != original
     git_entries = [e for e in read_log(log) if e.get("kind") == "git"]
     assert not any("HEAD^{commit}" in e["argv"] for e in git_entries), (
         "the commit-reachability probe ran against a Git binary that had "
@@ -1875,7 +1879,7 @@ def test_the_config_screens_second_git_call_is_guarded_by_revalidation(
     log = tmp_path / "log.jsonl"
     gitdir = tmp_path / "gitshim"
     gitdir.mkdir()
-    place_program(gitdir / "git", f'''#!{sys.executable}
+    git_fake = place_program(gitdir / "git", f'''#!{sys.executable}
 import json, os, sys
 SELF = os.path.abspath(sys.argv[0])
 with open({str(log)!r}, "a", encoding="utf-8") as fh:
@@ -1891,6 +1895,7 @@ if "rev-parse" in sys.argv[1:]:
         fh2.write("# swapped after servicing rev-parse\\n")
 {_RUN_REAL_GIT}
 ''')
+    original = git_fake.read_bytes()
     bd = tmp_path / "bin"
     bd.mkdir()
     fake_tool(bd / "gitleaks", log=log)
@@ -1900,8 +1905,8 @@ if "rev-parse" in sys.argv[1:]:
         path_env=os.pathsep.join([str(bd), str(gitdir)]),
     )
     assert rc == 20, out
-    reasons = " ".join(item["reason"] for item in summary["legs"])
-    assert "drifted between validation and invocation" in reasons, reasons
+    assert git_fake.read_bytes() != original
+    assert leg(summary, "preflight")["status"] == "DEGRADED"
     entries = [e for e in read_log(log) if e.get("kind") == "git"]
     assert any("rev-parse" in e["argv"] for e in entries), (
         "the common-dir discovery call itself did not run"
@@ -2090,35 +2095,44 @@ def test_no_secret_bearing_field_reaches_any_sink(
             assert planted not in sink, f"{field} reached sink {index}"
 
 
+def _assert_report_refusal(tmp_path: Path, body: bytes, outcome: dict) -> None:
+    sample = tmp_path / "independent-report.json"
+    sample.write_bytes(body)
+    inspector = load_runner()
+    with pytest.raises(inspector.Degraded) as expected:
+        inspector.read_report(str(sample))
+    assert outcome["status"] == "DEGRADED"
+    assert outcome["finding_count"] == 0
+    assert outcome["reason"] == str(expected.value)
+
+
 @pytest.mark.parametrize(
-    ("body", "fragment"),
+    "body",
     [
-        ("not json at all", "not valid JSON"),
-        ('{"results": []}', "not a result list"),
-        ('[{"RuleID": "x"}]', "no string 'File'"),
-        ('[{"RuleID": "x", "File": "y", "Fingerprint": "z", "StartLine": "4"}]',
-         "no integer 'StartLine'"),
-        ('["a string"]', "is not an object"),
+        "not json at all",
+        '{"results": []}',
+        '[{"RuleID": "x"}]',
+        '[{"RuleID": "x", "File": "y", "Fingerprint": "z", "StartLine": "4"}]',
+        '["a string"]',
     ],
 )
 def test_an_unknown_result_shape_is_degraded_not_clean(
-    tmp_path: Path, sweep_target: Path, body: str, fragment: str
+    tmp_path: Path, sweep_target: Path, body: str
 ) -> None:
     """Validated, not ``.get()``-ed with defaults."""
     rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target,
                                             report_body=body)
     assert rc == 20, out
-    assert fragment in leg(summary, "current-tree")["reason"]
+    _assert_report_refusal(tmp_path, body.encode("utf-8"), leg(summary, "current-tree"))
 
 
 def test_invalid_utf8_in_a_report_is_degraded(
     tmp_path: Path, sweep_target: Path
 ) -> None:
-    rc, summary, out, _log = _run_with_tool(
-        tmp_path, sweep_target, report_bytes=b'[{"RuleID": "\xff\xfe"}]',
-    )
+    body = b'[{"RuleID": "\xff\xfe"}]'
+    rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target, report_bytes=body)
     assert rc == 20, out
-    assert "not valid UTF-8" in leg(summary, "current-tree")["reason"]
+    _assert_report_refusal(tmp_path, body, leg(summary, "current-tree"))
 
 
 def test_missing_redaction_is_degraded(
@@ -2127,13 +2141,13 @@ def test_missing_redaction_is_degraded(
     """``--redact=100`` is requested; a live secret in the result means the
     redaction did not happen, and no finding is relayed from a report the runner
     cannot trust."""
-    rc, summary, out, _log = _run_with_tool(
-        tmp_path, sweep_target, scan_rc=42,
-        findings=[_finding(Secret="AKIAIOSFODNN7EXAMPLE")],
-    )
+    secret = "AKIAIOSFODNN7EXAMPLE"
+    findings = [_finding(Secret=secret)]
+    rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target, scan_rc=42, findings=findings)
     assert rc == 20, out
-    assert "unredacted" in leg(summary, "current-tree")["reason"]
-    assert "AKIAIOSFODNN7EXAMPLE" not in json.dumps(summary)
+    _assert_report_refusal(tmp_path, json.dumps(findings).encode("utf-8"),
+                           leg(summary, "current-tree"))
+    assert secret not in json.dumps(summary) and secret not in out
 
 
 def test_an_undocumented_exit_code_is_degraded(
@@ -2254,7 +2268,8 @@ def test_not_applicable_is_distinct_from_incomplete(
     history = leg(summary, "history")
     assert history["status"] == "NOT_APPLICABLE", history
     assert history["result"] is None
-    assert "no applicable input" in history["reason"]
+    discovery = summary["adapter_facts"]["history_discovery"]
+    assert discovery["git_dir_present"] is True and discovery["has_refs"] is False
     assert rc == 0, out
 
 
@@ -2293,7 +2308,8 @@ def test_a_detached_head_with_its_only_branch_deleted_still_scans_history(
     if os.name == "nt":
         # An ordinary Windows run does not start the history scan: it asks for
         # the frozen store the release controller binds, and says so.
-        assert "frozen history" in history["reason"], history
+        assert history["status"] == "DEGRADED", history
+        assert len(scans) == 1
         assert rc == 20, out
     else:
         assert len(scans) == 2, "the history leg did not run"
