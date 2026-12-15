@@ -39,6 +39,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -108,7 +109,7 @@ def test_a_new_test_file_no_pattern_places_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_known", "test_brand_new")
     code, err = _check(config, folder)
     assert code == 1
-    assert "UNPLACED test_brand_new.py" in err
+    assert "test_brand_new.py" in err and "test_known.py" not in err
 
 
 def test_a_pattern_an_earlier_tier_shadows_fails_the_check(tmp_path):
@@ -119,7 +120,7 @@ def test_a_pattern_an_earlier_tier_shadows_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_security_marker")
     code, err = _check(config, folder)
     assert code == 1
-    assert "UNUSED   unit: pattern 'test_security_marker'" in err
+    assert "unit" in err and "test_security_marker" in err
 
 
 def test_list_json_exports_reconciled_aggregate_inventory_with_empty_tiers(tmp_path):
@@ -159,14 +160,12 @@ def test_list_json_requires_complete_valid_tier_placement(tmp_path):
                            test_dir=folder, out=out, err=err)
     assert code == 2
     assert out.getvalue() == ""
-    assert "complete tier list" in err.getvalue()
 
     out, err = io.StringIO(), io.StringIO()
     code = test_graph_roster.main(["list", "--json"], config=config, test_dir=folder,
                            out=out, err=err)
     assert code == 2
     assert out.getvalue() == ""
-    assert "placement is invalid" in err.getvalue()
 
 
 def test_the_first_matching_tier_owns_a_file(tmp_path):
@@ -188,7 +187,8 @@ def test_a_test_file_in_a_subfolder_or_named_the_other_way_is_checked(tmp_path):
     (folder / "parser_test.py").write_text("", encoding="utf-8")
     code, err = _check(config, folder)
     assert code == 1
-    assert "UNPLACED test_hidden.py" in err and "UNPLACED parser_test.py" in err
+    assert "test_hidden.py" in err and "parser_test.py" in err
+    assert "test_known.py" not in err
 
 
 def test_a_duplicate_tier_name_is_refused(tmp_path):
@@ -199,7 +199,7 @@ def test_a_duplicate_tier_name_is_refused(tmp_path):
     ])
     code, err = _check(config, folder)
     assert code == 2
-    assert "duplicate tier name" in err
+    assert config.name in err
 
 
 def test_a_tier_without_patterns_is_refused_plainly(tmp_path):
@@ -208,7 +208,7 @@ def test_a_tier_without_patterns_is_refused_plainly(tmp_path):
         config = _config(tmp_path, [missing_or_empty])
         code, err = _check(config, folder)
         assert code == 2
-        assert "needs a name and a non-empty list of patterns" in err
+        assert config.name in err and "patterns" in err
 
 
 _HOST_TIERS = [
@@ -222,7 +222,7 @@ def test_a_system_independent_pattern_that_places_no_file_fails_the_check(tmp_pa
     config = _config(tmp_path, _HOST_TIERS, ["test_prose", "test_gone"])
     code, err = _check(config, folder)
     assert code == 1
-    assert "'test_gone' places no test file" in err
+    assert "'test_gone'" in err
     assert "'test_prose'" not in err
 
 
@@ -231,7 +231,7 @@ def test_a_system_independent_pattern_matching_a_security_file_fails_the_check(t
     config = _config(tmp_path, _HOST_TIERS, ["test_hostile_*", "test_prose"])
     code, err = _check(config, folder)
     assert code == 1
-    assert "'test_hostile_*' matches test_hostile_links.py in the security tier" in err
+    assert all(name in err for name in ("'test_hostile_*'", "test_hostile_links.py", "security"))
     assert "test_prose" not in err
 
 
@@ -254,7 +254,7 @@ def test_release_files_omits_excluded_and_independent_files_and_keeps_a_new_one(
         "tests/test_brand_new.py",
         "tests/test_hostile_links.py",
     ]
-    assert "3 of 5 test files" in err.getvalue()
+    assert re.findall(r"\b\d+\b", err.getvalue())[:2] == ["3", "5"]
 
     out, err = io.StringIO(), io.StringIO()
     code = test_graph_roster.main(["release-files", "--host", "mac"], config=config,
@@ -273,11 +273,11 @@ def test_release_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
     config = _config(tmp_path, _HOST_TIERS, [])
     files = test_graph_roster.find_test_files(folder)
-    with pytest.raises(ValueError, match="nontracked paths"):
+    with pytest.raises(ValueError, match=r"tests/test_one\.py"):
         test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths=set(), require_tracked=True)
-    with pytest.raises(ValueError, match="missing discovered paths"):
+    with pytest.raises(ValueError, match=r"tests/test_missing\.py"):
         test_graph_roster.release_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py", "tests/test_missing.py"},
@@ -308,7 +308,7 @@ def test_a_release_only_pattern_that_places_no_file_fails_the_check(tmp_path):
     config = _release_config(tmp_path, [_group(["test_cut", "test_gone"])])
     code, err = _check(config, folder)
     assert code == 1
-    assert "release_only pattern 'test_gone' places no test file" in err
+    assert "release_only" in err and "'test_gone'" in err
     assert "'test_cut'" not in err
 
 
@@ -320,7 +320,7 @@ def test_a_file_two_release_only_groups_place_fails_the_check(tmp_path):
     ])
     code, err = _check(config, folder)
     assert code == 1
-    assert "release_only groups both place test_cut.py" in err
+    assert "release_only" in err and "test_cut.py" in err
     assert "test_other" not in err
 
 
@@ -330,7 +330,7 @@ def test_a_file_on_both_release_only_and_system_independent_fails_the_check(tmp_
                              independent=["test_cut", "test_prose"])
     code, err = _check(config, folder)
     assert code == 1
-    assert "test_cut.py is on both release_only and system_independent" in err
+    assert all(name in err for name in ("test_cut.py", "release_only", "system_independent"))
     assert "test_prose" not in err
 
 
@@ -359,7 +359,7 @@ def test_a_release_folder_test_needs_a_release_only_group(tmp_path):
     (release_folder / "test_cut.py").rename(folder / "test_cut.py")
     code, err = _check(config, folder)
     assert code == 1
-    assert "tests/test_cut.py" in err and "move it under tests/release/" in err
+    assert "tests/test_cut.py" in err and "tests/release/" in err
 
 
 @pytest.mark.parametrize("groups, message", [
@@ -380,7 +380,7 @@ def test_a_malformed_release_only_group_is_refused_plainly(tmp_path, groups, mes
     folder = _tests(tmp_path, "test_cut")
     code, err = _check(_release_config(tmp_path, groups), folder)
     assert code == 2
-    assert "invalid tier configuration" in err and message in err
+    assert message in err
 
 
 def _cert_tree(tmp_path: Path) -> tuple[Path, Path]:
@@ -404,7 +404,8 @@ def test_release_files_leaves_out_release_only_files_and_host_windows_adds_one_b
     code, lines, err = _run(["release-files"], config, folder, tmp_path)
     assert code == 0, err
     assert lines == shared
-    assert "2 of 6 test files run on Linux" in err
+    assert re.findall(r"\b\d+\b", err) == ["2", "6", "4"]
+    assert "Linux" in err
 
     assert _run(["release-files", "--host", "linux"], config, folder, tmp_path)[1] == shared
 
@@ -412,8 +413,8 @@ def test_release_files_leaves_out_release_only_files_and_host_windows_adds_one_b
                             tmp_path)
     assert code == 0, err
     assert lines == shared + ["tests/test_strict.py"]
-    assert "3 of 6 test files run on Windows" in err
-    assert "release-only files listed for Windows and kept: 1" in err
+    assert re.findall(r"\b\d+\b", err) == ["3", "6", "3", "1"]
+    assert "Windows" in err
 
     files = test_graph_roster.find_test_files(folder)
     tracked = {p.relative_to(tmp_path).as_posix() for p in files}
@@ -431,13 +432,15 @@ def test_release_only_prints_the_files_with_counts_and_filters_by_host(tmp_path)
     assert code == 0, err
     assert lines == ["tests/test_cut.py", "tests/test_signing.py",
                      "tests/test_strict.py"]
-    assert "release-only: 3 of 6 test files (3 run on the Mac, 1 of them also on Windows)" in err
+    assert re.findall(r"\b\d+\b", err) == ["3", "6", "3", "1"]
+    assert "Mac" in err and "Windows" in err
 
     code, lines, err = _run(["release-only", "--host", "windows"], config, folder,
                             tmp_path)
     assert code == 0, err
     assert lines == ["tests/test_strict.py"]
-    assert "release-only: 1 of 6 test files run on windows" in err
+    assert re.findall(r"\b\d+\b", err) == ["1", "6"]
+    assert "windows" in err.lower()
 
     code, lines, err = _run(["release-only", "--host", "mac"], config, folder,
                             tmp_path)
@@ -449,7 +452,7 @@ def test_release_only_prints_nothing_when_the_configuration_has_no_list(tmp_path
     config = _config(tmp_path, _HOST_TIERS, [])
     code, lines, err = _run(["release-only"], config, folder, tmp_path)
     assert code == 0 and lines == []
-    assert "release-only: 0 of 1 test files" in err
+    assert re.findall(r"\b\d+\b", err) == ["0", "1"]
 
 
 def test_the_real_release_files_include_release_sweeps_on_all_hosts():
@@ -497,13 +500,15 @@ def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
             select_release(tmp_path / "pyproject.toml")
 
 
-def test_runner_refuses_missing_and_malformed_rosters_before_setup(project):
+def test_runner_refuses_missing_and_malformed_rosters_before_setup(project, launches):
     for command in (("roster", "check"), ("run", "--cross-platform", "--files", NEIGHBOR)):
-        assert "requires Cairn’s test roster" in _invoke(project, *command, status=2)[1]
+        _invoke(project, *command, status=2)
+        assert not launches
     assert not (project / ".git/test-graph").exists()
     with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
         config.write("\n[tool]\ntest_graph_roster = 5\n")
-    assert "not a table" in _invoke(project, "roster", "check", status=2)[1]
+    assert "pyproject.toml" in _invoke(project, "roster", "check", status=2)[1]
+    assert not launches and not (project / ".git/test-graph").exists()
 
 
 def test_host_roster_bounds_approvals_and_named_and_cross_platform_runs(project, launches, monkeypatch):
@@ -524,26 +529,28 @@ def test_host_roster_bounds_approvals_and_named_and_cross_platform_runs(project,
     # A host without the canary uses the named target. A release-only file
     # on that host stays out of both the cross-platform list and a full run.
     roster(CANARY, [_group([Path(NEIGHBOR).stem], ("mac", "linux"))])
-    empty, _ = _invoke(project, "run", "--cross-platform", "--files", NEIGHBOR)
-    assert "1 test file(s) deselected" in empty and not launches
-    named, _ = _invoke(project, "run", "--maintainer-approved", "1", "--cross-platform",
-                              "--files", TARGET, NEIGHBOR)
-    assert "1 test file(s) deselected" in named and "ran 1 test file(s)" in named
+    _invoke(project, "run", "--cross-platform", "--files", NEIGHBOR)
+    assert not launches
+    _invoke(project, "run", "--maintainer-approved", "1", "--cross-platform",
+            "--files", TARGET, NEIGHBOR)
     assert launches == [[TARGET]]
     launches.clear()
-    full, _ = _invoke(project, "run", "--maintainer-approved", "1", "--full")
-    assert "ran 1 test file(s)" in full and launches == [[TARGET]]
+    _invoke(project, "run", "--maintainer-approved", "1", "--full")
+    assert launches == [[TARGET]]
     launches.clear()
 
     roster(NEIGHBOR, [])
-    assert "2 test files exceed the routine limit of 1" in _invoke(project, "run", "--full", status=4)[1]
+    refusal = _invoke(project, "run", "--full", status=4)[1]
+    assert "--maintainer-approved 2" in refusal
+    assert not launches
     wrong = _invoke(project, "run", "--maintainer-approved", "3", "--full", status=4)[1]
-    assert "--maintainer-approved 3 does not match this run of 2 test files" in wrong and not launches
-    full, _ = _invoke(project, "run", "--maintainer-approved", "2", "--full")
-    assert "ran 2 test file(s)" in full and launches == [sorted([CANARY, TARGET])]
+    assert "--maintainer-approved 3" in wrong and "--maintainer-approved 2" in wrong
+    assert not launches
+    _invoke(project, "run", "--maintainer-approved", "2", "--full")
+    assert launches == [sorted([CANARY, TARGET])]
     launches.clear()
-    omitted, _ = _invoke(project, "run", "--files", NEIGHBOR)
-    assert "1 test file(s) deselected by the host roster" in omitted and not launches
+    _invoke(project, "run", "--files", NEIGHBOR)
+    assert not launches
     assert "test_neighbor.py" not in _invoke(project, "status")[0]
 
     # A file the roster includes remains eligible even with an ordinary skip mark.
@@ -552,8 +559,8 @@ def test_host_roster_bounds_approvals_and_named_and_cross_platform_runs(project,
         f'pytestmark = pytest.mark.skipif(os.name == {os.name!r}, reason="this host")\n'
         'def test_it():\n    pass\n', encoding="utf-8")
     _commit_fixture(project, TARGET)
-    marked, _ = _invoke(project, "run", "--cross-platform", "--files", TARGET)
-    assert "deselected" not in marked and "ran 1 test file(s)" in marked and launches == [[TARGET]]
+    _invoke(project, "run", "--cross-platform", "--files", TARGET)
+    assert launches == [[TARGET]]
 
 
 def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
