@@ -122,17 +122,18 @@ def _run_count(project: Path, command: str) -> int:
 def test_count_command_and_offer_text(
         installed_project: Path, tmp_path: Path) -> None:
     skill = (installed_project / SKILL_COPY).read_text(encoding="utf-8")
-    command_matches = re.findall(r"`(find dev/rules[^`]+)`", skill)
+    command_matches = list(re.finditer(r"`(find dev/rules[^`]+)`", skill))
     assert len(command_matches) == 1
-    command = command_matches[0]
+    match = command_matches[0]
+    command = match.group(1)
 
     lines = skill.splitlines()
-    bullet_start = next(
-        index for index, line in enumerate(lines)
-        if line.startswith("- **Offer a module when a stated size is reached.**")
+    command_line = skill.count("\n", 0, match.start())
+    bullet_start = max(
+        index for index in range(command_line + 1) if lines[index].startswith("- ")
     )
     bullet_end = next(
-        index for index in range(bullet_start + 1, len(lines))
+        index for index in range(command_line + 1, len(lines))
         if lines[index].startswith("- ")
     )
     assert "--drain" in "\n".join(lines[bullet_start:bullet_end])
