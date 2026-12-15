@@ -55,7 +55,7 @@ class Tree:
         tools.mkdir(parents=True)
         for name in ("board.py", "session.py", "intent.py", "tool_startup.py"):
             shutil.copy2(TOOLS / name, tools / name)
-        for package in ("_intent", "_git_read"):
+        for package in ("_bounded", "_intent", "_git_read"):
             shutil.copytree(TOOLS / package, tools / package,
                             ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(TOOLS / "_session", tools / "_session",

@@ -13,12 +13,10 @@ import json
 import os
 import re
 import shlex
-import signal
 import stat
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
@@ -26,7 +24,7 @@ from .contained import path_has_link, read_regular_bytes, write_replacing
 from .encoder import encode_display, encode_display_path
 from .interpreter import check_interpreter_path, is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
-from .shared import LifecycleError, LockHeld, tool_folder
+from .shared import LifecycleError, LockHeld, bounded_service, tool_folder
 
 _NAMES = {
     'interpreters': {'python', 'node', 'julia', 'r', 'matlab'},
@@ -530,48 +528,15 @@ def _version(path, args):
             env[name] = os.environ[name]
     with tempfile.TemporaryDirectory(prefix='cairn-version-') as cwd:
         try:
-            process = subprocess.Popen([path, *args], cwd=cwd, env=env,
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                start_new_session=(os.name == 'posix'))
-        except OSError:
+            process = bounded_service('process').run(
+                [path, *args], env, cwd, 30, 4096, stderr_mode=subprocess.STDOUT)
+        except (OSError, RuntimeError):
             return None, 'could not start'
-        output = bytearray()
-
-        def collect():
-            while len(output) <= 4096:
-                chunk = process.stdout.read(min(1024, 4097 - len(output)))
-                if not chunk:
-                    break
-                output.extend(chunk)
-        reader = threading.Thread(target=collect, daemon=True)
-        reader.start()
-        deadline = time.monotonic() + 30
-        reason = None
-        while process.poll() is None or reader.is_alive():
-            if len(output) > 4096:
-                reason = 'output exceeded 4 KB'
-                break
-            if time.monotonic() >= deadline:
-                reason = 'timed out after 30 seconds'
-                break
-            reader.join(0.02)
-        if len(output) > 4096:
-            reason = 'output exceeded 4 KB'
-        if reason:
-            try:
-                if os.name == 'posix':
-                    os.killpg(process.pid, signal.SIGKILL)
-                else:
-                    process.kill()
-            except (ProcessLookupError, PermissionError):
-                pass
-        process.wait()
-        reader.join(timeout=1)
-        if not reader.is_alive():
-            process.stdout.close()
-        if reason:
-            return None, reason
-        decoded = bytes(output).decode('utf-8', 'replace')
+        if process.state != 'completed':
+            return None, {'timeout': 'timed out after 30 seconds',
+                          'overflow': 'output exceeded 4 KB'}.get(
+                              process.reason, 'version query did not complete')
+        decoded = process.stdout.decode('utf-8', 'replace')
         text = decoded.strip()
         if process.returncode or not text:
             first_line = decoded.partition('\n')[0].strip()

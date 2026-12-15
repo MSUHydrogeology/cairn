@@ -40,7 +40,7 @@ def run_map(tmp_path_factory):
     tools.mkdir(parents=True)
     for name in ("architecture.py", "tool_startup.py"):
         shutil.copy2(source / name, tools / name)
-    for package in ("_architecture", "_source_analysis", "_session", "_git_read", "_prose"):
+    for package in ("_bounded", "_architecture", "_source_analysis", "_session", "_git_read", "_prose"):
         shutil.copytree(source / package, tools / package, ignore=shutil.ignore_patterns("__pycache__"))
     script = tools / "architecture.py"
 

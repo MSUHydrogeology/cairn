@@ -12,9 +12,9 @@ import tempfile
 
 from . import (
     DEFAULT_TIMEOUT_SECONDS, GitReadError, HOOK_INDEX_LOCATOR_MAX_BYTES,
-    HOOK_INDEX_MAX_BYTES, OUTPUT_MAX_BYTES, ReadResult, _HOOK_INDEX_READS, _Snapshot,
+    HOOK_INDEX_MAX_BYTES, OUTPUT_MAX_BYTES, ReadResult, _HOOK_INDEX_READS, Snapshot,
 )
-from . import paths, reads
+from . import paths, reads, files
 
 
 def _one_git_path(target: str, args: tuple[str, ...]) -> str:
@@ -32,7 +32,7 @@ def _one_git_path(target: str, args: tuple[str, ...]) -> str:
 
 def _pointer_value(path: str) -> str:
     try:
-        data, _identity, _chain = paths.checked_bytes(path, 64 * 1024)
+        data, _identity, _chain = files.checked_bytes(path, 64 * 1024)
         value = data.decode("utf-8", "strict").strip()
     except (GitReadError, UnicodeError):
         raise GitReadError("hook-index-repository-unavailable") from None
@@ -51,11 +51,11 @@ def _hook_repository(
     common_path = None
     try:
         admin_info = os.lstat(admin)
-        if (not stat.S_ISDIR(admin_info.st_mode) or paths._is_reparse(admin_info)
+        if (not stat.S_ISDIR(admin_info.st_mode) or files.is_reparse(admin_info)
                 or stat.S_ISLNK(admin_info.st_mode)):
             raise GitReadError("hook-index-repository-unavailable")
         entry = os.lstat(git_entry)
-        if paths._is_reparse(entry) or stat.S_ISLNK(entry.st_mode):
+        if files.is_reparse(entry) or stat.S_ISLNK(entry.st_mode):
             raise GitReadError("hook-index-repository-unavailable")
         if stat.S_ISDIR(entry.st_mode):
             if (os.path.normcase(os.path.abspath(git_entry)) != os.path.normcase(admin)
@@ -81,7 +81,7 @@ def _hook_repository(
                 common = common_value if os.path.isabs(common_value) else os.path.join(admin, common_value)
                 common = os.path.normpath(common)
                 common_info = os.lstat(common)
-                if (not stat.S_ISDIR(common_info.st_mode) or paths._is_reparse(common_info)
+                if (not stat.S_ISDIR(common_info.st_mode) or files.is_reparse(common_info)
                         or stat.S_ISLNK(common_info.st_mode)):
                     raise GitReadError("hook-index-repository-unavailable")
                 common_path = common
@@ -94,28 +94,28 @@ def _hook_repository(
                     raise GitReadError("hook-index-repository-unavailable")
         else:
             raise GitReadError("hook-index-repository-unavailable")
-        paths._path_signature(root)
-        paths._path_signature(admin)
+        files.path_signature(root)
+        files.path_signature(admin)
     except (OSError, GitReadError):
         raise GitReadError("hook-index-repository-unavailable") from None
-    guards = [(root, paths._path_signature(root)), (admin, paths._path_signature(admin))]
+    guards = [(root, files.path_signature(root)), (admin, files.path_signature(admin))]
     if stat.S_ISREG(entry.st_mode):
-        guards.append((git_entry, paths._path_signature(git_entry, leaf_regular=True)))
+        guards.append((git_entry, files.path_signature(git_entry, leaf_regular=True)))
         if common_path is not None:
-            guards.append((common_path, paths._path_signature(common_path)))
+            guards.append((common_path, files.path_signature(common_path)))
         common_file = os.path.join(admin, "commondir")
         if os.path.lexists(common_file):
-            guards.append((common_file, paths._path_signature(common_file, leaf_regular=True)))
+            guards.append((common_file, files.path_signature(common_file, leaf_regular=True)))
             guards.append((os.path.join(admin, "gitdir"),
-                           paths._path_signature(os.path.join(admin, "gitdir"), leaf_regular=True)))
+                           files.path_signature(os.path.join(admin, "gitdir"), leaf_regular=True)))
     return root, admin, tuple(guards)
 
 
 def _hook_guards_match(guards: tuple[tuple[str, tuple[tuple[int, ...], ...]], ...]) -> bool:
     try:
-        return all(paths._component_signatures_match(
+        return all(files.component_signatures_match(
             signature,
-            paths._path_signature(path, leaf_regular=not os.path.isdir(path)))
+            files.path_signature(path, leaf_regular=not os.path.isdir(path)))
                    for path, signature in guards)
     except (OSError, GitReadError):
         return False
@@ -143,7 +143,7 @@ def _index_locator_bytes(
         raise GitReadError("hook-index-locator-invalid")
     if os.path.normcase(os.path.dirname(os.path.realpath(lexical))) != os.path.normcase(os.path.realpath(admin)):
         raise GitReadError("hook-index-locator-outside-admin")
-    data, _identity, chain = paths.checked_bytes(lexical, HOOK_INDEX_MAX_BYTES)
+    data, _identity, chain = files.checked_bytes(lexical, HOOK_INDEX_MAX_BYTES)
     if (len(data) < 8 or data[:4] != b"DIRC"
             or int.from_bytes(data[4:8], "big") not in (2, 3, 4)):
         raise GitReadError("hook-index-format-invalid")
@@ -155,26 +155,26 @@ def _hook_index_source_matches(
     expected_chain: tuple[tuple[int, ...], ...],
 ) -> bool:
     try:
-        data, _identity, chain = paths.checked_bytes(path, HOOK_INDEX_MAX_BYTES)
+        data, _identity, chain = files.checked_bytes(path, HOOK_INDEX_MAX_BYTES)
         return (hashlib.sha256(data).hexdigest() == expected_digest
-                and paths._component_signatures_match(expected_chain, chain))
+                and files.component_signatures_match(expected_chain, chain))
     except (OSError, GitReadError):
         return False
 
 
 def _materialize_hook_index(data: bytes, target: str,
-                            exclusions: tuple[str, ...]) -> tuple[str, str, _Snapshot]:
+                            exclusions: tuple[str, ...]) -> tuple[str, str, Snapshot]:
     parent_candidate = os.path.abspath(tempfile.gettempdir())
     parent = os.path.realpath(parent_candidate, strict=True)
     paths.assert_off_target(parent_candidate, parent, exclusions)
-    paths.lstat_chain(parent)
+    files.lstat_chain(parent)
     parent_resolved = os.path.realpath(parent, strict=True)
     paths.assert_off_target(parent, parent_resolved, exclusions)
     try:
         directory = tempfile.mkdtemp(prefix="cairn-hook-index-", dir=parent_resolved)
         if os.name != "nt":
             os.chmod(directory, 0o700)
-        paths.lstat_chain(directory)
+        files.lstat_chain(directory)
         resolved_dir = os.path.realpath(directory, strict=True)
         paths.assert_off_target(directory, resolved_dir, exclusions)
         path = os.path.join(directory, "index")
@@ -191,12 +191,12 @@ def _materialize_hook_index(data: bytes, target: str,
             os.fsync(fd)
         finally:
             os.close(fd)
-        copied, identity, chain = paths.checked_bytes(path, HOOK_INDEX_MAX_BYTES)
+        copied, identity, chain = files.checked_bytes(path, HOOK_INDEX_MAX_BYTES)
         digest = hashlib.sha256(copied).hexdigest()
         if copied != data or digest != hashlib.sha256(data).hexdigest():
             raise GitReadError("hook-index-snapshot-mismatch")
         info = os.lstat(path)
-        snapshot = _Snapshot(os.path.abspath(path), os.path.realpath(path, strict=True),
+        snapshot = Snapshot(os.path.abspath(path), os.path.realpath(path, strict=True),
                              (identity[0], identity[1]), info.st_size,
                              info.st_mtime_ns, info.st_ctime_ns, info.st_mode, digest)
         paths.assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
@@ -205,7 +205,7 @@ def _materialize_hook_index(data: bytes, target: str,
         try:
             if "path" in locals() and os.path.lexists(path):
                 info = os.lstat(path)
-                if stat.S_ISREG(info.st_mode) and not paths._is_reparse(info):
+                if stat.S_ISREG(info.st_mode) and not files.is_reparse(info):
                     os.unlink(path)
             if "directory" in locals() and os.path.isdir(directory):
                 os.rmdir(directory)
@@ -214,17 +214,20 @@ def _materialize_hook_index(data: bytes, target: str,
         raise
 
 
-def _hook_snapshot_matches(snapshot: _Snapshot) -> bool:
+def hook_snapshot_matches(snapshot: Snapshot) -> bool:
+    """Promises:
+    - Report whether the private hook index and its directory still match.
+    """
     try:
         parent = os.path.dirname(snapshot.lexical)
-        paths.lstat_chain(parent)
+        files.lstat_chain(parent)
         parent_info = os.lstat(parent)
-        if (not stat.S_ISDIR(parent_info.st_mode) or paths._is_reparse(parent_info)
+        if (not stat.S_ISDIR(parent_info.st_mode) or files.is_reparse(parent_info)
                 or stat.S_ISLNK(parent_info.st_mode)
                 or os.path.basename(snapshot.lexical) != "index"
                 or (os.name != "nt" and parent_info.st_mode & 0o077)):
             return False
-        data, identity, _chain = paths.checked_bytes(snapshot.lexical, HOOK_INDEX_MAX_BYTES)
+        data, identity, _chain = files.checked_bytes(snapshot.lexical, HOOK_INDEX_MAX_BYTES)
         info = os.lstat(snapshot.lexical)
         return (hashlib.sha256(data).hexdigest() == snapshot.digest
                 and identity[:2] == snapshot.identity
@@ -240,12 +243,12 @@ def _cleanup_hook_index(directory: str, path: str) -> bool:
     try:
         if os.path.lexists(path):
             info = os.lstat(path)
-            if (not stat.S_ISREG(info.st_mode) or paths._is_reparse(info)
+            if (not stat.S_ISREG(info.st_mode) or files.is_reparse(info)
                     or stat.S_ISLNK(info.st_mode)):
                 return False
             os.unlink(path)
         info = os.lstat(directory)
-        if not stat.S_ISDIR(info.st_mode) or paths._is_reparse(info) or stat.S_ISLNK(info.st_mode):
+        if not stat.S_ISDIR(info.st_mode) or files.is_reparse(info) or stat.S_ISLNK(info.st_mode):
             return False
         os.rmdir(directory)
         return True
@@ -259,7 +262,7 @@ def read_hook_index(target: str | os.PathLike[str], args: tuple[str, ...], *,
     try:
         if not isinstance(args, tuple) or args not in _HOOK_INDEX_READS:
             raise GitReadError("unsupported-hook-index-read")
-        target_path = paths._absolute(target)
+        target_path = files.absolute(target)
         if index_file is None:
             return reads.run_git(target_path, args)
         hook_cwd = os.path.abspath(os.getcwd())
@@ -272,7 +275,7 @@ def read_hook_index(target: str | os.PathLike[str], args: tuple[str, ...], *,
         directory, snapshot_path, snapshot = _materialize_hook_index(
             data, target_path, exclusions)
         try:
-            if (not _hook_snapshot_matches(snapshot)
+            if (not hook_snapshot_matches(snapshot)
                     or not _hook_index_source_matches(locator, source_digest, source_chain)
                     or not _hook_guards_match(guards)):
                 result = ReadResult("failed", None, b"",
@@ -282,13 +285,13 @@ def read_hook_index(target: str | os.PathLike[str], args: tuple[str, ...], *,
                 if executable is None:
                     result = ReadResult("absent", None, b"", "git-not-found")
                 else:
-                    result = reads._run_once(
+                    result = reads.run_once(
                         executable, target_path, args,
                         timeout=DEFAULT_TIMEOUT_SECONDS,
                         output_limit=OUTPUT_MAX_BYTES,
                         hook_index_snapshot=snapshot,
                     )
-                    if (not _hook_snapshot_matches(snapshot)
+                    if (not hook_snapshot_matches(snapshot)
                             or not _hook_index_source_matches(locator, source_digest, source_chain)
                             or not _hook_guards_match(guards)):
                         result = ReadResult("failed", result.returncode, b"",

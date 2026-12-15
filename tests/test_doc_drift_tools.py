@@ -20,6 +20,9 @@ Guards:
 - templates/modules/team-gated/_prose/markdown.py::targets
 - templates/modules/team-gated/_prose/links.py::filter_sources
 - templates/modules/team-gated/_prose/links.py::release_boundary
+- templates.skills._lib._bounded.files.windows.WindowsAPI.admit_root
+- templates.skills._lib._bounded.files.windows.WindowsAPI.open_child
+- templates.skills._lib._bounded.files.windows.WindowsAPI.read
 
 Whole-file guard reasons:
 templates/modules/team-gated/prose.py — program
@@ -162,7 +165,7 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
         lib_rel = Path("tools")
     source = CAIRN_ROOT / (lib_rel if lib_rel.parts[0] != "tools" else Path("dev") / "tools")
     lib = delivery / lib_rel
-    for package in ("_session", "_git_read"):
+    for package in ("_bounded", "_session", "_git_read"):
         shutil.copytree(source / package, lib / package,
                         ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     helper = lib / "_git_read" / "__init__.py"

@@ -241,9 +241,9 @@ def _security_sources(layout: str, command: str) -> tuple[str, dict[str, bytes]]
 
 def _helper(layout: str) -> dict[str, bytes]:
     """The Git reader package's files in *layout*, by delivery path."""
-    folder = "dev/tools/_git_read" if layout == "installed" else "templates/skills/_lib/_git_read"
     source = INSTALLED_HELPER if layout == "installed" else SOURCE_HELPER
-    return {f"{folder}/{part.name}": part.read_bytes() for part in sorted(source.glob("*.py"))}
+    return {part.relative_to(ROOT).as_posix(): part.read_bytes()
+            for part in (*source.glob("*.py"), *(source.parent / "_bounded").rglob("*.py"))}
 
 
 # --------------------------------------------------------------------------
@@ -864,7 +864,9 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=t",
                     "commit", "-q", "-m", "base"], check=True)
     shutil.copy(INSTALLED_HELPER.parent / "tool_startup.py", tools / "tool_startup.py")
-    shutil.copytree(INSTALLED_HELPER, tools / "_git_read", ignore=shutil.ignore_patterns("__pycache__"))
+    for directory in ("_git_read", "_bounded"):
+        shutil.copytree(INSTALLED_HELPER.parent / directory, tools / directory,
+                        ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(tool, tools / tool.name)
     if tool.name == "security.py":
         for name in ("core", "sweep"):

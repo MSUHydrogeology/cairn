@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -112,9 +113,7 @@ def test_a_launcher_outside_a_known_cairn_place_is_refused(tmp_path):
     install_session(tmp_path / "donor")
     for item in (tmp_path / "donor" / "dev" / "tools").iterdir():
         if item.is_dir():
-            (tools / item.name).mkdir()
-            for part in item.iterdir():
-                (tools / item.name / part.name).write_bytes(part.read_bytes())
+            shutil.copytree(item, tools / item.name)
         else:
             (tools / item.name).write_bytes(item.read_bytes())
     done = _run(tools, "session-start")
@@ -226,6 +225,10 @@ def _cairn_copy(tmp_path: Path) -> Path:
     root = tmp_path / "cairn"
     shutil.copytree(ROOT / "install", root / "install",
                     ignore=shutil.ignore_patterns("__pycache__", "container", "on-ramp"))
+    (root / "AGENTS.md").touch()
+    shutil.copytree(LIB / "_bounded", root / "templates" / "skills" / "_lib" / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copyfile(LIB / "tool_startup.py", root / "templates/skills/_lib/tool_startup.py")
     shutil.copytree(LIB / "_session", root / "templates" / "skills" / "_lib" / "_session",
                     ignore=shutil.ignore_patterns("__pycache__"))
     return root

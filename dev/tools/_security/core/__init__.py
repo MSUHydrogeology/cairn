@@ -15,7 +15,9 @@ _BOOTSTRAP = ("security.py", "_security/core/__init__.py", "tool_startup.py")
 _SOURCE_LIMIT = 1024 * 1024
 _CONTENT = "_security/content/__init__.py"
 _SWEEP = "_security/sweep/__init__.py"
-_PROCESS = "_security/core/process.py"
+_PROCESS = ("_bounded/inspection.py", *("_bounded/process/" + name for name in (
+    "__init__.py", "jobs.py", "posix.py", "windows.py")))
+_FILES = tuple("_bounded/files/" + name for name in ("__init__.py", "windows.py", "checked.py"))
 _NETWORK = (
     "_security/network/__init__.py",
     "_security/network/report.py",
@@ -25,15 +27,16 @@ _NETWORK = (
 # The Git reader's package files, as its PACKAGE_FILES names them; the loader
 # refuses a set that differs.
 _GIT_READ = tuple("_git_read/" + name for name in (
-    "__init__.py", "paths.py", "posix.py", "windows.py", "reads.py", "hook_index.py"))
+    "__init__.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
+_KERNEL = (*_PROCESS, *_FILES, *_GIT_READ)
 _COMMAND_FILES = {
-    "content": (*_GIT_READ, _CONTENT),
-    "sweep": (*_GIT_READ, _SWEEP),
+    "content": (*_KERNEL, _CONTENT),
+    "sweep": (*_KERNEL, _SWEEP),
     "audit": (
-        *_GIT_READ, _PROCESS, _CONTENT, "_security/languages/__init__.py",
+        *_KERNEL, _CONTENT, "_security/languages/__init__.py",
         "_security/languages/python/__init__.py", "_security/audit/__init__.py",
     ),
-    "verify": (_PROCESS, "_security/verify/__init__.py"),
+    "verify": (*_PROCESS, "_security/verify/__init__.py"),
     "api": (*_NETWORK, "_security/network/api.py"),
     "web": (*_NETWORK, "_security/network/web.py"),
 }
@@ -53,23 +56,35 @@ def _load_command_sources(names, tool_dir, startup, verified, audit_records):
     """Capture every source before executing a command or its dependencies."""
     kernel = Path(startup["tool_dir"]())
     root = Path(startup["repo_root"]())
-    paths = {name: (kernel if name in _GIT_READ else tool_dir) / name for name in names}
+    paths = {name: (kernel if name in _KERNEL else tool_dir) / name for name in names}
     if verified is not None:
         return {name: (path, verified[path.relative_to(root).as_posix()])
                 for name, path in paths.items()}
-    if audit_records is None:
-        reader = startup["load_package"](kernel, "_session", "_cairn_security_session")
     sources = {}
     for name, path in paths.items():
-        if audit_records is None:
-            data = reader.read_regular_bytes(path, _SOURCE_LIMIT, root=root)
-        else:
-            data = __cairn_read_bootstrap__(path, _SOURCE_LIMIT)
+        data = startup["read_source"](path, _SOURCE_LIMIT, root=root)
+        if audit_records is not None:
             digest = "sha256:" + hashlib.sha256(data).hexdigest()
             if audit_records.get(path.relative_to(root).as_posix()) != digest:
                 raise ValueError("changed audit command source")
         sources[name] = path, data
     return sources
+
+
+def _load_services(sources, startup, startup_source):
+    """Use only the command's already captured kernel bytes."""
+    if "_bounded/inspection.py" not in sources:
+        return {}
+    folder = startup["tool_dir"]()
+    captured = {name: data for name, (_, data) in sources.items() if name in _KERNEL}
+    services = startup["captured_services"](folder, captured, files=_FILES[0] in sources)
+    context = {"__cairn_process__": services["process"]}
+    if "files" in services:
+        context["__cairn_files__"] = services["files"]
+        context["__cairn_git_read__"] = startup["load_git_reader"](
+            folder, startup_source=startup_source, services=services,
+            sources={name.removeprefix("_git_read/"): captured[name] for name in _GIT_READ})
+    return context
 
 
 def _load_modules(sources, startup, verified, startup_source=None):
@@ -79,13 +94,7 @@ def _load_modules(sources, startup, verified, startup_source=None):
         "__cairn_startup_api__": startup,
         "__cairn_security_sources__": verified,
     }
-    git = {name: sources[name] for name in _GIT_READ if name in sources}
-    if git:
-        folder = next(iter(git.values()))[0].parent
-        context["__cairn_git_read__"] = startup["load_source_package"](
-            namespace + "_git", folder,
-            {name.removeprefix("_git_read/"): data for name, (_path, data) in git.items()},
-            startup_source=startup_source)
+    context.update(_load_services(sources, startup, startup_source))
     modules = {namespace: types.ModuleType(namespace)}
     modules[namespace].__path__ = []
     # Child modules use relative imports through this namespace.
@@ -98,7 +107,7 @@ def _load_modules(sources, startup, verified, startup_source=None):
     last = None
     try:
         for name, (path, data) in sources.items():
-            if name in _GIT_READ:
+            if name in _KERNEL:
                 continue
             parts = name.removesuffix(".py").split("/")[1:]
             if parts[-1] == "__init__":

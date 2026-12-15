@@ -16,9 +16,10 @@ def _published_destinations(root: Path) -> dict[str, tuple[str, ...]]:
     launcher = root / "install/scaffold.py"
     if launcher.resolve() != launcher:
         raise ValueError("scaffold launcher does not bind to this checkout")
-    result = subprocess.run(
+    process = runpy.run_path(str(root / "dev/tools/tool_startup.py"))["load_service"]("process")
+    result = process.run_text(
         [sys.executable, "-I", "-B", str(launcher), "--manifest"],
-        cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=15,
+        cwd=root, timeout=15,
     )
     if result.returncode:
         raise ValueError("scaffold did not produce the install manifest")

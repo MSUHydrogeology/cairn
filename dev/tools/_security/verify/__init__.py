@@ -83,7 +83,6 @@ from pathlib import Path
 from typing import Any
 
 from ..core import command_source_paths, load_network_policy
-from ..core.process import wait_bounded
 
 _REPO_ROOT = __cairn_startup_api__["repo_root"]()
 _LOCKFILE_REL = "dev/.cairn/cairn-lock.yml"
@@ -610,16 +609,9 @@ def _bind_runner(entry: RegistryEntry, records: dict[str, Any],
                 r"sha256:[0-9a-f]{64}", digest_record):
             raise _Degraded(f"runner apparatus record for {rel!r} has an invalid hash")
         try:
-            fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0)
-                         | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-            with os.fdopen(fd, "rb") as handle:
-                if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
-                    raise OSError("file changed")
-                source = handle.read(_SOURCE_LIMIT + 1)
+            source = __cairn_startup_api__["read_source"](path, _SOURCE_LIMIT, root=repo_root)
         except OSError as exc:
             raise _Degraded(f"runner apparatus {rel!r} became unreadable") from exc
-        if len(source) > _SOURCE_LIMIT:
-            raise _Degraded(f"runner apparatus {rel!r} exceeds its source limit")
         if "sha256:" + hashlib.sha256(source).hexdigest() != digest_record:
             raise _Degraded(f"runner apparatus {rel!r} digest mismatch (tamper / drift)")
         if rel in source_paths:
@@ -703,14 +695,6 @@ def _read_capped(path: Path, cap: int) -> bytes:
         return b""
 
 
-def _kill(proc: subprocess.Popen) -> None:
-    try:
-        proc.kill()
-        proc.wait(timeout=5.0)
-    except (ProcessLookupError, subprocess.TimeoutExpired, OSError):
-        pass
-
-
 _SOURCE_LIMIT = 4 * 1024 * 1024
 _HANDOFF_LIMIT = 6 * 1024 * 1024
 
@@ -735,7 +719,7 @@ exec(compile(sources["dev/tools/security.py"], origin, "exec", dont_inherit=True
 def _run_child(
     entry: RegistryEntry, repo_root: Path, sources: dict[str, bytes],
     command: str, credential_names: tuple[str, ...] = (),
-) -> tuple[int | None, bytes, bool, bool]:
+) -> tuple[object, bytes]:
     """Launch the admitted command from the already bound source bytes."""
     payload = json.dumps({name: base64.b64encode(data).decode("ascii")
                           for name, data in sources.items()}).encode("ascii")
@@ -753,18 +737,11 @@ def _run_child(
         out_p = cwd / "stdout.bin"
         err_p = cwd / "stderr.bin"
         with out_p.open("wb") as out_f, err_p.open("wb") as err_f:
-            proc = subprocess.Popen(
-                argv, stdout=out_f, stderr=err_f, stdin=subprocess.DEVNULL,
-                cwd=str(cwd), env=env, shell=False,
-            )
-            timed_out, overflowed = wait_bounded(
-                proc, out_p, err_p, _CHILD_TIMEOUT_S, _CHILD_OUTPUT_CAP_BYTES,
-                poll_s=_CHILD_POLL_S)
-            if timed_out or overflowed:
-                _kill(proc)
-        code = proc.poll()
+            result = __cairn_process__.run(
+                argv, env, str(cwd), _CHILD_TIMEOUT_S, stdout=out_f, stderr=err_f,
+                cap=_CHILD_OUTPUT_CAP_BYTES, poll_s=_CHILD_POLL_S)
         out_bytes = _read_capped(out_p, _CHILD_OUTPUT_CAP_BYTES)
-    return code, out_bytes, timed_out, overflowed
+    return result, out_bytes
 
 
 # ---------------------------------------------------------------------------
@@ -844,18 +821,26 @@ def _evaluate_capability(module_id: str, repo_root: Path,
                                   runner_digest=runner_digest,
                                   policy=policy_report)
     try:
-        code, out_bytes, timed_out, overflowed = _run_child(
+        result, out_bytes = _run_child(
             entry, repo_root, sources, command, credential_names)
+    except __cairn_process__.ProcessError as exc:
+        incomplete = str(exc) == "process-or-cleanup-incomplete"
+        return _degraded_leg(entry, "child cleanup incomplete" if incomplete else "isolated child could not start",
+                             child_launched=incomplete, runner_digest=runner_digest, policy=policy_report)
     except (OSError, _Degraded):
         return _degraded_leg(entry, "isolated child could not start",
                              child_launched=False, runner_digest=runner_digest,
                              policy=policy_report)
 
-    if timed_out:
+    code = result.returncode
+    if not result.cleanup_ok or result.reason == "process-or-cleanup-incomplete":
+        return _degraded_leg(entry, "child cleanup incomplete", child_launched=True,
+                             runner_digest=runner_digest, policy=policy_report)
+    if result.reason == "timeout":
         return _degraded_leg(entry, "child timed out", child_launched=True,
                               runner_digest=runner_digest,
                               policy=policy_report)
-    if overflowed:
+    if result.reason == "overflow":
         return _degraded_leg(
             entry, "child output exceeded the byte cap", child_launched=True,
             runner_digest=runner_digest, policy=policy_report)

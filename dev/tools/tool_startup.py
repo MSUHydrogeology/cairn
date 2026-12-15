@@ -491,3 +491,23 @@ def load_git_reader(folder, *, startup_source, sources=None, pins=None, services
                                startup_source=startup_source,
                                attrs={"__cairn_files__": services["files"],
                                       "__cairn_process__": services["process"]})
+
+
+def captured_services(folder, sources, *, files=True):
+    """Bind the requested services to a launcher's prior source capture.
+
+    Promises:
+    - Return process with its inspection dependency and, when requested,
+      files. Require exact member sets for each requested service. Ignore
+      unrelated launcher sources and never consult the installation on disk.
+    """
+    inspection = load_service("inspection", folder=folder, sources={
+        "inspection.py": sources["_bounded/inspection.py"]})
+    result = {}
+    for name in ("process", "files") if files else ("process",):
+        prefix = "_bounded/" + name + "/"
+        members = {key[len(prefix):]: data for key, data in sources.items()
+                   if key.startswith(prefix)}
+        result[name] = load_service(name, folder=folder, sources=members,
+                                    inspection=inspection)
+    return result

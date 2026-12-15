@@ -11,18 +11,18 @@ Promises:
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, TimeoutError
+from functools import cache
 import hashlib
 import io
 import json
 import ntpath
 import os
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 import posixpath
 import re
+import runpy
 import stat
 import struct
-import subprocess
 import sys
 import unicodedata
 from urllib.parse import unquote, urlsplit
@@ -31,8 +31,11 @@ import zipfile
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from dev.release.check_release_publication import CheckError, _git_child_env, _resolve_git
+from dev.release.check_release_publication import CheckError
 from dev.tools._prose.markdown import targets
+
+_TOOLS = Path(__file__).resolve().parents[2] / "dev" / "tools"
+_STARTUP = runpy.run_path(str(_TOOLS / "tool_startup.py"))
 
 _KEEP_PATHS = ("release/keep.json", "dev/release/keep.json")
 _ZIP_LIMIT = 64 << 20
@@ -45,41 +48,31 @@ _LOCAL_HEADER = struct.Struct("<4s5H3I2H")
 _ZIP_END = struct.Struct("<4s4H2IH")
 
 
-def _reserved(name: str) -> bool:
-    if reserved := getattr(ntpath, "isreserved", None):
-        return reserved(name)
-    return PureWindowsPath(name).is_reserved()
+@cache
+def _release_reader():
+    source = _STARTUP["read_source"](_TOOLS / "tool_startup.py", 256 << 10, root=_TOOLS)
+    return _STARTUP["load_git_reader"](_TOOLS, startup_source=source)
 
 
 def _git(root: Path, args: list[str], limit: int) -> bytes:
-    env = _git_child_env(root.parent)
-    env.update(GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="", GIT_OPTIONAL_LOCKS="0")
-    command = [str(_resolve_git()), "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
-               "--no-replace-objects", "--literal-pathspecs", *args]
     try:
-        with subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
-            assert child.stdout is not None
-            with ThreadPoolExecutor(max_workers=1) as reader:
-                try:
-                    data = reader.submit(child.stdout.read, limit + 1).result(timeout=30)
-                    if len(data) > limit:
-                        raise CheckError(f"Git {args[0]} exceeded the read limit")
-                    if child.wait(timeout=2):
-                        raise CheckError(f"Git {args[0]} could not read the selected release")
-                    return data
-                finally:
-                    if child.poll() is None:
-                        child.kill()
-    except (OSError, TimeoutError, subprocess.SubprocessError) as exc:
+        result = _release_reader().read_release(root, tuple(args), timeout=30, output_limit=limit)
+    except (OSError, RuntimeError) as exc:
         raise CheckError(f"Git {args[0]} could not finish the bounded read") from exc
+    if result.reason == "overflow":
+        raise CheckError(f"Git {args[0]} exceeded the read limit")
+    if result.state != "completed":
+        raise CheckError(f"Git {args[0]} could not finish the bounded read")
+    if result.returncode:
+        raise CheckError(f"Git {args[0]} could not read the selected release")
+    return result.stdout
 
 
 def _check_path(path: str) -> tuple[str, ...]:
     names = tuple(unicodedata.normalize("NFKC", part).casefold() for part in path.split("/"))
     if any(not part.isprintable() for part in path.split("/")) or any(
             part in ("", ".", "..", ".git") or part.endswith((" ", "."))
-            or any(char in part for char in '\\/:*?"<>|') or _reserved(part)
+            or any(char in part for char in '\\/:*?"<>|') or ntpath.isreserved(part)
             for part in names):
         raise CheckError(f"unsafe release path {path!r}")
     return names
@@ -267,17 +260,11 @@ def verified_digest(root: Path, tag: str, expected: str, archive: Path) -> str:
     - Return the SHA-256 of the same bounded ZIP snapshot checked against the tag.
     - Refuse wrong identity, unsafe or missing members, or unreadable input.
     """
-    import runpy
-
-    tools = Path(__file__).resolve().parents[2] / "dev" / "tools"
-    startup = runpy.run_path(str(tools / "tool_startup.py"))
-    git_read = startup["load_package"](
-        tools, "_session", "_cairn_release_zip_session").load_git_read_helper()
-
+    files = _STARTUP["load_service"]("files")
     _, entries = _release_inputs(root, tag, expected)
     try:
-        data, _, _ = git_read.checked_bytes(str(archive.absolute()), _ZIP_LIMIT)
-    except (OSError, git_read.GitReadError) as exc:
+        data, _, _ = files.checked_bytes(str(archive.absolute()), _ZIP_LIMIT)
+    except (OSError, files.FileError) as exc:
         raise CheckError("could not read the exact regular ZIP file") from exc
     _verify_zip(data, tag, entries)
     return hashlib.sha256(data).hexdigest()

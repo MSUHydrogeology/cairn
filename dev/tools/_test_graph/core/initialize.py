@@ -129,7 +129,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
                 handle.write(content)
 
     try:
-        paths.session_kernel().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
+        paths.file_service().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
                                    before_replace=write_canaries)
     except BaseException:
         for path in reversed(made):
@@ -221,7 +221,7 @@ def convert_table(start):
             raise ValueError('pyproject.toml would exceed 64 KiB')
         if config.read_pyproject(root) != parsed:
             raise ValueError('pyproject.toml changed while it was read')
-        paths.session_kernel().write_replacing(target, text.encode('utf-8'), mode=None)
+        paths.file_service().write_replacing(target, text.encode('utf-8'), mode=None)
     except (ValueError, StopIteration, tomllib.TOMLDecodeError, KeyError):
         return root, False, section
     return root, True, section

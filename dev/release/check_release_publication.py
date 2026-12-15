@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -31,6 +32,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+_ROOT = Path(__file__).resolve().parents[2]
 _API_ROOT = "https://api.github.com/repos"
 _GITHUB_GIT_ROOT = "https://github.com"
 _HTTP_TIMEOUT_SECONDS = 30
@@ -107,18 +109,19 @@ def _git_child_env(ceiling: Path) -> dict[str, str]:
     return env
 
 
+def _run_program(argv, *, cwd, env, timeout):
+    startup = _ROOT / "dev/tools/tool_startup.py"
+    service = runpy.run_path(str(startup))["load_service"]("process")
+    return service.run_text(argv, cwd=cwd, env=env, timeout=timeout, errors="replace")
+
+
 def _run_git(git: Path, args: list[str], *, cwd: Path,
              env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     try:
-        return subprocess.run(
-            [str(git), *args], cwd=cwd, env=env, shell=False,
-            stdin=subprocess.DEVNULL, capture_output=True, text=True,
-            encoding="utf-8", errors="replace",
-            check=False, timeout=_GIT_TIMEOUT_SECONDS,
-        )
+        return _run_program([str(git), *args], cwd=cwd, env=env, timeout=_GIT_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as exc:
         raise CheckError(f"Git command timed out after {_GIT_TIMEOUT_SECONDS} seconds") from exc
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         raise CheckError(f"Git command could not run: {_safe_detail(exc)}") from exc
 
 
@@ -228,17 +231,13 @@ def _fetch_release(owner: str, repository: str, tag: str,
                else _api_child_command(owner, repository, tag, asset))
     try:
         with tempfile.TemporaryDirectory(prefix="cairn-release-api-") as raw_cwd:
-            result = subprocess.run(
-                command, cwd=raw_cwd, env=_api_child_env(), shell=False,
-                stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                encoding="utf-8", errors="replace", check=False,
-                timeout=_HTTP_TIMEOUT_SECONDS,
-            )
+            result = _run_program(command, cwd=raw_cwd, env=_api_child_env(),
+                                  timeout=_HTTP_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as exc:
         raise CheckError(
             f"GitHub Release API request timed out after {_HTTP_TIMEOUT_SECONDS} seconds"
         ) from exc
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         raise CheckError(
             f"GitHub Release API worker could not run: {_safe_detail(exc)}") from exc
     if result.returncode != 0:
@@ -329,7 +328,7 @@ def _query_remote_tag(git: Path, remote: str, tag: str,
 
 def _archive_proof(tag: str, expected_commit: str, archive: Path) -> tuple[str, str]:
     if not __package__:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        sys.path.insert(0, str(_ROOT))
     from dev.release import build_release_zip
 
     try:

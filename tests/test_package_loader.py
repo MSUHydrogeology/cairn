@@ -188,7 +188,7 @@ def test_the_graph_stops_with_one_named_line_without_its_session_kernel(tmp_path
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])
 def test_prose_diff_exits_2_with_an_incomplete_line_without_its_session_kernel(tmp_path, damage):
-    tools = _tools(tmp_path / "project", "prose.py", "tool_startup.py", "_git_read", "_prose")
+    tools = _tools(tmp_path / "project", "prose.py", "tool_startup.py", "_bounded", "_git_read", "_prose")
     if damage == "linked":
         outside = tmp_path / "outside"
         shutil.copytree(TOOLS / "_session", outside, ignore=shutil.ignore_patterns("__pycache__"))

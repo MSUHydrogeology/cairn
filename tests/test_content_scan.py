@@ -26,7 +26,7 @@ Guards:
 - templates/modules/team-gated/_security/content/__init__.py::check_commit_text
 - templates/modules/team-gated/_security/content/__init__.py::load_url_allowlist
 - templates/modules/team-gated/_security/content/__init__.py::scan_text
-- templates/skills/_lib/tool_startup.py::load_source_package
+- templates/skills/_lib/tool_startup.py::load_git_reader
 
 Whole-file guard reasons:
 templates/modules/team-gated/_security/content/__init__.py — computed-load
@@ -1123,7 +1123,10 @@ def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
     import types
 
     lib = CAIRN_ROOT / "templates" / "skills" / "_lib"
-    folder = tmp_path / "_git_read"
+    (tmp_path / "AGENTS.md").touch()
+    folder = tmp_path / "dev/tools/_git_read"
+    shutil.copytree(lib / "_bounded", folder.parent / "_bounded", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(lib / "_bounded", folder, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(lib / "_git_read", folder, ignore=shutil.ignore_patterns("__pycache__"))
     helper = folder / "__init__.py"
     marker = tmp_path / "planted-ran"

@@ -198,7 +198,7 @@ def python_program(config, root, key='python_interpreter'):
     layout = []
     for directory in (folder, folder.parent):
         try:
-            data = test_graph_paths.session_kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
+            data = test_graph_paths.file_service().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
         except FileNotFoundError:
             data = b''
         layout.append(hashlib.sha256(data).hexdigest())

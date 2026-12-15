@@ -771,7 +771,7 @@ def _settings_hash(root, config):
         return hashlib.sha256(b'').hexdigest()
     try:
         if settings == 'pyproject.toml':
-            raw = test_graph_paths.session_kernel().read_regular_bytes(
+            raw = test_graph_paths.file_service().read_regular_bytes(
                 Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
@@ -874,7 +874,7 @@ def _python_root(parts, prefixes):
             or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
         raise ValueError('unusable project Python installation root')
     path = parent.joinpath(*names)
-    if test_graph_paths.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
+    if test_graph_paths.file_service().path_has_link(path, root=parent) or path.resolve() != path:
         raise ValueError('the project Python installation root changed')
     return path
 

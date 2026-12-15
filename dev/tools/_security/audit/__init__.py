@@ -5,21 +5,17 @@
 """Check an approved language audit and report each result."""
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 import os
-import signal
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 from typing import NamedTuple
 
 from .. import content
 from ..core import command_source_paths
-from ..core.process import wait_bounded
 from ..languages import AuditDegraded, plugin_for
 from ..languages import _AGG_CLEAN, _AGG_DEGRADED, _AGG_FINDINGS, _AGG_INCOMPLETE
 
@@ -163,9 +159,6 @@ _TOOL_OUTPUT_CAP_BYTES = 8 * 1024 * 1024
 _TOOL_POLL_S = 0.05
 _TOOL_KILL_GRACE_S = 5.0
 
-_POSIX = (os.name == "posix")
-_SIGKILL = getattr(signal, "SIGKILL", signal.SIGTERM)
-
 #: Control characters kept verbatim when rendering tool output (TAB, LF).
 _CONTROL_KEEP = frozenset((0x09, 0x0A))
 
@@ -259,248 +252,6 @@ def describe_child_env(passthrough: tuple[str, ...] = ()) -> str:
             "pass-through of: " + ", ".join(sorted(passthrough)))
 
 
-def _process_group_alive(process_group: int) -> bool:
-    """Return whether a POSIX process group still has a live member."""
-    try:
-        os.killpg(process_group, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
-def _wait_process_group_exit(process_group: int, deadline: float) -> bool:
-    while time.monotonic() < deadline:
-        if not _process_group_alive(process_group):
-            return True
-        time.sleep(_TOOL_POLL_S)
-    return not _process_group_alive(process_group)
-
-
-class _JobUnavailable(Exception):
-    """The Windows job that bounds a tool's process tree could not be built."""
-
-
-class _WindowsJob:
-    """Windows only: one Job Object with kill-on-close holding one tool run.
-
-    The child is started suspended, joins the job, and only then runs, so no
-    descendant it starts directly can leave the job. **Named residual:** a
-    process started through a broker that lives outside the job (WMI, Task
-    Scheduler) is not in the job and is not ended with it. Ending the job
-    (a timeout, a flood, or leaving the ``with`` block) terminates every
-    process still in it, and
-    :meth:`_wait_empty` confirms the job is empty before the temporary working
-    folder is removed -- a straggler holding ``stderr.bin`` open would
-    otherwise make that removal raise ``PermissionError``. Standard library
-    only (``ctypes``); system DLLs are loaded from ``System32`` alone. Any
-    failure to build the job raises :class:`_JobUnavailable`: the tool is then
-    not run, never run unbounded."""
-
-    def __init__(self) -> None:
-        self._c = None
-        self._k = None
-        self._nt = None
-        self._accounting = None
-        self._job = None
-        self.clean = True
-
-    def __enter__(self) -> "_WindowsJob":
-        import ctypes as C
-        from ctypes import wintypes as W
-        if C.sizeof(C.c_void_p) != 8:
-            raise _JobUnavailable("windows-job-abi-unavailable")
-
-        class _Basic(C.Structure):
-            _fields_ = [("process_time", C.c_int64), ("job_time", C.c_int64),
-                        ("flags", W.DWORD), ("minimum", C.c_size_t),
-                        ("maximum", C.c_size_t), ("processes", W.DWORD),
-                        ("affinity", C.c_size_t), ("priority", W.DWORD),
-                        ("scheduling", W.DWORD)]
-
-        class _Counters(C.Structure):
-            _fields_ = [(name, C.c_uint64) for name in
-                        ("read_ops", "write_ops", "other_ops", "read_bytes",
-                         "write_bytes", "other_bytes")]
-
-        class _Extended(C.Structure):
-            _fields_ = [("basic", _Basic), ("io", _Counters),
-                        ("process_memory", C.c_size_t),
-                        ("job_memory", C.c_size_t),
-                        ("peak_process_memory", C.c_size_t),
-                        ("peak_job_memory", C.c_size_t)]
-
-        class _Accounting(C.Structure):
-            _fields_ = [("times", C.c_int64 * 4), ("page_faults", W.DWORD),
-                        ("total_processes", W.DWORD),
-                        ("active_processes", W.DWORD),
-                        ("terminated_processes", W.DWORD)]
-
-        if (C.sizeof(_Basic) != 64 or C.sizeof(_Extended) != 144
-                or C.sizeof(_Accounting) != 48):
-            raise _JobUnavailable("windows-job-abi-unavailable")
-        try:
-            kernel = C.WinDLL("kernel32.dll", winmode=0x800, use_last_error=True)
-            ntdll = C.WinDLL("ntdll.dll", winmode=0x800)
-            kernel.CreateJobObjectW.argtypes = [C.c_void_p, W.LPCWSTR]
-            kernel.CreateJobObjectW.restype = C.c_void_p
-            kernel.SetInformationJobObject.argtypes = [
-                C.c_void_p, C.c_int, C.c_void_p, W.DWORD]
-            kernel.SetInformationJobObject.restype = W.BOOL
-            kernel.QueryInformationJobObject.argtypes = [
-                C.c_void_p, C.c_int, C.c_void_p, W.DWORD, C.c_void_p]
-            kernel.QueryInformationJobObject.restype = W.BOOL
-            kernel.AssignProcessToJobObject.argtypes = [C.c_void_p, C.c_void_p]
-            kernel.AssignProcessToJobObject.restype = W.BOOL
-            kernel.TerminateJobObject.argtypes = [C.c_void_p, W.UINT]
-            kernel.TerminateJobObject.restype = W.BOOL
-            kernel.OpenProcess.argtypes = [W.DWORD, W.BOOL, W.DWORD]
-            kernel.OpenProcess.restype = C.c_void_p
-            kernel.CloseHandle.argtypes = [C.c_void_p]
-            kernel.CloseHandle.restype = W.BOOL
-            ntdll.NtResumeProcess.argtypes = [C.c_void_p]
-            ntdll.NtResumeProcess.restype = C.c_long
-        except (AttributeError, OSError):
-            raise _JobUnavailable("windows-job-api-unavailable") from None
-        job = kernel.CreateJobObjectW(None, None)
-        if not job:
-            raise _JobUnavailable("windows-job-create-failed")
-        limits = _Extended()
-        limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        # 9 = JobObjectExtendedLimitInformation
-        if not kernel.SetInformationJobObject(
-                job, 9, C.byref(limits), C.sizeof(limits)):
-            kernel.CloseHandle(job)
-            raise _JobUnavailable("windows-job-limit-failed")
-        self._c, self._k, self._nt = C, kernel, ntdll
-        self._accounting, self._job = _Accounting, job
-        return self
-
-    def adopt(self, proc) -> None:
-        """Put the suspended child in the job, then let it run. A failure is
-        raised; the caller kills the child (see :meth:`abort`)."""
-        handle = None
-        try:
-            # PROCESS_TERMINATE | PROCESS_SET_QUOTA | PROCESS_SUSPEND_RESUME
-            handle = self._k.OpenProcess(0x0001 | 0x0100 | 0x0800, False,
-                                         proc.pid)
-            if (not handle
-                    or not self._k.AssignProcessToJobObject(self._job, handle)
-                    or self._nt.NtResumeProcess(handle) < 0):
-                raise _JobUnavailable("windows-job-adopt-failed")
-        finally:
-            if handle:
-                self._k.CloseHandle(handle)
-
-    @staticmethod
-    def abort(proc) -> None:
-        """Kill a child that must not be left running (or left suspended)."""
-        try:
-            proc.kill()
-            proc.wait(timeout=_TOOL_KILL_GRACE_S)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-
-    def _active(self) -> int | None:
-        info = self._accounting()
-        # 1 = JobObjectBasicAccountingInformation
-        if not self._k.QueryInformationJobObject(
-                self._job, 1, self._c.byref(info), self._c.sizeof(info), None):
-            return None
-        return info.active_processes
-
-    def _wait_empty(self) -> bool:
-        deadline = time.monotonic() + _TOOL_KILL_GRACE_S
-        while self._active() != 0:
-            if time.monotonic() >= deadline:
-                return False
-            time.sleep(_TOOL_POLL_S)
-        return True
-
-    def _terminate(self) -> bool:
-        if not self._k.TerminateJobObject(self._job, 1):
-            return False
-        return self._wait_empty()
-
-    def kill_tree(self, proc) -> bool:
-        """Terminate every process in the job; ``False`` if any survives."""
-        ok = self._terminate()
-        try:
-            proc.wait(timeout=_TOOL_KILL_GRACE_S)
-        except subprocess.TimeoutExpired:
-            ok = False
-        return ok
-
-    def __exit__(self, *exc_info) -> bool:
-        if self._job is not None:
-            if self._active() != 0:
-                self.clean = self._terminate()
-            self._k.CloseHandle(self._job)  # kill-on-close is the backstop
-            self._job = None
-        return False
-
-
-def _tool_job():
-    """The per-run process-tree job: a Windows Job Object, nothing on POSIX
-    (where the child's own process group does this work)."""
-    return contextlib.nullcontext() if _POSIX else _WindowsJob()
-
-
-def _kill_tree(proc, process_group: int | _WindowsJob | None = None) -> bool:
-    """Terminate, then kill, the child **and its descendants**.
-
-    On POSIX the child is started in its own session/process group, so the
-    signal reaches a grandchild the tool spawned; a tool that outlives its own
-    timeout through a detached helper is the failure this closes. On Windows
-    ``process_group`` is the run's kill-on-close Job Object
-    (:class:`_WindowsJob`), which holds the child and everything it starts and
-    is terminated as a whole. Returns ``False`` if cleanup could not be
-    completed -- reported, never silent."""
-    if not _POSIX:  # pragma: no cover -- exercised only on native Windows
-        if isinstance(process_group, _WindowsJob):
-            return process_group.kill_tree(proc)
-        try:
-            proc.kill()
-            proc.wait(timeout=_TOOL_KILL_GRACE_S)
-            return True
-        except ProcessLookupError:
-            return True
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-
-    group = proc.pid if process_group is None else process_group
-    try:
-        os.killpg(group, signal.SIGTERM)
-    except ProcessLookupError:
-        return True
-    except OSError:
-        return False
-
-    # The leader may exit immediately while a descendant ignores SIGTERM.
-    # Group existence, not leader status, decides whether escalation is owed.
-    if _wait_process_group_exit(
-            group, time.monotonic() + _TOOL_KILL_GRACE_S):
-        try:
-            proc.wait(timeout=0)
-        except (ProcessLookupError, subprocess.TimeoutExpired):
-            pass
-        return True
-
-    try:
-        os.killpg(group, _SIGKILL)
-    except ProcessLookupError:
-        return True
-    except OSError:
-        return False
-    try:
-        proc.wait(timeout=_TOOL_KILL_GRACE_S)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
-        pass
-    return _wait_process_group_exit(
-        group, time.monotonic() + _TOOL_KILL_GRACE_S)
-
-
 def _read_capped(path: Path, cap: int) -> tuple[bytes, bool]:
     try:
         size = path.stat().st_size
@@ -558,9 +309,8 @@ def _run_tool(argv: list[str], *, label: str,
     **Two named residuals, stated rather than discovered.** (a) The byte cap
     bounds *this process's* memory -- it does **not** bound what the child
     writes to its own disk. (b) Descendant cleanup uses a POSIX process group;
-    on Windows it uses a kill-on-close Job Object, which also ends any
-    straggler when the tool exits normally, so the temporary folder can be
-    removed. If that job cannot be built the tool is not run
+    on Windows it uses a kill-on-close Job Object. Both stop remaining
+    workers even on normal exit. Unconfirmed cleanup degrades the result. If that job cannot be built the tool is not run
     (``"job-unavailable"``, DEGRADED).
 
     Target paths are passed by the caller as resolved + contained absolutes, so
@@ -569,54 +319,27 @@ def _run_tool(argv: list[str], *, label: str,
     child_env = build_child_env() if env is None else env
     limit = _TOOL_OUTPUT_CAP_BYTES if output_cap is None else output_cap
     budget = _TOOL_TIMEOUT_S if timeout is None else timeout
-    popen_kwargs = {"start_new_session": True} if _POSIX else {}
-    if not _POSIX:
-        # CREATE_SUSPENDED: the child joins its Job Object before it runs.
-        popen_kwargs = {"creationflags": 0x00000004}
     try:
-        with tempfile.TemporaryDirectory(prefix="cairn-audit-") as neutral, \
-                _tool_job() as job:
+        with tempfile.TemporaryDirectory(prefix="cairn-audit-") as neutral:
             out_p = Path(neutral) / "stdout.bin"
             err_p = Path(neutral) / "stderr.bin"
-            handle_out = out_p.open("wb")
-            handle_err = err_p.open("wb")
-            proc = None
-            try:
-                proc = subprocess.Popen(  # noqa: S603 -- fixed argv, shell=False
-                    argv, cwd=neutral, shell=False, env=child_env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=handle_out, stderr=handle_err, **popen_kwargs,
-                )
-                process_group = proc.pid if _POSIX else None
-                if job is not None:
-                    job.adopt(proc)
-                    process_group = job
-            except BaseException:
-                if job is not None and proc is not None:
-                    job.abort(proc)  # never leave a suspended child behind
-                raise
-            finally:
-                handle_out.close()
-                handle_err.close()
-            timed_out, overflowed = wait_bounded(proc, out_p, err_p, budget, limit, poll_s=_TOOL_POLL_S)
-            cleanup_ok = True
-            if timed_out or overflowed:
-                cleanup_ok = _kill_tree(proc, process_group)
-            else:
-                proc.wait()
+            with out_p.open("wb") as out, err_p.open("wb") as err:
+                proc = __cairn_process__.run(
+                    argv, child_env, neutral, budget, stdout=out, stderr=err,
+                    cap=limit, poll_s=_TOOL_POLL_S, grace=_TOOL_KILL_GRACE_S)
+            timed_out = proc.reason == "timeout"
+            overflowed = proc.reason == "overflow"
+            cleanup_ok = proc.cleanup_ok and proc.reason != "process-or-cleanup-incomplete"
             out_raw, out_over = _read_capped(out_p, limit)
             err_raw, err_over = _read_capped(err_p, limit)
     except FileNotFoundError:
         print(f"[{label}] NOT INSTALLED in the active interpreter "
               f"({sys.executable}); cannot run this pass.", file=sys.stderr)
         return ToolRun(127, "tool-absent", "", "")
-    except _JobUnavailable as exc:
-        print(f"[{label}] the Windows job that bounds this tool's process "
-              f"tree could not be built ({exc}); the tool was not run.",
-              file=sys.stderr)
-        return ToolRun(127, "job-unavailable", "", "")
-    if job is not None and not job.clean:
-        cleanup_ok = False
+    except __cairn_process__.ProcessError as exc:
+        print(f"[{label}] could not supervise the tool ({exc}).", file=sys.stderr)
+        status = "job-unavailable" if str(exc).startswith("windows-") else "cleanup-failed"
+        return ToolRun(127, status, "", "")
 
     out_text, out_replaced = _decode_tool_bytes(out_raw)
     err_text, err_replaced = _decode_tool_bytes(err_raw)

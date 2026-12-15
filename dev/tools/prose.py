@@ -45,14 +45,15 @@ def _load_command(command, startup, session):
     """Capture the selected files, then pass their loaded dependencies directly."""
     folder = _TOOL_DIR / "_prose"
     members = _COMMAND_FILES[command]
-    session.read_regular_bytes(folder / "__init__.py", _SOURCE_LIMIT, root=_TOOL_DIR)
+    startup["read_source"](folder / "__init__.py", _SOURCE_LIMIT, root=_TOOL_DIR)
     sources = {
-        name: session.read_regular_bytes(folder / (name + ".py"), _SOURCE_LIMIT, root=_TOOL_DIR)
+        name: startup["read_source"](folder / (name + ".py"), _SOURCE_LIMIT, root=_TOOL_DIR)
         for name in members
     }
     repo_root = startup["repo_root"]()
     attrs = {"_REPO_ROOT": repo_root, "_ROOT": os.fspath(repo_root),
-             "_TOOL_DIR": _TOOL_DIR, "_SESSION": session}
+             "_TOOL_DIR": _TOOL_DIR, "_SESSION": session,
+             "_FILES": session.bounded_service("files")}
     if "tracked" in members:
         try:
             reader = session.load_git_read_helper()

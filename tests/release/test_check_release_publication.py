@@ -297,16 +297,14 @@ def test_public_command_bounds_slow_resolver_worker(
     assert elapsed < 1.0
 
 
-# Declared exception (internal hook): Hook: checker.subprocess.run replaced to raise TimeoutExpired, called through private _run_git; a hung git cannot be produced in test time.
+# Declared exception (internal hook): Hook: checker._run_program replaced to raise TimeoutExpired, called through private _run_git; a hung git cannot be produced in test time.
 def test_git_timeout_is_bounded_and_fails_closed(
         monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     def timed_out(argv, **kwargs):
-        assert kwargs["shell"] is False
-        assert kwargs["stdin"] is subprocess.DEVNULL
         assert kwargs["timeout"] == checker._GIT_TIMEOUT_SECONDS == 30
         raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
 
-    monkeypatch.setattr(checker.subprocess, "run", timed_out)
+    monkeypatch.setattr(checker, "_run_program", timed_out)
     with pytest.raises(checker.CheckError, match="Git command timed out after 30"):
         checker._run_git(Path("/host/git"), ["check-ref-format", "refs/tags/x"],
                          cwd=tmp_path, env=checker._git_child_env(tmp_path.parent))
@@ -322,7 +320,7 @@ def test_public_command_refuses_a_lightweight_tag_and_accepts_an_annotated_one(
     lightweight tag is refused for what it is, not because the read failed."""
     repo, commit, _tag_object = _local_repo(tmp_path, annotated=annotated)
     _install_api(monkeypatch)
-    real_run = subprocess.run
+    real_run = subprocess.Popen
 
     def read_the_local_repository(argv, **kwargs):
         mapped = [str(part) for part in argv]
@@ -332,7 +330,7 @@ def test_public_command_refuses_a_lightweight_tag_and_accepts_an_annotated_one(
             mapped[mapped.index(REMOTE_URL)] = str(repo)
         return real_run(mapped, **kwargs)
 
-    monkeypatch.setattr(checker.subprocess, "run", read_the_local_repository)
+    monkeypatch.setattr(checker.subprocess, "Popen", read_the_local_repository)
     result = checker.main([
         "--repository", f"{OWNER}/{REPOSITORY}", "--tag", TAG,
         "--expected-commit", commit,
@@ -392,13 +390,14 @@ def test_public_command_ignores_hostile_git_configuration_and_proxy(
     )
     assert commit in control.stdout
 
-    real_run = subprocess.run
+    real_run = subprocess.Popen
     observed: list[tuple[list[str], Path, dict[str, str]]] = []
 
     def observe_git(argv, **kwargs):
         normalized = [str(part) for part in argv]
         cwd = Path(kwargs["cwd"]).resolve()
         child_env = kwargs["env"]
+        assert kwargs["shell"] is False
         assert kwargs["stdin"] is subprocess.DEVNULL
         observed.append((normalized, cwd, child_env))
         assert Path(normalized[0]).resolve() == git
@@ -429,7 +428,7 @@ def test_public_command_ignores_hostile_git_configuration_and_proxy(
             return real_run(mapped, **kwargs)
         return real_run(normalized, **kwargs)
 
-    monkeypatch.setattr(checker.subprocess, "run", observe_git)
+    monkeypatch.setattr(checker.subprocess, "Popen", observe_git)
     result = checker.main([
         "--repository", f"{OWNER}/{REPOSITORY}", "--tag", TAG,
         "--expected-commit", commit,

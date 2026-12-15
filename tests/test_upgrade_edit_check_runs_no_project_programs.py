@@ -774,9 +774,12 @@ def _mutated_scaffold_root(tmp_path: Path) -> Path:
     installer.mkdir(parents=True)
     shutil.copyfile(ROOT / "install" / "scaffold.py", installer / "scaffold.py")
     shutil.copytree(ROOT / "install" / "_scaffold", installer / "_scaffold")
+    (copied / "AGENTS.md").touch()
     lib = copied / "templates" / "skills" / "_lib"
     lib.mkdir(parents=True)
     shutil.copyfile(ROOT / "templates" / "skills" / "_lib" / "tool_startup.py", lib / "tool_startup.py")
+    shutil.copytree(ROOT / "templates" / "skills" / "_lib" / "_bounded", lib / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "templates" / "skills" / "_lib" / "_git_read", lib / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"))
     source = installer / "_scaffold" / "upgrade.py"

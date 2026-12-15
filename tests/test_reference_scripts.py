@@ -33,7 +33,6 @@ Guards:
 - templates/modules/team-gated/_prose/__init__.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
-- templates/modules/team-gated/_security/core/process.py
 - templates/modules/team-gated/_security/sweep/__init__.py
 - templates/modules/team-gated/_security/audit/__init__.py
 - templates/modules/team-gated/_security/verify/__init__.py
@@ -72,7 +71,6 @@ templates/modules/team-gated/prose.py — copy
 templates/modules/team-gated/_prose/__init__.py — copy
 templates/modules/team-gated/_prose/diff.py — copy
 templates/modules/team-gated/_prose/replace.py — copy
-templates/modules/team-gated/_security/core/process.py — copy
 templates/modules/team-gated/_security/sweep/__init__.py — copy
 templates/modules/team-gated/_security/audit/__init__.py — copy
 templates/modules/team-gated/_security/verify/__init__.py — copy
@@ -177,7 +175,6 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_prose/replace.py", "dev/tools/_prose/replace.py"),
     ],
     "security": [
-        ("team-gated/_security/core/process.py", "dev/tools/_security/core/process.py"),
         ("team-gated/_security/sweep/__init__.py", "dev/tools/_security/sweep/__init__.py"),
         ("team-gated/_security/audit/__init__.py", "dev/tools/_security/audit/__init__.py"),
         ("team-gated/_security/verify/__init__.py", "dev/tools/_security/verify/__init__.py"),

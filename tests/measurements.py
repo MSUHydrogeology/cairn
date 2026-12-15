@@ -65,7 +65,7 @@ def _load_verified_git_read():
     """Load this delivery's sibling Git reader package from its files' bytes.
 
     A standalone delivery keeps its tools in ``tools/``, which is not a Cairn
-    tool place, so this builds the package with ``load_source_package`` directly.
+    tool place, so this supplies captured sources to ``load_git_reader``.
     """
     folder = _REPO_ROOT / "dev" / "tools"
     if not folder.exists():
@@ -79,11 +79,16 @@ def _load_verified_git_read():
             copy.write_bytes(startup_source)
             startup = runpy.run_path(
                 str(copy), init_globals={"__cairn_startup_file__": startup_path})
-        package = folder / "_git_read"
-        module = startup["load_source_package"](
-            "_cairn_verified_git_read", package,
-            lambda name: (package / name).read_bytes(),
-            startup_source=startup_source)
+
+        def capture(directory):
+            return {source.relative_to(directory).as_posix(): startup["read_source"](
+                source, 256 << 10, root=folder) for source in directory.rglob("*.py")}
+
+        services = startup["captured_services"](folder, {
+            "_bounded/" + key: value for key, value in capture(folder / "_bounded").items()})
+        module = startup["load_git_reader"](
+            folder, startup_source=startup_source, sources=capture(folder / "_git_read"),
+            services=services)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

@@ -168,6 +168,8 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     )
     dest = dest_dir / "sweep_fixture.py"
     dest.write_text(text, encoding="utf-8")
+    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_bounded", dest_dir / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", dest_dir / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     (tmp_path / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
@@ -2907,7 +2909,8 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
 @pytest.mark.skipif(os.name != "posix",
                     reason="the POSIX Git shim; Windows reaches Git through a compiled relay")
 @pytest.mark.parametrize("damage", ["changed", "missing"])
-def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, damage):
+@pytest.mark.parametrize("member", ["worker.py", "posix.py"])
+def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, damage, member):
     runner = load_runner()
     real_git = shutil.which("git")
     if not real_git:
@@ -2924,7 +2927,7 @@ def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, d
     runner._write_git_shim(str(shim_path), token, target, str(log), "damaged", False,
                            "production")
     text = shim_path.read_text(encoding="utf-8")
-    entry = re.search(r"'posix\.py': '([A-Za-z0-9+/=]+)', ", text)
+    entry = re.search(rf"'{re.escape(member)}': '([A-Za-z0-9+/=]+)', ", text)
     assert entry is not None
     if damage == "changed":
         planted = base64.b64encode(b"raise SystemExit(42)\n").decode("ascii")
@@ -3011,7 +3014,7 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
     startup = Path(module._ROOT_API["__file__"])
     readers = tuple(Path(module._GIT_READ.__file__).parent / name
                     for name in module._GIT_READ.PACKAGE_FILES)
-    sources = (startup, runner, *readers)
+    sources = (startup, runner, *readers, *(startup.parent / "_bounded").rglob("*.py"))
     captured = tuple(path.read_bytes() for path in sources)
     git = module.resolve_executable("git", sweep_target, os.path.dirname(REAL_GIT))
     with monkeypatch.context() as bound:

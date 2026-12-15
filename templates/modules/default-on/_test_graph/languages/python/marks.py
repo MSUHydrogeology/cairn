@@ -212,12 +212,12 @@ def platform_companions(config):
 
 def pytest_settings(path):
     """Read the supported pytest settings without importing checkout code."""
-    kernel = test_graph_paths.session_kernel()
+    kernel = test_graph_paths.file_service()
     try:
         raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
     except FileNotFoundError:
         return {}
-    except (OSError, kernel.LifecycleError):
+    except (OSError, kernel.FileError):
         raise ValueError('pytest settings could not be read') from None
     source = raw.decode('utf-8')
     if path.suffix == '.toml':

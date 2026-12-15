@@ -373,6 +373,7 @@ def _source(tmp_path):
                                        "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
                                        "reference-model/SPEC.md": "spec\n", "other.txt": "x",
                                        "dev/tools/test_graph.py": "graph two\n", "dev/tools/tool_startup.py": "r\n",
+                                       "dev/tools/_bounded/inspection.py": "inspection\n",
                                        "dev/tools/_git_read/__init__.py": "git reader\n",
                                        "dev/tools/_test_graph/core.py": "core two\n",
                                        "dev/tools/_source_analysis/scan.py": "source reader\n",

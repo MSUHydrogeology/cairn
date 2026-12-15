@@ -30,7 +30,9 @@ Guards:
 - templates/modules/team-gated/_security/content/__init__.py::run_content_scan
 - templates/modules/team-gated/_security/content/__init__.py::scan_text
 - templates/modules/team-gated/_security/languages/__init__.py::AuditDegraded
-- templates/modules/team-gated/_security/audit/__init__.py::_kill_tree
+- templates.skills._lib._bounded.process.run
+- templates.skills._lib._bounded.process.jobs.WindowsJob.stop
+- templates.skills._lib._bounded.inspection.group_empty
 - templates/modules/team-gated/_security/audit/__init__.py::_run_tool
 - templates/modules/team-gated/_security/audit/__init__.py::aggregate_tier
 - templates/modules/team-gated/_security/audit/__init__.py::build_child_env
@@ -765,6 +767,8 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
     (root / "AGENTS.md").touch()
     kernel = TEMPLATES_ROOT / "skills" / "_lib"
     shutil.copy(kernel / "tool_startup.py", tool_dir / "tool_startup.py")
+    shutil.copytree(kernel / "_bounded", tool_dir / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(kernel / "_git_read", tool_dir / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(kernel / "_session", tool_dir / "_session")
@@ -1359,6 +1363,8 @@ def _scan_tree(root: Path, *, flag: bool = False, stale: bool = False,
     if helpers:
         shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "tool_startup.py",
                     tool_dir / "tool_startup.py")
+        shutil.copytree(TEMPLATES_ROOT / "skills" / "_lib" / "_bounded", tool_dir / "_bounded",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(TEMPLATES_ROOT / "skills" / "_lib" / "_git_read", tool_dir / "_git_read",
                         ignore=shutil.ignore_patterns("__pycache__"))
     settings = root / "dev" / ".cairn"
@@ -1656,25 +1662,16 @@ def test_a_t4_output_is_bounded(orchb, monkeypatch):
     # the cap DOWN configures the *subject*; the oracle is the returned status
     # and the measured buffer length, neither of which the subject supplies.
     monkeypatch.setattr(orchb, "_TOOL_OUTPUT_CAP_BYTES", 64 * 1024)
-    # The runner's terminate/kill waits are finite, but it can return cleanup
-    # failure. This probe launches no descendants; the fixed write loop below
-    # leaves only one Popen to contain. Preserve the runner's cleanup result,
-    # then directly kill and reap that process within one extra second if needed.
-    cleanup_results = []
-    runner_kill_tree = orchb._kill_tree
+    # Retain the process so the test can independently confirm collection.
+    children = []
+    real_popen = orchb.subprocess.Popen
 
-    def bounded_probe_cleanup(proc, process_group=None):
-        cleanup_ok = runner_kill_tree(proc, process_group)
-        if proc.poll() is None:
-            try:
-                proc.kill()
-            except ProcessLookupError:
-                pass
-            proc.wait(timeout=1.0)
-        cleanup_results.append((cleanup_ok, proc.returncode))
-        return cleanup_ok
+    def capture(*args, **kwargs):
+        proc = real_popen(*args, **kwargs)
+        children.append(proc)
+        return proc
 
-    monkeypatch.setattr(orchb, "_kill_tree", bounded_probe_cleanup)
+    monkeypatch.setattr(orchb.subprocess, "Popen", capture)
     run = orchb._run_tool(
         _probe("import sys, time\n"
                "for _ in range(4096):\n"
@@ -1684,9 +1681,14 @@ def test_a_t4_output_is_bounded(orchb, monkeypatch):
         label="flooder")
     assert run.status in ("truncated", "truncated+cleanup-failed"), run.status
     assert len(run.stdout.encode("utf-8")) <= 64 * 1024
-    assert cleanup_results, "overflow path did not exercise cleanup"
-    assert all(returncode is not None for _, returncode in cleanup_results), \
-        "bounded test cleanup did not reap the flooder"
+    assert children, "overflow path did not exercise cleanup"
+    for proc in children:
+        try:
+            assert proc.returncode is not None, "runner did not reap the flooder"
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=1)
 
 
 # Declared exception (internal hook): Hook: _run_tool with a forging probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
@@ -1731,6 +1733,69 @@ def test_a_t6_descendants_do_not_outlive_the_timeout(orchb, tmp_path,
     assert run.status == "timeout", run.status
     time.sleep(4)
     assert not sentinel.exists(), "grandchild outlived the timeout"
+
+
+def descendant_probe(folder, action):
+    """Make a worker wait for an independently locked descendant before acting."""
+    marker = folder / "descendant.lock"
+    ready = folder / "descendant.ready"
+    helper = f"""
+import os, pathlib, signal, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+lock = open({str(marker)!r}, 'wb')
+if os.name == 'nt':
+    import msvcrt
+    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+    fcntl.flock(lock, fcntl.LOCK_EX)
+pathlib.Path({str(ready)!r}).touch()
+time.sleep(15)
+"""
+    return f"""
+import pathlib, subprocess, sys, time
+child = subprocess.Popen([sys.executable, '-I', '-c', {helper!r}])
+while not pathlib.Path({str(ready)!r}).exists():
+    assert child.poll() is None
+    time.sleep(0.01)
+{action}
+"""
+
+
+def assert_descendant_stopped(folder):
+    """An acquired lock proves the ready process released its handle."""
+    assert (folder / "descendant.ready").exists()
+    with (folder / "descendant.lock").open("r+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def refuse_cleanup(monkeypatch, service):
+    """Stop real processes but withhold confirmation of an empty group."""
+    if os.name == "nt":
+        stop = service.WindowsJob.stop
+        def unknown(job, deadline):
+            stop(job, deadline)
+            return False
+        monkeypatch.setattr(service.WindowsJob, "stop", unknown)
+    else:
+        monkeypatch.setattr(service.inspection, "group_empty", lambda *_: False)
+
+
+def test_audit_stops_a_ready_descendant_after_normal_exit(orchb, tmp_path):
+    run = orchb._run_tool(_probe(descendant_probe(tmp_path, "print(1)")), label="ready", timeout=5)
+    assert_descendant_stopped(tmp_path)
+    assert run.code == 0 and run.status == "ran"
+
+
+def test_audit_reports_uncertain_cleanup(orchb, monkeypatch):
+    refuse_cleanup(monkeypatch, orchb.audit.__cairn_process__)
+    run = orchb._run_tool(_probe("print(1)"), label="uncertain")
+    assert run.status == "ran+cleanup-failed"
 
 
 # --- the closed allowlist, the fixed argv, the trust root ---------

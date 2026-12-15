@@ -2169,8 +2169,15 @@ _RETIRED_INSTALLS += (
 _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_git_read/__init__.py", "dev/tools/_git_read/__init__.py", True),
     ("skills/_lib/_git_read/paths.py", "dev/tools/_git_read/paths.py", True),
-    ("skills/_lib/_git_read/posix.py", "dev/tools/_git_read/posix.py", True),
-    ("skills/_lib/_git_read/windows.py", "dev/tools/_git_read/windows.py", True),
+    ("skills/_lib/_bounded/inspection.py", "dev/tools/_bounded/inspection.py", True),
+    ("skills/_lib/_bounded/files/__init__.py", "dev/tools/_bounded/files/__init__.py", True),
+    ("skills/_lib/_bounded/files/checked.py", "dev/tools/_bounded/files/checked.py", True),
+    ("skills/_lib/_bounded/files/windows.py", "dev/tools/_bounded/files/windows.py", True),
+    ("skills/_lib/_bounded/process/__init__.py", "dev/tools/_bounded/process/__init__.py", True),
+    ("skills/_lib/_bounded/process/jobs.py", "dev/tools/_bounded/process/jobs.py", True),
+    ("skills/_lib/_bounded/process/posix.py", "dev/tools/_bounded/process/posix.py", True),
+    ("skills/_lib/_bounded/process/windows.py", "dev/tools/_bounded/process/windows.py", True),
+    ("skills/_lib/_git_read/worker.py", "dev/tools/_git_read/worker.py", True),
     ("skills/_lib/_git_read/reads.py", "dev/tools/_git_read/reads.py", True),
     ("skills/_lib/_git_read/hook_index.py", "dev/tools/_git_read/hook_index.py", True),
     ("skills/_lib/tool_startup.py",       "dev/tools/tool_startup.py",                         True),
@@ -2706,8 +2713,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     ],
     # The file set is independent of which checks the project has authorized.
     "security": [
-        InstallSpec("team-gated/_security/core/process.py",
-                    "dev/tools/_security/core/process.py", verbatim=True),
         InstallSpec("team-gated/_security/sweep/__init__.py",
                     "dev/tools/_security/sweep/__init__.py", verbatim=True),
         InstallSpec("team-gated/_security/audit/__init__.py",

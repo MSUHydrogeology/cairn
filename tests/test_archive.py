@@ -8,6 +8,7 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
+- dev/tools/_bounded/files/__init__.py::write_replacing
 - dev/tools/_security/content/__init__.py
 - tests/fixtures/redteam/malicious.txt
 
@@ -52,7 +53,7 @@ def repo(tmp_path):
     (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     for name in ("archive.py", "meter.py", "tool_startup.py"):
         shutil.copy2(ROOT / "dev/tools" / name, tools / name)
-    for package in ("_meter", "_session", "_git_read"):
+    for package in ("_bounded", "_meter", "_session", "_git_read"):
         shutil.copytree(ROOT / "dev/tools" / package, tools / package,
                         ignore=shutil.ignore_patterns("__pycache__"))
     (root / "dev/plans").mkdir()
@@ -372,8 +373,13 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
         # A longer path or file name that only contains the moved path is not repointed.
         "longer.txt": "old/%s and %s.bak stay\n" % (PLAN, PLAN),
     })
+    referring = repo / "dev/PLANNING.md"
+    if os.name == "posix":
+        referring.chmod(0o1640)
     _moved, changed = run_archive(repo, monkeypatch)
-    board = (repo / "dev/PLANNING.md").read_text(encoding="utf-8")
+    if os.name == "posix":
+        assert referring.stat().st_mode & 0o7777 == 0o1640
+    board = referring.read_text(encoding="utf-8")
     assert "(plans/archive/2026-01-01-sample.md#work)" in board and f"`{ARCHIVED}`" in board
     keys = json.loads((repo / "dev/.cairn/claim-check-allow.json").read_text())["exemptions"]
     assert list(keys) == [ARCHIVED]

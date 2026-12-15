@@ -7,15 +7,12 @@ builds the scrubbed environment a child gets; ``file_sha256`` hashes a program. 
 runner use these, so they live here and not in a language's folder.
 """
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from dataclasses import dataclass
 import hashlib
-import json
 import os
 import shutil
-import signal
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -31,16 +28,16 @@ HOST_ENV = frozenset({'HOME', 'USERPROFILE', 'USER', 'LOGNAME', 'SystemRoot', 'W
 def file_sha256(path):
     """Return the SHA-256 of a regular file read in blocks (a program may be far over the input limit).
 
-    Raises ``OSError`` or the kernel's ``LifecycleError`` for a link, a file that is not regular, a change while read.
+    Raises ``OSError`` or the service's ``FileError`` for a link, a file that is not regular, a change while read.
 
     Promises:
     - Return the SHA-256 of a regular file read in blocks, with no size limit.
-    - Raise ``OSError`` or the kernel's ``LifecycleError`` for a link, a file that
+    - Raise ``OSError`` or the service's ``FileError`` for a link, a file that
       is not regular, or a change during the read.
     """
     path = Path(path)
     digest = hashlib.sha256()
-    with paths.session_kernel().open_regular(path, root=path.parent) as handle:
+    with paths.file_service().open_regular(path, root=path.parent) as handle:
         for block in iter(lambda: handle.read(1 << 20), b''):
             digest.update(block)
     return digest.hexdigest()
@@ -80,43 +77,6 @@ def child_env(extra=None, *, root=None, drop=()):
     return env
 
 
-@contextmanager
-def _posix_process(argv, cwd, env, feed, output, pass_fds):
-    try:
-        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=feed, stdout=output,
-                                   stderr=subprocess.STDOUT, pass_fds=pass_fds, start_new_session=True)
-    except OSError as error:
-        raise ValueError('a native program could not start') from error
-    try:
-        yield process
-    finally:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
-        process.wait()
-
-
-_WINDOWS_WORKER = """
-import json, subprocess, sys
-from pathlib import Path
-
-if sys.stdin.buffer.read(1) != b'1':
-    raise SystemExit(1)
-folder = Path(sys.argv[1])
-argv, cwd, env = json.loads((folder / 'request').read_text(encoding='ascii'))
-with (folder / 'input').open('rb') as feed:
-    try:
-        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=feed, stderr=subprocess.STDOUT)
-    except OSError:
-        status = 'start'
-    else:
-        status = str(process.wait())
-(folder / 'status').write_text(status, encoding='ascii')
-"""
-_WINDOWS_STOP_SECONDS = 5.0
-
-
 @dataclass
 class _WindowsScratch:
     folder: Path
@@ -125,145 +85,6 @@ class _WindowsScratch:
     def cleanup(self):
         if self.removable:
             shutil.rmtree(self.folder)
-
-
-class _WindowsJob:
-    """An unnamed job the supervisor owns until it has checked descendant exit."""
-
-    def __init__(self):
-        import ctypes as C
-        from ctypes import wintypes as W
-
-        class BasicLimits(C.Structure):
-            _fields_ = [('process_time', C.c_int64), ('job_time', C.c_int64), ('flags', W.DWORD),
-                        ('minimum', C.c_size_t), ('maximum', C.c_size_t), ('processes', W.DWORD),
-                        ('affinity', C.c_size_t), ('priority', W.DWORD), ('scheduling', W.DWORD)]
-
-        class ExtendedLimits(C.Structure):
-            _fields_ = [('basic', BasicLimits), ('io_counters', C.c_uint64 * 6),
-                        ('process_memory', C.c_size_t), ('job_memory', C.c_size_t),
-                        ('peak_process_memory', C.c_size_t), ('peak_job_memory', C.c_size_t)]
-
-        class Accounting(C.Structure):
-            _fields_ = [('times', C.c_int64 * 4), ('page_faults', W.DWORD), ('total', W.DWORD),
-                        ('active', W.DWORD), ('terminated', W.DWORD)]
-
-        try:
-            kernel = C.WinDLL('kernel32.dll', winmode=0x800, use_last_error=True)
-            for name, arguments, result in (
-                ('CreateJobObjectW', [C.c_void_p, W.LPCWSTR], W.HANDLE),
-                ('SetInformationJobObject', [W.HANDLE, C.c_int, C.c_void_p, W.DWORD], W.BOOL),
-                ('OpenProcess', [W.DWORD, W.BOOL, W.DWORD], W.HANDLE),
-                ('AssignProcessToJobObject', [W.HANDLE, W.HANDLE], W.BOOL),
-                ('QueryInformationJobObject', [W.HANDLE, C.c_int, C.c_void_p, W.DWORD, C.c_void_p], W.BOOL),
-                ('TerminateJobObject', [W.HANDLE, W.UINT], W.BOOL),
-                ('CloseHandle', [W.HANDLE], W.BOOL),
-            ):
-                function = getattr(kernel, name)
-                function.argtypes, function.restype = arguments, result
-        except (AttributeError, OSError) as error:
-            raise ValueError('the Windows native job APIs could not be loaded') from error
-        settings = ExtendedLimits()
-        settings.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        self._kernel, self._byref, self._sizeof = kernel, C.byref, C.sizeof
-        self._accounting = Accounting()
-        self._handle = kernel.CreateJobObjectW(None, None)
-        if not self._handle:
-            raise ValueError('the Windows native job could not be created')
-        if not kernel.SetInformationJobObject(self._handle, 9, C.byref(settings), C.sizeof(settings)):
-            self.close()
-            raise ValueError('the Windows native job could not be configured')
-
-    def close(self):
-        if not self._kernel.CloseHandle(self._handle):
-            raise ValueError('the Windows native job handle could not be closed')
-
-    def enroll(self, pid):
-        # PROCESS_SET_QUOTA | PROCESS_TERMINATE is all assignment needs.
-        handle = self._kernel.OpenProcess(0x0100 | 0x0001, False, pid)
-        if not handle:
-            raise ValueError('the Windows native worker could not be opened')
-        try:
-            if not self._kernel.AssignProcessToJobObject(self._handle, handle):
-                raise ValueError('the Windows native worker could not join its job')
-        finally:
-            self._kernel.CloseHandle(handle)
-
-    def _active(self):
-        if not self._kernel.QueryInformationJobObject(self._handle, 1, self._byref(self._accounting),
-                                                      self._sizeof(self._accounting), None):
-            raise ValueError('the Windows native job could not be checked for remaining processes')
-        return self._accounting.active
-
-    def stop(self, deadline):
-        if not self._active():
-            return
-        if not self._kernel.TerminateJobObject(self._handle, 1):
-            raise ValueError('the Windows native job could not be terminated')
-        while self._active():
-            if time.monotonic() >= deadline:
-                raise ValueError('the Windows native job did not finish stopping its processes')
-            time.sleep(0.02)
-
-
-@contextmanager
-def _windows_process(scratch, output):
-    job = _WindowsJob()
-    process = None
-    enrolled = False
-    try:
-        scratch.removable = False
-        try:
-            process = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-c', _WINDOWS_WORKER, str(scratch.folder)],
-                                       stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
-        except OSError as error:
-            raise ValueError('a native program could not start') from error
-        job.enroll(process.pid)
-        enrolled = True
-        try:
-            with process.stdin as gate:
-                gate.write(b'1')
-        except OSError as error:
-            raise ValueError('the Windows native worker could not be released') from error
-        yield process
-    finally:
-        try:
-            _stop_windows_process(job, process, enrolled)
-        except BaseException as error:
-            raise ValueError(f'Windows native cleanup could not be confirmed; files kept at {scratch.folder}') from error
-        scratch.removable = True
-
-
-def _stop_windows_process(job, process, enrolled):
-    deadline = time.monotonic() + _WINDOWS_STOP_SECONDS
-    try:
-        if process is not None:
-            if enrolled:
-                job.stop(deadline)
-            elif process.poll() is None:
-                process.kill()
-    finally:
-        try:
-            job.close()
-        finally:
-            if process is not None:
-                try:
-                    process.stdin.close()
-                finally:
-                    process.wait(timeout=max(0.0, deadline - time.monotonic()))
-
-
-def _windows_status(folder, process):
-    try:
-        with (folder / 'status').open('rb') as stream:
-            status = stream.read(16)
-        if process.returncode != 0:
-            raise ValueError('the native worker exited unsuccessfully')
-        if status != b'start':
-            return int(status)
-    except (OSError, ValueError) as error:
-        raise ValueError('the Windows native worker did not return a program status') from error
-    raise ValueError('a native program could not start')
 
 
 def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, echo=None):
@@ -292,25 +113,19 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, ec
             folder = Path(tempfile.mkdtemp(prefix='cairn-native-'))
             scratch = _WindowsScratch(folder)
             files.callback(scratch.cleanup)
-            words = os.fsdecode(argv) if isinstance(argv, (str, bytes, os.PathLike)) else list(map(os.fsdecode, argv))
-            request = words, None if cwd is None else os.fsdecode(cwd), dict(env)
-            (folder / 'request').write_text(json.dumps(request), encoding='ascii')
-            (folder / 'input').write_bytes(stdin)
             writer = files.enter_context((folder / 'output').open('wb'))
             output = files.enter_context((folder / 'output').open('rb', buffering=0))
-            launch = _windows_process(scratch, writer)
+            feed = files.enter_context((folder / 'input').open('w+b'))
         else:
             feed = files.enter_context(tempfile.TemporaryFile())
-            output = files.enter_context(tempfile.TemporaryFile())
+            output = writer = files.enter_context(tempfile.TemporaryFile())
+        feed.write(stdin)
+        feed.seek(0)
+        pass_fds = ()
+        if report:
             sink = files.enter_context(tempfile.TemporaryFile())
-            feed.write(stdin)
-            feed.seek(0)
-            env = dict(env)
-            pass_fds = ()
-            if report:
-                env['CAIRN_REPORT_FD'] = str(sink.fileno())
-                pass_fds = (sink.fileno(),)
-            launch = _posix_process(argv, cwd, env, feed, output, pass_fds)
+            env = dict(env, CAIRN_REPORT_FD=str(sink.fileno()))
+            pass_fds = (sink.fileno(),)
 
         shown, watched = 0, time.monotonic()
 
@@ -335,18 +150,40 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, ec
                 if not final:
                     break
 
-        with launch as process:
-            while process.poll() is None:
-                if time.monotonic() > deadline:
-                    raise ValueError('a native program ran past its time limit')
-                show()
-                if watch is not None and time.monotonic() - watched >= 2.0:
-                    watch()
-                    watched = time.monotonic()
-                if sink is not None and os.fstat(sink.fileno()).st_size > REPORT_LIMIT:
-                    raise ValueError('a native report is over its limit')
-                time.sleep(0.02)
-        code = _windows_status(folder, process) if windows else process.returncode
+        def progress():
+            nonlocal watched
+            show()
+            if watch is not None and time.monotonic() - watched >= 2.0:
+                watch()
+                watched = time.monotonic()
+            if sink is not None and os.fstat(sink.fileno()).st_size > REPORT_LIMIT:
+                raise ValueError('a native report is over its limit')
+
+        service = paths.session_kernel().bounded_service("process")
+        if windows:
+            scratch.removable = False
+        try:
+            result = service.run(
+                argv, env, cwd, max(0, deadline - time.monotonic()), stdin=feed,
+                stdout=writer, stderr=subprocess.STDOUT, cap=limits['output'],
+                progress=progress, pass_fds=pass_fds, grace=5.0)
+        except (OSError, service.ProcessError) as exc:
+            if windows and str(exc) == "process-or-cleanup-incomplete":
+                raise ValueError(f'Windows native cleanup could not be confirmed; files kept at {folder}') from exc
+            if windows:
+                scratch.removable = True
+            raise ValueError('a native program could not start') from exc
+        if windows:
+            if not result.cleanup_ok:
+                raise ValueError(f'Windows native cleanup could not be confirmed; files kept at {folder}')
+            scratch.removable = True
+        if result.reason == "timeout":
+            raise ValueError('a native program ran past its time limit')
+        if result.reason == "overflow":
+            raise ValueError('a native program wrote more output than its limit')
+        if result.state != "completed":
+            raise ValueError('native program supervision or cleanup failed')
+        code = result.returncode
         show(final=True)
         if watch is not None:
             watch()

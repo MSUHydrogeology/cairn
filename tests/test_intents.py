@@ -88,7 +88,7 @@ class Repo:
         (root / "AGENTS.md").write_text("# test root\n", encoding="utf-8")
         shutil.copy2(ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
         shutil.copy2(ROOT / "dev/tools/intent.py", tools / "intent.py")
-        for package in ("_intent", "_session", "_git_read"):
+        for package in ("_bounded", "_intent", "_session", "_git_read"):
             shutil.copytree(ROOT / "dev/tools" / package, tools / package,
                             ignore=shutil.ignore_patterns("__pycache__"))
         self.log = root / "dev/intents.jsonl"

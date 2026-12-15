@@ -6,13 +6,11 @@ import sys
 import argparse
 import json
 import os
-import signal
-import subprocess
 import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from . import facts, launcher
+from . import facts, launcher, session
 
 
 def _supervise_scan(args: dict[str, Any], *, discover: bool = False) -> int:
@@ -26,22 +24,16 @@ def _supervise_scan(args: dict[str, Any], *, discover: bool = False) -> int:
     worker = launcher._WORKER_DISCOVER if discover else launcher._WORKER_SCAN
     command = [sys.executable, "-I", launcher._LAUNCHER, worker,
                json.dumps(args, ensure_ascii=True)]
-    kwargs: dict[str, Any] = {
-        "stdout": subprocess.PIPE,
-        "stderr": subprocess.PIPE,
-        "env": {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
-    }
-    if os.name == "posix":
-        kwargs["start_new_session"] = True
-    process = subprocess.Popen(command, **kwargs)
     try:
-        stdout, stderr = process.communicate(timeout=command_seconds)
-    except subprocess.TimeoutExpired:
-        if os.name == "posix":
-            os.killpg(process.pid, signal.SIGKILL)
-        else:
-            process.kill()
-        process.communicate()
+        process = session.bounded_service("process").run(
+            command, {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}, None,
+            command_seconds)
+    except (OSError, RuntimeError) as exc:
+        failure["diagnostics"].append(launcher.diagnostic(
+            "secure-traversal-unavailable", failure["root"], str(exc),
+            "Use a supported Python interpreter with process supervision."))
+        return launcher.write_result(failure, 1)
+    if process.reason == "timeout":
         failure["budgets"]["command_seconds"] = round(
             time.monotonic() - started, 3)
         failure["diagnostics"].append(launcher.diagnostic(
@@ -49,6 +41,10 @@ def _supervise_scan(args: dict[str, Any], *, discover: bool = False) -> int:
             f"complete command exceeded {command_seconds:g} seconds",
             "Narrow the filesystem root; the limit is fixed for this scan."))
         return launcher.write_result(failure, 1)
+    stdout, stderr = process.stdout, process.stderr
+    if process.state != "completed":
+        stdout = b""
+        stderr = str(process.reason).encode("ascii", "replace")
     if stdout:
         elapsed = time.monotonic() - started
         try:

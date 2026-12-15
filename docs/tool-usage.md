@@ -6,6 +6,8 @@ Cairn ships Python tools and scripts that use only the standard library. `dev/to
 
 Install paths below are the defaults; substitute your own if your profile placed them elsewhere. Tools marked *(team-gated)* install only when their module is selected.
 
+The shared services under `dev/tools/_bounded/` come with the tools. Each tool loads the services it needs from checked source bytes. The file service checks paths, reads regular files and replaces files through a fresh sibling. A caller chooses its size limit and whether to allow a link to a regular file. The test graph can stream a large program for hashing without loading Git. Code Map and the link checker use the same Windows directory handles to refuse redirects. The process service manages child programs and their output limits. Session also uses process inspection to check lock ownership.
+
 ## Upgrading an existing install
 
 Consider an upgrade when a newer Cairn release offers changes your project needs. Before running candidate code, have the Maintainer choose the release and route in the [upgrade reference](../install/UPGRADE.md) and [provenance guide](../install/PROVENANCE.md#choosing-an-adopter-verification-route). The ordinary stable-release route checks the fixed official release selection and exact checkout without signing-key setup; it trusts the distribution channel and does not authenticate the release operator. The optional stronger route verifies the signed, name-bound tag against independently checked fingerprints. A lockfile hash checks file consistency; it does not authenticate release origin.
@@ -128,7 +130,7 @@ python dev/tools/security.py sweep --security-verification
 
 **Two version modes.** **full** requires the resolved binary's SHA-256 to match a digest the project's admission ceremony recorded for your exact `(version, platform, architecture)`; only full mode can report `0`. **reduced** is what you get otherwise: real current-tree findings, and an honest `INCOMPLETE` instead of a clean result it has not earned. A **recorded** digest that does not match is a contradiction, not an absence, and degrades.
 
-**Git reads and older Git.** The runner reads Git through its fixed, pinned `_git_read` package. It verifies each package file's bytes before running them; the candidate repository, its lockfile and its working directory do not choose the package files or their expected hashes. The helper resolves and rechecks the host Git executable before each launch, uses fixed offline read forms, a neutral working directory, closed standard input and a reduced child environment.
+**Git reads and older Git.** The runner reads Git through its fixed, pinned `_git_read` package. It binds that package and its file, process and inspection services to checked source bytes. The sweep checks their embedded hashes before running the code. The candidate repository, its lockfile and its working directory cannot choose the files or expected hashes. The helper resolves and rechecks the host Git executable before each launch, uses fixed offline read forms, a neutral working directory, closed standard input and a reduced child environment.
 
 Git 2.45.0 is the floor for commands that read repository objects, including the history scan. Older Git can answer the measured version, configuration, metadata and index-discovery forms, but object-reading forms are refused so a missing object cannot trigger a remote-helper fetch. If the history leg needs an object read, it reports incomplete rather than treating the missing result as zero commits.
 

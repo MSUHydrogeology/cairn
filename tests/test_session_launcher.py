@@ -346,6 +346,8 @@ def _intent_repo(tmp_path: Path) -> Path:
     tools.mkdir(parents=True, exist_ok=True)
     (tools / "intent.py").write_bytes((src / "intent.py").read_bytes())
     shutil.copytree(src / "_intent", tools / "_intent")
+    shutil.copytree(CAIRN_ROOT / "templates" / "skills" / "_lib" / "_bounded", tools / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"))   # the engine loads the kernel beside it
     shutil.copytree(CAIRN_ROOT / "templates" / "skills" / "_lib" / "_session", tools / "_session",
                     ignore=shutil.ignore_patterns("__pycache__"))   # the engine loads the kernel beside it
     # The engine finds its root through tool_startup.py, which needs AGENTS.md at the root.

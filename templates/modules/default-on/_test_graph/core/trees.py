@@ -275,7 +275,7 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
     """
     unreadable = (facts.UNREADABLE_ID, b'\0unreadable' if readSource else None)
     pathFile = Path(root) / path
-    kernel = test_graph_paths.session_kernel()
+    kernel = test_graph_paths.file_service()
     try:
         with kernel.open_regular(pathFile, root=root) as handle:
             digest = blob_digest(os.fstat(handle.fileno()).st_size)
@@ -285,7 +285,7 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
                 digest.update(chunk)
     except (FileNotFoundError, NotADirectoryError):
         return None
-    except kernel.LifecycleError:
+    except kernel.FileError:
         return unreadable if reportRefusal else None
     except (OSError, MemoryError):
         return unreadable
@@ -421,7 +421,7 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
         if rootName + '/' in ignored:
             continue
         pathTop = root.joinpath(*rootName.split('/'))
-        usable = pathTop.is_dir() and not test_graph_paths.session_kernel().path_has_link(pathTop, root=root)
+        usable = pathTop.is_dir() and not test_graph_paths.file_service().path_has_link(pathTop, root=root)
         stack = [pathTop] if usable else []
         while stack:
             pathFolder = stack.pop()

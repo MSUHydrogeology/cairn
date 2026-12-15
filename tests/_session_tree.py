@@ -22,7 +22,7 @@ def install_session(project: Path, *, lib: Path = _LIB) -> Path:
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     for name in ("session.py", "tool_startup.py"):
         shutil.copy2(lib / name, tools / name)
-    for package in ("_session", "_git_read"):
+    for package in ("_bounded", "_session", "_git_read"):
         shutil.copytree(lib / package, tools / package,
                         ignore=shutil.ignore_patterns("__pycache__"))
     return tools

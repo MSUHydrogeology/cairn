@@ -182,7 +182,7 @@ def test_paths(root, tree, wanted=None, *, config):
         if any(part in ('', '.', '..') for part in parts) or (wanted is not None and path not in wanted):
             continue
         pathCurrent = Path(root).joinpath(*parts)
-        if pathCurrent.is_file() and not test_graph_paths.session_kernel().path_has_link(pathCurrent, root=Path(root)):
+        if pathCurrent.is_file() and not test_graph_paths.file_service().path_has_link(pathCurrent, root=Path(root)):
             paths.append(path)
     return paths
 
@@ -609,7 +609,7 @@ def _write_recipe(store, recipe):
         if not test_graph_store.store_is_plain(store) or not test_graph_store.is_plain(target, store):
             raise OSError('the resume recipe path changed')
 
-    test_graph_paths.session_kernel().write_replacing(target, data, mode=0o600, before_replace=check)
+    test_graph_paths.file_service().write_replacing(target, data, mode=0o600, before_replace=check)
 
 
 @dataclasses.dataclass

@@ -276,7 +276,6 @@ def load_git_read_helper():
     read_source = sys.modules[__package__].__cairn_read_source__
 
     folder = tool_folder()
-    package = folder / "_git_read"
     try:
         startup_file = folder / "tool_startup.py"
         startup_path = str(startup_file)
@@ -287,10 +286,9 @@ def load_git_read_helper():
             copy.write_bytes(startup_source)
             startup = runpy.run_path(
                 str(copy), init_globals={"__cairn_startup_file__": startup_path})
-        module = startup["load_source_package"](
-            "_cairn_verified_session_git_read", package,
-            lambda name: startup["read_source"](package / name, _GIT_READ_SOURCE_MAX, root=folder),
-            startup_source=startup_source)
+        module = startup["load_git_reader"](
+            folder, startup_source=startup_source,
+            services={name: bounded_service(name) for name in ("files", "process")})
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module

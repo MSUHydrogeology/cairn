@@ -36,17 +36,17 @@ def _sibling(name):
     return module
 
 
-def _load_git_read():
-    """Load the Git reader beside this file through the session kernel."""
+def _load_services():
+    """Load files and Git from this installation."""
     helper = _HERE / "tool_startup.py"
     if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
         helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
     startup = runpy.run_path(str(helper))
     session = startup["load_package"](helper.parent, "_session", "_cairn_archive_session")
-    return session.load_git_read_helper()
+    return session.bounded_service("files"), session.load_git_read_helper()
 
 
-git_read = _load_git_read()
+files, git_read = _load_services()
 
 KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
@@ -161,7 +161,7 @@ def _records(lines):
 
 
 def _checked_records(path):
-    raw, _, _ = git_read.checked_bytes(str(path), FILE_LIMIT)
+    raw, _, _ = files.checked_bytes(str(path), FILE_LIMIT)
     return _records(raw.decode("utf-8").split("\n")[:-1])
 
 
@@ -201,12 +201,12 @@ def _record_turnaround(root, receipt):
     if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
         raise ValueError("turnaround recording needs no-follow directory-relative open")
 
-    git_read.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+    files.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
     intent = _sibling("_intent/shared")
     if intent._REPO_ROOT != root or not any(stage == other for other in _checked_records(intent.INTENTS_LOG_PATH)):
         raise ValueError("captured stage is absent from the current intent log")
     destination = root / TURNAROUND_LOG
-    parent = git_read.lstat_chain(str(destination.parent))[-1]
+    parent = files.lstat_chain(str(destination.parent))[-1]
     snapshot = git_read.select_git(root)
     if snapshot is None:
         raise ValueError("no usable Git executable")
@@ -223,7 +223,7 @@ def _record_turnaround(root, receipt):
         fd = os.open(destination.name, flags, 0o600, dir_fd=directory_fd)
         try:
             opened = os.fstat(fd)
-            named = git_read.lstat_chain(str(destination), leaf_regular=True)[-1]
+            named = files.lstat_chain(str(destination), leaf_regular=True)[-1]
             if (not os.path.samestat(opened, named) or not stat.S_ISREG(opened.st_mode)
                     or opened.st_nlink != 1 or opened.st_size + len(data) > FILE_LIMIT):
                 raise ValueError("turnaround file is replaced, linked or too large")
@@ -243,7 +243,7 @@ def _turnaround_cells(root, path):
             if _valid_turnaround(row):
                 key = tuple(_literal(row[field]) for field in COST_KEY)
                 observed[row["id"]].add((row["plan"], key, row["elapsed_ms"]))
-    except (OSError, UnicodeDecodeError, git_read.GitReadError):
+    except (OSError, UnicodeDecodeError, files.FileError, git_read.GitReadError):
         return {}
     totals = defaultdict(list)
     for dispatch in observed.values():
@@ -261,11 +261,11 @@ def _stage_logs(root):
     """Locate the checkout's local stages and its verified shared intent log."""
     local = root / "dev" / "intents.jsonl"
     try:
-        git_read.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+        files.lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
         intent = _sibling("_intent/shared")
         if intent._REPO_ROOT == root and intent.INTENTS_LOG_PATH != local:
             return local, intent.INTENTS_LOG_PATH
-    except (OSError, ValueError, RuntimeError, git_read.GitReadError):
+    except (OSError, ValueError, RuntimeError, files.FileError, git_read.GitReadError):
         pass
     return (local,)
 
@@ -278,7 +278,7 @@ def _step_runs(root, path):
     try:
         common = Path(os.fsdecode(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip())
         runs = _checked_records(common / "test-graph" / "runs.jsonl")
-    except (OSError, UnicodeDecodeError, ValueError, git_read.GitReadError):
+    except (OSError, UnicodeDecodeError, ValueError, files.FileError, git_read.GitReadError):
         return None
 
     stages = defaultdict(set)
@@ -286,7 +286,7 @@ def _step_runs(root, path):
     for log in _stage_logs(root):
         try:
             events = _checked_records(log)
-        except (OSError, UnicodeDecodeError, git_read.GitReadError):
+        except (OSError, UnicodeDecodeError, files.FileError, git_read.GitReadError):
             continue
         have_stages = True
         for event in events:
@@ -591,11 +591,7 @@ def _repoint(root, moved):
             continue
         updated = _repoint_text(text, name, moved, origin.get(name))
         if updated != text:
-            # Write beside the file and rename over it, so a failure leaves the old bytes.
-            temporary = path.with_name("." + path.name + ".repoint-tmp")
-            temporary.write_bytes(updated.encode("utf-8"))
-            os.chmod(temporary, path.stat().st_mode & 0o7777)
-            os.replace(temporary, path)
+            files.write_replacing(path, updated.encode("utf-8"), require_mode=True)
             changed.append(name)
     return changed
 
@@ -619,7 +615,7 @@ def _check_destination(root, target):
     for parent in target.parents:
         destination = root / parent
         if os.path.lexists(destination):
-            info = git_read.lstat_chain(str(destination))[-1]
+            info = files.lstat_chain(str(destination))[-1]
             if not stat.S_ISDIR(info.st_mode):
                 raise ValueError(f"archive destination is not a directory: {parent}")
             break
@@ -734,7 +730,7 @@ def archive(root, names, *, refresh_meter=False):
                     if main.is_absolute() and main / "dev" / "intents.jsonl" == logs[1]:
                         selected = main
                         report, note, problem = _plan_costs(selected, refresh_meter, sources)
-                except (OSError, ValueError, git_read.GitReadError):
+                except (OSError, ValueError, files.FileError, git_read.GitReadError):
                     pass
         if refresh_meter and report is None:
             saved, saved_note, _ = _plan_costs(selected, False, sources)
@@ -814,7 +810,7 @@ def main(argv=None):
         else:
             archive(root, args.files, refresh_meter=args.refresh_meter)
         return 0
-    except (OSError, ValueError, UnicodeDecodeError, RecursionError, git_read.GitReadError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError, files.FileError, git_read.GitReadError, subprocess.TimeoutExpired) as exc:
         print(f"archive: {exc}", file=sys.stderr)
         return 1
 

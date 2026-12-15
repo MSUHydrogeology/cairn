@@ -3,8 +3,7 @@
 """Shared path checks of the test graph: what kind of file a path is, which reader or plugin owns it, and how to show it.
 
 Every answer comes from the path and the validated ``[tool.test_graph]`` table; nothing here reads a file. It also
-loads the session kernel (``_session/`` in the tool folder) that every other part of the graph reads and shows paths
-through.
+loads the file service for checked reads and writes, and Session for environment records and safe display.
 
 Promises:
 - Classify a path (code, data, declared prose, test or support file) and name its reader or plugin from the
@@ -12,6 +11,7 @@ Promises:
 - Show every path through the session kernel's one display encoder.
 """
 
+import functools
 import hashlib
 import os
 import runpy
@@ -33,6 +33,18 @@ def repo_root_api():
 def tool_folder():
     """The folder that holds the installed Cairn tools, as ``repo_root.tool_dir()`` names it."""
     return Path(repo_root_api()['tool_dir']())
+
+
+@functools.cache
+def file_service():
+    """Promises:
+    - Return the installed file service for graph reads and writes without loading Session or Git.
+    - Raise RuntimeError if the file service is missing, linked or unusable.
+    """
+    try:
+        return repo_root_api()['load_service']('files')
+    except (ImportError, SyntaxError, OSError, RuntimeError, ValueError) as error:
+        raise RuntimeError('the file service beside the graph tools is unusable') from error
 
 
 _KERNEL = None

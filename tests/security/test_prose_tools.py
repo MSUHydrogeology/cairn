@@ -4,6 +4,8 @@ Guards:
 - templates/modules/team-gated/prose.py
 - templates/modules/team-gated/_prose/diff.py
 - templates/modules/team-gated/_prose/replace.py
+- templates/skills/_lib/_bounded/files/__init__.py::open_regular
+- templates/skills/_lib/_bounded/files/__init__.py::write_replacing
 - dev/tools/_git_read/
 
 Whole-file guard reasons:
@@ -64,6 +66,7 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     source_helper = repo / "templates" / "skills" / "_lib"
     source_helper.mkdir(parents=True)
     for folder in (source_helper, scripts):
+        shutil.copytree(GIT_HELPER.parent / "_bounded", folder / "_bounded", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(GIT_HELPER, folder / "_git_read", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copyfile(ROOT_HELPER, source_helper / "tool_startup.py")
     shutil.copyfile(ROOT_HELPER, scripts / "tool_startup.py")

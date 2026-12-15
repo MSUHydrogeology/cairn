@@ -15,10 +15,7 @@ A race between the check and a write that needs a parent folder swapped for a
 link (only a process already on the machine can do that) is the one gap left.
 Where the platform has no `O_NOFOLLOW` (Windows), `read_regular_bytes` compares
 the file it opened with the one it checked, by device and inode, instead of
-relying on the flag; that platform has not been run.
-
-Moved whole from ``session.py``, with ``_assert_fanout_contained``, which sat in
-the skill-copy range; nothing here changes what a command does.
+relying on the flag; the file service owns that comparison.
 
 Promises:
 - Refuse to write through a link or outside the project.
@@ -49,8 +46,8 @@ from __future__ import annotations
 
 import contextlib
 import os
-import secrets
 import stat
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -88,6 +85,16 @@ def _link_refusal(name: str, replace_with: str) -> str:
 _OPEN_NO_LINK = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
 
+@contextlib.contextmanager
+def _file_errors():
+    """Translate a service refusal to the Session exception expected by callers."""
+    files = bounded_service("files")
+    try:
+        yield files
+    except files.FileError as exc:
+        raise LifecycleError(str(exc)) from exc
+
+
 def linked(info: os.stat_result) -> bool:
     """Whether a stat result is a symlink or, on Windows, any reparse point.
 
@@ -95,9 +102,7 @@ def linked(info: os.stat_result) -> bool:
     - Return True for a stat result that is a symlink or, on Windows, any reparse
       point; False otherwise.
     """
-    return stat.S_ISLNK(info.st_mode) or bool(
-        getattr(info, "st_file_attributes", 0)
-        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+    return bounded_service("files").linked(info)
 
 
 def is_link(path: Path) -> bool:
@@ -111,13 +116,8 @@ def is_link(path: Path) -> bool:
       missing name, or a file where a folder should be, is not linked.
     - Raise ``LifecycleError`` for any other failure to check it.
     """
-    try:
-        return linked(os.lstat(path))
-    except (FileNotFoundError, NotADirectoryError):
-        return False
-    except OSError as exc:
-        raise LifecycleError(
-            "path could not be verified: " + encode_display_path(Path(path))) from exc
+    with _file_errors() as files:
+        return files.is_link(path, _display=encode_display_path)
 
 
 def path_has_link(path: Path, *, root: Path | None = None) -> bool:
@@ -134,17 +134,8 @@ def path_has_link(path: Path, *, root: Path | None = None) -> bool:
     - Raise ``LifecycleError`` for a path outside ``root`` or one that cannot be
       checked.
     """
-    path = Path(path).absolute()
-    base = Path(path.anchor) if root is None else Path(root).absolute()
-    try:
-        parts = path.relative_to(base).parts
-    except ValueError:
-        raise LifecycleError("path is outside the project") from None
-    for part in parts:
-        base = base / part
-        if is_link(base):
-            return True
-    return False
+    with _file_errors() as files:
+        return files.path_has_link(path, root=root, _display=encode_display_path)
 
 
 def assert_not_linked(dst: Path, root: Path) -> None:
@@ -215,46 +206,8 @@ def write_replacing(
       file; the return value is not read. With ``dir_fd``, work by name inside that
       folder.
     """
-    where = {} if dir_fd is None else {"dir_fd": dir_fd}
-    kept_mode = None
-    try:
-        before = os.lstat(dst, **where)
-        if stat.S_ISREG(before.st_mode):
-            kept_mode = stat.S_IMODE(before.st_mode)
-    except OSError:
-        pass
-    name = ".cairn-write-" + secrets.token_hex(8)
-    tmp = name if dir_fd is not None else Path(dst).with_name(name)
-    new_mode = kept_mode if mode is None else mode
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _OPEN_NO_LINK,
-                 0o666 if mode is None else mode, **where)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            if new_mode is not None and hasattr(os, "fchmod"):
-                # on the open descriptor, not by name: a name can be swapped for
-                # a link, a descriptor cannot
-                try:
-                    os.fchmod(handle.fileno(), new_mode)
-                except OSError:
-                    pass
-            if sync:
-                os.fsync(handle.fileno())
-        if before_replace is not None:
-            before_replace()
-        os.replace(tmp, dst, **({} if dir_fd is None else
-                                {"src_dir_fd": dir_fd, "dst_dir_fd": dir_fd}))
-    except BaseException:
-        try:
-            os.unlink(tmp, **where)
-        except OSError:
-            pass
-        raise
-
-
-class RegularFileTooLarge(OSError):
-    """A regular file is longer than the read limit."""
+    bounded_service("files").write_replacing(dst, data, mode=mode, sync=sync,
+                                             before_replace=before_replace, dir_fd=dir_fd)
 
 
 def ordinary_path_components(
@@ -280,67 +233,9 @@ def ordinary_path_components(
       outside the project, ``NotADirectoryError`` for a plain file where a folder
       should be, and ``FileNotFoundError`` for a missing name.
     """
-    path = Path(os.path.abspath(path))
-    root = Path(path.anchor) if root is None else Path(os.path.abspath(root))
-    if follow_links:
-        try:
-            info = os.stat(path)
-        except (FileNotFoundError, NotADirectoryError):
-            if allow_missing:
-                return None
-            raise FileNotFoundError(2, "no such file", encode_display(path.name)) from None
-        except OSError:
-            raise LifecycleError("path could not be verified: " + encode_display(path.name)) from None
-        if leaf == "regular" and not stat.S_ISREG(info.st_mode):
-            raise LifecycleError("path is not an ordinary file: " + encode_display(path.name))
-        if leaf == "directory" and not stat.S_ISDIR(info.st_mode):
-            raise LifecycleError("path is not an ordinary directory: " + encode_display(path.name))
-        return info
-    try:
-        relative = path.relative_to(root)
-    except ValueError:
-        raise LifecycleError("path is outside the project") from None
-    current = root
-    for index, part in enumerate(relative.parts):
-        current = current / part
-        name = "/".join(relative.parts[:index + 1])
-        kind = leaf if index == len(relative.parts) - 1 else "directory"
-        try:
-            info = os.lstat(current)
-        except FileNotFoundError:
-            if allow_missing:
-                return None
-            raise
-        except OSError as exc:
-            raise LifecycleError(
-                "path could not be verified: " + encode_display(name)) from exc
-        if linked(info):
-            raise LifecycleError(
-                "refusing redirected or reparse path: " + encode_display(name))
-        if kind == "directory" and not stat.S_ISDIR(info.st_mode):
-            raise NotADirectoryError(
-                "path component is not an ordinary directory: " + encode_display(name))
-        if kind == "regular" and not stat.S_ISREG(info.st_mode):
-            raise LifecycleError("path is not an ordinary file: " + encode_display(name))
-    return info if relative.parts else None
-
-
-def _stat_key(info: os.stat_result) -> tuple[int, ...]:
-    if not info.st_ino:
-        raise OSError("regular file identity is unavailable")
-    base = (int(info.st_dev), int(info.st_ino), stat.S_IFMT(info.st_mode),
-            int(info.st_size), int(info.st_mtime_ns))
-    # Windows path and descriptor stats can expose different creation/change
-    # times and attributes. Compare their common identity and content fields.
-    return base if os.name == "nt" else (*base, int(info.st_ctime_ns))
-
-
-#: Whether this platform can open a folder by handle and open names inside it
-#: without following a link. Elsewhere (Windows) callers use the path form.
-DIR_FD_WALK = bool(
-    getattr(os, "O_NOFOLLOW", 0) and getattr(os, "O_DIRECTORY", 0)
-    and os.open in os.supports_dir_fd and os.stat in os.supports_dir_fd
-    and os.scandir in os.supports_fd)
+    with _file_errors() as files:
+        return files.ordinary_path_components(path, root, leaf=leaf, allow_missing=allow_missing,
+                                               follow_links=follow_links, _display=encode_display)
 
 
 @contextlib.contextmanager
@@ -365,39 +260,9 @@ def open_directory(path: Path, *, root: Path | None = None, follow: bool = False
       it changed while opening, and ``LifecycleError`` for a path outside
       ``root``.
     """
-    if not DIR_FD_WALK:
-        yield None
-        return
-    flags = os.O_RDONLY | os.O_DIRECTORY
-    path = Path(os.path.abspath(path))
-    if follow:
-        real = path.resolve()
-        expected = os.stat(real)
-        if not stat.S_ISDIR(expected.st_mode):
-            raise NotADirectoryError("not a directory: " + encode_display(real.name))
-        fd = os.open(real, flags | os.O_NOFOLLOW)
-        if not os.path.samestat(expected, os.fstat(fd)):
-            os.close(fd)
-            raise OSError("folder changed while opening")
-    else:
-        base = Path(path.anchor) if root is None else Path(os.path.abspath(root))
-        try:
-            parts = path.relative_to(base).parts
-        except ValueError:
-            raise LifecycleError("path is outside the project") from None
-        fd = os.open(base, flags)
-        try:
-            for part in parts:
-                next_fd = os.open(part, flags | os.O_NOFOLLOW, dir_fd=fd)
-                os.close(fd)
-                fd = next_fd
-        except BaseException:
-            os.close(fd)
-            raise
-    try:
-        yield fd
-    finally:
-        os.close(fd)
+    with _file_errors() as files:
+        with files.open_directory(path, root=root, follow=follow, _display=encode_display) as fd:
+            yield fd
 
 
 @contextlib.contextmanager
@@ -430,39 +295,10 @@ def open_regular(
     - Keep ``FileNotFoundError`` for a missing name; refuse a link or a file that
       is not regular unless ``follow_links`` allows a link to a regular file.
     """
-    def look() -> os.stat_result:
-        if dir_fd is None:
-            info = ordinary_path_components(
-                path, root, leaf="regular", follow_links=follow_links)
-            if info is None:
-                raise OSError("not a regular file")
-            return info
-        info = os.stat(path, dir_fd=dir_fd, follow_symlinks=follow_links)
-        if linked(info):
-            raise LifecycleError("refusing redirected or reparse path: " + encode_display(str(path)))
-        if not stat.S_ISREG(info.st_mode):
-            raise LifecycleError("path is not an ordinary file: " + encode_display(str(path)))
-        return info
-
-    before = look()
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | (
-        getattr(os, "O_BINARY", 0) if follow_links else _OPEN_NO_LINK)
-    fd = os.open(path, flags | getattr(os, "O_BINARY", 0),
-                 **({} if dir_fd is None else {"dir_fd": dir_fd}))
-    with os.fdopen(fd, "rb") as handle:
-        opened = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(opened.st_mode) or linked(opened)
-                or _stat_key(opened) != _stat_key(before)):
-            raise OSError("not the file that was checked")
-        if one_link and opened.st_nlink != 1:
-            raise OSError("file has another hard link")
-        yield handle
-        after_fd = os.fstat(handle.fileno())
-    after_path = look()
-    if (_stat_key(after_fd) != _stat_key(opened)
-            or _stat_key(after_path) != _stat_key(opened)
-            or (one_link and (after_fd.st_nlink != 1 or after_path.st_nlink != 1))):
-        raise OSError("regular file changed during the read")
+    with _file_errors() as files:
+        with files.open_regular(path, root=root, dir_fd=dir_fd, one_link=one_link,
+                                follow_links=follow_links, _display=encode_display) as handle:
+            yield handle
 
 
 def read_regular_bytes(
@@ -486,19 +322,9 @@ def read_regular_bytes(
     - Keep ``FileNotFoundError`` for a missing name and raise ``OSError`` or
       ``LifecycleError`` for a link, special file or changed identity.
     """
-    if limit is not None and (type(limit) is not int or limit < 0):
-        raise OSError("invalid read limit")
-    with open_regular(path, root=root, dir_fd=dir_fd, one_link=one_link,
-                      follow_links=follow_links) as handle:
-        size = os.fstat(handle.fileno()).st_size
-        if limit is not None and size > limit:
-            raise RegularFileTooLarge("regular file exceeds read limit")
-        data = handle.read(None if limit is None else limit + 1)
-        if limit is not None and len(data) > limit:
-            raise RegularFileTooLarge("regular file exceeds read limit")
-        if len(data) != size:
-            raise OSError("regular file changed during the read")
-    return data
+    with _file_errors() as files:
+        return files.read_regular_bytes(path, limit, root=root, dir_fd=dir_fd, one_link=one_link,
+                                        follow_links=follow_links, _display=encode_display)
 
 
 def _create_text_exclusive(path: Path, text: str) -> None:
@@ -538,4 +364,9 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .encoder import encode_display, encode_display_path  # noqa: E402
-from .shared import LifecycleError  # noqa: E402
+from .shared import LifecycleError, bounded_service  # noqa: E402
+
+# A standalone import of the model selection checker has no installed tools.
+if hasattr(sys.modules[__package__], "__cairn_load_service__"):
+    DIR_FD_WALK = bounded_service("files").DIR_FD_WALK
+    RegularFileTooLarge = bounded_service("files").RegularFileTooLarge

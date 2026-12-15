@@ -85,26 +85,16 @@ if _ROOT_API is None:
         _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
     _ROOT_API = runpy.run_path(str(_ROOT_HELPER))
 _REPO_ROOT = Path(_ROOT_API["repo_root"]())
-_GIT_FOLDER = Path(_ROOT_API["tool_dir"]()) / "_git_read"
-
-
-def _read_file(path: str) -> bytes:
-    with open(path, "rb") as handle:
-        return handle.read()
 
 
 def _load_verified_git_read():
-    """Load this delivery's sibling Git reader package from the bytes read here."""
-    folder = os.path.abspath(_GIT_FOLDER)
-    startup_path = str(_ROOT_API.get("__cairn_startup_file__", _ROOT_API["__file__"]))
+    """Load the sibling reader and services when no bound runner was supplied."""
+    folder = Path(_ROOT_API["tool_dir"]())
     try:
-        module = _ROOT_API["load_source_package"](
-            "_cairn_verified_portable_git_read", folder,
-            lambda name: _read_file(os.path.join(folder, name)),
-            startup_source=_read_file(startup_path))
+        startup = _ROOT_API["read_source"](folder / "tool_startup.py", 256 << 10, root=folder)
+        return _ROOT_API["load_git_reader"](folder, startup_source=startup)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
-    return module
 
 
 _BOUND_SOURCE = "__cairn_sweep_source__" in globals()
@@ -122,7 +112,7 @@ def _worker_bytes(name: str, path: str, limit: int) -> bytes:
         if not isinstance(source, bytes) or not source or len(source) > limit:
             raise Degraded("verified worker source is missing or exceeds its byte cap")
         return source
-    source, _, _ = _GIT_READ.checked_bytes(path, limit)
+    source, _, _ = _GIT_READ.files.checked_bytes(path, limit)
     return source
 
 # --- the shared aggregate exit space -----------------------------------------
@@ -1912,7 +1902,7 @@ def _win_private_ancestors(
             or value != os.path.normpath(value) or "\x00" in value):
         raise Degraded("a Windows private path must use canonical local spelling")
     try:
-        chain = _GIT_READ.component_chain(value)
+        chain = _GIT_READ.files.component_chain(value)
         target_path = os.path.abspath(target)
         exclusions = (*_GIT_READ.worktree_exclusions(target_path), target_path,
                       os.path.realpath(target_path, strict=True))
@@ -2076,9 +2066,9 @@ def _invocation_bytes(path: str, private: _WindowsInvocation | None) -> bytes:
             raise Degraded("the Windows invocation record requires a private workspace")
         with _win_private_open(path, target=private.target, directory=False,
                                protected_root=private.root, require_protected=True):
-            raw, _, _ = _GIT_READ.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
+            raw, _, _ = _GIT_READ.files.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
             return raw
-    raw, _, _ = _GIT_READ.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
+    raw, _, _ = _GIT_READ.files.checked_bytes(path, _INVOCATION_LOG_MAX_BYTES)
     return raw
 
 
@@ -2246,7 +2236,8 @@ def _write_git_shim(path: str, git: Resolved, target: Path,
     pins = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
     expected = (git.lexical, git.resolved, git.digest)
     shim_source = r'''@@SHEBANG@@
-import base64, hashlib, json, os, signal, sys, types
+import base64, hashlib, json, os, signal, stat, sys, types
+@@LOADER@@
 _cancelled = False
 def _cancel(_signum, _frame):
     global _cancelled
@@ -2264,10 +2255,10 @@ _startup.__file__ = "tool_startup.py"
 exec(compile(_STARTUP, "<verified embedded startup helper>", "exec", dont_inherit=True),
      _startup.__dict__)
 try:
-    _git_read = _startup.load_source_package(
-        "_cairn_sweep_git_read", "<verified embedded Git reader>",
-        {_name: base64.b64decode(_data, validate=True) for _name, _data in @@FILES@@.items()},
-        pins=@@PINS@@, startup_source=_STARTUP)
+    _services = load_services(_startup.load_service, ".", @@SERVICES@@)
+    _git_read = _startup.load_git_reader(
+        ".", startup_source=_STARTUP, services=_services, pins=@@PINS@@,
+        sources={_name: base64.b64decode(_data, validate=True) for _name, _data in @@FILES@@.items()})
 except Exception:
     raise SystemExit(3)
 _TARGET = @@TARGET@@
@@ -2288,13 +2279,13 @@ def _record(operation, phase, state="", code=None, reason=""):
     data = json.dumps(row, ensure_ascii=True, sort_keys=True).encode("ascii") + b"\n"
     if len(data) > _MAX_RECORD:
         raise SystemExit(3)
-    prior, _key, _chain = _git_read.checked_bytes(_RECORD, _MAX_BYTES)
+    prior, _key, _chain = _git_read.files.checked_bytes(_RECORD, _MAX_BYTES)
     if len(prior) + len(data) > _MAX_BYTES or prior.count(b"\n") >= _MAX_RECORDS:
         raise SystemExit(3)
     fd = os.open(_RECORD, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0))
     try:
         info = os.fstat(fd)
-        if not __import__("stat").S_ISREG(info.st_mode) or info.st_mode & 0o077:
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
             raise SystemExit(3)
         if os.write(fd, data) != len(data):
             raise SystemExit(3)
@@ -2358,6 +2349,8 @@ if __name__ == "__main__":
     shim_source = (shim_source.replace("@@SHEBANG@@", shebang)
                    .replace("@@STARTUP@@", base64.b64encode(startup).decode("ascii"))
                    .replace("@@STARTUP_PIN@@", hashlib.sha256(startup).hexdigest())
+                   .replace("@@LOADER@@", _GIT_READ.worker.SERVICE_LOADER)
+                   .replace("@@SERVICES@@", repr(_GIT_READ.worker.service_payload()))
                    .replace("@@FILES@@", repr(files))
                    .replace("@@PINS@@", repr(pins))
                    .replace("@@TARGET@@", repr(str(target)))
@@ -2390,10 +2383,10 @@ def _materialize_sweep_git_shim(workdir: str, target: Path, git: Resolved,
     parent = os.path.realpath(workdir, strict=True)
     exclusions = _GIT_READ.worktree_exclusions(str(target))
     _GIT_READ.assert_off_target(workdir, parent, exclusions)
-    _GIT_READ.lstat_chain(parent)
+    _GIT_READ.files.lstat_chain(parent)
     directory = os.path.join(parent, "git-shim")
     os.mkdir(directory, 0o700)
-    rows = _GIT_READ.lstat_chain(directory)
+    rows = _GIT_READ.files.lstat_chain(directory)
     leaf = rows[-1]
     if (not stat.S_ISDIR(leaf.st_mode) or leaf.st_mode & 0o077
             or os.path.realpath(directory) != directory):
@@ -2402,7 +2395,7 @@ def _materialize_sweep_git_shim(workdir: str, target: Path, git: Resolved,
     shim = os.path.join(directory, "git")
     python = _write_git_shim(shim, git, target, invocation_log, invocation_id,
                              remote_urls_present, scenario)
-    _GIT_READ.checked_bytes(shim, 1 << 20)
+    _GIT_READ.files.checked_bytes(shim, 1 << 20)
     lexical = os.path.abspath(shim)
     resolved = os.path.realpath(lexical, strict=True)
     _GIT_READ.assert_off_target(lexical, resolved, exclusions)
@@ -2665,7 +2658,8 @@ def _windows_worker_source(
     runner_path = os.path.abspath(__file__)
     runner = _worker_bytes("__cairn_sweep_source__", runner_path, _WINDOWS_WORKER_MAX)
     startup_path = str(_ROOT_API.get("__cairn_startup_file__", _ROOT_API["__file__"]))
-    git_folder = os.path.dirname(os.path.abspath(_GIT_READ.__file__))
+    tools = os.path.dirname(startup_path)
+    pins = {name: hashlib.sha256(data).hexdigest() for name, data in _GIT_READ.__cairn_sources__.items()}
     startup_source = _worker_bytes("__cairn_startup_source__", startup_path, _WINDOWS_WORKER_MAX)
     git_sources = {name: base64.b64encode(data).decode("ascii")
                    for name, data in _GIT_READ.__cairn_sources__.items()}
@@ -2674,22 +2668,28 @@ def _windows_worker_source(
         repo, root, authority = map(str, (history.repository, history.root, history.authority))
         history_expr = (f"runner._WindowsFrozenHistory(Path({repo!r}), Path({root!r}), "
                         f"Path({authority!r}), {history.roots!r})")
-    worker = f"""import base64, sys, types
+    worker = f"""import base64, hashlib, sys, types
 from pathlib import Path
+{_GIT_READ.worker.SERVICE_LOADER}
 startup_path = {startup_path!r}
 startup = {{"__file__": startup_path, "__name__": "_cairn_windows_startup"}}
 startup_source = base64.b64decode({base64.b64encode(startup_source).decode("ascii")!r})
+runner_bytes = base64.b64decode({base64.b64encode(runner).decode("ascii")!r}, validate=True)
+if (hashlib.sha256(startup_source).hexdigest() != {hashlib.sha256(startup_source).hexdigest()!r}
+        or hashlib.sha256(runner_bytes).hexdigest() != {hashlib.sha256(runner).hexdigest()!r}):
+    raise SystemExit(3)
 exec(compile(startup_source, startup_path, "exec", dont_inherit=True), startup)
 git_sources = {{name: base64.b64decode(data, validate=True)
                for name, data in {git_sources!r}.items()}}
-git_read = startup["load_source_package"]("_cairn_windows_git", {git_folder!r}, git_sources,
-                                          startup_source=startup_source)
+services = load_services(startup["load_service"], {tools!r}, {_GIT_READ.worker.service_payload()!r})
+git_read = startup["load_git_reader"]({tools!r}, sources=git_sources, pins={pins!r},
+                                      startup_source=startup_source, services=services)
 runner = types.ModuleType("_cairn_windows_sweep")
 runner.__file__ = {runner_path!r}
 runner.__cairn_startup_api__ = startup
 runner.__cairn_startup_source__ = startup_source
 runner.__cairn_git_read__ = git_read
-runner.__cairn_sweep_source__ = base64.b64decode({base64.b64encode(runner).decode("ascii")!r})
+runner.__cairn_sweep_source__ = runner_bytes
 sys.modules[runner.__name__] = runner
 exec(compile(runner.__cairn_sweep_source__, runner.__file__, "exec", dont_inherit=True), runner.__dict__)
 if len(sys.argv) != 2:
@@ -2817,7 +2817,7 @@ def _windows_git_relay(
     if not all(path.is_file() for path in runtime_files):
         raise MissingExecutable("the Windows compiler framework assemblies are unavailable")
     for path in (compiler_path, *runtime_files):
-        _GIT_READ.lstat_chain(str(path), leaf_regular=True)
+        _GIT_READ.files.lstat_chain(str(path), leaf_regular=True)
     directory = private.root / ("relay-" + secrets.token_hex(8))
     hold_history = nullcontext()
     if history is not None:

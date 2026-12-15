@@ -75,7 +75,7 @@ def _copy_graph_tools(root):
     for name in ("test_graph.py", "tool_startup.py"):
         shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
     (root / "AGENTS.md").touch()  # the tool folder is a known Cairn place only under a project root
-    for package in ("_test_graph", "_source_analysis", "_session", "_git_read"):
+    for package in ("_bounded", "_test_graph", "_source_analysis", "_session", "_git_read"):
         shutil.copytree(ROOT / "dev/tools" / package, root / "dev/tools" / package,
                         ignore=shutil.ignore_patterns("__pycache__"))
 

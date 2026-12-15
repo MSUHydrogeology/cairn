@@ -152,17 +152,18 @@ def _load(members: tuple[str, ...] = _MEMBERS, *, consumer: str | None = None):
         packages[".consumer"] = folder / "consumer" / "__init__.py"
         sections[f".consumer.{consumer}"] = folder / "consumer" / (consumer + ".py")
     components = {**packages, **sections}
-    sources = {name: session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
+    sources = {name: startup["read_source"](path, MAX_SOURCE, root=_TOOL_DIR)
                for name, path in components.items()}
     load_source = startup["load_source"]
-    check_attrs = {"session": session}
+    files = session.bounded_service("files")
+    check_attrs = {"files": files}
     if consumer == "checks":
         check_attrs["git_read"] = session.load_git_read_helper()
         path = _TOOL_DIR / "_prose" / "markdown.py"
-        source = session.read_regular_bytes(path, MAX_SOURCE, root=_TOOL_DIR)
+        source = startup["read_source"](path, MAX_SOURCE, root=_TOOL_DIR)
         check_attrs["markdown_links"] = load_source(namespace + "_markdown_links", path, source)
     attrs = {
-        ".code_map": {"launcher": sys.modules[__name__], "session": session, "startup": startup},
+        ".code_map": {"launcher": sys.modules[__name__], "session": session, "startup": startup, "files": files},
         ".consumer.checks": check_attrs,
     }
     try:

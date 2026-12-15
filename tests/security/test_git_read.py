@@ -3,22 +3,28 @@
 Guards:
 - templates.skills._lib._git_read.BLOB_BATCH_MAX_IDS
 - templates.skills._lib._git_read.BLOB_LIMIT_MAX_BYTES
-- templates.skills._lib._git_read.GitReadError
+- templates.skills._lib._bounded.files.checked.FileError
+- templates.skills._lib._bounded.process.windows.capture
+- templates.skills._lib._bounded.process.jobs.WindowsJob.enroll
+- templates.skills._lib._bounded.inspection.select_posix_wait_observer
+- templates.skills._lib._git_read.worker.service_payload
+- templates.skills._lib._git_read.reads.read_release
+- templates.skills._lib._git_read.reads.release_command
 - templates.skills._lib._git_read.ORIGIN_CONFIG_MAX_BYTES
 - templates.skills._lib._git_read.ReadResult
 - templates.skills._lib._git_read._HOOK_INDEX_READS
-- templates.skills._lib._git_read.windows._WINDOWS_BOOTSTRAP
-- templates.skills._lib._git_read.windows._WORKER_REASONS
-- templates.skills._lib._git_read.reads._argv
+- templates.skills._lib._git_read.worker._WINDOWS_BOOTSTRAP
+- templates.skills._lib._git_read.worker._WORKER_REASONS
+- templates.skills._lib._git_read.reads.argv
 - templates.skills._lib._git_read.reads._blob_call
-- templates.skills._lib._git_read.posix._capture_posix_git
-- templates.skills._lib._git_read.paths.checked_bytes
-- templates.skills._lib._git_read.paths._checked_digest
-- templates.skills._lib._git_read.paths._executable_component_key
-- templates.skills._lib._git_read.posix._kill_posix_group
-- templates.skills._lib._git_read.paths._stat_key
-- templates.skills._lib._git_read.windows._windows_worker_run
-- templates.skills._lib._git_read.windows._worker_reply_result
+- templates.skills._lib._bounded.process.posix.capture
+- templates.skills._lib._bounded.files.checked.checked_bytes
+- templates.skills._lib._bounded.files.checked.checked_digest
+- templates.skills._lib._bounded.files.checked.executable_component_key
+- templates.skills._lib._bounded.process.posix.kill_posix_group
+- templates.skills._lib._bounded.files.checked._stat_key
+- templates.skills._lib._git_read.worker.windows_worker_run
+- templates.skills._lib._git_read.worker._worker_reply_result
 - templates.skills._lib._git_read.reads.read_blobs
 - templates.skills._lib._git_read.hook_index.read_hook_index
 - templates.skills._lib._git_read.reads.read_hooks_path
@@ -28,7 +34,7 @@ Guards:
 - templates.skills._lib._git_read.paths.select_git
 - templates.skills._lib._git_read.paths.worktree_exclusions
 - tests/fixtures/native_git_fixture.cs
-- templates.skills._lib._git_read.windows.capture_windows_git
+- templates.skills._lib._git_read.worker.capture_windows_git
 - templates/skills/_lib/_git_read/
 
 Whole-file guard reasons:
@@ -67,17 +73,21 @@ ROOT = repository_root(Path(__file__))
 LIB = ROOT / "templates/skills/_lib"
 HELPER_DIR = LIB / "_git_read"
 _STARTUP = LIB / "tool_startup.py"
-_LOAD = runpy.run_path(str(_STARTUP))["load_source_package"]
+_API = runpy.run_path(str(_STARTUP))
 
 
-def _load_reader(name: str, replace: dict[str, bytes] | None = None):
-    """Build the reader package from its files' bytes, with *replace* swapped in."""
-    def source(member: str) -> bytes:
-        return (replace or {}).get(member) or (HELPER_DIR / member).read_bytes()
-    return _LOAD(name, HELPER_DIR, source, startup_source=_STARTUP.read_bytes())
+def _load_reader(replace: dict[str, bytes] | None = None):
+    """Build a checked reader, optionally changing a process module."""
+    services = {key: _API["load_service"](key, folder=LIB) for key in ("files", "process")}
+    if replace:
+        process = services["process"]
+        services["process"] = _API["load_service"](
+            "process", folder=LIB, sources={**process.__cairn_sources__, **replace},
+            inspection=process.inspection)
+    return _API["load_git_reader"](LIB, startup_source=_STARTUP.read_bytes(), services=services)
 
 
-git_read = _load_reader("_cairn_test_git_read")
+git_read = _load_reader()
 HELPER_TEXT = "".join((HELPER_DIR / member).read_text(encoding="utf-8")
                       for member in git_read.PACKAGE_FILES)
 
@@ -103,7 +113,7 @@ def _fresh_version_cache() -> None:
         git_read.reads._VERSION_CACHE.clear()
 
 
-# Declared exception (internal hook): Hook: replaces git_read.reads._git_version so the compiled stand-in, which always reports 2.53.0, counts as an old Git; the version floor is a fixed constant inside _argv.
+# Declared exception (internal hook): Hook: replaces git_read.reads._git_version so the compiled stand-in, which always reports 2.53.0, counts as an old Git; the version floor is a fixed constant inside argv.
 def _native_old_git_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                          request: pytest.FixtureRequest):
     """Windows: the compiled stand-in launched by the real worker, reported as Git 2.44."""
@@ -158,7 +168,7 @@ def test_checked_bytes_refuses_descriptor_change_time_during_read(
 
     monkeypatch.setattr(git_read.paths.os, "read", change_native_change_time)
     with pytest.raises(git_read.GitReadError, match="file-changed-during-read"):
-        git_read.checked_bytes(str(source), git_read.HELPER_MAX_BYTES)
+        git_read.files.checked_bytes(str(source), git_read.HELPER_MAX_BYTES)
     assert mutation
     if os.name == "nt":
         # Windows reports creation time as st_ctime, which a time change cannot move.
@@ -276,8 +286,8 @@ def test_version_cache_is_bound_to_revalidated_executable_bytes(
 
 
 def _component_stat_rows(path: Path) -> tuple[tuple[str, os.stat_result], ...]:
-    names = git_read.component_chain(str(path))
-    rows = git_read.lstat_chain(str(path), leaf_regular=True)
+    names = git_read.files.component_chain(str(path))
+    rows = git_read.files.lstat_chain(str(path), leaf_regular=True)
     return tuple(zip(names, rows))
 
 
@@ -336,10 +346,10 @@ def test_executable_digest_refuses_an_unrelated_ancestor_change_during_read(
     assert moved <= changed_fields, changes
     assert changed_fields <= {"st_size", "st_mtime_ns", "st_ctime_ns"}, changes
     after_executable_info = exe.stat()
-    assert (git_read.paths._stat_key(executable_info)
-            == git_read.paths._stat_key(after_executable_info))
-    assert (git_read.paths._executable_component_key(executable_info)
-            == git_read.paths._executable_component_key(after_executable_info))
+    assert (git_read.files.checked._stat_key(executable_info)
+            == git_read.files.checked._stat_key(after_executable_info))
+    assert (git_read.files.checked.executable_component_key(executable_info)
+            == git_read.files.checked.executable_component_key(after_executable_info))
     assert selected is not None
     assert selected.digest == hashlib.sha256(exe.read_bytes()).hexdigest()
 
@@ -465,7 +475,7 @@ def test_executable_digest_refuses_persistent_ancestor_mode_change(
     assert changed
 
 
-# Declared exception (internal hook): Hook: wraps _checked_digest to swap the parent directory after digest; public select_git cannot time that race. Distinct from file-replace test.
+# Declared exception (internal hook): Hook: wraps checked_digest to swap the parent directory after digest; public select_git cannot time that race. Distinct from file-replace test.
 def test_executable_digest_refuses_directory_replacement(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "repo"
@@ -474,7 +484,7 @@ def test_executable_digest_refuses_directory_replacement(
                     name=SELECTED_GIT_NAME)
     directory = exe.parent
     replacement_directory = tmp_path / "bin-original"
-    original_digest = git_read.paths._checked_digest
+    original_digest = git_read.files.checked_digest
     changed = False
 
     def replace_parent_after_digest(path: str, limit: int):
@@ -487,7 +497,7 @@ def test_executable_digest_refuses_directory_replacement(
             changed = True
         return result
 
-    monkeypatch.setattr(git_read.paths, "_checked_digest", replace_parent_after_digest)
+    monkeypatch.setattr(git_read.files, "checked_digest", replace_parent_after_digest)
     try:
         with pytest.raises(git_read.GitReadError,
                            match="executable-path-changed"):
@@ -661,11 +671,11 @@ def test_hook_index_uses_private_snapshot_and_closed_child_environment(
     admin = repo / ".git"
     locator = admin / "next-index-123.lock"
     shutil.copyfile(admin / "index", locator)
-    original = git_read.posix._capture_posix_git
+    original = git_read.process.posix.capture
     seen: list[str] = []
 
     def capture(argv, child_env, cwd, timeout, stdout_limit, stderr_limit,
-                input_data=None, observe_child=None):
+                input_data=None, **options):
         if "diff" in argv:
             snapshot = Path(child_env["GIT_INDEX_FILE"])
             assert snapshot != locator
@@ -674,9 +684,9 @@ def test_hook_index_uses_private_snapshot_and_closed_child_environment(
             assert "GIT_DIR" not in child_env
             seen.append(str(snapshot))
         return original(argv, child_env, cwd, timeout, stdout_limit,
-                        stderr_limit, input_data, observe_child)
+                        stderr_limit, input_data, **options)
 
-    monkeypatch.setattr(git_read.posix, "_capture_posix_git", capture)
+    monkeypatch.setattr(git_read.process.posix, "capture", capture)
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "wrong-git-dir"))
     monkeypatch.chdir(repo)
     result = git_read.read_hook_index(
@@ -743,7 +753,7 @@ def test_hook_index_rejects_wrong_commands_paths_and_malformed_indexes(
     linked.unlink()
 
 
-# Declared exception (internal hook): Hook: monkeypatches the internal _capture_posix_git to drift the index source mid-read; no public route changes the source between snapshot and read.
+# Declared exception (internal hook): Hook: monkeypatches the internal capture to drift the index source mid-read; no public route changes the source between snapshot and read.
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 def test_hook_index_source_drift_discards_read_result(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -769,8 +779,8 @@ def test_hook_index_source_drift_discards_read_result(
     monkeypatch.chdir(repo)
     _fresh_version_cache()
     # Windows runs Git through its own capture function, so drift the source there.
-    seam = "capture_windows_git" if os.name == "nt" else "_capture_posix_git"
-    owner = git_read.windows if os.name == "nt" else git_read.posix
+    seam = "capture_windows_git" if os.name == "nt" else "capture"
+    owner = git_read.worker if os.name == "nt" else git_read.process.posix
     original = getattr(owner, seam)
 
     def mutate_after_read(argv, *args, **kwargs):
@@ -1030,7 +1040,7 @@ def test_capture_cancellation_kills_and_reaps_its_owned_group(
         f"(/bin/sleep 0.5; printf leaked > '{marker}') &\n"
         "wait\n"
     ))
-    original_select = git_read.posix.selectors.DefaultSelector.select
+    original_select = git_read.process.posix.selectors.DefaultSelector.select
 
     def cancel_after_child_starts(selector, timeout=None):
         deadline = time.monotonic() + 2.0
@@ -1039,12 +1049,12 @@ def test_capture_cancellation_kills_and_reaps_its_owned_group(
         assert ready.exists()
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(git_read.posix.selectors.DefaultSelector, "select",
+    monkeypatch.setattr(git_read.process.posix.selectors.DefaultSelector, "select",
                         cancel_after_child_starts)
     with pytest.raises(KeyboardInterrupt):
-        git_read.posix._capture_posix_git([str(executable)], {}, str(tmp_path), 5.0,
+        git_read.process.posix.capture([str(executable)], {}, str(tmp_path), 5.0,
                                     1024, 1024)
-    monkeypatch.setattr(git_read.posix.selectors.DefaultSelector, "select", original_select)
+    monkeypatch.setattr(git_read.process.posix.selectors.DefaultSelector, "select", original_select)
     time.sleep(0.7)
     assert not marker.exists()
 
@@ -1076,7 +1086,7 @@ def test_private_cancellation_flag_closes_a_live_git_descendant(
     assert not marker.exists()
 
 
-# Declared exception (internal hook): Hook: monkeypatches the internal _kill_posix_group to force the EPERM fallback; no public route makes the OS return EPERM for the owned group.
+# Declared exception (internal hook): Hook: monkeypatches the internal kill_posix_group to force the EPERM fallback; no public route makes the OS return EPERM for the owned group.
 @pytest.mark.skipif(
     os.name != "posix",
     reason=("POSIX process-group fallback (os.killpg, signal.SIGKILL); Windows "
@@ -1110,8 +1120,8 @@ def test_darwin_group_eperm_fallback_requires_exact_bounded_membership(
     class MissingLibrary:
         pass
 
-    monkeypatch.setattr(git_read.posix.sys, "platform", "darwin")
-    monkeypatch.setattr(git_read.posix.ctypes, "CDLL",
+    monkeypatch.setattr(git_read.process.posix.sys, "platform", "darwin")
+    monkeypatch.setattr(git_read.process.inspection.ctypes, "CDLL",
                         lambda path, use_errno: FakeLibrary(current))
 
     def deny_group_signal(group, sig):
@@ -1120,28 +1130,28 @@ def test_darwin_group_eperm_fallback_requires_exact_bounded_membership(
     monkeypatch.setattr(git_read.paths.os, "killpg", deny_group_signal)
 
     current = FakeProcList(4, (4321,))
-    assert git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(0, ())
-    assert git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(8, (4321, 4322))
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(4, (4321,), errno.EPERM)
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(0, (), errno.EPERM)
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(3, (4321,))
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(4, (4322,))
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
     current = FakeProcList(8, (4321, 4322))
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=False)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=False)
     current = FakeProcList(4, (4321,))
-    monkeypatch.setattr(git_read.posix.sys, "platform", "linux")
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
-    monkeypatch.setattr(git_read.posix.sys, "platform", "darwin")
-    monkeypatch.setattr(git_read.posix.ctypes, "CDLL",
+    monkeypatch.setattr(git_read.process.posix.sys, "platform", "linux")
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
+    monkeypatch.setattr(git_read.process.posix.sys, "platform", "darwin")
+    monkeypatch.setattr(git_read.process.inspection.ctypes, "CDLL",
                         lambda path, use_errno: MissingLibrary())
-    assert not git_read.posix._kill_posix_group(4321, leader_exited=True)
+    assert not git_read.process.posix.kill_posix_group(4321, leader_exited=True)
 
 
 @pytest.mark.parametrize("failure", ("library", "layout", "observation"))
@@ -1159,21 +1169,21 @@ def test_native_wait_observer_refuses_unavailable_or_invalid_results(
     target = tmp_path / "target"
     target.mkdir()
     executable = _fake_git(tmp_path / "bin", "printf 'git version 2.45.0\\n'\n")
-    monkeypatch.setattr(git_read.posix.sys, "platform", "darwin")
+    monkeypatch.setattr(git_read.process.posix.sys, "platform", "darwin")
     monkeypatch.delattr(git_read.paths.os, "waitid", raising=False)
 
     if failure == "library":
-        monkeypatch.setattr(git_read.posix.ctypes, "CDLL",
+        monkeypatch.setattr(git_read.process.inspection.ctypes, "CDLL",
                             lambda *args, **kwargs: (_ for _ in ()).throw(OSError()))
     elif failure == "layout":
-        original_sizeof = git_read.posix.ctypes.sizeof
+        original_sizeof = git_read.process.inspection.ctypes.sizeof
 
         def wrong_layout(value):
-            if value is git_read.posix.ctypes.c_long:
+            if value is git_read.process.inspection.ctypes.c_long:
                 return 4
             return original_sizeof(value)
 
-        monkeypatch.setattr(git_read.posix.ctypes, "sizeof", wrong_layout)
+        monkeypatch.setattr(git_read.process.inspection.ctypes, "sizeof", wrong_layout)
     else:
         class NativeWaitid:
             argtypes = None
@@ -1185,7 +1195,7 @@ def test_native_wait_observer_refuses_unavailable_or_invalid_results(
             def __call__(self, kind, pid, output, flags):
                 assert (kind, flags) == (1, 0x25)
                 info = ctypes.cast(output, ctypes.POINTER(
-                    git_read.posix._DarwinSiginfo)).contents
+                    git_read.process.inspection._DarwinSiginfo)).contents
                 self.calls += 1
                 info.si_signo = signal.SIGCHLD
                 info.si_code = 1
@@ -1197,7 +1207,7 @@ def test_native_wait_observer_refuses_unavailable_or_invalid_results(
         class Library:
             waitid = native
 
-        monkeypatch.setattr(git_read.posix.ctypes, "CDLL",
+        monkeypatch.setattr(git_read.process.inspection.ctypes, "CDLL",
                             lambda path, use_errno: Library())
 
     result = git_read.read_version(str(target), path_value=str(executable.parent))
@@ -1754,13 +1764,11 @@ def test_native_worker_job_setup_failure_precedes_git_launch(
     positive = git_read.read_version(target, path_value=str(case))
     assert positive.state == "completed" and positive.stdout == b"git version 2.53.0\n"
 
-    source = (HELPER_DIR / "windows.py").read_bytes()
-    old = (b"kernel.SetInformationJobObject(handle, 9, C.byref(limits), C.sizeof(limits))")
-    new = (b"kernel.SetInformationJobObject(handle, 0x7fffffff, C.byref(limits), "
-           b"C.sizeof(limits))")
+    source = git_read.process.__cairn_sources__["jobs.py"]
+    old = b"job, 9, C.byref(limits), C.sizeof(limits)"
+    new = b"job, 0x7fffffff, C.byref(limits), C.sizeof(limits)"
     assert old in source
-    mutated = source.replace(old, new, 1)
-    broken = _load_reader("_cairn_test_git_read_mutated", {"windows.py": mutated})
+    broken = _load_reader({"jobs.py": source.replace(old, new, 1)})
     (case / "launches.txt").unlink()
     result = broken.read_version(target, path_value=str(case))
     assert result.state == "failed" and result.stdout == b""
@@ -1773,7 +1781,7 @@ def test_native_worker_cancellation_cleans_worker_and_owned_threads(
         tmp_path: Path, native_git_exe: Path, monkeypatch: pytest.MonkeyPatch,
         native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
-    original_popen = git_read.reads.subprocess.Popen
+    original_popen = git_read.process.windows.subprocess.Popen
     owned_workers = []
 
     def record_popen(*args, **kwargs):
@@ -1785,7 +1793,7 @@ def test_native_worker_cancellation_cleans_worker_and_owned_threads(
         _native_wait_for(case / "ready.txt", timeout=5)
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(git_read.reads.subprocess, "Popen", record_popen)
+    monkeypatch.setattr(git_read.process.windows.subprocess, "Popen", record_popen)
     monkeypatch.setattr(git_read.reads.time, "sleep", interrupt_supervision)
     try:
         with pytest.raises(KeyboardInterrupt):
@@ -1822,20 +1830,21 @@ _EXCEPTION_MARKER = "EXCMARK"
 
 
 def _run_worker_bootstrap(stdin: bytes) -> "subprocess.CompletedProcess[bytes]":
-    return subprocess.run([sys.executable, "-I", "-c", git_read.windows._WINDOWS_BOOTSTRAP],
+    return subprocess.run([sys.executable, "-I", "-c", git_read.worker._WINDOWS_BOOTSTRAP],
                           input=stdin, capture_output=True, timeout=60, check=False)
 
 
 def _worker_payload(source: bytes, pin: str | None = None) -> bytes:
     """A worker request carrying the real startup helper and a two-file package
-    whose ``windows.py`` is *source*; *pin* replaces that file's pin."""
+    whose ``worker.py`` is *source*; *pin* replaces that file's pin."""
     startup = _STARTUP.read_bytes()
-    files = {"__init__.py": b"PACKAGE_FILES = ('__init__.py', 'windows.py')\nfrom . import windows\n",
-             "windows.py": source}
+    files = {"__init__.py": b"PACKAGE_FILES = ('__init__.py', 'worker.py')\nfrom . import worker\n",
+             "worker.py": source}
     pins = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     if pin is not None:
-        pins["windows.py"] = pin
+        pins["worker.py"] = pin
     return json.dumps({
+        **git_read.worker.service_payload(),
         "startup": base64.b64encode(startup).decode("ascii"),
         "startup_pin": hashlib.sha256(startup).hexdigest(),
         "files": {name: base64.b64encode(data).decode("ascii") for name, data in files.items()},
@@ -1844,7 +1853,7 @@ def _worker_payload(source: bytes, pin: str | None = None) -> bytes:
 
 def _worker_stub(returns: str) -> bytes:
     return ("import types\n"
-            "def _windows_worker_run(request):\n"
+            "def windows_worker_run(request):\n"
             f"    return {returns}\n").encode("ascii")
 
 
@@ -1856,7 +1865,7 @@ def _worker_stub(returns: str) -> bytes:
     pytest.param(_worker_payload(b'raise RuntimeError("EXCMARK")\n'),
                  "worker-load-failed", id="source-raises-when-loaded"),
     pytest.param(_worker_payload(
-        b'def _windows_worker_run(request):\n    raise RuntimeError("EXCMARK")\n'),
+        b'def windows_worker_run(request):\n    raise RuntimeError("EXCMARK")\n'),
         "worker-run-failed", id="run-raises"),
     pytest.param(_worker_payload(_worker_stub("None")),
                  "worker-reply-failed", id="run-returns-none"),
@@ -1911,22 +1920,22 @@ def _worker_reply(state: str = "failed", **extra: object) -> bytes:
 def test_worker_reply_accepts_a_reason_only_by_exact_match_against_the_set(
         hostile: object) -> None:
     for raw in (_worker_reply(reason=hostile), _worker_reply()):
-        result = git_read.windows._worker_reply_result(raw, 1000, 7)
+        result = git_read.worker._worker_reply_result(raw, 1000, 7)
         assert result.state == "failed" and result.stdout == b""
         assert result.reason == "worker-incomplete"
 
 
 def test_worker_reply_reads_a_member_only_from_a_failed_reply_and_never_from_a_completed_one(
         ) -> None:
-    result = git_read.windows._worker_reply_result(
+    result = git_read.worker._worker_reply_result(
         _worker_reply(reason="worker-run-failed", returncode=3), 1000, 7)
     assert result == git_read.ReadResult("failed", 3, b"", "worker-run-failed")
     ok = base64.b64encode(b"ok").decode("ascii")
-    completed = git_read.windows._worker_reply_result(
+    completed = git_read.worker._worker_reply_result(
         _worker_reply("completed", returncode=0, stdout=ok,
                       reason="worker-run-failed"), 1000, 7)
     assert completed == git_read.ReadResult("completed", 0, b"ok", None)
-    parse_failure = git_read.windows._worker_reply_result(b"not json", 1000, 7)
+    parse_failure = git_read.worker._worker_reply_result(b"not json", 1000, 7)
     assert parse_failure == git_read.ReadResult("failed", 7, b"", "worker-incomplete")
 
 
@@ -1941,16 +1950,16 @@ def _worker_request(directory: Path, **override: object) -> dict[str, object]:
     return request
 
 
-# Declared exception (internal hook): Hook: replaces git_read.windows._worker_job, _assert_off_target and _snapshot_still_matches, the seams inside the real _windows_worker_run; a Windows run would otherwise place the test process in a job object, and the failures forwarded here cannot be produced from outside the worker.
+# Declared exception (internal hook): Hook: replaces git_read.worker._worker_job, _assert_off_target and _snapshot_still_matches, the seams inside the real windows_worker_run; a Windows run would otherwise place the test process in a job object, and the failures forwarded here cannot be produced from outside the worker.
 def test_real_worker_run_forwards_only_set_members_and_hides_everything_else(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(git_read.windows, "_worker_job", lambda: None)
-    invalid = git_read.windows._windows_worker_run(_worker_request(tmp_path, env=5))
+    monkeypatch.setattr(git_read.worker, "_worker_job", lambda: None)
+    invalid = git_read.worker.windows_worker_run(_worker_request(tmp_path, env=5))
     assert invalid == git_read.ReadResult("failed", None, b"", "worker-request-invalid")
 
     monkeypatch.setattr(git_read.paths, "assert_off_target", lambda *args, **kwargs: None)
     monkeypatch.setattr(git_read.paths, "snapshot_still_matches", lambda snapshot: False)
-    forwarded = git_read.windows._windows_worker_run(_worker_request(tmp_path))
+    forwarded = git_read.worker.windows_worker_run(_worker_request(tmp_path))
     assert forwarded == git_read.ReadResult(
         "failed", None, b"", "executable-changed-before-launch")
 
@@ -1958,14 +1967,14 @@ def test_real_worker_run_forwards_only_set_members_and_hides_everything_else(
         def refuse(snapshot, exc=exc):
             raise exc
         monkeypatch.setattr(git_read.paths, "snapshot_still_matches", refuse)
-        hidden = git_read.windows._windows_worker_run(_worker_request(tmp_path))
+        hidden = git_read.worker.windows_worker_run(_worker_request(tmp_path))
         assert hidden == git_read.ReadResult("failed", None, b"", "worker-run-failed")
         assert _EXCEPTION_MARKER not in repr(hidden) and "bob" not in repr(hidden)
 
 
 def test_worker_reason_set_is_a_closed_literal_that_names_every_helper_failure() -> None:
     text = HELPER_TEXT
-    reasons = git_read.windows._WORKER_REASONS
+    reasons = git_read.worker._WORKER_REASONS
     assert isinstance(reasons, frozenset)
     for member in reasons:
         assert re.fullmatch(r"[a-z][a-z0-9-]{2,63}", member), member
@@ -2067,12 +2076,12 @@ def test_hook_index_completes_through_the_windows_route_on_any_os(
     monkeypatch.setattr(git_read.reads, "capture_process", git_read.capture_windows_git)
     sent: list[bytes] = []
 
-    class RecordingWriter(git_read.windows._StreamWriter):
+    class RecordingWriter(git_read.process.windows._StreamWriter):
         def __init__(self, stream, data):
             sent.append(data)
             super().__init__(stream, data)
 
-    monkeypatch.setattr(git_read.windows, "_StreamWriter", RecordingWriter)
+    monkeypatch.setattr(git_read.process.windows, "_StreamWriter", RecordingWriter)
     git_read.reads._VERSION_CACHE.clear()
     for form in sorted(git_read._HOOK_INDEX_READS):
         result = git_read.read_hook_index(str(repo), form, index_file=str(locator))
@@ -2089,13 +2098,13 @@ def test_hook_index_completes_through_the_windows_route_on_any_os(
                                    for name, data in files.items()}
 
 
-# Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
+# Declared exception (internal hook): Hook: replaces the seams inside the real windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
 def test_the_worker_hook_index_branch_never_probes_the_git_version(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(git_read.windows, "_worker_job", lambda: None)
+    monkeypatch.setattr(git_read.worker, "_worker_job", lambda: None)
     monkeypatch.setattr(git_read.paths, "assert_off_target", lambda *args, **kwargs: None)
     monkeypatch.setattr(git_read.paths, "snapshot_still_matches", lambda snapshot: True)
-    monkeypatch.setattr(git_read.hook_index, "_hook_snapshot_matches", lambda snapshot: True)
+    monkeypatch.setattr(git_read.hook_index, "hook_snapshot_matches", lambda snapshot: True)
     monkeypatch.setattr(git_read.reads, "neutral_cwd", lambda *args, **kwargs: str(tmp_path))
     stub_result = git_read.ReadResult("completed", 0, b"x")
     launches: list[tuple[list[str], dict[str, str]]] = []
@@ -2110,14 +2119,14 @@ def test_the_worker_hook_index_branch_never_probes_the_git_version(
         probes.append(target)
         raise AssertionError("the worker must not probe the Git version")
 
-    monkeypatch.setattr(git_read.windows, "_capture_windows_child", child)
+    monkeypatch.setattr(git_read.worker, "_capture_windows_child", child)
     monkeypatch.setattr(git_read.reads, "_git_version", version)
     for form in sorted(git_read._HOOK_INDEX_READS):
         launches.clear()
         request = _worker_request(
             tmp_path, operation="hook-index", startup="", startup_pin="", files={}, pins={}, args=list(form),
             hook_index_snapshot=["l", "r", [1, 2], 3, 4, 5, 6, "0" * 64])
-        result = git_read.windows._windows_worker_run(request)
+        result = git_read.worker.windows_worker_run(request)
         assert result == stub_result, result.reason
         assert probes == []
         argv, env = launches[0]
@@ -2126,13 +2135,13 @@ def test_the_worker_hook_index_branch_never_probes_the_git_version(
         assert env["GIT_INDEX_FILE"] == "l"
 
 
-# Declared exception (internal hook): Hook: same seams as the test above, to hand the real _windows_worker_run hostile hook-index requests; the worker's refusals cannot be reached through the public reader, which builds only valid requests.
+# Declared exception (internal hook): Hook: same seams as the test above, to hand the real windows_worker_run hostile hook-index requests; the worker's refusals cannot be reached through the public reader, which builds only valid requests.
 def test_the_worker_refuses_hook_index_requests_that_widen_or_unlock_the_read(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(git_read.windows, "_worker_job", lambda: None)
+    monkeypatch.setattr(git_read.worker, "_worker_job", lambda: None)
     monkeypatch.setattr(git_read.paths, "assert_off_target", lambda *args, **kwargs: None)
     monkeypatch.setattr(git_read.paths, "snapshot_still_matches", lambda snapshot: True)
-    monkeypatch.setattr(git_read.hook_index, "_hook_snapshot_matches", lambda snapshot: True)
+    monkeypatch.setattr(git_read.hook_index, "hook_snapshot_matches", lambda snapshot: True)
     monkeypatch.setattr(git_read.reads, "neutral_cwd", lambda *args, **kwargs: str(tmp_path))
     launches: list[list[str]] = []
 
@@ -2146,7 +2155,7 @@ def test_the_worker_refuses_hook_index_requests_that_widen_or_unlock_the_read(
         probes.append(target)
         raise AssertionError("the worker must not probe the Git version")
 
-    monkeypatch.setattr(git_read.windows, "_capture_windows_child", child)
+    monkeypatch.setattr(git_read.worker, "_capture_windows_child", child)
     monkeypatch.setattr(git_read.reads, "_git_version", version)
     form = ("diff", "--cached", "--name-only", "-z")
     cases = {
@@ -2162,16 +2171,16 @@ def test_the_worker_refuses_hook_index_requests_that_widen_or_unlock_the_read(
         request = _worker_request(
             tmp_path, operation="hook-index", startup="", startup_pin="", files={}, pins={},
             hook_index_snapshot=["l", "r", [1, 2], 3, 4, 5, 6, "0" * 64], **extra)
-        refused = git_read.windows._windows_worker_run(request)
+        refused = git_read.worker.windows_worker_run(request)
         assert refused == git_read.ReadResult(
             "failed", None, b"", "worker-request-invalid"), name
     assert launches == [] and probes == []
 
 
-# Declared exception (internal hook): Hook: calls the private _argv with _git_version replaced, and reads the helper's syntax tree; only the worker's one hook-index call may skip the probe, and no public route reaches that argument.
+# Declared exception (internal hook): Hook: calls the private argv with _git_version replaced, and reads the helper's syntax tree; only the worker's one hook-index call may skip the probe, and no public route reaches that argument.
 def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    snap = git_read._Snapshot("g", "g", (1, 2), 3, 4, 5, 6, "0" * 64)
+    snap = git_read.Snapshot("g", "g", (1, 2), 3, 4, 5, 6, "0" * 64)
     probes: list[str] = []
 
     def tripwire(snapshot, target):
@@ -2182,14 +2191,14 @@ def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
         monkeypatch.setattr(git_read.reads, "_git_version", lambda snapshot, target: (2, 44, 0))
         if form[0] == "diff":  # the index listing is one of the reviewed old-Git forms
             with pytest.raises(git_read.GitReadError) as below:
-                git_read.reads._argv(snap, str(tmp_path), form)
+                git_read.reads.argv(snap, str(tmp_path), form)
             assert str(below.value) == "git-version-below-read-floor"
         monkeypatch.setattr(git_read.reads, "_git_version", lambda snapshot, target: None)
         with pytest.raises(git_read.GitReadError) as unavailable:
-            git_read.reads._argv(snap, str(tmp_path), form)
+            git_read.reads.argv(snap, str(tmp_path), form)
         assert str(unavailable.value) == "git-version-unavailable"
         monkeypatch.setattr(git_read.reads, "_git_version", tripwire)
-        argv = git_read.reads._argv(snap, str(tmp_path), form, skip_version_probe=True)
+        argv = git_read.reads.argv(snap, str(tmp_path), form, skip_version_probe=True)
         assert probes == []
         assert isinstance(argv, list)
         inserted = ["--no-ext-diff", "--no-textconv"] if form[0] == "diff" else []
@@ -2204,25 +2213,25 @@ def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
     def argv_calls(scope: ast.AST) -> list[ast.Call]:
         return [node for node in ast.walk(scope)
                 if isinstance(node, ast.Call)
-                and ((isinstance(node.func, ast.Name) and node.func.id == "_argv")
-                     or (isinstance(node.func, ast.Attribute) and node.func.attr == "_argv"))]
+                and ((isinstance(node.func, ast.Name) and node.func.id == "argv")
+                     or (isinstance(node.func, ast.Attribute) and node.func.attr == "argv"))]
 
     # The worker's two fixed operations that rebuild a Git command (hook-index and
     # blob-batch) skip the probe: the parent probed before it built either request.
-    # The parent's two calls (_run_once and _blob_call) never skip it.
+    # The parent's two calls (run_once and _blob_call) never skip it.
     assert len(argv_calls(tree)) == 4
-    worker_calls = argv_calls(functions["_windows_worker_run"])
+    worker_calls = argv_calls(functions["windows_worker_run"])
     assert len(worker_calls) == 2
     for call in worker_calls:
         keywords = call.keywords
         assert len(keywords) == 1 and keywords[0].arg == "skip_version_probe"
         assert (isinstance(keywords[0].value, ast.Constant)
                 and keywords[0].value.value is True)
-    for parent in ("_run_once", "_blob_call"):
+    for parent in ("run_once", "_blob_call"):
         parent_calls = argv_calls(functions[parent])
         assert len(parent_calls) == 1
         assert all(keyword.arg != "skip_version_probe" for keyword in parent_calls[0].keywords)
-    arguments = functions["_argv"].args
+    arguments = functions["argv"].args
     names = [argument.arg for argument in arguments.kwonlyargs]
     assert "skip_version_probe" in names
     default = arguments.kw_defaults[names.index("skip_version_probe")]
@@ -2391,10 +2400,10 @@ def test_the_hooks_path_form_is_refused_by_run_git_and_answered_by_read_hooks_pa
     assert git_read.read_hooks_path(repo) is None
 
 
-# Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
+# Declared exception (internal hook): Hook: replaces the seams inside the real windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
 def test_the_worker_runs_only_fixed_blob_batch_commands(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(git_read.windows, "_worker_job", lambda: None)
+    monkeypatch.setattr(git_read.worker, "_worker_job", lambda: None)
     monkeypatch.setattr(git_read.paths, "assert_off_target", lambda *args, **kwargs: None)
     monkeypatch.setattr(git_read.paths, "snapshot_still_matches", lambda snapshot: True)
     monkeypatch.setattr(git_read.reads, "neutral_cwd", lambda *args, **kwargs: str(tmp_path))
@@ -2407,7 +2416,7 @@ def test_the_worker_runs_only_fixed_blob_batch_commands(
     def version(snapshot, target):
         raise AssertionError("the worker must not probe the Git version")
 
-    monkeypatch.setattr(git_read.windows, "_capture_windows_child", child)
+    monkeypatch.setattr(git_read.worker, "_capture_windows_child", child)
     monkeypatch.setattr(git_read.reads, "_git_version", version)
     ids = ("a" * 40 + "\n" + "b" * 40 + "\n").encode("ascii")
 
@@ -2417,7 +2426,7 @@ def test_the_worker_runs_only_fixed_blob_batch_commands(
     encoded = base64.b64encode(ids).decode("ascii")
     for mode, flag in (("batch", "--batch"), ("check", "--batch-check")):
         launches.clear()
-        done = git_read.windows._windows_worker_run(
+        done = git_read.worker.windows_worker_run(
             request("blob-batch", batch=mode, input_data=encoded))
         assert done.state == "completed"
         argv, sent = launches[0]
@@ -2437,7 +2446,38 @@ def test_the_worker_runs_only_fixed_blob_batch_commands(
         "the removed user-config operation": request("user-config"),
     }
     for name, bad in cases.items():
-        refused = git_read.windows._windows_worker_run(bad)
+        refused = git_read.worker.windows_worker_run(bad)
         assert refused.state == "failed", name
         assert refused.reason in ("worker-request-invalid", "blob-batch-input-invalid"), name
     assert launches == []
+
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_worker_refuses_damaged_embedded_service(damage):
+    request = json.loads(_worker_payload(b"raise SystemExit(42)"))
+    members = request["services"]["files"]
+    if damage == "changed":
+        members["checked.py"] = base64.b64encode(b"raise SystemExit(42)").decode("ascii")
+    else:
+        del members["checked.py"]
+    done = _run_worker_bootstrap(json.dumps(request).encode("ascii"))
+    assert json.loads(done.stdout)["reason"] == "worker-source-mismatch"
+
+
+@pytest.mark.parametrize("args", [
+    ("hash-object", "-w", "--stdin"), ("archive", "--remote=origin", "HEAD"),
+    ("archive", "--format=zip", "--prefix=cairn-tag/", "a" * 40, "--", "../secret"),
+    ("cat-file", "--batch"),
+])
+def test_release_rejects_other_forms_before_launch(tmp_path, args, monkeypatch):
+    monkeypatch.setenv("PATH", "")
+    result = git_read.read_release(tmp_path, args)
+    assert result.reason == "unsupported-read-form" and result.stdout == b""
+
+
+def test_release_batch_reads_sha256_blob(tmp_path):
+    _real_git(tmp_path, "init", "--object-format=sha256", "-q")
+    data = b"data"
+    oid = _real_git(tmp_path, "hash-object", "-w", "--stdin", data=data).strip()
+    result = git_read.read_release(tmp_path, ("cat-file", "--batch"), input_data=oid + b"\n")
+    assert len(oid) == 64 and result.returncode == 0
+    assert result.stdout == oid + b" blob 4\ndata\n"

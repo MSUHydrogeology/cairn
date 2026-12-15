@@ -432,7 +432,7 @@ def _compiled_project(tmp_path, strict, bypass):
     source = repository_root(Path(__file__)) / 'dev/tools'
     for name in ('test_graph.py', 'tool_startup.py'):
         shutil.copyfile(source / name, tools / name)
-    for name in ('_test_graph', '_source_analysis', '_session', '_git_read'):
+    for name in ("_bounded", '_test_graph', '_source_analysis', '_session', '_git_read'):
         shutil.copytree(source / name, tools / name, ignore=shutil.ignore_patterns('__pycache__'))
     outside = tmp_path / 'external.h'
     outside.write_text('int outside;\n')

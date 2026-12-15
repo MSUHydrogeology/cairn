@@ -86,7 +86,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/skills/_lib/tool_startup.py",
     )
     for lib in ("dev/tools", "templates/skills/_lib"):
-        for package in ("_session", "_git_read"):
+        for package in ("_bounded", "_session", "_git_read"):
             shutil.copytree(CAIRN_ROOT / lib / package, root / lib / package,
                             ignore=shutil.ignore_patterns("__pycache__"))
     for rel in files:

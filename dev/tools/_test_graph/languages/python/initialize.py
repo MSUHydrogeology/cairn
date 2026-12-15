@@ -17,7 +17,7 @@ _INIT_SKIP = {'dev', 'docs', 'build', 'dist', 'node_modules'}  # and the tests f
 
 
 def _plain_folder(path):
-    return os.path.isdir(path) and not paths.session_kernel().is_link(path)
+    return os.path.isdir(path) and not paths.file_service().is_link(path)
 
 
 def _has_python_tests(folder):
@@ -41,10 +41,10 @@ def _init_testpaths(root, parsed):
     pathIni = root / 'pytest.ini'
     if pathIni.is_file():
         parser = configparser.ConfigParser(interpolation=None, strict=True)
-        kernel = paths.session_kernel()
+        kernel = paths.file_service()
         try:
             parser.read_string(kernel.read_regular_bytes(pathIni, config.CONFIG_LIMIT, root=root).decode('utf-8'))
-        except (OSError, ValueError, configparser.Error, kernel.LifecycleError):
+        except (OSError, ValueError, configparser.Error, kernel.FileError):
             raise ValueError('pytest.ini is not a plain settings file of at most 64 KiB') from None
         if parser.has_option('pytest', 'testpaths'):
             value = parser.get('pytest', 'testpaths')

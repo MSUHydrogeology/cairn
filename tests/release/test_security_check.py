@@ -2,7 +2,8 @@
 
 Guards:
 - dev/tools/security.py
-- dev.tools.tool_startup.load_source_package
+- dev.tools.tool_startup.load_git_reader
+- dev.tools.tool_startup.captured_services
 - dev.release.security_check._RepoStateError
 - dev.release.security_check._load_portable_sweeps_runner
 - dev.release.security_check._verify_committed_checkout
@@ -302,6 +303,12 @@ def test_scan_targets_are_explicit_files_and_name_the_expected_executables() -> 
     assert all(t.endswith(".py") for t in targets), targets
 
 
+def _stub_bandit(monkeypatch, result):
+    reader = security_check._release_reader()
+    monkeypatch.setattr(security_check, "_release_reader", lambda: reader)
+    monkeypatch.setattr(reader.__cairn_process__, "run_text", lambda *a, **k: result)
+
+
 def test_fail_closed_when_bandit_absent(monkeypatch) -> None:
     """A missing Bandit FAILS (nonzero), unlike the dev gate's local skip --
     release evidence is unskippable."""
@@ -310,8 +317,7 @@ def test_fail_closed_when_bandit_absent(monkeypatch) -> None:
         stdout = ""
         stderr = "No module named bandit"
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
 
 
@@ -321,8 +327,7 @@ def test_fail_closed_on_scanner_error(monkeypatch) -> None:
         stdout = ""
         stderr = "bandit: config error"
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
 
 
@@ -342,8 +347,7 @@ def test_fail_closed_on_bandit_file_errors(monkeypatch) -> None:
         })
         stderr = ""
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
 
 
@@ -563,8 +567,7 @@ def _bandit_report(monkeypatch, results: list[dict]) -> None:
         stdout = json.dumps({"errors": [], "results": results})
         stderr = ""
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
 
 
 def _finding(rel: str, test_id: str, severity: str) -> dict:
@@ -654,8 +657,7 @@ def test_liveness_never_derives_from_a_partially_scanned_report(monkeypatch,
         })
         stderr = ""
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
     assert "could not scan" in err
@@ -712,8 +714,7 @@ def test_a_malformed_report_fails_closed_with_a_message(
         stderr = ""
 
     _Proc.stdout = stdout
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     captured = capsys.readouterr()
     assert "not a usable report" in captured.err
@@ -736,8 +737,7 @@ def test_malformed_bandit_error_entries_fail_closed(
         stdout = json.dumps({"errors": errors, "results": []})
         stderr = ""
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
     assert "not a usable report" in err
@@ -758,8 +758,7 @@ def test_an_unknown_severity_is_unclassifiable_not_low(monkeypatch,
         stdout = json.dumps(body)
         stderr = ""
 
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 1
     err = capsys.readouterr().err
     assert "issue_severity 'CRITICAL'" in err
@@ -777,8 +776,7 @@ def test_a_well_formed_low_only_report_still_passes(monkeypatch, capsys) -> None
         stderr = ""
 
     monkeypatch.setattr(security_check, "ALLOWLIST", {})
-    monkeypatch.setattr(security_check.subprocess, "run",
-                        lambda *a, **k: _Proc())
+    _stub_bandit(monkeypatch, _Proc())
     assert security_check.run_bandit() == 0
     assert "Bandit clean" in capsys.readouterr().out
 
@@ -916,7 +914,7 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
     (repo / "dev" / "release").mkdir()
     for rel in (
         "dev/tools/security.py", "dev/tools/_security/sweep/__init__.py",
-        "dev/tools/tool_startup.py", *security_check._GIT_READER_PATHS,
+        "dev/tools/tool_startup.py", *security_check._GIT_READER_PATHS, *security_check._SERVICE_PATHS,
         "dev/.cairn/portable_security_policy.json",
     ):
         dst = repo / rel
@@ -971,7 +969,8 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, 
 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
     marker = tmp_path / "unexpected-source-ran"
-    for rel in ("dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py"):
+    for rel in ("dev/tools/tool_startup.py", "dev/tools/_git_read/reads.py",
+                "dev/tools/_bounded/files/__init__.py"):
         helper = repo / rel
         original = helper.read_bytes()
         helper.write_bytes(original + f"\nfrom pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n".encode())

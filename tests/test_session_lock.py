@@ -2,8 +2,7 @@
 
 Guards:
 - templates.skills._lib._session.lock.HandoffLock
-- templates.skills._lib._session.lock._pid_alive
-- templates.skills._lib._session.lock._windows_pid_alive
+- templates.skills._lib._bounded.inspection.pid_alive
 
 
 Checks:
@@ -49,6 +48,7 @@ def _load() -> ModuleType:
 
 
 lifecycle = _load()
+inspection = lifecycle.bounded_service("inspection")
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +73,10 @@ def _reset_stale_warned_sentinel():
     lifecycle._MISSING_BINDING_WARNED = False
 
 
-def test_live_holder_blocks_even_past_lease(repo, monkeypatch):
+@pytest.mark.parametrize("unknown", [False, True], ids=["live", "unknown"])
+def test_live_holder_blocks_even_past_lease(repo, monkeypatch, unknown):
+    if unknown:
+        monkeypatch.setattr(inspection, "pid_alive", lambda pid: None)
     # A lock held by a LIVE pid (our own) blocks a second handoff regardless of
     # how old the lease is -- the age-only-stale path must never steal it.
     lock_path = lifecycle._state_dir(repo)
@@ -179,18 +182,20 @@ def _fake_kernel32(monkeypatch, *, handle, last_error=0, exit_code=0, exit_ok=Tr
 
 @pytest.mark.parametrize("handle, last_error, exit_code, exit_ok, alive, closed", [
     pytest.param(None, 87, 0, True, False, [], id="no-such-process"),
-    pytest.param(None, 5, 0, True, True, [], id="access-denied-means-it-exists"),
-    pytest.param(None, 1, 0, True, True, [], id="any-other-error-reads-alive"),
+    pytest.param(None, 5, 0, True, None, [], id="access-denied"),
+    pytest.param(None, 1, 0, True, None, [], id="unknown-error"),
     pytest.param(4242, 0, 259, True, True, [4242], id="still-active"),
     pytest.param(4242, 0, 0, True, False, [4242], id="exited"),
     pytest.param(4242, 0, 1, True, False, [4242], id="exited-with-an-error-code"),
-    pytest.param(4242, 0, 0, False, True, [4242], id="exit-code-unreadable"),
+    pytest.param(4242, 0, 0, False, None, [4242], id="exit-code-unreadable"),
 ])
 def test_windows_liveness_follows_openprocess_and_the_exit_code(
         monkeypatch, handle, last_error, exit_code, exit_ok, alive, closed):
     calls = _fake_kernel32(monkeypatch, handle=handle, last_error=last_error,
                            exit_code=exit_code, exit_ok=exit_ok)
-    assert lifecycle._windows_pid_alive(777) is alive
+    import types
+    monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
+    assert inspection.pid_alive(777) is alive
     # asks for PROCESS_QUERY_LIMITED_INFORMATION, no inheritance, for this pid
     assert calls.opened == [(0x1000, False, 777)]
     assert calls.closed == closed  # a handle it opened is always closed
@@ -202,7 +207,7 @@ def test_windows_liveness_follows_openprocess_and_the_exit_code(
     pytest.param(2 ** 32, True, id="too-large"),
     pytest.param(777, False, id="kernel32-unavailable"),
 ])
-def test_windows_liveness_reads_alive_when_it_cannot_ask(monkeypatch, pid, kernel32_loads):
+def test_windows_liveness_is_unknown_when_it_cannot_ask(monkeypatch, pid, kernel32_loads):
     import ctypes
 
     calls = _fake_kernel32(monkeypatch, handle=None, last_error=87)
@@ -210,7 +215,9 @@ def test_windows_liveness_reads_alive_when_it_cannot_ask(monkeypatch, pid, kerne
         def unavailable(*args, **kwargs):
             raise OSError("no kernel32")
         monkeypatch.setattr(ctypes, "WinDLL", unavailable, raising=False)
-    assert lifecycle._windows_pid_alive(pid) is True
+    import types
+    monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
+    assert inspection.pid_alive(pid) is None
     assert calls.opened == []
 
 
@@ -218,10 +225,10 @@ def test_pid_alive_asks_windows_only_on_windows(monkeypatch):
     import types
 
     # No ``kill`` on the stand-in: the POSIX probe would raise AttributeError.
-    monkeypatch.setattr(lifecycle, "os", types.SimpleNamespace(name="nt"))
-    monkeypatch.setattr(lifecycle, "_windows_pid_alive", lambda pid: pid == 1)
-    assert lifecycle._pid_alive(1) is True
-    assert lifecycle._pid_alive(2) is False
+    monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
+    monkeypatch.setattr(inspection, "_windows_pid_alive", lambda pid: pid == 1)
+    assert inspection.pid_alive(1) is True
+    assert inspection.pid_alive(2) is False
 
 
 sys.path.insert(0, str(CAIRN_ROOT))

@@ -59,7 +59,7 @@ def _deps_part(root, config):
 
     environment.yml is hashed line by line without blank lines, comment-only lines and tooling packages, so a
     reworded comment does not change it."""
-    kernel = test_graph_paths.session_kernel()
+    kernel = test_graph_paths.file_service()
     try:
         raw = kernel.read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
         section = tomllib.loads(raw.decode('utf-8')).get('project')
@@ -73,7 +73,7 @@ def _deps_part(root, config):
         }
     except FileNotFoundError:
         pyproject = 'absent'
-    except (OSError, kernel.LifecycleError, UnicodeError, ValueError, RecursionError, AttributeError):
+    except (OSError, kernel.FileError, UnicodeError, ValueError, RecursionError, AttributeError):
         pyproject = 'unparseable'
     try:
         raw = kernel.read_regular_bytes(Path(root) / 'environment.yml', _PARSE_LIMIT, root=Path(root), follow_links=True)
@@ -81,7 +81,7 @@ def _deps_part(root, config):
                  if line.strip() and not line.strip().startswith('#') and not _tooling_line(line, config)]
     except FileNotFoundError:
         conda = 'absent'
-    except (OSError, kernel.LifecycleError, UnicodeError):
+    except (OSError, kernel.FileError, UnicodeError):
         conda = 'unparseable'
     text = json.dumps([pyproject, conda], sort_keys=True, default=str)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
@@ -128,22 +128,22 @@ def environment_fingerprint(root, *, config):
         for label, folder in folders:
             for ext in extensions:
                 try:
-                    value = hashlib.sha256(test_graph_paths.session_kernel().read_regular_bytes(
+                    value = hashlib.sha256(test_graph_paths.file_service().read_regular_bytes(
                         folder / (name + ext), None, root=folder, follow_links=True)).hexdigest()
                 except FileNotFoundError:
                     continue
-                except (OSError, test_graph_paths.session_kernel().LifecycleError):
+                except (OSError, test_graph_paths.file_service().FileError):
                     value = 'unreadable'
                 digest.update(json.dumps([label, name + ext, value]).encode('utf-8'))
         programs[name] = digest.hexdigest()
     for entry in config['home_files']:
         pathHome = Path.home().joinpath(*entry.split('/'))
         try:
-            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(test_graph_paths.session_kernel().read_regular_bytes(
+            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(test_graph_paths.file_service().read_regular_bytes(
                 pathHome, None, root=pathHome.parent, follow_links=True)).hexdigest()
         except FileNotFoundError:
             programs[entry.rsplit('/', 1)[-1]] = 'absent'
-        except (OSError, test_graph_paths.session_kernel().LifecycleError):
+        except (OSError, test_graph_paths.file_service().FileError):
             programs[entry.rsplit('/', 1)[-1]] = 'unreadable'
     kept = False
     for backend in config.get('runPlugins', ()):

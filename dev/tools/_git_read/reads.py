@@ -27,7 +27,7 @@ import hashlib
 import os
 import re
 import stat
-import subprocess
+import locale
 import threading
 import time
 
@@ -38,9 +38,9 @@ from . import (
     ORIGIN_CONFIG_TIMEOUT_SECONDS, OUTPUT_MAX_BYTES, ReadResult, STDERR_MAX_BYTES,
     VERSION_MAX_BYTES, _BLOB_HEADER_BYTES, _BLOB_ID, _FORBIDDEN_ARGS, _MAX_ARG_BYTES,
     _OLD_GIT_CONFIG, _OLD_GIT_REV_PARSE, _ORIGIN_CONFIG_PATTERN, _READ_COMMANDS,
-    _Snapshot,
+    Snapshot, ROOTS_MAX_BYTES,
 )
-from . import paths, posix, windows, hook_index
+from . import paths, worker, hook_index, files, process, cancellation_requested
 
 
 _VERSION_CACHE: dict[tuple[object, ...], tuple[tuple[int, int, int], bytes]] = {}
@@ -129,15 +129,18 @@ def neutral_cwd(target: str, exclusions: tuple[str, ...] | None = None) -> str:
         raise GitReadError("neutral-working-directory-unavailable") from None
     if not stat.S_ISDIR(info.st_mode):
         raise GitReadError("neutral-working-directory-unavailable")
-    paths.lstat_chain(cwd)
+    files.lstat_chain(cwd)
     resolved = os.path.realpath(cwd)
     paths.assert_off_target(cwd, resolved, exclusions)
     return cwd
 
 
-def _argv(snapshot: _Snapshot, target: str, args: tuple[str, ...],
+def argv(snapshot: Snapshot, target: str, args: tuple[str, ...],
           config_overrides: tuple[tuple[str, str], ...] = (),
           *, skip_version_probe: bool = False) -> list[str]:
+    """Promises:
+    - Build a fixed offline Git command or refuse unsafe arguments or Git versions.
+    """
     if not args or args[0] not in _READ_COMMANDS:
         raise GitReadError("unsupported-read-form")
     if any(not isinstance(item, str) or "\x00" in item for item in args):
@@ -190,8 +193,10 @@ def _old_form_allowed(args: tuple[str, ...]) -> bool:
     return False
 
 
-def _origin_config_argv(snapshot: _Snapshot) -> list[str]:
-    """The sole Git form allowed to consume the bounded config buffer."""
+def origin_config_argv(snapshot: Snapshot) -> list[str]:
+    """Promises:
+    - Build the sole origin lookup command that accepts configuration bytes.
+    """
     overrides = [
         "--no-optional-locks", "-c", "protocol.allow=never",
         "-c", "protocol.file.allow=never", "-c", "core.hooksPath=" + os.devnull,
@@ -282,10 +287,10 @@ def _parse_version(output: bytes) -> tuple[int, int, int] | None:
 
 def capture_process(argv: list[str], env: dict[str, str], cwd: str,
                      timeout: float, stdout_limit: int, stderr_limit: int,
-                     snapshot: _Snapshot, target: str,
+                     snapshot: Snapshot, target: str,
                      input_data: bytes | None = None,
                      exclusions: tuple[str, ...] | None = None,
-                     hook_index_snapshot: _Snapshot | None = None,
+                     hook_index_snapshot: Snapshot | None = None,
                      operation: str | None = None) -> ReadResult:
     """Promises:
     - Run *argv* with *env* and *cwd* under this host's supervised capture
@@ -295,28 +300,34 @@ def capture_process(argv: list[str], env: dict[str, str], cwd: str,
       hook-index snapshot changed before launch.
     """
     if os.name == "nt":
-        return windows.capture_windows_git(argv, env, cwd, timeout, stdout_limit, stderr_limit,
+        return worker.capture_windows_git(argv, env, cwd, timeout, stdout_limit, stderr_limit,
                                     snapshot, target, input_data, exclusions,
                                     hook_index_snapshot, operation)
     if os.name != "posix":
         raise GitReadError("safe-process-supervision-unavailable")
-    observer = posix._select_posix_wait_observer()
     child_env = env
     if hook_index_snapshot is not None:
-        if not hook_index._hook_snapshot_matches(hook_index_snapshot):
+        if not hook_index.hook_snapshot_matches(hook_index_snapshot):
             raise GitReadError("hook-index-snapshot-changed")
         child_env = dict(env)
         child_env["GIT_INDEX_FILE"] = hook_index_snapshot.lexical
-    return posix._capture_posix_git(argv, child_env, cwd, timeout, stdout_limit, stderr_limit,
-                              input_data, observer)
+    try:
+        result = process.run(argv, child_env, cwd, timeout, stdout_limit, stderr_limit,
+                             input_data, cancelled=cancellation_requested)
+    except process.ProcessError as exc:
+        raise GitReadError("git-start-failed" if str(exc) == "start-failed" else str(exc)) from None
+    reason = result.reason
+    if reason in ("timeout", "overflow"):
+        reason = "process-or-cleanup-incomplete"
+    return ReadResult(result.state, result.returncode, result.stdout, reason)
 
 
-def _version_key(snapshot: _Snapshot) -> tuple[object, ...]:
+def _version_key(snapshot: Snapshot) -> tuple[object, ...]:
     return (snapshot.lexical, snapshot.resolved, snapshot.identity, snapshot.size,
             snapshot.mtime_ns, snapshot.ctime_ns, snapshot.mode, snapshot.digest)
 
 
-def version_probe(snapshot: _Snapshot, target: str,
+def version_probe(snapshot: Snapshot, target: str,
                    exclusions: tuple[str, ...] | None = None,
                    timeout: float = DEFAULT_TIMEOUT_SECONDS) -> ReadResult:
     """Promises:
@@ -344,7 +355,7 @@ def version_probe(snapshot: _Snapshot, target: str,
     paths.assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
     result = capture_process([snapshot.resolved, "--version"],
                               env, cwd, timeout, VERSION_MAX_BYTES,
-                              STDERR_MAX_BYTES, snapshot, paths._absolute(target),
+                              STDERR_MAX_BYTES, snapshot, files.absolute(target),
                               exclusions=exclusions)
     if result.state != "completed" or result.returncode != 0:
         return ReadResult("failed", result.returncode, b"", "git-version-unavailable")
@@ -358,25 +369,28 @@ def version_probe(snapshot: _Snapshot, target: str,
     return result
 
 
-def _git_version(snapshot: _Snapshot, target: str) -> tuple[int, int, int] | None:
+def _git_version(snapshot: Snapshot, target: str) -> tuple[int, int, int] | None:
     result = version_probe(snapshot, target)
     if result.state != "completed" or result.returncode != 0:
         return None
     return _parse_version(result.stdout)
 
 
-def _run_once(snapshot: _Snapshot, target: str, args: tuple[str, ...], *,
+def run_once(snapshot: Snapshot, target: str, args: tuple[str, ...], *,
               timeout: float, output_limit: int,
               config_overrides: tuple[tuple[str, str], ...] = (),
-              hook_index_snapshot: _Snapshot | None = None) -> ReadResult:
+              hook_index_snapshot: Snapshot | None = None) -> ReadResult:
+    """Promises:
+    - Revalidate Git and run one allowed read under the given budget.
+    """
     exclusions = paths.worktree_exclusions(target)
     paths.assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
     if not paths.snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
-    argv = _argv(snapshot, target, args, config_overrides)
+    command = argv(snapshot, target, args, config_overrides)
     if not paths.snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
-    result = capture_process(argv, base_environment(), neutral_cwd(target), timeout,
+    result = capture_process(command, base_environment(), neutral_cwd(target), timeout,
                               output_limit, STDERR_MAX_BYTES, snapshot, target,
                               exclusions=exclusions,
                               hook_index_snapshot=hook_index_snapshot)
@@ -386,11 +400,11 @@ def _run_once(snapshot: _Snapshot, target: str, args: tuple[str, ...], *,
 
 
 def _run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
-             executable: _Snapshot | None,
+             executable: Snapshot | None,
              path_value: str | None,
              timeout: float,
              output_limit: int) -> ReadResult:
-    target_path = paths._absolute(target)
+    target_path = files.absolute(target)
     config_overrides: tuple[tuple[str, str], ...] = ()
     if args[:2] == ("-c", "core.quotePath=false"):
         args = args[2:]
@@ -406,18 +420,18 @@ def _run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
     if snapshot is None:
         return ReadResult("absent", None, b"", "git-not-found")
     if args[0] == "status":
-        config = _run_once(snapshot, target_path,
+        config = run_once(snapshot, target_path,
                            ("config", "--includes", "--null", "--list"),
                            timeout=timeout, output_limit=CONFIG_MAX_BYTES)
         if config.state != "completed" or config.returncode != 0:
             return ReadResult("failed", config.returncode, b"", "status-filter-config-failed")
         filters = _filter_config_overrides(config.stdout)
-        return _run_once(snapshot, target_path, args, timeout=timeout,
+        return run_once(snapshot, target_path, args, timeout=timeout,
                          output_limit=output_limit,
                          config_overrides=(*config_overrides, *filters))
     if args[0] == "config":
         output_limit = min(output_limit, CONFIG_MAX_BYTES)
-    return _run_once(snapshot, target_path, args, timeout=timeout,
+    return run_once(snapshot, target_path, args, timeout=timeout,
                      output_limit=output_limit,
                      config_overrides=config_overrides)
 
@@ -426,7 +440,7 @@ def read_version(target: str | os.PathLike[str], *,
                  path_value: str | None = None) -> ReadResult:
     """Read the validated Git version, preserving absence/failure separately."""
     try:
-        target_path = paths._absolute(target)
+        target_path = files.absolute(target)
         snapshot = paths.select_git(target_path, path_value)
         if snapshot is None:
             return ReadResult("absent", None, b"", "git-not-found")
@@ -436,7 +450,7 @@ def read_version(target: str | os.PathLike[str], *,
 
 
 def run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
-            executable: _Snapshot | None = None,
+            executable: Snapshot | None = None,
             path_value: str | None = None,
             timeout: float = DEFAULT_TIMEOUT_SECONDS,
             output_limit: int = OUTPUT_MAX_BYTES) -> ReadResult:
@@ -475,18 +489,22 @@ def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
         snapshot = paths.select_git(target)
         if snapshot is None:
             return None
-        result = subprocess.run(
+        result = process.run(
             [snapshot.resolved, "-C", target, "rev-parse", "--git-path", "hooks"],
-            cwd=neutral_cwd(target), env={n: os.environ[n] for n in names if n in os.environ},
-            capture_output=True, text=True, timeout=10, check=False, stdin=subprocess.DEVNULL)
-    except (RuntimeError, OSError, UnicodeError, subprocess.SubprocessError):
+            env={n: os.environ[n] for n in names if n in os.environ},
+            cwd=neutral_cwd(target), timeout=10, stdout_limit=ROOTS_MAX_BYTES,
+            stderr_limit=STDERR_MAX_BYTES)
+        if result.state != "completed" or result.returncode:
+            return None
+        return result.stdout.decode(locale.getpreferredencoding(False)).strip() or None
+    except (RuntimeError, OSError, UnicodeError):
         return None
-    value = result.stdout.strip()
-    return value if result.returncode == 0 and value else None
 
 
-def _blob_batch_input_valid(data: object) -> bool:
-    """True only for 40-hex ids, one per line, at most ``BLOB_BATCH_MAX_IDS``."""
+def blob_batch_input_valid(data: object) -> bool:
+    """Promises:
+    - Accept only a bounded sequence of full SHA-1 object names.
+    """
     if not isinstance(data, bytes) or not data.endswith(b"\n"):
         return False
     lines = data[:-1].split(b"\n")
@@ -496,7 +514,7 @@ def _blob_batch_input_valid(data: object) -> bool:
                for line in lines)
 
 
-def _blob_call(snapshot: _Snapshot, target: str, mode: str, ids: list[str],
+def _blob_call(snapshot: Snapshot, target: str, mode: str, ids: list[str],
                *, timeout: float, output_limit: int) -> bytes:
     """One ``cat-file --batch`` or ``--batch-check`` over validated ids; raises on any failure."""
     exclusions = paths.worktree_exclusions(target)
@@ -504,10 +522,10 @@ def _blob_call(snapshot: _Snapshot, target: str, mode: str, ids: list[str],
     if not paths.snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
     data = ("\n".join(ids) + "\n").encode("ascii")
-    argv = _argv(snapshot, target, ("cat-file", mode))
+    command = argv(snapshot, target, ("cat-file", mode))
     if not paths.snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
-    result = capture_process(argv, base_environment(), neutral_cwd(target), timeout,
+    result = capture_process(command, base_environment(), neutral_cwd(target), timeout,
                               output_limit, STDERR_MAX_BYTES, snapshot, target,
                               input_data=data, exclusions=exclusions,
                               operation="blob-batch")
@@ -517,7 +535,7 @@ def _blob_call(snapshot: _Snapshot, target: str, mode: str, ids: list[str],
 
 
 def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
-               executable: _Snapshot | None = None,
+               executable: Snapshot | None = None,
                path_value: str | None = None,
                timeout: float = 60.0) -> dict[str, bytes | None]:
     """Read blobs by 40-hex id, each checked against its id, in output-bounded groups.
@@ -538,7 +556,7 @@ def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
         raise GitReadError("invalid-blob-id")
     if not wanted:
         return {}
-    target_path = paths._absolute(target)
+    target_path = files.absolute(target)
     snapshot = executable if executable is not None else paths.select_git(target_path, path_value)
     if snapshot is None:
         raise GitReadError("git-not-found")
@@ -605,7 +623,7 @@ def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
 def read_origin_from_config(config_bytes: bytes, *,
                             target: str | os.PathLike[str],
                             excluded_roots: tuple[str | os.PathLike[str], ...] = (),
-                            executable: _Snapshot | None = None,
+                            executable: Snapshot | None = None,
                             path_value: str | None = None,
                             timeout: float = ORIGIN_CONFIG_TIMEOUT_SECONDS) -> ReadResult:
     """Return only one direct origin URL from approved, bounded config bytes."""
@@ -616,15 +634,15 @@ def read_origin_from_config(config_bytes: bytes, *,
                 or timeout <= 0 or timeout > ORIGIN_CONFIG_TIMEOUT_SECONDS
                 or isinstance(excluded_roots, (str, bytes))):
             raise GitReadError("origin-config-input-invalid")
-        target_path = paths._absolute(target)
+        target_path = files.absolute(target)
         try:
-            extra_roots = tuple(paths._absolute(path) for path in excluded_roots)
+            extra_roots = tuple(files.absolute(path) for path in excluded_roots)
         except (TypeError, ValueError):
             raise GitReadError("origin-config-roots-invalid") from None
-        exclusions = paths._merged_worktree_exclusions(target_path, extra_roots)
+        exclusions = paths.merged_worktree_exclusions(target_path, extra_roots)
         deadline = time.monotonic() + timeout
         snapshot = (executable if executable is not None else
-                    paths._select_git_with_exclusions(target_path, path_value, exclusions))
+                    paths.select_git_with_exclusions(target_path, path_value, exclusions))
         if snapshot is None:
             return ReadResult("absent", None, b"", "git-not-found")
         paths.assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
@@ -649,7 +667,7 @@ def read_origin_from_config(config_bytes: bytes, *,
         if remaining <= 0:
             return ReadResult("failed", None, b"", "origin-config-timeout")
         result = capture_process(
-            _origin_config_argv(snapshot), base_environment(), cwd, remaining,
+            origin_config_argv(snapshot), base_environment(), cwd, remaining,
             ORIGIN_CONFIG_OUTPUT_BYTES, ORIGIN_CONFIG_STDERR_BYTES, snapshot,
             target_path, input_data=config_bytes, exclusions=exclusions)
         if result.state != "completed" or result.returncode != 0:
@@ -662,3 +680,91 @@ def read_origin_from_config(config_bytes: bytes, *,
         return ReadResult("completed", result.returncode, origin)
     except GitReadError as exc:
         return ReadResult("failed", None, b"", str(exc))
+
+
+_RELEASE_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+_RELEASE_TAG = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+
+
+def _release_args(args, data):
+    if not args or any(not isinstance(arg, str) or "\0" in arg for arg in args):
+        return False
+    if data is not None:
+        if not isinstance(data, bytes) or len(data) > HISTORY_MAX_BYTES:
+            return False
+        if args == ("hash-object", "-t", "blob", "--stdin"):
+            return True
+        return (args == ("cat-file", "--batch") and data.endswith(b"\n")
+                and all(re.fullmatch(rb"[0-9a-f]{40}(?:[0-9a-f]{24})?", oid)
+                        for oid in data[:-1].split(b"\n")))
+    if args in (("rev-parse", "--show-toplevel"), ("rev-parse", "--show-object-format"),
+                ("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"),
+                ("status", "--porcelain", "--untracked-files=all"),
+                ("ls-files", "--stage", "-z")):
+        return True
+    if args[:-1] in (("cat-file", "-s"), ("ls-tree", "-r", "-z", "--full-tree")):
+        return bool(_RELEASE_ID.fullmatch(args[-1]))
+    if args[:-1] in (("cat-file", "-t"), ("cat-file", "blob"),
+                     ("ls-tree", "-r", "-l", "-z", "--full-tree")):
+        return bool(_BLOB_ID.fullmatch(args[-1]))
+    if args[:-1] == ("rev-parse", "--verify"):
+        return bool(re.fullmatch(r"[0-9a-f]{40}\^\{commit\}", args[-1]))
+    if args[:-1] == ("show-ref", "--verify", "--hash"):
+        return bool(re.fullmatch("refs/tags/" + _RELEASE_TAG, args[-1]))
+    if args[:4] == ("ls-tree", "-l", "-z", "--full-tree"):
+        return (args[5:] == ("--", "release/keep.json", "dev/release/keep.json")
+                and bool(_BLOB_ID.fullmatch(args[4])))
+    return (6 <= len(args) <= 105 and args[:2] == ("archive", "--format=zip")
+            and re.fullmatch("--prefix=cairn-" + _RELEASE_TAG + "/", args[2])
+            and _BLOB_ID.fullmatch(args[3]) and args[4] == "--"
+            and all(0 < len(path) <= 240 and path.isprintable() and "\\" not in path
+                    and all(part not in ("", ".", "..", ".git")
+                            for part in path.removesuffix("/").split("/")) for path in args[5:]))
+
+
+def release_command(snapshot, target, args, timeout, output_limit, input_data):
+    """Promises:
+    - Build only local release commands with literal paths and offline settings.
+    - Refuse unsafe forms, out-of-range budgets and unexpected standard input.
+    """
+    if not (0 < timeout <= 60 and 0 <= output_limit <= HISTORY_MAX_BYTES):
+        raise GitReadError("invalid-read-budget")
+    if not _release_args(args, input_data):
+        raise GitReadError("unsupported-read-form")
+    env = base_environment()
+    env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(target)
+    return [snapshot.resolved, "--no-pager", "-C", target, "--no-replace-objects",
+            "--literal-pathspecs", "-c", "core.quotePath=false", *args], env
+
+
+def read_release(target, args, *, timeout=30, output_limit=HISTORY_MAX_BYTES, input_data=None):
+    """Promises:
+    - Return status and both byte streams for a fixed local release read.
+    - Refuse writes, remote commands and malformed inputs before launch.
+    - Fail on a changed executable, timeout, excess output or incomplete capture.
+    """
+    try:
+        target = files.absolute(target)
+        args = tuple(args)
+        if not _release_args(args, input_data):
+            raise GitReadError("unsupported-read-form")
+        snapshot = paths.select_git(target)
+        if snapshot is None:
+            return process.ProcessResult("absent", None, b"", "git-not-found")
+        command, env = release_command(snapshot, target, args, timeout, output_limit, input_data)
+        cwd = neutral_cwd(target)
+        if not paths.snapshot_still_matches(snapshot):
+            raise GitReadError("executable-changed-before-launch")
+        if os.name == "nt":
+            result = worker.capture_windows_git(list(args), env, cwd, timeout, output_limit,
+                                                STDERR_MAX_BYTES, snapshot, target, input_data,
+                                                operation="release")
+            if result.state != "completed":
+                return process.ProcessResult("failed", None, b"", result.reason)
+            return result
+        result = process.run(command, env, cwd, timeout, output_limit, STDERR_MAX_BYTES, input_data)
+        if result.state != "completed":
+            return result._replace(returncode=None)
+        return result
+    except (GitReadError, OSError, process.ProcessError) as exc:
+        return process.ProcessResult("failed", None, b"", str(exc))

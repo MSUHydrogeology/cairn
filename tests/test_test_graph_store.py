@@ -14,7 +14,8 @@ Guards:
 - dev.tools._test_graph.core.release.platform_files
 - dev.tools._test_graph.core.release.native_host
 - dev.tools._test_graph.languages.python.environment.check_observation
-- dev.tools._test_graph.languages.python.plugin.session_kernel
+- dev.tools._test_graph.languages.python.plugin.file_service
+- dev.tools._test_graph.core.paths.file_service
 - dev.tools._test_graph.languages.python.runner.start_pytest
 - dev.tools._test_graph.languages.python.runner.fold_results
 - dev.tools._test_graph.languages.interpreted.interface
@@ -283,18 +284,20 @@ def _record_passes(root, *paths):
     return folder, config
 
 
-def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_missing_or_linked_tool_folder(tmp_path):
+def test_a_worker_writes_its_report_through_the_file_service_and_refuses_a_missing_or_linked_tool_folder(tmp_path):
     tools = ROOT / "dev" / "tools"
-    assert callable(plugin.session_kernel(tools).read_regular_bytes)
+    target = tmp_path / "report"
+    plugin.file_service(tools).write_replacing(target, b"ready")
+    assert target.read_bytes() == b"ready"
     with pytest.raises(OSError):
-        plugin.session_kernel(tmp_path / "absent")
+        plugin.file_service(tmp_path / "absent")
     linked = tmp_path / "linked-tools"
     try:
         make_symlink(linked, tools, target_is_directory=True)
     except (OSError, TypeError):
         pytest.skip("links are not available here")
     with pytest.raises(RuntimeError):
-        plugin.session_kernel(linked)
+        plugin.file_service(linked)
 
 
 @pytest.mark.parametrize("case, expected", [

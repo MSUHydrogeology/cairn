@@ -18,9 +18,6 @@ from . import analysis, facts, launcher, session, startup
 from . import filesystem as platform_fs
 
 
-_WINDOWS_WORKER_JOB: int | None = None
-
-
 def _file_record(relative: str, info: os.stat_result | int) -> dict[str, Any]:
     size = info.st_size if isinstance(info, os.stat_result) else info
     suffix = os.path.splitext(relative)[1].lower()
@@ -461,10 +458,8 @@ def scan_worker(*, discovery=None) -> int:
             "Run from a Cairn tools folder that holds a real _session/ folder."))
         return launcher.write_result(result, 1)
     if os.name == "nt":
-        global _WINDOWS_WORKER_JOB
         try:
             api = platform_fs.WindowsAPI()
-            _WINDOWS_WORKER_JOB = api.install_worker_job()
         except platform_fs.WindowsUnavailable as exc:
             result["diagnostics"].append(launcher.diagnostic(
                 "secure-traversal-unavailable", root_name, str(exc),

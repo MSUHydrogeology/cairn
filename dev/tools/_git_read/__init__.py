@@ -28,15 +28,12 @@ OUTPUT_MAX_BYTES = 8 * 1024 * 1024
 HISTORY_MAX_BYTES = 256 * 1024 * 1024
 STDERR_MAX_BYTES = 64 * 1024
 DEFAULT_TIMEOUT_SECONDS = 10.0
-CLEANUP_SECONDS = 2.0
-_TERM_GRACE_SECONDS = 0.1
 _MAX_ARG_BYTES = 1024 * 1024
 _MAX_REQUEST_BYTES = 2 * 1024 * 1024
 BLOB_BATCH_MAX_IDS = 10_000
 BLOB_LIMIT_MAX_BYTES = 256 * 1024 * 1024
 _BLOB_ID = re.compile(r"[0-9a-f]{40}")
 _BLOB_HEADER_BYTES = 80
-_MAX_ANCESTORS = 512
 _READ_COMMANDS = frozenset({
     "config", "diff", "diff-index", "diff-tree", "for-each-ref",
     "ls-files", "ls-remote", "ls-tree", "log", "rev-parse", "rev-list", "show",
@@ -64,7 +61,10 @@ _HOOK_INDEX_READS = frozenset({
 _CANCEL_CHECK = None  # Set through set_cancel_check; signal handlers only set a flag.
 
 
-def _cancellation_requested() -> bool:
+def cancellation_requested() -> bool:
+    """Promises:
+    - Report whether the active cancellation callback requested a stop.
+    """
     checker = _CANCEL_CHECK
     return bool(checker is not None and checker())
 HOOK_INDEX_LOCATOR_MAX_BYTES = 64 * 1024
@@ -78,8 +78,9 @@ _ORIGIN_CONFIG_PATTERN = (
 )
 
 
-class GitReadError(RuntimeError):
-    """Fixed local reason for an unavailable or incomplete read."""
+files = __cairn_files__
+process = __cairn_process__
+GitReadError = files.FileError
 
 
 class ReadResult(NamedTuple):
@@ -94,7 +95,10 @@ class ReadResult(NamedTuple):
         return self.state == "completed" and self.returncode == 0
 
 
-class _Snapshot(NamedTuple):
+class Snapshot(NamedTuple):
+    """Promises:
+    - Record the identity, path and content digest used for executable and index checks.
+    """
     lexical: str
     resolved: str
     identity: tuple[int, int]
@@ -105,7 +109,7 @@ class _Snapshot(NamedTuple):
     digest: str
 
 
-PACKAGE_FILES = ("__init__.py", "paths.py", "posix.py", "windows.py", "reads.py",
+PACKAGE_FILES = ("__init__.py", "paths.py", "worker.py", "reads.py",
                  "hook_index.py")
 
 
@@ -119,14 +123,14 @@ def set_cancel_check(check) -> None:
 
 
 # The files of the package run last: they import the limits and types above.
-from . import paths, posix, windows, reads, hook_index  # noqa: E402
+from . import paths, worker, reads, hook_index  # noqa: E402
 from .paths import (  # noqa: E402
-    assert_off_target, checked_bytes, component_chain, lstat_chain, select_git,
+    assert_off_target, select_git,
     snapshot_executable, snapshot_still_matches, worktree_exclusions,
 )
 from .reads import (  # noqa: E402
     base_environment, capture_process, neutral_cwd, read_blobs, read_hooks_path,
-    read_origin_from_config, read_version, run_git, version_probe,
+    read_origin_from_config, read_release, read_version, run_git, version_probe,
 )
-from .windows import capture_windows_git  # noqa: E402
+from .worker import capture_windows_git  # noqa: E402
 from .hook_index import read_hook_index  # noqa: E402

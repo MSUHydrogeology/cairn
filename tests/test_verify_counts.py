@@ -139,6 +139,8 @@ def _run_public_git_route(
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
     shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_bounded", tools / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     shutil.copytree(CAIRN_ROOT / "dev/tools/_git_read", tools / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     helper = tools / "_git_read" / "__init__.py"
@@ -309,6 +311,8 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
     shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_bounded", tools / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     shutil.copytree(CAIRN_ROOT / "dev/tools/_git_read", tools / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     helper = tools / "_git_read" / "__init__.py"
@@ -504,6 +508,8 @@ def test_main_exit_status_separates_failure_from_visible_skip(
     scripts.mkdir()
     (tmp_path / "tools").mkdir()
     shutil.copy(VERIFY_COUNTS_SRC, scripts / "verify_counts.py")
+    shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_bounded", tmp_path / "tools" / "_bounded",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_git_read", tmp_path / "tools" / "_git_read",
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(CAIRN_ROOT / "dev" / "tools" / "tool_startup.py", tmp_path / "tools" / "tool_startup.py")

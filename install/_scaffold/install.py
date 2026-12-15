@@ -109,6 +109,14 @@ def _session_package():
     if spec is None or spec.loader is None:
         raise refusal
     package = importlib.util.module_from_spec(spec)
+    try:
+        lib, _, startup = startup_kernel()
+        if Path(lib) != verified_tool_folder:
+            raise refusal
+    except RuntimeError:
+        raise refusal from None
+    package.__cairn_load_service__ = startup["load_service"]
+    package.__cairn_read_source__ = startup["read_source"]
     package.__cairn_tool_dir__ = verified_tool_folder
     package.__cairn_tool_rel__ = tool_folder.relative_to(root).as_posix()
     sys.modules[name] = package
@@ -154,6 +162,7 @@ from .lockfile import (
     _cairn_provenance,
     _cairn_version,
     _git_read_helper,
+    startup_kernel,
     _emit_lock_yaml,
     _refuse_secret_tokens,
     _sha256_hex,
@@ -2199,7 +2208,7 @@ def _provenance_bytes_match(git_read: Any, root: Path, oid: str) -> bool | None:
         remaining = 128 << 20
         matches = True
         for path, blob in paths:
-            data, _, _ = git_read.checked_bytes(str(path), min(16 << 20, remaining))
+            data, _, _ = git_read.files.checked_bytes(str(path), min(16 << 20, remaining))
             remaining -= len(data)
             # Git object identity for the advisory warning, separate from signature verification.
             digest = hashlib.sha1(usedforsecurity=False) if len(oid) == 40 else hashlib.sha256()

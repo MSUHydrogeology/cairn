@@ -624,7 +624,7 @@ def read_accepted(root, *, config, err=None):
     shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
     pathFile = Path(root).joinpath(*shown.split('/'))
     pathOld = Path(root).joinpath(*shownOld.split('/'))
-    kernel = paths.session_kernel()
+    kernel = paths.file_service()
     found = {}
     for name, path in ((shown, pathFile), (shownOld, pathOld)):
         try:   # a link at the file is refused: this is a file the graph's own commands may rewrite
@@ -633,7 +633,7 @@ def read_accepted(root, *, config, err=None):
             continue
         except kernel.RegularFileTooLarge:
             raise ValueError(f'{name} is over {_ACCEPTED_LIMIT // 1024} KiB') from None
-        except (OSError, kernel.LifecycleError):
+        except (OSError, kernel.FileError):
             raise ValueError(f'{name} is not a plain regular file') from None
     if len(found) == 2:
         raise ValueError(f'both {shownOld} and {shown} exist; keep only {shown}')

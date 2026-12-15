@@ -403,7 +403,7 @@ PYPROJECT_PROBLEM = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
 
 
 def read_pyproject_bytes(folder):
-    """Return the bytes of one folder's ``pyproject.toml`` through the session kernel's checked reader.
+    """Return the bytes of one folder's ``pyproject.toml`` through the file service.
 
     Promises:
     - Return the file's bytes when it is a regular, non-link file of at most ``CONFIG_LIMIT`` bytes that does not
@@ -412,12 +412,12 @@ def read_pyproject_bytes(folder):
       during the read or one over the limit.
     """
     folder = Path(folder)
-    kernel = paths.session_kernel()
+    kernel = paths.file_service()
     try:
         return kernel.read_regular_bytes(folder / 'pyproject.toml', CONFIG_LIMIT, root=folder)
     except (FileNotFoundError, NotADirectoryError):
         return None
-    except (OSError, kernel.LifecycleError):
+    except (OSError, kernel.FileError):
         raise ValueError(PYPROJECT_PROBLEM) from None
 
 

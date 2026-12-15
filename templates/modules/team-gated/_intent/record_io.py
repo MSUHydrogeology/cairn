@@ -48,12 +48,12 @@ Promises:
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import datetime
 import json
 import os
 import re
-import stat
 import sys
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence
@@ -449,6 +449,18 @@ def _strict_record(value: object, line_no: int) -> Dict[str, object]:
     return value
 
 
+@contextlib.contextmanager
+def _strict_log(target):
+    """Check the opened ledger path again before interpreting any records."""
+    try:
+        with _kernel().open_regular(target) as handle:
+            if _linked(target) or not os.path.samestat(os.lstat(target), os.fstat(handle.fileno())):
+                raise OSError("claims ledger changed during open")
+            yield handle
+    except RuntimeError as exc:
+        raise OSError("claims ledger is missing, linked or unreadable") from exc
+
+
 def read_log(log_path: Optional[Path] = None, *, strict: bool = False
              ) -> List[Dict[str, object]]:
     """Read every record; best-effort callers skip malformed lines.
@@ -464,39 +476,10 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
       types.
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
-    if strict:
-        if _linked(target):
-            raise OSError("claims ledger path is missing or linked")
-        try:
-            before = os.lstat(target)
-        except OSError as exc:
-            raise OSError("claims ledger is missing or unreadable") from exc
-        if not stat.S_ISREG(before.st_mode):
-            raise OSError("claims ledger is not a regular file")
-        flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-                 | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
-        fd = os.open(target, flags)
-        try:
-            opened = os.fstat(fd)
-            if _linked(target):
-                raise OSError("claims ledger path changed or is linked")
-            after = os.lstat(target)
-            identity = (before.st_dev, before.st_ino)
-            if (not stat.S_ISREG(opened.st_mode) or not stat.S_ISREG(after.st_mode)
-                    or (opened.st_dev, opened.st_ino) != identity
-                    or (after.st_dev, after.st_ino) != identity):
-                raise OSError("claims ledger changed during open")
-            fh = os.fdopen(fd, "rb")
-            fd = -1
-        finally:
-            if fd != -1:
-                os.close(fd)
-    elif not target.exists():
+    if not strict and not target.exists():
         return []
-    else:
-        fh = target.open("rb")
     records: List[Dict[str, object]] = []
-    with fh:
+    with (_strict_log(target) if strict else target.open("rb")) as fh:
         for line_no, raw_line in enumerate(fh, start=1):
             try:
                 line = raw_line.decode("utf-8") if isinstance(raw_line, (bytes, bytearray)) else raw_line

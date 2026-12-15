@@ -94,18 +94,11 @@ def _git_read_lib() -> str:
         os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib"))
 
 
-def _git_read_helper():
-    """Load the source-layout Git reader package from its files' checked bytes.
-
-    Promises:
-    - Read ``tool_startup.py`` and each ``_git_read/`` file of the shipped kernel
-      with checked regular-file reads and build the package from those bytes.
-    - Raise ``RuntimeError`` when a file is missing, linked, oversized or fails
-      to load.
+def startup_kernel():
+    """Promises:
+    - Return this download's tool directory, checked startup bytes and loader.
+    - Refuse missing, redirected or oversized startup code.
     """
-    global _GIT_READ_MODULE
-    if _GIT_READ_MODULE is not None:
-        return _GIT_READ_MODULE
     import runpy
     import tempfile
 
@@ -120,7 +113,6 @@ def _git_read_helper():
     try:
         startup_path = os.path.join(lib, "tool_startup.py")
         startup_source = read(startup_path)
-        folder = os.path.join(lib, "_git_read")
         # Run the bytes just read from a private copy, as the release check does.
         with tempfile.TemporaryDirectory(prefix="cairn-engine-startup-") as private:
             copy = os.path.join(private, "tool_startup.py")
@@ -128,11 +120,26 @@ def _git_read_helper():
                 handle.write(startup_source)
             startup = runpy.run_path(
                 copy, init_globals={"__cairn_startup_file__": startup_path})
-        module = startup["load_source_package"](
-            "_cairn_verified_engine_git_read", folder,
-            lambda name: startup["read_source"](os.path.join(folder, name),
-                                                 _GIT_READ_MAX_BYTES, root=lib),
-            startup_source=startup_source)
+        return lib, startup_source, startup
+    except Exception:
+        raise RuntimeError("Git read helper binding failed") from None
+
+
+def _git_read_helper():
+    """Load the source-layout Git reader package from its files' checked bytes.
+
+    Promises:
+    - Read ``tool_startup.py`` and each ``_git_read/`` file of the shipped kernel
+      with checked regular-file reads and build the package from those bytes.
+    - Raise ``RuntimeError`` when a file is missing, linked, oversized or fails
+      to load.
+    """
+    global _GIT_READ_MODULE
+    if _GIT_READ_MODULE is not None:
+        return _GIT_READ_MODULE
+    try:
+        lib, startup_source, startup = startup_kernel()
+        module = startup["load_git_reader"](lib, startup_source=startup_source)
     except Exception:
         raise RuntimeError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module

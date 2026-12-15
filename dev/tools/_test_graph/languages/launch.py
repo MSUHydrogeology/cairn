@@ -99,15 +99,15 @@ def plain_file(root, name):
     path = Path(root).joinpath(*parts)
     try:
         if (path.resolve(strict=True) == path and stat.S_ISREG(path.lstat().st_mode)
-                and not test_graph_paths.session_kernel().path_has_link(path, root=Path(root))):
+                and not test_graph_paths.file_service().path_has_link(path, root=Path(root))):
             return path
-    except (OSError, RuntimeError):      # RuntimeError: the session kernel's refusal (a LifecycleError)
+    except (OSError, RuntimeError):      # RuntimeError: a file service refusal
         pass
     raise ValueError('native input is missing or is not a plain file')
 
 
 def read(path, limit, follow_links=False):
-    """Read bounded bytes from one regular file (the session kernel's shared read); a link is refused unless ``follow_links``.
+    """Read bounded bytes from one regular file (the file service); a link is refused unless ``follow_links``.
 
     Promises:
     - Return at most ``limit`` bytes of one regular file; follow a link only with
@@ -115,11 +115,11 @@ def read(path, limit, follow_links=False):
     - Raise ``ValueError``, with no file content, for a file that is missing,
       linked, changed during the read or over the limit.
     """
-    kernel = test_graph_paths.session_kernel()
+    kernel = test_graph_paths.file_service()
     path = Path(path)
     try:
         return kernel.read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
-    except (OSError, kernel.LifecycleError) as error:
+    except (OSError, kernel.FileError) as error:
         raise ValueError('native input or report is missing, linked, changed or over its limit') from error
 
 

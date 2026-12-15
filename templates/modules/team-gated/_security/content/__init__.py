@@ -1140,17 +1140,12 @@ def _audit_paths() -> _AuditPaths:
 
 def _load_verified_git_read():
     """Load this delivery's sibling Git reader package from the bytes read here."""
-    folder = os.path.abspath(_audit_paths().git_folder)
-
-    def read(path):
-        with open(path, "rb") as handle:
-            return handle.read()
-
     try:
-        module = _root_api()["load_source_package"](
-            "_cairn_verified_git_read", folder,
-            lambda name: read(os.path.join(folder, name)),
-            startup_source=read(_audit_paths().startup_path))
+        api = _root_api()
+        folder = _audit_paths().git_folder
+        module = api["load_git_reader"](
+            folder.parent, startup_source=api["read_source"](
+                _audit_paths().startup_path, 256 << 10, root=_audit_paths().startup_path.parent))
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

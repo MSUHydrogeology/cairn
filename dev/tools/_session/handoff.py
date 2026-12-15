@@ -26,11 +26,9 @@ import datetime as _dt
 import json
 import os
 import re
-import signal
 import stat
 import subprocess
 import sys
-import threading
 from pathlib import Path
 from typing import List
 
@@ -123,35 +121,6 @@ _METER_REFRESH_STDOUT_LIMIT = 16 * 1024
 _METER_REFRESH_STDERR_LIMIT = 4 * 1024
 
 
-def _stop_meter_child(proc: subprocess.Popen) -> bool:
-    """Stop only the process tree started for this Meter refresh, boundedly."""
-    if proc.poll() is not None:
-        return True
-    try:
-        if os.name == "posix":
-            os.killpg(proc.pid, signal.SIGTERM)
-        else:
-            proc.terminate()
-    except (OSError, ProcessLookupError):
-        pass
-    try:
-        proc.wait(timeout=1.0)
-        return True
-    except subprocess.TimeoutExpired:
-        try:
-            if os.name == "posix":
-                os.killpg(proc.pid, signal.SIGKILL)
-            else:
-                proc.kill()
-        except (OSError, ProcessLookupError):
-            pass
-        try:
-            proc.wait(timeout=1.0)
-        except subprocess.TimeoutExpired:
-            return False
-        return proc.poll() is not None
-
-
 _METER_PARTIAL_REASONS = frozenset({"catching_up", "source_too_large",
                                         "retained_recovery_partial"})
 
@@ -221,84 +190,15 @@ def meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
     except (OSError, LifecycleError):
         return None
     argv = [interpreter, str(meter_tool), "refresh", "--json"]
-    options = {
-        "cwd": str(root), "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
-        "env": _git_env(), "close_fds": True,
-    }
-    if os.name == "posix":
-        options["start_new_session"] = True
-    else:
-        options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
-        proc = subprocess.Popen(argv, **options)
-    except (OSError, ValueError, TypeError):
-        return None
-
-    captured = {}
-    failures = []
-
-    def drain(name, pipe, limit):
-        data = bytearray()
-        try:
-            while True:
-                block = pipe.read(4096)
-                if not block:
-                    break
-                room = limit + 1 - len(data)
-                if room > 0:
-                    data.extend(block[:room])
-            captured[name] = bytes(data)
-        except (OSError, ValueError):
-            failures.append(name)
-            captured[name] = b""
-
-    readers = [
-        threading.Thread(target=drain, args=("stdout", proc.stdout,
-                                             _METER_REFRESH_STDOUT_LIMIT), daemon=True),
-        threading.Thread(target=drain, args=("stderr", proc.stderr,
-                                             _METER_REFRESH_STDERR_LIMIT), daemon=True),
-    ]
-    try:
-        for reader in readers:
-            reader.start()
-        timed_out = False
-        try:
-            proc.wait(timeout=_METER_REFRESH_TIMEOUT_SECONDS)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            if not _stop_meter_child(proc):
-                return None
-        for reader in readers:
-            reader.join(timeout=1.0)
-        if any(reader.is_alive() for reader in readers):
-            if os.name == "posix":
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except (OSError, ProcessLookupError):
-                    pass
-                for reader in readers:
-                    reader.join(timeout=1.0)
-            if any(reader.is_alive() for reader in readers):
-                return None
-        if timed_out or failures or proc.returncode not in (0, 5):
-            return None
-        stdout = captured.get("stdout", b"")
-        stderr = captured.get("stderr", b"")
-        if (len(stdout) > _METER_REFRESH_STDOUT_LIMIT
-                or len(stderr) > _METER_REFRESH_STDERR_LIMIT):
-            return None
-        return _meter_refresh_receipt(stdout, proc.returncode)
+        proc = bounded_service("process").run(
+            argv, _git_env(), str(root), _METER_REFRESH_TIMEOUT_SECONDS,
+            _METER_REFRESH_STDOUT_LIMIT, _METER_REFRESH_STDERR_LIMIT)
     except (OSError, ValueError, TypeError, RuntimeError):
-        _stop_meter_child(proc)
         return None
-    finally:
-        for stream in (proc.stdout, proc.stderr):
-            if stream is not None:
-                try:
-                    stream.close()
-                except OSError:
-                    pass
+    if proc.state != "completed":
+        return None
+    return _meter_refresh_receipt(proc.stdout, proc.returncode)
 
 
 #: The Meter report is shown, never trusted: it may be cut short, may be absent,
@@ -328,55 +228,18 @@ def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None
             return None
     except (OSError, LifecycleError):
         return None
-    options = {
-        "cwd": str(root), "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL,
-        "env": _git_env(), "close_fds": True,
-    }
-    if os.name == "posix":
-        options["start_new_session"] = True
-    else:
-        options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
-        proc = subprocess.Popen([interpreter, str(meter_tool), "day"], **options)
-    except (OSError, ValueError, TypeError):
-        return None
-    data = bytearray()
-
-    def drain():
-        try:
-            while True:
-                block = proc.stdout.read(4096)
-                if not block:
-                    return
-                room = _METER_REPORT_STDOUT_LIMIT + 1 - len(data)
-                if room > 0:
-                    data.extend(block[:room])
-        except (OSError, ValueError):
-            return
-
-    reader = threading.Thread(target=drain, daemon=True)
-    try:
-        reader.start()
-        try:
-            proc.wait(timeout=_METER_REFRESH_TIMEOUT_SECONDS)
-        except subprocess.TimeoutExpired:
-            _stop_meter_child(proc)
-            return None
-        reader.join(timeout=1.0)
-        if reader.is_alive() or proc.returncode not in (0, 5) or len(data) > _METER_REPORT_STDOUT_LIMIT:
-            return None
-        text = bytes(data).decode("utf-8", errors="replace")
-        return [line[:_METER_REPORT_LINE_LIMIT]
-                for line in text.splitlines()[:_METER_REPORT_MAX_LINES]]
+        proc = bounded_service("process").run(
+            [interpreter, str(meter_tool), "day"], _git_env(), str(root),
+            _METER_REFRESH_TIMEOUT_SECONDS, _METER_REPORT_STDOUT_LIMIT,
+            stderr_mode=subprocess.DEVNULL)
     except (OSError, ValueError, TypeError, RuntimeError):
-        _stop_meter_child(proc)
         return None
-    finally:
-        try:
-            proc.stdout.close()
-        except OSError:
-            pass
+    if proc.state != "completed" or proc.returncode not in (0, 5):
+        return None
+    text = proc.stdout.decode("utf-8", errors="replace")
+    return [line[:_METER_REPORT_LINE_LIMIT]
+            for line in text.splitlines()[:_METER_REPORT_MAX_LINES]]
 
 
 def prune_intents(root: Path, interpreter: str, days: int, *,
@@ -598,6 +461,7 @@ from .interpreter import resolve_interpreter  # noqa: E402
 from .lock import HandoffLock  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
+    bounded_service,
     _emit,
     _emit_section,
     _git_env,

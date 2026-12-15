@@ -13,7 +13,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from . import launcher, session, startup
+from . import files, launcher, session, startup
 from . import filesystem as platform_fs
 
 
@@ -47,7 +47,7 @@ def cache_directory(value: str | Path, source: os.stat_result
     - Admit only an ordinary cache directory outside the scanned files.
     """
     try:
-        kernel = session
+        kernel = files
         path = Path(value).absolute()
         if kernel.path_has_link(path):
             return None
@@ -84,7 +84,7 @@ def _open_cache_directory(directory: tuple[Path, os.stat_result],
             current = path.stat()
             fd = None
         else:
-            fd = opened.enter_context(session.open_directory(path))
+            fd = opened.enter_context(files.open_directory(path))
             current = os.fstat(fd)
         if not os.path.samestat(admitted, current):
             raise OSError("cache directory changed")
@@ -249,7 +249,7 @@ def read_file_facts(directory: tuple[Path, os.stat_result], source: os.stat_resu
     - Load only bounded, checked cache facts, using an empty cache on cache failure.
     """
     path, _ = directory
-    kernel = session
+    kernel = files
     try:
         with _open_cache_directory(directory, filesystem) as fd:
             name = _cache_file(path, fd)
@@ -300,7 +300,7 @@ def write_file_facts(directory: tuple[Path, os.stat_result], source: os.stat_res
     envelope["checksum"] = hashlib.sha256(launcher.json_bytes(entries)).hexdigest()
     payload = launcher.json_bytes(envelope)
     path, _ = directory
-    kernel = session
+    kernel = files
     try:
         with _open_cache_directory(directory, filesystem) as fd:
             def recheck():

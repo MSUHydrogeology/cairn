@@ -15,6 +15,9 @@ writes an entry through adopter data (lockfile / policy content) -- that is
 what the decoy-key nodes below forbid and test.
 
 Guards:
+- templates.skills._lib._bounded.process.run
+- templates.skills._lib._bounded.process.jobs.WindowsJob.stop
+- templates.skills._lib._bounded.inspection.group_empty
 - templates/modules/team-gated/_security/verify/__init__.py::RegistryEntry
 - templates/modules/team-gated/_security/verify/__init__.py::_Degraded
 - templates/modules/team-gated/_security/verify/__init__.py::_build_child_env
@@ -80,7 +83,8 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
-from tests.test_security_stack import load_security_source
+from tests.test_security_stack import (assert_descendant_stopped, descendant_probe,
+                                       load_security_source, refuse_cleanup)
 
 DISPATCHER_SRC = CAIRN_ROOT / "templates/modules/team-gated/_security/verify/__init__.py"
 
@@ -335,6 +339,28 @@ class TestRegistryIntegrity:
 # ===========================================================================
 
 class TestDispatchBehavior:
+
+    @pytest.mark.parametrize("action,detail", [
+        ("time.sleep(15)", "timed out"),
+        ("print('x' * 100000, flush=True); time.sleep(15)", "byte cap"),
+    ])
+    def test_verify_stops_ready_descendant(self, tmp_path, monkeypatch, action, detail):
+        monkeypatch.setattr(mod, "_CHILD_TIMEOUT_S", 2)
+        entry = _entry()
+        path = entry.runner_repository_path
+        records = {path: _write_file(tmp_path, path, descendant_probe(tmp_path, action).encode())}
+        _admit_fixture(monkeypatch, tmp_path, entry, records)
+        leg = mod._evaluate_capability(entry.module_id, tmp_path, records)
+        assert_descendant_stopped(tmp_path)
+        assert leg["aggregate"] == mod.DEGRADED and detail in leg["detail"]
+
+    def test_verify_refuses_clean_output_after_uncertain_cleanup(self, tmp_path, monkeypatch):
+        entry, records = _setup_clean_leg(tmp_path)
+        _admit_fixture(monkeypatch, tmp_path, entry, records)
+        refuse_cleanup(monkeypatch, mod.__cairn_process__)
+        leg = mod._evaluate_capability(entry.module_id, tmp_path, records)
+        assert leg["aggregate"] == mod.DEGRADED and leg["child_launched"]
+        assert "cleanup incomplete" in leg["detail"]
 
     def test_child_argv_is_exactly_the_registry_vector(
             self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

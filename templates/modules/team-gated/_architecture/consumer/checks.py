@@ -27,7 +27,7 @@ _PROTECTED = (
     "dev/tools/_session/__init__.py",
 )
 _PROTECTED_PACKAGES = ("dev/tools/_architecture/", "dev/tools/_session/", "dev/tools/_git_read/",
-                       "dev/tools/_source_analysis/")
+                       "dev/tools/_source_analysis/", "dev/tools/_bounded/")
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _TEST_PATH = re.compile(
     r"(?<![\w./-])(?P<path>[\w./-]+\.[\w-]+)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?"
@@ -472,7 +472,7 @@ def check(root, base, head, evidence_path):
         raise ValueError("run the checker from the approved starting checkout")
     if _git(root, "status", "--porcelain=v1", "--untracked-files=all"):
         raise ValueError("run the checker from a clean starting checkout")
-    raw = session.read_regular_bytes(evidence_path, _READ_LIMIT)
+    raw = files.read_regular_bytes(evidence_path, _READ_LIMIT)
     evidence = _json(raw)
     cairn = _controls(root, evidence, base, before, after)
     policy_sources = _paths(evidence, "policy_sources", before)
@@ -526,7 +526,7 @@ def main(argv=None):
     except (KeyError, TypeError, AttributeError, IndexError, RecursionError, UnicodeError):
         print("consumer: incomplete or invalid evidence", file=sys.stderr)
         return 2
-    except (ValueError, OSError, session.LifecycleError, git_read.GitReadError) as error:
+    except (ValueError, OSError, files.FileError, git_read.GitReadError) as error:
         reason = str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else "unreadable evidence"
         print(f"consumer: incomplete: {reason}", file=sys.stderr)
         return 2

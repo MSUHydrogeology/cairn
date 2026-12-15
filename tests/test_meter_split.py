@@ -60,7 +60,7 @@ def _install(project: Path) -> Path:
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     for name in ("meter.py", "tool_startup.py"):
         shutil.copy2(LIB / name, tools / name)
-    for package in ("_meter", "_session"):
+    for package in ("_bounded", "_meter", "_session"):
         shutil.copytree(LIB / package, tools / package,
                         ignore=shutil.ignore_patterns("__pycache__"))
     return tools

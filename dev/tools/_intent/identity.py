@@ -5,8 +5,7 @@
 """Work-intent engine — identity / session subsystem.
 
 Per-session agent-identity resolution: env-var + static-config sources, the
-session-token digest, and the harness-session registry. stdlib-only; no
-intra-package dependencies.
+session-token digest, and the harness-session registry. The shared reader checks account consent.
 
 Promises:
 - Resolve the agent identity from the available harness session, explicit configuration and fallback sources.
@@ -18,11 +17,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import stat
 import sys
 import time
 from pathlib import Path
 from typing import List, Optional, Tuple
+
+from .shared import _kernel
 
 
 #: Highest-priority agent-identity override env var.  An explicit
@@ -192,14 +192,9 @@ def _meter_enabled():
     """
     path = Path.home() / ".cairn" / "meter.json"
     try:
-        info = os.lstat(path)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
-            return False
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-        descriptor = os.open(path, flags)
-        with os.fdopen(descriptor, "rb") as handle:
-            value = json.loads(handle.read(65537).decode("utf-8"))
-    except (OSError, ValueError):
+        raw = _kernel().read_regular_bytes(path, 65536, root=path.parent)
+        value = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError, RuntimeError):
         return False
     return isinstance(value, dict) and value.get("enabled") is True
 

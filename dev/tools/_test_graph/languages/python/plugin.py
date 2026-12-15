@@ -124,14 +124,14 @@ def pytest_addoption(parser):
         help='file the promise graph plugin appends per-file progress to while pytest runs')
     parser.getgroup('graph').addoption(
         '--graph-tool-folder', action='store', default=None, dest='graph_tool_folder',
-        help='the folder that holds the Cairn tools; a worker loads the session kernel from it to write its report')
+        help='the folder that holds the Cairn tools; a worker loads the file service from it to write its report')
 
 
-def session_kernel(folder):
-    """The session kernel from the tool folder the runner named: refused when the folder is missing or a link.
+def file_service(folder):
+    """The file service from the tool folder the runner named: refused when the folder is missing or a link.
 
     Promises:
-    - Return the session kernel loaded from the tool folder the runner named.
+    - Return the file service loaded from the tool folder the runner named.
     - Raise ``OSError`` for a missing folder and ``RuntimeError`` for a folder
       that is a link or not a plain folder.
     """
@@ -140,7 +140,7 @@ def session_kernel(folder):
             info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
         raise RuntimeError('the tool folder is not a plain folder')
     api = runpy.run_path(str(Path(folder) / 'tool_startup.py'))
-    return api['load_package'](Path(folder), '_session', '_cairn_graph_plugin_session')
+    return api['load_service']('files', folder=Path(folder))
 
 
 def _check_launch_targets(args, options):
@@ -238,7 +238,7 @@ def pytest_collection_finish(session):
     if folder and workerinput is not None:
         report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
         try:
-            session_kernel(config.getoption('graph_tool_folder')).write_replacing(
+            file_service(config.getoption('graph_tool_folder')).write_replacing(
                 Path(folder) / f"worker-{workerinput['workerid']}.json",
                 json.dumps(report, allow_nan=False).encode('utf-8'))
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):

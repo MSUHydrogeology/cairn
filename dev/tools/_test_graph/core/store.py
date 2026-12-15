@@ -361,7 +361,7 @@ def read_json(pathFile, limit, *, refuse_large=False):
     - With ``refuse_large``, raise instead of returning None when the file is over
       the limit.
     """
-    kernel = paths.session_kernel()
+    kernel = paths.file_service()
     try:
         try:
             raw = kernel.read_regular_bytes(pathFile, limit, root=pathFile.parent)
@@ -373,7 +373,7 @@ def read_json(pathFile, limit, *, refuse_large=False):
         return formats.load_json(raw, limit)
     except StoredBoardError:
         raise
-    except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError, kernel.LifecycleError):
+    except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError, kernel.FileError):
         return None
 
 
@@ -493,7 +493,7 @@ def _convert_format(pathStore, *, config, err):
     version = board['format']
     backup = pathBoard.with_name(f'{pathBoard.stem}.format-{version}.json')
     try:
-        original = paths.session_kernel().read_regular_bytes(pathBoard, BOARD_LIMIT, root=pathBoard.parent)
+        original = paths.file_service().read_regular_bytes(pathBoard, BOARD_LIMIT, root=pathBoard.parent)
         translated = {key: value for key, value in board.items() if key != _OLD_RECEIPTS}
         translated['format'] = FORMAT
         if version in (12, 13):  # both index their keys in one table
@@ -510,7 +510,7 @@ def _convert_format(pathStore, *, config, err):
         if checked != translated or not _valid_board(checked, config=config):
             raise ValueError('the translated graph did not read back unchanged')
     except (AttributeError, KeyError, TypeError, ValueError, RuntimeError, MemoryError, OSError,
-            UnicodeError) as error:  # RuntimeError: also the kernel's LifecycleError for a link or a changed file
+            UnicodeError) as error:  # RuntimeError: also FileError for a link or a changed file
         raise StoredBoardError(f'the format {version} graph was not converted ({error}); the saved file is unchanged') from error
     try:
         with open(backup, 'xb') as handle:
@@ -521,7 +521,7 @@ def _convert_format(pathStore, *, config, err):
         backup.unlink(missing_ok=True)
         raise StoredBoardError(f'the backup could not be written ({type(error).__name__}); nothing changed') from error
     try:
-        paths.session_kernel().write_replacing(pathBoard, raw, mode=0o600)
+        paths.file_service().write_replacing(pathBoard, raw, mode=0o600)
     except OSError as error:
         raise StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
                                 f'the original is kept as {backup.name}') from error
@@ -753,11 +753,11 @@ def _writer_lock(pathStore):
     """
     pathStore = Path(pathStore)
     pathLock = pathStore / _WRITER_LOCK
-    kernel = paths.session_kernel()
+    kernel = paths.file_service()
     try:   # the lock is absent or a regular file, never a FIFO or a folder
         kernel.ordinary_path_components(pathLock, pathStore, leaf='regular', allow_missing=True)
         plain = store_is_plain(pathStore) and is_plain(pathLock, pathStore)
-    except (OSError, kernel.LifecycleError):
+    except (OSError, kernel.FileError):
         plain = False
     if not plain:
         raise _LockRefused('the writer lock path is not a plain file')
@@ -872,7 +872,7 @@ def write_board(pathStore, change, err=None, *, config, prepare=None, published=
                 print(f'nothing recorded: the new graph would exceed the {BOARD_LIMIT}-byte read limit', file=err)
                 return False
             try:
-                paths.session_kernel().write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
+                paths.file_service().write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
             except PermissionError:
                 if not checked:  # refused before the replace was tried: the generic refusal below
                     raise
@@ -943,4 +943,4 @@ def _save_facts(root, cache):
             raise _PublishRefused('facts file is linked or a folder')
 
     before_replace()
-    paths.session_kernel().write_replacing(pathFacts, raw, mode=0o600, before_replace=before_replace)
+    paths.file_service().write_replacing(pathFacts, raw, mode=0o600, before_replace=before_replace)

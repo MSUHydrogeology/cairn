@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import locale
 import os
 import runpy
 import shutil
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
+from contextvars import ContextVar
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
@@ -121,38 +123,48 @@ def _sterile_git_env() -> dict[str, str]:
     return env
 
 
+# None means the release entry is still checking the helpers themselves.
+# Outside that check, a command uses one captured reader for its lifetime.
+_READER = ContextVar("release_reader", default=None)
+
+
+def _release_reader():
+    """Use the candidate reader once bound, or this launcher's for standalone calls."""
+    reader = _READER.get()
+    if reader is None:
+        tools = Path(__file__).resolve().parents[1] / "tools"
+        path = tools / "tool_startup.py"
+        api = runpy.run_path(str(path))
+        reader = api["load_git_reader"](tools, startup_source=api["read_source"](
+            path, 256 << 10, root=tools))
+    return reader
+
+
 def _git_at(repo_root: Path, *args: str) -> subprocess.CompletedProcess:
-    """Run one text-producing Git command against *repo_root*, sterilised."""
-    git = shutil.which("git")
-    if git is None:
-        raise _RepoStateError("git was not found on PATH")
-    overrides: list[str] = []
-    for key, value in _STERILE_GIT_CONFIG.items():
-        overrides += ["-c", f"{key}={value}"]
-    try:
-        return subprocess.run(
-            [git, "-C", str(repo_root), *overrides, *args],
-            capture_output=True, text=True, check=False,
-            env=_sterile_git_env(),
-        )
-    except OSError as exc:
-        raise _RepoStateError(f"could not run git ({exc})") from None
+    """Return the text view of the same sterile Git operation."""
+    result = _git_bytes_at(repo_root, *args)
+    return subprocess.CompletedProcess(result.args, result.returncode,
+                                       os.fsdecode(result.stdout), os.fsdecode(result.stderr))
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
-    """Run one Git command against ``CAIRN_ROOT``."""
+    """Run one Git command against the release checkout."""
     return _git_at(CAIRN_ROOT, *args)
 
 
 def _git_bytes_at(repo_root: Path, *args: str,
                   input_bytes: bytes | None = None) -> subprocess.CompletedProcess:
-    """Binary-output counterpart used for NUL-delimited tree records."""
+    """Read through checked services once available. Keep bootstrap and writes independent."""
+    reader = _READER.get()
+    if reader is not None and args[0] not in {"read-tree", "clone", "fsck", "worktree"}:
+        result = reader.read_release(repo_root, args, input_data=input_bytes)
+        if result.returncode is None:
+            raise _RepoStateError(f"Git read failed ({result.reason})")
+        return subprocess.CompletedProcess(args, result.returncode, result.stdout, result.stderr)
     git = shutil.which("git")
     if git is None:
         raise _RepoStateError("git was not found on PATH")
-    overrides: list[str] = []
-    for key, value in _STERILE_GIT_CONFIG.items():
-        overrides += ["-c", f"{key}={value}"]
+    overrides = [part for k, v in _STERILE_GIT_CONFIG.items() for part in ("-c", f"{k}={v}")]
     try:
         return subprocess.run(
             [git, "-C", str(repo_root), *overrides, *args],
@@ -825,11 +837,11 @@ def run_bandit() -> int:
         return 1
     targets = [str(CAIRN_ROOT / t) for t in scanned]
     try:
-        proc = subprocess.run(
+        proc = _release_reader().__cairn_process__.run_text(
             [sys.executable, "-I", "-B", "-m", "bandit", "-q", "-f", "json", *targets],
-            capture_output=True, text=True, check=False, cwd=str(CAIRN_ROOT),
+            timeout=None, cwd=str(CAIRN_ROOT), encoding=locale.getpreferredencoding(False),
         )
-    except OSError as exc:
+    except (OSError, RuntimeError, UnicodeError) as exc:
         print(f"security_check: cannot run bandit ({exc}) -- FAIL CLOSED.",
               file=sys.stderr)
         return 1
@@ -926,7 +938,10 @@ _SECURITY_LAUNCHER_PATH = "dev/tools/security.py"
 _STARTUP_PATH = "dev/tools/tool_startup.py"
 _GIT_READER_DIR = "dev/tools/_git_read/"
 _GIT_READER_PATHS = tuple(_GIT_READER_DIR + name for name in (
-    "__init__.py", "paths.py", "posix.py", "windows.py", "reads.py", "hook_index.py"))
+    "__init__.py", "paths.py", "worker.py", "reads.py", "hook_index.py"))
+_SERVICE_PATHS = tuple("dev/tools/_bounded/" + name for name in (
+    "inspection.py", "files/__init__.py", "files/checked.py", "files/windows.py",
+    "process/__init__.py", "process/jobs.py", "process/posix.py", "process/windows.py"))
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 
 
@@ -941,10 +956,12 @@ def _load_portable_sweeps_runner(root: Path, sources: Mapping[str, bytes]):
         helper.write_bytes(startup_source)
         startup = runpy.run_path(
             str(helper), init_globals={"__cairn_startup_file__": startup_path})
-    git_read = startup["load_source_package"](
-        "_cairn_release_git_read", root / _GIT_READER_DIR,
-        {rel.removeprefix(_GIT_READER_DIR): sources[rel] for rel in _GIT_READER_PATHS},
-        startup_source=startup_source)
+    folder = root / "dev/tools"
+    services = startup["captured_services"](folder, {
+        rel.removeprefix("dev/tools/"): sources[rel] for rel in _SERVICE_PATHS})
+    git_read = startup["load_git_reader"](
+        folder, startup_source=startup_source, services=services,
+        sources={rel.removeprefix(_GIT_READER_DIR): sources[rel] for rel in _GIT_READER_PATHS})
     runner_source = sources[_SWEEP_RUNNER_PATH]
     return startup["load_source"](
         "_cairn_portable_sweeps", root / _SWEEP_RUNNER_PATH, runner_source, register=True,
@@ -957,7 +974,7 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     root = root.resolve(strict=True)
     committed = _committed_blobs(root, head)
     executable_paths = (_SECURITY_LAUNCHER_PATH, _SWEEP_RUNNER_PATH, _STARTUP_PATH,
-                        *_GIT_READER_PATHS)
+                        *_GIT_READER_PATHS, *_SERVICE_PATHS)
     for rel in (*executable_paths, _RELEASE_SWEEP_POLICY_PATH):
         entry = committed.get(rel)
         path = root / rel
@@ -973,6 +990,7 @@ def _verified_release_sweep_inputs(root: Path, head: str):
         if _blob_oid_at(root, data) != committed[rel][1] or not matches:
             raise ValueError("sweep executable differs from the candidate: " + rel)
     runner = _load_portable_sweeps_runner(root, sources)
+    _READER.set(runner._GIT_READ)
 
     policy_entry = committed[_RELEASE_SWEEP_POLICY_PATH]
     limit = runner._POLICY_MAX_BYTES
@@ -1026,6 +1044,7 @@ def _run_bound_bandit(expected_head: str) -> int:
         if sys.version_info[:2] != (3, 13) or _head_commit() != expected_head:
             raise ValueError("use Python 3.13 at the requested full release commit")
         _verify_committed_checkout(CAIRN_ROOT, expected_head)
+        _READER.set(_release_reader())
         result = run_bandit()
         _verify_committed_checkout(CAIRN_ROOT, expected_head)
         return result
@@ -1047,11 +1066,14 @@ def _run_release_bandit(expected_head: str) -> int:
         return 1
     try:
         _verify_committed_checkout(CAIRN_ROOT, head)
+        _READER.set(_release_reader())
         with _detached_checkout(head) as checkout:
-            result = subprocess.run(
+            result = _release_reader().__cairn_process__.run(
                 [sys.executable, "-I", "-B", str(checkout / "dev/release/security_check.py"),
                  _BANDIT_CHILD, head],
-                cwd=checkout, env=_sterile_git_env(), stdin=subprocess.DEVNULL, check=False)
+                cwd=checkout, env=_sterile_git_env(), timeout=None, stdout=None, stderr=None)
+            if result.state != "completed":
+                raise RuntimeError(result.reason)
         if repo_state_postflight(head) != 0:
             return 1
         _verify_committed_checkout(CAIRN_ROOT, head)
@@ -1069,12 +1091,16 @@ def main(argv: list[str] | None = None) -> int:
     args = [] if argv is None else argv
     if len(args) == 2 and _is_full_sha(args[1]):
         option, head = args
-        if option == "--bandit":
-            return _run_release_bandit(head)
-        if option == _BANDIT_CHILD:
-            return _run_bound_bandit(head)
-        if option == "--cut-sweep":
-            return _run_cut_sweep(head)
+        token = _READER.set(None)
+        try:
+            if option == "--bandit":
+                return _run_release_bandit(head)
+            if option == _BANDIT_CHILD:
+                return _run_bound_bandit(head)
+            if option == "--cut-sweep":
+                return _run_cut_sweep(head)
+        finally:
+            _READER.reset(token)
     print("Usage: security_check.py --bandit <full candidate> | "
           "--cut-sweep <full candidate>", file=sys.stderr)
     return 2

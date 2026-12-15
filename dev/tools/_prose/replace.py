@@ -79,7 +79,7 @@ def _stream_source(path, cap):
                     msvcrt.setmode(fd, os.O_BINARY)
                 total = pump(lambda count: os.read(fd, count))
             else:
-                with _SESSION.open_regular(path) as handle:
+                with _FILES.open_regular(path) as handle:
                     total = pump(handle.read)
             send(("end", total))
         except BaseException as exc:
@@ -205,7 +205,7 @@ def _target_read(path):
             raise Refused("target resolves outside the repository root")
     except ValueError:
         raise Refused("target resolves outside the repository root") from None
-    with _SESSION.open_regular(path, root=_ROOT, one_link=True) as handle:
+    with _FILES.open_regular(path, root=_ROOT, one_link=True) as handle:
         data = _read_all(handle, _FILE_CAP)
     try: data.decode("utf-8", "strict")
     except UnicodeError: raise Refused("target is not valid UTF-8") from None
@@ -213,19 +213,19 @@ def _target_read(path):
 
 
 def atomic_replace(path, old, new):
-    """Replace the target through the kernel's sibling-and-rename write; a swap after the final check is residual.
+    """Replace the target through the file service's sibling-and-rename write; a swap after the final check is residual.
 
     Just before the rename the target is opened again by the same checked walk below
     the repository root, and its bytes must still be those first read; a mismatch
     raises, so the old file stays and no temporary file is left.
 
     Promises:
-    - Replace the target through the kernel's sibling-and-rename write only if its
+    - Replace the target through the file service's sibling-and-rename write only if its
       bytes, read again by the same checked walk just before the rename, still
       match those first read.
     - Raise ``Refused`` on a mismatch, leaving the old file and no temporary file.
     """
-    kernel = _SESSION
+    kernel = _FILES
     digest = hashlib.sha256(old).hexdigest()
     def unchanged():
         _deadline()
@@ -315,7 +315,7 @@ def main(argv=None):
 
     Promises:
     - Bind the report and Git reader before reading edit inputs. Use the
-      session kernel to read and replace the bounded repository target.
+      file service to read and replace the bounded repository target.
     - Return 0 after applying the requested literal replacement or batch to
       the target. Each old text must match exactly once at its edit step.
     - Return 1 with ``No write:`` when the old text is not found or its count is

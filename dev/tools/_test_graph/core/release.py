@@ -108,7 +108,7 @@ def lock_report(root, entries):
         if (not origin or sys.modules.get(name) is not module or Path(origin).absolute() != root / path
                 or Path(origin).resolve() != root / path):
             raise ValueError(f'the graph loaded a foreign module: {name}')
-        source = test_graph_paths.session_kernel().read_regular_bytes(root / path, 1024 * 1024, root=root)
+        source = test_graph_paths.file_service().read_regular_bytes(root / path, 1024 * 1024, root=root)
         if source != package.__cairn_sources__[filename]:
             raise ValueError(f'the loaded source differs from the candidate: {path}')
         members.add(name)
@@ -119,7 +119,7 @@ def lock_report(root, entries):
     lock = 'dev/.cairn/cairn-lock.yml'
     if lock not in entries:
         return {'present': False, 'missing': []}
-    raw = test_graph_paths.session_kernel().read_regular_bytes(root / lock, 16 * 1024 * 1024, root=root)
+    raw = test_graph_paths.file_service().read_regular_bytes(root / lock, 16 * 1024 * 1024, root=root)
     try:
         data = json.loads('\n'.join(line for line in raw.decode('utf-8').splitlines() if not line.startswith('#')))
         rows = data['files']
@@ -133,7 +133,7 @@ def lock_report(root, entries):
     except (UnicodeDecodeError, ValueError, TypeError, KeyError):
         raise ValueError('the install lock is malformed') from None
     for path in loaded & mapping.keys():
-        content = test_graph_paths.session_kernel().read_regular_bytes(root / path, 256 * 1024 * 1024, root=root)
+        content = test_graph_paths.file_service().read_regular_bytes(root / path, 256 * 1024 * 1024, root=root)
         if 'sha256:' + hashlib.sha256(content).hexdigest() != mapping[path]:
             raise ValueError(f'the install lock does not match: {path}')
     return {'present': True, 'missing': sorted(loaded - mapping.keys())}
@@ -375,7 +375,7 @@ class ExactTree:
             else:
                 if not stat.S_ISREG(info.st_mode) or (os.name != 'nt' and bool(info.st_mode & stat.S_IXUSR) != (mode == '100755')):
                     raise ValueError(f'committed file has the wrong type or mode: {path}')
-                data = test_graph_paths.session_kernel().read_regular_bytes(target, trees.git_reader().BLOB_LIMIT_MAX_BYTES, root=root)
+                data = test_graph_paths.file_service().read_regular_bytes(target, trees.git_reader().BLOB_LIMIT_MAX_BYTES, root=root)
             observed[path] = (len(data), hashlib.sha256(data).digest(), data if mode == '120000' else None)
         if not self.expected:
             self._authenticate(observed)

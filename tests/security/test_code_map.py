@@ -7,18 +7,23 @@ Guards:
 - dev.tools._architecture.code_map.analysis.parse_source_worker
 - dev.tools._architecture.code_map.cli._supervise_scan
 - dev.tools._architecture.code_map.cli.main
-- dev.tools._architecture.code_map.filesystem.WindowsAPI.admit_root
-- dev.tools._architecture.code_map.filesystem.WindowsAPI.install_worker_job
-- dev.tools._architecture.code_map.filesystem.WindowsAPI.open_child
-- dev.tools._architecture.code_map.filesystem._decode_windows_entries
+- dev.tools._bounded.files.windows.WindowsAPI.admit_root
+- dev.tools._bounded.process.jobs.WindowsJob.launch
+- dev.tools._bounded.process.run
+- dev.tools._bounded.files.windows.WindowsAPI.open_child
+- dev.tools._bounded.files.windows._decode_windows_entries
 - dev.tools._architecture.code_map.scan._walk
 - dev.tools._architecture.code_map.scan._escape_field
 - dev.tools._architecture.code_map.scan.scan_worker
 - dev/tools/architecture.py
 - templates/modules/team-gated/architecture.py
 - templates/modules/team-gated/architecture_review_template.md
-- dev.tools._architecture.code_map.filesystem.WindowsAPI.enumerate
+- dev.tools._bounded.files.windows.WindowsAPI.enumerate
 - dev/tools/_session/contained.py::read_regular_bytes
+- dev/tools/_bounded/files/__init__.py::read_regular_bytes
+- dev.tools._bounded.files.windows.WindowsAPI.read
+- dev.tools._bounded.files.windows.WindowsAPI.info
+- dev.tools._bounded.files.windows.WindowsAPI.open
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.install.install_modules
 
@@ -62,7 +67,7 @@ def _install_kernel(root: Path) -> None:
     tools.mkdir(parents=True, exist_ok=True)
     (root / "AGENTS.md").write_text("# fixture\n", encoding="utf-8")
     shutil.copyfile(SCRIPT.parent / "tool_startup.py", tools / "tool_startup.py")
-    for package in ("_session", "_source_analysis"):
+    for package in ("_bounded", "_session", "_source_analysis"):
         shutil.copytree(SCRIPT.parent / package, tools / package,
                         ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
 
@@ -124,7 +129,6 @@ def _internal(script: Path, body: str, *args: str,
         "def walk_root(root, args):\n"
         "    if os.name == 'nt':\n"
         "        api = filesystem.WindowsAPI()\n"
-        "        scan._WINDOWS_WORKER_JOB = api.install_worker_job()\n"
         "        handles, _ = api.admit_root(root)\n"
         "        try:\n"
         "            return scan._walk(handles[-1], root, args, filesystem.WindowsFilesystem(api))\n"
@@ -518,6 +522,8 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
             "templates/skills/_lib/_session/encoder.py": 1,
         },
         "read_regular_bytes": {
+            "dev/tools/_bounded/files/__init__.py": 1,
+            "templates/skills/_lib/_bounded/files/__init__.py": 1,
             "dev/tools/_session/contained.py": 1,
             "templates/skills/_lib/_session/contained.py": 1,
         },
@@ -565,13 +571,13 @@ def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
         (tmp_path / name).write_bytes(b"x" * 100)
     body = """
 import json,os,sys
-root=sys.argv[2]; original=kernel.read_regular_bytes; calls=0; actual=0
+root=sys.argv[2]; original=package.files.read_regular_bytes; calls=0; actual=0
 def interrupted(*args, **kwargs):
     global calls, actual
     calls+=1
     if calls % 2 == 1: raise OSError('interrupted read')
     data=original(*args, **kwargs); actual+=len(data); return data
-kernel.read_regular_bytes=interrupted; limits['MAX_TOTAL_READ']=150
+package.files.read_regular_bytes=interrupted; limits['MAX_TOTAL_READ']=150
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps({'actual':actual,'result':result}))
 """
@@ -630,7 +636,7 @@ def row(name, *, next_offset=0, length=None, attributes=0):
                        attributes,len(encoded) if length is None else length,
                        0,0,b'\0'*24,7)
     return header+encoded
-decode=filesystem._decode_windows_entries
+decode=package.files.windows._decode_windows_entries
 valid=row('part.py')
 assert decode(valid)[0]['name']=='part.py'
 bad=[b'',valid[:100],row('part.py',length=3),row('part.py',length=512),
@@ -704,8 +710,8 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
         "launcher=importlib.util.module_from_spec(spec)\n"
         "sys.modules[spec.name]=launcher;spec.loader.exec_module(launcher)\n"
         "package=launcher._load().code_map; filesystem=package.filesystem; scan=package.scan\n"
-        "api=filesystem.WindowsAPI();scan._WINDOWS_WORKER_JOB=api.install_worker_job()\n"
-        "child=subprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(60)'],"
+        "job=package.session.bounded_service('process').WindowsJob()\n"
+        "child=job.launch([sys.executable,'-I','-c','import time;time.sleep(60)'],"
         "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
         "Path(sys.argv[2]).write_text(str(child.pid)+'\\n',encoding='ascii');time.sleep(60)\n"
     )
@@ -744,7 +750,7 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
         child_handle = kernel.OpenProcess(0x00100000, False, child_pid)
         assert child_handle
         assert kernel.WaitForSingleObject(child_handle, 0) == 258
-        worker.kill()  # Same direct worker termination used at the outer timeout.
+        worker.kill()  # Forced supervisor termination must close its job.
         worker.communicate(timeout=5)
         assert kernel.WaitForSingleObject(child_handle, 5000) == 0
     finally:
@@ -1064,6 +1070,44 @@ def test_public_cli_enforces_total_parser_deadline(tmp_path: Path) -> None:
 
 
 # Declared exception (internal hook): Hook: _collector_with_test_limits copies the trusted script with scaled budget constants; production budgets cannot be reached in test time.
+def test_outer_timeout_releases_nested_parser_lock(tmp_path: Path) -> None:
+    fixture = tmp_path / "fixture"
+    fixture.mkdir()
+    (fixture / "source.py").write_text("value = 1", encoding="utf-8")
+    collector = _collector_with_test_limits(
+        tmp_path, PER_FILE_SECONDS=10.0, COMMAND_SECONDS=3.0)
+    lock = tmp_path / "parser.lock"
+    ready = tmp_path / "ready"
+    source = collector.read_text(encoding="utf-8")
+    entry = 'if __name__ == "__main__":'
+    assert source.count(entry) == 1
+    delay = f"""
+if sys.argv[1:2] == [_WORKER_PARSE]:
+    import time
+    stream = open({str(lock)!r}, "wb")
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream, fcntl.LOCK_EX)
+    Path({str(ready)!r}).touch()
+    time.sleep(12)
+"""
+    collector.write_text(source.replace(entry, delay + entry), encoding="utf-8")
+    completed, result = _run(fixture, script=collector, timeout=10)
+    assert ready.exists() and completed.returncode == 1
+    assert "command-time-limit" in {row["code"] for row in result["diagnostics"]}
+    with lock.open("r+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+# Declared exception (internal hook): Hook: scaled command limit in a trusted collector copy.
 def test_public_cli_enforces_whole_command_deadline(tmp_path: Path) -> None:
     fixture = tmp_path / "fixture"
     fixture.mkdir()

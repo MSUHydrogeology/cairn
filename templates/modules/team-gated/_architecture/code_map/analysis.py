@@ -195,9 +195,9 @@ def parse_file(data: bytes, node_limit: int, symbol_limit: int,
     command = [sys.executable, "-I", launcher._LAUNCHER,
                launcher._WORKER_PARSE, request]
     started = time.monotonic()
-    completed = subprocess.run(
-        command, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=timeout, check=False, env={
+    completed = session.bounded_service("process").run(
+        command, input_data=data, cwd=None, nested=True,
+        timeout=timeout, env={
             "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8",
         },
     )
@@ -418,10 +418,10 @@ def _run_reader_batch(files: list[dict[str, Any]], seconds: float, symbol_limit:
     request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit,
                "files": files, "facts_version": version, "version_only": version_only, **(scope or {})}
     try:
-        process = subprocess.run(
+        process = session.bounded_service("process").run(
             [sys.executable, "-I", launcher._LAUNCHER, launcher._WORKER_READERS],
-            input=launcher.json_bytes(request), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=max(0.01, seconds), check=False,
+            input_data=launcher.json_bytes(request), cwd=None, nested=True,
+            timeout=max(0.01, seconds),
             env={"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
         result = json.loads(process.stdout.decode("ascii"))
         if (not isinstance(result, dict) or not isinstance(result.get("files"), list)
@@ -601,8 +601,7 @@ def planned_lines(path: str) -> tuple[list[dict[str, str]], str | None]:
     """Promises:
     - Read a bounded planned-symbol table, or return a reason when the input is unavailable.
     """
-    import importlib
-    contained = importlib.import_module(session.__name__ + ".contained")
+    contained = session.bounded_service("files")
     try:
         raw = contained.read_regular_bytes(os.path.abspath(path), launcher.MAX_SOURCE)
         lines = raw.decode("utf-8").splitlines()
