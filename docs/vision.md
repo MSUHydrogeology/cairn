@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Cairn is an **Open Science methodology repository** — explanatory doctrine plus reusable, forkable templates — for **scientists building their own scientific-computing software** who want a disciplined human + AI development methodology.
+Cairn is an Open Science method and a set of local tools for scientists building software with AI coding agents. It keeps the reasoning behind scientific choices with the code that implements them.
 
 Its structure was **not designed top-down.** It grew out of one working team: a human Maintainer and AI collaborators of more than one type. Each piece was added in answer to a concrete failure: agents drifting silently, reasoning lost when a chat closed, and reviews that shared the author's blind spot. Every mechanism is tied to the failure it answers; the grounding is in `docs/methodology/rationale.md`. That history is where the method came from. Today it needs only a human and one AI tool.
 
@@ -17,12 +17,13 @@ Cairn is **repo-first.** A forkable, DOI-bearing repository gets *adopted* where
 
 ## What makes it Cairn
 
-Two differentiators, both genuinely uncommon, define the method:
+Consider a change to a model's units. Cairn connects three questions that a team may need to answer months apart.
 
-* **A git-committed deliberation lifecycle.** Eligible trivial repairs go straight to implementation and any needed test. Other substantive work starts with a proposal whose Decision sets its tier. Light work keeps implementation and final verification on that accepted proposal. Standard and heavy work retain plan triage and their required reviews and checks. The arc of a decision can be rebuilt from `git log`, not lost when a session ends (`docs/methodology/lifecycle.md`).
-* **The Dual-Review model** — one review at every stage: a fresh reviewer who did not write the work questions its foundations and answers in writing, and a different model or a person adds more distance whenever the Maintainer asks. Asynchronous, commit-mediated, attributed — a faithful instantiation of scientific peer review (`docs/methodology/dual-review.md`).
+* **Who chose the units, and why?** A fresh reviewer can question the proposal before implementation. The Maintainer decides. The proposal and its Git history preserve the reasoning for the next person or agent.
+* **Would we catch a bad conversion?** The team names an expected answer from an independent source and shows that the check catches a deliberately wrong conversion. [See a scientific example](../examples/scientific-minimal/).
+* **Which other results need checking?** If a function promises to return different units, the optional [test graph](testing.md) selects its guards and the tests guarding known direct callers.
 
-Around these, Cairn ships what a living standard needs and a static document does not: security checks; an updater that brings in new Cairn guidance while keeping your local edits; a way to suggest improvements back to Cairn through its issue tracker; and a tool that stops two agents editing the same files at once.
+Cairn also helps agents [coordinate edits](tool-usage.md#devtoolsintentpy--claim-work-before-editing-work-intents) and [learn from recurring problems](learning-from-sessions.md). Work claims warn agents when they plan to edit the same file.
 
 **The honest value curve.** Cairn *adds friction before code* and hopes to pay it back later, in less rework, fewer forgotten decisions, fewer agent collisions and fewer unreviewed scientific changes. It is a bet backed by research, not a proven result. The speed-up from AI is easy to overestimate: in a 2025 trial, experienced developers believed AI tools made them faster while being measured slower, and later studies find the real gain depends on the task. Either way, the cost moves to checking the work, and the expensive errors are the late ones, so catch them in review, not in production. The promise that follows: **keep the method only as heavy as your codebase and team need.** A lone scientist with one agent can start with the smallest set of rules and add more only as the project earns it.
 

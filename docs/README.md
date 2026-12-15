@@ -2,14 +2,14 @@
 
 <!-- promises: Routes a reader to a guide by the task they came to do. -->
 
-A map of the guides in this folder and where the rest of Cairn's reading lives. New to Cairn? Start with the [quickstart](quickstart.md).
+Choose a starting point. To see how Cairn handles a scientific mistake, [run the water budget](../examples/scientific-minimal/README.md#running-the-example). To practice working with an agent, [try the quickstart](quickstart.md). Already using Cairn? [Start your next session](tool-usage.md#starting-and-ending-a-session).
 
 ## Using Cairn
 
 ### Try it
 
 * [Quickstart](quickstart.md) -- one small change with one human and one AI agent, on a disposable repository.
-* [Getting started](getting-started.md) -- the same steps explained in more detail.
+* [Getting started](getting-started.md) — follow a proposed change to a greeting program and see what to ask, decide and check.
 
 ### Understand it
 
@@ -23,7 +23,7 @@ A map of the guides in this folder and where the rest of Cairn's reading lives. 
 ### Adopt it
 
 * [The on-ramp](../install/on-ramp/README.md) -- two ways in: read the guidance, or install it.
-* [Bootstrap procedure](../install/BOOTSTRAP.md) -- how to assess a codebase, choose a profile, and run the installer.
+* [Install Guide](../install/BOOTSTRAP.md) — choose a profile, preview the files, install Cairn and check your first change.
 * [Upgrading an install](../install/UPGRADE.md) -- how to pull a newer Cairn release into an adopted repository without losing local edits.
 * [Templates and modules](templates.md) -- the installed files and how to use them.
 * [Dimensions](../install/dimensions/README.md) -- how the setup changes with the codebase and the team.

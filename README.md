@@ -10,42 +10,40 @@ Agents: read `AGENTS.md`, then use this guide for the project.
 
 [![DOI](https://zenodo.org/badge/1244751141.svg)](https://doi.org/10.5281/zenodo.23500751) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Language: Python](https://img.shields.io/badge/Language-Python_3.12%2B-blue.svg)](https://www.python.org/) [![Documentation: GitHub Pages](https://img.shields.io/badge/Documentation-GitHub_Pages-blue.svg)](https://msuhydrogeology.github.io/cairn/)
 
-Cairn is a working method for scientists developing software with AI coding agents. It gives a team project rules, a way to propose and review changes, and a record of decisions kept beside the code.
+Cairn helps scientists develop software with AI coding agents and keep the reasoning behind the code. You decide which changes to make. Your project keeps the proposals, reviews, decisions and checks in Git alongside the work.
 
-Research software often outlives the conversation that produced it. Someone still needs to know why an assumption was made, what a change was checked against, and what remains uncertain. Cairn gives that information a home in the repository, so work can continue across sessions, tools, and collaborators.
+Six months from now, a colleague might ask, *“Why did we exclude ice-affected days from the streamflow comparison?”* With Cairn, they can find the reviewer’s question, your decision and the evidence behind it, even if they use a different AI tool.
+
+[Try one change](docs/quickstart.md) · [Explore a water budget](examples/scientific-minimal/README.md#running-the-example) · [Install Cairn](install/BOOTSTRAP.md) · [Browse the guides](docs/README.md)
 
 ![Chats end; the repository keeps the record. An agent session today, a different AI tool next week and a new colleague next year all read and write the same files: the project's rules for agents, the proposals recording what was decided and why, the plans recording how it was checked, and the code with its tests.](docs/assets/shared-record-across-sessions.svg)
 
-[Start with Cairn](install/on-ramp/README.md) · [See a toy example](#a-toy-example-asking-for-a-new-feature) · [Read the workflow](docs/getting-started.md) · [Contribute](https://github.com/MSUHydrogeology/cairn/blob/master/CONTRIBUTING.md) · [Browse the methodology](docs/methodology/) · [Project site](https://msuhydrogeology.github.io/cairn/)
-
 ## What it provides
 
-- Project instructions and templates that agents can read and you can edit.
-- A way to discuss substantial changes before committing to their implementation.
-- Written reviews that question assumptions and check the work against evidence.
-- A plain-language writing standard for how agents report to you: [Cairn Plain Language](docs/plain-language.md) puts the conclusion first, keeps what was measured apart from what was assumed, and says what was not checked.
-- A testing design that scales with agent-written code: every piece of code and functional Markdown declares what it does, as promises; each test names the promises it guards. The test graph uses those promises and the tests' own inputs to decide which results still apply. [Testing that scales](docs/testing.md)
-- A measure of what agentic work costs: with your consent, each plan records the AI usage and test time of every step, so you can see what drives the cost. [Measuring what agentic work costs](docs/measuring-costs.md)
-- A way for a project to learn from its own sessions: at the end of a session each agent reflects, and what the reflections show is summarized in one tracked file as evidence for the next rule or fix. A lesson is not left in one tool's private memory. [Learning from each session](docs/learning-from-sessions.md)
-- Guidance for testing, documentation, security, and scientific-software practice.
-- A versioned record of decisions, unfinished work, and context for the next session.
-- Installation and update tools for adapting the method to a particular project.
+- **A second look before you build.** A fresh reviewer questions the assumptions in a proposal while you can still change the design. [Cairn Plain Language](docs/plain-language.md) asks the agent to tell you what it measured, what it assumed and what it left unchecked.
+- **A way to catch a shared mistake.** An agent can reverse a sign in both a formula and its test. The [water-budget example](examples/scientific-minimal/) shows how a hand calculation and a deliberately wrong input expose errors that agreement alone can miss.
+- **A record of which tests still count.** Code declares the behavior it promises. Tests name the promises they guard. The optional [test graph](docs/testing.md) uses those links across ten languages to select affected tests and reuse results whose inputs still match.
+- **Feedback on how you work.** With your consent, [Meter](docs/measuring-costs.md) estimates agent usage by plan step and shows how much it could assign. [Session handoffs](docs/learning-from-sessions.md) let the team spot recurring problems across agents and decide which ones warrant a change.
 
-Cairn is a set of files and local tools, not a hosted development service. It works with different agent tools and programming languages. You can use the written guidance on its own or install the templates and supporting tools. Windows is natively supported; the [quickstart](docs/quickstart.md) includes PowerShell steps.
+You can [read the method](docs/methodology/) on its own or install editable instructions and local tools in your project. The files stay with you when you switch agents. The [quickstart](docs/quickstart.md) includes PowerShell steps for Windows.
 
 ## How the work moves
 
-Not every change needs the same process. Eligible trivial repairs go straight to implementation and any needed test. Other substantive work starts with a proposal whose Maintainer Decision sets its tier. Light is the default and keeps implementation and final verification on the accepted proposal, even for multi-chunk work. Standard and heavy work retain plan triage and their required reviews, checks and fences; heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies.
+After installing Cairn, you can start the [streamflow example](#a-toy-example-asking-for-a-new-feature) with a request like this.
+
+> Propose a way to compare our model with daily stream-gauge records. Show me how you'd handle missing days and different units, and how we'd catch a wrong conversion. Stop before writing code.
+
+Look for the assumptions you need to judge and a check with a known answer. A typo can go straight to a fix. For a substantive change, you choose how much review it needs under the project's rules.
 
 ![Three lifecycle paths: trivial work takes the direct path; light work keeps implementation and final verification on its accepted proposal; standard and heavy work retain plan triage and required reviews, checks and fences. Heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. Ordinary uncertainty takes the lighter lane with a reason; stop on a newly discovered trust boundary. Every step is a commit.](docs/assets/three-lanes-of-change.svg)
 
-For other substantive work, the proposal path:
+For a substantive change, the agent and the human responsible for the project (the Maintainer) share the work.
 
-1. Write a proposal explaining the problem, the proposed change, alternatives, and what would show it wrong.
-2. Have it reviewed while the design can still change.
-3. The human Maintainer decides whether to proceed. A non-trivial accepted standard or heavy proposal gets a plan with acceptance criteria; light work has no plan, even when it spans multiple areas or needs wide verification.
-4. Implement the change and record the checks actually run, including failures and omissions. Standard/heavy work gets the code review required by its plan. Light work appends final verification to the proposal without a code review.
-5. Keep the proposal, reviews, responses, and decision in git with the code.
+1. The agent proposes the change, explains alternatives and names what would show the design is wrong.
+2. A fresh reviewer questions the design. The author records how each concern was handled.
+3. You decide whether to proceed and choose a review tier. Light work stays on the proposal. Non-trivial standard and heavy changes get a plan with acceptance criteria.
+4. The agent implements the change and records the checks, failures and omissions. Light work records verification on the proposal. Standard and heavy work follow the plan's review requirements.
+5. The agent archives the completed record. You can follow the decision and review history in Git.
 
 Security-sensitive work has additional requirements. The [lifecycle](docs/methodology/lifecycle.md) explains how Cairn sorts changes and where those boundaries apply.
 
@@ -57,7 +55,7 @@ The written record is useful in its own right. It lets you revisit a decision, p
 
 ## A toy example: asking for a new feature
 
-This is an illustration, not a record from a real project. You ask your agent: *"Check the model's simulated streamflow against the stream-gauge records, so we can see how well it matches reality."* That is a new capability, with a new dataset, so it takes the full path. Here is what happens, and who does it:
+In this illustration, the team wants to compare simulated streamflow with observations. You choose the standard tier so the team can review the plan for matching gauges and checking the calculations.
 
 | Step | Who | What happens |
 | --- | --- | --- |
@@ -65,12 +63,12 @@ This is an illustration, not a record from a real project. You ask your agent: *
 | **2. Review** | A fresh agent session that did not write it | Asks: *"Gauge records flag days as ice-affected or estimated. Are those compared as if they were measured?"* The author revises: flagged days are left out of the fit, and the report says how many were left out. |
 | **3. Decision** | You | Accept, and add one requirement from your own experience: the report also lists the date range each gauge covers, so a short record is never mistaken for a good fit. |
 | **4. Plan** | The agent, then a fresh reviewer | Splits the work into steps (reader, matching, statistics, report) with how each will be checked. The reviewer confirms the plan delivers what you accepted, including your added requirement. |
-| **5. Build** | The agent | Writes each piece with its tests and documentation. Before trusting the fit statistics on real gauges, it runs them on made-up series whose scores the formulas fix in advance: a series compared with itself must score an efficiency of exactly 1 and a bias of 0, and a flat line at the observed average must score exactly 0. (No real model scores 1; these inputs test the arithmetic, not the model.) A gauge reading of 35.3147 cubic feet per second must arrive as 1.0 cubic metre per second. Then it skips the unit conversion on purpose and records that the check fails, which shows the check can catch that mistake. |
+| **5. Build** | The agent | Checks the arithmetic on a synthetic series with varying flow. Comparing it with itself should give an efficiency of 1 and zero bias. Predicting the observed mean every day should give an efficiency of 0. The agent also checks that 35.3147 cubic feet per second converts to about 1 cubic metre per second, then deliberately skips conversion to show the check fails. |
 | **6. Code review** | A reviewer who did not build it | Tries to break it with a record that has gaps, a record that starts before the model run, and two gauges on one reach, and records what was tried and what happened. |
 
-Afterwards your repository holds the new code and its tests, plus the proposal, the review, your decision and the plan, all in git. Next spring, when a colleague asks *"why are ice-affected days left out of the fit?"*, the answer is in the review: who raised it, and why. It is a file they can open, not a chat that has gone.
+Next spring, ask a new agent, *“Find the decision about ice-affected days. Show me the record and tell me how many days the report excluded.”* The agent can trace the reason to the proposal and its review history. It needs the actual report to give you a count.
 
-A small fix skips most of this: a typo or a one-line bug is just the change and its test, with no code review. For real files from a small change, see the [scientific example](examples/scientific-minimal/), where a reviewer confirms which test catches a flipped sign in a water-budget formula.
+For a runnable scientific example, see the [water budget](examples/scientific-minimal/). Its illustrative proposal and plan show how to check a calculation against conservation of mass.
 
 ## Engineering practice and scientific judgment
 
@@ -86,7 +84,7 @@ The [scientific example](examples/scientific-minimal/) shows the workflow around
 
 ## Adapt it to your project
 
-A short analysis script and a long-lived simulation model need different amounts of structure. Cairn uses project profiles (`solo-greenfield`, `collaborative-team`, `high-rigor-legacy`) and optional modules to choose what gets installed. Start with the smallest configuration that fits the work.
+Start with [Scientific Starter](install/profiles/scientific-starter.yml) for a notebook or script, [Scientific Project](install/profiles/scientific-project.yml) for the full development process or [Scientific Team](install/profiles/scientific-team.yml) for concurrent work. Preview the modules before deciding.
 
 Your project conventions and local instructions remain yours to change. Updates use a three-way merge so local customizations are retained, with conflicts resolved explicitly.
 
@@ -96,19 +94,12 @@ See [the on-ramp](install/on-ramp/README.md) for choosing a profile, [tool usage
 
 **What you need:** Python 3.12+, Git, and any AI coding agent that can read and write files in a directory. Cairn uses only the Python standard library (zero third-party packages).
 
-**Try it on a disposable repository.** The [quickstart](docs/quickstart.md) walks through one small change with one human and one agent. The [getting-started guide](docs/getting-started.md) explains the steps in more detail. [The guides](docs/README.md) map everything else to read.
+**Try it on a disposable repository.** The [quickstart](docs/quickstart.md) walks through one small change with one human and one agent. [Getting started](docs/getting-started.md) shows what to ask at each step and how to inspect the result.
 
 Then choose how much to adopt:
 
 - **Read the guidance.** Use [the methodology](docs/methodology/) as a handbook without installing anything.
-- **Install it into a project.** Copy a starter profile from [`install/profiles/`](install/profiles/), preview what it will write, and run the installer (full walkthrough in [the bootstrap procedure](install/BOOTSTRAP.md)):
-
-  Before running a release checkout, choose the ordinary official-channel or optional signature-verified route in [the provenance guide](install/PROVENANCE.md#choosing-an-adopter-verification-route). A failed check on the signature-verified route is a stop; it never falls back to the ordinary route. Run the commands below from the checkout that route gives you, not from a clone you have not checked. On the official-release route, run `python install/verify_integrity.py --target /path/to/your-repo` from that checkout right after the install, before you edit any file, and put the release line in the install commit message ([how](install/PROVENANCE.md#record-the-selection-in-the-target-repository)).
-
-  ```bash
-  python install/scaffold.py --config profile.yml --target /path/to/your-repo --summary
-  python install/scaffold.py --config profile.yml --target /path/to/your-repo
-  ```
+- **Install into a project.** Follow the [Install Guide](install/BOOTSTRAP.md). Choose and verify a release before running its code. Review the proposed profile and file list with your agent before installing. Verify the installed files before customizing them.
 
 For an existing scientific codebase, the [readiness report](install/codebase-readiness-report.md) helps identify gaps in tests, data handling, reproducibility, and scientific assumptions before choosing a configuration.
 
@@ -126,7 +117,7 @@ AI coding agents can read files, run commands, and send repository content to th
 
 Cairn's scanners and integrity checks have limits; a clean result is not proof that a file or operation is safe. Read [the security statement](SECURITY.md) before installing third-party instructions or running agents on sensitive work.
 
-See [the documentation plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/DOCUMENTATION_PLAN.md) for folder roles.
+[Contribute](https://github.com/MSUHydrogeology/cairn/blob/master/CONTRIBUTING.md) · [Documentation plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/DOCUMENTATION_PLAN.md) · [Project site](https://msuhydrogeology.github.io/cairn/)
 
 ## Repository guide
 

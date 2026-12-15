@@ -187,14 +187,7 @@ The full file starts with a comment listing the six-axis profile this preset exp
 
 The `--summary` flag only previews: nothing is written.  For the `solo-greenfield` profile you should see **7** modules listed <!-- verify: solo_greenfield_module_count --> in the preview: `reflections`, `claim-check`, `documentation-plan`, `content-security`, `work-intents`, `test-graph`, `security`.
 
-> **What the six axes are.** Cairn chooses installed modules based on six
-> parts of your project: **age** (greenfield or legacy), **size**
-> (small to large), **complexity** (simple to complex), **language**
-> (one or several), **human_team** (solo to large team), and
-> **agent_team** (one agent to several). `solo-greenfield` takes the
-> smallest setting on every axis, so it installs the fewest modules. Larger
-> projects take larger values and get more modules; see
-> [`install/dimensions/README.md`](../install/dimensions/README.md).
+> **Why this profile?** `solo-greenfield` lets you try the full development process with one person and one agent. For a notebook or script, [Scientific Starter](../install/profiles/scientific-starter.yml) installs fewer modules and starts with a result you can reproduce. [Compare the profiles](../install/on-ramp/README.md#choose-a-starting-route) before choosing one for a real project.
 
 **Then install.**  Paste:
 
@@ -247,7 +240,7 @@ git commit -q -m "Install Cairn kernel + default-on modules"
 
 The installer's report is the **authoritative list** of every file it wrote.  Open the `quickstart` folder in your editor's file view now and leave it open: from here on you watch the record grow as files appear. For this recipe you only need two things:
 
-* `AGENTS.md` gives the rules and points each role to its guide. Operators use `OPERATOR.md`. Developers use the Developer entry in `dev/agent_collaboration.md`. Rename `VENDOR.md` to the file your agent tool loads automatically.
+* `AGENTS.md` gives the rules and points each role to its guide. Operators use `OPERATOR.md`. Developers use the Developer entry in `dev/agent_collaboration.md`. If your tool needs a wrapper to read `AGENTS.md`, follow the “Vendor addendum” section there.
 * the `dev/` folder -- where the record lives: the roadmap boards, the `proposals/` and `plans/` templates, and one doc per installed module.  `dev/.cairn/` holds the lockfile and install state that updates use; you never need to read it.
 
 `dev/tools/` and `.agents/` hold helper tools and the `session-start` / `session-end` routines. After this exercise, see the [session journey](tool-usage.md#starting-and-ending-a-session) and the [upgrade journey](tool-usage.md#upgrading-an-existing-install).
@@ -351,10 +344,9 @@ git commit -q -m "Decision: accept README tagline" dev/proposals/
 
 ## Step 6 -- look at what you have
 
-Paste:
+Ask in the project chat.
 
-> Show me `git log --oneline`, the contents of `dev/proposals/archive/`,
-> and `CHANGELOG.md`.
+> Show me `git log --oneline`, the archived proposal and `CHANGELOG.md`. What did the reviewer question, what did I decide, and how did you check the result? Point me to the record for each answer.
 
 Or look for yourself: your editor's source-control or history view shows the commits, and the file view shows the archive folder.
 
@@ -438,19 +430,14 @@ Remove-Item -Recurse -Force cairn-try
 * **The other paths.** A trivial change (a typo or one-line fix) takes no proposal and no code review. Other substantive work starts with a proposal whose Decision sets its tier. Light records implementation and final verification on that proposal. Standard and heavy work retain plan triage and required reviews.  When unsure about ceremony, take the lighter lane with a reason; stop on a newly discovered trust boundary. See [`docs/methodology/lifecycle.md`](methodology/lifecycle.md).
 * **Extra distance in review.**  A fresh chat with the same agent is enough.  When you want more distance, you can ask for another model or a person to review a particular piece of work (see [`docs/methodology/dual-review.md`](methodology/dual-review.md)).
 * **Plans.** A non-trivial standard/heavy accepted proposal opens a [plan](../templates/core/dev/plans/_template.md) that sequences the work and gets its own review. Light has no plan even for multi-area work. This one did not need a plan.
-* **The dimensional matrix.**  The minimal profile installed only the default modules.  A larger project picks more (see [`install/profiles/`](../install/profiles/) and [`install/dimensions/`](../install/dimensions/)).
+* **Choosing modules.** You tried one preset. For a real project, check the preview against what you need, including which tools your team can use.
 
 ## What to do next
 
-The tagline was small so the *shape* of the lifecycle would be easy to see.  The next step is to run the same shape on a **real change**: one that touches several files, has a review worth writing down, and needs a plan.  That is where the apparatus pays back.
+For a scientific example, [run the water budget](../examples/scientific-minimal/README.md#running-the-example) twice. The supplied monthly data should balance. The deliberately unbalanced row should leave **10 mm** unexplained for that month and return exit code 2. Ask the agent why a program that always reports zero would pass the first check and fail the second.
 
-In order:
-
-* **Pick a real project to assess** -- use the [Codebase Readiness Report template](../install/codebase-readiness-report.md) to surface the questions before you choose a profile.  Fill it locally first; the template's "What to check in" section names the safer default check-in posture.
-* **Hand the assessment to your agent** -- the [bootstrap-lite prompt](../install/prompts/bootstrap-lite.md) has the agent score the six axes and recommend a profile, so you do not fill in the Act I templates by hand.  It keeps the same rule as this recipe: you, the Maintainer, accept the result before anything is installed.
-* **Install Cairn into the real project** -- run Steps 2 and 3 against your own repository, with the profile the assessment points to, from the stable official tag selected under either route in `install/PROVENANCE.md` > "Choosing an adopter verification route". After integrity verification, record its URL, tag, version and full commit in the same target commit as the installed files and lockfile, and read that message back. Then do the four steps the installer prints for a real adoption (`install/BOOTSTRAP.md` Act II-3 to II-6). The [on-ramp](../install/on-ramp/README.md) has the profile table, and what to do if you copied the kernel in by hand.
-* **Read the methodology** -- [`docs/methodology/`](methodology/) explains *why* the lifecycle works as it does.  Start with [`lifecycle`](methodology/lifecycle.md) and [`dual-review`](methodology/dual-review.md).
+For your own project, use the [Install Guide](../install/BOOTSTRAP.md). It covers release verification, choosing a profile, checking the installation and trying your first change. For existing code, start with the [readiness report](../install/codebase-readiness-report.md).
 
 ## Honest framing
 
-Cairn is **slower for the first few changes**.  Its speed comes later: fewer repeated decisions, fewer forgotten assumptions, fewer agent collisions, and less rework after unreviewed scientific choices.  Keep the apparatus only as heavy as your codebase and team earn -- the profile you choose is that calibration (see the [on-ramp](../install/on-ramp/README.md)).
+Writing down a decision takes time. When you return to a change, see whether a fresh session can explain what you decided and why, using the repository alone.

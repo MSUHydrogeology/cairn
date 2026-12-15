@@ -2,9 +2,13 @@
 
 <!-- promises: Provides worked invocations for common Cairn operations and explains their results. -->
 
-Cairn ships Python tools and scripts that use only the standard library. `dev/tools/` contains installed files: the selected profile, modules and installer mapping determine what reaches a project. Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`, `dev/tools/intent.py`) report repository state without blocking your work. Verification and security scripts return a non-zero exit code when their own check fails: `prose.py claims` for broken paths, `prose.py links` for broken links, and `security.py sweep` for security findings. This page shows how to run each tool and read its output. `check_cairn.py` also reports advisory review-ID warnings; those warnings do not change its exit status.
+Start in your project root. Check `dev/modules/README.md` for the modules installed here and `dev/PLANNING.md` for first-use tasks. The [Install Guide](../install/BOOTSTRAP.md) explains how to add a module. The examples below use the default paths.
 
-Install paths below are the defaults; substitute your own if your profile placed them elsewhere. Tools marked *(team-gated)* install only when their module is selected.
+| What you want to know | What to ask your agent |
+| --- | --- |
+| Where did we leave off? | “Use session-start and show me the last decision, the next task and anything waiting on me.” |
+| What needs testing? | “If the test graph is configured, preview the affected files and explain why they were selected. Wait before running them.” |
+| Where did the work go? | “Open the last archived plan. If it has a cost table, show me which step had the most recorded replies and where measurements are missing.” |
 
 The shared services under `dev/tools/_bounded/` come with the tools. Each tool loads the services it needs from checked source bytes. The file service checks paths, reads regular files and replaces files through a fresh sibling. A caller chooses its size limit and whether to allow a link to a regular file. The test graph can stream a large program for hashing without loading Git. Code Map and the link checker use the same Windows directory handles to refuse redirects. The process service manages child programs and their output limits. Session also uses process inspection to check lock ownership.
 
@@ -30,7 +34,7 @@ Run `python dev/tools/prose.py check docs/guide.md` to run the installed claim, 
 
 Use `python dev/tools/prose.py snippets --check docs/guide.md` to check snippets alone. Replace `--check` with `--sync` only when you want to update the document. For exact edits and comparisons see `python dev/tools/prose.py replace --help` and `python dev/tools/prose.py diff --help`.
 
-## dev/tools/prose.py claims — verify path and line claims *(default-on: claim-check)*
+## dev/tools/prose.py claims — verify path and line claims *(claim-check)*
 
 **What it does.** Reads a Markdown proposal, plan or doc and flags file paths that do not exist and line numbers that are out of range. Run it while you write and before you commit a proposal or plan.
 
@@ -53,15 +57,15 @@ claim_check: ... -- 1 hard flag(s):
 
 **What to do.** Fix a hard flag before committing: correct a typo in the path or line range, list a planned or external path under a `Proposed/Untracked/External-repo paths:` line in the document, or declare a document-scoped path exemption in `dev/.cairn/claim-check-allow.json`. Cairn's own prose carries no in-body `claim-check-allow` comment.
 
-## Measurement tools *(default-on)*
+## Measurement tools
 
-`python dev/tools/token_budget.py` estimates always-loaded text with a labelled characters/4 approximation; name files explicitly or use project-root analysis. `--cap N` warns and `--strict` makes exceeding it fail. `python dev/tools/verify_counts.py <file> ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The claim-check module guide describes definitions, dates, skips and Git limits.
+With `documentation-plan`, `python dev/tools/token_budget.py` estimates always-loaded text with a labelled characters/4 approximation; name files explicitly or use project-root analysis. `--cap N` warns and `--strict` makes exceeding it fail. With `claim-check`, `python dev/tools/verify_counts.py <file> ...` checks key-only annotations against the project's editable `dev/.cairn/measurements.json` registry. The claim-check module guide describes definitions, dates, skips and Git limits.
 
-The test graph is driven by `dev/tools/test_graph.py`; its promises, tiers and run rules are in [docs/testing.md](testing.md). The usage meter and `dev/tools/archive.py` (which archives plans with their cost tables) are described in [docs/measuring-costs.md](measuring-costs.md).
+With `test-graph` configured, `python dev/tools/test_graph.py run --preview` shows which files would run. See [Testing](testing.md#day-to-day) for setup, runs and saved results. [Measuring costs](measuring-costs.md) explains Meter consent and how to read an archived plan’s cost table.
 
-## dev/tools/intent.py — claim work before editing *(default-on: work-intents)*
+## dev/tools/intent.py — claim work before editing *(work-intents)*
 
-**What it does.** On a concurrent team, you claim a set of files before editing them so a second agent sees the claim and coordinates rather than colliding. The post-commit hook auto-releases your claim.
+**What it does.** On a concurrent team, you claim a set of files before editing them so a second agent sees the claim and coordinates rather than colliding. If you install the post-commit hook, it releases your claim after the commit.
 
 ```bash
 python dev/tools/intent.py claim --files frontend/prep/soils.py tests/test_soils.py \

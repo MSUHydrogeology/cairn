@@ -6,7 +6,7 @@ Agents: read `AGENTS.md`, then use this guide for the project.
 
 The [on-ramp](../install/on-ramp/README.md) helps you choose how much of Cairn to adopt: read the guidance, or install it with a profile. This page follows **one change through the lifecycle** so you can see what each step produces.
 
-If you want to read the artifacts of a real (tiny) instance alongside this narrative, open the [worked examples index](../examples/README.md) or [`examples/minimal/`](../examples/minimal/) — it carries the actual proposal, code, and test for the change traced below. ([`examples/scientific-minimal/`](../examples/scientific-minimal/) shows the same shape on a tiny science workflow — a mass-balance invariant — if you want a domain-flavored example.)
+Follow along with the [illustrative proposal](../examples/minimal/dev/proposals/archive/0001-add-name-argument.md) and the [finished program](../examples/minimal/). For a scientific example, [check a monthly water budget](../examples/scientific-minimal/README.md#running-the-example).
 
 Cairn supports Windows natively; the [quickstart](quickstart.md) includes PowerShell steps.
 
@@ -27,33 +27,41 @@ A substantive change moves through [propose → review → decide → implement 
 
 ### 1. Propose
 
-You write a proposal as a committed Markdown file in the development records — context, the change, and the alternatives you considered. The act of writing it is the point: it forces the reasoning into the open *before* code is written, where it can be reviewed cheaply.
+Ask your agent to write the proposal and wait for a decision.
+
+> Let me greet someone by name. Keep the current greeting when I give no name. Before coding, propose how this would work and show me what an existing user would see.
+
+Read the proposal’s “Signals the change is wrong” section. Here, a change to the default greeting would break existing callers.
 
 A proposal's operative text is revised in place while active; git preserves earlier versions. A review is committed on its own and folds into the revision that answers it, which names the review's commit on a `**Reviews**:` header line; decisions are appended and never edited. The file and its history are the audit trail.
 
 ### 2. Review
 
-A reviewer who did not write it — a fresh session of an agent counts, and the file names who they were (see [Dual-Review](methodology/dual-review.md)) — appends a `## Review` section. They check the reasoning, not just the proposed code: should this happen as framed, what is the best alternative, and what evidence would show the idea is wrong? One fresh reviewer is enough. If the Maintainer wants more distance on a particular change, they can ask for another model or a person.
+Open a fresh session in the same project. Point the reviewer to the proposal and ask, *“What have we left ambiguous? Give me an input that would expose it.”* One fresh reviewer is enough for this light change.
+
+In the example, the reviewer asks what happens with `python greet.py Ada Lovelace`. Look under “Review outcomes” for the author's answer. The program uses the first argument and ignores the rest. You can still ask for a different design.
 
 ### 3. Decide
 
 The **Maintainer** appends the `## Decision` section: accept, reject, or supersede. Agents can propose and review, but only the Maintainer decides whether the change goes ahead. The Decision also sets the tier, light by default. An accepted proposal stays active until its work is under way or done: it moves to the proposal archive in the commit that opens its plan, or, for light work, in a later commit after its final check is recorded.
 
-So far, Cairn's own archive has no proposals with `rejected` status. That describes this project's record, not a target for yours: many ideas end in conversation before anyone opens a proposal, and a proposal can be rejected.
+If you agree, you might say, *“I accept this at light tier. Implement it, check both greetings and record the result.”* If you need full names, ask for a revision before accepting.
 
 A light proposal has no plan: the agent implements it, records the final check in the proposal, then archives it. A non-trivial standard or heavy proposal opens a **plan** in the development records first, which sequences the implementation and gets its own review before the work archives. The `greet` change needs no plan.
 
 ### 4. Implement — include tests, docs and examples
 
-Commit the change with its test and any needed doc or example update. The test is part of the change, not an afterthought. Cairn does not run those tests. Your test runner does (see [`workflow-role.md`](workflow-role.md) for the boundary). Cairn's job is to make sure the test is required and that it gets reviewed.
+Ask the agent to show you what changed and which checks ran. In [the example folder](../examples/minimal/), run `python greet.py` and expect `Hello, world!`. Run `python greet.py Ada` and expect `Hello, Ada!`. Check the proposal’s verification record against those results.
+
+The example uses the project's test runner directly. With Cairn’s optional [test graph](testing.md#day-to-day), the agent can preview the selection, run affected tests through the graph and see which saved results still apply.
 
 ### 5. Record
 
-The archived proposal (and plan, if there is one) records the decision and its reason. A one-line `CHANGELOG` entry records what users will notice. Together, these files and the commit history show what changed and why.
+Try a handoff. In a new session, ask, *“Why does the command ignore a second name? Show me the decision and what was checked.”* The archived proposal records the choice. Its verification section covers the default and a single name. It gives no evidence of a two-name test.
 
 ## What to do next
 
 * **Working through chat?** See [upgrading an install](tool-usage.md#upgrading-an-existing-install) and [starting or ending a session](tool-usage.md#starting-and-ending-a-session). The [upgrade guide](../install/UPGRADE.md) says, for each earlier release, which route to take; a project older than it lists goes one release at a time.
 * **Just exploring?** Read [`docs/methodology/`](methodology/) as a handbook and let it inform how your team already works.
-* **Ready to adopt?** Install it with the scaffold and a profile — see the [on-ramp](../install/on-ramp/README.md) for how to choose one, and [`quickstart.md`](quickstart.md) to try the smallest install on a throwaway repository first.
+* **Ready to adopt?** Use the [Install Guide](../install/BOOTSTRAP.md) to choose and preview a profile. The [quickstart](quickstart.md) uses a throwaway repository for practice.
 * **Need to learn the craft Cairn assumes** (testing, reproducibility, working with AI agents)? See [`further-reading.md`](further-reading.md); Cairn points you to those resources rather than re-teaching them.

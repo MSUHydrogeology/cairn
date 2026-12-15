@@ -7,7 +7,7 @@
 ## How the tree is organized
 
 * **`core/`** — the **invariant kernel**: the files *every* adoption gets, unchanged in shape. A repository running Cairn has all of these — an `AGENTS.md` governing-doctrine file at the root and a `dev/` coordination tree.
-* **`modules/`** — **dimension-selected add-ons**, split into the **default-on** set (installed unless a dimension removes them) and the **team-gated** set (installed only when the team has the structure to run them). Which modules an adoption installs is decided from its dimensional profile — see `install/dimensions/`.
+* **`modules/`** — guides and tools the installer selects from your profile. Use the preview to see which ones you will get.
 * **`skills/`** — the **lifecycle-routine skills**: the agentskills.io `SKILL.md` pair (`session-start`, `session-end`) plus the deterministic CLI they orchestrate (`_lib/session.py`, plus `_lib/board.py`) and the data-driven vendor fan-out table (`_data/vendor_targets.yml`). Because the session routines are invariant kernel, the skills install **unconditionally, like `core/`** (to the canonical `.agents/skills/` + `dev/tools/session.py`), not conditionally like a module.
 
 ## The `{{placeholder}}` convention
@@ -25,36 +25,29 @@ Template files carry **`{{placeholder}}`** tokens for the values that are specif
   <!-- cairn:end project-conventions -->
   ```
 
-  Block slots are **judgment work** — writing a project's genuine operational pitfalls is authorship, not substitution. The bootstrap leaves them for an agent and the maintainer.
-* **Document-author placeholders** — `{{Maintainer}}`, `{{author}}`, `{{reviewer}}`, `{{assessor}}`: written as `{{...}}` but intentionally *kept unfilled* in the installed template, to be filled by the document author at write time (e.g., when a reviewer appends a `## Review -- {{reviewer}} -- {{YYYY-MM-DD}}` header to a proposal). The bootstrap does not substitute these and the post-scaffold report does not warn about them. They share the `{{...}}` syntax with inline tokens but live in a different lifecycle.
+  The installer fills some slots automatically. Use its report to find what still needs your judgment, such as the project's operating rules.
+* **Document-author placeholders** — fields such as `{{proposal title}}` and `{{YYYY-MM-DD}}` stay in the template until someone writes a proposal.
 
-Every template states, at its top, which placeholders it carries.
-
-Template authors adding new placeholders: register inline tokens in `install/scaffold.py`'s `KNOWN_TOKENS` and in `BOOTSTRAP.md` Appendix A; document-author placeholders register in `scaffold.py`'s `_DOC_AUTHOR_TOKENS` and in Appendix A's document-author table. Unregistered `{{...}}` tokens will appear in the post-scaffold report's "unfilled token" warning, which is the intended signal that a token has no contract.
+For a new template, register profile tokens in `install/_scaffold/config.py` (`KNOWN_TOKENS`) and document them in [Appendix A](../install/BOOTSTRAP.md#appendix-a--placeholder-tokens-in-core-templates). Check author fields against `_DOC_AUTHOR_TOKENS` in `install/_scaffold/slotmerge.py`.
 
 ## Using the templates
 
-* **With the scaffold** — the way to install. The bootstrap (`install/`) copies and customizes the templates: it fills the inline tokens mechanically and leaves the block slots, with the dimensional profile, for the customizing agent. The profile decides which modules arrive; the on-ramp (`install/on-ramp/`) describes how to choose one.
+* **With the installer.** Follow the [Install Guide](../install/BOOTSTRAP.md) to preview the files and fill the remaining project sections.
 * **By hand.** Copying `core/` and the selected modules into a repository and filling the placeholders yourself gives you the kernel, but not the files the installer adds on top of it (the session tools, the skills, the profile's day-one task list) and no lockfile, so the tree receives no upgrades until it runs `scaffold.py upgrade --init-lock` (see `install/on-ramp/README.md`).
 
 Only the scaffold produces the complete tree; a copy by hand is the kernel alone.
 
 ## Vendor-neutrality
 
-Every template here is **vendor-neutral** — it names no specific AI agent tool. The cross-vendor convention is a single `AGENTS.md` governing-doctrine file; doctrine specific to one agent tool goes in a separate file that imports `AGENTS.md`, so the shared content stays single-sourced. The `core/` templates ship that split as the model, not as an afterthought.
+Keep shared rules in `AGENTS.md`. If your agent needs a wrapper, have it import `AGENTS.md` and keep only tool-specific instructions there.
 
 # Modules
 
-`modules/` holds the **dimension-selected add-ons** — the parts of the apparatus an adoption installs only when its dimensional profile (`install/dimensions/`) calls for them. The invariant kernel is in `core/`; everything here is conditional.
-
-## Two sets
-
-* **`default-on/`** — installed *unless* a dimension removes them. A typical adoption keeps all of them.
-* **`team-gated/`** — installed only when the team has the structure to *run* them. A team-gated module is not "advanced"; it is simply unstaffable below a certain team shape.
+The folders `default-on/` and `team-gated/` group the source files. Your profile determines which modules you receive. Every install includes basic content scanning. Even a solo scientist may want a module from `team-gated/`, such as Architecture for reviewing an inherited model.
 
 ## How a module is structured
 
-Each module is one Markdown file that states, at its top:
+A module can include a guide, several tools and supporting files. Look for these entries in the guide.
 
 * **Selected when** — the dimensional condition that installs it.
 * **Adds to** — where its content goes: a section merged into a `core/` file, or a new file.
@@ -63,7 +56,7 @@ The body is the module's **template content** — the doctrine fragment, role, o
 
 ## The modules
 
-The scaffold writes a project-specific inventory to dev/modules/README.md. That inventory lists only the resolved roster and points to a first-use action and installed entry point for each selected module. A fresh planning board receives one plain first-use task per selected module. Neither artifact runs commands or makes a module mandatory. After the task is written, the planning board belongs to the project; later installs and repeat adoption do not restore or reconcile tasks. If you copy a module by hand, run `upgrade --adopt-module` for that module. First adoption appends its task at the end of the board and updates the inventory and lockfile; repeat adoption can update the inventory without changing the board.
+Open `dev/modules/README.md` in your project to find the installed modules, their entry points and a first task for each. A fresh board lists those tasks under Onboarding. They belong to the project once written. Repeat installs leave them alone. To add an approved module, follow [the module adoption steps](../install/BOOTSTRAP.md#act-iii--operate-and-improve).
 
 
 The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/measurements.py` and the editable `dev/.cairn/measurements.json` registry. Documentation-plan installs `dev/tools/token_budget.py`.
@@ -75,7 +68,7 @@ The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/me
 | required | Content scanning | every installation, including an empty list. The inventory calls this part of the security guide `content-security`. |
 | optional | `security` | one toolset for review, verification, offline sweeps, Python audits and network checks. Check the selected duties in the installation record. |
 | default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
-| default-on | `test-graph` | compatibility presets or explicit choice for Python or MATLAB projects with `tests/` |
+| default-on | `test-graph` | compatibility presets or explicit selection. Enable the [languages your project uses](testing.md#day-to-day). |
 | default-on | `documentation-plan` | project, team and compatibility presets; installs `dev/tools/token_budget.py` |
 | check | Python audit | a full preset can select this check with a filled `python_package`. The other checks need no package. |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |
@@ -84,11 +77,12 @@ The claim-check module also installs `dev/tools/verify_counts.py`, `dev/tools/me
 | team-gated | `dual-language-tests` | the codebase is multi-language |
 | duty | Independent Security Review | select `security` for a trust boundary. Complexity sets review cadence and depth. |
 | team-gated | `issue-capture` | the team uses an issue tracker for gap / friction capture (the User Agent surface) |
-| team-gated | `architecture-review` | the codebase's architecture *accreted rather than was deliberately designed* (inherited legacy, merged prototypes, vibe-coded growth); not gated on team shape — a solo maintainer with an inherited legacy codebase qualifies. The installed rubric is `dev/measurement/architecture_review.md`. |
+| team-gated | `architecture-review` | the project needs to find opportunities to share code or simplify its structure. [Code Map](code-map.md) helps locate related code. |
 | team-gated | `model-selection` | complexity is moderate or complex; instruments the capability-floor-by-role-and-risk discipline with a tier rubric and a per-role mapping template |
 | team-gated | `doc-drift-prevention` | size is medium or large, or language is multi; docs proliferate and drift from code and examples |
 | team-gated | `examples-gallery` | the project publishes a user-facing example gallery or is adopted by others |
 | opt-in | `adopter-release` | the project publishes versioned releases; includes a release guide and starter keep list |
+| opt-in | [`remote`](../templates/modules/team-gated/remote.md) | the project needs to run commands or graph tests on another host, a virtual machine or Windows Subsystem for Linux. |
 | opt-in | `scientific-operator` | the project has a supported scientific command or notebook, or already uses run rules; includes a run-rules starter and worked result comparisons |
 | opt-in | `benchmarking` | the project has a benchmark folder or marker, or a change or plan states a speed or memory effect |
 | opt-in | `validation` | the project uses the Scientific Operator guide, has observation data, or has a comparison command |

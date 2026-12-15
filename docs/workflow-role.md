@@ -2,7 +2,7 @@
 
 <!-- promises: Explains where Cairn fits in scientific software development and which decisions stay with people. -->
 
-People often ask whether Cairn is a test framework or a CI tool. It is not. Cairn is **methodology, not software**: a set of rules and records for how changes are argued, reviewed and recorded. It leaves running tests and shipping code to the tools built for that.
+Cairn gives you a way to direct an AI coding agent and check its work. The project keeps the decisions in Git. Local tools help the agent coordinate edits, run selected tests and report what it checked.
 
 ## What Cairn owns
 
@@ -13,14 +13,11 @@ Cairn governs the **deliberation** around a change — the recorded, reviewed de
 * **Coordination.** How a human maintainer and one or more AI agents share the tree without colliding (see [`methodology/coordination.md`](methodology/coordination.md)), the role roster ([`methodology/roles.md`](methodology/roles.md)), and the session routines ([`methodology/session-routines.md`](methodology/session-routines.md)).
 * **Adaptation.** Which of the above scales up or down with the project's dimensions (see [`../install/dimensions/README.md`](../install/dimensions/README.md)).
 
-## What Cairn deliberately does *not* do
+## How Cairn works with your tools
 
-Cairn sits **upstream** of the build/test/doc machinery and does not replace it:
-
-* **It does not run your tests.** Cairn's doctrine says a change *lands with* its tests; your test framework (pytest, JUnit, ...) runs them. Cairn decides that a test is required and reviewed; it does not execute it.
-* **It is not CI/CD.** Cairn produces the reviewed decision and the recorded rationale; your CI system builds, gates, and deploys. The record can tell a reader *why* a change was agreed; it does not drive CI.
-* **It is not a prompt library.** Cairn governs which work is worth prompting an agent for, and how the result is reviewed — not the wording of prompts. Bring your own.
-* **It does not teach the craft.** Where an adopter needs to *learn* testing, reproducibility, or collaborative practice, Cairn points outward (see [`further-reading.md`](further-reading.md)); it does not re-teach what better resources already own.
+* **Testing.** With the optional [test graph](testing.md#day-to-day), Cairn selects test files, starts the configured runners and saves their results. The project's tests define what counts as a pass. Without the graph, use the project's own test commands.
+* **Building and releasing.** Your build and deployment tools still produce and publish the software. Cairn's record gives you the decision, supporting checks and known limits.
+* **Working through chat.** Describe the result you want in your own words. The [quickstart](quickstart.md) gives you requests to try with your agent. See [further reading](further-reading.md) for testing and reproducibility resources.
 
 ## Where the seams meet
 
@@ -31,7 +28,7 @@ Cairn sits **upstream** of the build/test/doc machinery and does not replace it:
   │   (recorded deliberation)    │
   │            │                 │
   │            ▼                 │
-  │ implement: lands with ───────┼──▶  test framework runs the tests
+  │ implement and check ─────────┼──▶  graph or agent starts test runner
   │   tests + docs + examples ───┼──▶  doc builder builds the docs
   │            │                 │
   │            ▼                 │
@@ -39,7 +36,7 @@ Cairn sits **upstream** of the build/test/doc machinery and does not replace it:
   └─────────────────────────────┘
 ```
 
-The boundary is a feature: Cairn stays small and durable because it does not duplicate the tools that already run tests and ship code. It is the layer that records *what gets prompted, reviewed, and shipped*, and why, and leaves the running of tests and the shipping of code to the tools built for those jobs.
+For example, a passing test can tell you the program converted discharge units correctly. You still decide whether the gauge records are suitable for evaluating the model. Ask the agent to record both the conversion check and your reasons for choosing those observations.
 
 ## See also
 
