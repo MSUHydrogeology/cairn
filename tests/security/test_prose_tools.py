@@ -764,7 +764,8 @@ def test_overlapping_match_failure_and_batch_failure_leave_target_unchanged(tmp_
     old.write_bytes(b"aba"); new.write_bytes(b"x")
     before = target.read_bytes()
     result = _run(repo, "replace", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
-    assert result.returncode == 1 and "match count 2" in result.stdout
+    assert result.returncode == 1
+    assert re.search(r"\b2\b", result.stdout) and "[1, 1]" in result.stdout
     assert target.read_bytes() == before
     target.write_bytes(b"ab\nother\n")
     before = target.read_bytes()

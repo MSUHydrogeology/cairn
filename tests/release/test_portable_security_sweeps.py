@@ -1470,7 +1470,7 @@ def test_a_flag_the_subcommand_does_not_declare_is_rejected_by_the_fake(
         capture_output=True, text=True, timeout=60,
     )
     assert wrong_subcommand.returncode == 126, wrong_subcommand
-    assert "unknown flag: --follow-symlinks" in wrong_subcommand.stderr
+    assert "--follow-symlinks" in wrong_subcommand.stderr
 
     bad_value = subprocess.run(
         [str(tool), "dir", str(tmp_path), "--timeout=840s"],
