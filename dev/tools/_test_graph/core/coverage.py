@@ -313,8 +313,8 @@ def _guard_class(index, edges, key, tokens, tokenOwners):
             token for token, owners in tokenOwners.items()
             if (key in owners or name and (path, '') in owners) and tokens[token] & direct
         }
-        if any(token.endswith('/') for token in matching):
-            label = 'broader-folder-guard'
+        if matching & index['globs'].keys():
+            label = 'broader-glob-guard'
         elif key[1] and key[0] in matching:
             label = 'broader-file-guard'
         else:
@@ -374,6 +374,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     - Current coverage reports public-symbol gaps, file gaps (in a code file only when it has no functions or classes), private-symbol promises and guard coverage without launching tests or writing graph state.
     - Current coverage also prints two advisory drift rows: ``promise-caller-reach``, the test files a promise change reaches only through a direct caller, and ``most-guarded``, the owners the most tests guard.
     - A comparison of two commits also prints, to the error stream beside the ``advisory`` rows, ``missing-file-promise`` rows for files added in the range and ``missing-symbol-promise`` rows for public names that are new or newly public in it; these rows change neither the exit status nor selection.
+    - Show each declared glob and its match count, including zero. Lookup accepts the pattern itself.
     - Incomplete inspection retains the existing nonzero exit result.
     """
     cache, documents = {}, {}
@@ -419,6 +420,13 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     index, declarations, incomplete, names, guards, tokenOwners, pluginCalls, pluginGuards = inspect_side(
         tree, listing, infer=True)
     edges, bound, tokens, issues = guards
+    for token, matches in index['globs'].items():
+        if owner is None or owner == token or owner in matches:
+            for test in sorted(tokens[token]):
+                print(f'glob-guard\t{test_graph_paths.display(test)}\t{token}\t{len(matches)}', file=err)
+    if owner in index['globs']:
+        _show({test: {'guard'} for test in tokens[owner]}, out)
+        return 0
     if current and owner is None:
         _inventory(index, listing, declarations, edges, out, tokens, tokenOwners)
         for line in _drift_rows(index, declarations, edges, pluginCalls):
@@ -498,7 +506,8 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         _inventory(index, listing, declarations, edges, err, tokens, tokenOwners, since=(oldIndex, oldListings))
     for kind, path, label in sorted(issues | new):
         level = 'new' if (kind, path, label) in new else 'advisory'
-        print(f'{level}\t{kind}\t{_describe((path, label))}', file=err)
+        detail = keys.guard_diagnostic(label) if kind == 'invalid-header' and label else ''
+        print(f'{level}\t{kind}\t{_describe((path, label))}' + (f'\t{detail}' if detail else ''), file=err)
     for key in sorted(incomplete):
         print(f'incomplete\t{_describe(key)}', file=err)
     return 2 if incomplete else 1 if new else 0

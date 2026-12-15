@@ -104,6 +104,7 @@ def index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
       guard that resolves, each token's owners, the tests naming each token, and the problems found.
     - Report an unresolved guard, an invalid header entry or a bad member guard in ``issues`` for each test that
       names it, instead of counting an edge.
+    - Count each glob match as a whole-file edge. An empty glob contributes no edge and no issue.
     - Count each configuration-derived plugin guard (``plugin_guards``) as a whole-file edge when the file is in
       ``paths``, else as an unresolved guard.
     """
@@ -124,16 +125,14 @@ def index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
                 continue
             if len(owners) == 1:
                 resolutions[token] = owners
+        elif token in index['globs']:
+            owners = {(path, '') for path in index['globs'][token]}
         elif token in paths:
             owners = {(token, '')}
-        elif token.endswith('/') or config['kinds'].get(token) == 'listed' or any(
-                kind == 'declared' and token.startswith(root) and token.endswith('/')
-                for root, kind in config['kinds'].items()):
-            owners = {(path, '') for path in paths if path.startswith(token)}
         elif '/' in token or token in config['rootFiles']:
             owners = set()
         elif token in index['modules'] and not index['modules'][token]['path'].startswith(config['testsPrefix']):
-            # A dotted module name: its top-of-file block selects the test (``_names_module``); no owner edge.
+            # A dotted module name: its top-of-file block selects the test; no owner edge.
             if tokenOwners is not None:
                 tokenOwners[token] = set()
             continue
@@ -146,7 +145,7 @@ def index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
             resolutions[token] = owners
         if tokenOwners is not None:
             tokenOwners[token] = owners
-        if not owners and config['kinds'].get(token) not in ('listed', 'declared'):
+        if not owners and token not in index['globs']:
             issues.update(('unresolved-guard', path, token) for path in tests)
         for key in owners:
             edges[key].update(tests)
@@ -418,14 +417,6 @@ def definition_guards(index, path, qualName, status, strict=False):
     return module_guards(index, path), True
 
 
-def _names_module(summary, path, dotted):
-    """Return whether a test's Guards list names a module: the file, a folder holding it, or its dotted name."""
-    for entry in summary['fileGuards']:
-        if entry == path or path.startswith(entry.rstrip('/') + '/'):
-            return True
-    return dotted in summary['promises']
-
-
 def opaque_guards(index, path):
     """Return every test that guards an opaque (unparseable) module.
 
@@ -438,9 +429,9 @@ def opaque_guards(index, path):
       member of it, and the default-reach tests that import it.
     """
     dotted = test_graph_index.dotted_name(path, index['config'])
-    tests = module_guards(index, path)
+    tests = module_guards(index, path) | declared_path_guards(index, path)
     for name, found in index['tests'].items():
-        if _names_module(found, path, dotted) or any(entry.startswith(dotted + '.') for entry in found['promises']):
+        if dotted in found['promises'] or any(entry.startswith(dotted + '.') for entry in found['promises']):
             tests.add(name)
     return tests | _default_reach(index, path, {
         name for name, found in index['tests'].items() if dotted in found['rawModules']})
@@ -492,13 +483,13 @@ def spread_guards(index, path, name):
     """Return ``(tests, fallback, silent)`` for the definitions that directly use a top-level name.
 
     One level: the tests guarding each user, by name or by a whole-file or
-    folder guard on the user's file. A user that is a ``dispatch_prefix`` function of the dispatch file is a
+    glob guard on the user's file. A user that is a ``dispatch_prefix`` function of the dispatch file is a
     conduit, so the direct users of that function count as well. A user no
     test guards contributes nothing and is returned in ``silent``.
 
     Promises:
     - Return ``(tests, fallback, silent)``: the tests guarding each definition that directly uses ``name``, by name
-      or by a whole-file or folder guard on its file.
+      or by a whole-file or glob guard on its file.
     - Follow a dispatch-prefix function of the dispatch file one step further to its own direct users.
     - List in ``silent`` each user that no test guards; it adds no tests.
     """
@@ -619,26 +610,18 @@ def data_guards(index, path, prose):
     """Return ``(tests, broad)`` for one changed data file.
 
     ``prose`` is True for an edit to regular Markdown, which keeps only the
-    explicit file and folder guards. ``broad`` is True when a module named the
+    explicit file and glob guards. ``broad`` is True when a module named the
     file by its strings (or could not be parsed), which the caller reports as a
     fallback. The rules are those described for ``_select_for_data``.
 
     Promises:
-    - Return ``(tests, broad)`` for one changed data file: the tests guarding the file or an enclosing folder (or
-      listed root) and the tests whose readers read it.
-    - For regular Markdown (``prose``), keep only those explicit file and folder guards.
+    - Return ``(tests, broad)`` for one changed data file: the tests guarding the file literally or by glob and the tests whose readers read it.
+    - For regular Markdown (``prose``), keep only those explicit file and glob guards.
     - Set ``broad`` when a module named the file in its strings or could not be parsed, which the caller reports as
       a fallback.
     """
     kind = paths.kind(path, index['config'])
-    guards = {path}
-    if kind != 'listed' or paths.is_prose(path):
-        parts = path.split('/')
-        guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
-    elif kind == 'listed':
-        guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
-                      if rootKind == 'listed' and path.startswith(prefix))
-    found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
+    found = declared_path_guards(index, path)
     found.update(index['readerFiles'].get(path, ()))
     if kind == 'declared' or prose:
         return found, False
@@ -669,21 +652,21 @@ def declared_guards(index, path, name, status='changed'):
     same-file users of a member included; a block
     with ``status`` ``'added'`` reaches only the function's guards. A
     top-of-file block reaches the tests whose list names the file, an
-    enclosing folder or the module's dotted name, and the tests with no list
+    applicable glob or the module's dotted name, and the tests with no list
     that reach the module or its direct users by their reader's links.
 
     Promises:
     - Return ``(tests, fallback, silent)`` for one changed declared source promise.
     - A function's block reaches its guards and, one call deep, the guards of its direct users; an added block
       reaches only the function's guards.
-    - A top-of-file block reaches the tests whose list names the file, an enclosing folder or the module's dotted
+    - A top-of-file block reaches the tests whose list names the file, an applicable glob or the module's dotted
       name, and the no-list tests that reach the module or its direct users.
     """
     tests = declared_path_guards(index, path)
-    wholeFile = bool(tests)  # a test that guards the file or its folder whole leaves no owner in it unguarded
+    wholeFile = bool(tests)  # a test that guards the file or a matching glob leaves no owner in it unguarded
     if name == facts.MODULE_PROMISE_UNIT:
         dotted = test_graph_index.dotted_name(path, index['config'])
-        tests |= {test for test, found in index['tests'].items() if _names_module(found, path, dotted)}
+        tests |= {test for test, found in index['tests'].items() if dotted in found['promises']}
         reached, fallback = opaque_guards(index, path), False
         summary = index['modules'].get(dotted)
         for top in sorted(summary['topDefs'] | summary['topNames']) if summary is not None else ():
@@ -797,14 +780,12 @@ def export_guards(oldIndex, index, path, name, declarations):
 
 
 def declared_path_guards(index, path):
-    """Return guards naming the source or one of its enclosing directories.
+    """Return explicit whole-file guards.
 
     Promises:
-    - Return the tests whose Guards list names ``path`` or one of its enclosing folders.
+    - Return tests naming the path literally or through a matching glob.
     """
-    parts = path.split('/')
-    names = {path} | {'/'.join(parts[:depth]) + '/' for depth in range(1, len(parts))}
-    return {test for test, summary in index['tests'].items() if names & summary['fileGuards']}
+    return set(index['pathGuards'].get(path, ()))
 
 
 def plugin_calls(tree, config):

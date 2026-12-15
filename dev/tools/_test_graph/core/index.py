@@ -11,6 +11,8 @@ Promises:
 """
 
 
+from fnmatch import fnmatchcase
+
 from . import facts, paths
 from .. import languages
 
@@ -122,11 +124,9 @@ def _refused_input(path, snapshot, opaque):
     return path in snapshot and (raw is None or paths.refused_source(raw) or raw.startswith((b'refused:', b'md-other:')))
 
 
-def _refused_guard(token, snapshot, opaque, config):
+def _refused_guard(token, snapshot, opaque, config, *, concrete=False):
     """A whole-file guard in a plain root can use the full blob ID above the parser's size limit."""
-    if token.endswith('/'):
-        return False
-    path, exact_member, _ = token.partition('::')
+    path, exact_member, _ = (token, '', '') if concrete else token.partition('::')
     if not exact_member and paths.kind(path, config) == 'plain':
         raw = snapshot.get(path)
         if raw is not None and len(raw) > facts.SIZE_LIMIT_BYTES and not paths.refused_source(raw):
@@ -134,7 +134,58 @@ def _refused_guard(token, snapshot, opaque, config):
     return _refused_input(path, snapshot, opaque)
 
 
-def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None):
+def _matches_glob(pattern, path):
+    """Track reachable component boundaries, so repeated ** never backtracks."""
+    parts = path.split('/')
+    positions = {0}
+    for component in pattern.split('/'):
+        if component == '**':
+            positions = range(min(positions), len(parts) + 1)
+        else:
+            positions = {i + 1 for i in positions if i < len(parts) and fnmatchcase(parts[i], component)}
+            if not positions:
+                return False
+    return len(parts) in positions and (component != '**' or min(positions) < len(parts))
+
+
+def resolve_guard_globs(tokens, admitted):
+    """Resolve validated guard patterns in a single graph view.
+
+    Promises:
+    - Return sorted matches, including empty tuples, for each distinct glob in tokens.
+    - Use only admitted paths. Match case and leading dots literally, * within a component and ** across levels.
+    """
+    patterns = sorted({token for token in tokens if '*' in token})
+    if not patterns:
+        return {}
+    pathsByRoot = {pattern.split('/')[0]: [] for pattern in patterns}
+    for path in sorted(admitted):
+        root, slash, _ = path.partition('/')
+        if slash and root in pathsByRoot:
+            pathsByRoot[root].append(path)
+    return {pattern: tuple(path for path in pathsByRoot[pattern.split('/')[0]] if _matches_glob(pattern, path))
+            for pattern in patterns}
+
+
+def _guard_paths(index, snapshot, cache):
+    """Keep original declarations for reporting and give native readers concrete inputs."""
+    if 'globs' not in cache:
+        tokens = (token for summary in index['tests'].values() for token in summary['fileGuards'])
+        admitted = (path for path in snapshot if paths.kind(path, index['config']) is not None)
+        cache['globs'] = resolve_guard_globs(tokens, admitted)
+    globs = index['globs'] = cache['globs']
+    modules = dict(index['modules'])
+    index['pathGuards'] = {}
+    for test, summary in index['tests'].items():
+        concrete = {path for token in summary['fileGuards'] for path in globs.get(token, (token,))}
+        for path in concrete:
+            index['pathGuards'].setdefault(path, set()).add(test)
+        if globs.keys() & summary['fileGuards']:
+            modules[dotted_name(test, index['config'])] = dict(summary, fileGuards=concrete)
+    return modules
+
+
+def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None, guard_cache=None):
     """Parse every module of the HEAD tree and map what each test reaches.
 
     ``needles`` are data file names; each module records which of them appear
@@ -146,6 +197,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
+    - Check every glob match as a whole file.
     - Record unavailable and partial reader answers separately, and index inheritance links by their class.
     - Record a reader's whole-file links (``readerFiles``) for tests with no ``Guards:`` list, and for every test when the file is under the tests root.
     - Add reader-completed owner facts to copies before resolving links, preserving cached per-file summaries.
@@ -220,13 +272,15 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             index['modules'][dotted] = updated
             if path in index['tests']:
                 index['tests'][path] = updated
+    snapshot = codeTree if snapshot is None else snapshot
+    readerModules = _guard_paths(index, snapshot, {} if guard_cache is None else guard_cache)
     # Complete optional cross-file links on copies: coverage may cache the original per-file summaries.
     for reader in readers:
         complete = getattr(reader, 'complete_snapshot', None)
         if complete is None:
             continue
         for path, (links, dependencies, unavailable, partial) in complete(
-                sourceTree, index['modules'], inputs, config).items():
+                sourceTree, readerModules, inputs, config).items():
             if path not in codeTree or paths.code_reader(path, config) is not reader or not paths.is_test_file(path, config):
                 continue
             index['readerDependencies'][path] = set(dependencies)
@@ -269,7 +323,6 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         *index['folderSetups'].values(),
         *(index['modules'][dotted_name(path, config)] for path in index['setupModules'] if dotted_name(path, config) in index['modules']),
     ]
-    snapshot = codeTree if snapshot is None else snapshot
     opaque = set(index['opaque'].values())
     for pathTest, summary in index['tests'].items():
         updated, whole, unavailable, partial = languages.source_package().resolver.resolve_references(
@@ -287,7 +340,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
                        if entity[0] == 'module' and entity[1] in index['opaque'])
         if refused:
             index['readerOpaqueImports'][pathTest] = refused
-        unavailable |= any(_refused_guard(guard, snapshot, opaque, config) for guard in updated['fileGuards'])
+        unavailable |= any(_refused_guard(path, snapshot, opaque, config, concrete=token in index['globs'])
+                           for token in updated['fileGuards'] for path in index['globs'].get(token, (token,)))
         if unavailable:
             index['readerUnavailable'].add(pathTest)
         if pathTest in index['readerUnavailable']:
@@ -335,8 +389,7 @@ def unlinked(index, test):
     """Return whether a test's ``Guards:`` list names nothing, so its reader's default links select it.
 
     Promises:
-    - Return True for an indexed test whose ``Guards:`` list names no function and no file; False for a test with
-      guards or one the index does not hold.
+    - Return True for an indexed test with no list. A malformed entry does not enable default links.
     """
     summary = index['tests'].get(test)
-    return summary is not None and not (summary['promises'] or summary['fileGuards'])
+    return summary is not None and not (summary['promises'] or summary['fileGuards'] or any(summary.get('guardIssues', ())))

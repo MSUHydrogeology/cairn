@@ -39,13 +39,11 @@ Promises:
   top-of-file promise reaches the tests whose list names the file, and the
   tests with no list that reach it by their reader's links. An
   unreadable declaration withholds credit from tests whose promises cannot be compared.
-- Data changes select exact file guards and explicit listed-folder guards as well
+- Data changes select exact file guards and matching glob guards as well
   as the existing name and import routes. Root files match complete names and are
   always data. Broad notebook selection follows declared promises and folder data.
-- A folder guard (a Guards entry ending in ``/``) selects its test for an edit to
-  any file under the folder, in code roots and data alike; ``coverage`` gives the
-  same token the same edges.
-- Edits to existing regular Markdown select only declared file or ancestor-directory
+- A glob has the same selection and coverage edges as its whole-file matches.
+- Edits to existing regular Markdown select only declared file or glob
   guards. Added, deleted, unreadable and nonregular paths retain the data rules.
 - ``read_revision`` reads one commit's tree as ``select`` does, or returns None.
 """
@@ -214,8 +212,6 @@ def _declared_changes(paths, oldTree, newTree, config):
 def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config):
     """Select edited test declarations, reporting those independent of changed data."""
     changedInputs = set(dataChanged)
-    changedInputs.update(prefix for prefix, kind in config['kinds'].items()
-                         if kind == 'listed' and any(path.startswith(prefix) for path in dataChanged))
     guardOnly = set()
     for path in edited:
         if path in selected or path not in oldCode:
@@ -238,7 +234,7 @@ class _Ids(dict):
         return ''
 
 
-def _edited_owner_tests(oldTree, newTree, config):
+def _edited_owner_tests(oldTree, newTree, config, guardCaches):
     """Return the tests that name an owner or file whose own content differs between two trees.
 
     A whole-file or owner guard follows edits to that input. The plugin
@@ -249,13 +245,14 @@ def _edited_owner_tests(oldTree, newTree, config):
     keys = []
     inputs = {path for name, entry in config.get('plugins', {}).items()
               for path in test_graph_config.plugin_inputs(name, entry)}
-    for tree in (oldTree, newTree):
+    for tree, cache in zip((oldTree, newTree), guardCaches):
         ids = _Ids((path, hashlib.sha1(raw, usedforsecurity=False).hexdigest()) for path, raw in tree.items())
         for path in inputs:
             if path in tree and re.fullmatch(rb'[a-f0-9]{40}', tree[path]):
                 ids[path] = tree[path].decode('ascii')
-        keys.append(test_graph_keys.result_keys(tree, ids, config))
+        keys.append(test_graph_keys.result_keys(tree, ids, config, guard_cache=cache))
     picked, unverified, guarded = set(), set(), set()
+    invalid = []
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
         wanted = lambda held: {name: value for name, value in held.items()
@@ -263,12 +260,14 @@ def _edited_owner_tests(oldTree, newTree, config):
         if test_graph_keys.key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
         for name, value in current.items():
+            if name.startswith('invalid:'):
+                invalid.append((test, name.removeprefix('invalid:')))
             if name.startswith('plugin:'):
                 if value == 'unresolved' or value.startswith('unverified:'):
                     unverified.add(test)
                 elif name.startswith('plugin:file:'):
                     guarded.add(name.removeprefix('plugin:file:'))
-    return picked, unverified, guarded
+    return picked, unverified, guarded, invalid
 
 
 @languages.reuse_source_analysis()
@@ -284,9 +283,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
       changed or removed function promise also selects the guards of its
       direct users, one call deep, a literal-path loader counting; an added
       function block selects only the function's guards; a top-of-file block
-      change selects only the tests whose list names the file, a folder
-      holding it or its dotted name. A test with no list is selected through
+      change selects only the tests whose list names the file, a matching glob
+      or its dotted name. A test with no list is selected through
       its reader's default links (imports, calls, includes) by the same rules.
+    - Compare glob membership on both sides, including the first addition and last deletion.
     - A change to a tracked prebuilt input selects tests of the compilers that can read it.
     - A change to a tracked program a runner names in ``project_inputs`` selects that language's tests.
 
@@ -383,7 +383,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             imported = summary['imports'].keys() - summary['topDefs'] - summary['topNames']
             if imported:
                 removedImports[test_graph_index.dotted_name(path, config)] = (path, imported)
-    index = (test_graph_index.build_index(newCode, config, needles, removedImports=removedImports, snapshot=newTree)
+    oldCache, newCache = {}, {}
+    index = (test_graph_index.build_index(newCode, config, needles, removedImports=removedImports, snapshot=newTree, guard_cache=newCache)
              if needsIndex else None)
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
@@ -394,7 +395,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     def previous_index():
         nonlocal priorIndex
         if priorIndex is None:
-            priorIndex = test_graph_index.build_index(oldCode, config, removedImports=removedImports, snapshot=oldTree)
+            priorIndex = test_graph_index.build_index(oldCode, config, removedImports=removedImports, snapshot=oldTree, guard_cache=oldCache)
         return priorIndex
 
     promiseDigests = {}
@@ -517,6 +518,13 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         _select_setup_promises(index, previous_index(), oldTree, newTree, setupPromises, opaqueSetup,
                                selected, unguarded, fallbacks)
     _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
+    removed = set(dataChanged) - newTree.keys()
+    if removed:
+        prior = previous_index()
+        guarded = {path for path in removed if path in prior['pathGuards']}
+        for path in guarded:
+            selected.update(prior['pathGuards'][path])
+        unguarded = [unit for unit in unguarded if unit[0] not in guarded]
     if dataChanged and config.get('plugins'):
         earlier = previous_index()['readerFiles']
         selected.update(test for path in dataChanged for test in earlier.get(path, ()))
@@ -547,14 +555,17 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
     guardOnly = _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
     selected.intersection_update(newCode)
+    invalid = []
     if changedPaths or config.get('plugins'):
-        affected, pluginUnverified, pluginGuarded = _edited_owner_tests(oldTree, newTree, config)
+        affected, pluginUnverified, pluginGuarded, invalid = _edited_owner_tests(
+            oldTree, newTree, config, (oldCache, newCache))
         selected.update(affected)
         unverified.update(pluginUnverified)
         unguarded = [unit for unit in unguarded if unit[1] or unit[0] not in pluginGuarded]
     printable = sorted(path for path in selected if test_graph_paths.is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
+        'invalidGuards': invalid,
         'guard_only': guardOnly,
         'unverified': sorted(unverified & set(printable)),
         'edited': edited,
@@ -750,6 +761,8 @@ def print_selection(result, out, err, config):
     """
     for path in result['selected']:
         print(path, file=out)
+    for test, token in result.get('invalidGuards', ()):
+        print(f'{test_graph_paths.display(test)}: {test_graph_keys.guard_diagnostic(token)}', file=err)
     for path, name in result['unguarded']:
         print(f'unguarded: {test_graph_paths.display(path)} {name}'.rstrip(), file=err)
     for path, name in result['fallbacks']:

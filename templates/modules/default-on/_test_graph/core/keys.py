@@ -131,17 +131,7 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
 
 
 def _guarded_content(token, ids, config, tracked, tree=None):
-    """Return a hash of the tracked file or folder a guard names, or None if there is none.
-
-    This is for a guard that has no promise block to resolve to. A file's value is
-    its Git blob id; a folder (a token ending in ``/``) gets a hash of the sorted
-    ``(path, blob id)`` pairs of the tracked files under it. The blob id comes from
-    ``ids`` when the path is listed there, else from the working file. ``tracked``
-    caches the ``HEAD`` listing across calls. A name that is not tracked, or has no
-    readable file, gives None, so the entry stays ``unresolved``. A ``.py`` file's value is the hash of its
-    source without comments and blank lines (``_stable_hash``; its source is read from ``tree`` or from the
-    working file, one read more per guarded Python file); any other file keeps its blob id.
-    """
+    """Check a literal guard outside the admitted roots against tracked files."""
     root = config.get('root')
     if root is None:
         return None
@@ -151,25 +141,28 @@ def _guarded_content(token, ids, config, tracked, tree=None):
             tracked['paths'] = set() if sha is None else set(trees.list_revision(root, sha))
         except (OSError, RuntimeError):
             tracked['paths'] = set()
-    folder = token.endswith('/')
-    names = sorted(path for path in tracked['paths'] if path.startswith(token)) if folder else (
-        [token] if token in tracked['paths'] else [])
-    pairs = []
-    for path in names:
-        python = test_graph_paths.code_reader(path, config) is not None
-        if path in ids:
-            raw = (tree or {}).get(path)
-            if python and raw is None:
-                found = trees.read_tracked(root, path, True)
-                raw = None if found is None else found[1]
-            pairs.append([path, _stable_hash(path, raw, _blob_of(path, ids), config)])
-            continue
-        found = trees.read_tracked(root, path, python)
-        if found is not None:
-            pairs.append([path, _stable_hash(path, found[1], found[0], config)])
-    if not pairs:
+    if token not in tracked['paths']:
         return None
-    return pairs[0][1] if not folder else _sha256(json.dumps(pairs))
+    code = test_graph_paths.code_reader(token, config) is not None
+    raw = (tree or {}).get(token)
+    if token in ids and (not code or raw is not None):
+        return _stable_hash(token, raw, _blob_of(token, ids), config)
+    found = trees.read_tracked(root, token, code)
+    if token in ids:
+        return _stable_hash(token, None if found is None else found[1], _blob_of(token, ids), config)
+    return None if found is None else _stable_hash(token, found[1], found[0], config)
+
+
+def guard_diagnostic(token):
+    """Describe a rejected declaration.
+
+    Promises:
+    - Identify the invalid entry and show how to replace a retired directory guard and update its reason.
+    """
+    value = test_graph_paths.display(token.removeprefix('- ').strip().strip('`'))
+    replacement = value + '**' if value.endswith('/') else 'dir/**/*.md'
+    return (f'invalid guard {value!r}. Use a literal path or a pattern such as {replacement} '
+            'and update its whole-file reason (inventory for existence checks).')
 
 
 def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
@@ -205,7 +198,7 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
 
 
 @languages.reuse_source_analysis()
-def result_keys(tree, ids, config, *, partial_tests=None):
+def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guard_globs=None):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
     ``tree`` and ``ids`` are as ``read_worktree`` and ``read_revision`` return them.
@@ -218,6 +211,8 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
     - Keep partial reader answers eligible for saved results. If supplied, add their test paths to ``partial_tests``.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
+    - Include glob matches as whole files, return the matches through guard_globs when supplied, and mark
+      a malformed declaration unverified so no pass for that test can be saved or reused.
     - Use snapshot IDs for inferred whole-file inputs and reject saved passes for explicit reader refusals.
     - Require fresh compiler results when a project enables strict input checks.
     - Bind each checkout-relative program a runner names in ``project_inputs`` to that language's tests by its committed
@@ -227,7 +222,9 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     allPaths = {path for path in tree if test_graph_paths.kind(path, config) is not None}
     dataPaths = sorted(path for path in allPaths if test_graph_paths.is_data(path, config) and test_graph_paths.kind(path, config) != 'declared')
     needles = {test_graph_index.needle(path, config) for path in dataPaths}
-    index = test_graph_index.build_index(codeTree, config, needles, snapshot=tree)
+    index = test_graph_index.build_index(codeTree, config, needles, snapshot=tree, guard_cache=guard_cache)
+    if guard_globs is not None:
+        guard_globs.update(index['globs'])
     index['added'] = set()
     index['guardMemo'] = {}
     opaque = set(index['opaque'].values()) | {
@@ -369,7 +366,11 @@ def result_keys(tree, ids, config, *, partial_tests=None):
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
     tracked = {}
     for kind, test, token in sorted(issues):
-        if kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:
+        # An empty marker means the reader found no list, so default links still apply.
+        if kind == 'invalid-header' and token and test in keys:
+            keys[test]['plugin:reader:' + test] = 'unverified:' + _blob_of(test, ids)
+            keys[test]['invalid:' + token] = 'unverified:guard'
+        elif kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:
             value = _guarded_content(token, ids, config, tracked, tree) if kind == 'unresolved-guard' else None
             keys[test]['guard:' + token] = value or 'unresolved'
 
