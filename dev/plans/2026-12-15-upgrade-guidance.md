@@ -50,3 +50,17 @@ The selector listed 39 development files for `5338d25c2..952672167`. The coordin
 2. Usual, taken. Explain what the one-way Git count measures. A count of zero alone does not prove equality.
 3. Security, taken. Keep the tool path as the first word in both mappings so the existing security retirement checks still apply.
 4. Security, taken. Explain the distinct modes of both old programs without interpreting or echoing project commands. Check the dispatcher and audit forms together.
+
+## Code review -- Codex GPT-6 (Reviewer) -- 2026-12-15
+
+Three instructions can still lead an agent astray.
+
+1. **Move rules now, retire files later.** The RULES.md exception in `install/UPGRADE.md` lines 350–360 sends the reader to removal before the upgrade commit. In `install/_scaffold/upgrade.py` lines 3777–3789, `--remove-retired` processes every eligible record. A test may still depend on another retired helper. Replace that shortcut and the deletion advice in `_rules_md_lines` with a pointer to the full preview, separate caller checks and later retirement step. Keep the manual deletion conditions there.
+2. **Record known edits before staging.** I committed a comment in an installed `dev/tools/session.py` without finalizing it in a disposable project from `81a309432` on Mac with Python 3.13.13. Preview and stage flagged it. Apply succeeded, then integrity exited 1 on that file. The workflow waits until after integrity to record retained code. At step 2 distinguish an already recorded fork from an unrecorded edit. For the latter, review the whole file, finalize just its path and commit the record before staging. Stop on unexplained differences.
+3. **Preserve read-only graph calls.** The replacement in `install/UPGRADE.md` line 205 and the report hint from `install/_scaffold/config.py` line 1330 suggest `run` even for `test_graph_run.py status`. Map the verbs in the v0.10.1 runner's usage explicitly. Keep `run` once, use `status` for status and plain certify, and reserve `run --release` for release checks. The old coverage module already ran through `test_graph.py coverage`.
+
+**Foundations**
+
+1. I compared Python definitions (planned symbols checked: none). The public `cmd_upgrade` has Promises. The existing cross-module `_behind_by_n` remains private.
+2. I traced audits, dispatcher calls and file scans through the registry. The assertions now expect the revised messages. Both no-execution controls remain.
+3. Reuse the existing retirement procedure. I read the rehearsals and coverage summary. I ran no permanent tests. The coordinator's graph run was pending.
