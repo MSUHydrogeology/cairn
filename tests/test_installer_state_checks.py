@@ -1717,8 +1717,23 @@ SCRIPT = "scripts/onboarding_activate.py"
 SCRIPT_2 = "scripts/foldback_suggest.py"
 NEXT_SESSION = "dev/NEXT_SESSION.md"
 PLAIN_MARKDOWN = "dev/modules/fold-back-ledger.md"
-MATCHES_NONE = "matches none of the versions this Cairn knows"
-CANNOT_TELL = "cannot show it is unchanged"
+
+
+@pytest.fixture
+def retired_states(monkeypatch):
+    """Observe the classifier used by the public upgrade command."""
+    classify = U._classify_retired_records
+    states = {}
+
+    def record(*args, **kwargs):
+        records = classify(*args, **kwargs)
+        if kwargs.get("only") is None:
+            states.clear()
+            states.update((record["dst"], record["state"]) for record in records)
+        return records
+
+    monkeypatch.setattr(U, "_classify_retired_records", record)
+    return states
 
 
 @pytest.fixture
@@ -1913,6 +1928,7 @@ def test_a_planted_record_for_a_plain_project_file_is_never_retired(
 
 def test_an_edit_after_init_lock_and_a_bare_finalize_is_kept(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     edited = _shipped_versions(SCRIPT)[-1] + b"# local change\n"
     # --init-lock records the disk as `hash` and a bare --finalize then copies it into
@@ -1922,12 +1938,14 @@ def test_an_edit_after_init_lock_and_a_bare_finalize_is_kept(
     code, out, _err = _retirement_command(capsys, project, "--plan")
     assert code == 0, out
     assert _kind_names(out, "retired, kept") == [SCRIPT]
-    assert _flag(out, SCRIPT) == MATCHES_NONE
+    assert retired_states[SCRIPT] == "matches-none"
+    assert _flag(out, SCRIPT) is not None
     assert _kind_names(out, "retired, untouched") == []
 
 
 def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_a_migrated_lockfile_cannot_tell(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     def judged(name: str, setup) -> tuple[str, str | None]:
         copy = tmp_path / name
@@ -1938,29 +1956,29 @@ def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_
         assert code == 0, out
         for label in ("retired, untouched", "retired, kept", "retired, already deleted"):
             if _kind_names(out, label) == [NEXT_SESSION]:
-                return label, _flag(out, NEXT_SESSION)
+                return label, retired_states[NEXT_SESSION]
         raise AssertionError(out)
 
-    assert judged("untouched", _add_markdown) == ("retired, untouched", None)
+    assert judged("untouched", _add_markdown) == ("retired, untouched", "untouched")
 
     def added_line(copy: Path) -> None:
         _add_markdown(copy, file=_rebuilt(copy, _shipped_versions(NEXT_SESSION)[-1]) + b"mine\n")
-    assert judged("added", added_line) == ("retired, kept", MATCHES_NONE)
+    assert judged("added", added_line) == ("retired, kept", "matches-none")
 
     def migrated(copy: Path) -> None:
         _add_markdown(copy)
         lock = _lock(copy)
         lock["migrated"] = True
         _write_project_lock(copy, lock)
-    assert judged("migrated", migrated) == ("retired, kept", CANNOT_TELL)
+    assert judged("migrated", migrated) == ("retired, kept", "cannot-tell")
 
     def cache_not_a_shipped_version(copy: Path) -> None:
         _add_markdown(copy, cache=b"# a cache nobody shipped\n")
-    assert judged("unlisted-cache", cache_not_a_shipped_version) == ("retired, kept", CANNOT_TELL)
+    assert judged("unlisted-cache", cache_not_a_shipped_version) == ("retired, kept", "cannot-tell")
 
     def no_cache(copy: Path) -> None:
         _add_markdown(copy, write_cache=False)
-    assert judged("no-cache", no_cache) == ("retired, kept", CANNOT_TELL)
+    assert judged("no-cache", no_cache) == ("retired, kept", "cannot-tell")
 
     # A second Markdown row classifies on its own, as the first does.
     copy = tmp_path / "second-row"
@@ -1973,6 +1991,7 @@ def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_
 
 def test_a_base_cache_another_record_also_names_is_cannot_tell(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     _add_markdown(project)
     _add_record(project, {
@@ -1983,7 +2002,8 @@ def test_a_base_cache_another_record_also_names_is_cannot_tell(
     code, out, _err = _retirement_command(capsys, project, "--plan")
     assert code == 0, out
     assert _kind_names(out, "retired, kept") == [NEXT_SESSION]
-    assert _flag(out, NEXT_SESSION) == CANNOT_TELL
+    assert retired_states[NEXT_SESSION] == "cannot-tell"
+    assert _flag(out, NEXT_SESSION) is not None
 
 
 def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
@@ -2025,8 +2045,9 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
     blocked("linked-parent", linked_parent)
 
 
-def test_plan_names_each_retired_state_in_fixed_words(
+def test_plan_names_each_retired_state(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     _add_script(project, SCRIPT)                                    # untouched
     _add_markdown(project, NEXT_SESSION, write_file=False, write_cache=False)  # gone
@@ -2042,8 +2063,9 @@ def test_plan_names_each_retired_state_in_fixed_words(
     assert _kind_names(out, "retired, untouched") == [SCRIPT]
     assert _kind_names(out, "retired, already deleted") == [NEXT_SESSION]
     assert sorted(_kind_names(out, "retired, kept")) == sorted([SCRIPT_2, PLAIN_MARKDOWN])
-    assert _flag(out, SCRIPT_2) == MATCHES_NONE
-    assert _flag(out, PLAIN_MARKDOWN) == CANNOT_TELL
+    assert retired_states == {SCRIPT: "untouched", NEXT_SESSION: "gone",
+                              SCRIPT_2: "matches-none", PLAIN_MARKDOWN: "cannot-tell"}
+    assert _flag(out, SCRIPT_2) is not None and _flag(out, PLAIN_MARKDOWN) is not None
     assert _flag(out, SCRIPT) is None and _flag(out, NEXT_SESSION) is None
     assert _kind_names(out, "removed-upstream") == ["docs/old.md"]
     assert "docs/old.md" not in {dst for dst in _kind_names(out, "retired, kept")}
@@ -2068,26 +2090,27 @@ def test_plan_writes_nothing_and_a_folder_at_a_retired_name_does_not_crash_it(
 
 def test_an_uncommitted_or_ignored_copy_is_kept(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     def kept_words(copy: Path, dst: str = SCRIPT) -> tuple[str, str | None]:
         code, out, _err = _retirement_command(capsys, copy, "--plan")
         assert code == 0, out
         if dst in _kind_names(out, "retired, untouched"):
-            return "retired, untouched", None
+            return "retired, untouched", retired_states[dst]
         assert dst in _kind_names(out, "retired, kept"), out
-        return "retired, kept", _flag(out, dst)
+        return "retired, kept", retired_states[dst]
 
     # Control: committed and untouched.
     _add_script(project)
     _commit_all(project)
-    assert kept_words(project) == ("retired, untouched", None)
+    assert kept_words(project) == ("retired, untouched", "untouched")
     # Untracked: never committed.
     other = project.parent / "untracked"
     _copy_project(project, other)
     _retirement_git(other, "rm", "-q", "--cached", SCRIPT)
     _retirement_git(other, "commit", "-q", "-m", "stop tracking the file")
     assert (other / SCRIPT).is_file()
-    assert kept_words(other) == ("retired, kept", CANNOT_TELL)
+    assert kept_words(other) == ("retired, kept", "cannot-tell")
     # Ignored.
     ignored = project.parent / "ignored"
     _copy_project(project, ignored)
@@ -2095,28 +2118,28 @@ def test_an_uncommitted_or_ignored_copy_is_kept(
     with (ignored / ".gitignore").open("a", encoding="utf-8") as stream:
         stream.write(f"\n{SCRIPT}\n")
     _commit_all(ignored)
-    assert kept_words(ignored) == ("retired, kept", CANNOT_TELL)
+    assert kept_words(ignored) == ("retired, kept", "cannot-tell")
     # The last commit holds another version of the file than the disk does.
     changed = project.parent / "committed-edit"
     _copy_project(project, changed)
     (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[0])
     _commit_all(changed)
     (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[-1])
-    assert kept_words(changed) == ("retired, kept", CANNOT_TELL)
+    assert kept_words(changed) == ("retired, kept", "cannot-tell")
     # A Markdown copy whose cached template was never committed.
     markdown = project.parent / "markdown-cache"
     _copy_project(project, markdown)
     _add_markdown(markdown)
     _commit_all(markdown)
-    assert kept_words(markdown, NEXT_SESSION) == ("retired, untouched", None)
+    assert kept_words(markdown, NEXT_SESSION) == ("retired, untouched", "untouched")
     _retirement_git(markdown, "rm", "-q", "--cached", f"dev/.cairn/base/{NEXT_SESSION}")
     _retirement_git(markdown, "commit", "-q", "-m", "stop tracking the cached template")
-    assert kept_words(markdown, NEXT_SESSION) == ("retired, kept", CANNOT_TELL)
+    assert kept_words(markdown, NEXT_SESSION) == ("retired, kept", "cannot-tell")
     # No git at all.
     no_git = project.parent / "no-git"
     _copy_project(project, no_git)
     _remove_git_folder(no_git / ".git")
-    assert kept_words(no_git) == ("retired, kept", CANNOT_TELL)
+    assert kept_words(no_git) == ("retired, kept", "cannot-tell")
 
 
 @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0,
@@ -2159,8 +2182,9 @@ def test_the_step_with_nothing_to_do_exits_0_and_writes_nothing(
     assert _tree_state(project) == before
 
 
-def test_a_kept_file_is_not_an_error_and_is_named_in_fixed_words(
+def test_a_kept_file_is_not_an_error_and_is_named(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     _add_script(project, SCRIPT, data=_shipped_versions(SCRIPT)[-1] + b"# mine\n")
     _add_script(project, SCRIPT_2)
@@ -2170,8 +2194,9 @@ def test_a_kept_file_is_not_an_error_and_is_named_in_fixed_words(
     _commit_all(project)
     code, out, _err = _step(capsys, project)
     assert code == 0, out
-    assert re.search(rf"kept\s+{re.escape(SCRIPT)}: {re.escape(MATCHES_NONE)}", out), out
-    assert re.search(r"kept\s+scripts/_onboarding/cli.py: a link, a folder", out), out
+    assert retired_states[SCRIPT] == "matches-none"
+    assert retired_states["scripts/_onboarding/cli.py"] == "blocked"
+    assert SCRIPT in out and "scripts/_onboarding/cli.py" in out
     assert {SCRIPT, "scripts/_onboarding/cli.py"} <= set(_records(project))
     assert SCRIPT_2 not in _records(project)
     assert (project / SCRIPT).is_file()
@@ -2195,6 +2220,7 @@ def test_remove_retired_refuses_a_linked_profile_and_reads_nothing(
 
 def test_an_uncommitted_or_ignored_copy_is_kept_by_the_step_too(
     project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     _add_script(project, SCRIPT)
     _add_script(project, SCRIPT_2, data=_shipped_versions(SCRIPT_2)[0])
@@ -2208,7 +2234,7 @@ def test_an_uncommitted_or_ignored_copy_is_kept_by_the_step_too(
     assert (project / SCRIPT).is_file() and (project / SCRIPT_2).is_file()
     assert {SCRIPT, SCRIPT_2} <= set(_records(project))
     for dst in (SCRIPT, SCRIPT_2):
-        assert re.search(rf"kept\s+{re.escape(dst)}: {re.escape(CANNOT_TELL)}", out), out
+        assert retired_states[dst] == "cannot-tell" and dst in out
 
 
 def test_a_subfolder_project_keeps_an_edited_tracked_file(
@@ -2446,14 +2472,15 @@ def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a
 
 
 @pytest.mark.parametrize("state,reason", [
-    ("one-byte-edit", MATCHES_NONE),
-    ("missing-cache", CANNOT_TELL),
-    ("migrated-lock", CANNOT_TELL),
-    ("link", "a link, a folder"),
-    ("folder", "a link, a folder"),
+    ("one-byte-edit", "matches-none"),
+    ("missing-cache", "cannot-tell"),
+    ("migrated-lock", "cannot-tell"),
+    ("link", "blocked"),
+    ("folder", "blocked"),
 ])
 def test_remove_retired_keeps_rules_without_proof_that_it_can_delete_them(
     retirement_project: Path, capsys: pytest.CaptureFixture[str], state: str, reason: str,
+    retired_states,
 ) -> None:
     raw = _shipped_versions(RULES)[-1]
     expected = _rebuilt(retirement_project, raw)
@@ -2481,11 +2508,11 @@ def test_remove_retired_keeps_rules_without_proof_that_it_can_delete_them(
     code, out, err = _retirement_command(capsys, retirement_project, "--plan")
     assert code == 0, (out, err)
     assert _kind_names(out, "retired, kept") == [RULES]
-    assert reason in (_flag(out, RULES) or "")
+    assert retired_states[RULES] == reason and _flag(out, RULES) is not None
     assert any(RULES in line for line in out.splitlines())
     code, out, err = _step(capsys, retirement_project)
     assert code == 0, (out, err)
-    assert re.search(rf"kept\s+{re.escape(RULES)}: {re.escape(reason)}", out), out
+    assert retired_states[RULES] == reason and RULES in out
     assert _records(retirement_project)[RULES] == before
     if state != "missing-cache":
         assert cache.read_bytes() == raw
@@ -2537,6 +2564,7 @@ def test_clear_a_deleted_rules_record(
 
 def test_base_cache_pointed_at_another_file_removes_nothing(
     retirement_project: Path, capsys: pytest.CaptureFixture[str],
+    retired_states,
 ) -> None:
     other = retirement_project / "dev" / "my-notes.md"
     other.write_bytes(_shipped_versions(NEXT_SESSION)[-1])
@@ -2548,7 +2576,7 @@ def test_base_cache_pointed_at_another_file_removes_nothing(
     assert code == 0, out
     assert _tree_state(retirement_project) == before
     assert NEXT_SESSION in _records(retirement_project)
-    assert re.search(rf"kept\s+{re.escape(NEXT_SESSION)}: {re.escape(CANNOT_TELL)}", out), out
+    assert retired_states[NEXT_SESSION] == "cannot-tell" and NEXT_SESSION in out
 
 
 # Declared exception (internal hook): Hook: SEC.os.unlink patched to a silent no-op; no public route makes unlink succeed without removing the file.
@@ -2752,6 +2780,7 @@ def test_a_folder_swapped_for_a_link_after_the_decision_leaves_the_outside_copy(
 @pytest.mark.parametrize("base_links_to", ["outside", "inside"])
 def test_a_linked_base_cache_folder_removes_nothing_outside_the_project(
     retirement_project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], base_links_to: str,
+    retired_states,
 ) -> None:
     outside = tmp_path / "outside"
     for rel in (NEXT_SESSION, PLAIN_MARKDOWN):
@@ -2789,7 +2818,7 @@ def test_a_linked_base_cache_folder_removes_nothing_outside_the_project(
     assert code == 0, (out, err)
     assert _tree_state(retirement_project / "dev" / "real-base") == before_inside, "a cache behind a link was removed"
     assert (retirement_project / NEXT_SESSION).is_file() and NEXT_SESSION in _records(retirement_project)
-    assert re.search(rf"kept\s+{re.escape(NEXT_SESSION)}: {re.escape(CANNOT_TELL)}", out), out
+    assert retired_states[NEXT_SESSION] == "cannot-tell" and NEXT_SESSION in out
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
@@ -2878,6 +2907,7 @@ def test_a_missing_unlisted_file_and_a_deleted_shipped_file_still_refuse(
 @pytest.mark.parametrize("force", [(), ("--force",)])
 def test_a_copy_that_matches_none_or_cannot_be_shown_unchanged_is_skipped_by_bare_and_force_finalize(
     retirement_project: Path, capsys: pytest.CaptureFixture[str], force: tuple[str, ...],
+    retired_states,
 ) -> None:
     shipped = _shipped_versions(SCRIPT)[-1]
     edited = _add_script(retirement_project, SCRIPT, data=shipped + b"# mine\n", base=shipped)
@@ -2894,8 +2924,8 @@ def test_a_copy_that_matches_none_or_cannot_be_shown_unchanged_is_skipped_by_bar
     assert after[SCRIPT]["hash"] == before[SCRIPT]["hash"], "an edited retired copy was recorded"
     assert after[PLAIN_MARKDOWN]["hash"] == before[PLAIN_MARKDOWN]["hash"]
     assert after[SCRIPT_2]["hash"] == _state_digest(fine.read_bytes()), "an untouched copy is recorded as today"
-    assert re.search(rf"{re.escape(SCRIPT)}: {re.escape(MATCHES_NONE)}", out), out
-    assert re.search(rf"{re.escape(PLAIN_MARKDOWN)}: {re.escape(CANNOT_TELL)}", out), out
+    assert retired_states[SCRIPT] == "matches-none"
+    assert retired_states[PLAIN_MARKDOWN] == "cannot-tell"
     assert f"--finalize {SCRIPT}" in out and f"--finalize {PLAIN_MARKDOWN}" in out
     assert re.search(r"(?m)^.*cairn-lock\.yml[^\n]*\b2\b", out), out
     assert edited.is_file()

@@ -629,14 +629,9 @@ def test_node11_recorded_hash_never_decides_the_verdict(
 
 
 # Declared exception (internal hook): Hook: forked_facade_findings called directly so a Path.read_bytes recorder can log reads; symlink and escape fixtures. No public route exposes the rea.
-@pytest.mark.parametrize("shape,refusal", [
-    ("absolute", "not a repo-relative POSIX path"),
-    ("dotdot", "not a repo-relative POSIX path"),
-    ("symlink", "symlinked destination"),
-    ("symlinked-parent", "symlinked parent"),
-])
+@pytest.mark.parametrize("shape", ["absolute", "dotdot", "symlink", "symlinked-parent"])
 def test_node13_unsafe_destination_shapes_refuse_and_retain(
-        tmp_path, monkeypatch, shape, refusal) -> None:
+        tmp_path, monkeypatch, shape) -> None:
     """Four unsafe destination shapes: the
     destination-side read is **refused before a byte is read**, so no bytes from
     outside the two roots reach the comparison, and the finding is **retained**
@@ -714,7 +709,12 @@ def test_node13_unsafe_destination_shapes_refuse_and_retain(
         monkeypatch.undo()
 
     assert got["kind"] == "unconfirmed", got
-    assert refusal in (got["reason"] or ""), got
+    suspect = got["dst"]
+    if shape == "symlink":
+        suspect = str(case.target.resolve() / suspect)
+    elif shape == "symlinked-parent":
+        suspect = str((case.target.resolve() / suspect).parent)
+    assert (got["reason"] or "").removesuffix(")").endswith(suspect), got
 
     roots = (case.target.resolve(), case.templates_root.resolve())
     resolved = {p.resolve() for p in reads}
