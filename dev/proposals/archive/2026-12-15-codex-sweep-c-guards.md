@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual b629d5bd0 (Codex GPT-6, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -14,7 +14,7 @@ Add seven function guards to existing tests and let Cairn select its two build i
 
 ## Context
 
-The Maintainer asked for [Sweep C](../release/evidence/v0.11.1-sweeps-2026-12-14.md#c--promises-guards-and-outcomes) Promises and Guards. Of the 19 symbols checked, ten already have explicit guards. Seven have none or only an import. Two are in [the build engine](../../reference-model/build_engine.py). Both reference tests name that file, but a change to `Spec.link` in a disposable comparison changed both saved keys and selected neither file. The engine sits outside Cairn’s configured roots.
+The Maintainer asked for [Sweep C](../../release/evidence/v0.11.1-sweeps-2026-12-14.md#c--promises-guards-and-outcomes) Promises and Guards. Of the 19 symbols checked, ten already have explicit guards. Seven have none or only an import. Two are in [the build engine](../../../reference-model/build_engine.py). Both reference tests name that file, but a change to `Spec.link` in a disposable comparison changed both saved keys and selected neither file. The engine sits outside Cairn’s configured roots.
 
 ## Proposal
 
@@ -22,14 +22,14 @@ Add these symbols to the existing Guards lists. Keep each test in its current su
 
 | Test | Symbol and check |
 |---|---|
-| [Selector](../../tests/unit/test_test_graph_select.py) | `config.read_pyproject` parses the project table and refuses invalid input. |
-| [Run](../../tests/test_test_graph_run.py) | `status.render_board` lists failed and stale files. |
-| [Compiled runners](../../tests/test_compiled_runners.py) | `launch.tool_file` locates the files whose digests identify the build tools. |
-| [Interpreted runners](../../tests/test_interpreted_rows.py) | `launch.folder` determines the Julia load path. |
-| [Native runners](../../tests/test_native_runners.py) | `launch.join` locates the committed R package list at the repository root. |
-| [Store](../../tests/test_test_graph_store.py) | In the existing watched-distribution check, verify `environment.observe` reports the installed version and loaded module location. Check that `environment.identity` ignores mapping order and distinguishes different measurements. Guard both. |
+| [Selector](../../../tests/unit/test_test_graph_select.py) | `config.read_pyproject` parses the project table and refuses invalid input. |
+| [Run](../../../tests/test_test_graph_run.py) | `status.render_board` lists failed and stale files. |
+| [Compiled runners](../../../tests/test_compiled_runners.py) | `launch.tool_file` locates the files whose digests identify the build tools. |
+| [Interpreted runners](../../../tests/test_interpreted_rows.py) | `launch.folder` determines the Julia load path. |
+| [Native runners](../../../tests/test_native_runners.py) | `launch.join` locates the committed R package list at the repository root. |
+| [Store](../../../tests/test_test_graph_store.py) | In the existing watched-distribution check, verify `environment.observe` reports the installed version and loaded module location. Check that `environment.identity` ignores mapping order and distinguishes different measurements. Guard both. |
 
-Add `reference-model` as a `listed` root in [Cairn’s graph table](../../pyproject.toml). Exclude all its subfolders with `unread_folders`, including shared cases and the case reader. Keep the explicit guards for build inputs the [build](../../tests/test_reference_build.py) and [CLI](../../tests/test_reference_cli.py) tests read. Update their comments to distinguish top-level selection from existing saved input checks on nested build specifications. No model suite joins Cairn’s roster. Changing the roots changes the environment fingerprint, so the graph checks the canary.
+Add `reference-model` as a `listed` root in [Cairn’s graph table](../../../pyproject.toml). Exclude all its subfolders with `unread_folders`, including shared cases and the case reader. Keep the explicit guards for build inputs the [build](../../../tests/test_reference_build.py) and [CLI](../../../tests/test_reference_cli.py) tests read. Update their comments to distinguish top-level selection from existing saved input checks on nested build specifications. No model suite joins Cairn’s roster. Changing the roots changes the environment fingerprint, so the graph checks the canary.
 
 In the existing loop over real build specifications, compare the loaded `Spec.link` with the linker arguments in the JSON file, in order. Expect an empty list when the file omits them.
 

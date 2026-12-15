@@ -89,6 +89,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 34 | ~~Remove repeated tool tests, reuse upgrade fixtures and keep only the graph checks that need a real process in the release suite.~~ | Done. 143 fewer cases overall. Measure the 15 remaining process cases at the next normal release check (Cut Step 5). | [Tool tests](proposals/archive/2026-12-14-astra-remaining-tool-tests.md) · [Graph port](plans/archive/2026-12-14-codex-graph-port.md) · [Upgrade setup](plans/archive/2026-12-14-codex-upgrade-test-setup.md) |
 | 34 | ~~Replace folder guards with glob patterns and label inventory checks.~~ | Done. Migrated 15 test files. | [Plan](plans/archive/2026-12-15-glob-guards.md) |
 | 34 | ~~Trace direct callers across files in all ten languages (#114).~~ | Done. | [Plan](plans/archive/2026-12-15-direct-caller-parity.md) |
+| 34 | ~~Add the missing Sweep C Promises and Guards.~~ | Done. | [Proposal](proposals/archive/2026-12-15-codex-sweep-c-guards.md) |
 | 35 | Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13. | Keep this row last. Wait until development is complete, before the release cut. | Maintainer, 2026-12-14 |
 
 ## v0.12
