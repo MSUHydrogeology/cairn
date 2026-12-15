@@ -64,3 +64,11 @@ I followed the installed instructions in two disposable fresh clones with differ
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review — Codex (independent Reviewer) — 2026-12-15
+
+I found no code defect in the paths I checked. The required graph runs were still in progress at review time, so their results remain an open verification item.
+
+I read the committed changes through `d07ef8c2e`, including the record reader and writer, native child environment, installer retirement, and changed tests. The writer validates declarations under the lock and clears an existing value when a declaration changes; the native child reads names and values together and skips unset values. The changed runner tests retain the prefix, caller override, drop and malformed-record checks. The session test retains malformed, duplicate, stale and undeclared checks. The UTF-8 change in the release test makes its read explicit rather than weakening its assertion.
+
+I searched for the former declaration path and the shared readers in `dev/tools`, `install` and `templates`. The remaining installer reference is the retirement entry; the guide reference explains recovery. I read the available coverage report for `183698c97..0c2c201bf`; it lists the session and runner guards. The plan records disposable probes and upgrade checks, but I did not independently repeat them or run permanent tests. The final cross-platform graph results and their interpreter details still need to be recorded against the committed changes, as required by the plan and `dev/rules/testing.md`.
