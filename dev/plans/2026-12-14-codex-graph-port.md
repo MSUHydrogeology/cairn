@@ -59,3 +59,13 @@ The work moves assertions into several suites and adds shared setup, so it costs
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-14
+
+**Foundations:**
+
+1. **What already exists?** The committed `tests/test_test_graph_store.py:256` and `:276` provide the small project and saved-pass setup. I also searched the graph tests for project fixtures and saved-result helpers; `tests/unit/test_test_graph_select.py:151` has a separate selection fixture. The plan reuses the store setup for the two new suites.
+2. **Is the arc complete?** The plan names the affected tests, registration, guards and retained release processes. The accepted proposal keeps shipped tools and the release roster unchanged. The plan requires the selector's complete set, including the port file if selected.
+3. **Is there a simpler set of changes, including fewer tests?** The plan combines the first successful acquisition and reuses existing checks. I found no further cut that I can establish preserves the accepted outcomes from this read.
+
+I compared the plan with the accepted proposal and read the original private-checkout, failed-write, environment and line-ending cases and their proposed owners. I found no concrete plan finding. The assertion-by-assertion comparison and actual case and launch counts remain implementation work. I ran no tests or graph commands, so I have not established that the direct checks can exercise every outcome or that runtime will fall.
