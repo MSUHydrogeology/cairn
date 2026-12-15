@@ -1,11 +1,11 @@
 # Plan: Limit removal to versions released at each destination
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-retired-destinations.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 277de3520 (Codex GPT-6.2 Sol, 2026-12-15), plan security 4ab957957 (Codex GPT-6.3 Astra, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Installer safety](../../install/SAFETY.md), [Cut Step 5](../release/RELEASE_PROCESS.md#251-checks-to-run)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Installer safety](../../../install/SAFETY.md), [Cut Step 5](../../release/RELEASE_PROCESS.md#251-checks-to-run)
 
 ## Build summary
 
@@ -73,9 +73,25 @@ I verified the retirement table against all three supported releases. All 96 ver
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 66.2% (5,559 of 8,396 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| ready-to-archive | gpt-6.3-astra | frontier | 1 | 48303.6 | none | unknown | none |
+| awaiting-code-review | gpt-6.3-astra | frontier | 11 | 513671.6 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 9 | 76616.4 | none | unknown | none |
+| awaiting-code-review | gpt-6.2-sol | high | 6 | 77279.3 | none | unknown | none |
+| implementing | gpt-6.3-astra | frontier | 225 | 16929458.4 | 590.7 s | unknown | 7 |
+| 2 | gpt-6.3-astra | frontier | 40 | 2017046 | none | unknown | none |
+| implementation | gpt-6.2-sol | high | 13 | 172116.5 | none | unknown | none |
+| implementing | gpt-6.2-sol | high | 3 | 38826.4 | 590.7 s | unknown | 7 |
+| revising-plan | gpt-6.3-astra | frontier | 4 | 315922 | none | unknown | none |
+| awaiting-plan-review | gpt-6.3-astra | frontier | 27 | 1987454.8 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 11 | 400839.6 | none | unknown | none |
+| drafting | gpt-6.3-astra | frontier | 5 | 481866 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-retired-destinations.md&#58; decision | gpt-6.3-astra | frontier | 7 | 514251.6 | none | unknown | none |
+
+Commits: 17 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex GPT-6.2 Sol -- 2026-12-15
 
