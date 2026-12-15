@@ -900,7 +900,10 @@ def test_every_git_step_that_fails_is_cannot_tell(
     ) -> object:
         if failure == "hang" and _subcommand(args).startswith(pattern):
             normal = U._GIT_TIMEOUT_SECONDS
-            U._GIT_TIMEOUT_SECONDS = 0.5
+            # Allow the Windows worker to start the stand-in, as in the
+            # later-group case. It must reach the marker and time out
+            # before the stand-in finishes its five-second sleep.
+            U._GIT_TIMEOUT_SECONDS = 2.0 if os.name == "nt" else 0.5
             try:
                 return run_git(args, limit, target)
             finally:
