@@ -1,0 +1,61 @@
+# Plan: Keep end-to-end graph checks at release
+
+**Source proposal**: dev/proposals/archive/2026-12-14-codex-graph-port.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-14
+**Reviews**: none yet
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+
+## Build summary
+
+Reduce the graph port release suite while preserving its distinct checks at their owners.
+
+## What exists
+
+At fd9ab8b38 I read the accepted proposal and the test inventory. The release fixture copies the graph into a temporary Git project and launches commands; it does not install Cairn. The proposal records 68 cases, 63 requesting that project, and 128 command-helper calls in source. The saved file times were 24 min 42 s on Mac, 27 min 37 s on Linux and 51 min 59 s on Windows; the Windows run failed two timeouts. These are different runs, not a speed comparison. The proposed 15 release cases and runtime savings are estimates, not measurements.
+
+I checked the existing `project` and `_record_passes` setup in `tests/test_test_graph_store.py`, the selection cases in `tests/unit/test_test_graph_select.py`, and the roster and Git-read suites. Reuse their inputs and assertions where they already answer the same question. Share only setup needed by both new direct suites. The direct suites supply execution results at the boundary; the real graph still decides admission, selection, verdict and persistence. They do not copy or launch another graph.
+
+**Planned symbols.** No new public production symbols. Test helper names are chosen during implementation; shared private helpers have these jobs:
+
+| Symbol | Job |
+|---|---|
+| Shared project fixture | Reuse the store suite's small committed project in both direct suites; do not create another graph copy. |
+| Shared saved-result helper | Reuse the store suite's result-key and saved-pass setup for prepared inputs to both suites. |
+
+Proposed paths:
+- `tests/_graph_fixture.py`
+- `tests/test_test_graph_run.py`
+- `tests/test_test_graph_release.py`
+
+## The work
+
+1. In `tests/release/test_test_graph_port.py`, keep two fresh-project import checks including the competing outside package; two-worker outcome reporting and publication while another worker runs; local Remote temporary-folder, cleanup and result evidence; configured-worker and missing-plugin refusals, both strict launch refusals and extra-target refusal before setup; one ordinary-to-release-to-spot workflow, clean startup and untracked-initializer refusal; real interruption and resumed interruption; and the private-checkout guarded-data scenario. Use a small committed roster with exactly the intended files. Remove the fixture rewrite of `release.py`. Share the first successful acquisition between release and spot checks. Preserve stale release-only launch, ordinary pass reuse, saved native skip, seeded sample including a release-only file, shuffled execution and unchanged graph bytes. Keep the strict startup target valid after retiring its present target. The expected grouping is 15 cases, not a license to lose a distinct outcome.
+2. On that first successful run, before any second command, retain all three fresh-store assertions from `test_fresh_repository_creates_only_the_new_store`. This implements the shared accepted merge in `dev/proposals/2026-12-14-astra-remaining-tool-tests.md` once. Retain summary, log identity, failure and missing-result distinctions in direct runner checks.
+3. In `tests/test_test_graph_store.py`, reuse preview and count checks for environment admission and skip-policy inputs and verdict checks. Prove wrong approval launches nothing, correct approval launches requested files and confirmation works. After a committed runner edit, observe automatic canary execution before the target; separately prove a failing canary stops it. Use real admission. Use `write_board`, `read_board` and `merge_run` with a temporary store for locks, competing writers, failed replacement and rollback. Use `run_ordinary` for replacement during a run, newer formats and competing results. Keep actual locks and destination bytes.
+4. In `tests/test_test_graph_git_reads.py`, use real Git attributes and `read_worktree`, then check selection, keys and admission. Keep code, data, batch files, actual edits, global conversion and untracked inputs distinct; oversized old source remains stale. In `tests/contract/test_test_graph_roster.py`, compare exact ordinary, named and cross-platform membership, approvals, missing and malformed rosters and skip precedence, including release-only exclusion. In `tests/unit/test_test_graph_select.py`, reuse folder, comment and Markdown cases; call `select_tests` and `result_keys` for template edits and unreadable inputs. Keep strings and malformed source in digest checks, and compare Python-version digests using small interpreter calls outside environment checks.
+5. In the new run suite use `run_ordinary`, `settings_hash`, `board_report`, `replay` and Python's `fold_results` for admission, logs, replay, expected failures, resume and withheld passes. Keep unaccepted environment, changed checkout, newer failure and unreadable guard controls and all five caller-edit outcomes. In the new release suite use `run_release`, `skip_gap` and `run_release_spot_check` for reuse, stale ordinary results, missing skip details, all-skipped requirements, rounding, failed samples and no writes; retain the 11-file sample calculation. Retain ordinary skip omission and named deselection. Exercise the command behavior through `cli.main`; an ordinary skip cannot remove a required file from either release check, and its missing result blocks release and sampling.
+6. Register the two new suites in the unit tier in `pyproject.toml`, outside `tests/unit/` environment checks. Give direct checks narrow development Guards naming their surviving public owners; use whole-file reasons only where permitted. Keep the port file release-only on Mac, Linux and Windows. Preserve the release roster, protected tests, native marks and shipped tools. No doctrine surface changes.
+
+## Scope check
+
+This is the accepted standard proposal. The first-run merge also fulfills the named accepted row in the remaining-tool-tests proposal; it is not a second reduction. The graph's selection algorithm, expected answers, host requirements, and criteria for saving or accepting results stay unchanged. Stop if a direct check supplies the decision it claims to verify, a failure can publish a pass, a required file disappears, or an important check loses its only trigger. Keep the smallest real interaction that exposes the fault.
+
+## Shown working
+
+Compare every original assertion, refusal class and control against its surviving destination. Count cases across all affected files and graph launches before and after; both must decrease. The target release count is 15. Record actual counts and explain any difference. Run coverage after committing and use the selector for development checks. Run its selected set unchanged, including graph-port if selected; add or omit no files manually. Run applicable standing prose checks. Record the next normal release run on each host with elapsed time, failures and skips; until then runtime savings remain unmeasured. Follow the existing independent security triggers and protected checks.
+
+The retained release suite shows real process boundaries; the named direct suites show storage, Git reads, roster, selection, ordinary runs and release decisions. Existing skip and selection tests are positive controls for reuse. No scientific observation is claimed. I did not run tests or the graph while drafting this plan.
+
+## Costs
+
+The work moves assertions into several suites and adds shared setup, so it costs implementation and review time and makes routine development run the newly guarded direct checks. The exact added development time is unknown. The saved release times above describe the old suite, not a prediction; measure the next normal release on each host. Maintaining the shared fixture has an ongoing cost, so keep only setup both new suites need. The plan's measured agent and test costs are collected at archive.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
