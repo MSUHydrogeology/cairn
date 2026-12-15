@@ -4,7 +4,7 @@
 **Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual 256b582cf (GPT-6.1 Terra, 2026-12-15), plan security d62d615b8 (GPT-6.2 Sol, 2026-12-15)
+**Reviews**: plan usual 256b582cf (GPT-6.1 Terra, 2026-12-15), plan security d62d615b8 (GPT-6.2 Sol, 2026-12-15); code usual 1aba4873d (GPT-6.2 Sol, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
 
 ## Build summary
@@ -15,7 +15,27 @@ Let authors reword instructions and diagnostics while keeping tests sensitive to
 
 The graph selects whole test files. The template checks in `tests/unit/test_upgrade_layout_and_modules.py` share a file with recovery, migration, and collision tests. `TestOptionalContributing` and `TestInstallCore` in `tests/unit/test_install_components.py` already exercise the optional-file decision and rendering. Both files belong to the same tier and environment check. The other checks already have public readers, real temporary repositories, and captured command results.
 
-**Planned symbols.** Move the shared install fixture and `_diverge_agents_base` to `tests/_upgrade_fixture.py`. Use `advisory_findings` and `retired_states` to observe what the public installer reports. Keep parsing, setup, and result checks private to their test families.
+**Planned symbols.** The test fixtures observe public operations. The remaining helpers stay in the tests that use them.
+
+| Symbol | Job |
+|---|---|
+| `install_selected_templates` | Move the shared fixture to install the named templates with the selected preset and return the source root. |
+| `_diverge_agents_base` | Share the old template and local edit setup across both upgrade suites. |
+| `_has_board_pointer` | Identify the actual board reference in onboarding output. |
+| `_assert_report_refusal` | Check the exit, report data, and file effects for a rejected report. |
+| `_next_stop` | Check that a board command stopped before assigning work. |
+| `_next_route` | Check the board's assigned role, tier, and artifact. |
+| `_assert_loader_route` | Reuse the expected routing check for the loader fixture. |
+| `_reported_review_ids` | Extract review identifiers for comparison with the fixture. |
+| `advisory_findings` | Observe the actual fork warning source, kind, destination, and engine while preserving the renderer. |
+| `retired_states` | Observe the classification for each retired path during public upgrade operations. |
+| `_mapping_notice` | Identify the model mapping instructions by their command and guide. |
+| `_mapping_waits` | Find mapping tasks in the onboarding slot. |
+| `_check_tag_only` | Check the tag lookup without requiring a particular diagnostic. |
+| `_advisory_count` | Extract the advisory count for comparison. |
+| `_record_target` | Check the graph launch and saved result or refusal without a launch. |
+| `_assert_recording_pointer` | Resolve the actual upgrade guide section containing the finalize command. |
+| `_signature_diagnosis` | Remove fixture identities when comparing two signature refusals. |
 
 ## The work
 
@@ -56,6 +76,16 @@ I compared the edits with `a72cea744` through `f3f0bb5a7`. The individual commit
 1. Ordinary review found no defect. I included the additional loader checks in the inventory.
 2. Security, fork advisory — taken under Protected distinctions. Check the finding and the version independently.
 3. Security, directory observations — taken under Protected distinctions. Separate invalid metadata from an actual directory collision.
+4. Code, risk disclosures — taken for independent facts in `1fcc895c3`. Reject an empty list or a missing one of four distinct disclosures. Check the actual candidate and digest in the first warning. I read the race, containment, and unadmitted-execution statements directly. A wording pattern would conflict with the Maintainer’s decision. A change in meaning that keeps those facts still needs a reader.
+5. Code, citation selection — taken in `1fcc895c3`. Restored the module document guard. A disposable broken citation in that file selected the citation test.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-15
+
+On Mac with Cairn Python 3.13.13, I ran `test_graph.py select a72cea744 f3f0bb5a7` and `coverage` on the same range. The selector named 86 development files. I inspected the 17 edited release files separately. The coverage report had no missing Promise rows. I previewed the named batches and used `test_graph.py run --retry` for the affected cases. Four early unit results were withheld while other inputs changed. The fixture corrections are in `a7cb88239` and `b085c92b3`.
+
+The six automatic files passed 441 cases in 233 seconds and the graph accepted the environment. The launcher test needed isolation from an inherited Cargo path. In the next four files, three passed and the MATLAB fixture pointed to an existing directory. The corrected fixture in `922b9c08e` used an absent installation. The one-file retry passed 78 cases in 34 seconds. The tagged inventory comparison reused its green result. I used no new host exclusions or release-only runs for this cleanup. I left the remaining graph refresh for the cut.
+
+I repeated the selection comparison after restoring the citation guard. The same 44 files and four added checks remained. A disposable removal of each of the four risk entries in turn failed the count check. Prose checks, board inventory, neutrality, and installer integrity passed. No production graph rule changed.
 
 ## Plan costs
 
@@ -64,11 +94,3 @@ I compared the edits with `a72cea744` through `f3f0bb5a7`. The individual commit
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-15
-
-1. **The security sweep can lose its risk disclosures while both tests pass.** At `3ffaacd14`, `tests/release/test_portable_security_sweeps.py:1942` compares the printed residual risks with the production tuple that supplies them. An empty tuple leaves both sides empty and removes the race and containment disclosures. At line 2821, the first report line is compared with the record's statement. “Candidate executed” in both places passes while losing the unadmitted status. Keep independent checks for the race and boundary qualifications and the candidate's unadmitted status using flexible matching. A report that omits each disclosure should fail its own check.
-
-2. **The citation test still reads a Markdown file whose selection guard was removed.** The scanner reads `templates/modules/default-on/documentation-plan.md` through the install manifest at `tests/test_documentation_plan_module.py:93`. The module's promise at line 9 covers references to installed AGENTS.md sections. Adding a citation in that file to a missing section would fail the scanner when run, but the removed guard leaves the test without a direct selection edge for that edit. Restore the document guard and show that the citation check is selected.
-
-**Coverage:** I compared committed installer, upgrade fixture, citation and sampled release and protected assertions with `a72cea744`. Planned symbols checked: `tests/_upgrade_fixture.py`, `_diverge_agents_base`, `advisory_findings` and `retired_states`. I read the recorded selection replay and planted-check evidence. I did not verify every changed assertion or run permanent tests.
