@@ -67,3 +67,25 @@ A supported caller stays green after a changed Promise. A body edit reaches a ca
 ## Scope delta
 
 Preserved. All ten languages are in scope.
+
+## Review -- Claude Opus 5.5 (Reviewer) -- 2026-12-15
+
+**Tier**: usual
+
+The proposal aims to feed function-level cross-file links into the one existing route that both selection and saved results already share. I read the proposal at `1b83ccfd0` and checked its claims in the code. Cross-file completion and reference resolution run only for tests (`dev/tools/_test_graph/core/index.py:290`, `:333`). Code Map attaches completed links to `<module>` (`dev/tools/_architecture/code_map/analysis.py:268-271`), so its links name no calling function. Selection and keys share `declared_guards` and `users` (`dev/tools/_test_graph/core/keys.py:281`, `dev/tools/_test_graph/core/guards.py:685`). The first-Promise rule is `keys.py:208`. The evidence summary matches the sweep record. I ran no tests.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. The gap lies in the links, not the one-call rule, and the proposal targets the links.
+2. **How does it fit the project?** It uses `resolver.direct_users` and the readers' existing `complete_snapshot(callers=)`, which Code Map already calls.
+3. **Best alternative.** A per-language `Calls:` list like MATLAB's. It is cheaper but asks every author to repeat the imports.
+4. **What would show it wrong.** A table reader, such as C or Fortran, that cannot attribute a use to its enclosing function without a second parser.
+
+**Does any rule weaken or disappear?** No. `dev/rules/testing.md:47` grows, provided its `% Calls:` sentence stays.
+
+**Findings**:
+
+1. **Source-side failures have no home.** Reader dependencies, unreadable answers and partial answers are recorded only for test files (`index.py:288-310`). Add: "A caller file's reader dependencies and unreadable or partial answers reach the keys of the tests that guard its functions, as a test file's own do."
+2. **"Never guess from a matching name" clashes with two readers.** MATLAB links every file with the called name (`dev/tools/_source_analysis/languages/matlab.py:716`). C and C++ pair a header with its source by file stem (`c.py:80`, `cpp.py:34`). State the rule for each case. For example: "Where the language could bind several definitions, link them all. A definition outside the source paired with its header needs an explicit guard." Align Signals with that rule.
+3. **`% Calls:` overlaps the new links.** `% Calls:` keys whole files (`keys.py:180-196`), and `dev/rules/protected-surfaces.md:9` protects `test_a_calls_edit_changes_its_promise_key`. Say that `% Calls:` and that expectation stay unchanged, and say when an author still needs `% Calls:`.
+4. **"Deliver all ten together" may forbid splitting the plan.** `dev/agent_collaboration.md` > "Plans" asks for plans a reviewer can hold in one read. Write: "Release all ten together. The plan may separate the shared route from the language readers."
