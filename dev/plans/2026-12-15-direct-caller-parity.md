@@ -1,7 +1,7 @@
 # Plan: Resolve direct callers across source files in ten languages
 
 **Source proposal**: [Direct caller parity](../proposals/archive/2026-12-15-codex-direct-caller-parity.md)
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 28b6060db (Codex, 2026-12-15)
