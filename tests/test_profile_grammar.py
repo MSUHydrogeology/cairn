@@ -678,7 +678,7 @@ class TestInvisibleWhitespaceIsNotConsumed:
         for char in _SAMPLE_INVISIBLES:
             message = _refusal(f"{char}project_name: X\n")
             assert f"U+{ord(char):04X}" in message, message
-            assert "SPACE and TAB" in message, message
+            assert "profile.yml:1:" in message, message
 
 
 class TestUnknownKeysRefuseBeforeAnyWrite:
@@ -697,9 +697,9 @@ class TestUnknownKeysRefuseBeforeAnyWrite:
         cfg = tmp_path / "profile.yml"
         cfg.write_text(text, encoding="utf-8")
         result = self._run(["--summary", "--config", str(cfg)])
-        assert result.returncode != 0, result.stdout
+        assert result.returncode == 1, result.stdout
         assert key in result.stderr, result.stderr
-        assert "unrecognized profile key" in result.stderr, result.stderr
+        assert cfg.name in result.stderr, result.stderr
 
     @pytest.mark.parametrize("key,text", _TYPO_ROWS, ids=[r[0] for r in _TYPO_ROWS])
     def test_a_real_install_refuses_with_nothing_written(
@@ -710,7 +710,7 @@ class TestUnknownKeysRefuseBeforeAnyWrite:
         target = tmp_path / "target"
         target.mkdir()
         result = self._run(["--config", str(cfg), "--target", str(target)])
-        assert result.returncode != 0, result.stdout
+        assert result.returncode == 1, result.stdout
         assert key in result.stderr, result.stderr
         assert list(target.iterdir()) == [], (
             "the refusal must land BEFORE any write; found "
@@ -731,7 +731,7 @@ class TestUnknownKeysRefuseBeforeAnyWrite:
                 unicode_result = self._run([
                     "--config", str(unicode_cfg), "--target", str(unicode_target),
                 ])
-                assert unicode_result.returncode != 0, unicode_result.stdout
+                assert unicode_result.returncode == 1, unicode_result.stdout
                 assert "U+00A0" in unicode_result.stderr, unicode_result.stderr
                 assert "Traceback" not in unicode_result.stderr
                 assert list(unicode_target.iterdir()) == []
@@ -759,12 +759,12 @@ class TestReservedSchemaKey:
 
 
     def test_schema_2_refuses_with_the_version_message(self, tmp_path: Path) -> None:
-        with pytest.raises(ValueError) as exc:
-            self._load(tmp_path, "schema: 2\nproject_name: T\n")
-        message = str(exc.value)
-        assert "declares schema 2" in message, message
-        assert "understands 1" in message, message
-        assert "unrecognized profile key" not in message, message
+        with pytest.raises(ProfileGrammarError) as exc:
+            self._load(tmp_path, "schema: 2\nproject_name: T\nunknown_key: x\n")
+        message = str(exc.value).removeprefix(f"{tmp_path / 'profile.yml'}: ")
+        assert "schema" in message
+        assert re.findall(r"\b\d+\b", message) == ["2", "1"], message
+        assert "unknown_key" not in message
 
 
 # ---------------------------------------------------------------------------

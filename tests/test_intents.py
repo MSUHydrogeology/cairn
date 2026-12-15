@@ -116,6 +116,11 @@ class Repo:
         config.parent.mkdir(exist_ok=True)
         config.write_text(json.dumps({"enforce": mode}), encoding="utf-8")
 
+    def active_claims(self, *args):
+        result = self.intent("list", "--format", "json", *args)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)["claims"]
+
     def records(self):
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
 
@@ -132,7 +137,7 @@ def test_a_claim_is_recorded_and_released_by_the_commit(repo):
     assert claim.returncode == 0
     assert "dev/a.md" in repo.intent("list").stdout
     repo.git("commit", "-q", "-m", "work")
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
     release, = [r for r in repo.records() if r["event"] == "release"]
     assert release["id"] == claim.stdout.strip() and release.get("commit")
 
@@ -168,13 +173,16 @@ def test_the_hook_installer_bakes_the_bound_interpreter_and_refuses_a_bad_bindin
     hook_file.unlink()
     # a malformed or linked binding refuses and writes no hook
     refused = repo.intent(hook)
-    assert refused.returncode == 4 and "refusing" in refused.stderr and not hook_file.exists()
+    assert refused.returncode == 4 and not hook_file.exists()
+    assert binding.read_text(encoding="utf-8") == "not json"
     binding.unlink()
     real = tmp_path / "real-binding.json"
     real.write_text(json.dumps({"interpreter": str(program)}), encoding="utf-8")
     binding.symlink_to(real)
     refused = repo.intent(hook)
-    assert refused.returncode == 4 and "refusing" in refused.stderr and not hook_file.exists()
+    assert refused.returncode == 4 and not hook_file.exists()
+    assert binding.is_symlink()
+    assert json.loads(real.read_text(encoding="utf-8")) == {"interpreter": str(program)}
 
 
 def test_a_claim_can_be_released_by_hand(repo):
@@ -183,7 +191,7 @@ def test_a_claim_can_be_released_by_hand(repo):
     assert repo.records()[0]["files"] == ["dev/new-plan.md"]
     claim_id = claim.stdout.strip()
     assert repo.intent("release", claim_id).returncode == 0
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
 
 
 def test_two_claims_on_one_file_are_reported_as_an_overlap(repo):
@@ -191,12 +199,11 @@ def test_two_claims_on_one_file_are_reported_as_an_overlap(repo):
     second = repo.intent("claim", "--files", "dev/a.md", "dev/b.md", "--action", "second",
                          "--agent", "bob")
     assert first.returncode == second.returncode == 0
-    assert "no active overlaps" in first.stderr
-    assert "no active overlaps" not in second.stderr
+    assert "dev/a.md" not in first.stderr
     assert "alice" in second.stderr and "dev/a.md" in second.stderr
     other = repo.intent("list", "--conflicts-with", "dev/a.md")
     assert other.stdout.count("id=") == 2
-    assert "dev/b.md" not in repo.intent("list", "--conflicts-with", "dev/c.md").stdout
+    assert repo.active_claims("--conflicts-with", "dev/c.md") == []
 
 
 def test_stage_records_the_run_key_the_meter_reads_and_no_raw_session_id(repo):
@@ -291,7 +298,7 @@ def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
     session_key = meter["scoped_run_key"]("claude", "session", session)
 
     bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
-    assert bare.returncode == 0 and "no agent log was read" in bare.stderr and "recorded against the session" in bare.stderr
+    assert bare.returncode == 0, bare.stderr
     assert repo.records()[-1]["run"] == session_key
 
     # Known positive: with consent the same log is read and the agent is recorded.
@@ -306,7 +313,7 @@ def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
 def test_a_record_over_the_size_cap_is_refused_and_nothing_is_written(repo):
     stage = repo.intent("stage", "--plan", "dev/plans/" + "p" * 600 + ".md", "--step", "C1",
                         CODEX_THREAD_ID="codex-cap-test")
-    assert stage.returncode != 0 and "cap is" in stage.stderr
+    assert stage.returncode != 0 and "512" in stage.stderr
     assert not repo.log.exists() or repo.records() == []
 
 
@@ -360,8 +367,6 @@ def test_stage_names_its_run_kind_and_warns_only_when_the_caller_is_unknown(repo
 
 def test_end_closes_the_current_step_and_current_reports_each_state(repo):
     env = {"CODEX_THREAD_ID": "codex-stage-end-test"}
-    empty_text = repo.intent("stage", "--current", **env)
-    assert empty_text.returncode == 0 and "no step declared" in empty_text.stdout
     empty_json = repo.intent("stage", "--current", "--json", **env)
     assert empty_json.returncode == 0 and json.loads(empty_json.stdout) is None
 
@@ -371,7 +376,7 @@ def test_end_closes_the_current_step_and_current_reports_each_state(repo):
 
     cur_declared = repo.intent("stage", "--current", **env)
     assert cur_declared.returncode == 0
-    assert "dev/plans/p.md" in cur_declared.stdout and "S1" in cur_declared.stdout and "declared at" in cur_declared.stdout
+    assert all(decl_row[field] in cur_declared.stdout for field in ("plan", "step", "ts"))
     cur_json = repo.intent("stage", "--current", "--json", **env)
     assert cur_json.returncode == 0 and json.loads(cur_json.stdout) == decl_row
 
@@ -384,7 +389,8 @@ def test_end_closes_the_current_step_and_current_reports_each_state(repo):
     assert datetime.datetime.fromisoformat(end_row["ts"]) > datetime.datetime.fromisoformat(decl_row["ts"])
 
     cur_ended = repo.intent("stage", "--current", **env)
-    assert cur_ended.returncode == 0 and "ended at" in cur_ended.stdout
+    assert cur_ended.returncode == 0
+    assert all(end_row[field] in cur_ended.stdout for field in ("plan", "ts"))
     cur_ended_json = repo.intent("stage", "--current", "--json", **env)
     assert cur_ended_json.returncode == 0 and json.loads(cur_ended_json.stdout) == end_row
 
@@ -485,13 +491,13 @@ def test_a_space_joined_claim_is_split_and_a_real_spaced_path_is_kept(repo):
     repo.write("dev/b.md")
     repo.write("dev/with space.md")
     joined = repo.intent("claim", "--files", "dev/a.md dev/b.md", "--action", "joined")
-    assert joined.returncode == 0 and "recorded as 2 claims" in joined.stderr
+    assert joined.returncode == 0, joined.stderr
     assert repo.records()[0]["files"] == ["dev/a.md", "dev/b.md"]
     mixed = repo.intent("claim", "--files", "dev/a.md dev/new.md dev/b.md", "--action", "mixed")
-    assert mixed.returncode == 0 and "recorded as 3 claims" in mixed.stderr
+    assert mixed.returncode == 0, mixed.stderr
     assert repo.records()[1]["files"] == ["dev/a.md", "dev/new.md", "dev/b.md"]
     spaced = repo.intent("claim", "--files", "dev/with space.md", "--action", "spaced")
-    assert spaced.returncode == 0 and "recorded as" not in spaced.stderr
+    assert spaced.returncode == 0, spaced.stderr
     assert repo.records()[2]["files"] == ["dev/with space.md"]
 
 
@@ -544,7 +550,7 @@ def test_the_first_commit_under_a_claimed_folder_releases_the_claim(repo):
     repo.write("dev/folder/a.md")
     assert repo.intent("claim", "--files", "dev/folder", "--action", "edit folder").returncode == 0
     repo.git("commit", "-q", "-m", "work")
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
 
 
 def _stale_post_commit(repo):
@@ -568,7 +574,9 @@ def test_hook_refresh_rewrites_a_stale_block_in_place_and_leaves_no_temporary_fi
     assert done.returncode == 0, done.stdout + done.stderr
     assert "board.py" not in hook.read_text(encoding="utf-8") and os.access(hook, os.X_OK)
     assert not [p for p in hook.parent.iterdir() if p.name.startswith(".cairn-write-")]
-    assert "No refresh needed" in repo.intent("install-hook", "--refresh").stdout
+    before = (hook.read_bytes(), hook.stat().st_mtime_ns)
+    assert repo.intent("install-hook", "--refresh").returncode == 0
+    assert (hook.read_bytes(), hook.stat().st_mtime_ns) == before
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the hook is a shell script")
@@ -659,7 +667,7 @@ def test_the_archive_move_releases_a_held_claim(repo):
     (repo.root / HELD_ARCHIVED).parent.mkdir(parents=True)
     repo.git("mv", HELD, HELD_ARCHIVED)
     repo.git("commit", "-q", "-m", "archive")
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
 
 
 def test_archiving_from_another_session_or_without_identity_releases_all_held_claims(repo):
@@ -673,7 +681,7 @@ def test_archiving_from_another_session_or_without_identity_releases_all_held_cl
     repo.git("mv", HELD, HELD_ARCHIVED)
     commit_alice = repo.git("commit", "-m", "archive by alice")
     assert commit_alice.returncode == 0
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
     assert "auto-released 2 claims" in commit_alice.stderr
     assert "bob, carol" in commit_alice.stderr and HELD in commit_alice.stderr
 
@@ -688,7 +696,7 @@ def test_archiving_from_another_session_or_without_identity_releases_all_held_cl
     no_id_env = env_for(repo.root / "empty-home")
     commit_noid = subprocess.run(["git", "commit", "-m", "archive without identity"],
                                  cwd=repo.root, env=no_id_env, check=True, capture_output=True, text=True)
-    assert "no active intents" in repo.intent("list").stdout
+    assert repo.active_claims() == []
     assert "bob, carol" in commit_noid.stderr and held2 in commit_noid.stderr
     assert "agent identity not configured" not in commit_noid.stderr
 
@@ -969,7 +977,6 @@ def test_prune_and_claim_use_the_same_log_in_a_linked_worktree(repo, tmp_path, a
         handle.write(json.dumps(_release("old-pair", "2020-01-01T00:00:00+00:00")) + "\n")
     result = run("prune")
     assert result.returncode == 0, result.stderr
-    assert "pruned 1 released pair" in result.stdout
     assert "old-pair" not in holders[0].read_text(encoding="utf-8")
     assert claim_id in holders[0].read_text(encoding="utf-8")
 

@@ -486,7 +486,8 @@ def test_tampered_record_on_a_shipped_script_still_fails(wrapper_project, capsys
     capsys.readouterr()
 
     assert _verify(wrapper_project) == 1
-    assert f"missing: {script['dst']}" in capsys.readouterr().err
+    assert script["dst"] in capsys.readouterr().err
+    assert not (wrapper_project / script["dst"]).exists()
     assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(wrapper_project))
 
 
@@ -502,7 +503,8 @@ def test_tampered_record_on_agents_md_still_fails(wrapper_project, capsys):
     capsys.readouterr()
 
     assert _verify(wrapper_project) == 1
-    assert "missing: AGENTS.md" in capsys.readouterr().err
+    assert agents["dst"] in capsys.readouterr().err
+    assert not (wrapper_project / agents["dst"]).exists()
     assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(wrapper_project))
 
 
@@ -521,8 +523,9 @@ def test_two_wrapper_records_do_not_hide_a_deleted_file(wrapper_project, capsys)
 
     assert _verify(wrapper_project) == 1
     err = capsys.readouterr().err
-    assert "missing: VENDOR.md" in err
-    assert f"missing: {script['dst']}" in err
+    assert WRAPPER in err and script["dst"] in err
+    assert not (wrapper_project / WRAPPER).exists()
+    assert not (wrapper_project / script["dst"]).exists()
     assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(wrapper_project))
 
 

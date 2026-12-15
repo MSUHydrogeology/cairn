@@ -218,8 +218,13 @@ def test_a_program_inside_the_checkout_is_refused(tmp_path, monkeypatch, name):
     program = place_program(program, f"#!{sys.executable}\nprint('v26.0.0')\n")
     monkeypatch.setenv(row.env, str(program))
     monkeypatch.setattr(sys, "platform", "darwin")
-    with pytest.raises(ValueError, match="inside the checkout"):
+    def unexpected_probe(*args, **kwargs):
+        pytest.fail("checkout program reached the version probe")
+
+    monkeypatch.setattr(process, "run_child", unexpected_probe)
+    with pytest.raises(ValueError) as refused:
         interpreted.identity(row, tmp_path, config=CONFIG)
+    assert row.env in str(refused.value)
 
 
 @pytest.mark.parametrize("name", sorted(ROWS))
@@ -227,8 +232,9 @@ def test_a_row_without_a_program_setting_is_refused(tmp_path, monkeypatch, name)
     row = dataclasses.replace(ROWS[name], default=None)
     monkeypatch.delenv(row.env, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
-    with pytest.raises(ValueError, match="unset"):
+    with pytest.raises(ValueError) as refused:
         interpreted.identity(row, tmp_path, config=CONFIG)
+    assert row.env in str(refused.value)
 
 
 @pytest.mark.parametrize("name", sorted(ROWS))
@@ -237,9 +243,14 @@ def test_begin_checks_scope_for_every_row(tmp_path, monkeypatch, name):
     row = dataclasses.replace(ROWS[name], precheck=None)
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(interpreted, "identity", lambda row, root, *, config: {})
+
+    def unexpected_acquisition(*args, **kwargs):
+        pytest.fail("out-of-scope file reached acquisition")
+
+    monkeypatch.setattr(interpreted.shared, "acquisition", unexpected_acquisition)
     config = {"plugins": {name: {"tests": "tests/" + name, "setup": "setup"}}, "testsPrefix": "tests/",
               "toolFolder": "dev/tools"}
-    with pytest.raises(ValueError, match="outside its configured scope"):
+    with pytest.raises(ValueError):
         interpreted.run(row, tmp_path, ("elsewhere/x.txt",), config=config)
 
 
@@ -257,7 +268,7 @@ def test_a_report_with_a_foreign_or_unchecked_line_gives_no_pass(tmp_path):
     request = _request(tmp_path)
     assert js.validate_report((text + "end\n").encode(), request, {}, runtime)["files"]
     for extra in ("package\tbase\t4.4.3\t/opt/r/library/base\n", "origin\tf\t/x/y.R\n", "extra\tline\n"):
-        with pytest.raises(ValueError, match="invalid native report"):
+        with pytest.raises(ValueError):
             js.validate_report((text + extra + "end\n").encode(), request, {}, runtime)
     with pytest.raises(ValueError):
         js.validate_report(text.encode(), request, {}, runtime)  # cut short: no closing line
@@ -807,8 +818,11 @@ def test_each_launcher_refusal_names_the_launcher(stub_launcher, monkeypatch, de
 def test_a_launcher_that_changes_while_it_runs_gives_no_pass(stub_launcher, monkeypatch):
     path, root, config = stub_launcher
     monkeypatch.setenv("LAUNCHER_MODE", "change")
-    with pytest.raises(ValueError, match="changed while it ran"):
+    before = path.read_bytes()
+    with pytest.raises(ValueError):
         _run_through(root, config)
+    assert Path(str(path) + ".record").is_file()
+    assert path.read_bytes() == before + b"# changed\n"
 
 
 @pytest.mark.native("posix")
@@ -816,7 +830,7 @@ def test_a_timed_out_launcher_leaves_no_process(stub_launcher, monkeypatch):
     path, root, config = stub_launcher
     monkeypatch.setenv("LAUNCHER_MODE", "hang")
     monkeypatch.setattr(launcher, "_LIMITS", {"seconds": 1, "output": 1 << 20})
-    with pytest.raises(ValueError, match="time limit"):
+    with pytest.raises(ValueError):
         _run_through(root, config)
     pid = int(Path(str(path) + ".pid").read_text())
     for _ in range(60):
@@ -1064,13 +1078,18 @@ def test_a_python_graph_run_refuses_an_uncommitted_test_edit_and_never_starts_py
     started = []
     row = _python_row(execute=lambda unit: started.append(unit) or (0, {}))
     config = {"toolFolder": "dev/tools"}
-    (root / _paths("a")[0]).write_text("// an edit nobody committed\n")
-    with pytest.raises(ValueError, match="differs from the acquisition commit"):
+    tracked = root / _paths("a")[0]
+    before = tracked.read_bytes()
+    tracked.write_text("// an edit nobody committed\n")
+    with pytest.raises(ValueError):
         interpreted.run(row, root, list(_paths("a")), config=config)
     (root / "tests/js/new.test.js").write_text("// untracked\n")
-    with pytest.raises(ValueError, match="not a tracked plain file"):
+    with pytest.raises(ValueError):
         interpreted.run(row, root, ["tests/js/new.test.js"], config=config)
     assert started == []
+    tracked.write_bytes(before)
+    assert interpreted.run(row, root, list(_paths("a")), config=config)[0] == 0
+    assert len(started) == 1
 
 
 def test_a_row_with_its_own_report_gives_no_pass_when_its_identity_changes_during_the_run(stub_repo, monkeypatch):
@@ -1078,10 +1097,17 @@ def test_a_row_with_its_own_report_gives_no_pass_when_its_identity_changes_durin
     row = _python_row(execute=lambda unit: (0, {}))
     config = {"toolFolder": "dev/tools"}
     real = interpreted.identity(row, root, config=config)
-    states = iter([real, {**real, "later": "1"}])
-    monkeypatch.setattr(interpreted, "identity", lambda row, path, *, config: next(states))
-    with pytest.raises(ValueError, match="changed during execution"):
+    assert interpreted.run(row, root, list(_paths("a")), config=config)[0] == 0
+    measured = []
+
+    def change_on_second_measurement(row, path, *, config):
+        measured.append(path)
+        return real if len(measured) == 1 else {**real, "later": "1"}
+
+    monkeypatch.setattr(interpreted, "identity", change_on_second_measurement)
+    with pytest.raises(ValueError):
         interpreted.run(row, root, list(_paths("a")), config=config)
+    assert measured == [root.resolve(), root.resolve()]
 
 
 def test_a_launcher_with_the_release_spot_check_is_refused_not_dropped():

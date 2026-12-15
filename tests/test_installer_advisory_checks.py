@@ -51,7 +51,6 @@ LOCK_REL = "dev/.cairn/cairn-lock.yml"
 README_DST = "dev/README.md"
 README_SRC = Path("core") / "dev" / "README.md"
 HEADING = "# dev/ — the development coordination space\n"
-NEW_SLOT_TAIL = " -- new in this upgrade. Fill it, or write N/A: <reason>."
 
 _requires_templates = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
@@ -226,8 +225,8 @@ def flag_lines(out: str) -> list[str]:
 def names_in(line: str) -> tuple[list[str], int]:
     """The names a `[new slot]` line lists, and the N of `(and N more)` (0 when
     absent).  The line is `  [new slot] <dst>: <names> -- new in this upgrade...`."""
-    assert line.endswith(NEW_SLOT_TAIL), line[-200:]
-    body = line[len("  [new slot] "):-len(NEW_SLOT_TAIL)]
+    body, _, guidance = line.removeprefix("  [new slot] ").partition(" -- ")
+    assert "N/A: <reason>" in guidance, line
     _dst, _, names = body.partition(": ")
     more = 0
     m = re.search(r" \(and (\d+) more\)$", names)
@@ -246,8 +245,6 @@ def summary_has(out: str, label: str, dst: str) -> bool:
 
 
 CHANGED_PREFIX = "  [changed slot placeholder] "
-CHANGED_TAIL = (" -- upstream changed this placeholder; your filled text is kept. "
-                "Compare it with the new upstream text.")
 
 
 def changed_slot_lines(out: str) -> list[str]:
@@ -256,8 +253,7 @@ def changed_slot_lines(out: str) -> list[str]:
 
 def changed_names_in(line: str) -> tuple[list[str], int]:
     """Like `names_in`, for a `[changed slot placeholder]` line."""
-    assert line.endswith(CHANGED_TAIL), line[-200:]
-    body = line[len(CHANGED_PREFIX):-len(CHANGED_TAIL)]
+    body = line.removeprefix(CHANGED_PREFIX).partition(" -- ")[0]
     _dst, _, names = body.partition(": ")
     more = 0
     m = re.search(r" \(and (\d+) more\)$", names)
@@ -317,10 +313,11 @@ def _hostile_malformed_adopter(sc: Scenario) -> None:
 @_requires_templates
 def test_file_without_added_slot_prints_no_new_slot_line(scenario):
     """Pins today's silence: a prose-only upstream change names nothing."""
+    before = read_readme(scenario)
     release = scenario.new_release(lambda t: t + "\nOne more sentence upstream.\n")
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
-    assert "Cairn upgrade -- plan" in proc.stdout
+    assert read_readme(scenario) == before
     assert new_slot_lines(proc.stdout) == []
 
 
@@ -349,19 +346,19 @@ def test_slot_the_adopter_deleted_is_not_named(scenario):
     release = scenario.new_release(lambda t: with_slot_after_heading(t, "fresh-slot"))
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
-    assert new_slot_lines(proc.stdout) == [
-        "  [new slot] dev/README.md: fresh-slot" + NEW_SLOT_TAIL
-    ], proc.stdout
+    line, = new_slot_lines(proc.stdout)
+    assert README_DST in line and names_in(line) == (["fresh-slot"], 0)
 
 
 @_requires_templates
 def test_slot_the_adopter_already_has_is_not_named(scenario):
     """The adopter added the same slot the release now adds."""
-    write_readme(scenario, with_slot_after_heading(read_readme(scenario), "fresh-slot"))
+    before = with_slot_after_heading(read_readme(scenario), "fresh-slot")
+    write_readme(scenario, before)
     release = scenario.new_release(lambda t: with_slot_after_heading(t, "fresh-slot"))
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
-    assert "Cairn upgrade -- plan" in proc.stdout
+    assert read_readme(scenario) == before
     assert new_slot_lines(proc.stdout) == []
 
 
@@ -381,9 +378,8 @@ def test_lockfile_token_value_carrying_a_slot_pair_adds_no_name(scenario):
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
     # The real slot is named (the instrument works); the injected one is not.
-    assert new_slot_lines(proc.stdout) == [
-        "  [new slot] dev/README.md: fresh-slot" + NEW_SLOT_TAIL
-    ], proc.stdout
+    line, = new_slot_lines(proc.stdout)
+    assert README_DST in line and names_in(line) == (["fresh-slot"], 0)
 
 
 @_requires_templates
@@ -402,9 +398,8 @@ def test_lockfile_token_value_in_the_old_template_hides_no_name(scenario):
     release = scenario.new_release(lambda t: with_slot_after_heading(t, "fresh-slot"))
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
-    assert new_slot_lines(proc.stdout) == [
-        "  [new slot] dev/README.md: fresh-slot" + NEW_SLOT_TAIL
-    ], proc.stdout
+    line, = new_slot_lines(proc.stdout)
+    assert README_DST in line and names_in(line) == (["fresh-slot"], 0)
 
 
 @_requires_templates
@@ -420,7 +415,7 @@ def test_token_value_that_breaks_the_new_text_still_reports_error(scenario):
     assert proc.returncode == 0, proc.stderr
     assert summary_has(proc.stdout, "error", README_DST), proc.stdout
     (flag,) = [ln for ln in flag_lines(proc.stdout) if README_DST in ln]
-    assert "malformed slots:" in flag, flag
+    assert "unclosed" in flag, flag
 
 
 @_requires_templates
@@ -450,9 +445,10 @@ def test_unfilled_empty_or_unchanged_slot_prints_no_changed_line(scenario, case)
     elif case == "unchanged":
         fill_existing_slot(scenario)
         edit = lambda t: t + "\nOne more sentence upstream.\n"  # noqa: E731
+    before = read_readme(scenario)
     proc = upgrade(scenario, scenario.new_release(edit))
     assert proc.returncode == 0, proc.stderr
-    assert "Cairn upgrade -- plan" in proc.stdout
+    assert read_readme(scenario) == before
     assert changed_slot_lines(proc.stdout) == []
 
 
@@ -573,7 +569,7 @@ def test_malformed_adopter_file_still_reports_error_never_clean(scenario):
     assert proc.returncode == 0, proc.stderr
     assert summary_has(proc.stdout, "error", README_DST), proc.stdout
     (flag,) = [ln for ln in flag_lines(proc.stdout) if README_DST in ln]
-    assert "malformed slots:" in flag, flag
+    assert "broken" in flag, flag
     assert new_slot_lines(proc.stdout) == []
 
 
@@ -690,7 +686,7 @@ def test_install_counts_crlf_files_in_the_index(
         assert re.search(r"\[note\] 2 [^\n]*i/crlf", report)
     elif case == "read-unavailable":
         assert "ls-files --eol" in report
-        assert "file(s) in the Git index have CRLF" not in report
+        assert "i/crlf" not in report
     else:
         assert "i/crlf" not in report
         assert "ls-files --eol" not in report

@@ -269,8 +269,10 @@ def test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reas
     assert [(g["tool"], g["replies"]) for g in report["session_by_tool"]] == [("claude", 3)]
     assert report["session_unnamed"]["replies"] == 1
     text = render(report)
-    assert "This session, by tool, model and tier" in text
-    assert "not counted above, 1 replies: the provider names no session" in text
+    assert any("claude" in line and "3" in line for line in text.splitlines())
+    assert any(str(report["session_unnamed"]["replies"]) in line
+               and report["session_unnamed"]["reason"] in line
+               for line in text.splitlines())
     assert "|" not in text
 
 
@@ -313,8 +315,8 @@ def test_bare_status_reports_enabled_separately_from_unavailable(tmp_path, monke
     enabled = Setup(tmp_path / "enabled")
     code_text, out_text = run_meter(enabled, monkeypatch, capsys)
     assert code_text == 5
-    assert ("meter: enabled; this command reads only the settings and collects nothing, so usage is unknown here. "
-            "Run `meter.py refresh --report` to collect and show it.") in out_text
+    assert "meter.py refresh --report" in out_text
+    assert not (enabled.home / ".cairn/meter").exists()
 
     code_json, out_json = run_meter(enabled, monkeypatch, capsys, "--json")
     assert code_json == 5
@@ -327,7 +329,10 @@ def test_bare_status_reports_enabled_separately_from_unavailable(tmp_path, monke
     broken.write_private(broken.home / ".cairn/meter.json", b"{not valid json")
     code_broken, out_broken = run_meter(broken, monkeypatch, capsys)
     assert code_broken == 5
-    assert "meter: unavailable; usage remains unknown for all supported tools" in out_broken
+    assert "meter.py refresh --report" not in out_broken
+    assert not (broken.home / ".cairn/meter").exists()
+    code_broken, out_broken = run_meter(broken, monkeypatch, capsys, "--json")
+    assert code_broken == 5 and json.loads(out_broken) == payload
 
 
 def _ratio(setup, monkeypatch, capsys):
@@ -1145,14 +1150,14 @@ def test_meter_day_refusals(tmp_path, monkeypatch, capsys, reason):
         config["enabled"] = False
         setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
         code, out = run_meter(setup, monkeypatch, capsys, "day")
-        assert code == 0 and "meter day: disabled" in out
+        assert code == 0 and out.strip().endswith(": disabled")
         return
     if reason == "unconfigured":
         other = tmp_path / "other"
         other.mkdir()
         setup.project = other
         code, out = run_meter(setup, monkeypatch, capsys, "day")
-        assert code == 5 and "meter day:" in out
+        assert code == 5 and "project_path_unapproved" in out
         return
     write_logs(setup, "claude")
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
