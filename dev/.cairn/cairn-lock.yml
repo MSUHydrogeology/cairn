@@ -20,7 +20,7 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:7d02ac6f66a6c1f7c8ce7d19bf37fd2f695e04c8cfed9362120c15acfa1c8263",
+      "hash": "sha256:4026ba60dccdaaaf4c61e9258760eda0b13b91b403e8b4c55db2a0127d0658dc",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -252,7 +252,7 @@
     },
     {
       "dst": "dev/modules/remote.md",
-      "hash": "sha256:eae35a8e30531ba21cea9a925c91c1dded3d2329c40d41d9b8811da533907ba7",
+      "hash": "sha256:839ea580733945e8d892c587c9185f0a678890462bca8c3a5eb0bb90ed1f8ba6",
       "src": "modules/team-gated/remote.md",
       "unrecoverable_base": true,
       "verbatim": false

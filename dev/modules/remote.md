@@ -8,7 +8,9 @@
 
 ## What it does
 
-`python dev/tools/remote.py sync <host>` copies the current branch to the host's checkout. `python dev/tools/remote.py run <host> -- <command>` runs one command there, with a private scratch folder. `check` and `clean` only report. `test_graph.py run --launcher cairn-remote ...` runs the whole graph on the host.
+**Before syncing**, confirm the host may receive the current branch, all local tags, and the full history reachable from them. Give each project its own `transfer` folder. After updating the checkout, `sync` tries to delete every other `cairn-*.bundle` in that folder, including bundles from other projects.
+
+`python dev/tools/remote.py sync <host>` transfers the bundle and fast-forwards the host’s checkout. `python dev/tools/remote.py run <host> -- <command>` runs one command there, with a private scratch folder. `check` and `clean` only report. `test_graph.py run --launcher cairn-remote ...` runs the whole graph on the host.
 
 Graph launchers read `~/.cairn/remotes.json`. When running `remote.py` directly, set `CAIRN_REMOTES` to use a different file. Give each SSH host the keys `ssh`, `os` (`posix` or `windows`), `checkout`, `transfer` and `python`. The tool's docstring shows an example.
 
