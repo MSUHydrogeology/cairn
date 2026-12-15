@@ -307,8 +307,19 @@ def test_project_build_strips_credentials_and_separates_same_stem_tests(tmp_path
 @pytest.mark.parametrize('mode', ['missing', 'duplicate', 'linked'])
 def test_project_build_refuses_missing_and_duplicate_outputs(tmp_path, monkeypatch, mode):
     state, files = _project_build_fixture(tmp_path, monkeypatch, mode)
-    with pytest.raises(ValueError, match='output'):
+    with pytest.raises(ValueError) as exc:
         build._project_build(state, files)
+    first, second = state.build / 'test-0', state.build / 'test-1'
+    assert first.is_file()
+    assert (state.build / 'credential').read_text() == 'absent'
+    if mode == 'missing':
+        assert isinstance(exc.value.__cause__, FileNotFoundError)
+        assert exc.value.__cause__.filename == str(second)
+        assert not second.exists()
+    else:
+        assert exc.value.__cause__ is None
+        assert first.samefile(second)
+        assert second.is_symlink() == (mode == 'linked')
 
 
 def _wrapper_compiler_stub(tmp_path, compiler):
@@ -412,9 +423,9 @@ def test_compiled_runner_validates_and_binds_build_settings():
     runner['validate_settings'](entry)
     assert runner['project_inputs'](entry) == {'scripts/build', 'Makefile', 'cmake/options.cmake'}
     assert runner['project_settings'](entry) == {key: entry[key] for key in ('cc', 'build', 'build_files')}
-    with pytest.raises(ValueError, match='tracked files'):
+    with pytest.raises(ValueError, match='build_files'):
         runner['validate_settings']({**entry, 'build': ['make'], 'build_files': []})
-    with pytest.raises(ValueError, match='checkout-relative'):
+    with pytest.raises(ValueError, match='build_files'):
         runner['validate_settings']({**entry, 'build_files': ['../secret']})
     linked = {'tests': 'tests', 'setup': 'setup.c', 'canaries': ['tests/test_a.c'],
               'link': ['-framework', 'Accelerate', '-llapack']}
@@ -539,6 +550,13 @@ def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, 
 
 def test_compiler_log_refuses_malformed_records(tmp_path):
     log = tmp_path / 'compiler.log'
-    log.write_text('{"program": "/bin/cc", "role": "cc", "args": "not a list"}\n')
-    with pytest.raises(ValueError, match='invalid compiler log'):
+    record = {"program": "/bin/cc", "role": "cc", "args": ["-c"],
+              "cwd": str(tmp_path), "dependencies": ""}
+    log.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    assert build.read_log(log) == [record]
+    invalid = json.dumps(record | {"args": "not a list"}) + "\n"
+    log.write_text(invalid, encoding="utf-8")
+    with pytest.raises(ValueError) as exc:
         build.read_log(log)
+    assert exc.value.__cause__ is None
+    assert log.read_text(encoding="utf-8") == invalid

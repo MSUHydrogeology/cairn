@@ -396,16 +396,18 @@ def test_a_blob_that_reads_none_is_sized_to_tell_over_the_cap_from_missing(repo,
     cap = git.BLOB_LIMIT_MAX_BYTES
     # (a) a refused form, an absent Git or a timeout is a failure, never the stand-in
     for state, code in (("failed", None), ("timeout", None), ("failed", 0)):
-        _planted_blobs(monkeypatch, [blob], lambda form: Result(state, code, b"", "git-start-failed"))
-        with pytest.raises(RuntimeError, match="git cat-file failed"):
+        asked = _planted_blobs(monkeypatch, [blob], lambda form: Result(state, code, b"", "git-start-failed"))
+        with pytest.raises(RuntimeError, match="git-start-failed"):
             trees._read_blobs(repo, [blob], {blob: "src/big.py"})
+        assert asked == [("cat-file", "-s", blob)]
     # (b) Git's answer for an absent object
     _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 128, b"", None))
     assert trees._read_blobs(repo, [blob]) == {blob: b"\0missing " + blob.encode()}
     # (c) over the cap raises naming the file; at the cap reads as the stand-in
     _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 0, b"%d\n" % (cap + 1), None))
-    with pytest.raises(RuntimeError, match=r"src/big\.py is over the 256 MiB read cap"):
+    with pytest.raises(RuntimeError) as exc:
         trees._read_blobs(repo, [blob], {blob: "src/big.py"})
+    assert "src/big.py" in str(exc.value) and "256 MiB" in str(exc.value)
     _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 0, b"%d\n" % cap, None))
     assert trees._read_blobs(repo, [blob]) == {blob: b"\0missing " + blob.encode()}
     # (d) anything else raises
@@ -689,8 +691,9 @@ def test_the_session_kernel_loads_once_and_refuses_a_tool_folder_without_a_plain
             make_symlink(tools / "_session", repository_root(Path(__file__)) / "dev/tools/_session",
                          target_is_directory=True)
         monkeypatch.setattr(paths, "_KERNEL", None)
-        with pytest.raises(RuntimeError, match="session kernel"):
+        with pytest.raises(RuntimeError, match="_session"):
             paths.session_kernel()
+        assert paths._KERNEL is None
 
 
 def test_the_strict_listing_names_each_blob_and_refuses_an_entry_that_is_not_a_blob(repo):
@@ -752,5 +755,6 @@ def test_a_candidate_rechecks_its_checkout_and_names_what_a_release_compares(rep
     assert candidate.origin({"PATH": "/bin"}) == origin
     assert candidate.origin({"PATH": "/usr/bin"})["environment"] != origin["environment"]
     (repo / "tests" / "test_a.py").write_bytes(b"def test_a():\n    assert 0\n")
-    with pytest.raises(ValueError, match="changed"):
+    with pytest.raises(ValueError, match=r"tests/test_a\.py"):
         candidate.verify()
+    assert checked == [{"tests/test_a.py"}]
