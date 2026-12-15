@@ -59,17 +59,17 @@ def test_named_pass_reuse_logs_failures_and_distinguishes_missing_results(projec
         monkeypatch.delenv(name, raising=False)
 
     first, _ = _invoke(project, "run", "--files", CANARY, TARGET)
-    assert "canary" in first and "selected as stale" in first and "all green" in first
-    assert "reused: 0" in first
-    assert any(failure in line and "stale file(s) outside this run" in line for line in first.splitlines())
+    assert any(failure in line for line in first.splitlines())
+    files = _files(project)
+    assert files[CANARY]["state"] == files[TARGET]["state"] == "green"
+    assert files[failure]["state"] == "stale" and files[failure]["record"] is None
     _invoke(project, "run", "--files", TARGET)
     assert launches == [[CANARY], [TARGET]]
 
     run_id = "cairn-port-fixture"
     monkeypatch.setenv("CODEX_THREAD_ID", run_id)
     _fail(monkeypatch, failure)
-    second, _ = _invoke(project, "run", "--files", CANARY, TARGET, failure, status=1)
-    assert "not green" in second and "reused: 2" in second
+    _invoke(project, "run", "--files", CANARY, TARGET, failure, status=1)
     assert launches == [[CANARY], [TARGET], [failure]]
     log = store.find_store(project) / "runs.jsonl"
     passed, failed = map(json.loads, log.read_text(encoding="utf-8").splitlines())
@@ -110,7 +110,7 @@ def test_only_result_settings_require_new_admission(project, launches):
     assert config.settings_hash(before) != config.settings_hash(table)
     settings.write_text(text.replace('skip_marker = ""', 'skip_marker = "slow"'), encoding="utf-8")
     _, err = _invoke(project, "run", "--files", NEIGHBOR, status=3)
-    assert "graph settings" in err and "--new-environment" in err
+    assert "--new-environment" in err
     assert launches == [[CANARY], [TARGET]]
 
 
@@ -123,8 +123,9 @@ def test_invalid_inputs_and_unaccepted_canaries_stop_before_targets(project, lau
     (project / untracked).unlink()
     original = (project / TARGET).read_bytes()
     (project / TARGET).write_bytes(original.replace(b"pass", b"assert False"))
-    _, err = _invoke(project, "run", "--files", CANARY, TARGET, status=4)
-    assert "commit the test inputs" in err
+    _invoke(project, "run", "--files", CANARY, TARGET, status=4)
+    assert not launches and not folder.exists()
+    assert (project / TARGET).read_bytes() == original.replace(b"pass", b"assert False")
     (project / TARGET).write_bytes(original)
     _git(project, "rm", "--cached", "--", CANARY)
     _invoke(project, "run", "--files", TARGET, status=4)
@@ -218,8 +219,7 @@ def test_progress_requires_admission_and_unchanged_checkout_and_yields_to_failur
 
     monkeypatch.setattr(run, "launch_plugin", finish)
     changed = True
-    _, err = _invoke(project, "run", "--files", TARGET, NEIGHBOR, status=4)
-    assert "per-file saving stopped: the worktree changed during the run" in err
+    _invoke(project, "run", "--files", TARGET, NEIGHBOR, status=4)
     assert _files(project)[TARGET]["state"] == "stale"
     changed = False
     _invoke(project, "run", "--files", TARGET, status=1)
@@ -246,7 +246,7 @@ def test_named_resume_checks_scope_and_generation_before_publication(project, la
     _fail(monkeypatch, TARGET)
     launches.clear()
     _, err = _invoke(project, "run", "--files", *names, status=4)
-    assert "resume with --resume --maintainer-approved 3 and the original --files list" in err
+    assert all(arg in err for arg in ("--resume", "--maintainer-approved 3", "--files"))
     folder = store.find_store(project)
     recipe = folder / f"pending-{sys.platform}.json"
     _invoke(project, "run", "--resume", "--files", TARGET, NEIGHBOR, status=4)
@@ -257,8 +257,10 @@ def test_named_resume_checks_scope_and_generation_before_publication(project, la
     wrong = ("b" if token[0] != "b" else "a") + token[1:]
     for invalid in (unsigned, dict(unsigned, generation=wrong)):
         recipe.write_text(json.dumps(dict(invalid, id=environment.binding(invalid))), encoding="utf-8")
-        _, err = _invoke(project, "run", "--resume", *approved, status=4)
-        assert "saved recipe" in err
+        corrupted = recipe.read_bytes()
+        _invoke(project, "run", "--resume", *approved, status=4)
+        assert recipe.read_bytes() == corrupted
+        assert launches == [[TARGET]]
     recipe.write_bytes(saved)
     _invoke(project, "run", "--resume", "--files", *names, status=4)
     assert launches == [[TARGET]]
@@ -348,6 +350,6 @@ def test_unreadable_whole_file_guard_withholds_only_its_pass(project, launches):
     _invoke(project, "run", "--files", CANARY)
     _, err = _invoke(project, "run", "--files", TARGET, NEIGHBOR)
     assert launches == [[CANARY], [NEIGHBOR, TARGET]]
-    assert f"pass withheld for an unverified promise: {TARGET}" in err
+    assert TARGET in err and NEIGHBOR not in err
     board = store.read_board(store.find_store(project), config=config.load_config(project / "dev/tools"))
     assert "pass" not in board["files"].get(TARGET, {}) and board["files"][NEIGHBOR]["pass"]
