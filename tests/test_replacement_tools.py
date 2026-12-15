@@ -213,14 +213,14 @@ class TestTheBoardReadsHeadersAndJudgesNothing:
                         "**Status**: awaiting-decision")
         entries, lines = _maintainer_view(tmp_path, capsys)
         assert [e[1] for e in entries] == ["2026-01-01-a-decide"]
-        unlisted = [l for l in lines if l.startswith("board: not listed")]
-        assert len(unlisted) == 1
-        assert "pushes" in unlisted[0] and "no artifact or row declares" in unlisted[0]
-        assert any("dev/PLANNING.md is missing" in l for l in lines)
+        assert sum("git status" in line for line in lines) == 1
+        missing = [line for line in lines if "dev/PLANNING.md" in line]
+        assert len(missing) == 1
 
         (tmp_path / "dev" / "PLANNING.md").write_text("# Board\n", encoding="utf-8")
-        _, lines = _maintainer_view(tmp_path, capsys)
-        assert not any("missing" in l for l in lines)
+        empty_entries, empty_lines = _maintainer_view(tmp_path, capsys)
+        assert empty_entries == entries
+        assert empty_lines == [line for line in lines if line not in missing]
 
     def test_every_value_the_view_prints_is_encoded(
             self, tmp_path, capsys) -> None:
@@ -351,9 +351,15 @@ class TestTheAuditReportKeepsSidefileAttributionHonest:
         output = capsys.readouterr().out
         assert "parent -- review-evidence=2 independent-review=unknown" in output
         assert "parent.code-review.md -> parent" in output
-        assert "orphan.security-review.md -> parent unresolved or ambiguous" in output
+        [orphan] = [line for line in output.splitlines() if "orphan.security-review.md" in line]
+        assert "review-evidence=2" in output
         assert "independent-review=unknown" in output
         assert "orphan.security-review.md" not in output.split("parent --", 1)[0]
+        (archive / "orphan.security-review.md").unlink()
+        assert audit.main(["--root", str(tmp_path)]) == 0
+        without_orphan = capsys.readouterr().out
+        assert orphan not in without_orphan
+        assert "parent -- review-evidence=2" in without_orphan
 
     def test_explicit_parent_path_must_resolve_uniquely(self, tmp_path, capsys) -> None:
         archive = tmp_path / "dev" / "plans" / "archive"
@@ -375,10 +381,19 @@ class TestTheAuditReportKeepsSidefileAttributionHonest:
         for stem in ("one", "two"):
             (archive / f"{stem}.md").write_text(
                 "**Status**: archived\n", encoding="utf-8")
-        (archive / "ambiguous.review.md").write_text(
+        review = archive / "ambiguous.review.md"
+        review.write_text(
             "**Parent artifact**: one.md\n**Parent plan**: two.md\n",
             encoding="utf-8")
         assert audit.main(["--root", str(tmp_path)]) == 0
         output = capsys.readouterr().out
-        assert "ambiguous.review.md -> parent unresolved or ambiguous" in output
-        assert "1 unresolved" in output
+        assert sum("ambiguous.review.md" in line for line in output.splitlines()) == 1
+        for stem in ("one", "two"):
+            assert f"{stem} -- review-evidence=0" in output
+
+        review.write_text("**Parent artifact**: one.md\n", encoding="utf-8")
+        assert audit.main(["--root", str(tmp_path)]) == 0
+        resolved = capsys.readouterr().out
+        assert "ambiguous.review.md -> one" in resolved
+        assert "one -- review-evidence=1" in resolved
+        assert "two -- review-evidence=0" in resolved

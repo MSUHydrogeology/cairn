@@ -705,8 +705,13 @@ def test_the_strict_listing_names_each_blob_and_refuses_an_entry_that_is_not_a_b
     assert trees.list_revision_strict(repo, head) == {"tests/test_a.py": ("100644", _blob(repo, "tests/test_a.py"))}
     _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{head},vendored")
     _git(repo, "commit", "-qm", "A submodule entry")
-    with pytest.raises(ValueError, match="unsupported entry"):
-        trees.list_revision_strict(repo, trees.verify_revision(repo, "HEAD"))
+    updated = trees.verify_revision(repo, "HEAD")
+    assert _git(repo, "ls-tree", updated, "--", "vendored").splitlines() == [
+        f"160000 commit {head}\tvendored".encode()]
+    with pytest.raises(ValueError):
+        trees.list_revision_strict(repo, updated)
+    assert trees.list_revision_strict(repo, head) == {
+        "tests/test_a.py": ("100644", _blob(repo, "tests/test_a.py"))}
 
 
 @pytest.mark.parametrize("change", ["extra", "ignored", "missing", "modified", "linked", "mode"])

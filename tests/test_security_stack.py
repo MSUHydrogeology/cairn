@@ -474,7 +474,7 @@ class TestAuditRootsManifest:
         m = tmp_path / "roots.txt"
         m.write_text(
             f"# content-scan-roots v1\n{entry}\n", encoding="utf-8")
-        with pytest.raises(csr.AuditError, match="Git option"):
+        with pytest.raises(csr.AuditError, match=re.escape(repr(entry.lstrip("!")))):
             csr.load_audit_roots(m, tmp_path)
 
     def test_missing_sentinel_refused(self, csr, tmp_path):
@@ -1026,12 +1026,15 @@ class TestOrchestrator:
     def test_an_edited_repo_root_helper_fails_the_preflight(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
         helper = root / "dev" / "tools" / "tool_startup.py"
+        original = helper.read_bytes()
+        orch.integrity_preflight(root, lock)
         # A comment line keeps the file importable, so only the hash can object.
         helper.write_text(helper.read_text(encoding="utf-8") + "\n# edited\n",
                           encoding="utf-8")
-        with pytest.raises(orch.AuditDegraded,
-                           match="dev/tools/tool_startup.py.*does not match its lockfile hash"):
+        with pytest.raises(orch.AuditDegraded, match=r"dev/tools/tool_startup\.py"):
             orch.integrity_preflight(root, lock)
+        helper.write_bytes(original)
+        orch.integrity_preflight(root, lock)
 
     def test_python_package_validation(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
@@ -1419,23 +1422,25 @@ class TestOneContentScanTool:
             assert result["schema"] == "cairn.security.capability-result.v1"
             assert result["result"] == {0: "CLEAN", 10: "FINDINGS", 20: "DEGRADED"}[expected]
 
-    @pytest.mark.parametrize("case,reason", [
-        pytest.param("planted", "8 required roots", id="planted"),
-        pytest.param("untracked", "1 required root", id="untracked-required-root"),
-        pytest.param("no-manifest", "could not build its audited file list", id="no-manifest"),
-        pytest.param("no-baseline", "scan did not complete", id="no-baseline"),
-        pytest.param("stale", "reviewed baseline disagrees", id="stale-baseline"),
+    @pytest.mark.parametrize("case,audit_status", [
+        pytest.param("planted", 2, id="planted"),
+        pytest.param("untracked", 2, id="untracked-required-root"),
+        pytest.param("no-manifest", 2, id="no-manifest"),
+        pytest.param("no-baseline", 2, id="no-baseline"),
+        pytest.param("stale", 3, id="stale-baseline"),
     ])
-    def test_degraded_details_name_the_gap(self, tmp_path, case, reason):
+    def test_degraded_details_name_the_gap(self, tmp_path, case, audit_status):
         source = (CAIRN_ROOT / "dev/tools/_security/content/__init__.py"
                   if case == "no-manifest" else _SCAN_SRC)
-        script = _scan_tree(tmp_path, roots=case != "no-manifest",
-                            stale=case == "stale", source=source)
+        script = _scan_tree(tmp_path, source=source)
+        clean = _run_scan(tmp_path, script, "--dispatcher")
+        assert clean.returncode == 0 and json.loads(clean.stdout)["result"] == "CLEAN"
         settings = tmp_path / "dev" / ".cairn"
+        manifest = settings / "content_scan_roots.txt"
+        baseline = settings / "content_scan_residuals.txt"
         if case == "planted":
             planted = ["\x1b" + "n" * 100, "n" * 90]
             planted.extend(f"missing{number}" for number in range(1, 7))
-            manifest = settings / "content_scan_roots.txt"
             manifest.write_text(
                 manifest.read_text(encoding="utf-8")
                 + "".join(f"!{root}\n" for root in planted),
@@ -1444,29 +1449,40 @@ class TestOneContentScanTool:
             subprocess.run(["git", "rm", "--cached", "-q", "AGENTS.md"],
                            cwd=tmp_path, check=True, capture_output=True)
         elif case == "no-baseline":
-            (settings / "content_scan_residuals.txt").unlink()
+            baseline.unlink()
+        elif case == "no-manifest":
+            manifest.unlink()
+        elif case == "stale":
+            with baseline.open("a", encoding="utf-8") as handle:
+                handle.write("dev/gone.md:egress:0123456789ab\n")
 
+        before = {path.name: path.read_bytes() for path in settings.iterdir()}
         done = _run_scan(tmp_path, script, "--dispatcher")
         assert done.returncode == 20, done.stdout + done.stderr
         result = json.loads(done.stdout)
         assert result["result"] == "DEGRADED"
         details = result["details"]
-        assert reason in details
         assert "security.py content --audit" in details
         assert str(tmp_path) not in details
         assert str(tmp_path.resolve()) not in details
+        audit = _run_scan(tmp_path, script, "--audit")
+        assert audit.returncode == audit_status, audit.stdout + audit.stderr
+        assert {path.name: path.read_bytes() for path in settings.iterdir()} == before
 
         if case == "planted":
+            assert re.search(r"\b8\b", details)
             assert re.findall(r"'(missing[1-6])'", details) == [
                 f"missing{number}" for number in range(1, 6)]
-            assert "and others" in details
             assert "missing6" not in details
             assert "n" * 8 not in details
             for escape in ("\x1b", r"\x1b", r"\u001b"):
                 assert escape not in details.lower()
         elif case == "untracked":
+            assert re.search(r"\b1\b", details)
             assert "'AGENTS.md'" in details
             assert "`git add`" in details
+        elif case == "stale":
+            assert "dev/gone.md:egress:0123456789ab" in audit.stderr
 
     @pytest.mark.parametrize("args", [
         ["--audit", "--no-urls"], ["--no-urls", "--dispatcher"],

@@ -361,9 +361,14 @@ def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
     assert subprocess.run(command + ['--confirm', '--replace'], cwd=root, env=env, capture_output=True).returncode == 0
     assert not marker.exists()
     assert not (root / '.git/cairn/local-env.json').exists()
-    _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()), 'hosts': {}}))
-    with pytest.raises(lifecycle.LifecycleError, match='update Cairn'):
+    interpreter = str(Path(sys.executable).resolve())
+    record = _write_binding(root, json.dumps({'interpreter': interpreter}))
+    assert lifecycle.resolve_interpreter(root) == (interpreter, 'local-env.json')
+    invalid = json.dumps({'interpreter': interpreter, 'hosts': {}})
+    record.write_text(invalid, encoding='utf-8')
+    with pytest.raises(lifecycle.LifecycleError, match=r'local-env\.json'):
         lifecycle.resolve_interpreter(root)
+    assert record.read_text(encoding='utf-8') == invalid
 
 
 def test_set_host_concurrent_and_link_handling(tmp_path):
