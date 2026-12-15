@@ -41,14 +41,14 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:8fc1c4f879629ccd89f478a39476d6ce487002b9f113a40e285613ecc8067d84",
+      "hash": "sha256:e214a4537df445f2cb43c994052bf64c5551cc7117579d69f9dee607fadd4a87",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:42bf97c0c999541d164c1c9eaf1dc34ff5e49c051ba8120aca30ab2d3957716e",
+      "hash": "sha256:026473065e8d18b5600f362595c20d39dac5d64f15e11e902f130e69c47ec74a",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:e239acc809b7e48a2f871d41bced803fa47cb4a774231d01cd766b52e2c9be6d",
+      "hash": "sha256:5fa1e95a786396a727428dab67397465898645b9303bc3a0cf7a83b799e35d8b",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -146,7 +146,7 @@
     },
     {
       "dst": "dev/README.md",
-      "hash": "sha256:9fc1df3a377114a03c491fc63e7fed11734aafbedc1ee7564df8572ca63cf5c4",
+      "hash": "sha256:5a601dccde947dd5a37facf980f99f27989152447c91487846237481a19b2aa5",
       "src": "core/dev/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -155,14 +155,6 @@
       "dst": "dev/agent_collaboration.md",
       "hash": "sha256:d3e5fe219ffa90b2cb97688e60a95cfb50af3bbe9c59f0c653011379be40a3c1",
       "src": "core/dev/agent_collaboration.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
-      "dst": "dev/environment_settings.json",
-      "hash": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
-      "living_state": true,
-      "src": "core/dev/environment_settings.json",
       "unrecoverable_base": true,
       "verbatim": false
     },
@@ -266,7 +258,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:e6519eac38239e8c8c7f0e9ff3a0837fd5bb0823c3c9d11b09ffa91b21ff4588",
+      "hash": "sha256:c062cefcf1756fcc719f3c25f3857db340525bed3d405c50714cf0f468002142",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -849,7 +841,7 @@
     },
     {
       "dst": "dev/tools/_session/environment.py",
-      "hash": "sha256:0bcbc75bc0f6ac57b661a1478af70ead43293cf3faeee587b633595e4eba3564",
+      "hash": "sha256:9612d025a842f08b5e2ff66920d22d5c558c7b82388baa864f15481de1054b43",
       "src": "skills/_lib/_session/environment.py",
       "verbatim": true
     },
@@ -867,7 +859,7 @@
     },
     {
       "dst": "dev/tools/_session/interpreter.py",
-      "hash": "sha256:c1d6d2d08f9e74ba0cef2de960c3227e1fda9e78925082ad25c4e0eee881f9a4",
+      "hash": "sha256:688e0bd2dad0828a9afc5f2577e0b5b34e411d4f035091b582b25a76c26cd228",
       "src": "skills/_lib/_session/interpreter.py",
       "verbatim": true
     },
@@ -1095,7 +1087,7 @@
     },
     {
       "dst": "dev/tools/_test_graph/core/process.py",
-      "hash": "sha256:73a16e7cf6e7fc93940b4a3949655e96950a62bade5ee26e19a7e21ea44e5541",
+      "hash": "sha256:48b8533b1f070a5ffde1b942de3181c87f19853ae21829afeff8ff082cd70c4f",
       "src": "modules/default-on/_test_graph/core/process.py",
       "verbatim": true
     },
@@ -1491,7 +1483,7 @@
     },
     {
       "dst": "dev/tools/session.py",
-      "hash": "sha256:9ec34857f05afbc6634adaf0c2bdb6657e2fb41416296e52c8a61c0dfe45dd37",
+      "hash": "sha256:8fea639c4991d5d441032cfb1d6633b3508e68c8e9a6df3f4f8a98ca4367a940",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },
