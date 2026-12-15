@@ -64,3 +64,19 @@ A harmless rewrite still fails, a missing target or lost edit passes, a guard di
 ## Scope delta
 
 **Scope delta**: preserved. No change to graph behavior or agent evaluation.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-15
+
+**Tier**: usual
+
+The proposal aims to make harmless rewording safe while preserving checks for broken installs and refusals. I read the proposal at `c3043891a`, the review rules, and the cited template and citation tests. I also searched for diagnostic assertions. I did not run tests or classify the full inventory.
+
+1. **The proposed sweep misses wording assertions without Markdown guards.** The proposal limits its read to 31 files with Markdown entries in their opening Guards lists, plus the operator case. But `tests/test_engine_copy_fallback_contained.py` has no Markdown guard and asserts the diagnostic phrases “is forked from upstream” and “source-version skew” at lines 220–221. A harmless diagnostic rewording can therefore still fail, contrary to the proposed rule and signal. Expand the inventory to find diagnostic wording dependencies across tests outside that list, while respecting the Maintainer's direction to leave graph machinery alone; classify each and preserve its actual behavioral and security protections. Alternatively explicitly narrow the claimed outcome and obtain the Maintainer's disposition of the remaining cases.
+
+**Foundations**
+
+1. **Should this happen as framed?** Removing brittle wording dependencies is useful, but the inventory needs to match the stated outcome.
+2. **How does it fit the project?** It builds on the existing prohibition on wording tests and retains the graph and existing refusal checks.
+3. **Best alternative.** Change only the observed cases and document that other wording dependencies remain; this costs less now but leaves the general outcome unmet.
+4. **What would show it wrong?** A harmless rewording that fails a retained assertion, or a broken install or refusal that passes after an assertion is removed.
+5. **Does any rule weaken or disappear?** The proposed wording replaces an ambiguous exception with a stricter rule; I saw no intended weakening. Its final effect depends on the implementation and preserved checks.
