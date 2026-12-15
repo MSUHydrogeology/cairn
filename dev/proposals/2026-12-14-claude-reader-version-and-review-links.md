@@ -74,3 +74,25 @@ Use the graph's existing selection and key checks and the outline checks. Add no
 
 - A version bump expires saved test passes.
 - A full review on Cairn hits the command time limit before it finishes. A ceiling that a review never reaches is no better than the one it replaced.
+
+## Review -- Claude (Reviewer, claude-opus-5-5) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal's strongest form: one version check so a reader fix cannot leave stale graph facts, and a whole-project review that sees every caller. I confirmed part 1 at `8fe534c64`: the graph checks only its own number (`languages/__init__.py:355`). I read part 2's code and probed it on two `git archive` copies of `8fe534c64`, Python 3.13 (cairn env), Mac, `map --root . --recommend`. Ceiling kept: 13.8 s, 20,000 callers, none from `tests/`, 8,105 from `templates/`. Link cap raised to 10,000,000: 14.4 s, 36,566 callers, 16,122 from `tests/`, including `load_config` at `tests/test_interpreted_rows.py:181`. Output grew from 8.1 MB to 11.8 MB. Probes discarded. I ran no graph or tests, and did not measure an adopter-sized tree.
+
+1. **The mode line misses its target.** The guide runs `--recommend` at code review (`architecture-review.md:68`), so it is routine too. Satisfier: say code review gets no ceiling either, citing the 0.6 s cost above, or adopt finding 2.
+2. **Timeout loses everything.** A command timeout returns the empty envelope (`code_map/cli.py:36-43`), not a gap beside partial results. Proposal §2's last sentence and Signal 2 should say so.
+3. **One constant, two limits.** `MAX_SYMBOLS` also caps definitions (`scan.py:316,361`, `facts.py:162,235`, `docs/code-map.md:63`). Satisfier: "Links get their own limit; the 20,000-definition limit stays in every mode."
+4. **Routine modes still look complete.** A whole-project `--outline` also stops at 20,000 with `status: complete`. Satisfier: carry Codex's stopping-point report there, or record `wontfix` with a reason.
+5. **Doc surface is short.** Also `languages/__init__.py:86,89,338` and their template twins, and `docs/code-map.md:33` ("narrow `--root`").
+6. **Unweighed alternative for part 1.** Key facts on the shared package's source bytes (`__cairn_sources__`, `release.py:112`). The original failure was a forgotten bump (`7aa681e82` names `6f428bafb`), which two numbers do not prevent; `languages/__init__.py:89` records why code edits do not expire facts. Satisfier: one line under Alternatives.
+
+**Foundations**
+
+1. **Should this happen as framed?** Part 1 yes. Part 2's goal yes; its mode boundary does not match how the modes are used.
+2. **How does it fit the project?** It reuses Code Map's version handshake (`analysis.py:318-325`) and mode flags (`scan.py:50-56`).
+3. **Best alternative.** No link ceiling in any mode, bounded by the command time limit; it removes the per-mode plumbing.
+4. **What would show it wrong.** An adopter tree where uncapped links push a review past 90 s and the timeout discards the whole map.
+
+**Does any rule weaken or disappear?** No rule text changes; only descriptive limits move.
