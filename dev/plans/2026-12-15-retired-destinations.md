@@ -61,3 +61,19 @@ None yet.
 1. Make Step 5 runnable on the full release range and state what must match before the cut continues. The current procedure names only `install/scaffold.py --manifest`. In the archived v0.2.0 tree the installer is `bootstrap/scaffold.py`, as confirmed by the earlier manifest extraction. The current procedure also directs the reader from newly disappeared destinations to the retirement table. A reader following that direction could update those rows and leave unsupported permissions in old rows. In the revised procedure, give the historical installer path and direct the person running the cut to compare in both directions: every retired row's permissions must be proved, and every distinct released version for that row must be present. Check the release commit and blob for each permission, and keep the failed-read stop. This uses the same comparison Step 1 already plans and makes it repeatable at the next cut.
 
 I read the plan at `189658f7b`, the accepted proposal, the classifier and the saved tag comparison. The saved comparison reports 47 new and 91 older rows and confirms the earlier installer path. I did not rerun the full inventory, the test graph or an upgrade. Those checks remain implementation evidence.
+
+## Plan review -- Internal Security Review -- Codex GPT-6.3 Astra -- 2026-12-15
+
+**Important. Exercise both kinds of newly authorized removal.** I compared the saved v0.2.0 manifest evidence with the listed versions and independently hashed the seven missing templates from Git. All seven hashes agree with the evidence. Six are rendered. The seventh is the verbatim script `tools/lifecycle_metrics.py`. Adding them under Step 2 expands what an adopter's committed files and lock can cause Cairn to delete. In `install/_scaffold/upgrade.py` at `189658f7b`, lines 1082–1108 use only the digest list for the version check. An incorrect addition can authorize removal even with a bad release reference.
+
+Use the planned genuine-copy probe for both v0.2.0 cases, for example that script and the historical destination dev/NEXT_SESSION.md. Confirm the tagged installer writes the exact source, destination and mode, including the rendered copy's cache (v0.2.0 `bootstrap/scaffold.py`, lines 1374–1388). Keep the wrong-path and edited controls. Leave unrelated destinations and manual-only records unchanged.
+
+**Important. Isolate the guide refusal.** An adopter's matching development cache could let local rules disappear without reconciliation. Use the development template at `bfc32c9c9` (`install/_scaffold/config.py`, line 1707). Resolve staged conflicts first. Try a missing checksum and a different valid 64-digit hexadecimal checksum against those same reviewed bytes. Require the reconciliation message at `upgrade.py` lines 4739–4742 and unchanged live files and lock. Malformed input stops at line 6842 before this comparison. Then supply the correct digest.
+
+**Foundations**
+
+1. **Reuse.** No new symbols. The handoff calls the retirement classifier with Git checks disabled at lines 1236–1237.
+2. **Coverage.** The released guide control distinguishes ordinary handoff from project review.
+3. **Simpler approach.** Reuse the refusal pattern in `tests/release/test_upgrade_module_additions.py` lines 201–210 in disposable projects.
+
+I checked source and hashes. I did not run upgrades or permanent tests.
