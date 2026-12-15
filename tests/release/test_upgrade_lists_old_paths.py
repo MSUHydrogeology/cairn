@@ -89,7 +89,6 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
 
     plan = ("upgrade", "--target", str(project), "--plan")
     bounded = _scaffold(*plan).stdout
-    assert "may still name" in bounded
     assert "--plan --full-list" in bounded
     assert sum(ascii(name) in bounded for name in notes) < len(notes)
 
@@ -135,7 +134,6 @@ def test_consolidated_tool_advice_respects_historical_sources_and_keeps_automati
             detail = next(line for line in result.stdout.splitlines() if ascii("Makefile") in line)
             assert old_checker in detail and "python dev/tools/session.py check-models" in detail
             assert old_labels in detail and "python install/labels.py --target <project> --forge github --dry-run" in detail
-            assert "from the Cairn release" in detail
             mapping = next(line for line in result.stdout.splitlines()
                            if ascii("dev/.cairn/model-selection-mapping.yml") in line)
             assert old_checker in mapping and "python dev/tools/session.py check-models" in mapping

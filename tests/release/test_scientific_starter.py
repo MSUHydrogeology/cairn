@@ -7,12 +7,14 @@ Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.upgrade.cmd_upgrade
 - install/profiles/scientific-starter.yml
+- templates/onboarding/scientific-starter.md
 - dev/tools/security.py
 - dev/tools/_security/sweep/__init__.py::main
 - install.verify_integrity.verify
 
 Whole-file guard reasons:
 install/profiles/scientific-starter.yml — document
+templates/onboarding/scientific-starter.md — document
 dev/tools/security.py — program
 """
 import json
@@ -113,9 +115,14 @@ def test_starter_preserves_notebook_and_records_only_its_intended_install(tmp_pa
     assert "millimetres" in (project / "RULES.md").read_text(encoding="utf-8")
     assert scaffold.read_lockfile(project)["profile"]["preset"] == "scientific-starter"
     guide = (project / GUIDE).read_text(encoding="utf-8")
-    assert "Adoption history check" in guide and "## Agent execution retries" not in guide
+    assert "python dev/tools/security.py sweep" in guide
+    assert "python dev/tools/session.py session-start" not in guide
     board = (project / "dev/PLANNING.md").read_text(encoding="utf-8")
-    assert "Record a reference result" in board and "Turn on the usage meter" not in board
+    source = (ROOT / "templates/onboarding/scientific-starter.md").read_text(encoding="utf-8")
+    seed = source.split("* [seed; id: record-reference-result]\n", 1)[1]
+    task = seed.split("\n* [seed;", 1)[0].rstrip()
+    assert f"* [ ]\n{task}\n" in board
+    assert "<!-- cairn:board-offer id=meter -->" not in board
     assert verify_integrity.main(["--target", str(project)]) == 0
     assert _upgrade(project, "--stage") == 0
     assert _upgrade(project, "--apply") == 0
@@ -142,8 +149,8 @@ def test_promoting_the_starter_uses_the_verified_short_base(tmp_path, owner_text
     assert new_lock["profile"]["axes"] == old_lock["profile"]["axes"]
     assert new_lock["profile"]["preset"] == "solo-greenfield"
     guide = guide_path.read_text(encoding="utf-8")
-    assert guide.count("## Development lifecycle") == 1
-    assert "## Agent execution retries" in guide and "### Adoption history check" not in guide
+    assert guide.count("python dev/tools/session.py session-start") == 1
+    assert "--adopt-module security" not in guide
     if owner_text:
         assert "Scientist owns the water budget." in guide
     assert (project / "reference.ipynb").read_bytes() == NOTEBOOK

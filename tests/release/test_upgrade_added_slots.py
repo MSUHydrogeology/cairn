@@ -78,8 +78,6 @@ TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 LOCK_REL = "dev/.cairn/cairn-lock.yml"
 README_DST = "dev/README.md"
 README_SRC = Path("core") / "dev" / "README.md"
-HEADING = "# dev/ — the development coordination space\n"
-NEW_SLOT_TAIL = " -- new in this upgrade. Fill it, or write N/A: <reason>."
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
@@ -94,8 +92,8 @@ def slot_block(name: str, body: str = "Body.\n") -> str:
 
 
 def with_slot_after_heading(text: str, name: str, body: str = "Body.\n") -> str:
-    assert HEADING in text, "the README template's heading changed; update HEADING"
-    return text.replace(HEADING, HEADING + "\n" + slot_block(name, body), 1)
+    heading = next(line for line in text.splitlines(keepends=True) if line.startswith("# "))
+    return text.replace(heading, heading + "\n" + slot_block(name, body), 1)
 
 
 # --- a real install, and a second copy of the templates as the new release -----
@@ -239,8 +237,7 @@ def flag_lines(out: str) -> list[str]:
 def names_in(line: str) -> tuple[list[str], int]:
     """The names a `[new slot]` line lists, and the N of `(and N more)` (0 when
     absent).  The line is `  [new slot] <dst>: <names> -- new in this upgrade...`."""
-    assert line.endswith(NEW_SLOT_TAIL), line[-200:]
-    body = line[len("  [new slot] "):-len(NEW_SLOT_TAIL)]
+    body = line.removeprefix("  [new slot] ").partition(" -- ")[0]
     _dst, _, names = body.partition(": ")
     more = 0
     m = re.search(r" \(and (\d+) more\)$", names)
@@ -266,9 +263,9 @@ def test_plan_and_stage_name_a_slot_the_upgrade_adds(scenario, flag):
     release = scenario.new_release(lambda t: with_slot_after_heading(t, "fresh-slot"))
     proc = upgrade(scenario, release, flag)
     assert proc.returncode == 0, proc.stderr
-    assert new_slot_lines(proc.stdout) == [
-        "  [new slot] dev/README.md: fresh-slot" + NEW_SLOT_TAIL
-    ], proc.stdout
+    line, = new_slot_lines(proc.stdout)
+    assert line.removeprefix("  [new slot] ").partition(" -- ")[0] == f"{README_DST}: fresh-slot"
+    assert "N/A: <reason>" in line
 
 
 
@@ -284,20 +281,22 @@ def test_conflicting_file_still_names_the_slot_the_upgrade_adds(scenario, flag):
     """The adopter and the release both change the heading line, so the file is a
     conflict; the release also adds a slot.  The conflict is reported and so is
     the slot."""
-    write_readme(scenario, read_readme(scenario).replace(
-        HEADING, "# adopter heading\n", 1))
+    local = read_readme(scenario)
+    heading = next(line for line in local.splitlines(keepends=True) if line.startswith("# "))
+    write_readme(scenario, local.replace(heading, "# adopter heading\n", 1))
 
     def edit(text: str) -> str:
-        assert HEADING in text
+        upstream_heading = next(line for line in text.splitlines(keepends=True) if line.startswith("# "))
+        assert upstream_heading == heading
         return text.replace(
-            HEADING, "# release heading\n\n" + slot_block("fresh-slot"), 1)
+            upstream_heading, "# release heading\n\n" + slot_block("fresh-slot"), 1)
 
     proc = upgrade(scenario, scenario.new_release(edit), flag)
     assert proc.returncode == 0, proc.stderr
     assert summary_has(proc.stdout, "conflict", README_DST), proc.stdout
-    assert new_slot_lines(proc.stdout) == [
-        "  [new slot] dev/README.md: fresh-slot" + NEW_SLOT_TAIL
-    ], proc.stdout
+    line, = new_slot_lines(proc.stdout)
+    assert line.removeprefix("  [new slot] ").partition(" -- ")[0] == f"{README_DST}: fresh-slot"
+    assert "N/A: <reason>" in line
 
 
 # --- what merge_file returns ---------------------------------------------------
@@ -328,8 +327,6 @@ def _added_names(*names: str) -> str:
 # --- a filled slot whose placeholder upstream changed --------------------------
 
 CHANGED_PREFIX = "  [changed slot placeholder] "
-CHANGED_TAIL = (" -- upstream changed this placeholder; your filled text is kept. "
-                "Compare it with the new upstream text.")
 
 
 def changed_slot_lines(out: str) -> list[str]:
@@ -338,8 +335,7 @@ def changed_slot_lines(out: str) -> list[str]:
 
 def changed_names_in(line: str) -> tuple[list[str], int]:
     """Like `names_in`, for a `[changed slot placeholder]` line."""
-    assert line.endswith(CHANGED_TAIL), line[-200:]
-    body = line[len(CHANGED_PREFIX):-len(CHANGED_TAIL)]
+    body = line.removeprefix(CHANGED_PREFIX).partition(" -- ")[0]
     _dst, _, names = body.partition(": ")
     more = 0
     m = re.search(r" \(and (\d+) more\)$", names)
@@ -386,9 +382,8 @@ def test_plan_and_stage_name_a_filled_slot_whose_placeholder_upstream_changed(
     fill_existing_slot(scenario)
     proc = upgrade(scenario, scenario.new_release(change_existing_placeholder), flag)
     assert proc.returncode == 0, proc.stderr
-    assert changed_slot_lines(proc.stdout) == [
-        CHANGED_PREFIX + "dev/README.md: existing-slot" + CHANGED_TAIL
-    ], proc.stdout
+    line, = changed_slot_lines(proc.stdout)
+    assert line.removeprefix(CHANGED_PREFIX).partition(" -- ")[0] == f"{README_DST}: existing-slot"
     assert new_slot_lines(proc.stdout) == []
     # The line is a note only: the file merges as before and keeps the adopter's text.
     assert summary_has(

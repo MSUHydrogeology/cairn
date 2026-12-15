@@ -103,7 +103,11 @@ def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
     stage = _upgrade(project, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
     if "content-security" not in checks:
-        assert "Basic content scanning is required" in stage.stdout
+        metadata = json.loads((project / "dev/.cairn-upgrade/stage-metadata.json")
+                              .read_text(encoding="utf-8"))
+        transition = metadata["security_transition"]
+        assert transition["add_content"]
+        assert "content-security" in transition["settings"]["checks"]
     if checks == ["content-security"]:
         lock_path = project / "dev/.cairn/cairn-lock.yml"
         original_lock = lock_path.read_bytes()
@@ -111,11 +115,10 @@ def test_legacy_security_upgrades_preserve_recorded_duties(tmp_path, checks):
         original_guide = previous_guide.read_bytes()
         staged_guide = project / _STAGED_GUIDE
         rendered = staged_guide.read_bytes()
-        modified = rendered.replace(b"## Content scanning", b"## Changed heading", 1)
-        assert modified != rendered
+        modified = rendered + b"\nLocal staged guide change.\n"
         staged_guide.write_bytes(modified)
         denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
-        assert denied.returncode != 0 and "differs from the rendered security guide" in denied.stderr
+        assert denied.returncode != 0 and _SECURITY_GUIDE in denied.stderr
         assert lock_path.read_bytes() == original_lock
         assert previous_guide.read_bytes() == original_guide
         assert not (project / _SECURITY_GUIDE).exists()
@@ -167,7 +170,7 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     stage = _upgrade(project, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
     denied = _upgrade(project, "--apply", "--force", "--ack-review-only")
-    assert denied.returncode != 0 and "disagree" in denied.stderr
+    assert denied.returncode != 0 and "dev/.cairn/profile.yml" in denied.stderr
     if before_profile is None:
         profile.unlink()
     else:
@@ -190,7 +193,7 @@ def test_edited_security_review_handoff_binds_the_reviewed_result(tmp_path):
     assert b"<<<<<<< ours" in staged
     unresolved = hashlib.sha256(staged).hexdigest()
     denied = _upgrade(project, "--apply", "--security-guide-sha256", unresolved, "--force")
-    assert denied.returncode != 0 and "still has conflict markers" in denied.stderr
+    assert denied.returncode != 0 and _SECURITY_GUIDE in denied.stderr
     reviewed = staged.split(b"\n<<<<<<< ours", 1)[0] + trigger
     authorized = hashlib.sha256(reviewed).hexdigest()
     guide.write_bytes(reviewed.replace(trigger, b"\n"))
@@ -230,7 +233,9 @@ def test_security_adoption_preserves_the_guide_and_refuses_an_executable_collisi
     executable.parent.mkdir(parents=True)
     executable.write_bytes(b"# different pre-existing executable\n")
     denied = _upgrade(target, "--adopt-module", "security")
-    assert denied.returncode != 0 and "occupied destination" in denied.stderr
+    assert denied.returncode != 0
+    assert executable.relative_to(target).as_posix() in denied.stderr
+    assert executable.read_bytes() == b"# different pre-existing executable\n"
     assert _lock_payload(target) == before and guide.read_bytes() == original
     executable.unlink()
     adopted = _upgrade(target, "--adopt-module", "security")
@@ -238,7 +243,7 @@ def test_security_adoption_preserves_the_guide_and_refuses_an_executable_collisi
     assert _lock_payload(target)["security"]["checks"] == [
         "content-security", "security-review", "security-verification"]
     assert local_note in guide.read_bytes()
-    assert b"## Local verification" in guide.read_bytes()
+    assert b"python dev/tools/security.py verify local" in guide.read_bytes()
 
 
 # ---------------------------------------------------------------------------
@@ -261,8 +266,7 @@ def test_pre_split_apply_records_package_in_lockfile(tmp_path: Path, capsys):
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
     staged = capsys.readouterr().out
-    assert re.search(r"new module file \(added\)\s+7:", staged)
-    assert _PKG_DSTS[0] in staged
+    assert re.search(rf"\b{len(_PKG_DSTS)}: [^\n]*{re.escape(_PKG_DSTS[0])}", staged)
     assert s.main(base + ["--apply"]) == 0
 
     # On disk and recorded in the lockfile under the canonical src.

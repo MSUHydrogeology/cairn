@@ -143,14 +143,14 @@ class TestInstallOutputEndsWithThePointerToTheList:
         target = tmp_path / "t"
         assert s.read_lockfile(target) is not None
         lines = [line for line in out.splitlines() if line.strip()]
-        assert [line for line in lines if _has_board_pointer(line)] == lines[-1:]
+        assert lines and [line for line in lines if _has_board_pointer(line)] == lines[-1:]
         assert any("dev/.cairn/cairn-lock.yml" in line for line in lines[:-1])
 
     def test_it_points_to_module_tasks_without_a_preset(self, tmp_path: Path, capsys) -> None:
         assert _install(tmp_path / "t", None) == 0
         out = capsys.readouterr().out
         lines = [line for line in out.splitlines() if line.strip()]
-        assert [line for line in lines if _has_board_pointer(line)] == lines[-1:]
+        assert lines and [line for line in lines if _has_board_pointer(line)] == lines[-1:]
         planning = (tmp_path / "t" / "dev" / "PLANNING.md").read_text(
             encoding="utf-8")
         assert "* [ ] **reflections**" in planning

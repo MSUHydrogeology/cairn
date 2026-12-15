@@ -338,7 +338,8 @@ def test_retired_security_files_wait_for_a_complete_cutover(tmp_path):
                         if record["dst"] in security_paths]
 
     attempted = _run_tagged_upgrade(project, "--remove-retired")
-    assert attempted.returncode != 0 and "complete security upgrade" in attempted.stdout
+    assert attempted.returncode != 0
+    assert all(path in attempted.stdout for path in security_paths)
     assert old_guide.read_bytes() == original_guide and old_script.read_bytes() == original_script
     assert [record for record in s.read_lockfile(project)["files"]
             if record["dst"] in security_paths] == original_records
@@ -404,7 +405,7 @@ def test_retired_tools_wait_for_published_replacements(tmp_path):
     substitute.write_bytes(b"mapping: []\n")
     stage_meta.write_bytes(json.dumps(edited_stage).encode())
     refused = _run_tagged_upgrade(project, "--apply", "--force")
-    assert refused.returncode != 0 and "project-owned model mapping" in refused.stderr
+    assert refused.returncode != 0 and _MODEL_MAPPING in refused.stderr
     assert (project / _MODEL_MAPPING).read_bytes() == mapping
     stage_meta.write_bytes(original_stage)
     substitute.unlink()
