@@ -1,10 +1,10 @@
 # Plan: Reuse upgrade test projects and exercise profile recovery
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-upgrade-test-setup.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 346a9e97b (Codex, 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
