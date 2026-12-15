@@ -1,0 +1,50 @@
+# Plan: Batch release checkout verification
+
+**Source proposal**: dev/proposals/archive/2026-12-15-codex-batch-release-checks.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-15
+**Reviews**: none yet
+**Rules that apply**: [Safety Rule 12](../../install/SAFETY.md#rule-12--git-owns-gits-facts-cairn-owns-policy), [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Verification](../agent_collaboration.md#verification)
+
+## Build summary
+
+Give Git one file list per process and check every fresh read against the same verified content.
+
+## What exists
+
+In `dev/release/security_check.py`, reuse the existing tree listing, Windows index check, path inventory, mode and link checks, initial Git subprocess, and checked reader. Keep `_blob_oid_at` for the portable sweep. `_read_committed_payloads` already builds the detached checkout, but its response headers alone do not prove the payloads have the advertised IDs. Keep the structural Git check before creating that checkout.
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `_checkout_bytes` | Extract the existing per-path mode, containment, and byte checks so initial and subsequent reads use one implementation. |
+| `_verify_initial_blobs` | New helper to hash the observed bytes in one native Git call over private numbered copies and return fingerprints only on complete agreement. |
+| `_verify_committed_checkout` | Extend this existing check to establish or compare a process-local reference for the specified commit. |
+
+## The work
+
+1. **Initial verification.** In each process validate the complete inventory first. Use one private temporary directory outside the checkout. Write the observed bytes, including the link target for a symlink, to exclusive, numbered regular files. Reject a short write. Use generated absolute paths safe for Git's line input. Refuse ambiguous paths. Keep temporary files only for the comparison. Report filesystem and Git failures as checkout refusals.
+2. **Git comparison.** Before setting `_READER`, use `_git_bytes_at` with `hash-object --no-filters --stdin-paths`, with no write flag. Use the repository's object format. Require one exact ID per path in tree order. Reject missing, surplus, malformed, or wrong output. Keep path and revision for a mismatch. Retain only the head, listing, and SHA-256 digests of the actual bytes read. Never implement Git hashing in Python.
+3. **Rechecks.** Pass that reference explicitly through the parent into `_detached_checkout` and its final check. Verify the original checkout twice and the detached checkout twice in the parent. The child establishes its own reference before binding its reader and checks again after Bandit. Every comparison reads the current tree listing, paths, modes, links, and bytes. Require identical commit, listing, and digests. Keep the checked reader's existing limits and operations. Neither process saves or imports a reference. The first parent and child reads use the existing initial route, which captures output in memory. The expected output is one line per object. Later comparisons use the checked reader for the listing, capped at 256 MiB.
+
+## Scope check
+
+Only the release checker changes. No changes to doctrine, shared readers, policy, scanner inputs, release order, or graph behavior. Private scratch assumes the same trusted user as the detached checkout. The existing refusal of external links and changes between observations stays in force. No claim about an edit reversed between reads. The Maintainer accepted the heavy tier and asked to proceed through the cut checks. An attended decision on the exact commit is still required before local master can move.
+
+## Shown working
+
+Use a disposable repository to exercise initial and later comparisons, including SHA-1 and SHA-256 where available, changed bytes, a changed link, a mode change, an extra file, a missing file, unusual names, a failed Git call, and malformed, short, reordered, and surplus output. Check a bad input in the real public release route. Keep existing controls. Run `test_graph.py select` and `coverage` before choosing any development files. Keep `tests/release/test_security_check.py` at its release trigger. Check claims, links, snippets, and the diff. Time the full bound command in a clean clone. After archive repeat cut Step 3 against the candidate, including the independent sweep. Do not wait on merge approval to close the plan.
+
+## Review outcomes
+
+None yet.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |

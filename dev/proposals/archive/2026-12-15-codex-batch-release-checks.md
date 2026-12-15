@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 984fdea27 (GPT-6.2 Sol, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Security trigger](_template.md), [Cut Step 3](../release/RELEASE_PROCESS.md#23-step-3-review-shipped-instructions-and-run-security-scans)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Security trigger](../_template.md), [Cut Step 3](../../release/RELEASE_PROCESS.md#23-step-3-review-shipped-instructions-and-run-security-scans)
 
 ## Decision summary
 
@@ -26,7 +26,7 @@ Keep the verified fingerprints and the corresponding commit, modes, and object I
 
 ## Rationale
 
-Git still computes every Git object ID under the repository’s own format as required by [Safety Rule 12](../../install/SAFETY.md#rule-12--git-owns-gits-facts-cairn-owns-policy). The later digest only answers whether those same bytes changed. The initial checks need temporary disk space for the current payload, about 48 MB on this cut. An unreadable file, an ambiguous scratch path, or a failed write stops the check. Later reads retain the checked reader’s input and output limits.
+Git still computes every Git object ID under the repository’s own format as required by [Safety Rule 12](../../../install/SAFETY.md#rule-12--git-owns-gits-facts-cairn-owns-policy). The later digest only answers whether those same bytes changed. The initial checks need temporary disk space for the current payload, about 48 MB on this cut. An unreadable file, an ambiguous scratch path, or a failed write stops the check. Later reads retain the checked reader’s input and output limits.
 
 ## Alternatives considered
 
@@ -34,7 +34,7 @@ Keeping the loop or looking up the format only once still launches Git per file.
 
 ## Documentation / doctrine surface
 
-This is an internal change to the release checker. Update its comments. Keep release instructions, install files, and governance unchanged. The [documentation plan](../DOCUMENTATION_PLAN.md) puts this decision in the development record.
+This is an internal change to the release checker. Update its comments. Keep release instructions, install files, and governance unchanged. The [documentation plan](../../DOCUMENTATION_PLAN.md) puts this decision in the development record.
 
 ## Evidence / verification plan
 
