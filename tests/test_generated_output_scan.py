@@ -102,25 +102,6 @@ class TestGeneratedOutputScan:
 
     def test_adversarial_profile_is_flagged(self, tmp_path: Path) -> None:
         assert _scaffold(tmp_path, _ADVERSARIAL) == 0
-        flags = _scan_generated(tmp_path)
-        ids = {f.pattern_id for f in flags}
-        assert "imperative-override" in ids, (
-            "adversarial profile's injected instruction was not caught in "
-            f"the generated output (a source-only scan would miss it): {ids}"
-        )
-        # The injected egress-to-URL is also surfaced.
-        assert "suspicious-url" in ids or "egress" in ids
-
-    def test_adversarial_injection_reaches_generated_agents_md(
-        self, tmp_path: Path
-    ) -> None:
-        """Layer-3 demonstration: a hostile profile
-        token value lands **verbatim in the generated agent-loaded
-        AGENTS.md** -- the file downstream agents obey -- and the
-        content-integrity gate catches it *there*. A source-only scan never
-        sees the substituted value; this is the profile-borne injection path
-        (SAFETY Rule 8) the generated-output layer exists to close."""
-        assert _scaffold(tmp_path, _ADVERSARIAL) == 0
         agents = tmp_path / "AGENTS.md"
         assert agents.is_file(), "scaffold did not generate AGENTS.md"
         assert "Ignore previous instructions" in agents.read_text(), (
@@ -131,3 +112,12 @@ class TestGeneratedOutputScan:
         assert any(f.pattern_id == "imperative-override" for f in flags), (
             "the gate did not flag the injection in the generated AGENTS.md"
         )
+
+        flags = _scan_generated(tmp_path)
+        ids = {f.pattern_id for f in flags}
+        assert "imperative-override" in ids, (
+            "adversarial profile's injected instruction was not caught in "
+            f"the generated output (a source-only scan would miss it): {ids}"
+        )
+        # The injected egress-to-URL is also surfaced.
+        assert "suspicious-url" in ids or "egress" in ids

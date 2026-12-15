@@ -134,18 +134,6 @@ def test_modules_add_with_a_preset_installs_both_capabilities(
         assert (target / dst).exists(), f"missing {dst}"
 
 
-def test_an_exact_modules_list_installs_both_capabilities(
-    tmp_path: Path,
-) -> None:
-    rc, target = _install(
-        tmp_path,
-        "modules:\n  - api-access-security\n  - web-hosting-security\n",
-    )
-    assert rc == 0
-    for dst in _ALL_CAPABILITY_DESTINATIONS:
-        assert (target / dst).exists(), f"missing {dst}"
-
-
 def test_modules_remove_wins_over_modules_add(tmp_path: Path) -> None:
     rc, target = _install(
         tmp_path,
@@ -190,26 +178,6 @@ def test_summary_lists_neither_capability_for_any_preset(
 # ---------------------------------------------------------------------------
 # Complete mapping-group installation, and F-4 (build-time + runtime halves)
 # ---------------------------------------------------------------------------
-
-def test_api_access_security_alone_installs_a_complete_group(
-    tmp_path: Path,
-) -> None:
-    rc, target = _install(tmp_path, "modules:\n  - api-access-security\n")
-    assert rc == 0
-    for dst in _ALL_CAPABILITY_DESTINATIONS:
-        assert (target / dst).is_file(), f"missing {dst}"
-    assert s.read_lockfile(target)["security"]["checks"] == ["api-access-security"]
-
-
-def test_web_hosting_security_alone_installs_a_complete_group(
-    tmp_path: Path,
-) -> None:
-    rc, target = _install(tmp_path, "modules:\n  - web-hosting-security\n")
-    assert rc == 0
-    for dst in _ALL_CAPABILITY_DESTINATIONS:
-        assert (target / dst).is_file(), f"missing {dst}"
-    assert s.read_lockfile(target)["security"]["checks"] == ["web-hosting-security"]
-
 
 def test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime(
     tmp_path: Path,
@@ -296,22 +264,28 @@ def test_hazard_a_colliding_destination_is_refused_by_install_manifest(
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
-    "modules_body",
+    "modules_body, expected_checks",
     [
-        "modules:\n  - api-access-security\n",
-        "modules:\n  - web-hosting-security\n",
-        "modules:\n  - api-access-security\n  - web-hosting-security\n",
+        ("modules:\n  - api-access-security\n", ["api-access-security"]),
+        ("modules:\n  - web-hosting-security\n", ["web-hosting-security"]),
+        ("modules:\n  - api-access-security\n  - web-hosting-security\n", None),
     ],
     ids=("api-only", "hosting-only", "both"),
 )
 def test_every_installed_destination_round_trips_and_verifies_ok(
-    modules_body: str, tmp_path: Path,
+    modules_body: str, expected_checks: list[str] | None, tmp_path: Path,
 ) -> None:
     rc, target = _install(tmp_path, modules_body)
     assert rc == 0
     lock = s.read_lockfile(target)
+    if expected_checks is not None:
+        assert lock["security"]["checks"] == expected_checks
     lock_dsts = {rec["dst"] for rec in lock["files"]}
     for dst in _ALL_CAPABILITY_DESTINATIONS:
+        if expected_checks is None:
+            assert (target / dst).exists(), f"missing {dst}"
+        else:
+            assert (target / dst).is_file(), f"missing {dst}"
         assert dst in lock_dsts, f"{dst} not recorded in the lockfile"
     assert verify(target) == 0
 
@@ -377,41 +351,6 @@ def _expected_lockfile_keys() -> dict[str, frozenset[str]]:
             keys.add("living_state")
         expected[spec.dst] = frozenset(keys)
     return expected
-
-
-def test_f5a_the_lockfile_record_key_set_is_exact_per_destination(
-    tmp_path: Path,
-) -> None:
-    """Exact writer vocabulary. `write_install_lockfile`'s
-    per-record dict is a source-owned exact dict literal, so an extra key
-    is structurally unreachable at write time; this asserts the key set
-    rather than inferring that impossibility."""
-    rc, target = _install(
-        tmp_path,
-        "modules:\n  - api-access-security\n  - web-hosting-security\n",
-    )
-    assert rc == 0
-    lock = s.read_lockfile(target)
-    by_dst = {rec["dst"]: rec for rec in lock["files"]}
-    expected = _expected_lockfile_keys()
-    for dst, expected_keys in expected.items():
-        rec = by_dst[dst]
-        # POLICY-DESTINATION COUPLING (see _expected_lockfile_keys docstring): it HAS
-        # landed, so exactly these two destinations carry `living_state`
-        # and no other destination in either group does.
-        if dst in _POLICY_DESTINATIONS:
-            assert rec.get("living_state") is True, (
-                f"{dst} must carry living_state: true now that F2 has landed"
-            )
-        else:
-            assert "living_state" not in rec, (
-                f"{dst} must not carry living_state -- F2 covers only the "
-                f"two adopter-filled policy destinations"
-            )
-        assert set(rec) == expected_keys, (
-            f"{dst}: expected key set {sorted(expected_keys)}, got "
-            f"{sorted(rec)}"
-        )
 
 
 # Where the vocabulary IS satisfied: the closed-vocabulary refusal that
@@ -636,4 +575,11 @@ def test_f2_2_the_record_carries_the_flag_and_only_for_the_set(
         )
         assert dst not in s._LIVING_STATE_DSTS, (
             f"{dst} must not be in _LIVING_STATE_DSTS"
+        )
+
+    for dst, expected_keys in _expected_lockfile_keys().items():
+        rec = by_dst[dst]
+        assert set(rec) == expected_keys, (
+            f"{dst}: expected key set {sorted(expected_keys)}, got "
+            f"{sorted(rec)}"
         )

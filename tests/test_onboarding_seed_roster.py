@@ -133,24 +133,6 @@ def test_empty_selection_keeps_only_the_content_baseline(tmp_path: Path) -> None
     ]
 
 
-def test_unselected_modules_have_no_tasks_or_inventory_rows(tmp_path: Path) -> None:
-    """The explicit roster, rather than the available catalog, drives output."""
-    cfg = tmp_path / "profile.yml"
-    cfg.write_text(
-        "project_name: NarrowRoster\ntest_command: pytest\nmodules:\n"
-        "  - reflections\n", encoding="utf-8")
-    assert main(["--config", str(cfg), "--target", str(tmp_path),
-                 "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    slot = _seed_slot(tmp_path)
-    inventory = (tmp_path / "dev/modules/README.md").read_text(encoding="utf-8")
-    assert "**reflections**" in slot
-    assert "module id=reflections" in inventory
-    # The decision item names unselected modules by design (2026-12-01); what
-    # must not appear is a task for one.
-    assert "* [ ] **dual-review**" not in slot
-    assert "module id=dual-review" not in inventory
-
-
 def test_reinstall_never_reconciles_board_and_updates_inventory(tmp_path: Path) -> None:
     """Board completion/deletion persists while inventory follows selection."""
     cfg = tmp_path / "profile.yml"
@@ -164,6 +146,15 @@ def test_reinstall_never_reconciles_board_and_updates_inventory(tmp_path: Path) 
                      "--cairn-root", str(CAIRN_ROOT), "--allow-dev"])
 
     assert install(["reflections"]) == 0
+    slot = _seed_slot(tmp_path)
+    inventory = (tmp_path / "dev/modules/README.md").read_text(encoding="utf-8")
+    assert "**reflections**" in slot
+    assert "module id=reflections" in inventory
+    # The decision item names unselected modules by design (2026-12-01); what
+    # must not appear is a task for one.
+    assert "* [ ] **dual-review**" not in slot
+    assert "module id=dual-review" not in inventory
+
     planning = tmp_path / "dev/PLANNING.md"
     planning.write_text(planning.read_text().replace(
         "* [ ] **reflections**", "* [x] **reflections**"), encoding="utf-8")
@@ -336,6 +327,18 @@ class TestModelMappingWaitingSeed:
     def test_seed_renders_and_board_lists_it(self, tmp_path: Path, preset: str) -> None:
         assert _scaffold(tmp_path, preset=preset) == 0
         slot = _seed_slot(tmp_path)
+        # The unfiltered team must keep every gated seed.
+        if preset == "collaborative-team":
+            for task_text in (
+                _COORDINATION_ROUTE,
+                "Install the work-intent git hooks",
+                "Read `dev/modules/dual-review.md`",
+                "Walk `dev/modules/onboarding/agent-team-onboarding.md`",
+                "Convene the team + agents in your first session",
+            ):
+                assert task_text in slot, f"expected task text {task_text!r} at canonical axes"
+            assert "**dual-review**" not in slot
+            assert "**coordination-tiers**" not in slot
         assert "id: fill-model-selection-mapping" not in slot
         assert "**Waiting on Maintainer**: fill the model mapping" in slot
         assert read_lockfile(tmp_path) is not None
@@ -371,6 +374,14 @@ class TestModelMappingWaitingSeed:
 def test_agent_team_single_drops_both_module_surfaces(tmp_path: Path) -> None:
     rc = _scaffold(tmp_path, preset="collaborative-team", agent_team="single")
     assert rc == 0
+    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
+    assert lock_path.is_file(), (
+        "cairn-lock.yml was not written -- the onboarding-overlay strip in "
+        "write_install_lockfile has diverged from install_onboarding's"
+    )
+    lock = read_lockfile(tmp_path)
+    assert lock is not None
+    assert lock.get("files"), "lockfile has no files[] -- looks malformed"
     slot = _seed_slot(tmp_path)
     for surface in (
         "Install the work-intent git hooks",
@@ -390,6 +401,9 @@ def test_agent_team_concurrent_single_type_keeps_coordination_drops_dual_review(
         tmp_path, preset="collaborative-team", agent_team="concurrent-single-type",
     )
     assert rc == 0
+    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
+    assert lock_path.is_file()
+    assert read_lockfile(tmp_path) is not None
     slot = _seed_slot(tmp_path)
     # Must-drop: dual-review is concurrent-multi-type only.
     assert "dev/modules/dual-review.md" not in slot
@@ -401,25 +415,6 @@ def test_agent_team_concurrent_single_type_keeps_coordination_drops_dual_review(
     assert _COORDINATION_ROUTE in slot
     guidance = (tmp_path / "dev/agent_collaboration.md").read_text(encoding="utf-8")
     assert "### Coordination" in guidance.splitlines()
-
-
-# --- (c) the unconditional case -- proves the gate is a real filter, not a
-# silent no-op that would make (a)/(b) vacuously pass.
-
-def test_unconditional_collaborative_team_renders_every_seed(tmp_path: Path) -> None:
-    rc = _scaffold(tmp_path, preset="collaborative-team")
-    assert rc == 0
-    slot = _seed_slot(tmp_path)
-    for task_text in (
-        _COORDINATION_ROUTE,
-        "Install the work-intent git hooks",
-        "Read `dev/modules/dual-review.md`",
-        "Walk `dev/modules/onboarding/agent-team-onboarding.md`",
-        "Convene the team + agents in your first session",
-    ):
-        assert task_text in slot, f"expected task text {task_text!r} at canonical axes"
-    assert "**dual-review**" not in slot
-    assert "**coordination-tiers**" not in slot
 
 
 # --- high-rigor-legacy: only one coordination seed, one tour seed --------
@@ -448,26 +443,6 @@ def test_solo_greenfield_is_a_no_op_it_carries_no_gated_seed(tmp_path: Path) -> 
 
 # --- Regression: the live install must write a clean lockfile -----------
 
-def test_live_install_writes_a_clean_lockfile_under_agent_team_single(
-    tmp_path: Path,
-) -> None:
-    """write_install_lockfile's
-    onboarding-overlay precompute must strip by the SAME axes
-    install_onboarding used, or this diverges and the lockfile write
-    refuses closed. A --dry-run smoke check cannot catch this (it exits
-    before write_install_lockfile is ever reached)."""
-    rc = _scaffold(tmp_path, preset="collaborative-team", agent_team="single")
-    assert rc == 0
-    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
-    assert lock_path.is_file(), (
-        "cairn-lock.yml was not written -- the onboarding-overlay strip in "
-        "write_install_lockfile has diverged from install_onboarding's"
-    )
-    lock = read_lockfile(tmp_path)
-    assert lock is not None
-    assert lock.get("files"), "lockfile has no files[] -- looks malformed"
-
-
 def test_diverged_planning_board_does_not_become_clean_lock_baseline(
     tmp_path: Path,
 ) -> None:
@@ -481,15 +456,3 @@ def test_diverged_planning_board_does_not_become_clean_lock_baseline(
     assert _scaffold(tmp_path, preset="solo-greenfield") == 0
     assert planning.read_bytes() == changed
     assert not lock_path.exists()
-
-
-def test_live_install_writes_a_clean_lockfile_under_concurrent_single_type(
-    tmp_path: Path,
-) -> None:
-    rc = _scaffold(
-        tmp_path, preset="collaborative-team", agent_team="concurrent-single-type",
-    )
-    assert rc == 0
-    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
-    assert lock_path.is_file()
-    assert read_lockfile(tmp_path) is not None

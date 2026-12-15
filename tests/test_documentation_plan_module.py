@@ -107,6 +107,8 @@ def _shipped_agents_citation_errors(headings: set[str]) -> list[str]:
 
 def test_shipped_agents_section_citations_resolve(tmp_path: Path) -> None:
     assert _scaffold(tmp_path, None) == 0
+    assert (tmp_path / MODULE_DOC_DST).is_file()
+    assert (tmp_path / FORKABLE_DST).is_file()
     text = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
     headings = set(re.findall(r"^#{1,6} (.+)$", text, re.M))
     assert {"Review", "Roles", "Lifecycle and records"} <= headings
@@ -124,12 +126,6 @@ def test_shipped_agents_section_citations_resolve(tmp_path: Path) -> None:
 
 
 class TestInstallPath:
-    def test_default_install_includes_module(self, tmp_path: Path) -> None:
-        """The full solo preset installs documentation-plan by default."""
-        assert _scaffold(tmp_path, None) == 0
-        assert (tmp_path / MODULE_DOC_DST).is_file()
-        assert (tmp_path / FORKABLE_DST).is_file()
-
     def test_omission_path(self, tmp_path: Path) -> None:
         """A pinned `modules:` list without documentation-plan leaves
         both artifacts uninstalled."""

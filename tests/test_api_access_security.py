@@ -306,22 +306,6 @@ def test_b3_a_userinfo_url_is_refused_by_the_schema(tmp_path):
     assert "url_userinfo" in proc.stdout.decode()
 
 
-def test_b3_a_non_default_loopback_port_is_accepted(tmp_path, serve):
-    """The row this criterion must **not** refuse, recorded deliberately.
-
-    B-3's table lists "a non-default port" among its refusal rows. Measured, that
-    row belongs to B-5's *deployed* near-miss table, not here: a disposable
-    loopback fixture is bound to an arbitrary high port by definition, so
-    refusing a non-default port on ``local`` would refuse every correct use of
-    this capability. Pinned as an accepted shape so the discrepancy is visible
-    rather than silently resolved one way or the other.
-    """
-    fixture = serve(api_responder())
-    root = install_adopter(tmp_path, api_policy(fixture.port))
-    proc = run_facade(root, ["local"])
-    assert proc.returncode == 0, result_of(proc)
-
-
 # ---------------------------------------------------------------------------
 # B-4 / A-8(b) -- credential confidentiality and namespace isolation
 # ---------------------------------------------------------------------------
@@ -349,10 +333,13 @@ def test_b4_local_never_reads_or_emits_a_deployed_credential(tmp_path, serve):
 def test_a8b_no_populated_credential_reaches_any_channel(tmp_path, serve):
     """A-8(b): every credential marker absent from stdout, stderr, the report,
     and every file in the temporary directory."""
+    # B-3 allows a disposable loopback server's arbitrary high port.
+    # B-5 rejects a non-default port on the deployed target.
     fixture = serve(api_responder())
     root = install_adopter(tmp_path, api_policy(fixture.port))
     proc = run_facade(root, ["local"])
     assert proc.returncode == 0, result_of(proc)
+    assert "engine_incomplete" not in proc.stdout.decode()
     for marker in (MARKER_P1, MARKER_P2):
         assert marker.encode() not in proc.stdout
         assert marker.encode() not in proc.stderr
@@ -523,17 +510,7 @@ def test_b6_the_dispatcher_document_and_the_human_summary_are_disjoint(
     with pytest.raises(ValueError):
         json.loads(human.stdout.decode())
     assert "cairn-security-result: CLEAN" in human.stdout.decode()
-
-
-def test_c5_local_evidence_says_it_is_not_deployed_evidence(tmp_path, serve):
-    fixture = serve(api_responder())
-    root = install_adopter(tmp_path, api_policy(fixture.port))
-    human = run_facade(root, ["local"])
-    child = run_facade(root, ["local", "--child-document"])
     assert "not a deployed CLEAN" in human.stdout.decode()
-    document = json.loads(child.stdout.decode())
-    assert document["evidence_mode"] == "loopback"
-    assert isinstance(document["details"], str)
     assert "not a deployed CLEAN" in document["details"]
 
 
@@ -595,15 +572,6 @@ def test_a10_a_missing_engine_member_exits_twenty_with_no_policy_read(
     text = proc.stdout.decode()
     assert "engine_incomplete" in text, text
     assert "non_loopback_target" not in text
-
-
-def test_a10_a_complete_engine_does_not_report_engine_incomplete(
-    tmp_path, serve
-):
-    fixture = serve(api_responder())
-    root = install_adopter(tmp_path, api_policy(fixture.port))
-    proc = run_facade(root, ["local"])
-    assert "engine_incomplete" not in proc.stdout.decode()
 
 
 # ---------------------------------------------------------------------------

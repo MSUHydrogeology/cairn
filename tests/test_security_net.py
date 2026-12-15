@@ -1131,6 +1131,18 @@ def test_a7_a_trusted_matching_certificate_is_accepted(
     )
     assert (response.status, response.body, response.tls) == (200, b"secure", True)
     assert response.peer == "127.0.0.1"
+    assert net.canonical_ip(fixture.records[0].peer[0]) == response.peer
+
+    fixture = serve(responder_ok(b"live-tls"), tls=tls_server_context(cert, key))
+    url = net.normalize_base_url(f"https://localhost:{fixture.port}")
+    response = net.perform_request(
+        url, method="GET", allow_classes=net.LOOPBACK_ONLY
+    )
+    assert (response.status, response.body, response.tls) == (
+        200, b"live-tls", True
+    )
+    assert net.canonical_ip(fixture.records[0].peer[0]) == response.peer
+    assert response.peer == "127.0.0.1"
 
 
 # ---------------------------------------------------------------------------
@@ -1370,21 +1382,6 @@ def test_live_transport_nothing_stubbed_records_the_peer_out_of_process(
     assert _MARKER in (fixture.records[0].header("Authorization") or "")
     assert _MARKER not in repr(sorted(response.headers))
     assert _MARKER not in response.body.decode("utf-8", "replace")
-
-
-def test_live_transport_over_real_tls(engine, serve, tmp_path, monkeypatch):
-    net = submodule(engine, "net")
-    cert, key = make_cert(tmp_path, "live", common_name="localhost")
-    monkeypatch.setenv("SSL_CERT_FILE", str(cert))
-    fixture = serve(responder_ok(b"live-tls"), tls=tls_server_context(cert, key))
-    url = net.normalize_base_url(f"https://localhost:{fixture.port}")
-    response = net.perform_request(
-        url, method="GET", allow_classes=net.LOOPBACK_ONLY
-    )
-    assert (response.status, response.body, response.tls) == (
-        200, b"live-tls", True
-    )
-    assert net.canonical_ip(fixture.records[0].peer[0]) == response.peer
 
 
 # ---------------------------------------------------------------------------

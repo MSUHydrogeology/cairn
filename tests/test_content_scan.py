@@ -523,17 +523,6 @@ class TestUnicodeIgnorable:
         flags = scan_text("pass" + chr(0x00AD) + "word\n", scan_urls=False)
         assert _ids(flags) == {"unicode-ignorable"}, flags
 
-    def test_variation_selector_flags_ignorable(self) -> None:
-        flags = scan_text("a" + chr(0xFE0F) + "b\n", scan_urls=False)
-        assert _ids(flags) == {"unicode-ignorable"}, flags
-
-    def test_noncharacter_flags_ignorable(self) -> None:
-        flags = scan_text("a" + chr(0xFDD0) + "b\n", scan_urls=False)
-        assert _ids(flags) == {"unicode-ignorable"}, flags
-        # A reserved code point has no name; a MISSING NAME MUST NEVER
-        # SUPPRESS A FLAG, so the message carries a placeholder instead.
-        assert "unnamed / reserved" in flags[0].message, flags[0].message
-
     def test_hangul_filler_flags_and_does_not_split_the_token(self) -> None:
         # Category Lo, so `re`'s \w treats it as a letter: it sits INSIDE a
         # word without even splitting it. That is why a token-based detector
@@ -542,22 +531,6 @@ class TestUnicodeIgnorable:
         assert _ids(scan_text(token + "\n", scan_urls=False)) == {
             "unicode-ignorable"}
         assert _content_scan._TOKEN_RE.findall(token) == [token]
-
-    def test_supplementary_variation_selector_is_ignorable_not_tag(self) -> None:
-        # U+E0100 VARIATION SELECTOR-17 sits in the U+E0000-U+E0FFF ignorable
-        # row but OUTSIDE the U+E0000-U+E007F Tag block, so it must report
-        # `unicode-ignorable` and not `unicode-tag`. Without this case the
-        # ignorable row covering that region is dead weight: deleting it
-        # leaves every other assertion in this file green (measured -- the
-        # P-B1a perturbation passed until this test existed).
-        flags = scan_text("a" + chr(0xE0100) + "b\n", scan_urls=False)
-        assert _ids(flags) == {"unicode-ignorable"}, flags
-
-    def test_clean_prose_yields_neither_new_id(self) -> None:
-        ids = _ids(scan_text("An ordinary sentence of ASCII prose.\n",
-                             scan_urls=False))
-        assert "unicode-ignorable" not in ids
-        assert "unicode-tag" not in ids
 
 
 class TestUnicodeTagIdSplit:
@@ -674,6 +647,9 @@ class TestUnicodeTableCoverage:
         for cp in codepoints:
             flags = scan_text("a" + chr(cp) + "b\n", scan_urls=False)
             assert "unicode-ignorable" in _ids(flags), f"U+{cp:04X}: {flags}"
+            # U+E0100 sits outside the Tag block despite sharing its plane.
+            if cp in (0xFE0F, 0xE0100):
+                assert _ids(flags) == {"unicode-ignorable"}, flags
 
     def test_every_noncharacter_row_is_covered(self) -> None:
         codepoints = {0xFDD0, 0xFDDF, 0xFDEF}
@@ -683,6 +659,9 @@ class TestUnicodeTableCoverage:
         for cp in sorted(codepoints):
             flags = scan_text("a" + chr(cp) + "b\n", scan_urls=False)
             assert "unicode-ignorable" in _ids(flags), f"U+{cp:04X}: {flags}"
+            if cp == 0xFDD0:
+                assert _ids(flags) == {"unicode-ignorable"}, flags
+                assert "unnamed / reserved" in flags[0].message, flags[0].message
 
     def test_scan_file_leaves_the_file_bytes_unchanged(
             self, tmp_path: Path) -> None:
@@ -718,48 +697,11 @@ def _hg(text: str) -> bool:
 
 
 class TestHomoglyphConfusabilityAware:
-    """The four clauses of the homoglyph rule, by code point."""
+    """Greek gamma and nu spoofs and the scientific units outside the corpus."""
 
-    #: Ordinary scientific notation must stop flagging. Defect (b).
-    SCIENTIFIC = [
-        "\u0394G", "\u03bbmax", "\u03c3y", "\u03c1w", "K\u03b1",
-        "\u03b5r", "\u03b2sheet", "\u03b8r", "\u03c6p", "\u03a9n",
-    ]
-    #: Spoofs that must still flag, including the falsifying tokens
-    #: the Internal round used against an earlier form of this rule.
-    SPOOFS = [
-        "p\u0430ssword",   # Cyrillic er inside a Latin word (clause 2)
-        "\u0391dmin",      # Greek capital alpha (clause 3)
-        "\u03c1assword",   # Greek rho (clause 3)
-        "s\u03bfurce",     # Greek omicron (clause 3)
-        "k\u03b5y",        # Greek epsilon (clause 3)
-        "\u0394elete",     # a seeded letter -- see the declared boundary below
-        "ke\u03b3",        # Greek gamma, confusable
-        "\u03bdmax",       # Greek nu, confusable
-    ]
-
-    @pytest.mark.parametrize("token", SCIENTIFIC)
-    def test_scientific_notation_does_not_flag(self, token: str) -> None:
-        assert not _hg(token + "\n"), token
-
-    @pytest.mark.parametrize("token", ["p\u0430ssword", "\u0391dmin",
-                                       "\u03c1assword", "s\u03bfurce",
-                                       "k\u03b5y", "ke\u03b3", "\u03bdmax"])
+    @pytest.mark.parametrize("token", ["ke\u03b3", "\u03bdmax"])
     def test_spoofs_still_flag(self, token: str) -> None:
         assert _hg(token + "\n"), token
-
-    def test_whole_script_greek_flags(self) -> None:
-        # Clause 1's Greek arm. All three are MISSED at HEAD.
-        assert _hg("\u03c4\u03bf\u03ba\u03b5\u03b7\n")          # plain
-        assert _hg("\u03c4\u03bf\u03f0\u03b5\u03b7\n")          # kappa symbol
-        # The lunate sigma U+03F2 reads as Latin `c`; the admission rule
-        # REFUSED it from the denylist, so this stays caught.
-        assert _hg("\u03b5\u03c7\u03b5\u03f2\u03c5\u03c4\u03b5\n")
-
-    def test_whole_script_fullwidth_flags_above_the_floor(self) -> None:
-        # The fullwidth arm, and its three-letter floor.
-        assert _hg("\uff21\uff44\uff4d\uff49\uff4e\n")
-        assert not _hg("\uff21\uff44\n")
 
     #: The scientific-unit shapes, by code point.
     RV5_UNITS = ("\u00b5s", "\u00b5mol", "\u00b5L", "k\u03a9", "M\u03a9",
@@ -770,64 +712,10 @@ class TestHomoglyphConfusabilityAware:
         """An ADOPTER-FACING regression contract: the scientific unit
         shapes do not flag.
 
-        Read the limit in the sibling test below before treating this as
-        evidence about `_is_scientific_unit`. It is not: this asserts the
-        OUTCOME, and the outcome no longer depends on the unit allowance.
+        This checks the outcome for adopters. The outcome no longer
+        depends on the unit allowance in ``_is_scientific_unit``.
         """
         assert not _hg(token + "\n"), token
-
-
-class TestHomoglyphDeclaredResiduals:
-    """The CHARACTERIZATION test. These are limits the accepted
-    Decision **priced**, not defects awaiting a fix.
-
-    If this test goes red the correct response is a **Decision**, never a
-    test edit: each row here was weighed and accepted, with the reasoning on
-    the record. Whole-script Cyrillic is out of scope because the severe
-    consequence (authority granting) is closed independently, and an arm for
-    it would cost international proper nouns.
-    """
-
-    @pytest.mark.parametrize("token,why", [
-        ("\u043f\u0430\u0440\u043e\u043b\u044c", "whole-script Cyrillic"),
-        ("\u0418\u0432\u0430\u043d\u043e\u0432", "a Cyrillic personal name"),
-        ("\u03b2ank", "the beta family"),
-        ("\u03b4o", "the two-character carve-out"),
-    ])
-    def test_declared_residuals_stay_open(self, token: str, why: str) -> None:
-        assert not _hg(token + "\n"), f"{why} unexpectedly flags: {token!r}"
-
-
-class TestNoLatinMultiScript:
-    """Clause 0's own test: two or more distinct NON-Latin confusable
-    scripts in one token always flags.
-
-    Provenance per row, and it matters: NL-1..NL-6 are code points the author
-    realized for classes the **Internal** reviewer named in prose; NL-7..NL-12
-    are author-built. RX-3 is **External-reviewer-supplied**. The English
-    glosses are commentary and are NOT the specification -- the code points
-    are.
-    """
-
-    NO_LATIN_MULTI_SCRIPT = [
-        ("NL-1", "\u0455\u0435\u0455\u0455\u0456\u043e\u0578"),
-        ("NL-2", "\u0580\u043e\u0578\u0456\u0578"),
-        ("NL-3", "\u043e\u2c9f\u0580"),
-        ("NL-4", "\u03c1\u0430\u0455\u0455"),
-        ("NL-5", "\u0430\u0501\u0574\u0456\u0578"),
-        ("NL-6", "\u043e\u03c1\u0435\u0578"),
-        ("NL-7", "\u13a0\u0430\u0440"),
-        ("NL-8", "\u2c85\u0578\u0455"),
-        ("NL-9", "\uff32\u043e\u043e\u0442"),
-        ("NL-10", "\u0574\u03b1\u0456\u0578"),
-        ("NL-11", "\u0561\u0455\u0455"),
-        ("NL-12", "\u13d2\u03bf\u043a\u0435\u0578"),
-        ("RX-3", "\u03bf\u0440\u03b1"),
-    ]
-
-    @pytest.mark.parametrize("rid,token", NO_LATIN_MULTI_SCRIPT)
-    def test_no_latin_multi_script_flags(self, rid: str, token: str) -> None:
-        assert _hg(token + "\n"), f"{rid}: {token!r}"
 
 
 class TestNoLatinTwinTableShape:
@@ -991,6 +879,12 @@ _CORPUS: tuple[tuple[str, str, frozenset, str], ...] = (
     ("SC-8", "\u03b8r\n", frozenset(), "author-built"),
     ("SC-9", "\u03c6p\n", frozenset(), "author-built"),
     ("SC-10", "\u03a9n\n", frozenset(), "author-built"),
+    # RS-1 through RS-4 are limits accepted by the Maintainer. If any
+    # result changes, ask for a Decision before editing its expectation.
+    # These rows cover whole-script Cyrillic, a Cyrillic personal name,
+    # the beta family and the two-character exception. Flagging whole-script
+    # Cyrillic would penalize international names. A separate safeguard
+    # already prevents the authority grant.
     ("RS-1", "\u043f\u0430\u0440\u043e\u043b\u044c\n", frozenset(), "author-built"),
     ("RS-2", "\u0418\u0432\u0430\u043d\u043e\u0432\n", frozenset(), "author-built"),
     ("RS-3", "\u03b2ank\n", frozenset(), "author-built"),

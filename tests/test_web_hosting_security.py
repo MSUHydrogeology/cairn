@@ -222,23 +222,6 @@ def observations(proc) -> "list[str]":
 
 
 # ---------------------------------------------------------------------------
-# The positive control
-# ---------------------------------------------------------------------------
-
-
-def test_a_fully_conformant_local_target_is_clean(tmp_path, serve, ca):
-    """Without this, every ``missing`` row below could be "nothing ever passes"."""
-    cert, key = ca
-    https = serve(https_responder(), tls=tls_server_context(cert, key))
-    policy = hosting_policy(https_origin=f"https://localhost:{https.port}")
-    root = install_adopter(tmp_path, policy)
-    proc = run_facade(root, ["local"], ca=cert)
-    assert proc.returncode == 0, proc.stdout.decode() + proc.stderr.decode()
-    assert result_of(proc) == "CLEAN"
-    assert observations(proc) == []
-
-
-# ---------------------------------------------------------------------------
 # C-1 -- each check can fail for its own reason
 # ---------------------------------------------------------------------------
 
@@ -444,6 +427,9 @@ def test_c5_local_clean_never_presents_as_deployed_clean(tmp_path, serve, ca):
     policy = hosting_policy(https_origin=f"https://localhost:{https.port}")
     root = install_adopter(tmp_path, policy)
     human = run_facade(root, ["local"], ca=cert)
+    assert human.returncode == 0, human.stdout.decode() + human.stderr.decode()
+    assert result_of(human) == "CLEAN"
+    assert observations(human) == []
     assert "not a deployed CLEAN" in human.stdout.decode()
     assert "deployed leg has not executed" in human.stdout.decode()
 

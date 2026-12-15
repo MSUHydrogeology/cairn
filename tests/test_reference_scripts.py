@@ -265,27 +265,6 @@ class TestMultiScriptModules:
     """
 
     @pytest.mark.parametrize("module_name", sorted(_MULTI_SCRIPT_MODULES))
-    def test_multi_script_module_installs_all_scripts(
-        self, tmp_path: Path, module_name: str,
-    ) -> None:
-        assert _scaffold(tmp_path, [module_name]) == 0
-        lock = read_lockfile(tmp_path)
-        assert lock is not None
-        records = {record["dst"]: record for record in lock["files"]}
-        for src_rel, dst_rel in _MULTI_SCRIPT_MODULES[module_name]:
-            installed = tmp_path / dst_rel
-            source = TEMPLATES_ROOT / "modules" / src_rel
-            assert installed.is_file(), (
-                f"{dst_rel} not installed (module={module_name})"
-            )
-            assert installed.read_bytes() == source.read_bytes(), (
-                f"{dst_rel} differs from template source -- not verbatim"
-            )
-            assert dst_rel in records, f"{dst_rel} missing from lockfile"
-            assert records[dst_rel]["src"] == f"modules/{src_rel}"
-            assert records[dst_rel]["dst"] == dst_rel
-
-    @pytest.mark.parametrize("module_name", sorted(_MULTI_SCRIPT_MODULES))
     def test_upgrade_adds_missing_files_for_selected_module(
         self, tmp_path: Path, module_name: str,
     ) -> None:
@@ -298,6 +277,20 @@ class TestMultiScriptModules:
         expected_dsts = {dst for _src, dst in expected}
         original_records = lock["files"]
         assert expected_dsts <= {record["dst"] for record in original_records}
+
+        records = {record["dst"]: record for record in original_records}
+        for src_rel, dst_rel in expected:
+            installed = tmp_path / dst_rel
+            source = TEMPLATES_ROOT / "modules" / src_rel
+            assert installed.is_file(), (
+                f"{dst_rel} not installed (module={module_name})"
+            )
+            assert installed.read_bytes() == source.read_bytes(), (
+                f"{dst_rel} differs from template source -- not verbatim"
+            )
+            assert dst_rel in records, f"{dst_rel} missing from lockfile"
+            assert records[dst_rel]["src"] == f"modules/{src_rel}"
+            assert records[dst_rel]["dst"] == dst_rel
 
         # Model an older selected-module install whose entries are not yet in
         # the lock or adopter tree; profile and module selection stay intact.
@@ -342,22 +335,6 @@ class TestMultiScriptModules:
 # ---------------------------------------------------------------------------
 
 class TestInstallPath:
-    @pytest.mark.parametrize("module_name", sorted(_SCRIPT_MODULES))
-    def test_script_installed_verbatim(
-        self, tmp_path: Path, module_name: str
-    ) -> None:
-        """The .py lands at its dst byte-identical to the template
-        source; the .md lands in dev/modules/."""
-        assert _scaffold(tmp_path, [module_name]) == 0
-        src_rel, dst_rel = _SCRIPT_MODULES[module_name]
-        installed = tmp_path / dst_rel
-        source = TEMPLATES_ROOT / "modules" / src_rel
-        assert installed.is_file(), f"{dst_rel} not installed"
-        assert installed.read_bytes() == source.read_bytes(), (
-            f"{dst_rel} differs from template source -- not verbatim"
-        )
-        assert (tmp_path / "dev" / "modules" / f"{module_name}.md").is_file()
-
     def test_verbatim_install_no_spurious_token_or_slot_warnings(
         self, tmp_path: Path
     ) -> None:
@@ -539,26 +516,6 @@ class TestLineBoundsChecking:
 
     def test_valid_line_citation_resolves(self, tmp_path: Path) -> None:
         cc = self._cc(tmp_path)
-        (tmp_path / "dev" / "sample.md").write_text("a\nb\nc\n")
-        doc = tmp_path / "doc.md"
-        doc.write_text("See `dev/sample.md:2` for the rule.\n")
-        res = cc.check_file(doc, tmp_path)
-        assert res.hard_flags == [], (
-            f"in-bounds line citation was flagged: {res.hard_flags}"
-        )
-
-    def test_out_of_bounds_line_citation_flags(self, tmp_path: Path) -> None:
-        cc = self._cc(tmp_path)
-        (tmp_path / "dev" / "sample.md").write_text("a\nb\nc\n")
-        doc = tmp_path / "doc.md"
-        doc.write_text("See `dev/sample.md:100`.\n")
-        res = cc.check_file(doc, tmp_path)
-        assert any(f.kind == "line-bounds" for f in res.hard_flags), (
-            f"out-of-bounds line citation not flagged: {res.hard_flags}"
-        )
-
-    def test_missing_file_line_citation_flags(self, tmp_path: Path) -> None:
-        cc = self._cc(tmp_path)
         doc = tmp_path / "doc.md"
         doc.write_text("See `dev/missing.md:1` for the rule.\n")
         res = cc.check_file(doc, tmp_path)
@@ -566,6 +523,18 @@ class TestLineBoundsChecking:
             f"line citation to a missing file not flagged: {res.hard_flags}"
         )
 
+        (tmp_path / "dev" / "sample.md").write_text("a\nb\nc\n")
+        doc.write_text("See `dev/sample.md:2` for the rule.\n")
+        res = cc.check_file(doc, tmp_path)
+        assert res.hard_flags == [], (
+            f"in-bounds line citation was flagged: {res.hard_flags}"
+        )
+
+        doc.write_text("See `dev/sample.md:100`.\n")
+        res = cc.check_file(doc, tmp_path)
+        assert any(f.kind == "line-bounds" for f in res.hard_flags), (
+            f"out-of-bounds line citation not flagged: {res.hard_flags}"
+        )
 
 # ---------------------------------------------------------------------------
 # E -- file-scoped external-path allowance
@@ -577,6 +546,15 @@ class TestExternalPathAllowance:
     ) -> None:
         assert _scaffold(tmp_path, ["claim-check"]) == 0
         cc = _installed_claims(tmp_path)
+        normal = tmp_path / "normal.md"
+        normal.write_text("See `dev/missing.md`.\n")
+        res = cc.check_file(
+            normal, tmp_path, external_allow=["case-studies/*.md"])
+        assert any(f.kind == "path" for f in res.hard_flags), (
+            "a genuine broken local path must still flag under an "
+            "unrelated allowance"
+        )
+
         (tmp_path / "case-studies").mkdir()
         # A path whose first segment collides with a real local
         # top-level dir (dev/) but does not resolve -- an external repo's
@@ -596,23 +574,6 @@ class TestExternalPathAllowance:
             f"{cleared.hard_flags}"
         )
 
-    def test_genuine_broken_path_still_flags_under_allowance(
-        self, tmp_path: Path
-    ) -> None:
-        """A broken local path in a NON-allowed file still flags even
-        when an allowance is set for another glob."""
-        assert _scaffold(tmp_path, ["claim-check"]) == 0
-        cc = _installed_claims(tmp_path)
-        normal = tmp_path / "normal.md"
-        normal.write_text("See `dev/missing.md`.\n")
-        res = cc.check_file(
-            normal, tmp_path, external_allow=["case-studies/*.md"])
-        assert any(f.kind == "path" for f in res.hard_flags), (
-            "a genuine broken local path must still flag under an "
-            "unrelated allowance"
-        )
-
-
 # ---------------------------------------------------------------------------
 # Dependency gate (stdlib-only)
 # ---------------------------------------------------------------------------
@@ -627,8 +588,15 @@ class TestDependencyGate:
         third-party dep is ever introduced, this test forces the scaffold
         to declare / contribute it."""
         assert _scaffold(tmp_path, [module_name]) == 0
-        _src_rel, dst_rel = _SCRIPT_MODULES[module_name]
-        tree = ast.parse((tmp_path / dst_rel).read_text())
+        src_rel, dst_rel = _SCRIPT_MODULES[module_name]
+        installed = tmp_path / dst_rel
+        source = TEMPLATES_ROOT / "modules" / src_rel
+        assert installed.is_file(), f"{dst_rel} not installed"
+        assert installed.read_bytes() == source.read_bytes(), (
+            f"{dst_rel} differs from template source -- not verbatim"
+        )
+        assert (tmp_path / "dev" / "modules" / f"{module_name}.md").is_file()
+        tree = ast.parse(installed.read_text())
         top_modules: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

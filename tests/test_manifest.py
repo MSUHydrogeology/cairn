@@ -61,6 +61,11 @@ def _git(cwd: Path, *args: str) -> None:
 class TestInstallManifest:
     def test_manifest_covers_core_and_all_modules(self) -> None:
         manifest = install_manifest()  # all modules
+        for src, dst, _v in manifest:
+            assert (TEMPLATES_ROOT / src).is_file(), (
+                f"manifest source does not exist under templates/: {src} "
+                f"(-> {dst})"
+            )
         dsts = {dst for _src, dst, _v in manifest}
         # Every core destination is present.
         for _src, dst in _CORE_MAPPINGS:
@@ -76,13 +81,6 @@ class TestInstallManifest:
         assert entries["dev/tools/verify_counts.py"][1] is True
         assert entries["dev/tools/measurements.py"][1] is True
         assert entries["dev/.cairn/measurements.json"][1] is False
-
-    def test_manifest_sources_all_exist(self) -> None:
-        for src, dst, _v in install_manifest():
-            assert (TEMPLATES_ROOT / src).is_file(), (
-                f"manifest source does not exist under templates/: {src} "
-                f"(-> {dst})"
-            )
 
     def test_manifest_matches_actual_install(self, tmp_path: Path) -> None:
         """Scaffolding every module writes exactly the manifest's

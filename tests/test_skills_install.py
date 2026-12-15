@@ -103,8 +103,6 @@ def test_skills_install_to_canonical_paths(scaffolded: Path):
     assert (scaffolded / GIT_READ).read_bytes() == (
         TEMPLATES_ROOT / "skills/_lib/_git_read/__init__.py").read_bytes()
 
-
-def test_lockfile_records_skills_with_correct_cache_policy(scaffolded: Path):
     lock = read_lockfile(scaffolded)
     assert lock is not None, "lockfile was not written on a clean install"
     by_dst = {rec["dst"]: rec for rec in lock["files"]}
@@ -143,6 +141,10 @@ def test_git_admin_binding_written_and_legacy_path_stays_ignored(scaffolded: Pat
     assert "dev/.cairn/local-env.json" in gitignore
     assert "dev/.cairn/handoff.lock" in gitignore
     assert "dev/measurement/meter.json" in gitignore
+
+    assert not (scaffolded / ".cairn" / "meter.json").exists()
+    assert not (scaffolded / ".cairn" / "meter" / "ledger.json").exists()
+    assert not (scaffolded / "dev" / ".cairn" / "meter.json").exists()
 
 
 @pytest.mark.parametrize("partial", [False, True])
@@ -206,12 +208,6 @@ def test_install_refuses_denied_binding_access_before_writing(
     assert after == before
     assert "interpreter binding refused" in output.err
     assert "Traceback" not in output.err
-
-
-def test_install_does_not_create_meter_consent_or_ledger(scaffolded: Path):
-    assert not (scaffolded / ".cairn" / "meter.json").exists()
-    assert not (scaffolded / ".cairn" / "meter" / "ledger.json").exists()
-    assert not (scaffolded / "dev" / ".cairn" / "meter.json").exists()
 
 
 def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path, capsys):

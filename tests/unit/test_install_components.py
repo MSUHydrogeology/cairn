@@ -296,6 +296,8 @@ class TestCreateDevTree:
             "dev/proposals/archive",
             "dev/plans",
             "dev/plans/archive",
+            "dev/strategy",
+            "dev/strategy/archive",
             "dev/modules",
         ):
             assert (tmp_path / rel).is_dir(), f"Missing dir: {rel}"
@@ -313,12 +315,6 @@ class TestCreateDevTree:
         created = create_dev_tree(tmp_path, dry_run=True)
         assert not (tmp_path / "dev").exists()
         assert len(created) > 0  # still reports what *would* be created
-
-
-    def test_default_install_scaffolds_strategy_dirs(self, tmp_path: Path) -> None:
-        create_dev_tree(tmp_path)
-        assert (tmp_path / "dev/strategy").is_dir()
-        assert (tmp_path / "dev/strategy/archive").is_dir()
 
 
 class TestInstallCore:
@@ -670,9 +666,14 @@ def test_resolve_forge_returns_only_the_two_literals(value, expected) -> None:
 
 
 def test_catalog_stays_whole() -> None:
-    dsts = {dst for _src, dst, _v in install_manifest(None)}
+    rows = install_manifest(modules=None)
+    assert not [r for r in rows
+                if "onboarding_activate" in r[1] or "_onboarding/" in r[1]
+                or "onboarding_activate" in r[0] or "_onboarding/" in r[0]]
+    assert rows, "control: the manifest is not empty"
+    dsts = {dst for _src, dst, _v in rows}
     assert "dev/modules/issue-capture.md" in dsts
-    assert install_manifest(None, forge="github") == install_manifest(None)
+    assert install_manifest(None, forge="github") == rows
     mapped = trusted_upstream(TEMPLATES.parent).src_for_dst
     for roster in (dsts, mapped):
         assert "dev/modules/issue-capture.md" in roster
@@ -720,14 +721,6 @@ def test_issue_capture_manifest_keeps_label_setup_in_the_installer(forge) -> Non
     assert "dev/tools/labels.py" not in paths
 
 
-def test_the_published_manifest_lists_no_activation_helper() -> None:
-    rows = install_manifest(modules=None)
-    assert not [r for r in rows
-                if "onboarding_activate" in r[1] or "_onboarding/" in r[1]
-                or "onboarding_activate" in r[0] or "_onboarding/" in r[0]]
-    assert rows, "control: the manifest is not empty"
-
-
 # Declared exception (internal hook): Hook: config._SKILLS_MAPPINGS monkeypatched to add a second row for one destination; shipped tables have no duplicate and no public call builds one.
 def test_install_manifest_refuses_a_duplicate_destination(monkeypatch):
     # The published manifest -- and the lockfile
@@ -768,17 +761,6 @@ def _seed_board(target, preset, tokens, modules, axes):
     return board
 
 
-@pytest.mark.parametrize("preset", ONBOARDING_TASK_COUNTS)
-def test_onboarding_seeds_the_pinned_number_of_tasks(tmp_path: Path, preset: str) -> None:
-    tokens, modules, axes = _onboarding_profile(preset)
-    planning = _seed_board(tmp_path, preset, tokens, modules, axes).read_text(encoding="utf-8")
-    start = planning.index("<!-- cairn:slot onboarding-tasks -->")
-    slot = planning[start:planning.index("<!-- cairn:end onboarding-tasks -->", start)]
-    tasks = re.findall(r"^\* \[ \]", slot, re.MULTILINE)
-    module_tasks = re.findall(r"^\* \[ \] \*\*[^*]+\*\* —", slot, re.MULTILINE)
-    assert len(tasks) - len(module_tasks) == ONBOARDING_TASK_COUNTS[preset]
-
-
 class TestInstallLockfileRecordsKeepTheirShape:
     RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
                    "src", "verbatim"}
@@ -793,7 +775,14 @@ class TestInstallLockfileRecordsKeepTheirShape:
         target.mkdir()
         templates = tmp_path / "templates"
         tokens, modules, axes = _onboarding_profile(preset)
-        _seed_board(target, preset, tokens, modules, axes)
+        board = _seed_board(target, preset, tokens, modules, axes)
+        if preset is not None:
+            planning = board.read_text(encoding="utf-8")
+            start = planning.index("<!-- cairn:slot onboarding-tasks -->")
+            slot = planning[start:planning.index("<!-- cairn:end onboarding-tasks -->", start)]
+            tasks = re.findall(r"^\* \[ \]", slot, re.MULTILINE)
+            module_tasks = re.findall(r"^\* \[ \] \*\*[^*]+\*\* —", slot, re.MULTILINE)
+            assert len(tasks) - len(module_tasks) == ONBOARDING_TASK_COUNTS[preset]
 
         # The real living board and one real verbatim tool supply both record types.
         sources = [BOARD_SOURCE, BOARD_TOOL_SOURCE]

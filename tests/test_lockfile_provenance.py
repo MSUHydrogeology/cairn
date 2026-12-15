@@ -73,28 +73,7 @@ def _write_lock_json(lock_path: Path, data: dict) -> None:
     lock_path.write_text(header + json.dumps(data), encoding="utf-8")
 
 
-# --- Reader nodes -------------------------------------------------------
-
-
-def test_install_records_only_the_licenses_under_license_not_the_keywords(tmp_path):
-    """Promise: the lockfile's licence list is the citation file's ``license:``
-    entries and stops there.  Cairn's own CITATION.cff lists ``keywords:``
-    straight after ``license:``, so a reader that kept going would record
-    keywords as licences."""
-    assert _install(tmp_path) == 0
-    lock = _read_lock_json(tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
-    assert lock["source_licenses"] == ["MIT"]
-
-
 # --- Writer nodes ---------------------------------------------------------
-
-
-def test_fresh_install_lockfile_carries_provenance(tmp_path):
-    assert _install(tmp_path) == 0
-    lock = s.read_lockfile(tmp_path)
-    expected_repo, expected_licenses = _cairn_provenance(CAIRN_ROOT)
-    assert lock["source_repository"] == expected_repo
-    assert lock["source_licenses"] == expected_licenses
 
 
 def test_init_lock_synthesized_lockfile_carries_provenance(tmp_path):
@@ -120,6 +99,14 @@ def test_apply_backfills_provenance_from_new_stage(tmp_path):
     _cairn_provenance(cairn_root) for the same root (the install-vs-apply
     parity invariant)."""
     assert _install(tmp_path) == 0
+    # The license list stops before the keywords that follow it in CITATION.cff.
+    lock = _read_lock_json(tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
+    assert lock["source_licenses"] == ["MIT"]
+    fresh = s.read_lockfile(tmp_path)
+    expected_repo, expected_licenses = _cairn_provenance(CAIRN_ROOT)
+    assert fresh["source_repository"] == expected_repo
+    assert fresh["source_licenses"] == expected_licenses
+
     assert s.main([
         "upgrade", "--stage", "--target", str(tmp_path),
         "--cairn-root", str(CAIRN_ROOT),
@@ -129,7 +116,6 @@ def test_apply_backfills_provenance_from_new_stage(tmp_path):
         "--cairn-root", str(CAIRN_ROOT),
     ]) == 0
     lock = s.read_lockfile(tmp_path)
-    expected_repo, expected_licenses = _cairn_provenance(CAIRN_ROOT)
     assert lock["source_repository"] == expected_repo
     assert lock["source_licenses"] == expected_licenses
 
