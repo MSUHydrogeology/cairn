@@ -18,7 +18,7 @@ Plain pytest on these tests is refused: `tests/conftest.py` accepts only a run t
 
 ## Label whole-file guards
 
-Use qualified function guards for behavior the test checks. When a test needs a whole-file or folder guard, add `Whole-file guard reasons:` immediately after its `Guards:` list, with one line per path in the form `<path> — <label>` and no other text. The labels are `document` (reads the file as data or a document), `program` (runs the entry file), `copy` (compares copies or checks a digest), `computed-load` (loads by a computed path, or a function guard cannot name the symbols) and `folder` (reads every file in the folder). Keep the paths in `Guards:` on their own lines.
+Use qualified function guards for behavior the test checks. When a test needs a whole-file guard or glob, add `Whole-file guard reasons:` immediately after its `Guards:` list, with one line per path in the form `<path or pattern> — <label>` and no other text. The labels are `document` (reads the file as data or a document), `program` (runs the entry file), `copy` (compares copies or checks a digest), `computed-load` (loads by a computed path, or a function guard cannot name the symbols) and `inventory` (checks which paths exist). Keep each guard on its own line. A test that parses every Python template uses `templates/**/*.py — document`. A test that lists the module pages uses `templates/modules/*/*.md — inventory`. Both patterns count matching file edits. See the [testing rules](../dev/rules/testing.md#link-the-check-to-what-it-guards).
 
 ## Which test files run on each host
 

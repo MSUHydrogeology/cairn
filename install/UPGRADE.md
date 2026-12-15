@@ -176,6 +176,8 @@ The calls now go through `python -I dev/tools/security.py`.
 
 If your project uses the test graph, check these after applying the upgrade.
 
+- **Folder guards.** Upgrade leaves your tests alone. Replace every trailing-slash guard and its reason in the named test. For example, Cairn's `tests/contract/test_cairn_prefix_links.py` reads every Markdown template. Its `templates/` guard becomes `templates/**/*.md` and `templates/ — folder` becomes `templates/**/*.md — document`. Use `templates/**` for the entire collection. Use `inventory` when checking only which paths exist. Check the matches with `python dev/tools/test_graph.py coverage --current`. Fix old or malformed declarations before the graph can reuse or save a pass for that test.
+
 - **Settings table.** The graph refuses a `[tool.test_graph]` table that still has Python's keys, such as `pytest_config`, `python_interpreter` or `canary`, at its top level. Run `python dev/tools/test_graph.py init --convert` once and commit `pyproject.toml`. It moves each key into its language's `[tool.test_graph.plugins.<name>]` entry, then converts the saved graph and keeps the original beside it. If it cannot move the keys itself, it writes nothing and prints the section to add.
 - **First run.** The first run after the upgrade may report a changed environment and ask for `--new-environment`, and saved results go stale once.
 - **Renamed commands.** `certify --release` is now `run --release`, `roster cert-files` is `roster release-files`, and pytest's `--graph-certification` is `--graph-release-launch`. `status` now exits 1 when a file is not green or accepted. `replay` no longer takes `--junit`. Change scripts that use the old forms.

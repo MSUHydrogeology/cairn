@@ -47,13 +47,15 @@ Promises and guards map what the code does to the tests that check it. Cairn's t
 
 * **An implementation edit with unchanged promises** keeps saved results when the test inputs stay the same. Choose focused checks to verify the edit.
 * **A changed or removed promise** selects its guards and the tests of known direct callers, because callers relied on the old promise.
-* **An edit to a test, fixture or other tracked test input** can select the tests that depend on it. An explicit folder guard watches that whole folder.
+* **An edit to a test, fixture or other tracked test input** can select the tests that depend on it. A glob such as `guides/**/*.md` watches matching files, including the first addition and last deletion.
 
 ![Two edits to the same function. A body edit keeps all three saved results. A promise edit selects the function's guard and a direct caller's test.](assets/promise-to-rerun.svg)
 
 Each saved result records the declarations and test inputs it covers. It continues to apply while those inputs still match. A run that stops partway keeps the results it already recorded.
 
 Name the narrowest promise owner the test checks. A function guard follows that function's promises. A whole-file guard can also pick up promise changes unrelated to the test.
+
+For a collection, start with a directory name. `guides/*.md` matches Markdown directly in `guides`. `guides/**/*.md` also includes nested guides. `guides/**` covers every admitted file below `guides`. Matching is case-sensitive on every host. The reason `inventory` means the test checks which paths exist. A content edit can still select it.
 
 ## Day to day
 
@@ -88,7 +90,7 @@ Every language reports skipped tests with their reasons, and every language can 
 
 The graph makes a tangle cheaper to run, but it does not untangle it. Two habits do:
 
-* **Guard narrowly.** A guard names what the test checks, not what it calls only to set itself up: a function before its file, a file before its folder.
+* **Guard narrowly.** A guard names what the test checks, not what it calls only to set itself up: a function before its file, a single path before a glob.
 * **Keep tests for promises.** Delete tests of private helpers, wording pins and near-duplicate inputs, and delete a test when the promise it guarded goes.
 
 See also [Measuring what agentic work costs](measuring-costs.md): the test time each plan spends comes from the same graph.
