@@ -128,6 +128,8 @@ Finish every content commit on the development branch, including the release met
 
 ### 2.3 Step 3. Review shipped instructions and run security scans
 
+Check GitHub’s open security alerts and report any that affect the candidate to the Maintainer.
+
 #### 2.3.1 Review shipped instructions
 
 The Maintainer-assigned security reader checks every prose source the release candidate ships. Start with the candidate's tracked template inventory:
