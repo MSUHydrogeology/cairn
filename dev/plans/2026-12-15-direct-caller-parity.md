@@ -1,10 +1,10 @@
 # Plan: Resolve direct callers across source files in ten languages
 
 **Source proposal**: [Direct caller parity](../proposals/archive/2026-12-15-codex-direct-caller-parity.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-15
-**Reviews**: plan usual 28b6060db (Codex, 2026-12-15)
+**Reviews**: plan usual 28b6060db (Codex, 2026-12-15); code usual d909a0154 (Codex GPT-6, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -25,6 +25,9 @@ The [scanner](../tools/_test_graph/core/scan.py) asks for per-definition referen
 | `_direct_users` | Extend the current per-definition matching of references to candidate bindings, retaining the detailed Code Map route. |
 | `source_bindings` | New shared adapter for snapshot readers that need scope. Promises: Return a hook giving visible targets by enclosing function alongside file links, using only the supplied snapshot. |
 | `_path_uses` | New resolver helper to match path bindings to calls in one definition. |
+| `_call_body` | Gather the lines a reader identifies as part of the function, including continued statements. |
+| `_call_continues` | JavaScript and R readers decide when the next line belongs to the declaration. |
+| `_call_shadows` | Identify JavaScript parameters that hide imported names. |
 | `_procedure_calls` | New Fortran helper to resolve procedure imports before the enclosing module’s imports. |
 | `_method_calls` | New Java helper to bind the qualifier and visible static method together. |
 | `_references` | New MATLAB helper to keep the references of each function during the existing scan for file-level calls. |
@@ -66,24 +69,21 @@ The Maintainer said “Approve the 18 selected files on Mac”. I used the outpu
 2. Taken. Step 3 separates metadata from readable source and keeps the refusal when a required input cannot be read.
 3. Taken. Step 1 changes both compiler adapters. The two-root check exercises their lookup order.
 4. Taken. The added-block check compares selection and saved inputs separately.
+5. Taken in `712d5c5f4`. The shared scanner asks JavaScript and R whether the next line continues a function. Both multiline callers followed the changed Promise. An adjacent statement outside the function did not count.
+6. Taken in `a317882f9`. Rust treats an import between functions as visible across the file. The disposable checks kept imports inside a function local to it.
+7. Taken in `712d5c5f4`. The resolver uses the method calls the reader reported. Only the JavaScript method that called the import changed its saved key.
+8. Taken in `712d5c5f4`. JavaScript excludes calls through identifier parameters that hide the import. Ordinary, arrow and rest parameter examples kept their original keys.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The graph now follows a changed existing Promise across one supported call in all ten languages. The corrected readers use shared facts version 11. They discard earlier reader summaries while leaving the test result format alone. After the four fixes, fresh and reused facts still agreed on all 42 comparisons. The corrected code took a median of 114 ms per batch using the method above. The final coverage comparison against `859cc9801` reported the same 17 uncovered entries and no missing Promises.
+
+On Mac with Cairn Python 3.13.13, `test_graph.py run -n 2 --maintainer-approved 18 --files` on the listed files passed 663 cases and saved 18 file results. After review, `select cf7d282ea 4f8818b9d` chose five of those files. I ran `test_graph.py run -n 2 --files` for test_code_map_outline, test_native_runners, test_security_lint, unit/test_install_components and unit/test_test_graph_select. All 289 cases passed and the graph saved all five results with no skips.
+
+I checked selection and saved keys with source examples. I did not run ten native toolchains, other hosts or the release suite. Dynamic calls and cross-language bridges still need explicit guards. No accepted work remains.
 
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Codex (GPT-6) -- 2026-12-15
-
-I found missed callers in three languages and extra callers in JavaScript. I edited an existing callee Promise in disposable reference-model examples at `f5520d105` with Cairn Python 3.13.13. I compared `select_tests` and `result_keys` with separate caller and callee guards.
-
-1. Put `leaf(x)` on the line after JavaScript’s `export const middle = x =>` or R’s `middle <- function(x)`. With a named import or literal source, the graph selected only the callee test. The caller’s key stayed unchanged. Both worked on one line. In `_source_analysis/scan.py`, retain continued bodies at declaration depth.
-2. In Rust, put `use crate::leaf::item;` between `pub fn other() {}` and `pub fn middle() -> i32 {item()}`. Only the callee guard was selected and the caller’s key stayed unchanged. Moving the import first fixed both. In `rust.py`, limit local imports in `_function_calls` to actual function bodies.
-3. Only `Wrapper.middle` called the JavaScript import, yet `Wrapper.idle` was selected and its key changed. In `resolver.py`, avoid substituting the class’s combined references for absent class calls when the reader supplies method calls.
-4. With the same named import, `function middle(leaf) {return leaf(1);}` also counted as a caller. Exclude imported names hidden by a parameter in `javascript.py`. Repeat these examples with the reader copies aligned.
-
-**Foundations**
-
-1. planned symbols checked: `_source_links`, `_source_inputs`, `_bindings_used`, `_direct_users`, `source_bindings`, `_path_uses`, `_procedure_calls`, `_method_calls`, `_references`, both `_function_calls`, `function_calls`. I found no unplanned module functions or new cross-module private calls.
-2. I confirmed Promises on all 28 changed public definitions and matched 27 Python twins against their owners. I read the coverage summary. No protected tests changed. I ran no permanent tests and did not verify the pending graph results.
-3. Keep the shared resolver and correct scope in the existing readers. The disposable checks distinguish each case.
