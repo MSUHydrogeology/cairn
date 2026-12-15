@@ -1,7 +1,7 @@
 # Keep only end-to-end graph checks in the release suite
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
@@ -85,3 +85,11 @@ Stop if the direct check supplies the decision it claims to verify, a failure ca
 
 1. Taken. The environment row retains automatic canary execution before the target after a committed runner edit, and the failing-canary stop, with the graph making admission.
 2. Taken. The verification plan requires the selector's set unchanged, including graph-port if selected.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I approve of the graph port reduction"
