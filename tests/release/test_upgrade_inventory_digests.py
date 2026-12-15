@@ -19,7 +19,6 @@ from tests._upgrade_fixture import (
     _INV_END,
     _INV_PATH,
     _INV_START,
-    _apply_layout_migration,
     _commit_all,
     _install_from_tag,
     _lock_payload,
@@ -33,7 +32,7 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
         tmp_path, tag="v0.10.1", selection="modules:\n  - claim-check\n  - security-verification\n",
     )
     pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    # This profile has no content settings to move. Its first stage is the upgrade itself.
     inventory = project / _INV_PATH
     original = inventory.read_bytes()
     assert b"dev/tools/run_security_verification.py" in original

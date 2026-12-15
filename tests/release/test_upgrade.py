@@ -75,6 +75,7 @@ from tests._upgrade_fixture import (
     _INV_START,
     _apply_layout_migration,
     _commit_all,
+    _git,
     _install_from_preset as _install,
     _install_from_tag,
     _lock_payload,
@@ -550,7 +551,7 @@ class TestInitLock:
         (tmp_path / "dev" / ".cairn" / "cairn-lock.yml").unlink()
         import shutil
         shutil.rmtree(tmp_path / "dev" / ".cairn")
-        _seed_profile(tmp_path)
+        _seed_profile(tmp_path, preset="solo-greenfield")
         assert s.main(["upgrade", "--target", str(tmp_path), "--init-lock",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
@@ -934,6 +935,48 @@ class TestTrackedDirectoryCollisions:
 
 
 
+def _advance_from_07(project: Path, source: Path) -> None:
+    """Use the tagged installers for the layout move and the two intervening upgrades."""
+    for tag in ("v0.9.1", "v0.10.1"):
+        _git(source, "checkout", "-q", "--detach", f"{tag}^{{commit}}")
+        if tag == "v0.9.1":
+            _apply_layout_migration(project, source)
+            _commit_all(project)
+        for flag in ("--stage", "--apply"):
+            result = _upgrade(project, flag, root=source)
+            assert result.returncode == 0, result.stdout + result.stderr
+        _commit_all(project)
+
+
+@pytest.fixture(scope="module")
+def _upgraded_07(tmp_path_factory):
+    """Keep one supported starting point and the inventory rendered by the original installer."""
+    folder = tmp_path_factory.mktemp("from-07")
+    project = _install_07_from_tag(folder)
+    inventory = (project / _INV_PATH).read_bytes()
+    _advance_from_07(project, folder / "cairn-release")
+    return project, inventory
+
+
+@pytest.fixture(scope="module")
+def _inventory_base(tmp_path_factory, _upgraded_07):
+    """Move the settings once, then model a project that kept its original inventory text."""
+    folder = tmp_path_factory.mktemp("old-inventory")
+    source, inventory = _upgraded_07
+    project = shutil.copytree(source, folder / "project")
+    pinned = _pinned_checkout(folder)
+    _apply_layout_migration(project, pinned)
+    (project / _INV_PATH).write_bytes(inventory)
+    _commit_all(project)
+    return project, pinned
+
+
+@pytest.fixture
+def _old_inventory(tmp_path, _inventory_base):
+    project, pinned = _inventory_base
+    return shutil.copytree(project, tmp_path / "project"), pinned
+
+
 def test_worked_example_preserves_managed_slot_through_upgrade(tmp_path: Path) -> None:
     """The documented v0.7 exercise reviews and preserves a managed slot."""
     old = tmp_path / "old"
@@ -964,6 +1007,9 @@ def test_worked_example_preserves_managed_slot_through_upgrade(tmp_path: Path) -
     customization = "Use millimetres per month for water-budget inputs."
     agents.write_text(text[:start] + "<!-- cairn:slot project-conventions -->\n"
                       + customization + "\n" + text[end:], newline="\n")
+    _git(project, "init", "-q")
+    _commit_all(project)
+    _advance_from_07(project, old)
     command = (sys.executable, str(current / "install/scaffold.py"), "upgrade",
                "--target", str(project))
     run(*command, "--plan")
@@ -971,6 +1017,7 @@ def test_worked_example_preserves_managed_slot_through_upgrade(tmp_path: Path) -
     receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", output)
     assert receipt, output
     run(*command, "--apply", "--migration-receipt", receipt.group(1))
+    _commit_all(project)
     run(*command, "--stage")
     staged = project / "dev/.cairn-upgrade/files/AGENTS.md"
     assert customization in staged.read_text()
@@ -1085,10 +1132,12 @@ def test_operator_slot_is_verified_finalized_and_merged_with_prose_edits(
     assert verify_integrity.verify(project) == 0
 
 
-def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
-    """A 0.7 lock (roster "coordination-tiers", "testing-discipline") upgrades
-    with its layout moves proved against the v0.7.0 revision."""
-    project = _install_07_from_tag(tmp_path)
+def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path, _upgraded_07) -> None:
+    """The supported route replaces the old module names without reviving a retired tracker."""
+    project = shutil.copytree(_upgraded_07[0], tmp_path / "project")
+    # v0.9.1 moved the then-active tracker. Ordinary upgrades leave the retired copy alone.
+    tracker = project / "dev/tools/evolution_infer.py"
+    original = tracker.read_bytes()
     pinned = _pinned_checkout(tmp_path)
     plan = _upgrade(project, "--stage", root=pinned)
     assert plan.returncode == 0, plan.stdout + plan.stderr
@@ -1097,6 +1146,7 @@ def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
     assert receipt is not None, plan.stdout
     done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
     assert done.returncode == 0, done.stdout + done.stderr
+    _commit_all(project)
     ordinary = _upgrade(project, "--stage", root=pinned)
     assert ordinary.returncode == 0, ordinary.stdout + ordinary.stderr
     applied = _upgrade(project, "--apply", root=pinned)
@@ -1106,8 +1156,8 @@ def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
     assert "testing-discipline" not in lock["modules"]
     assert "incident-trackers" not in lock["modules"]
     assert {"work-intents", "test-graph"} <= set(lock["modules"])
-    assert (project / "tools/evolution_infer.py").is_file()
-    assert not (project / "dev/tools/evolution_infer.py").exists()
+    assert tracker.read_bytes() == original
+    assert not (project / "tools/evolution_infer.py").exists()
     assert (project / "dev/tools/intent.py").is_file()
 
 
@@ -1205,11 +1255,11 @@ def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -
 
 
 
-def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path) -> None:
+def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path, _upgraded_07) -> None:
     """A layout apply whose Cairn checkout moved since --stage refuses, and the
     refusal names the cause (the staged and current commit), not a generic
     receipt mismatch."""
-    project = _install_07_from_tag(tmp_path)
+    project = shutil.copytree(_upgraded_07[0], tmp_path / "project")
     pinned = _pinned_checkout(tmp_path)
     plan = _upgrade(project, "--stage", root=pinned)
     assert plan.returncode == 0, plan.stdout + plan.stderr
@@ -1255,13 +1305,11 @@ def _ordinary_stage(project: Path, pinned: Path) -> None:
     assert stage.returncode == 0, stage.stdout + stage.stderr
 
 
-def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
+def test_a_retired_module_leaves_the_inventory_block(_old_inventory) -> None:
     """A real 0.7 install: --stage and --apply drop the retired entries the old
     install rendered (coordination-tiers, testing-discipline), and the text
     outside the markers stays byte-identical."""
-    project = _install_07_from_tag(tmp_path)
-    pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    project, pinned = _old_inventory
     inv = project / _INV_PATH
     before = inv.read_text(encoding="utf-8")
     assert "id=coordination-tiers" in before
@@ -1278,13 +1326,11 @@ def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
     assert after.endswith(suffix)
 
 
-def test_an_edited_retired_entry_is_kept_with_a_note(tmp_path: Path) -> None:
+def test_an_edited_retired_entry_is_kept_with_a_note(_old_inventory) -> None:
     """A committed edit to a retired entry matches no Cairn release's rendering,
     so the entry stays, a note says so, and --stage and --apply still complete;
     the adopter's edit is kept."""
-    project = _install_07_from_tag(tmp_path)
-    pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    project, pinned = _old_inventory
     inv = project / _INV_PATH
     text = inv.read_text(encoding="utf-8")
     span = re.search(r"<!-- cairn:module id=coordination-tiers -->.*?"
@@ -1303,12 +1349,10 @@ def test_an_edited_retired_entry_is_kept_with_a_note(tmp_path: Path) -> None:
     assert "id=testing-discipline" not in after
 
 
-def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -> None:
+def test_an_uncommitted_inventory_edit_after_stage_stops_apply(_old_inventory) -> None:
     """An edit to the module inventory made after --stage stops --apply, and the
     edit stays as the adopter left it."""
-    project = _install_07_from_tag(tmp_path)
-    pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    project, pinned = _old_inventory
     _ordinary_stage(project, pinned)
     inv = project / _INV_PATH
     inv.write_text(inv.read_text(encoding="utf-8") + "\nAn adopter note.\n",
@@ -1319,12 +1363,10 @@ def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -
     assert inv.read_bytes() == edited
 
 
-def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
+def test_a_committed_edit_to_a_kept_entry_survives(_old_inventory) -> None:
     """A committed adopter edit to an entry the new roster keeps is kept byte for
     byte; the retired entries still leave the block."""
-    project = _install_07_from_tag(tmp_path)
-    pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    project, pinned = _old_inventory
     inv = project / _INV_PATH
     text = inv.read_text(encoding="utf-8")
     edited = text.replace("- **claim-check** — ", "- **claim-check** — the adopter's own words; ", 1)
@@ -1369,12 +1411,10 @@ def _release_entry(name: str) -> str:
 
 
 @pytest.mark.parametrize("tag", ["v0.8.1", "v0.9.0"])
-def test_a_07_install_whose_lock_names_a_later_release_still_stages(tmp_path: Path, tag: str) -> None:
-    """A real 0.7 install whose lock names a later release still stages: its
+def test_a_07_install_whose_lock_names_a_later_release_still_stages(_old_inventory, tag: str) -> None:
+    """A 0.7 inventory whose lock names a later release still stages: its
     retired entries match a release tag's rendering, so they leave the block."""
-    project = _install_07_from_tag(tmp_path)
-    pinned = _pinned_checkout(tmp_path)
-    _apply_layout_migration(project, pinned)
+    project, pinned = _old_inventory
     commit = subprocess.run(
         ["git", "-C", str(pinned), "rev-parse", f"{tag}^{{commit}}"],
         capture_output=True, text=True, check=True).stdout.strip()
