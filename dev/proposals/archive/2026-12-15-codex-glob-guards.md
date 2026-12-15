@@ -6,7 +6,7 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 60e0b3be5 (Codex GPT-6, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Decision summary
 
@@ -16,7 +16,7 @@ Retire trailing-slash guards and replace the reason `folder` with `inventory`. T
 
 ## Context
 
-The [release sweep](../release/evidence/v0.11.1-sweeps-2026-12-14.md#c--promises-guards-and-outcomes) found six tests with folder guards broader than their checks. [The link test](../../tests/contract/test_cairn_prefix_links.py) reads Markdown. [The security lint test](../../tests/test_security_lint.py) checks Python scan coverage and runs Bandit. Both guard all of `templates/`. A new Markdown guide should reach the link test without selecting the Python scan through this guard. A newly shipped Python tool should do the reverse.
+The [release sweep](../../release/evidence/v0.11.1-sweeps-2026-12-14.md#c--promises-guards-and-outcomes) found six tests with folder guards broader than their checks. [The link test](../../../tests/contract/test_cairn_prefix_links.py) reads Markdown. [The security lint test](../../../tests/test_security_lint.py) checks Python scan coverage and runs Bandit. Both guard all of `templates/`. A new Markdown guide should reach the link test without selecting the Python scan through this guard. A newly shipped Python tool should do the reverse.
 
 At `5b7b1bfa2` I counted 287 tracked template files with `git ls-files`, including 75 Markdown and 186 Python files. I found 17 `folder` reason lines in 15 test modules. Those are source counts. I have no timing measurement.
 
@@ -34,11 +34,11 @@ templates/**/*.md — document
 
 - `*` matches zero or more characters within a path component. A whole component `**` matches zero or more directory levels. Thus `templates/*.md` stays at one level, `templates/**/*.md` includes that level and every deeper one, and `templates/**` includes every file below that folder.
 - Start a pattern with a literal directory. The 240-character limit and restrictions on leading or trailing dots apply to the declaration itself. Match case exactly on every host. Reject absolute paths, parent traversal, malformed stars, unsupported pattern syntax and wildcards in symbol or `Calls:` entries. Keep literal paths, dotted names and member guards working as today.
-- Match only paths the graph already admits. Do not reapply declaration spelling rules to matched names. Stars include leading dots. Thus `templates/**/*.md` includes the [README under .cairn](../../templates/core/dev/.cairn/README.md) and would also match a file named `.hidden.md` under templates. Existing exclusions and link checks still apply.
-- Every pattern must describe the collection the test checks. Keep `document`, `program`, `copy` and `computed-load`. Use `inventory` when the assertion checks which paths exist, for example the [module roster](../../tests/test_module_roster.py) checking `templates/modules/*/*.md`. Prefer a function or exact path for a single subject. Copying setup alone still earns no guard.
+- Match only paths the graph already admits. Do not reapply declaration spelling rules to matched names. Stars include leading dots. Thus `templates/**/*.md` includes the [README under .cairn](../../../templates/core/dev/.cairn/README.md) and would also match a file named `.hidden.md` under templates. Existing exclusions and link checks still apply.
+- Every pattern must describe the collection the test checks. Keep `document`, `program`, `copy` and `computed-load`. Use `inventory` when the assertion checks which paths exist, for example the [module roster](../../../tests/test_module_roster.py) checking `templates/modules/*/*.md`. Prefer a function or exact path for a single subject. Copying setup alone still earns no guard.
 - Reasons stay explanatory. An inventory guard can still select its test on a matching content edit. Making labels change selection would make a mistaken label capable of hiding an edit. For a test that also reads contents, give the applicable content reason.
 
-**One shared decision.** Readers extract the declaration. Use the shared [declaration grammar](../tools/_source_analysis/scan.py) and one language-independent matcher in the graph core. Resolve each distinct pattern against each side’s graph inputs separately, without scanning the working disk. Reuse the existing whole-file handling for each match. Selection, lookup, coverage and saved result keys must agree on the members. Keep the pattern visible in diagnostics. A plugin needing concrete paths, including [MATLAB](../tools/_test_graph/languages/matlab/runner.py), uses the same matches and retains its origin checks.
+**One shared decision.** Readers extract the declaration. Use the shared [declaration grammar](../../tools/_source_analysis/scan.py) and one language-independent matcher in the graph core. Resolve each distinct pattern against each side’s graph inputs separately, without scanning the working disk. Reuse the existing whole-file handling for each match. Selection, lookup, coverage and saved result keys must agree on the members. Keep the pattern visible in diagnostics. A plugin needing concrete paths, including [MATLAB](../../tools/_test_graph/languages/matlab/runner.py), uses the same matches and retains its origin checks.
 
 A new match, deletion or rename changes the set, including the first and last match. An empty set is valid and visible in coverage. Unreadable inputs keep the existing refusal behavior. No expansion of configured inputs, extra caller depth, new results format or forced full rerun. Refresh the shared reader facts version when the stored declarations change.
 
@@ -48,7 +48,7 @@ For adopters, show the old path, test and replacement in the upgrade instruction
 
 ## Rationale
 
-The [guard index](../tools/_test_graph/core/guards.py) already connects a folder to individual paths. The [result keys](../tools/_test_graph/core/keys.py) already record whole-file inputs. Sharing the matching rule avoids maintaining a different wildcard language in each plugin. The costs are a one-time migration, matching work on each comparison and maintaining consistent diagnostics.
+The [guard index](../../tools/_test_graph/core/guards.py) already connects a folder to individual paths. The [result keys](../../tools/_test_graph/core/keys.py) already record whole-file inputs. Sharing the matching rule avoids maintaining a different wildcard language in each plugin. The costs are a one-time migration, matching work on each comparison and maintaining consistent diagnostics.
 
 ## Alternatives considered
 
@@ -56,11 +56,11 @@ Keeping broad folders repeats unrelated work. Listing today’s files misses tom
 
 ## Documentation / doctrine surface
 
-Update the local and shipped testing rules, [test author guidance](../../tests/README.md#label-whole-file-guards), test graph guides, Sweep C in the release process, [Testing](../../docs/testing.md), [Upgrade](../../install/UPGRADE.md) and Unreleased. Keep the rule in the testing layer and examples in the guides. Update shipped code twins and lock records together. No installer behavior or general lifecycle change.
+Update the local and shipped testing rules, [test author guidance](../../../tests/README.md#label-whole-file-guards), test graph guides, Sweep C in the release process, [Testing](../../../docs/testing.md), [Upgrade](../../../install/UPGRADE.md) and Unreleased. Keep the rule in the testing layer and examples in the guides. Update shipped code twins and lock records together. No installer behavior or general lifecycle change.
 
 ## Evidence / verification plan
 
-Extend the [existing folder selection check](../../tests/unit/test_test_graph_select.py) to compare a matching edit with an unrelated edit, including a nested path. Use disposable trees for empty sets, renames, retired spelling and saved-pass reuse. Compare results to explicit file guards where the literal spelling is valid. Add a dotfile and a file under a hidden directory in the disposable tree. Check that both match and change the saved key while an excluded path does neither. Check one native route against the same choices. Use existing reference models for language evidence. Inspect the affected protected guards and preserve their checks. Run coverage and only the selector’s applicable files through the graph. Check prose, twins and installed integrity. I ran no permanent tests for this proposal.
+Extend the [existing folder selection check](../../../tests/unit/test_test_graph_select.py) to compare a matching edit with an unrelated edit, including a nested path. Use disposable trees for empty sets, renames, retired spelling and saved-pass reuse. Compare results to explicit file guards where the literal spelling is valid. Add a dotfile and a file under a hidden directory in the disposable tree. Check that both match and change the saved key while an excluded path does neither. Check one native route against the same choices. Use existing reference models for language evidence. Inspect the affected protected guards and preserve their checks. Run coverage and only the selector’s applicable files through the graph. Check prose, twins and installed integrity. I ran no permanent tests for this proposal.
 
 ## Signals the change is wrong
 
