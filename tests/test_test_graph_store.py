@@ -1298,9 +1298,9 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
                 "PROJECT_TOKEN": {"state": "settled", "value": "x"},
                 "NODE_OPTIONS": {"state": "settled", "value": "--require=/tmp/planted.js"}}
     kernel = graph_paths.session_kernel()
-    monkeypatch.setattr(kernel, "read_environment", lambda root: {"settings": settings})
     declared = {"CAIRN_SETTING_NODE_OPTIONS": "--require=/tmp/planted.js", "CAIRN_SETTING_PROJECT_TOKEN": "x"}
     with monkeypatch.context() as patch:
+        patch.setattr(kernel, "read_environment", lambda root: {"settings": settings})
         patch.setattr(kernel, "project_setting_variables", lambda root: declared)
         config = {"release_env_drop": ["project_token"], "pythonpath": ["src"]}
         env = python_runner.execution_environment(tmp_path, config=config)
@@ -1317,8 +1317,11 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
     from tests.test_session_interpreter import _plain_repo, _write_binding
     root = _plain_repo(tmp_path, "malformed")
     _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
-    with pytest.raises(ValueError, match="Invalid environment declarations"):
+    with pytest.raises(kernel.LifecycleError) as source:
+        kernel.project_setting_variables(root)
+    with pytest.raises(ValueError) as refusal:
         python_runner.execution_environment(root, config={})
+    assert str(refusal.value) == str(source.value)
 
 
 def test_the_release_projection_passes_only_when_no_required_file_has_a_gap():

@@ -743,7 +743,10 @@ def execution_environment(root, *, config):
 
     env = {key: value for key, value in os.environ.items() if allowed(key)}
     kernel = test_graph_paths.session_kernel()
-    recorded = kernel.read_environment(root)
+    try:
+        recorded = kernel.read_environment(root)
+    except kernel.LifecycleError as error:
+        raise ValueError(str(error)) from None
     built_in = recorded.get('settings', {})
     named = {**{name: entry for name, entry in built_in.items() if name.startswith('CAIRN_')},  # a declared name never does
              **{f'CAIRN_FOLDER_{name.upper()}': entry for name, entry in recorded.get('folders', {}).items()}}
