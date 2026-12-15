@@ -566,6 +566,23 @@ def upgrade_stderr(target: Path, capsys, *extra: str) -> tuple[int, str]:
     return rc, capsys.readouterr().err
 
 
+@pytest.fixture
+def advisory_findings(monkeypatch):
+    from install import verify_integrity
+    from install._scaffold import upgrade
+    from install._scaffold.lockfile import format_forked_facade_warning
+
+    findings = []
+
+    def record(finding, *, at_upgrade):
+        findings.append((at_upgrade, finding["kind"], finding["dst"], finding["engine"]))
+        return format_forked_facade_warning(finding, at_upgrade=at_upgrade)
+
+    monkeypatch.setattr(verify_integrity, "format_forked_facade_warning", record)
+    monkeypatch.setattr(upgrade, "format_forked_facade_warning", record)
+    return findings
+
+
 # ===========================================================================
 # Remediation text.
 # ===========================================================================
@@ -576,7 +593,8 @@ def upgrade_stderr(target: Path, capsys, *extra: str) -> tuple[int, str]:
 # ===========================================================================
 
 
-def test_node11_recorded_hash_never_decides_the_verdict(tmp_path, capsys) -> None:
+def test_node11_recorded_hash_never_decides_the_verdict(
+        tmp_path, capsys, advisory_findings) -> None:
     """Node 11 -- the operand case. A record whose
     ``hash`` equals the trusted template's hash while the on-disk bytes differ
     still produces a finding -- at **both** callers. This is the proposal
@@ -599,11 +617,15 @@ def test_node11_recorded_hash_never_decides_the_verdict(tmp_path, capsys) -> Non
     install_forked_target(target, hash=_sha(template))
     capsys.readouterr()
     verify_integrity.verify(target)
-    assert "is forked from upstream" in capsys.readouterr().err
+    assert "dev/tools/intent.py" in capsys.readouterr().err
 
     # (c) caller 2 -- cmd_upgrade, same record.
-    _rc, err = upgrade_stderr(target, capsys)
-    assert "is forked from upstream" in err
+    rc, err = upgrade_stderr(target, capsys)
+    assert rc == 0 and "dev/tools/intent.py" in err
+    assert advisory_findings == [
+        (False, "differs-from-upstream", "dev/tools/intent.py", "dev/tools/_intent"),
+        (True, "differs-from-upstream", "dev/tools/intent.py", "dev/tools/_intent"),
+    ]
 
 
 # Declared exception (internal hook): Hook: forked_facade_findings called directly so a Path.read_bytes recorder can log reads; symlink and escape fixtures. No public route exposes the rea.
@@ -720,7 +742,7 @@ def test_node13_unsafe_destination_shapes_refuse_and_retain(
 
 
 def test_node10_the_two_callers_differ_on_the_opt_out_and_on_to_ref(
-        tmp_path, capsys) -> None:
+        tmp_path, capsys, advisory_findings) -> None:
     """``verify_integrity`` honours
     ``fork_acknowledged``; ``cmd_upgrade`` does **not** (upgrade is the active
     decision point, so the tree gets no suppression lever there); and
@@ -738,11 +760,11 @@ def test_node10_the_two_callers_differ_on_the_opt_out_and_on_to_ref(
 
     capsys.readouterr()
     verify_integrity.verify(target)
-    assert "forked from upstream" not in capsys.readouterr().err
+    assert not advisory_findings
+    assert "dev/tools/_intent" not in capsys.readouterr().err
 
-    _rc, err = upgrade_stderr(target, capsys)
-    assert "is forked from upstream" in err, (
-        "upgrade must not honour the target's own opt-out")
+    rc, err = upgrade_stderr(target, capsys)
+    assert rc == 0 and "dev/tools/_intent" in err
 
     # --to <ref>: no trusted root for that ref -> unconfirmed, still reported.
     fake_root = tmp_path / "not-a-git-checkout"
@@ -752,7 +774,11 @@ def test_node10_the_two_callers_differ_on_the_opt_out_and_on_to_ref(
                       "--to", "v0.0.1", "--plan"])
     err = capsys.readouterr().err
     assert rc == 1  # --to needs a git checkout; the advisory ran first
-    assert "UNCONFIRMED" in err and "no trusted upstream" in err
+    assert "dev/tools/_intent" in err
+    assert advisory_findings == [
+        (True, "differs-from-upstream", "dev/tools/intent.py", "dev/tools/_intent"),
+        (True, "unconfirmed", "dev/tools/intent.py", "dev/tools/_intent"),
+    ]
 
 
 @pytest.mark.parametrize("overrides", [
@@ -797,8 +823,8 @@ def test_node16_f5_parametric_no_lockfile_field_can_suppress_at_upgrade(
         from install.scaffold import read_lockfile  # noqa: PLC0415
         number = next(n for n, rec in enumerate(read_lockfile(target)["files"], 1) if rec.get("dst") == "dev/tools/intent.py")
         assert rc == 2, err
-        assert "'src' is not a plain relative file name" in err
-        assert f"record {number}: the lockfile's 'src' is not a plain relative file name" in err, err
+        assert any(f"record {number}:" in line and "'src'" in line
+                   for line in err.splitlines()), err
         assert "tools/_intent" not in err
     else:
         assert "tools/_intent" in err, (

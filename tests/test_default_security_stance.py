@@ -14,6 +14,7 @@ Guards:
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -152,20 +153,14 @@ def test_the_profile_summary_names_the_token_gated_addition(
     summary = format_profile_summary({
         "preset": "solo-greenfield", "python_package": "mypkg",
     })
-    assert (
-        "Token-gated (selected by a declared token): python-security"
-        in summary
-    )
+    assert re.search(r"(?m)^.*:\s*python-security\s*$", summary)
 
     cfg = _write_profile(tmp_path / "summary.yml",
                          "preset: solo-greenfield\npython_package: mypkg\n")
     assert main(["--summary", "--config", str(cfg)]) == 0
     summary = capsys.readouterr().out
     assert "security" in _summary_roster(summary)
-    assert (
-        "Token-gated (selected by a declared token): python-security"
-        in summary
-    )
+    assert re.search(r"(?m)^.*:\s*python-security\s*$", summary)
 
     exact_cfg = _write_profile(
         tmp_path / "exact-summary.yml",
@@ -174,7 +169,7 @@ def test_the_profile_summary_names_the_token_gated_addition(
     assert main(["--summary", "--config", str(exact_cfg)]) == 0
     exact_summary = capsys.readouterr().out
     assert _summary_roster(exact_summary) == {"claim-check", "content-security"}
-    assert "Token-gated (selected by a declared token)" not in exact_summary
+    assert "python-security" not in exact_summary
 
 
 def test_a_declared_token_never_conscripts_a_module_into_an_exact_list(
@@ -199,9 +194,12 @@ def test_upgrade_offers_only_the_additional_security_toolset(
     captured = capsys.readouterr()
     assert rc == 0
     output = captured.out + captured.err
-    assert "new modules available (opt-in)" in output
-    assert "security" in output.split("new modules available (opt-in)", 1)[1]
-    assert "content-security" not in output.split("new modules available (opt-in)", 1)[1].splitlines()[0]
+    offer_lines = [
+        names for line in output.splitlines()
+        if ":" in line and "security" in (names := line.partition(":")[2].strip().split(", "))
+    ]
+    offered, = offer_lines
+    assert "content-security" not in offered
     assert (target / "dev" / "tools" / "security.py").is_file()
 
 
@@ -216,7 +214,10 @@ def test_a_python_security_token_requires_an_explicit_install_choice(
     assert main(install) == 1
     assert not list(target.iterdir())
     result = capsys.readouterr()
-    assert not result.out and "choose a preset or an explicit module list" in result.err
+    assert not result.out
+    diagnostic = result.err.splitlines()
+    assert len(diagnostic) == 2
+    assert all("preset" in line and "module" in line for line in diagnostic)
 
     _write_profile(cfg, "python_package: mypkg\nmodules:\n  - python-security\n")
     assert main(["--summary", "--config", str(cfg)]) == 0

@@ -89,8 +89,9 @@ def run_archive(root, monkeypatch, report=None):
 
 def test_a_plan_that_is_not_ready_is_refused_and_nothing_moves(repo, monkeypatch):
     commit_plan(repo, "implementing")
-    with pytest.raises(ValueError, match="not ready to archive"):
+    with pytest.raises(ValueError) as refused:
         run_archive(repo, monkeypatch)
+    assert PLAN in str(refused.value) and "implementing" in str(refused.value)
     assert (repo / PLAN).exists() and not (repo / ARCHIVED).exists()
     assert git(repo, "status", "--porcelain").stdout == ""
 
@@ -195,8 +196,9 @@ def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
     archive = archive_runner(repo, monkeypatch)
     monkeypatch.setitem(archive.__globals__, "_plan_costs",
                         lambda _root, _refresh, _sources: pytest.fail("readiness must precede refresh"))
-    with pytest.raises(ValueError, match="not ready to archive"):
+    with pytest.raises(ValueError) as refused:
         archive(repo, [PLAN, other], refresh_meter=True)
+    assert other in str(refused.value) and "implementing" in str(refused.value)
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
 
 
@@ -211,8 +213,9 @@ def test_a_destination_created_during_refresh_refuses_the_whole_move(repo, monke
         return None, "synthetic report", "no fresh rows"
 
     monkeypatch.setitem(archive.__globals__, "_plan_costs", refresh)
-    with pytest.raises(ValueError, match="archive destination already exists"):
+    with pytest.raises(ValueError) as refused:
         archive(repo, [PLAN, other], refresh_meter=True)
+    assert other_archive.name in str(refused.value)
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
     assert (repo / other).is_file() and not list(other_archive.iterdir())
 
@@ -304,7 +307,7 @@ def test_archive_says_why_an_unconfigured_checkout_has_no_costs(repo, monkeypatc
     reason = "checkout is not configured for Meter"
     synthetic_meter(archive, repo, monkeypatch, lambda _root, _refresh, _sources: (None, reason, reason))
     archive(repo, [PLAN], refresh_meter=True)
-    assert "checkout is not configured for Meter" in capsys.readouterr().err
+    assert reason in capsys.readouterr().err
     assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
 
 

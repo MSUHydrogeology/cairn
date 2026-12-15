@@ -98,8 +98,11 @@ def test_strip_conditional_raise_on_unclosed():
         "<!-- cairn:if agent_team in single -->\n"
         "content with no close\n"
     )
-    with pytest.raises(ValueError, match="Unclosed cairn:if"):
+    with pytest.raises(ValueError) as refused:
         strip_conditional_regions(text, {"agent_team": "single"})
+    diagnostic = str(refused.value)
+    assert "cairn:if" in diagnostic and "cairn:endif" in diagnostic
+    assert "1" in diagnostic and "agent_team" in diagnostic
 
 
 def test_strip_conditional_raise_on_stray_endif():
@@ -108,8 +111,11 @@ def test_strip_conditional_raise_on_stray_endif():
     import pytest  # noqa: PLC0415
 
     text = "<!-- cairn:endif -->\n"
-    with pytest.raises(ValueError, match="Stray cairn:endif"):
+    with pytest.raises(ValueError) as refused:
         strip_conditional_regions(text, {})
+    diagnostic = str(refused.value)
+    assert "cairn:endif" in diagnostic and "cairn:if" in diagnostic
+    assert "1" in diagnostic
 
 
 def test_strip_conditional_raise_on_nesting():
@@ -124,8 +130,11 @@ def test_strip_conditional_raise_on_nesting():
         "<!-- cairn:endif -->\n"
         "<!-- cairn:endif -->\n"
     )
-    with pytest.raises(ValueError, match="nested"):
+    with pytest.raises(ValueError) as refused:
         strip_conditional_regions(text, {"agent_team": "single", "size": "small"})
+    diagnostic = str(refused.value)
+    assert "cairn:if" in diagnostic and "agent_team" in diagnostic
+    assert "2" in diagnostic
 
 
 def test_strip_conditional_identity_no_directives():

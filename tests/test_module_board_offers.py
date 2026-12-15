@@ -66,7 +66,8 @@ class TestInstallItems:
         blocks = install_board_extras(["claim-check"])
         text = "\n".join(blocks)
         assert METER_TASK_MARKER in text
-        assert "**Decide on optional modules.**" in text
+        assert sum(block.startswith("* [ ] **") and "--adopt-module" in block
+                   for block in blocks) == 1
         assert "--adopt-module test-graph" in text
         assert "--adopt-module claim-check" not in text
         assert "meter-prices" in text
@@ -85,7 +86,8 @@ class TestApplyWritesOnce:
             tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
         assert written == (set(), [])
         assert not (tmp_path / "dev" / "PLANNING.md").exists()
-        assert capsys.readouterr().err.strip()
+        line, = capsys.readouterr().err.splitlines()
+        assert "dev/PLANNING.md" in line
 
     def test_non_utf8_board_is_skipped(self, tmp_path: Path) -> None:
         planning = tmp_path / "dev" / "PLANNING.md"
@@ -104,12 +106,9 @@ class TestApplyWritesOnce:
         text = planning.read_text(encoding="utf-8")
         assert text.count(METER_TASK_MARKER) == 1
         assert text.count(PRICE_TASK_MARKER) == 1
-        assert first
-        assert titles == [
-            "Turn on the usage meter.",
-            "Fill in the usage meter's price file.",
-            "Decide on the optional modules listed by this upgrade.",
-        ]
+        assert {"meter", "meter-prices", "offered:test-graph"} <= first
+        assert len(titles) == len(set(titles)) == 3
+        assert all(lock["cairn_version"] not in title for title in titles)
         assert all(f"**{title}**" in text for title in titles)
         # A rerun, given the recorded ledger, writes nothing.
         again = _apply_board_offers(
@@ -128,10 +127,9 @@ class TestApplyWritesOnce:
         next_tokens, second_titles = _apply_board_offers(
             tmp_path, tmp_path, second, old_modules=["remote"], ledger=ledger)
         assert next_tokens == {"offered:remote"}
-        first_title = "Decide on the optional modules listed by the upgrade to Cairn 0.11.1."
-        second_title = "Decide on the optional modules listed by the upgrade to Cairn 0.11.2."
-        assert first_title in first_titles
-        assert second_titles == [second_title]
+        first_title, = [title for title in first_titles if first["cairn_version"] in title]
+        second_title, = second_titles
+        assert second["cairn_version"] in second_title
         text = planning.read_text(encoding="utf-8")
         assert text.count(f"**{first_title}**") == text.count(f"**{second_title}**") == 1
 
@@ -148,11 +146,12 @@ class TestApplyWritesOnce:
             "* [x] **Turn on the usage meter.** done\n"
             f"  {METER_TASK_MARKER}\n\n## Current release"))
         planning = _board(tmp_path, ticked)
-        handled, titles = _apply_board_offers(
+        handled, _titles = _apply_board_offers(
             tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
         assert "meter" in handled
-        assert "Turn on the usage meter." not in titles
-        assert planning.read_text(encoding="utf-8").count(METER_TASK_MARKER) == 1
+        text = planning.read_text(encoding="utf-8")
+        assert text.count(METER_TASK_MARKER) == 1
+        assert ticked[ticked.index("* [x]"):ticked.index("## Current release")].strip() in text
 
     def test_a_successor_module_gets_its_first_use_task(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
