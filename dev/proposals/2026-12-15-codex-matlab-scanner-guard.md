@@ -1,11 +1,11 @@
 # Select the MATLAB reader test when the scanner changes
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
-**Reviews**: none yet
+**Reviews**: proposal usual 4e1e5eda0 (Sol, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
@@ -54,3 +54,11 @@ The existing MATLAB reader test should become due again when the scanner changes
 2. **How does it fit the project?** The testing rule calls for naming a function whose behavior an assertion depends on, including through a public entry point. Adding `_scan` preserves the refusal guard and the existing assertions. The protected-surface rule requires a Maintainer Decision for the selection change.
 3. **Best alternative.** A whole-file guard would also catch the scanner changes, at the cost of selecting this test for unrelated edits in the MATLAB reader module.
 4. **What would show it wrong.** Either recorded scanner change fails to select the test or leaves its key unchanged, or an edit to a function outside the existing guards selects this test through the new declaration. The proposed replay and unrelated-function control cover those cases.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer approved the narrow guard proposed for Sweep G item 3a.
+
+> "Go ahead and handle 3a how you think is best."
