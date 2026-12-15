@@ -1751,11 +1751,12 @@ def _diverge_agents_base(target: Path) -> None:
     base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
     installed = target / "AGENTS.md"
     upstream = base.read_bytes()
-    assert installed.read_bytes() == upstream
-    old = b"<!-- previous version -->\n" + upstream
+    previous = b"<!-- previous version -->\n"
+    old = previous + upstream
     assert old != upstream
     base.write_bytes(old)
-    installed.write_bytes(old + b"\n<!-- keep me -->\n")
+    # The base contains tokens. The installed file already has their values.
+    installed.write_bytes(previous + installed.read_bytes() + b"\n<!-- keep me -->\n")
     lock = s.read_lockfile(target)
     rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
     rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())

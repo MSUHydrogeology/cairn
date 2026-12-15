@@ -1,5 +1,7 @@
 # Contributing to {{project_name}}
 
+<!-- promises: Names the project supplied at installation and directs human contributors to the project's working agreements. -->
+
 Welcome — this project is built by a **human + AI team** running the **Cairn** methodology: changes are deliberated, reviewed, and recorded in the `dev/` tree before they land. This file is the **human contributor's entry point**. It carries the shared workflow at a glance and points to the deeper references rather than restating them, so there is a single source for each rule.
 
 > **Single-source rule.** The operational detail — the development
