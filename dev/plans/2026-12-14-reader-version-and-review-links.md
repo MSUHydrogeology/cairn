@@ -72,3 +72,23 @@ The Maintainer's words, verbatim:
 > "Throwing away perfectly good facts is not something we want. How much time is wasted isn't as important as the waste itself. Building sloppy code makes it hard to maintain and difficult to use--not to mention inefficient!."
 
 > "Rewrite the plan as needed"
+
+## Code review -- Claude (Reviewer, claude-opus-5-5) -- 2026-12-14
+
+I read `c837b334b` and checked a `git archive` copy of it with Cairn Python 3.13.13. I ran no permanent test file.
+
+- A probe of `FactCache`: `to_bytes` writes `format` 8 and `readers` 7. `from_data` keeps the entry only when both match; a `readers` of 8, `None`, `True`, `"7"` or none at all gives an empty cache, and so does `format` 7.
+- `python -I dev/tools/architecture.py map --root . --recommend` exited 0 in 15.7 s with status `complete`: 36,556 callers (16,108 from `tests/`, including `tests/test_interpreted_rows.py:181`), 1,699 exports, no link-limit gap, 11.8 MB of output.
+- The four twins have their sources' blobs, and the four lock hashes match the commit's bytes. The shared `facts.json` header reads format 8, readers 7, gen 2, so a second run reloaded the new file.
+
+1. **The planned assertion is missing.** Shown working adds one assertion to `test_each_cached_reader_call_gives_what_the_reader_gives_cold_remembered_and_from_disk`; it waits on Codex's active claim (`codex-4eae75e9-20261214T222332-798796`). Until then no permanent test fails if the `readers` check is dropped. Fix, once the claim clears or Codex agrees: `assert not languages.FactCache.from_data({**json.loads(cache.to_bytes()), "readers": -1}, python_version=languages.interpreter_version()).entries`.
+2. **The raise rule sits only in the graph.** Raising the shared `FACTS_FORMAT` (`_source_analysis/__init__.py:14`) now discards both tools' saved facts, but that line has no comment, and `docs/`, `dev/modules/` and `dev/rules/` never name it. Someone editing a shared reader opens that file, not `_test_graph/languages/__init__.py:225`. Fix: above it, `# Raise when a reader changes what it stores for an unchanged file; Code Map and the test graph discard saved facts on a mismatch.`, with its twin and lock hash.
+3. **A figure not measured on the commit.** The commit body gives 36,905 callers; the commit's bytes give 36,556. Fix: the closeout cites the commit's figure.
+
+Uncertain: the worker's memory now grows with the number of links. Only the command time limit bounds it; `stdout_limit` is `None` (`_bounded/process/__init__.py:118`), as before. I did not try a project larger than Cairn.
+
+**Foundations**:
+
+1. **What already exists?** Planned symbols checked: none; none were added, and `_direct_users` stays module-private.
+2. **Is the arc complete?** Each changed public function's `Promises:` block is updated. `core/guards.py:485` uses the non-detailed path, which is unchanged. Consumer discovery reads callers as before. No other document names the link ceiling; `docs/code-map.md:63` limits definitions. Finding 2 is the gap.
+3. **Is there a simpler set of changes, including fewer tests?** I found none.
