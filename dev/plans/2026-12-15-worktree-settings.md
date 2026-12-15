@@ -1,7 +1,7 @@
 # Plan: Keep environment declarations in the worktree
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-project-settings-location.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 912d85d86 (Codex, 2026-12-15), plan security 92470c211 (Codex, 2026-12-15)
@@ -21,6 +21,7 @@ Session already resolves the worktree’s Git directory, checks the record path,
 |---|---|
 | `environment_pairs` | Promises: Decode one JSON object and reject duplicate keys without displaying their contents. Move the existing duplicate check to the interpreter reader for reuse by the record loader and session command. |
 | `_declarations` | Validate and return declarations from a record already in hand. Extract the existing checks from `declared_settings`. |
+| `_record_data` | Share the missing-record and top-level checks around `load_local_env` between the readers. Added during implementation. |
 
 Code Map also found the Meter’s `unique_object`, which raises a Meter-specific error. Session must work without Meter. The existing local check needs no new dependency.
 
@@ -44,6 +45,10 @@ This implements the accepted change in discovery. No automatic import from the c
 - Compare the manifest and a fresh install, upgrade from v0.11.0 and from a development install with an edited file, and verify integrity before and after. Verify no new file or exemption, no loss of edits, and no reader fallback. Check shipped twins, claims, links, snippets, neutrality, and whitespace.
 
 For the fresh clone, start at the installed agent entry file and find the input requirement in project setup instructions. Compare it with the actual check output before testing. Probe replacement with a refused synthetic value and both JSON inputs with deep nesting. Check both output streams and confirm that refusals leave the record unchanged.
+
+**Implementation evidence.** On Mac with Cairn Python 3.13.13, the session probes confirmed replacement consent, redaction, and refusals for repeated keys and deep JSON without changing the record. I checked the manifest, fresh install, v0.11.0 upgrade, and development upgrade with edited declarations. The old exemption initially failed integrity. The existing retirement table now recognizes that development record without making any copy eligible for automatic deletion. Scoped finalize preserved an edited file byte for byte or cleared its record after the project moved it aside. Integrity passed in both cases.
+
+I followed the installed instructions in two disposable fresh clones with different data folders. Preview wrote nothing, the input requirement came from setup instructions, check showed the missing value before use, and repeat initialization kept the record. Python and native exports used the originating checkout. A linked record was refused and both checkouts stayed clean. The existing session graph case also exercises a linked worktree. The selected Mac, Linux, and Windows batches are running. The interpreted runner fixture also needed the one-read interface. No test cases or host exclusions were added.
 
 ## Review outcomes
 
