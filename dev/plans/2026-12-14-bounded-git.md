@@ -70,3 +70,11 @@ Same as the accepted proposal’s Git work. The companion plans handle ZIP name 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+
+1. List the exact local release forms by caller. The ZIP builder uses `rev-parse --show-toplevel`, exact `show-ref --verify --hash`, `cat-file -t`, `rev-parse --verify`, and a separate keep-list selection before listing the full tree (`build_release_zip.py:84–122`). Name these forms, their repository and output limits, and the security check's forms and object widths in the same inventory. Build through an annotated tag and exercise an unsupported form through the release reader.
+
+2. Assign `check_release_publication.py:127` an explicit owner. It calls local `check-ref-format`. The process plan currently places this call with the remote query. Name the local validation as a process-owned invocation or a Git-owned exact form in both plans, keeping the remote query outside local release reads.
+
+I read the relevant paths at `342e76332`. I did not run implementation or host checks.

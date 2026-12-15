@@ -51,3 +51,11 @@ Use the existing package loader, content scan, Git reader, release security, ins
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+
+1. Specify the landing order across the startup, process and Git plans. Startup step 3 preserves the old Git route during the startup-only commit. Process step 1 needs the capture backends from Git, while Git step 2 needs process inspection and jobs. Files step 4 also needs Git's checked-path extraction. Name the services that can ship before any caller switches, the changes that must land together, and the public command that exercises each boundary.
+
+2. Exercise the two loader routes explicitly. At `tool_startup.py:221`, the existing loader accepts either an exact byte mapping or a callable that reads names from the initializer. The security path needs the captured mapping. Show a valid captured load with an unusable disk copy, a refused incomplete captured load with a usable disk copy, and a working unchanged direct-child load.
+
+I read the relevant paths at `342e76332`. I did not run implementation or host checks.

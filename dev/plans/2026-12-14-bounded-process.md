@@ -62,3 +62,11 @@ Same accepted process and inspection work. Startup, files, Git and installer hav
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+
+1. Define who owns nested Code Map launches and timeouts. `_architecture/code_map/analysis.py:198,421` runs workers under the outer supervisor. A nested POSIX launch that creates a fresh session escapes outer cleanup. A nested launch in the outer group cannot terminate the whole group when one file times out. State the contract for both deadlines and exercise an inner timeout that leaves the scan alive and an outer timeout that releases a file lock held by nested work.
+
+2. Declare how the shared result represents launch failure, deadline, output refusal, nonzero exit and uncertain cleanup. `analysis.py:210–215,426–442` already distinguishes deadline expiry from a reply that cannot be decoded. `_session/handoff.py:234,341` uses the outcomes of two different Meter calls for different pruning decisions. Check the distinctions through the callers so changing a backend result cannot silently alter caller behavior.
+
+I read the relevant paths at `342e76332`. I did not run implementation or host checks.

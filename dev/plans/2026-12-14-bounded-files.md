@@ -65,3 +65,11 @@ Record duplicates removed and dependencies dropped. Check twin identity, lock ha
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+
+1. Preserve Archive's mode policy through replacement. `archive.py:575–597` restores mode bits with `0o7777`. The shared writer's source in `_session/contained.py:231–249` uses optional, best-effort descriptor chmod. State how Archive reports failure to restore a mode and show that its public archive command retains the mode of a rewritten referring file on POSIX.
+
+2. Distinguish the two `_stat_key` contracts. The move from `_session/contained.py` serves ordinary streams, while `_git_read/paths.py` has a separate executable comparison covering Windows mode changes. Specify which comparison each caller gets and keep an ordinary-file control alongside the Windows executable case. The reuse search found both implementations.
+
+I read the relevant paths at `342e76332`. I did not run implementation or host checks.

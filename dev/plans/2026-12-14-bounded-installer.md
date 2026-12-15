@@ -51,3 +51,11 @@ Run the affected security leaf, scaffold loader, upgrade containment, layout, up
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+
+1. Preserve the installer's advisory cases. `upgrade.py:1817–1839` distinguishes no usable Git from Git that could not report a hooks folder. `_git_read/reads.py:458–488` returns `None` for both and uses a different neutral directory and extra Windows environment names. Specify which advisory and environment contracts the installer needs. Exercise the upgrade entry point with no usable Git, a failed query, and a working relative hooks folder.
+
+2. Name the bootstrap owner at each boundary. Startup step 2 changes the lockfile's first read, while installer step 1 moves it into the security leaf after service adoption. Require the intermediate bootstrap to work from the downloaded template tree and identify the commit at which lockfile and installer file access switch to the one engine-owned entry point. Verify a fresh install from an exported tree with no installed project tools and an upgrade with separate downloaded and target trees.
+
+I read the relevant paths at `342e76332`. I did not run implementation or host checks.
