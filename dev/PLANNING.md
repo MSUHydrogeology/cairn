@@ -7,16 +7,16 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on 2026-12-10, DOI [10.5281/zenodo.25076341](https://doi.org/10.5281/zenodo.25076341). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.11.1, a bugfix release, is active on `0.11.1-dev`. v0.12 follows on `0.12-dev` and focuses on unattended operation. Work that waits on an outside event is under "Deferred follow-ups" below.
+- **Now:** v0.12 is ready for release preparation on `0.11.1-dev`. Next is v0.13 on `0.13-dev`, focused on unattended operation. Work that waits on an outside event is under "Deferred follow-ups" below.
 
 ## Waiting on you
 
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
-## v0.11.1
+## v0.12
 
-A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026-12-11). Work on `0.11.1-dev`.
+The release grew beyond the original bug fixes. Earlier records and the development branch use its working number, v0.11.1.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -90,11 +90,11 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 34 | ~~Replace folder guards with glob patterns and label inventory checks.~~ | Done. Migrated 15 test files. | [Plan](plans/archive/2026-12-15-glob-guards.md) |
 | 34 | ~~Trace direct callers across files in all ten languages (#114).~~ | Done. | [Plan](plans/archive/2026-12-15-direct-caller-parity.md) |
 | 34 | ~~Add the missing Sweep C Promises and Guards.~~ | Done. | [Proposal](proposals/archive/2026-12-15-codex-sweep-c-guards.md) |
-| 35 | Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13. | Keep this row last. Wait until development is complete, before the release cut. | Maintainer, 2026-12-14 |
+| 35 | ~~Renumber this release from v0.11.1 to v0.12 and the following release from v0.12 to v0.13.~~ | Done. | Maintainer, 2026-12-14 |
 
-## v0.12
+## v0.13
 
-Focus (Maintainer, 2026-12-07): unattended operation, moved from v0.11. The Dashboard was declined on 2026-12-11. The Consumer runs wait for v0.12 (Maintainer, 2026-12-11).
+The focus remains unattended operation. The Consumer trials are scheduled here, subject to the approvals above. Earlier decisions and quotations refer to this work as v0.12. The Maintainer declined the Dashboard on 2026-12-11.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
