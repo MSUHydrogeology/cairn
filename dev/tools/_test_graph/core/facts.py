@@ -54,6 +54,8 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   names a related source when known, and None is a whole-file input alone. ``by_names`` lets memberless links reach names
   spelled in the source. A memberless effect with no binding or name-based reach takes the whole file. ``missing``
   is ``'partial'``, ``'ignore'`` or ``'unavailable'`` when every path candidate is absent.
+  For source files, ``pathReferenceOwners`` maps a reference's position to the definition containing it, when
+  local. ``readerCallRefs`` records call spellings by definition for readers with path-based links.
 - Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
   list names; an entry ``path::name`` in ``fileGuards`` names one definition of a code file, and the core resolves it
   to that definition), ``guardIssues`` (lines of that list that could not be read),
@@ -77,6 +79,12 @@ Unavailable means a required input could not be read, so the graph cannot reuse 
 linked the references it can settle and others remain unknown. The graph can reuse a saved pass for a partial answer.
 An inheritance link ``('', path, ClassName)`` reaches a class and all its methods without binding a name. The graph reads
 the inputs and retains their IDs. The reader interprets only the supplied bytes and never changes the supplied summaries.
+
+The graph also calls completion with ``callers`` set to the reader's ordinary source paths. A reader with local
+bindings can provide ``source_bindings(code, modules, inputs, config, *, callers)`` instead. It returns the same
+completion answers plus a map from source path to ``sourceCalls``. That map links each enclosing definition to
+its set of ``(target path, qualified name)`` pairs in place of the file-wide completion links. For source callers,
+the graph keeps required metadata separate from source files used only to find a definition.
 
 An enabled reader may provide ``complete_owners(code, modules, inputs, config)`` to add qualified definitions and
 public names to a source owner using the supplied snapshot, plus an incomplete flag. The graph adds these facts to a
@@ -106,6 +114,7 @@ its blob id.
 Promises:
 - The graph uses the source package's syntax limits and promise unit keys.
 - A reader fills per-file facts from its file alone; optional completion uses only supplied snapshot facts and inputs.
+- Source references retain their enclosing definition when the reader supplies it.
 - A file a reader cannot read is opaque.
 
 Parity: the core is language-neutral, so every reader gives it the same inputs the

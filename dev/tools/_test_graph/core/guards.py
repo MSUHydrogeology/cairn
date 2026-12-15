@@ -468,7 +468,8 @@ def setup_closure(index, names):
 
 def users(index, path, name):
     """Promises:
-    - Return indexed direct users, including alternative bindings and literal-path loads.
+    - Return direct users in the same file and across files. Keep all targets a reader makes visible to each
+      calling definition, including alternative bindings and literal-path loads.
     - Count a same-file definition that names a member's last name part as a user of that member.
     - Omit tests and folder setup sources from the one-call selection.
     """

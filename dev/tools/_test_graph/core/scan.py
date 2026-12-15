@@ -196,13 +196,14 @@ class Reader:
 
         Promises:
         - Refuse an unreadable source file and report malformed test headers separately from readable entries.
+        - Keep path candidates for sources and tests, and each source definition's own references.
         - Keep test reach and guard facts without adding source locations to the graph's persisted facts.
         """
         parsed = self._parsed(raw)
         if parsed is None or parsed.issues and not isTest:
             return None
         summary = self.source.summarize_parsed(path, parsed, config, declarations=declarations and not isTest,
-                                               owners=not isTest, links=isTest)
+                                               owners=not isTest)
         summary['dataNames'] = set()
         if isTest:
             summary.update(

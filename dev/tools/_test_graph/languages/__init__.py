@@ -223,13 +223,14 @@ def source_fact(function):
     return source_package().source_fact(function)
 
 
-_READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')
+_READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath',
+                       'plugins', 'roots', 'toolFolder')
 # Raise FACTS_FORMAT when a graph adapter, core/facts.py or core/scan.py changes what it stores for
 # an unchanged file (adding, removing or renaming a fact, or changing how one is computed), or when
 # the format of facts.json changes. A shared reader's change raises _source_analysis.FACTS_FORMAT
 # instead; facts.json records that number too. Nothing checks either raise; a forgotten one leaves
 # stale facts in use until each file's bytes change.
-FACTS_FORMAT = 10
+FACTS_FORMAT = 11
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'
@@ -395,7 +396,12 @@ class FactCache:
         return digest
 
     def entry_key(self, call, reader_name, path, raw, config, args_payload):
-        """Compute the content-addressed cache key for one per-file reader call."""
+        """Compute the content-addressed cache key for one per-file reader call.
+
+        Promises:
+        - Distinguish interpreter versions, operations, readers, paths, file contents, arguments and reader settings,
+          including the order of the configured roots and the tool folder used for include lookup.
+        """
         payload = json.dumps(
             [self.python_version, self._config_digest(config), call, reader_name, path,
              self._raw_digest(raw), args_payload],

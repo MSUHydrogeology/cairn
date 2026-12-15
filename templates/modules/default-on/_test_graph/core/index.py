@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Build the code index: each file's summary from its language reader and how tests import what it defines.
+"""Build the code index from each reader's source references and test imports.
 
 The readers (``languages/``) parse source and never import or run it; this module only collects the facts they
 return (``core/facts.py``) and resolves the imports between them.
 
 Promises:
-- Index every root file through its language reader and resolve each test's imports to the definitions they name,
-  without running or importing any source.
+- Index every root file through its language reader. Resolve test imports and source references from the supplied
+  snapshot without running or importing any source.
 """
 
 
@@ -191,6 +191,59 @@ def _guard_paths(index, snapshot, cache):
     return modules
 
 
+def _source_links(index, code, modules, snapshot, opaque):
+    """Complete source references on copies, separate from the readers' test defaults."""
+    config = index['config']
+    inputs = getattr(snapshot, 'reader_inputs', {})
+    scopes = {}
+    for dotted, summary in modules.items():
+        path = summary['path']
+        if path in index['tests'] or path in index['setupRoots'] or path in config['rootFiles']:
+            continue
+        reader = paths.code_reader(path, config)
+        if hasattr(reader, 'complete_snapshot') or summary.get('pathReferences') or summary.get('readerPartial'):
+            scopes.setdefault(reader, {})[path] = dotted
+
+    # Revision snapshots can also hold IDs for files outside the graph roots.
+    admitted = None
+    for reader, scope in scopes.items():
+        complete = getattr(reader, 'complete_snapshot', None)
+        bind = getattr(reader, 'source_bindings', None)
+        answers, calls = {}, {}
+        if bind is not None:
+            answers, calls = bind(code, modules, inputs, config, callers=set(scope))
+        elif complete is not None:
+            answers = complete(code, modules, inputs, config, callers=set(scope))
+        for path, dotted in scope.items():
+            summary = modules[dotted]
+            links, dependencies, unavailable, partial = answers.get(path, ((), (), False, False))
+            if bind is not None:
+                summary = dict(summary, sourceCalls=calls.get(path, {}))
+            elif links:
+                # A completed include with no bound name brings the target's names into scope.
+                named = {link: True for link in links if not link[0] and link[2] is None}
+                summary = dict(summary, allImports=[*summary['allImports'], *links], readerNamedImports=named)
+            whole = set()
+            if summary.get('pathReferences') or summary.get('readerPartial'):
+                if admitted is None:
+                    admitted = {item for item in snapshot if paths.kind(item, config) is not None}
+                summary, whole, refused, unsettled = languages.source_package().resolver.resolve_references(
+                    index, summary, admitted, lambda item: _refused_input(item, snapshot, opaque),
+                    lambda item: dotted_name(item, config), source=True)
+                unavailable |= refused
+                partial |= unsettled
+            index['modules'][dotted] = summary
+            metadata = set()
+            for item in whole.union(dependencies):
+                if paths.code_reader(item, config) is None:
+                    metadata.add(item)
+                else:
+                    # Required source must be readable, but its body is not a caller input.
+                    unavailable |= item not in code or item in opaque
+            if metadata or unavailable or partial:
+                index['sourceInputs'][path] = metadata, unavailable, partial
+
+
 def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None, guard_cache=None):
     """Parse every module of the HEAD tree and map what each test reaches.
 
@@ -203,6 +256,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
+    - Keep source bindings by enclosing definition where the reader supplies them. Report required metadata,
+      unavailable inputs and partial answers separately for each source.
     - Check every glob match as a whole file.
     - Record unavailable and partial reader answers separately, and index inheritance links by their class.
     - Record a reader's whole-file links (``readerFiles``) for tests with no ``Guards:`` list, and for every test when the file is under the tests root.
@@ -214,7 +269,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         'tests': {}, 'importers': {}, 'promised': {}, 'folderSetups': {}, 'setupModules': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
         'readerDependencies': {}, 'readerUnavailable': set(), 'readerPartial': set(), 'readerFiles': {},
-        'readerOpaqueImports': {},
+        'readerOpaqueImports': {}, 'sourceInputs': {},
         'classInheritors': {}, 'guardMemo': {},
     }
     for dotted in index['removedImports']:
@@ -330,6 +385,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         *(index['modules'][dotted_name(path, config)] for path in index['setupModules'] if dotted_name(path, config) in index['modules']),
     ]
     opaque = set(index['opaque'].values())
+    _source_links(index, sourceTree, readerModules, snapshot, opaque)
     for pathTest, summary in index['tests'].items():
         updated, whole, unavailable, partial = languages.source_package().resolver.resolve_references(
             index, summary, snapshot, lambda path: _refused_input(path, snapshot, opaque),

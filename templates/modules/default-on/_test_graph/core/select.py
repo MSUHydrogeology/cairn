@@ -35,7 +35,7 @@ Promises:
 - A parsed test guard-list edit selects that test alone; formatting that leaves
   the parsed declaration unchanged does not select it. A new test selects itself.
 - A changed or lost function promise reaches its guards and the guards of its
-  direct callers, a caller that loads the file by a literal path included. A
+  direct callers in the same file or another file, including literal-path loaders. A
   top-of-file promise reaches the tests whose list names the file, and the
   tests with no list that reach it by their reader's links. An
   unreadable declaration withholds credit from tests whose promises cannot be compared.
@@ -281,11 +281,15 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
       test with a ``Guards:`` list is selected only through it: a code edit
       selects the tests whose guards name the changed function or file; a
       changed or removed function promise also selects the guards of its
-      direct users, one call deep, a literal-path loader counting; an added
+      direct users, one call deep, including callers in other files and literal-path loaders. An added
       function block selects only the function's guards; a top-of-file block
       change selects only the tests whose list names the file, a matching glob
       or its dotted name. A test with no list is selected through
       its reader's default links (imports, calls, includes) by the same rules.
+    - Resolve each side from its own inputs. A change to required reader metadata selects tests guarding
+      the affected source. Resolving a call alone does not select them for a callee body edit.
+    - A file-wide ``Calls:`` declaration still covers every Promise in the named file, even when an automatic
+      link also reaches one of them.
     - Compare glob membership on both sides, including the first addition and last deletion.
     - A change to a tracked prebuilt input selects tests of the compilers that can read it.
     - A change to a tracked program a runner names in ``project_inputs`` selects that language's tests.

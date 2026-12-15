@@ -197,6 +197,27 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
                     keys[test]['plugin:promise:' + callee] = value
 
 
+def _source_inputs(index, edges):
+    """Pass a source reader's metadata and status to tests guarding any part of that source."""
+    if not index['sourceInputs']:
+        return
+    guarded = {}
+    for (path, _name), tests in edges.items():
+        if path in index['sourceInputs']:
+            guarded.setdefault(path, set()).update(tests)
+    for path, (metadata, unavailable, partial) in index['sourceInputs'].items():
+        tests = test_graph_guards.module_guards(index, path) | guarded.get(path, set())
+        tests.update(index['readerFiles'].get(path, ()))
+        if metadata:
+            for test in tests:
+                index['readerDependencies'].setdefault(test, set()).update(metadata)
+        if unavailable:
+            index['readerUnavailable'].update(tests)
+        elif partial:
+            index['readerPartial'].update(tests)
+    index['readerPartial'].difference_update(index['readerUnavailable'])
+
+
 @languages.reuse_source_analysis()
 def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guard_globs=None):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
@@ -206,9 +227,12 @@ def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guar
     Promises:
     - Each test file's key describes the inputs it guards and uses in the supplied tree, by the rules ``select_tests`` selects with,
       except that a new function block, which selects only the function's guards, also makes its callers' guards stale.
+    - Include the Promises of direct callees across files. A file-wide ``Calls:`` declaration keeps all the
+      named file's Promises in the keys of tests guarding the caller file or any of its definitions.
     - Comparable input hashes come from the source or Git blob IDs. They do
       not depend on Python's syntax tree dump format.
-    - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
+    - Include reader-requested metadata for tests and their guarded sources. Missing or unreadable required inputs
+      prevent reuse. Source needed only to resolve a call contributes no body hash.
     - Keep partial reader answers eligible for saved results. If supplied, add their test paths to ``partial_tests``.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
     - Include glob matches as whole files, return the matches through guard_globs when supplied, and mark
@@ -399,6 +423,7 @@ def result_keys(tree, ids, config, *, partial_tests=None, guard_cache=None, guar
     for test in broad:
         keys[test].update(broadEntries)
     _add_plugin_keys(keys, tree, ids, config, calls, unreadable, pluginGuards, edges)
+    _source_inputs(index, edges)
     for test, paths in index['readerDependencies'].items():
         for path in paths:
             blob, raw = getattr(tree, 'reader_inputs', {}).get(path, (ids.get(path), tree.get(path)))
