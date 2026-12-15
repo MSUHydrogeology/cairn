@@ -580,9 +580,9 @@ def _fold(tree, path, reviews, *, status=None):
 @pytest.mark.parametrize("stage", ["proposal", "plan", "heavy-plan"])
 def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
     if stage == "proposal":
-        path, status = "dev/proposals/2026-01-01-loader.md", ("awaiting-decision",) * 2
+        path, status = "dev/proposals/2026-01-01-loader.md", ("awaiting-review", "revising")
+        tree.add(path, PROPOSAL.replace("awaiting-decision", status[0]))
         sections = [(PROPOSAL_REVIEW, "proposal usual")]
-        before, after = "review", "Maintainer Decision required"
     else:
         path, status = "dev/plans/2026-01-05-loader.md", ("awaiting-plan-review", "ready-to-implement")
         sections = [(PLAN_REVIEW, "plan usual")]
@@ -601,10 +601,12 @@ def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
         text = (tree.root / path).read_text(encoding="utf-8")
         tree.add(path, text + section)
         entries.append(f"{label} {_commit(tree, 'review')} (Reviewer, 2026-01-06)")
-    _fold(tree, path, "; ".join(entries),
-          status=status if stage != "proposal" else None)
+    _fold(tree, path, "; ".join(entries), status=status)
     _commit(tree, "fold")
     if stage == "proposal":
+        _next_route(tree, "author", "medium", path)
+        folded = (tree.root / path).read_text(encoding="utf-8")
+        tree.add(path, folded.replace("**Status**: revising", "**Status**: awaiting-decision"))
         _next_stop(tree)
     else:
         _next_route(tree, "implementer", "medium", path)
@@ -612,7 +614,7 @@ def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
 
 def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):
     path = "dev/proposals/2026-01-01-loader.md"
-    text = (tree.root / path).read_text(encoding="utf-8")
+    text = PROPOSAL.replace("awaiting-decision", "awaiting-review")
     plain = _commit(tree, "plain edit")
     tree.add(path, text.replace("Why.", "Why not."))
     unrelated = _commit(tree, "edit without a review")
@@ -626,7 +628,7 @@ def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):
 
 def test_a_security_review_entry_alone_is_not_the_proposals_review(tree):
     path = "dev/proposals/2026-01-01-loader.md"
-    text = (tree.root / path).read_text(encoding="utf-8")
+    text = PROPOSAL.replace("awaiting-decision", "awaiting-review")
     tree.add(path, text + SEC)
     commit = _commit(tree, "security review")
     tree.add(path, text)

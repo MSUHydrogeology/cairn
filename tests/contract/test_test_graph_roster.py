@@ -271,7 +271,7 @@ def test_release_files_omits_excluded_and_independent_files_and_keeps_a_new_one(
 
 def test_release_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
-    config = _config(tmp_path, _HOST_TIERS, [])
+    config = _config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])
     files = test_graph_roster.find_test_files(folder)
     with pytest.raises(ValueError) as extra:
         test_graph_roster.release_files(
@@ -457,7 +457,7 @@ def test_release_only_prints_nothing_when_the_configuration_has_no_list(tmp_path
     config = _config(tmp_path, _HOST_TIERS, [])
     code, lines, err = _run(["release-only"], config, folder, tmp_path)
     assert code == 0 and lines == []
-    assert re.findall(r"\b\d+\b", err) == ["0", "1"]
+    assert re.findall(r"\b\d+\b", err) == ["0", "1", "0", "0"]
 
 
 def test_the_real_release_files_include_release_sweeps_on_all_hosts():
