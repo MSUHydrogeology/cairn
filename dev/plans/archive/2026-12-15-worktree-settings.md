@@ -1,11 +1,11 @@
 # Plan: Keep environment declarations in the worktree
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-project-settings-location.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 912d85d86 (Codex, 2026-12-15), plan security 92470c211 (Codex, 2026-12-15), code usual a3729b645 (Codex, 2026-12-15)
-**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Development environments](../rules/development-environment.md)
+**Rules that apply**: [Protected surfaces](../../rules/protected-surfaces.md), [Testing](../../rules/testing.md), [Development environments](../../rules/development-environment.md)
 
 ## Build summary
 
@@ -74,6 +74,26 @@ The Maintainer authorized the launcher correction before the cut. Both installed
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Project attribution on 2026-12-15 UTC was 66.5% (5,024 of 7,553 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| revising-code | gpt-6.3-astra | frontier | 34 | 2717468 | 98.7 s | unknown | 4 |
+| fix | gpt-6.3-astra | frontier | 64 | 4788280.8 | 97.3 s | unknown | 5 |
+| code-review | gpt-6.3-astra | frontier | 22 | 2745382.8 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 16 | 81797.55 | none | unknown | none |
+| 2 | gpt-6.3-astra | frontier | 49 | 5047474.8 | 1142.7 s | unknown | 48 |
+| 3 | gpt-6.3-astra | frontier | 43 | 3646046.8 | none | unknown | none |
+| 4 | gpt-6.1-terra | medium | 27 | 88852.85 | none | unknown | none |
+| 2 | gpt-6.1-terra | medium | 23 | 100675.05 | 1142.7 s | unknown | 48 |
+| session-read-write | gpt-6.2-astra | frontier | 15 | 820619.6 | none | unknown | none |
+| implementation | gpt-6.2-astra | frontier | 9 | 621676.8 | none | unknown | none |
+| implementation | gpt-6.1-terra | medium | 8 | 38124.85 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 4 | 302965.6 | none | unknown | none |
+| revise-plan | gpt-6.3-astra | frontier | 3 | 253451.6 | none | unknown | none |
+| plan-review | gpt-6.3-astra | frontier | 34 | 2461237.6 | none | unknown | none |
+| plan-review | gpt-6.1-terra | medium | 23 | 88945.4 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 10 | 620067.2 | none | unknown | none |
+| plan | gpt-6.3-astra | frontier | 16 | 1258120 | none | unknown | none |
+
+Commits: 22 before the archive commit (changed the plan or name it).
