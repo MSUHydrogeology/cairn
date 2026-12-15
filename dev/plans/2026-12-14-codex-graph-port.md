@@ -26,10 +26,6 @@ I checked the existing `project` and `_record_passes` setup in `tests/test_test_
 
 Extend the existing `tests/_graph_fixture.py` with the shared setup. Use it in `tests/test_test_graph_run.py` for ordinary runs and `tests/test_test_graph_release.py` for release decisions.
 
-Proposed paths:
-- `tests/test_test_graph_run.py`
-- `tests/test_test_graph_release.py`
-
 ## The work
 
 1. In `tests/release/test_test_graph_port.py`, keep two fresh-project import checks including the competing outside package; two-worker outcome reporting and publication while another worker runs; local Remote temporary-folder, cleanup and result evidence; configured-worker and missing-plugin refusals, both strict launch refusals and extra-target refusal before setup; one ordinary-to-release-to-spot workflow, clean startup and untracked-initializer refusal; real interruption and resumed interruption; and the private-checkout guarded-data scenario. Use a small committed roster with exactly the intended files. Remove the fixture rewrite of `release.py`. Share the first successful acquisition between release and spot checks. Preserve stale release-only launch, ordinary pass reuse, saved native skip, seeded sample including a release-only file, shuffled execution and unchanged graph bytes. Keep the strict startup target valid after retiring its present target. The expected grouping is 15 cases, not a license to lose a distinct outcome.

@@ -2,6 +2,11 @@
 
 Guards:
 - dev.tools._test_graph.core.store.read_board
+- dev.tools._test_graph.core.store.find_store
+- dev.tools._test_graph.core.store._writer_lock
+- dev.tools._test_graph.core.run.run_ordinary
+- dev.tools._test_graph.core.run._save_run
+- dev.tools._test_graph.core.run.run_command
 - dev.tools._test_graph.core.store.write_board
 - dev.tools._test_graph.core.status.board_report
 - dev.tools._test_graph.core.store.merge_run
@@ -64,12 +69,15 @@ Guards:
 - dev.tools._test_graph.core.run._stop_message
 - dev.tools._test_graph.core.run._approval_count
 - dev.tools._test_graph.core.environment.core_binding
+- dev.tools._test_graph.core.environment.environment_fingerprint
+- dev.tools._test_graph.languages.python.runner.identity
 
 """
 
 import io
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -78,16 +86,14 @@ from pathlib import Path
 import pytest
 
 from dev.tools._test_graph.core import cli, store as runner
-from dev.tools._test_graph.core import config as graph_config, environment as graph_environment, initialize, keys as graph_keys, paths as graph_paths, run, status, trees
+from dev.tools._test_graph.core import config as graph_config, environment as graph_environment, keys as graph_keys, paths as graph_paths, run, status, trees
 from dev.tools._test_graph.languages import runner_for
 from dev.tools._test_graph.languages.python import environment, plugin, runner as python_runner
-from tests._graph_fixture import _commit_fixture, _git
+from tests._graph_fixture import CANARY, NEIGHBOR, TARGET, _commit_fixture, _fail, _git, _invoke, _record_passes, launches, project
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
-TARGET = "tests/test_target.py"
-NEIGHBOR = "tests/test_neighbor.py"
 MISSING = "tests/test_missing.py"
 
 
@@ -238,6 +244,358 @@ def test_read_accepts_translated_keys_and_refuses_malformed_references(store):
         assert runner.read_board(folder, config=config)["seq"] == 0
 
 
+def test_a_rebuilt_or_newer_graph_cannot_be_overwritten_during_a_run(project, launches, monkeypatch):
+    _accept_with(project)
+    config = graph_config.load_config(project / "dev/tools")
+    folder = runner.find_store(project)
+    path = folder / runner.GRAPH_NAME
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    retained = blobs / ("1" * 40)
+    retained.write_bytes(b"retain")
+    original = path.read_bytes()
+    rebuilt = json.loads(original)
+    assert rebuilt["seq"] > 0 and rebuilt["generation"]
+    rebuilt.update(generation="f" * 32, seq=rebuilt["seq"] + 5)
+    newer = json.dumps({"format": 1000}).encode()
+    path.write_bytes(newer)
+    code, _, message = _preview(project, "--files", TARGET)
+    assert code == 4 and "newer" in message
+    assert run.run_ordinary(project, False, None, io.StringIO(), io.StringIO(), config=config, named=[TARGET]) == 4
+    assert not launches and path.read_bytes() == newer
+    assert list(blobs.iterdir()) == [retained] and retained.read_bytes() == b"retain"
+
+    launch = run.launch_plugin
+
+    def replace_during_run(backend, checkout, *args, **kwargs):
+        assert runner.find_store(checkout) == folder
+        result = launch(backend, checkout, *args, **kwargs)
+        path.write_bytes(replacement)
+        return result
+
+    monkeypatch.setattr(run, "launch_plugin", replace_during_run)
+    for replacement, reason in ((json.dumps(rebuilt).encode(), "replaced"), (newer, "newer")):
+        path.write_bytes(original)
+        launches.clear()
+        err = io.StringIO()
+        assert run.run_ordinary(project, False, None, io.StringIO(), err, config=config, named=[TARGET]) == 4
+        assert launches == [[TARGET]] and reason in err.getvalue()
+        assert path.read_bytes() == replacement
+        assert list(blobs.iterdir()) == [retained] and retained.read_bytes() == b"retain"
+
+
+def test_unnamed_pass_cannot_displace_a_newer_failure(project, launches, monkeypatch):
+    _accept_with(project)
+    folder, config = _record_passes(project, TARGET)
+    tree, ids = trees.read_worktree(project, config)
+    keys = graph_keys.result_keys(tree, ids, config)
+    skipped = {"outcome": "skip", "skipped": 1, "seconds": 0}
+    others = (NEIGHBOR, CANARY)
+    assert runner.write_board(folder, lambda board: runner.merge_run(
+        board, keys, "", dict.fromkeys(others, skipped), "fixture"), config=config)
+    launch = run.launch_plugin
+
+    def fail_elsewhere(*args, **kwargs):
+        result = launch(*args, **kwargs)
+        failure = {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}}
+        assert runner.write_board(folder, lambda board: runner.merge_run(
+            board, keys, "", failure, "other writer"), config=config)
+        return result
+
+    monkeypatch.setattr(run, "launch_plugin", fail_elsewhere)
+    err = io.StringIO()
+    assert run.run_ordinary(project, False, None, io.StringIO(), err, spot=1, seed=1, config=config) == 0, err.getvalue()
+    assert launches == [[TARGET]]
+    assert "test_target.py: failed" in _command(project, "status", status=1)
+
+
+def test_release_merge_failure_keeps_previous_evidence(project, launches, monkeypatch):
+    from types import SimpleNamespace
+
+    folder = runner.find_store(project, create=True)
+    config = graph_config.load_config(project / "dev/tools")
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    kept = blobs / ("1" * 40)
+    kept.write_bytes(b"retain")
+
+    def refuse(*args, **kwargs):
+        raise ValueError("simulated merge failure")
+
+    monkeypatch.setattr(runner, "merge_run", refuse)
+    files = frozenset({CANARY, TARGET})
+    candidate = SimpleNamespace(identities={}, verify=lambda: None, origin=lambda fingerprint: "fixture",
+                                host="mac", files=files, batch_limit=10)
+    with pytest.raises(ValueError, match="simulated merge failure"):
+        run.run_command(project, io.StringIO(), io.StringIO(), config=config, named=sorted(files), candidate=candidate)
+    assert TARGET in launches[-1]
+    assert not (folder / runner.GRAPH_NAME).exists()
+    assert list(blobs.iterdir()) == [kept] and kept.read_bytes() == b"retain"
+
+
+def test_failed_writes_leave_existing_evidence_intact(store, monkeypatch):
+    folder, config = store
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    kept = blobs / ("1" * 40)
+    kept.write_bytes(b"retain")
+    path = folder / runner.GRAPH_NAME
+
+    def change(board):
+        raise ValueError("simulated change failure")
+
+    def prepare():
+        raise RuntimeError("simulated prepare failure")
+
+    with pytest.raises(ValueError, match="simulated change failure"):
+        runner.write_board(folder, change, config=config)
+    assert not path.exists()
+    with pytest.raises(RuntimeError, match="simulated prepare failure"):
+        runner.write_board(folder, lambda board: None, config=config, prepare=prepare)
+    assert not path.exists()
+    replace = os.replace
+
+    def refuse(source, destination):
+        if Path(destination) == path:
+            raise OSError("simulated replace refusal")
+        replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", refuse)
+    err = io.StringIO()
+    assert not runner.write_board(folder, lambda board: None, err, config=config)
+    assert "nothing recorded" in err.getvalue() and not path.exists()
+    assert list(blobs.iterdir()) == [kept] and kept.read_bytes() == b"retain"
+
+
+def _blob_of(raw):
+    digest = trees.blob_digest(len(raw))
+    digest.update(raw)
+    return digest.hexdigest()
+
+
+def _put_blob(blobs, raw):
+    """Store ``raw`` as its blob file, the way a graph run leaves it; return the id."""
+    blobId = _blob_of(raw)
+    (blobs / blobId).write_bytes(raw)
+    return blobId
+
+
+def _hold_lock(path):
+    """Lock ``path`` the way the graph does, from a second handle; return it (close it to release)."""
+    fd = os.open(path, os.O_RDWR)
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return fd
+
+
+@pytest.mark.parametrize("held", [b"", b"held"], ids=["empty", "bytes"])
+def test_a_leftover_writer_lock_does_not_block_a_write_and_stays(store, held):
+    folder, config = store
+    lock = folder / "writer.lock"
+    lock.write_bytes(held)
+    assert runner.write_board(folder, lambda board: None, io.StringIO(), config=config)
+    assert (folder / runner.GRAPH_NAME).is_file()
+    assert lock.read_bytes() == held
+    assert runner.write_board(folder, lambda board: None, io.StringIO(), config=config)
+    assert lock.read_bytes() == held
+
+
+def test_a_writer_that_cannot_lock_in_time_records_nothing(store, monkeypatch):
+    folder, config = store
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    (blobs / ("1" * 40)).write_bytes(b"retain")
+    lock = folder / "writer.lock"
+    lock.write_bytes(b"held")
+    new = b"new = 1\n"
+
+    def prepare():
+        _put_blob(blobs, new)
+
+    monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 0.3)
+    holder = _hold_lock(lock)
+    try:
+        err = io.StringIO()
+        assert runner.write_board(folder, lambda board: None, err,
+                                  config=config, prepare=prepare) is False
+    finally:
+        os.close(holder)
+    assert "nothing recorded" in err.getvalue()
+    assert not (folder / runner.GRAPH_NAME).exists()
+    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+    assert lock.read_bytes() == b"held"
+    assert runner.write_board(folder, lambda board: None, io.StringIO(), config=config)
+
+
+@pytest.mark.parametrize("case", ["link", "dangling-link", "folder", "fifo", "hard-link", "swap-file", "swap-link"])
+def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(store, monkeypatch, case):
+    folder, config = store
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    lock = folder / "writer.lock"
+    outside = folder.parent / "outside.txt"
+    outside.write_bytes(b"outside")
+    new = b"new = 2\n"
+
+    def prepare():
+        _put_blob(blobs, new)
+
+    def link(target):
+        try:
+            os.symlink(target, lock)
+        except (OSError, NotImplementedError, AttributeError):
+            pytest.skip("symbolic links are not available here")
+
+    holder = None
+    if case == "link":
+        link(outside)
+    elif case == "dangling-link":
+        link(folder.parent / "never-made.txt")
+    elif case == "folder":
+        lock.mkdir()
+    elif case == "fifo":
+        if not hasattr(os, "mkfifo"):
+            pytest.skip("this host has no FIFOs (os.mkfifo)")
+        os.mkfifo(lock)
+    elif case == "hard-link":
+        shared = folder / "shared.txt"
+        shared.write_bytes(b"outside")
+        try:
+            os.link(shared, lock)
+        except (OSError, NotImplementedError, AttributeError):
+            pytest.skip("hard links to the lock file cannot be made here")
+        assert os.lstat(lock).st_nlink == 2
+    else:
+        if os.name == "nt":
+            pytest.skip("os.replace cannot move a file this test holds open on Windows")
+        lock.write_bytes(b"")
+        holder = _hold_lock(lock)
+        monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 5.0)
+        swapped = []
+
+        def swap(seconds):
+            if swapped:
+                return
+            swapped.append(seconds)
+            os.replace(lock, folder / "moved.lock")
+            if case == "swap-link":
+                link(outside)
+            else:
+                lock.write_bytes(b"")
+            os.close(holder)
+
+        monkeypatch.setattr(runner.time, "sleep", swap)
+    err = io.StringIO()
+    try:
+        assert runner.write_board(folder, lambda board: None, err,
+                                  config=config, prepare=prepare) is False
+    finally:
+        if holder is not None:
+            try:
+                os.close(holder)
+            except OSError:
+                pass
+    assert "nothing recorded" in err.getvalue()
+    assert not (folder / runner.GRAPH_NAME).exists()
+    assert list((folder / "blobs").iterdir()) == []
+    assert outside.read_bytes() == b"outside"
+    assert not (folder.parent / "never-made.txt").exists()
+    if case in ("swap-file", "swap-link"):
+        assert swapped
+    if case == "hard-link":
+        assert lock.read_bytes() == b"outside" and (folder / "shared.txt").read_bytes() == b"outside"
+    if case == "folder":
+        assert lock.is_dir()
+    if case in ("link", "dangling-link", "swap-link"):
+        assert lock.is_symlink()
+    if case == "fifo":
+        assert stat.S_ISFIFO(os.lstat(lock).st_mode)
+
+
+def _pass_result():
+    return {"outcome": "pass", "skipped": 0, "seconds": 0}
+
+
+def _fixture_key(path):
+    return {path: {"test:" + path: "1" * 64}}
+
+
+@pytest.mark.parametrize("scenario", ["same-board", "separate-boards", "rollback"])
+def test_overlapping_writers_serialize_publication(store, monkeypatch, scenario):
+    import concurrent.futures
+    import threading
+
+    folder, config = store
+    blobs = folder / "blobs"
+    blobs.mkdir()
+    initial = "tests/unit/test_initial.py"
+    previous, second = "tests/unit/test_previous.py", "tests/unit/test_second.py"
+    first_board = runner.GRAPH_NAME
+    other_board = "graph-other_platform.json" if scenario != "same-board" else first_board
+    first_inside, second_started, second_inside, release_first = (threading.Event() for _ in range(4))
+
+    def write(path, raw, entered=None, started=None):
+        if started is not None:
+            started.set()
+
+        def change(board):
+            if entered is not None:
+                entered.set()
+            if entered is first_inside:
+                assert release_first.wait(5)
+            runner.merge_run(board, _fixture_key(path), "", {path: _pass_result()}, "wt")
+
+        def prepare():
+            _put_blob(blobs, raw)
+
+        return runner.write_board(folder, change, io.StringIO(), config=config, prepare=prepare)
+
+    seed = b"x = 1\n"
+    first = b"x = 2\n"
+    last = first if scenario == "rollback" else b"x = 3\n"
+    assert write(initial, seed)
+    before = (folder / first_board).read_bytes()
+    if scenario == "rollback":
+        replace = os.replace
+
+        def reject_first_board(source, target):
+            if Path(target) == folder / first_board:
+                assert (blobs / _blob_of(first)).is_file()
+                raise OSError("simulated replace refusal")
+            replace(source, target)
+
+        monkeypatch.setattr(os, "replace", reject_first_board)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        one = pool.submit(write, previous, first, first_inside)
+        assert first_inside.wait(5)
+        monkeypatch.setattr(runner, "GRAPH_NAME", other_board)
+        other = pool.submit(write, second, last, second_inside, second_started)
+        try:
+            assert second_started.wait(5) and not second_inside.wait(0.05)
+        finally:
+            release_first.set()
+        assert one.result() is (scenario != "rollback")
+        assert other.result()
+    second_files = runner.read_board(folder, config=config)["files"]
+    if scenario == "same-board":
+        assert set(second_files) == {initial, previous, second}
+    else:
+        assert set(second_files) == {second}
+        first_data = (folder / first_board).read_bytes()
+        if scenario == "rollback":
+            assert first_data == before
+        else:
+            assert set(json.loads(first_data)["files"]) == {initial, previous}
+    assert {path.name for path in blobs.iterdir()} == {_blob_of(raw) for raw in (seed, first, last)}
+
+
 def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, capsys):
     folder, config = store
 
@@ -252,36 +610,8 @@ def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, ca
     assert "PermissionError" in shown and "in use" not in shown
 
 
-@pytest.fixture
-def project(tmp_path):
-    (tmp_path / "dev/tools").mkdir(parents=True)
-    (tmp_path / "src/fixture").mkdir(parents=True)
-    (tmp_path / "src/fixture/__init__.py").touch()
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "AGENTS.md").touch()
-    for path in (TARGET, NEIGHBOR):
-        (tmp_path / path).write_text("def test_it():\n    pass\n", encoding="utf-8")
-    _git(tmp_path, "init", "-q")
-    initialize.init_table(tmp_path)
-    _commit_fixture(tmp_path, ".")
-    return tmp_path
-
-
 def _command(root, *args, status=0):
-    out, err = io.StringIO(), io.StringIO()
-    assert cli.main(args, out=out, err=err, start=root / "dev/tools") == status, err.getvalue()
-    return out.getvalue()
-
-
-def _record_passes(root, *paths):
-    config = graph_config.load_config(root / "dev/tools")
-    tree, ids = trees.read_worktree(root, config)
-    keys = graph_keys.result_keys(tree, ids, config)
-    folder = runner.find_store(root, create=True)
-    passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
-    assert runner.write_board(folder, lambda board: runner.merge_run(
-        board, keys, "", dict.fromkeys(paths, passed), "fixture"), config=config)
-    return folder, config
+    return _invoke(root, *args, status=status)[0]
 
 
 def test_a_worker_writes_its_report_through_the_file_service_and_refuses_a_missing_or_linked_tool_folder(tmp_path):
@@ -761,12 +1091,56 @@ def _more_tests(root, count, folder="tests", prefix="test_more"):
     return names
 
 
-def test_a_committed_runner_file_change_alone_adds_the_canaries_and_goes_on(project):
-    _accept_with(project, **{"@files:python": "an older digest"})
+def test_a_committed_runner_file_change_alone_adds_the_canaries_and_goes_on(project, launches, monkeypatch):
+    tools = project / "dev/tools"
+    # Point identity at the project's own runner inputs. Only the bytes are read.
+    for name in ("core/process.py", "languages/launch.py", "languages/interpreted.py", "languages/python/runner.py"):
+        path = tools / "_test_graph" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    _commit_fixture(project, "dev/tools")
+    monkeypatch.setattr(graph_paths, "tool_folder", lambda: tools)
+    _command(project, "run", "--files", CANARY)
+    launches.clear()
+    launch = tools / "_test_graph/languages/launch.py"
+    launch.write_bytes(b"# changed\n")
+    _commit_fixture(project, "dev/tools")
     status, out, err = _preview(project, "--files", TARGET)
     assert status == 0 and err == "", err
     assert "general canary: 1 file(s)" in out and "tests/canary/test_canary.py" in out
     assert "counted apart from the 1 you asked for" in out
+    assert not launches
+    assert "environment accepted" in _command(project, "run", "--files", TARGET)
+    assert launches == [[CANARY], [TARGET]]
+
+    launches.clear()
+    launch.write_bytes(b"# changed again\n")
+    _commit_fixture(project, "dev/tools")
+    _fail(monkeypatch, CANARY)
+    _, err = _invoke(project, "run", "--files", NEIGHBOR, status=4)
+    assert "environment not accepted" in err
+    assert launches == [[CANARY]]
+
+
+def test_approval_and_confirmation_are_needed_before_launch(project, launches):
+    names = [CANARY, *_more_tests(project, 10)]
+    _, err = _invoke(project, "run", "--files", *names, status=4)
+    assert "refused before launch" in err
+    _, err = _invoke(project, "run", "--maintainer-approved", "10", "--files", *names, status=4)
+    assert "--maintainer-approved 10 does not match" in err and "use --maintainer-approved 11" in err
+    assert not launches and not runner.find_store(project).exists()
+    out = _command(project, "run", "--maintainer-approved", "11", "--files", *names)
+    assert "ran 11 test file(s)" in out and launches == [[CANARY], names[1:]]
+
+    launches.clear()
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as handle:
+        handle.write('\n[project]\nname = "fixture"\ndependencies = ["example-package"]\n')
+    _, err = _invoke(project, "run", "--files", CANARY, TARGET, status=3)
+    assert "declared dependencies" in err and "--new-environment" in err and "running:" in err
+    assert not launches
+    _commit_fixture(project, "pyproject.toml")
+    _command(project, "run", "--new-environment", "--files", CANARY, TARGET)
+    assert launches == [[CANARY], [TARGET]]
 
 
 @pytest.mark.parametrize("change, uncommitted", [

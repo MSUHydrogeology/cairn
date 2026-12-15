@@ -3,6 +3,10 @@
 A release candidate's exact checkout refuses any change to its committed leaves, ignored ones included.
 
 Guards:
+- dev.tools._test_graph.core.run.run_ordinary
+- dev.tools._test_graph.core.status.board_report
+- dev.tools._test_graph.core.scan.Reader.file_digest
+- dev.tools._test_graph.languages.reader_for
 - dev.tools._test_graph.core.trees.list_revision
 - dev.tools._test_graph.core.trees._read_blobs
 - dev.tools._test_graph.core.trees.read_local_blob
@@ -48,6 +52,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -55,7 +60,8 @@ import pytest
 from dev.tools._test_graph.core import release as graph_release
 from dev.tools._test_graph.core import coverage, roster, select
 from dev.tools._test_graph.core import config as graph_config, index as graph_index, initialize, keys, paths, run as graph_run, trees
-from dev.tools._test_graph.core import cli
+from dev.tools._test_graph.core import cli, status, store
+from tests._graph_fixture import TARGET, _commit_fixture, launches, project
 from tests._repo_root import repository_root
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
@@ -520,6 +526,117 @@ def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_i
     monkeypatch.setattr(trees, "blob_digest", changing)
     assert trees.read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
     assert trees.read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
+
+
+def _record_target(project, launches, refusal=None):
+    config = graph_config.load_config(project / "dev/tools")
+    out, err = io.StringIO(), io.StringIO()
+    code = graph_run.run_ordinary(project, False, None, out, err, config=config, named=[TARGET])
+    if refusal is not None:
+        assert code == 4 and refusal in err.getvalue() and not launches, err.getvalue()
+        if refusal == "differ from the commit":
+            assert "commit the test inputs" not in err.getvalue()
+        return
+    assert code == 0 and [TARGET] in launches, out.getvalue() + err.getvalue()
+    board = store.read_board(store.find_store(project), config=config)
+    tree, ids = trees.read_worktree(project, config)
+    assert status.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "green"
+    return board
+
+
+def test_a_pass_over_oversized_plain_source_is_stale_after_an_edit(project, launches):
+    table = project / "pyproject.toml"
+    table.write_text(table.read_text(encoding="utf-8").replace(
+        'path = "src", kind = "code"', 'path = "src", kind = "plain"'), encoding="utf-8")
+    history = project / "src/history.py"
+    history.write_bytes(b"#" * (2 * 1024 * 1024 + 1))
+    (project / TARGET).write_bytes(b'"""Guards:\n- src/history.py\n"""\ndef test_it():\n    pass\n')
+    _commit_fixture(project, "pyproject.toml", "src", TARGET)
+    board = _record_target(project, launches)
+    history.write_bytes(b"def result():\n    return 1\n")
+    config = graph_config.load_config(project / "dev/tools")
+    tree, ids = trees.read_worktree(project, config)
+    assert status.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "stale"
+
+
+@pytest.mark.parametrize("case", ["code", "data", "batch", "edited", "global-conversion", "untracked"])
+def test_line_endings_preserve_selection_and_admission_only_with_git_attributes(project, launches, monkeypatch, case):
+    code = "src/fixture/component.py"
+    (project / code).write_bytes(b"def result():\n    return 1\n")
+    path = {"data": "tests/notes.txt", "batch": "tests/run.bat"}.get(case, code)
+    if path != code:
+        (project / path).write_bytes(b"@echo off\necho hi\n" if case == "batch" else b"one\ntwo\n")
+    (project / TARGET).write_bytes(f'"""Guards:\n- {path}\n"""\ndef test_it():\n    pass\n'.encode())
+    if case != "global-conversion":
+        (project / ".gitattributes").write_bytes(b"* text=auto eol=lf\n*.bat text eol=crlf\n")
+    _commit_fixture(project, ".")
+    config = graph_config.load_config(project / "dev/tools")
+    commit = trees.verify_revision(project, "HEAD")
+    old, old_ids = select.read_revision(project, commit, config)
+
+    if case == "batch":
+        (project / path).unlink()
+        _git(project, "checkout", "--force", "HEAD", "--", path)
+    elif case == "untracked":
+        path = "tests/untracked.py"
+        (project / path).write_bytes(b"value = 1\n")
+    elif case == "edited":
+        (project / path).write_bytes(b"def result():\r\n    return 2\r\n")
+    else:
+        if case == "global-conversion":
+            global_config = project / "global-gitconfig"
+            global_config.write_bytes(b"[core]\n\tautocrlf = input\n")
+            monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_config))
+            monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+        (project / path).write_bytes((project / path).read_bytes().replace(b"\n", b"\r\n"))
+
+    current, ids = trees.read_worktree(project, config)
+    if case in ("untracked", "global-conversion"):
+        assert ids[path] != old_ids.get(path)
+        _record_target(project, launches, "commit the test inputs" if case == "untracked" else "differ from the commit")
+        return
+
+    assert b"\r\n" in (project / path).read_bytes()
+    selected = select.select_tests(old, current, config, worktreeLimited=True)["selected"]
+    old_key = keys.result_keys(old, old_ids, config)[TARGET]
+    new_key = keys.result_keys(current, ids, config)[TARGET]
+    if case == "edited":
+        assert TARGET in selected and keys.key_mismatch(old_key, new_key)
+        _record_target(project, launches, "commit the test inputs")
+    else:
+        assert ids[path] == old_ids[path] and not selected
+        assert not keys.key_mismatch(old_key, new_key)
+        _record_target(project, launches)
+
+
+def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_path):
+    from dev.tools._test_graph.languages import reader_for
+
+    source = ('#!/usr/bin/env python\n"""Doc\n\n# not a comment\n"""\nX = 1  # na\u00efve \u00e9\n\n\n# remark\n'
+              'Y = f"""a\n\n# b {X}\nc"""  # real\n'
+              'Z = "caf\u00e9"  # \u00e9\n').encode()
+    reader = reader_for("m.py")
+    baseline = reader.file_digest("m.py", source, "blob")
+    assert reader.file_digest("m.py", source + b"# more\n\n", "blob") == baseline
+    assert reader.file_digest("m.py", source.replace(b"# not a comment", b"# a comment"), "blob") != baseline
+    assert reader.file_digest("m.py", b"def (:\n", "blob") == "blob"
+    path = tmp_path / "sample.py"
+    path.write_bytes(source)
+    script = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from _test_graph.languages import reader_for\n"
+        "reader = reader_for('m.py')\n"
+        "print(reader.file_digest('m.py', Path(sys.argv[2]).read_bytes(), 'blob'))"
+    )
+    tools = repository_root(Path(__file__)) / "dev/tools"
+    for name in {sys.executable, shutil.which("python3") or sys.executable, shutil.which("python3.12") or sys.executable,
+                 shutil.which("python3.13") or sys.executable}:
+        done = subprocess.run([name, "-B", "-c", script, str(tools), str(path)], capture_output=True,
+                              text=True, timeout=60, check=False)
+        if done.returncode == 0 or name == sys.executable:
+            assert done.returncode == 0 and done.stdout.strip() == baseline, (name, done.stderr, done.stdout)
 
 
 def test_read_revision_ignores_replace_refs(repo):

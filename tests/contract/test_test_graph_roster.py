@@ -11,6 +11,16 @@ table of ``pyproject.toml`` assign tiers, and these checks keep every test
 placed exactly once.
 
 Guards:
+- dev.tools._test_graph.core.cli.main
+- dev.tools._test_graph.core.run.roster_module
+- dev.tools._test_graph.core.run.host_roster
+- dev.tools._test_graph.core.run.platform_files
+- dev.tools._test_graph.core.run.release_only_files
+- dev.tools._test_graph.core.run.run_ordinary
+- dev.tools._test_graph.core.status.status_command
+- dev.tools._test_graph.core.status.with_skip_mark_leftout
+- dev.tools._test_graph.core.roster.files_for_host
+- dev.tools._test_graph.core.roster.release_only_paths
 - dev.tools._test_graph.core.roster.classify
 - dev.tools._test_graph.core.roster.find_test_files
 - dev.tools._test_graph.core.roster.load_release_only
@@ -28,6 +38,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -35,6 +46,7 @@ from pathlib import Path
 import pytest
 from dev.tools._test_graph.core import roster as test_graph_roster
 from dev.tools._test_graph.core import paths
+from tests._graph_fixture import CANARY, NEIGHBOR, TARGET, _commit_fixture, _invoke, launches, project
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -483,6 +495,65 @@ def test_a_missing_roster_table_refuses_the_release_roster(tmp_path):
             f"[tool.test_graph_roster]\n{table}", encoding="utf-8")
         with pytest.raises(ValueError, match=omitted):
             select_release(tmp_path / "pyproject.toml")
+
+
+def test_runner_refuses_missing_and_malformed_rosters_before_setup(project):
+    for command in (("roster", "check"), ("run", "--cross-platform", "--files", NEIGHBOR)):
+        assert "requires Cairn’s test roster" in _invoke(project, *command, status=2)[1]
+    assert not (project / ".git/test-graph").exists()
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
+        config.write("\n[tool]\ntest_graph_roster = 5\n")
+    assert "not a table" in _invoke(project, "roster", "check", status=2)[1]
+
+
+def test_host_roster_bounds_approvals_and_named_and_cross_platform_runs(project, launches, monkeypatch):
+    # Use the Linux roster on every host. Mac always includes every file.
+    files_for_host = test_graph_roster.files_for_host
+    monkeypatch.setattr(test_graph_roster, "files_for_host", lambda root, host: files_for_host(root, "linux"))
+    path = project / "pyproject.toml"
+    base = path.read_text(encoding="utf-8").replace(
+        "[tool.test_graph]\n", "[tool.test_graph]\nroutine_run_file_threshold = 1\n")
+
+    def roster(exclude, groups):
+        path.write_text(base + "\n[tool.test_graph_roster]\n"
+                        f"system_independent = {_toml([Path(exclude).stem])}\n"
+                        f"release_only = {_toml(groups)}\n"
+                        'tiers = [{name = "general", patterns = ["test_*"]}]\n', encoding="utf-8")
+        _commit_fixture(project, "pyproject.toml", "tests")
+
+    # A host without the canary uses the named target. A release-only file
+    # on that host stays out of both the cross-platform list and a full run.
+    roster(CANARY, [_group([Path(NEIGHBOR).stem], ("mac", "linux"))])
+    empty, _ = _invoke(project, "run", "--cross-platform", "--files", NEIGHBOR)
+    assert "1 test file(s) deselected" in empty and not launches
+    named, _ = _invoke(project, "run", "--maintainer-approved", "1", "--cross-platform",
+                              "--files", TARGET, NEIGHBOR)
+    assert "1 test file(s) deselected" in named and "ran 1 test file(s)" in named
+    assert launches == [[TARGET]]
+    launches.clear()
+    full, _ = _invoke(project, "run", "--maintainer-approved", "1", "--full")
+    assert "ran 1 test file(s)" in full and launches == [[TARGET]]
+    launches.clear()
+
+    roster(NEIGHBOR, [])
+    assert "2 test files exceed the routine limit of 1" in _invoke(project, "run", "--full", status=4)[1]
+    wrong = _invoke(project, "run", "--maintainer-approved", "3", "--full", status=4)[1]
+    assert "--maintainer-approved 3 does not match this run of 2 test files" in wrong and not launches
+    full, _ = _invoke(project, "run", "--maintainer-approved", "2", "--full")
+    assert "ran 2 test file(s)" in full and launches == [sorted([CANARY, TARGET])]
+    launches.clear()
+    omitted, _ = _invoke(project, "run", "--files", NEIGHBOR)
+    assert "1 test file(s) deselected by the host roster" in omitted and not launches
+    assert "test_neighbor.py" not in _invoke(project, "status")[0]
+
+    # A file the roster includes remains eligible even with an ordinary skip mark.
+    (project / TARGET).write_text(
+        'import os\nimport pytest\n'
+        f'pytestmark = pytest.mark.skipif(os.name == {os.name!r}, reason="this host")\n'
+        'def test_it():\n    pass\n', encoding="utf-8")
+    _commit_fixture(project, TARGET)
+    marked, _ = _invoke(project, "run", "--cross-platform", "--files", TARGET)
+    assert "deselected" not in marked and "ran 1 test file(s)" in marked and launches == [[TARGET]]
 
 
 def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:

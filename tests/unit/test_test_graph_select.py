@@ -1055,6 +1055,67 @@ def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(project):
     assert before["test:" + TARGET] == after["test:" + TARGET]
 
 
+def test_shipped_templates_select_declared_promises_and_actual_inputs(config):
+    template = "templates/skills/_lib/session.py"
+    guide = "templates/policy.md"
+    guidance = b"<!-- promises: Starts enabled. -->\nExample.\n"
+    whole = "tests/test_session_template.py"
+    undeclared = "tests/test_undeclared.py"
+    incidental = "tests/test_incidental.py"
+    original = _promised("session", "Return the session result.")
+    files = {
+        template: original,
+        "templates/skills/_lib/policy.json": b'{"enabled": true}\n',
+        "templates/undeclared.py": b"VALUE = 1\n",
+        "templates/notes.md": b"Notes.\n",
+        guide: guidance,
+        TARGET: _guarded(guide),
+        NEIGHBOR: _guarded("templates/skills/_lib/"),
+        whole: _guarded(template),
+        undeclared: _guarded("templates/undeclared.py"),
+        incidental: b'from pathlib import Path\ndef test_it():\n    return "_lib", "session.py", "policy.json", list(Path("templates").iterdir())\n',
+        CANARY: _guarded("dev/component.py"),
+        "dev/component.py": b"def result():\n    return 1\n",
+    }
+
+    def selected(before, after):
+        return set(select.select_tests(_key_inputs(config, before)[0], _key_inputs(config, after)[0], config)["selected"])
+
+    for edit in (original.replace(b"return 1", b"return int('1')"), original.replace(b"result.", b"status.")):
+        assert selected(files, {**files, template: edit}) == {NEIGHBOR, whole}
+
+    changed = {**files, "templates/skills/_lib/policy.json": b'{"enabled": false}\n',
+               "templates/undeclared.py": b"VALUE = 2\n", guide: guidance.replace(b"Example.", b"First.")}
+    assert selected(files, changed) == {TARGET, NEIGHBOR, undeclared}
+    board = store.empty_board()
+
+    def save(inputs, outcome):
+        tree, ids = _key_inputs(config, inputs)
+        keys = graph_keys.result_keys(tree, ids, config)
+        store.merge_run(board, keys, "", {TARGET: {"outcome": outcome, "seconds": 0, "skipped": 0}}, "fixture")
+
+    def state(inputs):
+        tree, ids = _key_inputs(config, inputs)
+        return graph_status.board_report(board, tree, ids, config=config)["files"][TARGET]["state"]
+
+    save(changed, "pass")
+    assert state(changed) == "green"
+    assert state({**changed, guide: guidance.replace(b"Example.", b"Second.")}) == "stale"
+    edited = {**changed, guide: guidance.replace(b"enabled", b"disabled")}
+    assert selected(changed, edited) == {TARGET}
+    del edited[template]
+    assert selected(changed, edited) == {TARGET, NEIGHBOR, whole}
+
+    unreadable = {**changed, guide: b"\xff"}
+    assert selected(changed, unreadable) == {TARGET}
+    save(unreadable, "fail")
+    assert state(unreadable) == "stale"
+    restored = {**changed, guide: guidance}
+    assert state(restored) == "stale"
+    assert selected(unreadable, {**restored, "templates/notes.md": b"\xff"}) == {
+        TARGET, NEIGHBOR, undeclared, incidental, CANARY, whole}
+
+
 def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(project):
     root = project
     document = "docs/notes/guide.md"

@@ -177,6 +177,8 @@ patterns = [
     "test_test_graph_git_reads",
     "test_test_graph_matlab_reader",
     "test_test_graph_project_trust",
+    "test_test_graph_release",
+    "test_test_graph_run",
     "test_test_graph_select",
     "test_test_graph_store",
     "test_native_runners",
