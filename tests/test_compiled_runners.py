@@ -274,7 +274,7 @@ def test_a_build_input_is_used_only_while_its_bytes_match_the_commit(tmp_path):
     untracked.write_bytes(files["src/a.h"])
     with pytest.raises(ValueError):
         state.verify("src/untracked.h")
-    for name in files:
+    for name, data in files.items():
         (root / name).write_bytes(b"changed after the commit\n")
         with pytest.raises(ValueError):
             state.verify(name)

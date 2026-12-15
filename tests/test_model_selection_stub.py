@@ -1007,8 +1007,11 @@ class TestCaptureWritesByReplacing:
         ]) == 2
         captured = capsys.readouterr()
         assert "distinctive-outside-file" not in captured.err
-        refusal, = [line for line in captured.err.splitlines()
-                    if "dev/.cairn/model-selection-mapping.yml" in line]
+        refusal, = [
+            line for line in captured.err.splitlines()
+            if line.startswith("error: ")
+            and "dev/.cairn/model-selection-mapping.yml" in line
+        ]
         assert "--non-interactive" in refusal and mapping.is_symlink()
         assert str(tmp_path) not in refusal
         assert victim.read_bytes() == before

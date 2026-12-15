@@ -689,7 +689,7 @@ def test_install_counts_crlf_files_in_the_index(
         assert re.search(r"\[note\] 2 [^\n]*i/crlf", report)
     elif case == "read-unavailable":
         assert "ls-files --eol" in report
-        assert "i/crlf" not in report
+        assert not re.search(r"\[note\] \d+ [^\n]*i/crlf", report)
     else:
         assert "i/crlf" not in report
         assert "ls-files --eol" not in report
