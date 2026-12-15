@@ -47,3 +47,17 @@ None yet.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex GPT-6.2 Sol -- 2026-12-15
+
+**Foundations**
+
+1. **What already exists?** Planned symbols checked: none. A search for retirement classification found `_classify_retired_records` in `install/_scaffold/upgrade.py` and its callers for removal, finalize and security guide review. The existing classifier can use the corrected table.
+2. **Is the arc complete?** The plan carries over the accepted proposal's full-table repair, manual resolution routes and security guide comparison. The expanded release procedure needs the historical command and the pass conditions below.
+3. **Is there a simpler set of changes?** Reuse the existing classifier and retirement suite. Use the public command cases named by the proposal to check the changed permissions and the existing graph evidence for overlapping checks.
+
+**Finding**
+
+1. Make Step 5 runnable on the full release range and state what must match before the cut continues. The current procedure names only `install/scaffold.py --manifest`. In the archived v0.2.0 tree the installer is `bootstrap/scaffold.py`, as confirmed by the earlier manifest extraction. The current procedure also directs the reader from newly disappeared destinations to the retirement table. A reader following that direction could update those rows and leave unsupported permissions in old rows. In the revised procedure, give the historical installer path and direct the person running the cut to compare in both directions: every retired row's permissions must be proved, and every distinct released version for that row must be present. Check the release commit and blob for each permission, and keep the failed-read stop. This uses the same comparison Step 1 already plans and makes it repeatable at the next cut.
+
+I read the plan at `189658f7b`, the accepted proposal, the classifier and the saved tag comparison. The saved comparison reports 47 new and 91 older rows and confirms the earlier installer path. I did not rerun the full inventory, the test graph or an upgrade. Those checks remain implementation evidence.
