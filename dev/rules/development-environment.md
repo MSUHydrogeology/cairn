@@ -4,7 +4,9 @@
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
-For environment entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to see which entries are settled or stale. The record also holds a value for each setting the project declares in `dev/environment_settings.json`; `environment check` lists a declared setting with no value as unsettled and a recorded one that is no longer declared as no longer declared.
+In a fresh checkout, run `python dev/tools/session.py environment init` to preview the binding, then, after the human confirms the binding, run the displayed `python dev/tools/session.py environment init --confirm` command using the selected interpreter. Run `python dev/tools/session.py environment check` and compare its entries with the input folder requirement in the project's setup instructions or conventions before testing. For entries needed by a task, follow the confirmation and recording rule in `AGENTS.md`. The untracked worktree record holds setting declarations and values; `environment check` lists a declared setting with no value as unsettled and a recorded one that is no longer declared as no longer declared.
+
+If you tried a development version that used `dev/environment_settings.json`, keep your edited file as a reference and manually declare the needed settings in each worktree's record; nothing imports it automatically. If a development install still records the edited file, review it and run `python install/scaffold.py upgrade --target <repo> --finalize dev/environment_settings.json` to keep it under integrity checking, or save what you need elsewhere, remove it yourself, and use the same command to clear its record. Confirm needed values with the human under `AGENTS.md`. If a declaration has a leftover value, use `environment set declarations NAME <json> --replace` to clear that value, then confirm and record the value again.
 
 ## Refuse links in Cairn's own checkout
 

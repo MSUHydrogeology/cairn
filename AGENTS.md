@@ -30,6 +30,8 @@ Operators follow `OPERATOR.md`; developers follow `dev/agent_collaboration.md` >
 
 When a task first needs an unrecorded environment entry, ask the human in chat one question at a time. Propose an answer from what you find; record only an answer the human confirms with `python dev/tools/session.py environment set`. An Operator may record a confirmed answer in the untracked per-worktree record.
 
+Before testing in a fresh checkout, initialize the local environment and check it against the project setup instructions.
+
 Plain language is a safety rule: put the conclusion first, define specialist terms, separate what you measured from what you assumed, give numbers with sources, and say which checks you did not run. If you do not understand a change, pause and say so. Rules: Cairn Plain Language in `dev/agent_collaboration.md`. Rationale: `docs/methodology/rationale.md` anchor 17.
 
 ## Working tree and commits

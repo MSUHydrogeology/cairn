@@ -16,7 +16,7 @@ Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 | `agent_collaboration.md` | The role roster, review and revision, and the coordination doctrine. |
 | `PLANNING.md` | The roadmap board — queued and active work (a current-state index; completed work migrates out to archived plans, not a "completed" section). |
 | `.cairn/` | Configuration the team shares, such as model assignments and access policies, plus installer records and cached copies used during upgrades. |
-| `environment_settings.json` | Names, types, and descriptions of environment settings used by tests. Each worktree keeps its actual paths and other values in an untracked record in its Git directory. |
+| Worktree environment | An untracked record in each worktree's Git directory holds declarations and confirmed values for tests. |
 | `tools/` | Installed development tools and support. |
 | `scratch/` | Ignored temporary notes; see its README. |
 | `measurement/` | Measurement records. |
