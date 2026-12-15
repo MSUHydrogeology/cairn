@@ -6,7 +6,7 @@
 **Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-15
 **Reviews**: proposal usual 4e1e5eda0 (Sol, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -14,11 +14,11 @@ Add one function guard to the existing MATLAB reader test so that an edit to the
 
 ## Context
 
-The [reader plan](../plans/archive/2026-12-12-function-promise-readers.md) reported that a scanner repair left a failed result current. In [Sweep G, item 3a](../release/evidence/v0.11.1-sweeps-2026-12-14.md#follow-up--december-15-2026), two disposable edits to blank-line handling changed the Promises the reader returned. Neither selected the test or changed its key.
+The [reader plan](../../plans/archive/2026-12-12-function-promise-readers.md) reported that a scanner repair left a failed result current. In [Sweep G, item 3a](../../release/evidence/v0.11.1-sweeps-2026-12-14.md#follow-up--december-15-2026), two disposable edits to blank-line handling changed the Promises the reader returned. Neither selected the test or changed its key.
 
 ## Proposal
 
-Add `dev.tools._source_analysis.languages.matlab._scan` to the [existing Guards list](../../tests/test_test_graph_matlab_reader.py). Keep `_parsed` because it handles refusals. Keep exercising both through the public reader. The [scanner](../tools/_source_analysis/languages/matlab.py) stays private.
+Add `dev.tools._source_analysis.languages.matlab._scan` to the [existing Guards list](../../../tests/test_test_graph_matlab_reader.py). Keep `_parsed` because it handles refusals. Keep exercising both through the public reader. The [scanner](../../tools/_source_analysis/languages/matlab.py) stays private.
 
 ## Rationale
 
