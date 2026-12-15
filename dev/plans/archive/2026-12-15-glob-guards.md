@@ -1,11 +1,11 @@
 # Plan: Let test guards match paths with globs
 
-**Source proposal**: [Glob guards](../proposals/archive/2026-12-15-codex-glob-guards.md)
-**Status**: ready-to-archive
+**Source proposal**: [Glob guards](../../proposals/archive/2026-12-15-codex-glob-guards.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual a45505176 (Terra, 2026-12-15); plan security 500364a61 (Sol, 2026-12-15); code usual 4c9086ad2 (Astra, 2026-12-15)
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -87,6 +87,42 @@ The coverage comparison completed with exit 1. It flagged the diagnostic and the
 
 ## Plan costs
 
+Project attribution on 2026-12-15 UTC was 64.5% (2,633 of 4,081 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.3-astra | frontier | 1 | 40739.2 | none | unknown | none |
+| closeout | gpt-6.3-astra | frontier | 5 | 240393.2 | none | unknown | none |
+| verification | gpt-6.3-astra | frontier | 50 | 2081318.8 | 1086.2 s | unknown | 30 |
+| integration | gpt-6.3-astra | frontier | 28 | 3147174 | none | unknown | none |
+| reader-correction | gpt-6.3-astra | frontier | 13 | 1382925.6 | none | unknown | none |
+| Address reader code review findings | gpt-6.2-sol | high | 11 | 163935.1 | none | unknown | none |
+| code-review | gpt-6.3-astra | frontier | 30 | 1998831.6 | none | 125.475 s (1 run) | none |
+| 1 and language paths of 2 | gpt-6.2-sol | high | 51 | 592788.2 | none | unknown | none |
+| 2 | gpt-6.3-astra | frontier | 34 | 1953074 | none | unknown | none |
+| documentation | gpt-6.3-astra | frontier | 37 | 3310520.4 | none | unknown | none |
+| 3 | gpt-6.2-sol | high | 49 | 541033.6 | none | unknown | none |
+| migration | gpt-6.3-astra | frontier | 8 | 722224.4 | none | unknown | none |
+| core | gpt-6.3-astra | frontier | 15 | 821250.4 | none | 343.28 s (1 run) | none |
+| readers | gpt-6.2-sol | high | 11 | 110562.3 | none | 386.526 s (1 run) | none |
+| migration | gpt-6.2-sol | high | 6 | 79334.4 | none | 293.322 s (1 run) | none |
+| readers | gpt-6.3-astra | frontier | 2 | 124708.4 | none | unknown | none |
+| implementation | gpt-6.3-astra | frontier | 2 | 142046.8 | none | unknown | none |
+| revising-plan | gpt-6.3-astra | frontier | 3 | 150470 | none | unknown | none |
+| plan | gpt-6.2-sol | high | 13 | 138747.1 | none | unknown | none |
+| plan-security-review | gpt-6.3-astra | frontier | 17 | 824958.8 | none | unknown | none |
+| plan-security-review | gpt-6.2-sol | high | 20 | 148665.2 | none | 95.582 s (1 run) | none |
+| plan-review | gpt-6.1-terra | medium | 15 | 59469.05 | none | 50.998 s (1 run) | none |
+| plan-review | gpt-6.3-astra | frontier | 2 | 82711.2 | none | unknown | none |
+| revising-plan | gpt-6.2-sol | high | unknown | unknown | unknown | 51.218 s (1 run) | unknown |
+| reader-correction | gpt-6.2-sol | high | unknown | unknown | unknown | 109.152 s (1 run) | unknown |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; decision | gpt-6.3-astra | frontier | 3 | 366969.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; revision | gpt-6.3-astra | frontier | 6 | 580504 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; proposal-review | gpt-6.1-terra | medium | 18 | 73217.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; proposal-review | gpt-6.3-astra | frontier | 14 | 1285099.2 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; proposal | gpt-6.3-astra | frontier | 11 | 1105924.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-15-codex-glob-guards.md&#58; proposal | gpt-6.1-terra | medium | 9 | 34725.3 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
