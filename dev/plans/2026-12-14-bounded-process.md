@@ -1,7 +1,7 @@
 # Plan: Share process supervision and confirm security cleanup
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
@@ -14,12 +14,6 @@ Give tools one way to run programs under limits and make audit and verify report
 ## What exists
 
 At 8cd4ea4ca I searched subprocess calls and job creation in dev/tools and dev/release. Git, Code Map, audit and the graph each build Windows jobs. Audit and verify share a wait that collects the child too early for safe group cleanup. Git observes exit while keeping the leader's process number reserved. Session checks individual lock holders. A dead leader says nothing about surviving group members.
-
-Proposed paths:
-- dev/tools/_bounded/inspection.py
-- dev/tools/_bounded/process/__init__.py
-- dev/tools/_bounded/process/jobs.py
-- templates/skills/_lib/_bounded/
 
 **Planned symbols.** Each public job below is its Promises text.
 
@@ -58,6 +52,10 @@ Same accepted process and inspection work. Startup, files, Git and installer hav
 - Extend tests/test_security_stack.py and tests/test_security_verification.py with disposable descendants that signal readiness, survive leader exit or hold through timeout and overflow. Check exit independently using retained handles or a released lock. Plant failed cleanup observation and require degraded results. Keep audit's timeout control.
 - Through the graph on Mac, Linux and Windows exercise test_native_runners, test_code_map, test_session_lock, test_session_handoff, test_session_environment, test_security_check, test_doc_drift_tools and test_check_release_publication. Check narrow Guards and coverage, fresh installation, upgrade, twins, hashes and prose.
 - Subject to Security Review consolidate the Code Map job-close case at test_code_map.py:693 with test_git_read.py:1710. Keep Git setup refusal, cancellation, quiet descendants and native wait fallback. Retarget test_session_lock.py:189–217 to shared inspection, preserving denial and uncertainty cases and real lock workflows. Keep distinct caller and negative controls.
+
+On Mac with Cairn Python 3.13.13 I checked normal exit, timeout, overflow and a descendant ignoring termination. The first cleanup probe caught a transient denial during worker exit. Commit 27a1b31e3 waits within the original deadline and still requires confirmation. Code Map and interpreter checks worked. The seven runners share group or job management. The Code Map and Git controls exercise different operations and both remain.
+
+I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
 
 ## Plan costs
 

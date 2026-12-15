@@ -1,7 +1,7 @@
 # Plan: Keep Git policy in the Git reader
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
@@ -39,12 +39,6 @@ At `8cd4ea4ca`, `dev/tools/_git_read/paths.py` checks both ordinary files and ex
 
 ## The work
 
-Proposed paths:
-- `dev/tools/_bounded/files/checked.py`
-- `dev/tools/_bounded/process/posix.py`
-- `dev/tools/_bounded/process/windows.py`
-- `dev/tools/_git_read/worker.py`
-
 1. Move generic checks to `dev/tools/_bounded/files/checked.py`. Preserve the distinct executable comparisons. Use the injected file service in paths, reads, hook indexes and sweep. Translate file failures to the caller’s existing reasons. Remove generic Git exports once Archive and ZIP use files directly.
 2. Move stream management into `dev/tools/_bounded/process/posix.py` and `dev/tools/_bounded/process/windows.py`. Use the process plan’s observer before reaping on Mac and Linux. Keep separate byte limits, optional input, cancellation and deadlines. On Windows use the shared job launcher for ordinary processes. The isolated Git worker enrolls itself before starting Git and keeps its job alive through the reply. Use one drain for both sides. Keep job setup failures distinct.
 3. Retire both old backends. Keep the Git protocol in `dev/tools/_git_read/worker.py` and export Git operations from `__init__.py`. Use process for hooks-path discovery too, preserving user settings and absence behavior. Keep executable selection, blob validation, hook snapshots and cleanup in their existing owners. Make cross-module calls public with Promises.
@@ -66,6 +60,10 @@ Same as the accepted proposal’s Git work. The companion plans handle ZIP name 
 - Through the Windows worker and `tests/release/test_portable_security_sweeps.py`, refuse changed or missing embedded sources and prove valid loads ignore disk replacements. Exercise cancellation, short writes and separate output limits.
 - Exercise ZIP building and publication with `tests/release/test_check_release_publication.py` and local release reads with `tests/release/test_security_check.py` under release Python 3.13. Check rejection of writing and remote forms.
 - Record duplicate and caller counts, twin and lock checks, fresh install and upgrade from the single file, prose gates and coverage. Coordinate affected graph files on Mac, Linux and Windows with the other plans.
+
+On Mac with Cairn Python 3.13.13 I built and verified an annotated-tag ZIP, exercised the generated sweep and compiled the Windows relay. A changed process source gave status 3. The reader refused a writing hash operation before launch. Git now uses the same process and file operations as the other tools. Archive retains check-ignore because the reader does not accept that operation. Worker protocol checks on Mac do not establish native Windows behavior.
+
+I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
 
 ## Plan costs
 

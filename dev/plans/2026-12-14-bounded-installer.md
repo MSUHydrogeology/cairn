@@ -1,7 +1,7 @@
 # Plan: Use the shared services in the installer
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
@@ -47,6 +47,10 @@ This is the last plan under the accepted proposal. Earlier services remain indep
 ## Shown working
 
 Run the affected security leaf, scaffold loader, upgrade containment, layout, upgrade and install graph files on their applicable hosts. Include fresh installation before a tool folder exists and an upgrade from the released single-file Git reader. Exercise the existing bad-input refusals. Use disposable files to check a staged name swapped before replacement, a redirected helper and a hooks path outside the project. Check the retained file and mode after refusal. Compare duplicate operations and independent reads left, check hashes, coverage and prose. A working install cannot depend on a target's Python helpers.
+
+On Mac with Cairn Python 3.13.13 I verified a fresh installation and a tagged v0.11.0 upgrade through plan, stage and apply at 3cb6c9274. All 13 new Git reader and service files matched their shipped bytes and hashes. Integrity matched 250 adopter records, excluding eight living files. The old reader awaits explicit retirement. The old-path advisory could not read slot markers in content_scan.py. Hook paths, redirected startup, staged-name substitution and failed permission changes passed disposable checks. The two staging callers share a writer and the second hooks lookup is gone.
+
+I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
 
 ## Plan costs
 

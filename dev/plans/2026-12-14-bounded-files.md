@@ -1,7 +1,7 @@
 # Plan: Share checked file access
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
@@ -14,12 +14,6 @@ Cairn tools share file checks while each caller decides which paths, links and s
 ## What exists
 
 At `8cd4ea4ca`, Code Map and the link checker bind the same Windows file calls twice. A change to rejecting redirected files reaches both. Code Map also compares listed entries with opened handles. NTFS directory sizes can differ between the two. The link checker opens names directly. Session checks ordinary files and replaces bytes through a fresh sibling. The graph imports Session even to hash a program. ZIP verification and Archive get path checks from Git. Keep the stronger directory-handle walk where a caller requires it.
-
-Proposed paths:
-- dev/tools/_bounded/files/__init__.py
-- dev/tools/_bounded/files/windows.py
-- templates/skills/_lib/_bounded/files/__init__.py
-- templates/skills/_lib/_bounded/files/windows.py
 
 **Planned symbols.** Move the existing Promises with these names. The Git plan owns the complementary checked paths in this package and its FileError.
 
@@ -59,6 +53,10 @@ Preserved for files. Startup, process, Git and the final installer migration hav
 Retarget narrow Guards in `tests/security/test_code_map.py`, `tests/security/test_prose_tools.py` and `tests/test_session_contained.py`. Check the decoder and held reparse parent cases against existing guards with Security Review. Keep distinct negative controls and native coverage. Exercise installed file access with a deliberately failing process package. Verify both Windows callers, graph streaming, intent, Meter, Archive and Verify refusals. Exercise ZIP build and publication verification through `tests/release/test_check_release_publication.py` on release Python 3.13.
 
 Record duplicates removed and dependencies dropped. Check twin identity, lock hashes, claims, links, snippets and neutrality. Run graph coverage on committed changes and coordinate selected Mac, Linux and Windows files, fresh install, upgrade and isolated workers with the other plans.
+
+On Mac with Cairn Python 3.13.13 I checked the size boundary, link refusal and restoration of mode 01640. A forced permission error kept the old bytes and left no temporary sibling. Graph hashing streamed a 2,100,000-byte file. One Windows implementation now serves two callers. ZIP, Archive and the graph no longer need unrelated packages for these reads. Both directory controls remain because they check different promises.
+
+I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
 
 ## Plan costs
 

@@ -1,7 +1,7 @@
 # Plan: Load shared services from checked sources
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
 **Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
@@ -47,6 +47,10 @@ One of five plans under the same acceptance. Files, process and Git own their in
 ## Shown working
 
 Use the existing package loader, content scan, Git reader, release security, install, upgrade and reference scripts graph files. Select the affected files after committing, group related runs across plans and run through the graph on Mac, Linux and Windows. Show a standalone file package works without process. Plant a changed embedded member and a redirected source and require refusal before execution. Check the lock, twins, handoff coverage and prose gates. No permanent test cuts here.
+
+I checked disk and captured loads with Cairn Python 3.13.13 on Mac. A missing or changed supplied member failed despite a good disk copy. A file service worked without the process package. Session startup and the installer read the checked Git reader. Each launcher retains its first read of tool_startup.py. Audit must also read its own lock and launcher before trusting that helper. Release checks the candidate independently before binding its reader.
+
+I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac upgrade checks exposed a sample publisher without the required shared readers. Commit 2a2334aa9 completes the sample and keeps the refusal. I will record the results for each host at closeout.
 
 ## Plan costs
 
