@@ -46,3 +46,9 @@ Read affected protected assertions and verify the independent triggers in the mi
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Terra (ordinary Reviewer) -- 2026-12-15
+
+1. **Retire the `folder` reason in validation as well as migration.** The accepted proposal replaces `folder` with `inventory`, but the plan names migration and documentation without directing the reason validator to reject the old label. `dev/tools/_test_graph/core/coverage.py` reports whole-file guard reasons, so leaving its accepted vocabulary unchanged can silently retain the retired label in adopter tests. Specify the validator change and a public coverage check showing that `folder` is refused and `inventory` is accepted.
+
+**Coverage.** I compared the plan with the accepted proposal and inspected the shared reader and graph guard, coverage and key references. I searched the graph and shared reader for existing glob matching and found `fnmatch` uses in roster and launch, but those match names for other purposes rather than slash-separated guard paths. I did not run permanent tests or verify every migration assertion; the plan requires that evidence during implementation.
