@@ -47,3 +47,19 @@ A changed file or malformed response passes, a link is followed instead of compa
 ## Scope delta
 
 **Scope delta**: preserved. Keep the release checks and their order.
+
+## Review -- GPT-6.2 Sol -- 2026-12-15
+
+**Tier**: usual
+
+The proposal targets the repeated Git launches while keeping six checks of the files Bandit can see. Reusing the materializer’s batch reader avoids introducing a second reader for arbitrary path and file bytes. I traced the six calls and the reader at `004b2d015`. I did not rerun the timing or release checks.
+
+1. **Bind each comparison to the requested commit.** The first comparison runs before the sterile `fsck` in `_detached_checkout`. The later comparisons run after it and the batch reader validates the identifier in Git’s response header rather than independently verifying the payload. The proposal should give plan review an explicit equivalence criterion for all six checkpoints, including what binds the bytes returned after the integrity check. The criterion should apply to the parent and detached worktrees and preserve the independent sweep checks.
+2. **Check both reader paths and the actual limits.** The first parent and child comparisons occur before their respective `_READER.set` calls. The current bootstrap subprocess reads all stdout into memory, while the checked reader has its own limits. The measured 47,791,836 bytes cover one candidate. Have the plan state which path supplies each read, what bounds it, and how a limit failure is reported. Time an actual candidate pass on the final route and verify that the checked reader accepts that candidate.
+
+**Foundations**
+
+1. **Should this happen as framed?** Batching fits the performance problem if the independent binding and failure behavior hold at every checkpoint.
+2. **How does it fit the project?** It reuses the materializer’s reader within the release checker and leaves the portable sweep and its separate integrity checks in place.
+3. **Best alternative.** Batch the existing disk-byte hashing where Git’s path handling permits, with an explicit route for symlinks and unusual names. It retains comparison against tree object IDs and costs more implementation work.
+4. **What would show it wrong.** A comparison accepts bytes that do not belong to the requested commit, or the actual release route refuses the candidate because of batch size.
