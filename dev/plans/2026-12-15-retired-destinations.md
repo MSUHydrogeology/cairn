@@ -1,7 +1,7 @@
 # Plan: Limit removal to versions released at each destination
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-retired-destinations.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: none yet
