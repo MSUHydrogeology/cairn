@@ -55,3 +55,17 @@ After committing implementation run graph coverage once and run the selector's s
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Reviewer) -- 2026-12-14
+
+I found no plan finding. I read the accepted proposal and the plan at `bc7e4468f`, the profile and hostile-metadata cases, the stage builder, and the named fixture patterns. The eight profile cases currently check absence without requiring apply to succeed. `_plant_stage` binds its metadata to the current lock; planting after the lock edit and checking the installed note addresses the early-exit gap. The clean control is needed to distinguish a refused recovery from recovery that never runs.
+
+I checked the planned reuse against the existing `pristine_install`, `empty_adoption_seed`, `collision_seed`, `_minimal_discovery_project` and `_plant_stage` helpers. I also searched for project-copy and Git-administration helpers; the edit suite's `project` and `_copy_of` use `copytree`, while the linked-worktree helper creates a real Git worktree. I found no general rebinding helper in that search. The plan conditions stage relocation on a control and requires isolated copies and Git rebinding. The metadata cache must discard a failed or changed project before reuse; the plan explicitly requires that and a check of failed-case isolation.
+
+I did not run tests, the graph, or time the proposed setup. I did not prove that a stage is relocatable or that copying saves time on either host. The plan requires those implementation checks and preserves the original cases and security triggers.
+
+**Foundations**:
+
+1. **What already exists?** Session-scoped installations and adoption seeds, project copies, a minimal discovery builder and a stage builder already provide the pieces named above.
+2. **Is the arc complete?** The four test files, shared fixture, fixture descriptions and Guards are in scope; the plan requires comparison with the post-merge baseline and graph-selected checks after implementation.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing builders and keep setup local where inputs differ, as planned. Removing distinct cases would not preserve the accepted scope.
