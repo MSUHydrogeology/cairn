@@ -1939,6 +1939,9 @@ def test_the_residual_is_printed_not_only_documented(
     report = proc.stdout
     prefix = "[portable] residual: "
     residuals = [line.removeprefix(prefix) for line in report.splitlines() if line.startswith(prefix)]
+    # Four independent disclosures cover checkout trust, executable provenance,
+    # the execution race, and the configuration boundary. Read their meaning in review.
+    assert len({item.strip() for item in residuals if item.strip()}) >= 4, report
     assert residuals == list(load_runner().RESIDUALS), report
 
 
@@ -2817,9 +2820,12 @@ def test_the_human_report_opens_with_the_unadmitted_execution_statement(
     lines = out.splitlines()
     first = lines[0]
     executed = record["unadmitted_binary_executed"]
-    statement = executed["statement"].rstrip(".")
+    statement = executed["statement"].strip().rstrip(".")
     assert statement and statement in first
-    assert executed["sha256"][:16] in first
+    assert executed["resolved"] == str(cand.resolve())
+    assert json.dumps(str(cand.resolve()), ensure_ascii=True) in first
+    digest = hashlib.sha256(cand.read_bytes()).hexdigest()
+    assert executed["sha256"] == digest and digest[:16] in first
     # The report must carry other lines the statement outranks; without one, an
     # insert-at-front and an append are indistinguishable and this node would be
     # vacuous with respect to position -- measured, then fixed.

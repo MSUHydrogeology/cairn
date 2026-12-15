@@ -6,37 +6,21 @@ Guards:
 - install._scaffold.install.install_manifest
 - templates/core/AGENTS.md
 - templates/core/dev/rules/README.md
+- templates/modules/default-on/documentation-plan.md
 - templates/modules/default-on/documentation_plan_template.md
 - templates/skills/_lib/_session/git_state.py
 
 Whole-file guard reasons:
 templates/core/AGENTS.md — document
 templates/core/dev/rules/README.md — document
+templates/modules/default-on/documentation-plan.md — document
 templates/modules/default-on/documentation_plan_template.md — document
 templates/skills/_lib/_session/git_state.py — document
 
 Not guarded, unavoidably: the scan reads every other source in the install manifest too, so a bad citation added to a file not listed here would not select this test.
 
-Covers:
-* Registration: the module is in `_DEFAULT_ON_MODULES` and
-  carries an `_MODULE_MAPPINGS` entry.
-* Install path: a default scaffold installs both the module
-  doctrine + the forkable at the canonical destinations
-  (`dev/modules/documentation-plan.md` +
-  `dev/DOCUMENTATION_PLAN.md`).
-* Content fidelity: the forkable carries the four-layer vision
-  (entry / governing / deliberation / descriptive), the decision
-  procedure, voice rules, and uses adopter-relative paths only
-  (no `cairn/` prefix in worked examples).
-* Slot anchors: the three core templates carry the expected slot
-  anchor names (`documentation-discipline` in core AGENTS.md,
-  `documentation-tier-home` in proposals + plans templates).
-* Merged-into blocks: the module file ships three named blocks
-  (Block 1 / 2 / 3) carrying the slot-fill content for adopters
-  (or agents) to paste. Mechanical merge via Proposal B's
-  `cairn:merge-target` directives is **deferred** pending
-  resolution of the lockfile-divergence interaction (a separate
-  Cairn follow-up).
+Check installed section citations, the default and explicit module choices,
+and adopter-relative paths in the installed documentation plan.
 """
 
 from __future__ import annotations
@@ -108,11 +92,6 @@ def test_shipped_agents_section_citations_resolve(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Registration
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # Install path
 # ---------------------------------------------------------------------------
 
@@ -127,13 +106,11 @@ class TestInstallPath:
 
 
 # ---------------------------------------------------------------------------
-# Content fidelity: four-layer vision + adopter-relative paths
+# Adopter-relative paths
 # ---------------------------------------------------------------------------
 
 
 class TestForkableContent:
-
-
     def test_forkable_uses_adopter_relative_paths(
         self, tmp_path: Path,
     ) -> None:
