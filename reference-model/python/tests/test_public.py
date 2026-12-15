@@ -130,13 +130,14 @@ def test_invalid_cases(pytestconfig, monkeypatch, load_case, tmp_path):
     overflow = load_case("demo.json")
     overflow.update(dt_day=1e308, steps=2, output_steps=[0, 2])
     overflow["left"]["value"] = 0
-    with pytest.raises(ValueError, match="final time"):
+    with pytest.raises(ValueError) as refusal:
         solve(overflow)
     # The public run command refuses the same case before it creates its output directory.
     path = tmp_path / "overflow.json"
     path.write_text(json.dumps(overflow), encoding="utf-8")
     destination = tmp_path / "outputs"
     completed = _command(pytestconfig, monkeypatch, "run", path, destination, check=False)
-    assert completed.returncode != 0
-    assert "final time" in completed.stderr
+    assert completed.returncode == 1
+    reason = str(refusal.value)
+    assert reason and reason in completed.stderr
     assert not destination.exists()

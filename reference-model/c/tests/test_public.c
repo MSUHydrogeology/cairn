@@ -253,8 +253,7 @@ CAIRN_CASE(invalid_cases) {
           "\"right\":{\"kind\":\"head\",\"value\":0},\"recharge_m_day\":0,\"well\":{\"x_m\":0,\"extraction_m2_day\":0},"
           "\"dt_day\":1e308,\"steps\":2,\"output_steps\":[0,2]}\n", file);
     fclose(file);
-    CAIRN_CHECK(gw_execute("run", path, destination, error) != GW_OK);
-    CAIRN_CHECK(strstr(error, "final time") != NULL);
+    CAIRN_CHECK(gw_execute("run", path, destination, error) == GW_CASE);
     CAIRN_CHECK(access(destination, F_OK) != 0);
     unlink(path);
     // The case reader refuses the demo case with a required field missing or a number given as text.

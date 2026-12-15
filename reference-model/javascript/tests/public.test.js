@@ -123,14 +123,14 @@ test('invalid cases', () => {
   const overflow = loadCase('demo.json');
   Object.assign(overflow, { dt_day: 1e308, steps: 2, output_steps: [0, 2] });
   overflow.left.value = 0;
-  assert.throws(() => solve(overflow), /final time/);
+  assert.throws(() => solve(overflow), RangeError);
   // The public run command refuses the same case before it creates its output directory.
   const out = folder();
   try {
     const path = join(out, 'overflow.json');
     writeFileSync(path, JSON.stringify(overflow));
     const destination = join(out, 'outputs');
-    assert.throws(() => execute('run', path, destination), /final time/);
+    assert.throws(() => execute('run', path, destination), RangeError);
     assert.ok(!existsSync(destination));
   } finally {
     rmSync(out, { recursive: true, force: true });

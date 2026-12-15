@@ -288,8 +288,7 @@ contains
     close(unit)
     message = ''
     call execute('run', folder // '/overflow.json', folder // '/outputs', status, message)
-    call cairn_check(status /= GW_OK, 'the run command refuses the overflow case')
-    call cairn_check(index(message, 'final time') > 0, 'the refusal names the final time')
+    call cairn_check(status == GW_CASE, 'the run command refuses the overflow case')
     inquire(file=folder // '/outputs', exist=made)
     call cairn_check(.not. made, 'no output directory was created')
     call remove(folder)

@@ -170,7 +170,9 @@ fn invalid_cases() {
     overflow.steps = 2;
     overflow.output_steps = vec![0, 2];
     overflow.left.value = 0.0;
-    assert!(matches!(solve(&overflow), Err(Error::Case(_))));
+    let Err(Error::Case(reason)) = solve(&overflow) else {
+        panic!("expected a case refusal for overflow");
+    };
     // The public run command refuses the same case before it creates its output directory.
     let folder = scratch("overflow");
     let path = folder.join("overflow.json");
@@ -180,8 +182,8 @@ fn invalid_cases() {
         .args(["run", path.to_str().unwrap(), destination.to_str().unwrap()])
         .output()
         .unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("final time"));
+    assert_eq!(output.status.code(), Some(1));
+    assert!(!reason.is_empty() && String::from_utf8_lossy(&output.stderr).contains(reason.as_str()));
     assert!(!destination.exists());
     // The case reader refuses the demo case with a required field missing or a number given as text.
     let demo: serde_json::Value = read("demo.json");
