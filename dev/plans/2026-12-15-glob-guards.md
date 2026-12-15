@@ -1,10 +1,10 @@
 # Plan: Let test guards match paths with globs
 
 **Source proposal**: [Glob guards](../proposals/archive/2026-12-15-codex-glob-guards.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
-**Reviews**: plan usual a45505176 (Terra, 2026-12-15); plan security 500364a61 (Sol, 2026-12-15)
+**Reviews**: plan usual a45505176 (Terra, 2026-12-15); plan security 500364a61 (Sol, 2026-12-15); code usual 4c9086ad2 (Astra, 2026-12-15)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
@@ -74,22 +74,11 @@ The graph agent checked first and last matches, renames, literal equivalence, em
 1. Not taken. Coverage has no reason validator. The testing rules and migration retire `folder` in favor of a reason that describes the assertion. A coverage refusal based on the label would add behavior outside the accepted scope.
 2. Taken. Work step 3 corrects the stale layout reference, names the independent release layout check and preserves both the separate Bandit gate and the security-family roster entry.
 3. Taken. Shown working adds Python addition and deletion cases and a Markdown comparison to the protected migration evidence.
+4. Taken. In `9d8209f57` the Python reader keeps literal names separate from glob validation. Disposable edits to “docs/a b.md” and “docs/café.md” each selected the guarding test and changed its file and data keys. The ASCII control also passed.
+5. Taken. The same commit preserves bad entries from a repeated list. In separate probes, a second list with `docs/` or `docs/***.md` named the rejected entry and blocked reuse even against an identical saved key. The first literal path stayed guarded. The four corrected twins matched and integrity passed after `becfcb4f6`.
 
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
-
-## Code review -- Astra (Codex GPT-6) -- 2026-12-15
-
-Two Python cases lose inputs silently. I compared disposable copies of `ba760d3c3` and `f71308a2f` using Cairn Python 3.13.13, `select.select_tests` and `keys.result_keys`.
-
-1. A test guarding “docs/a b.md” or “docs/café.md” used to select on a content edit and carry both file and data keys. Now neither edit selects it and both keys disappear. The control “docs/a.md” still works. In `languages/python/reader.py`, `_test_guards` applies the shared ASCII path restriction to existing literals. Preserve Python's literal filename support while checking patterns and traversal. Repeat the comparison and require selection and both keys.
-2. After a valid `Guards:` list naming “docs/a.md”, add another `Guards:` list containing `- docs/` or `- docs/***.md`. Neither produced an invalid guard diagnostic or an unverified key. A lone `- docs/` produced both. In `_source_analysis/scan.py`, `section_lines` reports only the repeated heading. Preserve the offending entries for refusal and verify that both cases identify the test and spelling and prevent reuse.
-
-**Foundations**
-
-1. planned symbols checked: `guard_entry`, `_glob_path`, `_matches_glob`, `resolve_guard_globs`. Shared-word searches and the graph architecture map with `--recommend` showed no equivalent for `_guard_paths`, `guard_diagnostic` or `_print_invalid_guards`. Changed public functions have promises. I found no new cross-module private call.
-2. The migration evidence explains the narrower selections. I compared the test changes and found no removed protected assertion or skip change. I ran no permanent tests and could not verify live MATLAB execution.
-3. Keep the shared matcher and correct the reader and its shipped copy. The disposable examples distinguish both failures without another suite.
