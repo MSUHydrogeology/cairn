@@ -73,3 +73,9 @@ Record duplicates removed and dependencies dropped. Check twin identity, lock ha
 2. Distinguish the two `_stat_key` contracts. The move from `_session/contained.py` serves ordinary streams, while `_git_read/paths.py` has a separate executable comparison covering Windows mode changes. Specify which comparison each caller gets and keep an ordinary-file control alongside the Windows executable case. The reuse search found both implementations.
 
 I read the relevant paths at `342e76332`. I did not run implementation or host checks.
+
+## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
+
+1. **Retain both Windows controls.** At `342e76332`, [the portable decoder case](../../tests/security/test_code_map.py#L622) supplies malformed directory records. The [native case](../../tests/security/test_code_map.py#L764) checks a real junction, changed file identity and a redirect on a parent already held open. The [link checker](../tools/_prose/links.py#L1049) passes names directly, so it never decodes a listing or compares a listed file ID. Session's path checks also cannot exercise the held handle. Retarget those cases to the moved implementation with their existing host coverage. Keep the link command's own refusal and byte limit checks.
+
+**Foundations** Reusing [Code Map's handle operations](../tools/_architecture/code_map/filesystem.py#L250) fits both callers. The directory size exception applies only to listed directories. I compared both Windows reads, the Session stream and the Git descriptor comparison against the accepted proposal. Keep [Session's identity key](../tools/_session/contained.py#L328) separate from [Git's stricter checks](../tools/_git_read/paths.py#L16) as the companion plan allows. Sharing the handle operations already eliminates the duplicate binding. I found no equivalent guard to remove for the two cases above. I ran no native or permanent tests.
