@@ -1,8 +1,8 @@
 # Reuse installed projects and make eight upgrade checks reach profile recovery
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
-**Proposed tier**: standard
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: proposal usual c9585fbd5 (Codex, 2026-12-14)
@@ -82,3 +82,11 @@ I did not run tests or the graph, verify the installation counts or timings, or 
 2. **How does it fit the project?** It builds on the session fixtures in the named tests and the existing `_plant_stage` helper; it changes development tests, not the shipped upgrade behavior.
 3. **Best alternative.** Keep the existing isolated setup and repair only the eight profile checks; this preserves the current isolation cost without claiming a speed improvement.
 4. **What would show it wrong.** A reused project changes which branch is reached or leaks a prior case's state, the repaired checks pass without a successful apply, or measured setup costs exceed the savings.
+
+## Decision -- Maintainer -- 2026-12-14
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the proposal at standard tier"
