@@ -18,9 +18,9 @@ on project data:
 * **a linked vendor wrapper**, which must not be taken for the wrapper;
 * **Git's own folder**, which is not a project file.
 
-Every command-line test drives the real `bootstrap/scaffold.py` as a
-subprocess over a real install, with nothing patched.  The helpers come from
-the sibling file, which pins the same kind of project and is not edited here.
+Every command-line test drives the real `install/scaffold.py` as a
+subprocess over a real install, with nothing patched. Only the read-only
+name refusals share copies, one per metadata field and worker.
 
 Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
@@ -51,6 +51,7 @@ Checks:
 - A linked lockfile or linked `dev/.cairn` stops `--plan`, `--stage` and `--apply` before anything is read or written through it.
 - `--init-lock` refuses a link at a mapped installed-file path or a linked parent, and names the path without showing its target.
 - `--apply` never writes the profile through a link.
+- An apply that installs a staged note recovers a clean profile and leaves unsafe profile values unwritten.
 - A lockfile whose module names, record paths or staged file or version are not plain text, or point inside `.git/`, is refused with exit 2.
 - Refused names are printed as escapes, so control and format characters never reach the terminal raw.
 """
@@ -71,7 +72,8 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
-from install.scaffold import ScaffoldSecurityError  # noqa: E402
+from install.scaffold import ScaffoldSecurityError, load_config  # noqa: E402
+from tests._upgrade_fixture import _copy_project  # noqa: E402
 from install._scaffold import lockfile as LF  # noqa: E402
 from install._scaffold import upgrade as UP  # noqa: E402
 from tests.test_upgrade_lockfile_path_containment import (  # noqa: E402
@@ -249,6 +251,19 @@ def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world,
     assert os.readlink(profile).removeprefix("\\\\?\\") == str(aim), "the link's target was changed"
 
 
+def _apply_profile_stage(world: World, lock: dict) -> Path:
+    """Bind the stage to this lock and require apply to reach the file swap."""
+    profile = world.project / PROFILE_REL
+    assert not profile.exists()
+    write_lock(world.project, lock)
+    _plant_stage(world)
+    proc = upgrade(world.project, "--apply")
+    assert "Traceback" not in proc.stdout + proc.stderr
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert (world.project / "docs/notes.md").read_text(encoding="utf-8") == "staged notes\n"
+    return profile
+
+
 @pytest.mark.parametrize("where", ["preset", "axis", "token"])
 def test_self_heal_writes_no_line_break_from_the_lockfile(world, where):
     """The profile file is built from the lockfile's text.  A line break in a
@@ -256,19 +271,21 @@ def test_self_heal_writes_no_line_break_from_the_lockfile(world, where):
     lock = read_lock(world.project)
     hostile = "solo-greenfield\nINJECTED_LINE: 1"
     if where == "preset":
+        clean = world._replace(project=_copy_project(world.project, world.project.with_name("clean")))
+        recovered = load_config(_apply_profile_stage(clean, lock))
+        assert recovered["project_name"] == lock["tokens"]["project_name"]
+        assert recovered["preset"] == lock["profile"]["preset"]
+        assert recovered["size"] == lock["profile"]["axes"]["size"]
         lock["profile"]["preset"] = hostile
     elif where == "axis":
         lock["profile"]["axes"]["size"] = hostile
     else:
         lock["tokens"]["project_name"] = hostile
-    write_lock(world.project, lock)
-    assert not (world.project / PROFILE_REL).exists()
-    proc = upgrade(world.project, "--apply")
-    assert "Traceback" not in proc.stdout + proc.stderr
-    profile = world.project / PROFILE_REL
+    profile = _apply_profile_stage(world, lock)
     if profile.exists():
         written = profile.read_text(encoding="utf-8")
         assert not any(line.startswith("INJECTED_LINE") for line in written.splitlines())
+    assert not profile.exists()
 
 
 @pytest.mark.parametrize("value", [7, ["a"], {"a": 1}, "bad\u2028value", "esc\x1b[2J"])
@@ -276,10 +293,7 @@ def test_self_heal_writes_nothing_when_a_profile_value_is_not_plain_text(world, 
     """A value that is not a plain printable string is never written."""
     lock = read_lock(world.project)
     lock["profile"]["axes"]["size"] = value
-    write_lock(world.project, lock)
-    proc = upgrade(world.project, "--apply")
-    assert "Traceback" not in proc.stdout + proc.stderr
-    assert not (world.project / PROFILE_REL).exists()
+    assert not _apply_profile_stage(world, lock).exists()
 
 
 @needs_links
@@ -817,6 +831,12 @@ def _plant(world: World, **changes: object) -> Path:
     return stage
 
 
+@pytest.fixture(scope="module")
+def _metadata_projects() -> dict[str, tuple[Path, bytes]]:
+    """Keep only copies that passed every refusal and no-write assertion."""
+    return {}
+
+
 @pytest.mark.parametrize("field", [
     "review_only", "module_blocked", "directory_blocked", "directory_observed", "expected_absent",
     "staged_files",
@@ -825,17 +845,28 @@ def _plant(world: World, **changes: object) -> Path:
     _HOSTILE_NAME, "../escape.md", "/etc/hosts", 7, ".git/description",
     ".GIT/hooks/post-merge", ".gIt./description", "docs/.git /description",
 ])
-def test_apply_refuses_a_review_area_that_names_an_unplain_file(world, field, name):
+def test_apply_refuses_a_review_area_that_names_an_unplain_file(request, _metadata_projects, field, name):
     """The review area is project data: a repository can carry one whose
     bookkeeping names whatever it likes, and `--apply` printed those names.  A
     name inside Git's own folder is refused here as it is in a lockfile record."""
-    _project_with_a_profile(world)
-    _plant(world, **{field: [name]})
-    before = snapshot(world.project)
-    proc = upgrade(world.project, "--apply")
+    # Pop before touching the project. Any failure leaves the next case a
+    # fresh copy, including when pytest removes successful temporary paths.
+    cached = _metadata_projects.pop(field, None)
+    if cached is None or not cached[0].is_dir():
+        world = request.getfixturevalue("world")
+        _project_with_a_profile(world)
+        metadata = _plant_stage(world) / "stage-metadata.json"
+        cached = world.project, metadata.read_bytes()
+    project, original = cached
+    meta = json.loads(original)
+    meta[field] = [name]
+    (project / STAGE_REL / "stage-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    before = snapshot(project)
+    proc = upgrade(project, "--apply")
     assert_plain_refusal(proc)
     _assert_nothing_forged(proc)
-    assert snapshot(world.project) == before
+    assert snapshot(project) == before
+    _metadata_projects[field] = cached
 
 
 @pytest.mark.parametrize("field", [

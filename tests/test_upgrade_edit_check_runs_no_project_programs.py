@@ -170,6 +170,7 @@ def test_a_mode_only_edit_counts_unless_filemode_is_off(tmp_path: Path) -> None:
 from install import scaffold as s  # noqa: E402
 
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _copy_project
 
 ROOT = repository_root(Path(__file__))
 REAL_GIT = shutil.which("git")
@@ -211,9 +212,7 @@ def pristine_install(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 def project(pristine_install: Path, tmp_path: Path) -> Path:
-    copy = tmp_path / "project"
-    shutil.copytree(pristine_install, copy, symlinks=True)
-    return copy
+    return _copy_project(pristine_install, tmp_path / "project")
 
 
 def _upgrade(capsys: pytest.CaptureFixture[str], project: Path, *flags: str,
@@ -246,6 +245,16 @@ def _diverge_agents(project: Path) -> None:
 def _stage(capsys: pytest.CaptureFixture[str], project: Path) -> None:
     code, out, err = _upgrade(capsys, project, "--stage")
     assert code == 0, (out, err)
+
+
+@pytest.fixture(scope="session")
+def _edited_seed(pristine_install: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Prepare a real stage before any case substitutes a Git executable."""
+    seed = _copy_project(pristine_install, tmp_path_factory.mktemp("edited"))
+    _commit_all(seed)
+    _diverge_agents(seed)
+    assert s.main(["upgrade", "--target", str(seed), "--stage", "--cairn-root", str(ROOT)]) == 0
+    return seed
 
 
 def _stand_in_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *,
@@ -556,10 +565,10 @@ def test_git_that_cannot_start_or_does_not_answer_at_any_step_is_no_guard_or_can
 @pytest.mark.parametrize("step", ["config", "rev-parse --verify"])
 @pytest.mark.parametrize("action", ["--apply", "--finalize", "--stage"])
 def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
-    project: Path, capsys: pytest.CaptureFixture[str],
+    _edited_seed: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, action: str,
 ) -> None:
-    _edited_project(project, capsys)
+    project = _copy_project(_edited_seed, tmp_path / "project")
     protected = {
         "AGENTS.md": (project / "AGENTS.md").read_bytes(),
         U._LOCKFILE_REL: (project / U._LOCKFILE_REL).read_bytes(),
@@ -904,11 +913,11 @@ STEPS = {
 @pytest.mark.parametrize("failure", FAILURES)
 @pytest.mark.parametrize("step", list(STEPS))
 def test_every_git_step_that_fails_is_cannot_tell(
-    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    _edited_seed: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, failure: str,
 ) -> None:
     pattern, bad_exit = STEPS[step]
-    _edited_project(project, capsys)
+    project = _copy_project(_edited_seed, tmp_path / "project")
     agents = (project / "AGENTS.md").read_bytes()
     label = f"{step}:{failure}"
     if failure == "hang":
@@ -927,17 +936,27 @@ def test_every_git_step_that_fails_is_cannot_tell(
 
 @needs_git
 def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
-    project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    _edited_seed: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The control for the failing steps: the same stand-in, answering nothing
     itself, leaves the real refusal (the file named, no "could not tell")."""
-    _edited_project(project, capsys)
+    project = _copy_project(_edited_seed, tmp_path / "project")
     log = _stand_in_git(tmp_path, monkeypatch)
     code, out, err = _upgrade(capsys, project, "--apply")
     assert code == 1, (out, err)
     assert "AGENTS.md" in err and "could not tell" not in err
     _version_precedes_the_check(log)
+
+    original = (_edited_seed / "AGENTS.md").read_bytes()
+    staged = _edited_seed / U._STAGING_REL / "files" / "AGENTS.md"
+    expected = staged.read_bytes()
+    assert expected != original
+    code, out, err = _upgrade(capsys, project, "--apply", "--force")
+    assert code == 0, (out, err)
+    assert (project / "AGENTS.md").read_bytes() == expected
+    assert (_edited_seed / "AGENTS.md").read_bytes() == original
+    assert staged.read_bytes() == expected
 
 
 @needs_git
@@ -1406,12 +1425,6 @@ def _add_retired_script(project: Path, dst: str, data: bytes, *, write: bool = T
     (project / U._LOCKFILE_REL).write_text(s._emit_lock_yaml(lock), encoding="utf-8", newline="\n")
 
 
-def _copy_of(project: Path, tmp_path: Path, name: str) -> Path:
-    folder = tmp_path / name
-    shutil.copytree(project, folder, symlinks=True)
-    return folder
-
-
 @needs_git
 def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
@@ -1423,13 +1436,13 @@ def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
     _commit_all(project)
 
     def lets_finalize_run(name: str, edit) -> None:
-        folder = _copy_of(project, tmp_path, name)
+        folder = _copy_project(project, tmp_path / name)
         edit(folder)
         code, out, err = _upgrade(capsys, folder, "--finalize")
         assert code == 0, (name, out, err)
 
     def refuses(name: str, edit, named: str) -> None:
-        folder = _copy_of(project, tmp_path, name)
+        folder = _copy_project(project, tmp_path / name)
         edit(folder)
         lock = (folder / U._LOCKFILE_REL).read_bytes()
         code, out, err = _upgrade(capsys, folder, "--finalize")

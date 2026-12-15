@@ -1,10 +1,11 @@
-"""Layout and module upgrade setup shared by development and release tests."""
+"""Isolated project copies and upgrade setup for development and release tests."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,19 @@ NEW = ("dev/tools/board.py", "dev/tools/git_read.py")
 ORIGINAL = (b"# original board\n", b"# original git_read\n")
 LATEST = (b"# latest board\n", b"# latest git_read\n")
 FORK = b"# user's git_read\n"
+
+
+def _copy_project(source: Path, target: Path) -> Path:
+    """Copy a fixture into a fresh directory, keeping links and file modes."""
+    assert not target.exists() or not any(target.iterdir())
+    shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True)
+    admin = target / ".git"
+    if admin.exists():
+        # Only standalone repositories can move this way. A worktree gitfile
+        # would still name the original administration directory.
+        assert admin.is_dir() and not admin.is_symlink()
+        assert s.write_local_env(target, force=True)[3] == "installed"
+    return target
 
 
 def _put(root: Path, name: str, raw: bytes) -> Path:
@@ -163,10 +177,11 @@ def _make_pre_split(target: Path, *, keep_on_disk: tuple[str, ...] = ()) -> None
             p.unlink()
 
 
-def _prepare_new_core_upgrade(target: Path, dst: str) -> None:
+def _prepare_new_core_upgrade(target: Path, dst: str, *, installed: bool = False) -> None:
     """Remove one newly mapped root file from an install to model an older
     adopter before collision handling."""
-    _install(target)
+    if not installed:
+        _install(target)
     lock = s.read_lockfile(target)
     lock["files"] = [r for r in lock["files"] if r["dst"] != dst]
     _write_lock(target, lock)
