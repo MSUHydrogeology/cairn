@@ -1,7 +1,7 @@
 # Plan: Check the shared readers' version in the graph's fact cache and remove Code Map's link ceiling
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-reader-version-and-review-links.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
 **Reviews**: plan usual cd1ee8b05 (Claude (independent Plan Reviewer, claude-opus-5-5), 2026-12-14); code usual 902881a91 (Claude (independent Code Reviewer, claude-opus-5-5), 2026-12-14)
@@ -92,3 +92,17 @@ Evidence, Mac, Cairn Python 3.13.13:
 Not run: Linux and Windows graph runs; the graph's other stale files, which the release check covers. No plain `pytest` was used.
 
 Uncertain: Code Map's worker memory now grows with the number of links, bounded only by the command time limit. Nobody has run it on a project larger than Cairn.
+
+## Plan costs
+
+Project attribution on 2026-12-15 UTC was 64.1% (2,021 of 3,155 recorded replies assigned to a plan or proposal). Step costs can include estimates for delegated replies. Test time comes from recorded runs.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| code-review-fold | claude-opus-5-5 | high | 19 | 934734.8 | 175.1 s | unknown | 1 |
+| code-review | claude-opus-5-5 | high | 55 | 3241888 | none | unknown | none |
+| implement | claude-opus-5-5 | high | 31 | 2294675.4 | 369.4 s | unknown | 3 |
+| plan-review | claude-opus-5-5 | high | 50 | 2654629.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-14-claude-reader-version-and-review-links.md&#58; proposal-review | claude-opus-5-5 | high | 84 | 4808779 | none | unknown | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
