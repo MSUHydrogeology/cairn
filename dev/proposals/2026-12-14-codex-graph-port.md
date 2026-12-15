@@ -1,11 +1,11 @@
 # Keep only end-to-end graph checks in the release suite
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: proposal usual 5e9aa56cd (Codex, 2026-12-14)
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
 
 ## Decision summary
@@ -41,7 +41,7 @@ Use a small committed roster containing exactly the intended files. Remove the f
 ### Remove repeats and move only distinct assertions
 
 * **First run, lines 544, 868 and 1497.** Check fresh storage once on the first successful run above, before a second command could repair it. This carries out the already accepted [fresh-store merge](2026-12-14-astra-remaining-tool-tests.md) once. Keep the summary, log identity, failure and missing-result distinctions through the direct runner checks.
-* **Environment, lines 916, 1012 and 1027.** Reuse the preview and counting checks in `tests/test_test_graph_store.py:764` through line 802. Delete repeated setup and previews. Still prove wrong approval starts nothing, correct approval launches the requested files, confirmation works and a failed environment check stops the target.
+* **Environment, lines 916, 1012 and 1027.** Reuse the preview and counting checks in `tests/test_test_graph_store.py:764` through line 802. Delete repeated setup and previews. Still prove wrong approval starts nothing, correct approval launches the requested files and confirmation works. After a committed runner edit, observe a direct run automatically execute the canary before the requested target. Separately show a failing canary stops the target. Let the real graph make the admission decision.
 * **Skips, lines 366, 1599, 1608 and 1656.** Reuse the skip-policy inputs at `tests/test_test_graph_store.py:539` and the verdict checks at line 945. Retain ordinary omission and named deselection. Replace the recorder at line 1636 with a direct check through `cli.main`. An ordinary skip must never remove a required file from either release check. Its missing result must block both release and sampling.
 * **Selection, lines 622 and 1549.** Reuse the folder, comment and Markdown cases in `tests/unit/test_test_graph_select.py:496`, line 1024 and line 1055. Call `select_tests` and `result_keys` for template edits and unreadable inputs. Keep string contents and malformed source in the digest checks. Compare digests across Python versions with small interpreter calls outside the environment checks.
 
@@ -75,27 +75,13 @@ Only Cairn’s tests, their Guards, shared test setup and tier registration chan
 
 I inspected source and saved results without starting tests for this proposal. Compare the original assertions, refusal classes and controls with their destinations. Name each surviving public owner in Guards. Use whole-file reasons only where allowed. Require fewer cases across all affected files and fewer graph launches. Report both counts.
 
-After committing, run coverage and use the selector for development checks. Never append graph-port to that list. Record its next normal release run on each host, including elapsed time, failures and skips. The target of 15 is a design estimate. Runtime savings remain unmeasured.
+After committing, run coverage and use the selector for development checks. Run the selected set unchanged, including graph-port if selected. Add or omit no files manually. Record its next normal release run on each host, including elapsed time, failures and skips. The target of 15 is a design estimate. Runtime savings remain unmeasured.
 
 ## Signals the change is wrong
 
 Stop if the direct check supplies the decision it claims to verify, a failure can now publish a pass, a required file disappears, or an important check loses its only trigger. Keep the smallest real interaction that exposes the fault.
 
-## Review -- Codex (Reviewer) -- 2026-12-14
+## Review outcomes
 
-**Tier**: usual
-
-The proposal aims to keep the process boundaries that reveal integration failures while reducing repeated work and keeping decision checks close to their owners. I found one behavior whose proposed replacement is not yet specific enough to establish that it survives.
-
-**Finding 1.** The existing test at line 1027 changes a committed runner file and checks that a run automatically executes the canary before the requested target; it also checks that a failing canary stops the target. The proposed reuse at `tests/test_test_graph_store.py:764` checks a preview, not execution. The proposal names a failed environment check and requested-file launch, but does not explicitly retain the successful automatic canary execution after a committed runner edit. Specify a direct run check that observes both canary and target execution in that case, as well as the failing-canary stop, without supplying the admission decision itself.
-
-**Finding 2.** The verification plan says to use the selector and never append the release file. Clarify that the selected set is run unchanged, including this file if the graph selects it. The Maintainer's instruction is: “Do not override the test graph for test selection”. Omitting an already selected file would override it; avoiding an extra manual addition does not require that omission.
-
-**Foundations**
-
-1. **Should this happen as framed?** Reducing repeated process launches fits the stated cost, provided each retained direct check exercises the real decision and keeps its trigger.
-2. **How does it fit the project?** It builds on the store and selector checks and changes guards and tier registration, which require the proposed Maintainer Decision.
-3. **Best alternative.** Keep the existing release file and simplify its fixture and repeated workflows in place; this avoids moving guards but may leave more process cost.
-4. **What would show it wrong?** A lost public behavior or guard trigger, fabricated decision, or failure to reduce total cases and launches would undermine the change.
-
-I read the proposal at `5ce81ba0b`, the review and testing rules, the release test's relevant source, and the named store preview checks. I did not compare every assertion to its destination or measure runtime. I ran no tests or graph commands.
+1. Taken. The environment row retains automatic canary execution before the target after a committed runner edit, and the failing-canary stop, with the graph making admission.
+2. Taken. The verification plan requires the selector's set unchanged, including graph-port if selected.
