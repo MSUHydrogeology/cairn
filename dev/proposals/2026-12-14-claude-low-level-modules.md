@@ -96,3 +96,24 @@ A file read requires an unrelated tool, a missing optional module breaks a core 
 ## Scope delta
 
 - **Scope delta**: preserved. **disposition**: guard. Consolidate the Git interface in the existing package instead of recreating `git_read.py`. Keep the extraction, installer and upgrade work, both cleanup fixes, test consolidation and both smaller cleanups. Add independent loading and process inspection.
+
+## Review -- Claude (independent Proposal Reviewer, claude-opus-5-5) -- 2026-12-14
+
+**Tier**: usual
+
+The proposal aims to give file access, process running and process inspection one owner each, so one fix reaches every tool, and to close two cleanup gaps in security tools. I read commit `2b5c39d6f`. Every cited line matches: verify's `_kill` (`verify/__init__.py:706`) stops only the direct child; audit calls `_kill_tree` only on timeout or overflow (`audit/__init__.py:603`); the link checker declares four Windows process and job functions it never calls (`_prose/links.py:876-883`); the nine named tests exist. I ran no tests.
+
+**Finding 1 (claims).** The text never names "all seven runners". The list was dropped after `3f03247fe` (its line 61). `git grep` finds process starts in 24 tool, release and installer files, not counting shipped copies, including a bounded Git runner in the release tools that copies the Git reader's settings (`build_release_zip.py:54-70`). Satisfier: list the seven by file, as before. Add one line for the others (`build_release_zip.py:_git`, `security_check.py`, `archive.py:213,607`, `remote.py`, `_test_graph/core/run.py:89`, `install/labels.py:178`, `_scaffold/merge.py:178`, `upgrade.py:1827`). For each, say whether it moves or stays and why.
+
+**Finding 2 (design completeness).** The proposal loads the services as separate packages but never says how one reaches another. `load_source_package` refuses a relative import outside its package and sends an absolute import to `sys.path` (`tool_startup.py:291`). So an `import _bounded...` inside Git or process code would load unchecked code from disk. `load_package` also refuses a folder that is not directly in the tool folder (`tool_startup.py:111`). Satisfier, in the Proposal: "No service imports another by name. An entry point loads each one from checked bytes and passes it in. Process receives inspection, and Git receives files and process." Also say whether `tool_startup.py` changes to load nested folders.
+
+**Finding 3 (consistency).** "Keep the minimum independent read" at each entry point leaves startup readers in Session (`contained.py:468`), the installer (`lockfile.py:64`) and the Windows worker. That conflicts with the signal "the same fix still requires edits to multiple implementations." Satisfier: name these readers now. Then either exempt them from that signal or put one bootstrap read in `tool_startup.py`.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes, for the file services and both cleanup fixes. Consolidating the process runners is justified for the four that already pair groups with limits.
+2. **How does it fit the project?** It builds on `tool_startup.py` checked loading, Session's contained file code, `_git_read`'s process handling and the sweep and worker embedding. It changes the install inventory and lock hashes.
+3. **Best alternative.** Ship the two cleanup fixes and the file services first, and consolidate the runners after that.
+4. **What would show it wrong.** The wiring between services and the startup readers would need more trusted loader code than the copies it removes.
+
+**Does any rule weaken or disappear?** No rule text is changed. The proposal edits tool docs and Promises only.
