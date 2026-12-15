@@ -15,7 +15,7 @@ Let authors reword instructions and diagnostics while keeping tests sensitive to
 
 The graph selects whole test files. The template checks in `tests/unit/test_upgrade_layout_and_modules.py` share a file with recovery, migration, and collision tests. `TestOptionalContributing` and `TestInstallCore` in `tests/unit/test_install_components.py` already exercise the optional-file decision and rendering. Both files belong to the same tier and environment check. The other checks already have public readers, real temporary repositories, and captured command results.
 
-**Planned symbols.** None. Reuse existing cases and fixtures. Record any necessary local helpers here as the work proceeds.
+**Planned symbols.** Move the shared install fixture and `_diverge_agents_base` to `tests/_upgrade_fixture.py`. Use `advisory_findings` and `retired_states` to observe what the public installer reports. Keep parsing, setup, and result checks private to their test families.
 
 ## The work
 
@@ -41,6 +41,15 @@ The Maintainer added, “One modification: removing wording pins that might exis
 ## Shown working
 
 Use disposable comparisons with `test_graph.py select` for an ordinary sentence change to the shipped agent guide and a real upgrade edit. Confirm only the former leaves the expensive file out and still reaches the component file. Check broken substitution, lost project content, a missing citation, and a forged diagnostic using disposable inputs or the kept negative controls. Compare the guard changes and read the final diff for losses. Run `test_graph.py coverage`, inspect the selected development files and affected release files, and preview before running permanent tests through the graph. Obtain the required count approval above ten. Record timings, environment checks, host, interpreter, and gaps. Run claims, links, snippets, neutrality, board, and integrity checks. Archive with Meter.
+
+## Implementation evidence
+
+I compared the edits with `a72cea744` through `f3f0bb5a7`. The individual commits name the retained checks. The separately authorized Step 37 launcher correction is in `f3f0bb5a7`. This cleanup changed no selection rule, host mark, or release roster.
+
+- I checked the 31 files with explicit Markdown guards and searched direct and indirect assertions elsewhere. The changes touch 100 files under `tests/`, including the shared fixture and 17 release files. The two preset checks in the component file now cover contribution guidance. A stored base and an installed file can differ because only the installed file has project values. Both upgrade suites now start with that distinction.
+- The citation checks resolve their destinations. The installer reads the contributor template. The starter and upgrade checks depend on the instructions they actually read. I retained commands, report fields, path names, limits, and data planted by the fixtures. Exact prose and who wrote an edit remain matters for a reader. A shared error code alone cannot tell two internal causes apart. The checks pair the bad input with a working control or observe the affected file, failed operation, or result.
+- On Mac with Python 3.13.13, disposable checks detected a missing citation heading, broken substitution, and loss of project text. The fork check failed independently when the finding disappeared and when escaping was disabled. The malformed report cases keep a valid control. I inspected the seven reference-model edits and previewed them in their own graphs. I did not rerun those models. The model tests retain the overflow input, typed refusal, and absence of output.
+- I replayed `183698c97` to `0c2c201bf` with the graph’s selection and result-key functions on disposable trees. The original 38 development and seven release files matched the saved 45 by name. With the revised guards on both sides, 37 development and seven release files remained. The only difference was `test_upgrade_layout_and_modules.py`. The original environment check adds it back. Both lists total the same 48 files with automatic checks. I measured no time saving for this change. In isolation, a sentence edit in the shipped agent guide left the large file out and selected the component check. An upgrade collision edit still selected the large file.
 
 ## Review outcomes
 
