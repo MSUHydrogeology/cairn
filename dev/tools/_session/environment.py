@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from .contained import path_has_link, read_regular_bytes, write_replacing
+from .contained import path_has_link, write_replacing
 from .encoder import encode_display, encode_display_path
 from .interpreter import check_interpreter_path, is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
@@ -47,7 +47,6 @@ _DESCRIPTIONS = {
         'CAIRN_CARGO_HOME': "Cargo's home used by the Rust tests, such as /home/ana/envs/cargo.",
     },
 }
-_SETTINGS_FILE = 'dev/environment_settings.json'
 _SETTINGS_LIMIT = 64 * 1024
 _SETTING_NAME = r'(?!CAIRN_)[A-Z][A-Z0-9_]{0,63}'
 _SETTING_VARIABLE = 'CAIRN_SETTING_'
@@ -71,43 +70,38 @@ def _credential_text(text, pattern):
 
 
 def _list_refusal(reason):
-    raise LifecycleError(f'{_SETTINGS_FILE} is not usable: {encode_display(reason)}. Fix the file and try again.')
+    raise LifecycleError(f'Invalid environment declarations: {encode_display(reason)}. Check the worktree environment record.')
 
 
-def _no_duplicates(pairs):
-    seen = {}
-    for key, value in pairs:
-        if key in seen:
-            raise ValueError('a name appears twice')
-        seen[key] = value
-    return seen
+def _record_data(root):
+    cfg, state, data = load_local_env(Path(root))
+    if state == 'missing':
+        return {}
+    if state != 'parsed':
+        raise LifecycleError('Git interpreter binding is not a regular file.')
+    validate_local_env_keys(data, encode_display_path(cfg))
+    return data
 
 
 def declared_settings(root: Path):
-    """Return the project's declared settings as ``{name: (kind, description)}``.
+    """Return the worktree's declared settings as ``{name: (kind, description)}``.
 
     Promises:
-    - Read ``dev/environment_settings.json`` with ``read_regular_bytes`` (a regular file, no link, no change during
-      the read, at most 64 KiB), as UTF-8 JSON with no duplicate names.
-    - Accept at most 64 names that match one shared rule, none starting ``CAIRN_``; a kind of ``path`` or ``text``;
-      and a one-line printable description of at most 200 characters.
-    - Return no settings for an absent file; raise one ``LifecycleError`` naming the file for a malformed one.
+    - Read declarations only from the checked worktree environment record. An absent section or record gives no names.
+    - Accept at most 64 KiB of encoded declarations and 64 names that match the shared rule, none starting ``CAIRN_``.
+      Each entry needs a kind of ``path`` or ``text`` and a one-line printable description of at most 200 characters.
+    - Raise LifecycleError for unreadable records or invalid declarations.
     """
-    try:
-        raw = read_regular_bytes(Path(root) / _SETTINGS_FILE, _SETTINGS_LIMIT, root=Path(root))
-    except FileNotFoundError:
-        return {}
-    except (OSError, LifecycleError):
-        _list_refusal('it is not a regular file of at most 64 KiB that stayed unchanged while read')
-    try:
-        data = json.loads(raw.decode('utf-8'), object_pairs_hook=_no_duplicates)
-    except (ValueError, RecursionError):
-        _list_refusal('it is not UTF-8 JSON without repeated names')
+    return _declarations(_record_data(root))
+
+
+def _declarations(record):
+    data = record.get('declarations', {})
     if not isinstance(data, dict) or len(data) > 64:
         _list_refusal('use one object with at most 64 names')
     result = {}
     for name, entry in data.items():
-        if not re.fullmatch(_SETTING_NAME, name):
+        if not isinstance(name, str) or not re.fullmatch(_SETTING_NAME, name):
             _list_refusal('a name must be capital letters, digits and underscores, start with a letter, '
                           'and not start with CAIRN_')
         if not isinstance(entry, dict) or set(entry) != {'kind', 'description'}:
@@ -118,6 +112,8 @@ def declared_settings(root: Path):
         if not isinstance(description, str) or not 1 <= len(description) <= 200 or not description.isprintable():
             _list_refusal(f'{name} description must be one printable line of 1 to 200 characters')
         result[name] = (kind, description)
+    if len(json.dumps(data, ensure_ascii=True, indent=2)) > _SETTINGS_LIMIT:
+        _list_refusal('encoded declarations exceed 64 KiB')
     return result
 
 
@@ -137,20 +133,28 @@ def _project_check(root, name, value, kind, *, reading=False):
         raise
 
 
-def project_setting_variables(root: Path):
-    """Return ``{'CAIRN_SETTING_<NAME>': value}`` for each settled declared setting.
+def project_setting_variables(root: Path, *, include_unset=False):
+    """Return the worktree's declared values with names prefixed by ``CAIRN_SETTING_``.
 
     Promises:
-    - Include only declared entries that are settled and hold a string; skip ``not_used`` markers, unsettled, stale
-      and undeclared entries without raising for them.
-    - Raise the list's one refusal when the declared list is malformed.
+    - Read names and values from the same record. Export only settled strings with a current declaration.
+    - With include_unset, return None for declared names with absent, unused or stale values.
+    - Refuse malformed records and declarations.
     """
-    declared = declared_settings(root)
+    root = Path(root)
+    data = _record_data(root)
+    declared = _declarations(data)
     if not declared:
         return {}
-    recorded = read_environment(Path(root)).get('settings', {})
-    return {f'{_SETTING_VARIABLE}{name}': entry['value'] for name, entry in recorded.items()
-            if name in declared and entry['state'] == 'settled' and isinstance(entry['value'], str)}
+    entries = _environment_entries(root, data, declared).get('settings', {})
+    variables = {}
+    for name in declared:
+        entry = entries.get(name)
+        if entry and entry['state'] == 'settled' and isinstance(entry['value'], str):
+            variables[_SETTING_VARIABLE + name] = entry['value']
+        elif include_unset:
+            variables[_SETTING_VARIABLE + name] = None
+    return variables
 
 
 def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name == 'nt') -> str | None:
@@ -225,18 +229,17 @@ def _path(value, root, section, name, *, reading=False):
     return path
 
 
-def _validate(root, section, name, value, *, reading=False, declared=None):
+def _validate(root, section, name, value, *, declared, reading=False):
     if section not in (*_NAMES, 'credentials') or not isinstance(name, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,63}', name):
         _refuse(section, name)
     project = section == 'settings' and name not in _NAMES['settings']
     if section in _NAMES and name not in _NAMES[section] and not project:
         _refuse(section, name)
     if project:
-        declared = declared_settings(root) if declared is None else declared
         if name not in declared:
             if reading:
                 return 'undeclared'
-            _refuse(section, name, f'the name is not declared in {_SETTINGS_FILE}. Declare it there first.')
+            _refuse(section, name, 'declare the name with environment set declarations first.')
         if value == {'not_used': True}:
             return 'settled'
         return _project_check(root, name, value, declared[name][0], reading=reading)
@@ -275,27 +278,19 @@ def read_environment(root: Path):
     - Read only the Git-administration record and refuse malformed entries.
     - Return each recorded value with its state, without running a program.
     """
-    cfg, state, data = load_local_env(root)
-    if state == 'missing':
-        return {}
-    if state != 'parsed':
-        raise LifecycleError('Git interpreter binding is not a regular file.')
-    return _environment_entries(root, cfg, data)
+    data = _record_data(root)
+    return _environment_entries(root, data, _declarations(data))
 
 
-def _environment_entries(root, cfg, data):
-    validate_local_env_keys(data, encode_display(str(cfg)))
+def _environment_entries(root, data, declared):
     result = {}
-    declared = None
     for section, entries in data.items():
-        if section == 'interpreter':
+        if section in ('interpreter', 'declarations'):
             continue
         if not isinstance(entries, dict):
             raise LifecycleError(f'Invalid {encode_display(section)} section; expected an object.')
         result[section] = {}
         for name, value in entries.items():
-            if section == 'settings' and name not in _NAMES['settings'] and declared is None:
-                declared = declared_settings(root)
             status = _validate(root, section, name, value, reading=True, declared=declared)
             entry = {'value': value, 'state': status}
             if section in ('interpreters', 'compilers') and status == 'stale':
@@ -340,26 +335,39 @@ def set_environment(root: Path, section: str, name: str, value, *, replace: bool
     Promises:
     - Refuse a missing record or an existing entry unless replacement is requested.
     - Preserve the interpreter and other entries; never write through a linked target.
-    - Print the encoded old and new entries before and after the write.
+    - Require --replace to clear a value when its declaration changes or is added, so the value needs confirmation again.
+    - Show validated entries before and after writing and conceal refused old values.
     """
-    _validate(root, section, name, value)
-    cfg, state, _ = load_local_env(root)
-    if state == 'missing':
+    cfg, state, _ = load_local_env(root, inspect_only=True)
+    if state in ('missing', 'skipped-no-worktree', 'skipped-not-root'):
         raise LifecycleError(_NO_RECORD)
-    if state != 'parsed':
+    if state != 'present':
         raise LifecycleError('Git interpreter binding is not a regular file.')
 
     def change(current_state, data):
         if current_state != 'parsed':
             raise LifecycleError('The environment record disappeared or changed type. Run python dev/tools/session.py environment init to inspect the binding.')
-        _environment_entries(root, cfg, data)
+        validate_local_env_keys(data, encode_display_path(cfg))
+        declared = _declarations(data)
+        sections = _environment_entries(root, data, declared)
+        if section != 'declarations':
+            _validate(root, section, name, value, declared=declared)
         entries = data.setdefault(section, {})
+        old = entries.get(name)
         if name in entries and not replace:
             raise LifecycleError(f'{encode_display(section)} entry {encode_display(name)} already exists; pass --replace to change it.')
-        old = entries.get(name)
+        entries[name] = value
+        if section == 'declarations':
+            _declarations(data)
+            if old != value and name in data.get('settings', {}):
+                if not replace:
+                    raise LifecycleError('This setting already has a value. Pass --replace to clear it and record the declaration.')
+                del data['settings'][name]
+                print('The existing setting will be cleared. Confirm its value again before recording it.')
+        elif name in sections.get(section, {}) and sections[section][name]['state'] != 'settled':
+            old = '[withheld]'
         shown = encode_display(json.dumps({'old': old, 'new': value}, ensure_ascii=True))
         print(f'Environment {encode_display(section)}.{encode_display(name)} before: {shown}')
-        entries[name] = value
         return data, shown
 
     try:
@@ -556,19 +564,18 @@ def environment_summary(root: Path) -> str:
     Promises:
     - Report a missing record or give counts of settled, stale and unsettled entries.
     """
-    cfg, state, data = load_local_env(root)
-    if state == 'missing':
+    data = _record_data(root)
+    if not data:
         return 'environment: ' + _NO_RECORD
-    if state != 'parsed':
-        raise LifecycleError('Git interpreter binding is not a regular file.')
-    return _summary_counts(root, _environment_entries(root, cfg, data))
+    declared = _declarations(data)
+    return _summary_counts(declared, _environment_entries(root, data, declared))
 
 
-def _summary_counts(root, sections) -> str:
+def _summary_counts(declared, sections) -> str:
     settled = sum(entry['state'] == 'settled' for values in sections.values() for entry in values.values())
     stale = sum(entry['state'] == 'stale' for values in sections.values() for entry in values.values())
     unsettled = sum(len(names - sections.get(section, {}).keys()) for section, names in _NAMES.items())
-    unsettled += len(declared_settings(root).keys() - sections.get('settings', {}).keys())
+    unsettled += len(declared.keys() - sections.get('settings', {}).keys())
     return f'environment: {settled} settled, {stale} stale, {unsettled} unsettled'
 
 
@@ -581,20 +588,14 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
     - Limit requested version queries to fixed arguments, 30 seconds and 4 KB output.
     """
     try:
-        cfg, state, data = load_local_env(root)
-        if state == 'missing':
-            print('environment: ' + _NO_RECORD)
-            sections = {}
-        elif state == 'parsed':
-            sections = _environment_entries(root, cfg, data)
-            print(_summary_counts(root, sections))
-        else:
-            raise LifecycleError('Git interpreter binding is not a regular file.')
+        data = _record_data(root)
+        declared = _declarations(data)
+        sections = _environment_entries(root, data, declared)
+        print(_summary_counts(declared, sections) if data else 'environment: ' + _NO_RECORD)
         for section, names in _NAMES.items():
             for name in sorted(names - sections.get(section, {}).keys()):
                 detail = _DESCRIPTIONS.get(section, {}).get(name, '')
                 print(f'{section}.{name}: unsettled' + (f'. {detail}' if detail else ''))
-        declared = declared_settings(root)
         for name in sorted(declared.keys() - sections.get('settings', {}).keys()):
             kind, description = declared[name]
             print(f'settings.{encode_display(name)}: unsettled ({kind}). {encode_display(description)}')
@@ -602,7 +603,7 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
             for name, entry in sorted(entries.items()):
                 status = entry['state']
                 if status == 'undeclared':
-                    status = f'no longer declared in {_SETTINGS_FILE}'
+                    status = 'no longer declared in this worktree'
                 if versions and section in ('interpreters', 'compilers') and status == 'settled' and entry['value'] != {'not_used': True}:
                     args = _VERSION_ARGS.get(name)
                     if args is None:

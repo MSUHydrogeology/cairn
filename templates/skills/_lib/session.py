@@ -263,13 +263,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_end.set_defaults(func=cmd_session_end)
 
-    p_environment = sub.add_parser("environment", help="Record a confirmed environment entry.")
+    p_environment = sub.add_parser(
+        "environment", help="Record a confirmed environment entry.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""From the worktree root, preview the binding with the project's Python.
+  python dev/tools/session.py environment init
+After the person confirms the Python and destination, run the printed command.
+  python dev/tools/session.py environment init --confirm
+Compare the report with the setup instructions in AGENTS.md project conventions.
+  python dev/tools/session.py environment check
+If the instructions require DATA_DIR for input tests, ask about each missing entry.
+Record the declaration and the actual input folder only after each is confirmed.
+  python dev/tools/session.py environment set declarations DATA_DIR '{"kind":"path","description":"Input folder for tests"}'
+  python dev/tools/session.py environment set settings DATA_DIR '"/data/inputs"'
+Check that settings.DATA_DIR is settled before running those tests.""")
     environment_sub = p_environment.add_subparsers(dest="environment_action", required=True)
     p_init = environment_sub.add_parser("init", help="Preview or write this worktree's Python binding.")
     p_init.add_argument("--confirm", action="store_true", help="Write the binding after previewing it.")
     p_init.add_argument("--replace", action="store_true", help="Change the interpreter in an existing record.")
     p_init.set_defaults(func=cmd_environment_init)
-    p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value. A project's own settings are named in dev/environment_settings.json.")
+    p_set = environment_sub.add_parser("set", help="Record a confirmed declaration or value in this worktree's environment record.")
     p_set.add_argument("section")
     p_set.add_argument("name")
     p_set.add_argument("value", help=_ENVIRONMENT_VALUE_HINT)
@@ -348,8 +361,8 @@ def cmd_environment_set(args: argparse.Namespace) -> int:
     - Refuse invalid JSON and delegate validated updates to the environment writer.
     """
     try:
-        value = json.loads(args.value)
-    except ValueError as exc:
+        value = json.loads(args.value, object_pairs_hook=environment_pairs)
+    except (ValueError, RecursionError) as exc:
         if isinstance(exc, json.JSONDecodeError):
             reason = f"{exc.msg} at line {exc.lineno}, column {exc.colno}"
         else:

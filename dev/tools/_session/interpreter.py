@@ -256,7 +256,7 @@ def _warn_missing_binding_once() -> None:
     )
 
 
-LOCAL_ENV_SECTIONS = frozenset({"interpreters", "compilers", "folders", "settings", "credentials"})
+LOCAL_ENV_SECTIONS = frozenset({"interpreters", "compilers", "folders", "settings", "declarations", "credentials"})
 
 
 class _OutsideWorktree(Exception):
@@ -265,12 +265,26 @@ class _OutsideWorktree(Exception):
         self.git_missing = git_missing
 
 
+def environment_pairs(pairs):
+    """Build a JSON object for an environment record or command value.
+
+    Promises:
+    - Refuse duplicate keys without displaying the key or its contents.
+    """
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError('a name appears twice')
+        seen[key] = value
+    return seen
+
+
 def load_local_env(root: Path, *, inspect_only: bool = False):
     """Load the Git-admin record without warnings.
 
     Promises:
     - Return its path, state (missing, non-regular, or parsed), and parsed value.
-    - Refuse linked, unreadable, or malformed records.
+    - Refuse linked, changing, unreadable, or malformed records, including repeated keys.
     - With inspect_only, check the path without parsing, report a regular file
       as present, and distinguish a worktree subfolder from no worktree.
     """
@@ -296,8 +310,9 @@ def load_local_env(root: Path, *, inspect_only: bool = False):
         return cfg, "present", None
     shown_cfg = encode_display_path(cfg)
     try:
-        data = json.loads(cfg.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        raw = read_regular_bytes(cfg)
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=environment_pairs)
+    except (OSError, ValueError, RecursionError) as exc:
         raise LifecycleError(
             f"{shown_cfg} is not readable JSON: {encode_display(str(exc))}.  It must be "
             '{"interpreter": "/abs/path/to/python"}. To start a new record, delete '
@@ -484,7 +499,7 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import linked, path_has_link  # noqa: E402
+from .contained import linked, path_has_link, read_regular_bytes  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
