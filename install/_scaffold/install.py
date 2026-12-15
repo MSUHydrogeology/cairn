@@ -318,6 +318,10 @@ def seed_gitignore(
 ) -> list[str]:
     """Append *entries* to ``<target>/.gitignore`` if absent.
 
+    Promises:
+    - Keep existing bytes and add only missing entries. Report the same
+      additions and check the destination without writing on a dry run.
+
     Adopter-owned-file contract: **non-clobber**
     (existing content preserved verbatim), **idempotent** (an entry
     already present -- exact-line match, ignoring surrounding
@@ -610,7 +614,12 @@ def _assert_ordinary_skill_path(path: Path, root: Path) -> None:
 def load_vendor_targets(templates_root: Path) -> list[dict[str, Any]]:
     """Load the data-driven vendor fan-out table (``skills/_data/
     vendor_targets.yml``).  JSON-encoded (valid YAML 1.2) so it parses
-    stdlib-only, like the lockfile.  A vendor refresh is a row edit here."""
+    stdlib-only, like the lockfile.
+
+    Promises:
+    - Read the bounded vendor table from the templates. Return an empty
+      list when the file or targets field is absent.
+    """
     import json
 
     path = templates_root / "skills" / "_data" / "vendor_targets.yml"
@@ -833,7 +842,10 @@ def _mapping_is_unfilled(text: str) -> bool:
 
 
 def model_selection_notice_lines(target: Path) -> list[str]:
-    """Return a fixed install/upgrade notice for an unfilled or unreadable mapping."""
+    """Promises:
+    - Give fixed guidance for an unfilled or unreadable mapping without
+      changing the file or printing its contents.
+    """
     mapping = target / _MODEL_SELECTION_MAPPING_REL
     unreadable = [
         "NOTE (model-selection) -- could not read dev/.cairn/model-selection-mapping.yml",
@@ -1568,8 +1580,9 @@ def install_onboarding(
 ) -> list[InstallResult]:
     """Install the install-time onboarding artifacts.
 
-    The inventory is written for the resolved module roster. With a preset,
-    its existing seed tasks are combined with module-specific first-use tasks.
+    Promises:
+    - Use the resolved module roster for the inventory and first-use tasks.
+      Seed tasks only on a fresh board. Keep an existing board intact.
 
     C. Turn selected preset seeds into plain checkboxes in
        ``dev/PLANNING.md``'s ``onboarding-tasks`` slot. Seed IDs remain
