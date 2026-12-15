@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-The Maintainer accepted 28 fewer cases in 11 files at light tier and authorized one Security Review for a further 107 cases in 26 files.
+The Maintainer approved all 135 case reductions at light tier, including 28 ordinary cases in 11 files and 107 protected cases in 26 files.
 
-The first group keeps the test graph’s exact selection expectations. The second group has had Security Review and awaits a separate decision. Together the two groups could remove 82 test functions and 135 cases. These are source counts before host skips. I measured no runtime savings.
+The reductions keep the test graph’s exact selection expectations. The one authorized Security Review is complete. The Maintainer directed that there be no further Security Review of this work. I counted 82 test functions and 135 cases to remove before host skips. I measured no runtime savings.
 
 ## Context
 
@@ -50,9 +50,9 @@ Each row names the test to absorb or trim, the existing destination and what cou
 | `tests/unit/test_test_graph_select.py::test_select_picks_only_files_whose_key_changes[no-second-level]` | Drop the second wording of the same promise edit at line 839. Keep promise-edit here and its exact one-hop expectation at line 955. | `tests/unit/test_test_graph_select.py:900` | An error specific to the alternate wording could escape. The caller boundary still has an exact check. | 1 |
 | `tests/unit/test_test_graph_select.py::test_select_picks_only_files_whose_key_changes` | Move the three key assertions for eight shared edits into `test_each_selection_route_selects_exactly_its_tests`. Every expected selection named by the protected-surfaces rule stays unchanged. Keep MATLAB separate. | `tests/unit/test_test_graph_select.py:955` | Dropping an edit from either table must leave the other assertion active. Share only their intersection. | 8 |
 
-## Only with Security Review · 107 fewer cases
+## Approved protected reductions · 107 fewer cases
 
-The [protected surfaces rule](../rules/protected-surfaces.md) covers the installer, scanner, security family, interpreter binding and shipped Python templates. I also grouped the two release report checks here because they decide which evidence counts. One review can cover this whole group. The earlier review of the five shared-tool plans does not cover these rows.
+The [protected surfaces rule](../rules/protected-surfaces.md) covers the installer, scanner, security family, interpreter binding and shipped Python templates. I also grouped the two release report checks here because they decide which evidence counts. The Security Review at `b384d78fc` covered this whole group.
 
 ### Scanner · 38 fewer cases
 
@@ -195,3 +195,11 @@ Keep the original if a merge loses an input, route, refusal, negative control, s
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Accept 28 and authorize one Security Review for 107"
+
+## Decision -- Maintainer (protected reductions) -- 2026-12-14
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I approve of the 107 protected reductions--though isn't that a plan? We didn't need a security review on a proposal (that's not one of our workflows). Don't do any more security reviews on it please."
