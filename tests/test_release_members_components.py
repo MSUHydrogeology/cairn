@@ -198,24 +198,28 @@ def test_report_refusals(evidence, check, fault: str, reason: str):
 ])
 def test_report_rejects_unc_file_identity(evidence, check, file_identity):
     root, report, start = evidence
+    assert check(root, report, start).returncode == 0
     suite = _xml()
     suite.find("testcase").set("file", file_identity)
     ET.ElementTree(suite).write(report, encoding="utf-8")
+    submitted = report.read_bytes()
     result = check(root, report, start)
-    assert result.returncode != 0
-    assert "invalid test-file identity" in result.stderr, result.stderr
+    assert result.returncode == 1 and result.stdout == ""
+    assert file_identity not in result.stderr
+    assert report.read_bytes() == submitted
 
 
 @pytest.mark.skipif(os.name == "nt",
                     reason="on Windows the backslash spelling is accepted; the next test covers it")
 def test_backslash_file_field_is_refused_off_windows(evidence, check):
     root, report, start = evidence
+    assert check(root, report, start).returncode == 0
     suite = _xml()
     suite[0].set("file", "tests\\test_security_lint.py")
     ET.ElementTree(suite).write(report, encoding="utf-8")
     result = check(root, report, start)
     assert result.returncode == 1, result.stderr
-    assert "invalid test-file identity" in result.stderr
+    assert result.stdout == ""
 
 
 @pytest.mark.skipif(os.name != "nt",
@@ -231,12 +235,13 @@ def test_backslash_file_field_is_accepted_on_windows(evidence, check):
 
 def test_dotdot_in_a_windows_file_field_is_refused(evidence, check):
     root, report, start = evidence
+    assert check(root, report, start).returncode == 0
     suite = _xml()
     suite[0].set("file", "tests/../tests/test_security_lint.py".replace("/", os.sep))
     ET.ElementTree(suite).write(report, encoding="utf-8")
     result = check(root, report, start)
     assert result.returncode == 1, result.stderr
-    assert "not a canonical relative path" in result.stderr
+    assert result.stdout == ""
 
 
 @pytest.mark.parametrize("value", [None, [], {}, [VICTIM, VICTIM], ["../outside.py"],

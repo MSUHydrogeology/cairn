@@ -18,6 +18,7 @@ templates/modules/team-gated/_security/languages/python/__init__.py — computed
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -31,9 +32,6 @@ _HAS_BANDIT = (shutil.which("bandit") is not None
 
 SCHEMA = "cairn-python-security-policy/1"
 POLICY_REL = Path("dev") / ".cairn" / "python-security.json"
-PREFIX = ("the python-security policy file dev/.cairn/python-security.json "
-          "cannot be used: ")
-SUFFIX = " Fix the file, or delete it to restore the default (any finding fails). The audit will not pick a threshold for you."
 
 
 @pytest.fixture(scope="module")
@@ -93,9 +91,8 @@ def test_no_file_keeps_today_argv_and_verdict(orch, repo, bandit_present,
     assert status == "bandit:clean" and tier == orch._AGG_CLEAN
     argv = seen[0]
     assert "-q" in argv and "json" not in argv
-    assert first_bandit_line(capsys) == (
-        "[bandit] threshold in force: any finding fails (default; no "
-        "dev/.cairn/python-security.json).")
+    assert POLICY_REL.as_posix() in first_bandit_line(capsys)
+    assert not (repo / POLICY_REL).exists()
 
 
 # Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON; the stub records argv.
@@ -113,10 +110,7 @@ def test_file_with_both_minimums_low_changes_nothing(orch, repo, bandit_present,
     status, tier = orch.run_bandit_pass(repo / "python_package", repo)
     assert status == "bandit:findings" and tier == orch._AGG_FINDINGS
     assert "json" not in seen[0]
-    assert first_bandit_line(capsys) == (
-        "[bandit] threshold in force: severity at least low and confidence "
-        "at least low, set in dev/.cairn/python-security.json. A finding below "
-        "it is printed but does not fail the audit.")
+    assert POLICY_REL.as_posix() in first_bandit_line(capsys)
 
 
 # Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON; the stub records argv.
@@ -130,8 +124,8 @@ def test_medium_low_one_low_and_one_medium_fails_with_count_one(
     assert tier == orch._AGG_FINDINGS
     assert "-f" in seen[0] and "json" in seen[0]
     out = capsys.readouterr().out
-    assert ("[bandit] 1 finding(s) at or above the threshold (these fail the "
-            "audit); 1 below it (printed above; they do not fail the audit).") in out
+    assert any(re.findall(r"\b\d+\b", line) == ["1", "1"]
+               for line in out.splitlines() if line.startswith("[bandit]"))
 
 
 # Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON.
@@ -143,10 +137,7 @@ def test_high_low_passes_below_threshold_and_carries_suffix(
     assert status == ("bandit:clean-below-threshold "
                       "[threshold: severity>=high, confidence>=low]")
     assert tier == orch._AGG_CLEAN
-    assert first_bandit_line(capsys) == (
-        "[bandit] threshold in force: severity at least high and confidence "
-        "at least low, set in dev/.cairn/python-security.json. A finding below "
-        "it is printed but does not fail the audit.")
+    assert POLICY_REL.as_posix() in first_bandit_line(capsys)
 
 
 # Declared exception (internal hook): Hook: _run_tool stub with hand-written JSON.
@@ -183,18 +174,20 @@ def test_undefined_severity_fails(orch, repo, bandit_present, monkeypatch):
     '{"schema": "%s", "pad": "%s"}' % (SCHEMA, "x" * 4100),
 ], ids=["wrong-schema", "no-schema", "unknown-key", "uppercase-level",
         "list-level", "repeated-key", "not-object", "not-json", "too-large"])
-def test_bad_policy_file_degrades(orch, repo, bandit_present, body):
+def test_bad_policy_file_degrades(orch, repo, bandit_present, body, monkeypatch):
     write_policy(repo, body)
-    with pytest.raises(orch.AuditDegraded) as info:
+    before = (repo / POLICY_REL).read_bytes()
+    seen = stub_tool(monkeypatch, orch, 0)
+    with pytest.raises(orch.AuditDegraded, match=re.escape(POLICY_REL.as_posix())):
         orch.run_bandit_pass(repo / "python_package", repo)
-    assert str(info.value).startswith(PREFIX)
-    assert str(info.value).endswith(SUFFIX)
+    assert seen == [] and (repo / POLICY_REL).read_bytes() == before
 
 
 def test_policy_that_is_a_folder_degrades(orch, repo, bandit_present):
     (repo / POLICY_REL).mkdir()
-    with pytest.raises(orch.AuditDegraded, match="it is not a regular file"):
+    with pytest.raises(orch.AuditDegraded, match=re.escape(POLICY_REL.as_posix())):
         orch.run_bandit_pass(repo / "python_package", repo)
+    assert (repo / POLICY_REL).is_dir()
 
 
 def test_policy_that_is_a_link_degrades(orch, repo, bandit_present):
@@ -206,8 +199,10 @@ def test_policy_that_is_a_link_degrades(orch, repo, bandit_present):
         os.symlink(target, repo / POLICY_REL)
     except (OSError, NotImplementedError) as exc:
         pytest.skip(f"cannot create a symbolic link here: {exc}")
-    with pytest.raises(orch.AuditDegraded, match="it is not a regular file"):
+    before = target.read_bytes()
+    with pytest.raises(orch.AuditDegraded, match=re.escape(POLICY_REL.as_posix())):
         orch.run_bandit_pass(repo / "python_package", repo)
+    assert (repo / POLICY_REL).is_symlink() and target.read_bytes() == before
 
 
 # Declared exception (internal hook): Hook: _run_tool stub with hand-written output.

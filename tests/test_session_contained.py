@@ -107,8 +107,9 @@ def test_a_refusal_names_the_link_and_escape_encodes_untrusted_path_text(tmp_pat
     message = str(caught.value)
     assert f"dev/{link_name}" not in message
     assert "dev/reflections-" + escaped + "[31m" in message
-    assert "replace it with a real folder" in message
     assert unsafe not in message
+    assert (root / "dev" / link_name).is_symlink()
+    assert list(outside.iterdir()) == []
 
 
 def test_a_failed_write_leaves_no_temporary_file_and_keeps_the_old_bytes(tmp_path, monkeypatch):
@@ -117,12 +118,15 @@ def test_a_failed_write_leaves_no_temporary_file_and_keeps_the_old_bytes(tmp_pat
     target = root / "target"
     target.write_bytes(b"old\n")
 
+    failure = OSError("replace refused")
+
     def refuse(src, dst):
-        raise OSError("replace refused")
+        raise failure
 
     monkeypatch.setattr(lifecycle.os, "replace", refuse)
-    with pytest.raises(OSError, match="replace refused"):
+    with pytest.raises(OSError) as caught:
         lifecycle.write_replacing(target, b"new\n")
+    assert caught.value is failure
     monkeypatch.undo()
     assert target.read_bytes() == b"old\n"
     assert [path.name for path in root.iterdir()] == ["target"]

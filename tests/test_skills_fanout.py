@@ -183,7 +183,8 @@ def test_redirected_copy_parent_is_not_written_through(
     # A linked `.claude` is left alone with a warning, by the Maintainer's
     # decision of 2026-11-30 (install/SAFETY.md, residual risk 3): no error.
     rows = _run(repo, targets=[COPY_ROW])
-    assert "preserved: `.claude` is a link or not a folder" in _claude_result(rows)[2]
+    warning = _claude_result(rows)[2]
+    assert ".claude" in warning and "dev/tools/session.py session-start" in warning
     assert (outside / "marker.txt").read_text(encoding="utf-8") == "untouched"
     assert not (outside / "skills").exists()
     assert not (repo / "dev/.cairn/skill-copy-receipt.json").exists()

@@ -608,8 +608,9 @@ class TestContainment:
             make_symlink(link, outside)
         except (OSError, NotImplementedError):
             pytest.skip("symlinks unsupported on this platform")
-        with pytest.raises(ValueError, match="escapes its root"):
+        with pytest.raises(ValueError, match=r"escape\.txt") as exc:
             m.count_lines(root, "escape.txt")
+        assert str(outside.resolve()) in str(exc.value)
 
     def test_count_files_refuses_symlinked_dir_escaping_root(
         self, m, tmp_path
@@ -624,23 +625,26 @@ class TestContainment:
             make_symlink(link, outside, target_is_directory=True)
         except (OSError, NotImplementedError):
             pytest.skip("symlinks unsupported on this platform")
-        with pytest.raises(ValueError, match="escapes its root"):
+        with pytest.raises(ValueError, match="escape") as exc:
             m.count_files(root, "escape")
+        assert str(outside.resolve()) in str(exc.value)
 
     def test_dotdot_target_refused(self, m, tmp_path):
         root = tmp_path / "root"
         root.mkdir()
         (tmp_path / "secret.txt").write_text("x\n")
-        with pytest.raises(ValueError, match="escapes its root"):
+        with pytest.raises(ValueError, match=r"\.\./secret\.txt"):
             m.count_lines(root, "../secret.txt")
 
-    def test_git_range_rejects_unsafe_chars(self, m, tmp_path):
+    def test_git_range_rejects_unsafe_chars(self, m, tmp_path, monkeypatch):
         # A rev-range carrying anything outside ref chars + `..` is refused
         # before git ever runs (defence in depth; git is shell=False anyway).
-        with pytest.raises(ValueError, match="unsafe rev-range"):
-            m.git_commits_in_range(tmp_path, "HEAD; rm -rf /")
-        with pytest.raises(ValueError, match="unsafe rev-range"):
-            m.git_commits_in_range(tmp_path, "$(touch pwned)..HEAD")
+        monkeypatch.setattr(m._GIT_READ, "read_version",
+                            lambda *_: pytest.fail("invalid range reached Git"))
+        for target in ("HEAD; rm -rf /", "$(touch pwned)..HEAD"):
+            with pytest.raises(ValueError) as exc:
+                m.git_commits_in_range(tmp_path, target)
+            assert repr(target) in str(exc.value)
 
 
 # ---------------------------------------------------------------------------
