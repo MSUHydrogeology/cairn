@@ -31,7 +31,7 @@ import pytest
 from tests._repo_root import repository_root
 from tests._session_tree import install_session
 from tests._windows_programs import make_symlink, place_program
-from tests.test_session_interpreter import _plain_repo, _write_binding, _load, _git
+from tests.test_session_interpreter import _plain_repo, _write_binding, _load
 
 
 lifecycle = _load()
@@ -138,18 +138,6 @@ def test_credentials_checked_on_read_and_write_without_echoing_values(tmp_path):
         lifecycle.set_environment(root, 'credentials', 'inside', {'file': str(root / 'secret')})
 
 
-def _declare(root, **entries):
-    cfg = _write_binding_path(root)
-    record = json.loads(cfg.read_text())
-    record['declarations'] = {name: {'kind': kind, 'description': f'The {name} setting.'}
-                              for name, kind in entries.items()}
-    cfg.write_text(json.dumps(record))
-
-
-def _write_binding_path(root):
-    return Path(_git(root, 'rev-parse', '--absolute-git-dir')) / 'cairn' / 'local-env.json'
-
-
 def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, capsys):
     root = _plain_repo(tmp_path, 'repo')
     cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
@@ -157,7 +145,9 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     data.mkdir()
     with pytest.raises(lifecycle.LifecycleError, match='declar'):
         lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
-    _declare(root, DATA_DIR='path', LABEL='text')
+    for name, kind in (('DATA_DIR', 'path'), ('LABEL', 'text')):
+        lifecycle.set_environment(root, 'declarations', name, {'kind': kind, 'description': name})
+    assert lifecycle.declared_settings(root) == {'DATA_DIR': ('path', 'DATA_DIR'), 'LABEL': ('text', 'LABEL')}
     summary = lifecycle.environment_summary(root)
     assert lifecycle.project_setting_variables(root) == {}
     assert lifecycle.project_setting_variables(root, include_unset=True) == {
@@ -173,15 +163,21 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
                         ('DATA_DIR', 'relative/path'), ('DATA_DIR', str(root / 'inside')), ('LABEL', 'a\u2028b'), ('LABEL', 'a\u202eb')):
         with pytest.raises(lifecycle.LifecycleError):
             lifecycle.set_environment(root, 'settings', name, value, replace=True)
-    _declare(root, DATA_DIR='text')
-    cfg_data = json.loads(cfg.read_text())
-    cfg_data['settings']['DATA_DIR'] = 'relative/path'
-    cfg.write_text(json.dumps(cfg_data))
+    changed = {'kind': 'text', 'description': 'Input'}
+    with pytest.raises(lifecycle.LifecycleError, match='--replace'):
+        lifecycle.set_environment(root, 'declarations', 'DATA_DIR', changed)
+    lifecycle.set_environment(root, 'declarations', 'DATA_DIR', changed, replace=True)
+    assert lifecycle.project_setting_variables(root) == {}
+    lifecycle.set_environment(root, 'settings', 'DATA_DIR', 'relative/path')
     assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'settled'
-    _declare(root, DATA_DIR='path')
+    # Simulate a worktree with a leftover value, bypassing the writer's clearing step.
+    cfg_data = json.loads(cfg.read_text())
+    cfg_data['declarations']['DATA_DIR']['kind'] = 'path'
+    cfg.write_text(json.dumps(cfg_data))
     assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'stale'
     assert lifecycle.project_setting_variables(root) == {}
-    _declare(root)
+    del cfg_data['declarations']['DATA_DIR']
+    cfg.write_text(json.dumps(cfg_data))
     assert lifecycle.read_environment(root)['settings']['DATA_DIR']['state'] == 'undeclared'
     assert lifecycle.project_setting_variables(root) == {}
     lifecycle.check_environment(root)

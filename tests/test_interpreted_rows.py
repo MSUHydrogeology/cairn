@@ -126,8 +126,7 @@ def _recorded(monkeypatch, row, config=CONFIG, **runtime):
 @pytest.mark.parametrize("name", ["javascript", "julia", "r"])
 def test_each_language_child_carries_the_declared_settings(monkeypatch, name):
     kernel = process.paths.session_kernel()
-    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
-    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root, *, include_unset: {"CAIRN_SETTING_X": "recorded"})
     assert _recorded(monkeypatch, ROWS[name])[1]["CAIRN_SETTING_X"] == "recorded"
     held = {**CONFIG, "release_env_drop": ["cairn_setting_x"]}
     assert "CAIRN_SETTING_X" not in _recorded(monkeypatch, ROWS[name], config=held)[1]
