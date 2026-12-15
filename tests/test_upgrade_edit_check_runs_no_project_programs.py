@@ -1406,8 +1406,8 @@ def test_a_partial_clone_runs_no_upload_program_at_or_above_the_floor(
 import copy  # noqa: E402
 
 RETIRED_ROWS = {row[1]: row for row in U._RETIRED_INSTALLS}
-RETIRED_SCRIPT = "scripts/onboarding_activate.py"
-RETIRED_SCRIPT_2 = "scripts/foldback_suggest.py"
+RETIRED_SCRIPT = "dev/tools/test_graph_roster.py"
+RETIRED_SCRIPT_2 = "dev/tools/test_graph_run.py"
 LIVING_STATE = "dev/PLANNING.md"
 
 

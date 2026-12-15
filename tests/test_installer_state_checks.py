@@ -974,7 +974,6 @@ PROFILE = (
 )
 
 
-assert LEDGER in ROWS, "the ledger is no longer on the retired list; update this file"
 assert LEDGER not in s._LIVING_STATE_DSTS, "the ledger is living state again; the defect is gone"
 
 
@@ -1027,7 +1026,7 @@ def pristine_ledger_install(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture
-def retired_ledger_project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
+def retired_ledger_project(pristine_ledger_install: Path, tmp_path: Path, historical_rows) -> Path:
     """A project from v0.3.0: its lockfile records an edited fold-back ledger."""
     copy = tmp_path / "project"
     _copy_project(pristine_ledger_install, copy)
@@ -1247,6 +1246,7 @@ def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
 
 
 @pytest.mark.parametrize("force", ((), ("--force",)))
+@pytest.mark.usefixtures("historical_rows")
 def test_deleting_one_of_the_nine_is_cleared_by_finalize_and_names_it(
         tmp_path: Path, capsys, force: tuple[str, ...], _state_seeds) -> None:
     target = _copy_project(_state_seeds(_old_helper_project), tmp_path / "project")
@@ -1713,10 +1713,40 @@ def test_present_and_locked_under_another_source_is_a_distinct_conflict(tmp_path
 
 # Retirement decisions through the same upgrade command used by the installer.
 
-SCRIPT = "scripts/onboarding_activate.py"
-SCRIPT_2 = "scripts/foldback_suggest.py"
+SCRIPT = "dev/tools/test_graph_roster.py"
+SCRIPT_2 = "dev/tools/test_graph_run.py"
 NEXT_SESSION = "dev/NEXT_SESSION.md"
 PLAIN_MARKDOWN = "dev/modules/fold-back-ledger.md"
+
+
+@functools.cache
+def _historical_rows():
+    """Model a window including v0.3.0 for old layout and living-state cases."""
+    sources = {
+        LEDGER: "modules/default-on/fold-back-ledger-template.md",
+        NEXT_SESSION: "core/dev/NEXT_SESSION.md",
+        "dev/collaboration_agreement.md": "core/dev/collaboration_agreement.md",
+        PLAIN_MARKDOWN: "modules/default-on/fold-back-ledger.md",
+        "scripts/content_scan_runner.py": "modules/team-gated/content_scan_runner.py",
+        **{dst: dst.replace("scripts/", "modules/default-on/") for dst in OLD_HELPER_DSTS},
+    }
+    rows = []
+    for dst, src in sources.items():
+        blob = f"v0.3.0:templates/{src}"
+        result = _git_blob(blob)
+        result.check_returncode()
+        version = (hashlib.sha256(result.stdout).hexdigest(), "v0.3.0", blob)
+        rows.append((src, dst, dst.endswith(".py"), (version,), None))
+    return tuple(rows)
+
+
+@pytest.fixture
+def historical_rows(monkeypatch):
+    rows = _historical_rows()
+    for row in rows:
+        assert row[1] not in ROWS
+        monkeypatch.setitem(ROWS, row[1], row)
+    monkeypatch.setattr(U, "_RETIRED_INSTALLS", (*C._RETIRED_INSTALLS, *rows))
 
 
 @pytest.fixture
@@ -1737,7 +1767,7 @@ def retired_states(monkeypatch):
 
 
 @pytest.fixture
-def project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
+def project(pristine_ledger_install: Path, tmp_path: Path, historical_rows) -> Path:
     target = tmp_path / "project"
     _copy_project(pristine_ledger_install, target)
     return target
@@ -1770,6 +1800,8 @@ def _shipped_versions(dst: str) -> tuple[bytes, ...]:
         result = _git_blob(blob)
         assert result.returncode == 0, f"git has no blob {blob}"
         versions.append(result.stdout)
+    if dst in (SCRIPT, SCRIPT_2):
+        assert versions[0] != versions[-1], f"{dst} needs two distinct shipped versions"
     return tuple(versions)
 
 
@@ -1910,12 +1942,11 @@ def test_a_planted_record_for_a_plain_project_file_is_never_retired(
         "verbatim": True, "hash": _state_digest(analysis.read_bytes()),
         "base_hash": _state_digest(analysis.read_bytes())})
     # A record one letter off a real row, and one with another source, are not rows.
-    other_case = SCRIPT.replace("scripts", "Scripts", 1)
+    other_case = SCRIPT.replace("roster", "Roster", 1)
     (project / other_case).parent.mkdir(exist_ok=True)
     (project / other_case).write_bytes(_shipped_versions(SCRIPT)[-1])
     _add_record(project, {**_script_record(SCRIPT, b"x"), "dst": other_case})
     other_source = {**_script_record(SCRIPT_2, b"y"), "src": ROWS[SCRIPT_2][0] + "x"}
-    (project / SCRIPT_2).parent.mkdir(exist_ok=True)   # `Scripts/` above is this folder only on a case-insensitive disk
     (project / SCRIPT_2).write_bytes(_shipped_versions(SCRIPT_2)[-1])
     _add_record(project, other_source)
     _commit_all(project)
@@ -2022,13 +2053,11 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
 
     def dangling(copy: Path) -> str:
         _add_script(copy, write=False)
-        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
         make_symlink(copy / SCRIPT, copy / "dev" / "nowhere")
         return SCRIPT
 
     def folder(copy: Path) -> str:
         _add_script(copy, write=False)
-        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
         (copy / SCRIPT).mkdir()
         return SCRIPT
 
@@ -2036,7 +2065,7 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
         dst = "scripts/_onboarding/cli.py"
         _add_script(copy, dst, write=False)
         (copy / "dev" / "real-folder").mkdir()
-        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
+        (copy / "scripts").mkdir(exist_ok=True)
         make_symlink(copy / "scripts" / "_onboarding", copy / "dev" / "real-folder")
         return dst
 
@@ -2188,7 +2217,7 @@ def test_a_kept_file_is_not_an_error_and_is_named(
 ) -> None:
     _add_script(project, SCRIPT, data=_shipped_versions(SCRIPT)[-1] + b"# mine\n")
     _add_script(project, SCRIPT_2)
-    (project / "scripts" / "_onboarding").mkdir()
+    (project / "scripts" / "_onboarding").mkdir(parents=True)
     _add_script(project, "scripts/_onboarding/cli.py", write=False)
     (project / "scripts" / "_onboarding" / "cli.py").mkdir()
     _commit_all(project)
@@ -2293,7 +2322,7 @@ def _pristine_retirement_install(tmp_path_factory: pytest.TempPathFactory) -> Pa
 
 
 @pytest.fixture
-def retirement_project(_pristine_retirement_install: Path, tmp_path: Path) -> Path:
+def retirement_project(_pristine_retirement_install: Path, tmp_path: Path, historical_rows) -> Path:
     copy = tmp_path / "project"
     _copy_project(_pristine_retirement_install, copy)
     return copy
@@ -2427,14 +2456,14 @@ def test_an_untouched_copy_of_the_old_graph_runner_is_removed_and_an_edited_one_
 
 
 @pytest.mark.parametrize("runner", [
-    "scripts/content_scan_runner.py",  # v0.3.0 to v0.7.0, the oldest layout the list carries
+    "scripts/content_scan_runner.py",  # historical fixture
     "dev/tools/content_scan_runner.py",  # v0.8.0 to v0.10.1
 ])
 def test_an_untouched_content_scan_runner_is_removed_and_an_edited_one_is_kept_and_named(
     retirement_project: Path, capsys: pytest.CaptureFixture[str], runner: str,
 ) -> None:
     """The self-audit moved into ``content_scan.py --audit``, so an unedited
-    runner from any release goes with its lock record; one the project edited is
+    runner in the tested window goes with its lock record; one the project edited is
     kept, named, and keeps its lock record, and the upgrade goes on (nothing
     loads the old runner any more)."""
     versions = _shipped_versions(runner)
@@ -2850,23 +2879,22 @@ def test_a_blocked_name_still_refuses_bare_finalize_with_exit_1(
         _copy_project(retirement_project, copy)
         dst = setup(copy)
         _commit_retirement_state(copy)
-        before = _tree_state(copy / "scripts")
+        watched = copy / Path(dst).parts[0]
+        before = _tree_state(watched)
         lock_before = (copy / "dev/.cairn/cairn-lock.yml").read_bytes()
         code, _out, err = _finalize_retirement(capsys, copy)
         assert code == 1, (name, err)
         assert dst in err and dst in _records(copy), name
-        assert _tree_state(copy / "scripts") == before
+        assert _tree_state(watched) == before
         assert (copy / "dev/.cairn/cairn-lock.yml").read_bytes() == lock_before
 
     def dangling(copy: Path) -> str:
         _add_script(copy, write=False)
-        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
         make_symlink(copy / SCRIPT, copy / "dev" / "nowhere")
         return SCRIPT
 
     def folder(copy: Path) -> str:
         _add_script(copy, write=False)
-        (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
         (copy / SCRIPT).mkdir()
         return SCRIPT
 
