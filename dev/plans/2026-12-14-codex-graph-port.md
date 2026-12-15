@@ -1,10 +1,10 @@
 # Plan: Keep end-to-end graph checks at release
 
 **Source proposal**: dev/proposals/archive/2026-12-14-codex-graph-port.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-14
-**Reviews**: plan usual fb8f562bf (Codex, 2026-12-14)
+**Reviews**: plan usual fb8f562bf (Codex, 2026-12-14); code usual 8cbeb12ff (Codex, 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Working agreements](../rules/working-agreements.md)
 
 ## Build summary
