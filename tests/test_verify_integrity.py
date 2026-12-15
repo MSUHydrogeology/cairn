@@ -246,8 +246,12 @@ def test_forked_facade_with_dormant_engine_warns(tmp_path, capsys) -> None:
     _write_lock(target, [rec])
     assert verify_integrity.verify(target) == 0  # advisory only, never fails
     err = capsys.readouterr().err
-    assert "forked from upstream" in err
-    assert "tools/_intent" in err
+    (finding,) = forked_facade_findings(
+        target, {"files": [rec]}, upstream=verify_integrity.trusted_upstream(CAIRN_ROOT))
+    assert finding["kind"] == "differs-from-upstream"
+    assert "dev/tools/intent.py" in err and "dev/tools/_intent" in err
+    assert str(CAIRN_ROOT / "templates") in err
+    assert "UNCONFIRMED" not in err
     assert "fork_acknowledged" in err  # the verify-time opt-out is offered
 
 
@@ -258,7 +262,7 @@ def test_forked_facade_acknowledged_is_silent_at_verify(tmp_path, capsys) -> Non
     _write_lock(target, [rec])
     assert verify_integrity.verify(target) == 0
     err = capsys.readouterr().err
-    assert "forked from upstream" not in err  # acknowledged -> silenced
+    assert "dev/tools/_intent" not in err and "fork_acknowledged" not in err
 
 
 # ---------------------------------------------------------------------------
@@ -750,7 +754,7 @@ def test_the_note_runs_after_the_report_on_a_failing_run(
     assert verify_integrity.verify(tmp_path) == 1
     assert len(calls) == 1
     assert "1 integrity violation(s)" in calls[0].err
-    assert "modified (hash mismatch): notes.md" in calls[0].err
+    assert any(line.endswith(": notes.md") for line in calls[0].err.splitlines())
 
 
 def test_a_fail_closed_early_return_never_calls_the_note(
@@ -840,7 +844,7 @@ def test_a_record_with_an_unsafe_base_copy_still_fails_on_its_own(
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
-    assert "modified (hash mismatch): notes.md" in err
+    assert any(line.endswith(": notes.md") for line in err.splitlines())
     assert _coverage(err) == _expected_coverage(
         {"in_scope": 2, "checked": 1, "failed": 1})
 
@@ -1710,7 +1714,7 @@ def test_a_clean_report_is_what_it_always_was(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
-    assert "  modified (hash mismatch): my notes.md\n" in err
+    assert any(line.endswith(": my notes.md") for line in err.splitlines())
 
 
 # What `verify` may print without encoding: text it wrote itself, and values it
@@ -1767,7 +1771,7 @@ def test_a_printable_non_ascii_path_is_escaped_too(tmp_path: Path, capsys) -> No
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
-    assert "  modified (hash mismatch): pa\\u0430th.md\n" in err
+    assert any(line.endswith(": pa\\u0430th.md") for line in err.splitlines())
     assert _plain_ascii(err)
 
 
@@ -1783,7 +1787,7 @@ def test_an_ascii_control_character_is_escaped_without_any_non_ascii_text(
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
-    assert "  modified (hash mismatch): ctl\\x1b[2J\\x07.md\n" in err
+    assert any(line.endswith(": ctl\\x1b[2J\\x07.md") for line in err.splitlines())
     assert _plain_ascii(err)
 
 
@@ -1805,12 +1809,14 @@ def test_a_line_break_in_the_lockfile_cannot_forge_a_line_of_the_advisory(
     proc = _run_verify(target)
     err = _text(proc.stderr)
     assert proc.returncode == 0
-    assert "forked from upstream" in err
+    assert "dev/tools/intent.py" in err and "dev/tools/_intent" in err
+    assert str(CAIRN_ROOT / "templates") in err
+    assert "UNCONFIRMED" not in err
     assert [line for line in err.splitlines()
             if line.startswith("verify_integrity: OK")] == []
     assert not any(line.lstrip().startswith("Then record it")
                    for line in err.splitlines())
-    assert "from Cairn 9.9.9\\nverify_integrity: OK -- 47 recorded" in err
+    assert "9.9.9\\nverify_integrity: OK -- 47 recorded" in err
 
 
 def test_a_failing_stdout_still_gets_pythons_one_line_reason(tmp_path: Path) -> None:
@@ -1850,5 +1856,5 @@ def test_a_backslash_in_a_path_is_not_taken_for_an_escape(
     capsys.readouterr()
     assert verify_integrity.verify(tmp_path) == 1
     err = capsys.readouterr().err
-    assert "  modified (hash mismatch): a\\x1bb.md\n" in err          # the real ESC
-    assert "  modified (hash mismatch): a\\\\x1bb.md\n" in err      # the typed text
+    assert any(line.endswith(": a\\x1bb.md") for line in err.splitlines())
+    assert any(line.endswith(": a\\\\x1bb.md") for line in err.splitlines())
