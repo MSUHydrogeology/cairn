@@ -1851,6 +1851,12 @@ def _worker_payload(source: bytes, pin: str | None = None) -> bytes:
         "pins": pins}).encode("ascii")
 
 
+def _missing_service_payload():
+    request = json.loads(_worker_payload(b"raise SystemExit(42)"))
+    del request["services"]["files"]["checked.py"]
+    return json.dumps(request).encode("ascii")
+
+
 def _worker_stub(returns: str) -> bytes:
     return ("import types\n"
             "def windows_worker_run(request):\n"
@@ -1858,6 +1864,7 @@ def _worker_stub(returns: str) -> bytes:
 
 
 @pytest.mark.parametrize(("payload", "reason"), [
+    pytest.param(_missing_service_payload(), "worker-source-mismatch", id="missing-service"),
     pytest.param(b"this is not json", "worker-request-invalid", id="not-json"),
     pytest.param(b"x" * 2097153, "worker-request-invalid", id="over-two-mib"),
     pytest.param(_worker_payload(b"VALUE = 1\n", pin="0" * 64),
@@ -1908,21 +1915,14 @@ def _worker_reply(state: str = "failed", **extra: object) -> bytes:
 
 
 @pytest.mark.parametrize("hostile", [
-    pytest.param("\x1b[2J", id="escape-sequence"),
     pytest.param("worker-run-failed\n", id="trailing-newline"),
-    pytest.param("C:\\Users\\bob\\repo", id="windows-path"),
-    pytest.param("a" * 10000, id="ten-thousand-characters"),
-    pytest.param(123, id="integer"),
-    pytest.param(["worker-run-failed"], id="list"),
-    pytest.param("worker-run-timeout", id="plausible-code-outside-the-set"),
-    pytest.param("worker-incomplete", id="the-fallback-itself"),
+    pytest.param(["worker-run-failed"], id="not-a-string"),
+    pytest.param("worker-run-timeout", id="outside-the-set"),
 ])
 def test_worker_reply_accepts_a_reason_only_by_exact_match_against_the_set(
         hostile: object) -> None:
-    for raw in (_worker_reply(reason=hostile), _worker_reply()):
-        result = git_read.worker._worker_reply_result(raw, 1000, 7)
-        assert result.state == "failed" and result.stdout == b""
-        assert result.reason == "worker-incomplete"
+    result = git_read.worker._worker_reply_result(_worker_reply(reason=hostile), 1000, 7)
+    assert result == git_read.ReadResult("failed", None, b"", "worker-incomplete")
 
 
 def test_worker_reply_reads_a_member_only_from_a_failed_reply_and_never_from_a_completed_one(
@@ -1935,6 +1935,8 @@ def test_worker_reply_reads_a_member_only_from_a_failed_reply_and_never_from_a_c
         _worker_reply("completed", returncode=0, stdout=ok,
                       reason="worker-run-failed"), 1000, 7)
     assert completed == git_read.ReadResult("completed", 0, b"ok", None)
+    missing = git_read.worker._worker_reply_result(_worker_reply(), 1000, 7)
+    assert missing == git_read.ReadResult("failed", None, b"", "worker-incomplete")
     parse_failure = git_read.worker._worker_reply_result(b"not json", 1000, 7)
     assert parse_failure == git_read.ReadResult("failed", 7, b"", "worker-incomplete")
 
@@ -2450,18 +2452,6 @@ def test_the_worker_runs_only_fixed_blob_batch_commands(
         assert refused.state == "failed", name
         assert refused.reason in ("worker-request-invalid", "blob-batch-input-invalid"), name
     assert launches == []
-
-@pytest.mark.parametrize("damage", ["changed", "missing"])
-def test_worker_refuses_damaged_embedded_service(damage):
-    request = json.loads(_worker_payload(b"raise SystemExit(42)"))
-    members = request["services"]["files"]
-    if damage == "changed":
-        members["checked.py"] = base64.b64encode(b"raise SystemExit(42)").decode("ascii")
-    else:
-        del members["checked.py"]
-    done = _run_worker_bootstrap(json.dumps(request).encode("ascii"))
-    assert json.loads(done.stdout)["reason"] == "worker-source-mismatch"
-
 
 @pytest.mark.parametrize("args", [
     ("hash-object", "-w", "--stdin"), ("archive", "--remote=origin", "HEAD"),

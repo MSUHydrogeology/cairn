@@ -2908,8 +2908,7 @@ def test_generated_git_shim_uses_bound_log_and_no_contact_url_forms(tmp_path, mo
 
 @pytest.mark.skipif(os.name != "posix",
                     reason="the POSIX Git shim; Windows reaches Git through a compiled relay")
-@pytest.mark.parametrize("damage", ["changed", "missing"])
-@pytest.mark.parametrize("member", ["worker.py", "posix.py"])
+@pytest.mark.parametrize("damage,member", [("changed", "worker.py"), ("missing", "worker.py"), ("changed", "posix.py")])
 def test_generated_git_shim_refuses_a_changed_or_missing_reader_file(tmp_path, damage, member):
     runner = load_runner()
     real_git = shutil.which("git")

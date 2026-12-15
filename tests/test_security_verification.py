@@ -340,6 +340,7 @@ class TestRegistryIntegrity:
 
 class TestDispatchBehavior:
 
+    # Declared exception (internal hook): shorten the fixed child deadline for a ready worker.
     @pytest.mark.parametrize("action,detail", [
         ("time.sleep(15)", "timed out"),
         ("print('x' * 100000, flush=True); time.sleep(15)", "byte cap"),
@@ -389,25 +390,6 @@ class TestDispatchBehavior:
         assert argv[6] == str(tmp_path / "dev/tools/security.py")
         assert argv[8:] == ["fixture", *entry.argv_mode]
         assert entry.argv_mode == ("local", "--child-document")
-
-    # Declared exception (internal hook): Hook: _CHILD_TIMEOUT_S lowered; the real ceiling is 60 s with no public override.
-    def test_child_timeout_is_degraded(
-            self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Raises the timeout constant above the sleep (never deletes
-        the bound, which would hang the suite)."""
-        monkeypatch.setattr(mod, "_CHILD_TIMEOUT_S", 0.2)
-        module_id = "widget-security"
-        runner_rel = "scripts/widget_security.py"
-        script = "import time\ntime.sleep(5)\n"
-        runner_rec = _write_file(tmp_path, runner_rel, script.encode())
-        records = {runner_rel: runner_rec}
-        entry = _entry(module_id, runner_repository_path=runner_rel)
-        _admit_fixture(monkeypatch, tmp_path, entry, records)
-
-        leg = mod._evaluate_capability(module_id, tmp_path, records)
-        assert leg["aggregate"] == mod.DEGRADED
-        assert "timed out" in leg["detail"]
-
 
 # ===========================================================================
 # Parent-computed binding

@@ -1068,12 +1068,17 @@ def test_public_cli_enforces_total_parser_deadline(tmp_path: Path) -> None:
 
 
 # Declared exception (internal hook): Hook: _collector_with_test_limits copies the trusted script with scaled budget constants; production budgets cannot be reached in test time.
-def test_outer_timeout_releases_nested_parser_lock(tmp_path: Path) -> None:
+def test_public_cli_enforces_whole_command_deadline(tmp_path: Path) -> None:
     fixture = tmp_path / "fixture"
     fixture.mkdir()
-    (fixture / "source.py").write_text("value = 1", encoding="utf-8")
+    marker = tmp_path / "executed"
+    body = (f"import pathlib\npathlib.Path({str(marker)!r}).touch()\n"
+            + "value = 1\n" * 80_000)
+    (fixture / "large.py").write_text(body, encoding="utf-8")
+    collector_dir = tmp_path / "collector"
+    collector_dir.mkdir()
     collector = _collector_with_test_limits(
-        tmp_path, PER_FILE_SECONDS=10.0, COMMAND_SECONDS=3.0)
+        collector_dir, PER_FILE_SECONDS=10.0, PARSER_SECONDS=20.0, COMMAND_SECONDS=3.0)
     lock = tmp_path / "parser.lock"
     ready = tmp_path / "ready"
     source = collector.read_text(encoding="utf-8")
@@ -1095,6 +1100,8 @@ if sys.argv[1:2] == [_WORKER_PARSE]:
     collector.write_text(source.replace(entry, delay + entry), encoding="utf-8")
     completed, result = _run(fixture, script=collector, timeout=10)
     assert ready.exists() and completed.returncode == 1
+    assert result["status"] == "incomplete" and result["files"] == []
+    assert not marker.exists()
     assert "command-time-limit" in {row["code"] for row in result["diagnostics"]}
     with lock.open("r+b") as stream:
         if os.name == "nt":
@@ -1103,28 +1110,6 @@ if sys.argv[1:2] == [_WORKER_PARSE]:
         else:
             import fcntl
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-
-# Declared exception (internal hook): Hook: scaled command limit in a trusted collector copy.
-def test_public_cli_enforces_whole_command_deadline(tmp_path: Path) -> None:
-    fixture = tmp_path / "fixture"
-    fixture.mkdir()
-    marker = fixture / "executed"
-    body = (f"import pathlib\npathlib.Path({str(marker)!r}).touch()\n"
-            + "value = 1\n" * 80_000)
-    (fixture / "large.py").write_text(body, encoding="utf-8")
-    collector_dir = tmp_path / "collector"
-    collector_dir.mkdir()
-    bounded = _collector_with_test_limits(
-        collector_dir, PER_FILE_SECONDS=10.0, PARSER_SECONDS=20.0,
-        COMMAND_SECONDS=0.2)
-    completed, result = _run(fixture, script=bounded, timeout=10)
-    assert completed.returncode == 1
-    assert result["status"] == "incomplete"
-    assert "command-time-limit" in {
-        item["code"] for item in result["diagnostics"]}
-    assert result["files"] == []
-    assert not marker.exists()
 
     positive = _collector_with_test_limits(
         collector_dir, PER_FILE_SECONDS=10.0, PARSER_SECONDS=20.0,

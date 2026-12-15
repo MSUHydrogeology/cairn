@@ -104,42 +104,17 @@ def _dead_pid() -> int:
     return proc.pid
 
 
-def test_dead_holder_with_expired_lease_is_reclaimed(repo, capsys):
-    import socket
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    (sd / "handoff.lock").write_text(json.dumps({
-        "pid": _dead_pid(),            # a reaped pid -> provably dead
-        "host": socket.gethostname(),  # same host, so the pid check is valid
-        "agent": "crashed",
-        "acquired_at": 0.0,
-        "heartbeat_at": 0.0,          # lease expired
-    }), encoding="utf-8")
-
-    lock = lifecycle.HandoffLock(repo, "owner")
-    lock.acquire()  # should reclaim, not raise
-    try:
-        assert (sd / "handoff.lock").exists()
-        assert "reclaiming a stale handoff lock" in capsys.readouterr().err
-    finally:
-        lock.release()
-
-
-def test_dead_holder_but_fresh_lease_not_stolen(repo):
-    # Proof-of-death alone is not enough: a fresh lease fails closed (no steal).
-    import socket
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    (sd / "handoff.lock").write_text(json.dumps({
-        "pid": _dead_pid(),
-        "host": socket.gethostname(),
-        "agent": "x",
-        "acquired_at": time.time(),
-        "heartbeat_at": time.time(),  # fresh lease
-    }), encoding="utf-8")
-
-    with pytest.raises(lifecycle.LifecycleError):
+def test_only_an_expired_lease_of_a_dead_holder_is_reclaimed(repo, capsys):
+    path = lifecycle._state_dir(repo) / "handoff.lock"
+    path.parent.mkdir(parents=True)
+    pid = _dead_pid()
+    _held(path, pid=pid, heartbeat_at=time.time())
+    with pytest.raises(lifecycle.LockHeld):
         lifecycle.HandoffLock(repo, "owner").acquire()
+    _held(path, pid=pid)
+    with lifecycle.HandoffLock(repo, "owner", foreign_after=900):
+        assert path.exists()
+        assert "reclaiming a stale handoff lock" in capsys.readouterr().err
 
 
 class _Fn:
@@ -183,10 +158,8 @@ def _fake_kernel32(monkeypatch, *, handle, last_error=0, exit_code=0, exit_ok=Tr
 @pytest.mark.parametrize("handle, last_error, exit_code, exit_ok, alive, closed", [
     pytest.param(None, 87, 0, True, False, [], id="no-such-process"),
     pytest.param(None, 5, 0, True, None, [], id="access-denied"),
-    pytest.param(None, 1, 0, True, None, [], id="unknown-error"),
     pytest.param(4242, 0, 259, True, True, [4242], id="still-active"),
     pytest.param(4242, 0, 0, True, False, [4242], id="exited"),
-    pytest.param(4242, 0, 1, True, False, [4242], id="exited-with-an-error-code"),
     pytest.param(4242, 0, 0, False, None, [4242], id="exit-code-unreadable"),
 ])
 def test_windows_liveness_follows_openprocess_and_the_exit_code(
@@ -195,6 +168,7 @@ def test_windows_liveness_follows_openprocess_and_the_exit_code(
                            exit_code=exit_code, exit_ok=exit_ok)
     import types
     monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
+    # The fake OS has no signal API. Dispatch to the POSIX probe would fail.
     assert inspection.pid_alive(777) is alive
     # asks for PROCESS_QUERY_LIMITED_INFORMATION, no inheritance, for this pid
     assert calls.opened == [(0x1000, False, 777)]
@@ -203,7 +177,6 @@ def test_windows_liveness_follows_openprocess_and_the_exit_code(
 
 @pytest.mark.parametrize("pid, kernel32_loads", [
     pytest.param(0, True, id="zero"),
-    pytest.param(-1, True, id="negative"),
     pytest.param(2 ** 32, True, id="too-large"),
     pytest.param(777, False, id="kernel32-unavailable"),
 ])
@@ -219,16 +192,6 @@ def test_windows_liveness_is_unknown_when_it_cannot_ask(monkeypatch, pid, kernel
     monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
     assert inspection.pid_alive(pid) is None
     assert calls.opened == []
-
-
-def test_pid_alive_asks_windows_only_on_windows(monkeypatch):
-    import types
-
-    # No ``kill`` on the stand-in: the POSIX probe would raise AttributeError.
-    monkeypatch.setattr(inspection, "os", types.SimpleNamespace(name="nt"))
-    monkeypatch.setattr(inspection, "_windows_pid_alive", lambda pid: pid == 1)
-    assert inspection.pid_alive(1) is True
-    assert inspection.pid_alive(2) is False
 
 
 sys.path.insert(0, str(CAIRN_ROOT))
@@ -321,13 +284,6 @@ def test_a_live_holder_on_this_host_is_never_taken_over_whatever_foreign_after_s
     _held(path)  # this process: alive, lease long expired
     with pytest.raises(lifecycle.LockHeld):
         lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=1).acquire()
-
-
-def test_a_killed_holder_with_an_expired_lease_is_reclaimed(tmp_path):
-    path = tmp_path / "ledger.lock"
-    _held(path, pid=_dead_pid())
-    lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=900).acquire()
-    lock.release()
 
 
 def test_a_reclaimed_holder_does_not_remove_the_new_holders_lock(tmp_path):

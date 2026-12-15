@@ -351,9 +351,8 @@ def test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX hard links and descriptor mode setting")
 @pytest.mark.native("posix")
-@pytest.mark.parametrize("when", ("created", "chmod"))
 def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_deleting_unowned_name(
-        tmp_path, monkeypatch, when):
+        tmp_path, monkeypatch):
     from install import scaffold
     from install._scaffold import security as S
 
@@ -364,31 +363,19 @@ def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_dele
     victim = tmp_path / "victim"
     victim.write_bytes(b"outside\n")
     victim.chmod(0o600)
-    real_fchmod = S.os.fchmod
     staged_names: list[Path] = []
-
-    def swap():
-        staged = next(target.glob("*.tmp"))
-        staged_names.append(staged)
-        staged.unlink()
-        os.link(victim, staged)
-
-    def swap_then_chmod(fd, mode):
-        swap()
-        real_fchmod(fd, mode)
-
     real_open = os.open
 
     def swap_on_create(path, flags, *args, **kwargs):
         fd = real_open(path, flags, *args, **kwargs)
-        if flags & os.O_EXCL and Path(path).parent == target:
-            swap()
+        staged = Path(path)
+        if flags & os.O_EXCL and staged.parent == target:
+            staged_names.append(staged)
+            staged.unlink()
+            os.link(victim, staged)
         return fd
 
-    if when == "created":
-        monkeypatch.setattr(os, "open", swap_on_create)
-    else:
-        monkeypatch.setattr(os, "fchmod", swap_then_chmod)
+    monkeypatch.setattr(os, "open", swap_on_create)
     with pytest.raises(scaffold.ScaffoldSecurityError, match="staged file changed"):
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
     assert staged_names and staged_names[0].is_file()

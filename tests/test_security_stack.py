@@ -1628,20 +1628,6 @@ def test_a_t1_boundary_failure_status_is_degraded_never_clean(orchb, tmp_path,
         assert tier != orchb._AGG_CLEAN
 
 
-# Declared exception (internal hook): Hook: _TOOL_TIMEOUT_S lowered; the real timeout is 900 s, no public override.
-def test_a_t2_timeout_is_enforced_and_bounded(orchb, monkeypatch):
-    # A-t2. The timeout EXISTS: a child that sleeps far past the cap is killed,
-    # the boundary reports "timeout", and the call returns inside a wall-clock
-    # bound. Asserting the bound (rather than settling for a hang) keeps a
-    # regression from turning this into an unbounded job.
-    monkeypatch.setattr(orchb, "_TOOL_TIMEOUT_S", 1.5)
-    started = time.monotonic()
-    run = orchb._run_tool(_probe("import time; time.sleep(25)"), label="sleeper")
-    elapsed = time.monotonic() - started
-    assert run.status.startswith("timeout"), run.status
-    assert elapsed < 10, f"timeout not enforced: {elapsed:.1f}s"
-
-
 # Declared exception (internal hook): Hook: _run_tool with a hostile probe child; tools run as `python -I -m <tool>`, so no PATH stand-in reaches the boundary.
 def test_a_t3_invalid_utf8_is_recorded_not_raised(orchb):
     # A-t3. One invalid byte used to raise UnicodeDecodeError out of _run_tool,
@@ -1708,31 +1694,15 @@ def test_a_t5_control_characters_cannot_forge_a_report_line(orchb, capsys):
 
 
 # Declared exception (internal hook): Hook: _TOOL_TIMEOUT_S/_TOOL_KILL_GRACE_S lowered; real timeout 900 s, no public override.
-def test_a_t6_descendants_do_not_outlive_the_timeout(orchb, tmp_path,
-                                                     monkeypatch):
-    # A-t6. A tool that detaches a helper must not leave it running past the
-    # timeout. Oracle: the grandchild's own observable side effect (a sentinel
-    # file it writes AFTER the parent's deadline), not any status this code
-    # returns.
-    sentinel = tmp_path / "grandchild-survived.txt"
-    # The path sits inside a string literal of the child's source, so a Windows
-    # path needs its backslashes doubled there (the grandchild still reads it raw).
-    escaped_sentinel = str(sentinel).replace("\\", "\\\\")
-    child = (
-        "import subprocess, sys, time\n"
-        "subprocess.Popen([sys.executable, '-I', '-c',\n"
-        "    \"import signal, time, pathlib; \"\n"
-        "    \"signal.signal(signal.SIGTERM, signal.SIG_IGN); \"\n"
-        "    \"time.sleep(3); \"\n"
-        f"    \"pathlib.Path(r'{escaped_sentinel}').write_text('survived')\"])\n"
-        "time.sleep(120)\n"
-    )
+def test_a_t6_descendants_do_not_outlive_the_timeout(orchb, tmp_path, monkeypatch):
+    # The lock proves the helper started and exited before the caller returned.
     monkeypatch.setattr(orchb, "_TOOL_TIMEOUT_S", 1.5)
     monkeypatch.setattr(orchb, "_TOOL_KILL_GRACE_S", 0.5)
-    run = orchb._run_tool(_probe(child), label="spawner")
+    started = time.monotonic()
+    run = orchb._run_tool(_probe(descendant_probe(tmp_path, "time.sleep(120)")), label="spawner")
+    assert time.monotonic() - started < 10
     assert run.status == "timeout", run.status
-    time.sleep(4)
-    assert not sentinel.exists(), "grandchild outlived the timeout"
+    assert_descendant_stopped(tmp_path)
 
 
 def descendant_probe(folder, action):

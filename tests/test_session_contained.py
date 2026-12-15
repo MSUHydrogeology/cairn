@@ -61,23 +61,6 @@ def _load() -> ModuleType:
 lifecycle = _load()
 
 
-def test_read_regular_bytes_reads_the_checked_existing_file(tmp_path):
-    root = tmp_path.resolve()
-    target = root / "receipt.json"
-    target.write_bytes(b'{"schema":"cairn-skill-copy-receipts/1"}\n')
-    assert lifecycle.read_regular_bytes(target, root=root) == target.read_bytes()
-
-
-def test_read_regular_bytes_refuses_a_link_without_reading_its_target(tmp_path):
-    target = _stand_in(tmp_path)
-    root = tmp_path.resolve()
-    link = root / "receipt.json"
-    os.symlink(target, link)
-    with pytest.raises((OSError, lifecycle.LifecycleError)):
-        lifecycle.read_regular_bytes(link, root=root)
-    assert target.read_text(encoding="utf-8") == _STAND_IN_TEXT
-
-
 def _call_with_timeout(function, *args, seconds: float = 5.0):
     import threading
 
@@ -142,22 +125,6 @@ def test_a_failed_write_leaves_no_temporary_file_and_keeps_the_old_bytes(tmp_pat
     monkeypatch.undo()
     assert target.read_bytes() == b"old\n"
     assert [path.name for path in root.iterdir()] == ["target"]
-
-
-@pytest.mark.skipif(os.name != "posix" or not hasattr(os, "fchmod"), reason="descriptor mode setting is POSIX-only")
-@pytest.mark.native("posix")
-def test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name(tmp_path, monkeypatch):
-    target = tmp_path.resolve() / "target"
-    target.write_bytes(b"old\n")
-    target.chmod(0o640)
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("the mode was set by name, which follows a link")
-
-    monkeypatch.setattr(lifecycle.os, "chmod", forbidden)
-    lifecycle.write_replacing(target, b"new\n")
-    assert target.read_bytes() == b"new\n"
-    assert (target.stat().st_mode & 0o777) == 0o640
 
 
 # --- the read options the Meter and the graph use ----------------------------
@@ -271,12 +238,13 @@ def test_a_name_inside_an_open_folder_that_is_linked_is_refused_and_a_raising_re
 
 def test_follow_links_reads_through_a_link_to_a_regular_file_and_never_opens_a_pipe(tmp_path):
     root = tmp_path.resolve()
-    (root / "real.toml").write_bytes(b"x = 1\n")
-    _make_link(root / "link.toml", root / "real.toml")
+    target = _stand_in(tmp_path)
+    _make_link(root / "link.toml", target)
     with pytest.raises(lifecycle.LifecycleError):
         lifecycle.read_regular_bytes(root / "link.toml", root=root)
+    assert target.read_text(encoding="utf-8") == _STAND_IN_TEXT
     assert lifecycle.read_regular_bytes(
-        root / "link.toml", root=root, follow_links=True) == b"x = 1\n"
+        root / "link.toml", root=root, follow_links=True) == target.read_bytes()
     if hasattr(os, "mkfifo"):
         os.mkfifo(root / "pipe")
         _make_link(root / "pipelink", root / "pipe")
@@ -344,10 +312,16 @@ def test_mode_is_set_on_the_new_file_over_the_kept_mode_and_sync_flushes_to_disk
     target = tmp_path / "ledger.json"
     target.write_bytes(b"old")
     target.chmod(0o644)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the mode was set by name, which follows a link")
+
+    monkeypatch.setattr(lifecycle.os, "chmod", forbidden)
     synced = []
     real_fsync = os.fsync
     monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(fd), real_fsync(fd))[1])
-    lifecycle.write_replacing(target, b"new", mode=0o600, sync=True)
-    assert (target.stat().st_mode & 0o777) == 0o600 and synced
+    lifecycle.write_replacing(target, b"new", mode=0o640, sync=True)
+    assert (target.stat().st_mode & 0o777) == 0o640 and synced
     lifecycle.write_replacing(target, b"newer")
-    assert (target.stat().st_mode & 0o777) == 0o600
+    assert target.read_bytes() == b"newer"
+    assert (target.stat().st_mode & 0o777) == 0o640
