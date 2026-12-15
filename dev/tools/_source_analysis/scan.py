@@ -402,6 +402,8 @@ class Language:
       reference with an unsettled target. The resolve callback
       receives ``(reference, source path, config)`` and returns the path candidates, search-order flag and missing
       outcome in ``core/facts.py``.
+    - ``call_continues`` receives the function's code lines so far and its next line at the same depth. It says
+      whether that line continues the function's statement. ``call_shadows`` returns parameters that shadow bindings.
     - ``doc`` matches the marker of a line comment that can hold a definition's block; a language with ``/* */``
       block comments also reads one such block, and one with a ``triple`` quote reads a docstring that opens the
       definition. A language without ``doc`` reads no function block.
@@ -438,6 +440,8 @@ class Language:
     public: object = None
     links: object = None
     resolve: object = None
+    call_continues: object = None
+    call_shadows: object = None
     extra_names: re.Pattern = None
     doc: re.Pattern = None
     containers: tuple = ()
@@ -599,6 +603,25 @@ def join_relative(reference, path):
     return None if joined.startswith(('..', '/')) else joined
 
 
+def _call_body(number, own, code, depth, continues):
+    """Collect the lines of a definition that supply its path references and calls."""
+    level = depth[number - 1]
+    if continues is None:
+        body = sorted(n for n in own if code[n - 1] and
+                      (n == number or depth[n - 1] is None or depth[n - 1] > level))
+        return body, '\n'.join(code[n - 1] for n in body)
+    body, lines = [number], [code[number - 1]]
+    for n in sorted(own):
+        if n <= number or not code[n - 1]:
+            continue
+        at = depth[n - 1]
+        if at is not None and at <= level and (at < level or not continues(lines, code[n - 1])):
+            break
+        body.append(n)
+        lines.append(code[n - 1])
+    return body, '\n'.join(lines)
+
+
 def table_parser(language):
     """Build the parser for a plugin's language table.
 
@@ -606,7 +629,8 @@ def table_parser(language):
     - Return a memoized parser that returns parsed facts or None for refused source.
     - Give each member of a container its own lines and its ``Promises:`` block, and its guard the lines of every
       enclosing container's own text. A container's guard covers the whole container.
-    - Keep path references and call spellings with the function that contains them.
+    - Keep path references and call spellings with the function that contains them, including reader-recognized
+      continuation lines. Exclude calls through parameters that the reader knows shadow visible bindings.
     """
     flags = re.IGNORECASE if language.fold else 0
     starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
@@ -669,13 +693,12 @@ def table_parser(language):
                 definitions.append(Definition(qualified, kind, visible, own, (span if members else own) | enclosing,
                                               promises, words(span if members else own), (first, last)))
                 if raw_links and kind == 'function':
-                    level = depth[number - 1]
-                    body = sorted(n for n in own if code[n - 1] and
-                                  (n == number or depth[n - 1] is None or depth[n - 1] > level))
+                    body, text = _call_body(number, own, code, depth, language.call_continues)
                     call_owners.update((n, qualified) for n in body)
-                    text = '\n'.join(code[n - 1] for n in body)
+                    shadows = language.call_shadows(text) if language.call_shadows else ()
                     calls = {match['name'].replace('::', '.') for match in _CALL.finditer(text) if match['name']}
-                    call_refs.setdefault(qualified, set()).update(calls - {name})
+                    call_refs.setdefault(qualified, set()).update(
+                        call for call in calls - {name} if call.split('.', 1)[0] not in shadows)
             for member in members:
                 add(member, qualified, [*chain, (name, line, visible)], enclosing | own)
 

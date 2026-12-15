@@ -229,7 +229,8 @@ def direct_users(index, path, name, module_name, *, include=None, details=False)
 
     Promises:
     - Follow alternative imports, direct aliases and literal-path loads.
-    - Follow a source reader's resolved bindings within the definitions where they are visible.
+    - Follow a source reader's resolved bindings within the definitions where they are visible. When the reader
+      supplies per-definition path call facts, an omitted definition has no path calls.
     - Count a same-file definition that names a member's last name part as a use of that member.
     - Include configured dispatch in the result and mark it as inferred in detailed evidence.
     - In detailed mode return each caller's relation and any available source line. With no target path, return
@@ -303,7 +304,7 @@ def _direct_users(index, module_name, include, details):
         path_imports = summary.get('readerNamedImports', {})
         scoped = summary.get('readerScopedImports', {})
         source_calls = summary.get('sourceCalls', {})
-        call_refs = summary.get('readerCallRefs', {})
+        call_refs = summary.get('readerCallRefs')
         holder_names = local_holders.get(home, {})
         for bound, owners in direct.items():
             for owner in owners & loaded.keys():
@@ -333,7 +334,7 @@ def _direct_users(index, module_name, include, details):
                 add(ref, direct[ref])
             if path_imports or qual_name in scoped:
                 imports = {**path_imports, **scoped[qual_name]} if qual_name in scoped else path_imports
-                uses = _path_uses(index, imports, call_refs.get(qual_name, refs))
+                uses = _path_uses(index, imports, refs if call_refs is None else call_refs.get(qual_name, set()))
                 for ref, targets in sorted(uses.items()) if details else uses.items():
                     add(ref, targets)
             call_spellings = {}

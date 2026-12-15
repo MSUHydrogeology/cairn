@@ -13,6 +13,7 @@ function's ``Promises:`` block is the ``#`` or roxygen ``#'`` comment directly a
 Promises:
 - The reader gives the core the facts ``scan.py`` describes; a refused file is opaque, never an error.
 - Match calls to functions brought into scope by a literal ``source`` path, within the importing function if local.
+- Keep a function's body with its declaration when the body starts on a later line, with or without braces.
 """
 
 import posixpath
@@ -23,11 +24,14 @@ from .. import scan
 ROLE = 'code'
 PLUGIN = 'r'
 
-_SOURCE = re.compile(
-    r"""(?<![\w.:$@])(?:base\s*::\s*)?(?:sys\.)?source\s*\(\s*(?:file\s*=\s*)?"""
-    r"""(?:(?P<quote>["'])(?P<path>[^"'\\\r\n]+)(?P=quote)(?=\s*[,)])|(?P<computed>))|"""
+_LITERAL = (
     r"""[rR](?P<raw_quote>["'])(?P<dashes>-*)(?:\([\s\S]*?\)|\{[\s\S]*?\}|\[[\s\S]*?\])(?P=dashes)(?P=raw_quote)|"""
     r"""'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`""")
+_SOURCE = re.compile(
+    r"""(?<![\w.:$@])(?:base\s*::\s*)?(?:sys\.)?source\s*\(\s*(?:file\s*=\s*)?"""
+    r"""(?:(?P<quote>["'])(?P<path>[^"'\\\r\n]+)(?P=quote)(?=\s*[,)])|(?P<computed>))|""" + _LITERAL)
+_FUNCTION_HEAD = re.compile(r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()')
+_PAREN_TOKEN = re.compile(_LITERAL + r'|[()]')
 
 
 def _visible(line, name, code):
@@ -61,12 +65,31 @@ def _raw_string(raw, at, word):
     return (_RAW_CLOSE[found[3]] + found[2] + found[1], found.end() - at) if found else None
 
 
+def _call_continues(lines, _next_line):
+    """Say whether the function signature still needs its body."""
+    text = '\n'.join(lines)
+    head = _FUNCTION_HEAD.match(text)
+    params = text[head.end():].lstrip()
+    if not head[0].endswith('('):
+        if not params:
+            return True
+        params = params[1:]
+    depth = 1
+    for token in _PAREN_TOKEN.finditer(params):
+        if token[0] == '(':
+            depth += 1
+        elif token[0] == ')':
+            depth -= 1
+            if depth == 0:
+                return not params[token.end():].strip()
+    return False
+
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.R', comment='#', quotes='', multiline='"\'`', raw_open=_raw_string, word_prefixes='.:@$',
-    starts=(
-        (r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()', 'function'),
-    ),
-    public=_visible, links=_links, resolve=_resolve, extra_names=_DOTTED_NAME, doc=re.compile(r"#'?"),
+    starts=((_FUNCTION_HEAD.pattern, 'function'),),
+    public=_visible, links=_links, resolve=_resolve, call_continues=_call_continues,
+    extra_names=_DOTTED_NAME, doc=re.compile(r"#'?"),
 )
 
 SOURCE_READER = scan.Reader(suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve)

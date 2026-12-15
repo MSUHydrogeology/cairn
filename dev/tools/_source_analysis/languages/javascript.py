@@ -18,6 +18,8 @@ Promises:
 - The reader gives the core the facts ``scan.py`` describes; a refused file is opaque, never an error.
 - Match a call through a named relative import to its exported definition. Keep local require bindings in the
   function that declares them.
+- Read calls in an arrow body continued on the next line. An identifier parameter takes precedence over an
+  import with the same spelling.
 """
 
 import re
@@ -131,6 +133,48 @@ def _regex_literal(raw, at, previous, last_word):
 
 
 _NAME = r'(?P<name>[A-Za-z_$][\w$]*)'
+_FUNCTION_HEAD = re.compile(r'(?:export\s+)?(?:default\s+)?(?:async\s+)?function\b\s*\*?\s*'
+                            + _NAME + r'\s*\(')
+_METHOD_HEAD = re.compile(r'(?:static\s+)?(?:async\s+)?(?:[gs]et\s+)?\*?\s*#?' + _NAME + r'\s*\(')
+_ARROW_HEAD = re.compile(r'(?:export\s+)?(?:const|let|var)\s+' + _NAME
+                         + r'\s*=\s*(?:async\s+)?(?:(?P<single>[A-Za-z_$][\w$]*)\s*=>|\()')
+_ARGUMENT_TOKEN = re.compile(_STRING + r'|[()[\]{},]|[A-Za-z_$][\w$]*')
+
+
+def _call_continues(lines, next_line):
+    """Keep a same-depth line after an unfinished arrow, assignment or function header."""
+    return (lines[-1].endswith(('=>', '=')) or
+            (next_line.startswith('{') and lines[-1].endswith(')') and
+             bool(_FUNCTION_HEAD.match(lines[0]) or _METHOD_HEAD.match(lines[0]))))
+
+
+def _call_shadows(text):
+    """Collect identifier parameters from a function, method or arrow header."""
+    arrow = _ARROW_HEAD.match(text)
+    head = arrow or _FUNCTION_HEAD.match(text) or _METHOD_HEAD.match(text)
+    if head is None:
+        return set()
+    if arrow and arrow['single']:
+        return {arrow['single']}
+    names, depth, at_start = set(), 1, True
+    for token in _ARGUMENT_TOKEN.finditer(text, head.end()):
+        word = token[0]
+        if word in ('(', '[', '{'):
+            if depth == 1:
+                at_start = False
+            depth += 1
+        elif word in (')', ']', '}'):
+            depth -= 1
+            if depth == 0:
+                return names if not arrow or text[token.end():].lstrip().startswith('=>') else set()
+        elif depth == 1 and word == ',':
+            at_start = True
+        elif depth == 1 and at_start and _IDENTIFIER.fullmatch(word):
+            names.add(word)
+            at_start = False
+    return set()
+
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.js', comment='//', block=('/*', '*/'), quotes='\'"', multiline='`',
     literal=_regex_literal, word_suffix=re.compile(r'!(?!=)'),
@@ -144,7 +188,7 @@ TABLE = scan.Language(
     containers=(r'(?:export\s+)?(?:default\s+)?class\s+[A-Za-z_$]',),
     members=((r'(?:static\s+)?(?:async\s+)?(?:[gs]et\s+)?\*?\s*(?P<name>#?[A-Za-z_$][\w$]*)\s*\(', 'function'),),
     member_public=_method_public,
-    public=_exported, links=_links, resolve=_resolve,
+    public=_exported, links=_links, resolve=_resolve, call_continues=_call_continues, call_shadows=_call_shadows,
 )
 
 SOURCE_READER = scan.Reader(suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve)
