@@ -57,3 +57,17 @@ Reviewed `5723c5187`. The plan accounts for the six existing comparisons and lea
 2. **Finish writing the observed bytes before giving Git the names.** Step 1 requires exclusive files and rejects short writes. A buffered write may report the requested length before a flush or close fails. In the planned `_verify_initial_blobs`, close each copy successfully before adding it to the Git input. Treat creation, writing, and close failures as checkout refusals. This also avoids relying on whether Git can reopen an outstanding Python file handle.
 
 I read the committed paths and did not run permanent tests or time the release route.
+
+## Plan review — Internal Security Review — GPT-6.3 Astra — 2026-12-15
+
+**Important. Show that initial verification stops a changed file before loading the reader.** In `dev/release/security_check.py` (lines 1060–1074), ordinary edits can stop at preflight. A refusal there tells us nothing about whether the new batch comparison protects reader startup. Checkout bytes can differ from the trusted commit even when Git reports a clean tree.
+
+In a disposable repository I marked a tracked file with `git update-index --assume-unchanged sample` and changed four bytes to four different bytes. The status command from line 218 returned empty output. Git's `hash-object --no-filters --stdin-paths` on a private numbered copy returned an ID different from `git rev-parse HEAD:sample`. Use this case for the planned public `--bandit` probe. Record successful preflight, refusal naming the file and commit at the initial comparison, and the command and result. The clean run supplies the positive control. This establishes a different guarantee from detecting a change after startup.
+
+**Foundations**
+
+1. **Reuse.** At `5723c5187`, the existing `_repository_object_format` (line 279) can establish the required ID width once per initial batch. The listing parser alone (line 323) decodes IDs without validating their width.
+2. **Coverage.** I traced all six calls. Keeping generated names on the initial Git route avoids widening `dev/tools/_git_read/reads.py` (lines 708–718). The portable sweep retains its separate hash check.
+3. **Simpler approach.** A disposable probe suffices. The existing changed-leaf test at `tests/release/test_security_check.py:102` calls the verifier directly.
+
+I ran the Git probe only. The implementation and release run remain unverified.
