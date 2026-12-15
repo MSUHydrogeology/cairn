@@ -74,3 +74,13 @@ I started the named graph checks on Mac, Linux and Windows at 27a1b31e3. The Mac
 4. Taken. Require confirmed death and preserve lock controls.
 5. Taken in code review. Confirm group absence after collecting a pipe worker, within the existing cleanup deadline. Preserve the separate timeout and output reasons.
 6. Taken in code review. State the public contracts for run_bandit and main in the release checker.
+
+## Plan change -- Codex -- 2026-12-14
+
+The Maintainer clarified the goal across all five plans as fewer tests and authorized one focused Security Review of the reductions. Count actual cases as well as functions. Preserve the distinct refusal classes, native marks, caller outcomes and negative controls. Compare against 8cd4ea4ca and the implementation at ecdbbf420.
+
+- In test_session_lock keep the real expired and fresh owner workflows. Remove the second dead-owner setup and the simulated Windows dispatch test where the remaining Windows API cases already prove dispatch without signals. Use one representative per error, exit and invalid PID branch. Exercise inability to inspect through an expired lease.
+- In test_session_contained use the successful read, default link refusal and mode preservation already exercised by the option cases. Retain checks on the link target and descriptor chmod, including the existing POSIX coverage. Keep path, handle and replacement refusals distinct.
+- In test_security_stack and test_security_verification keep one bounded timeout per caller with a ready descendant. Remove duplicate sleepers. Keep overflow, normal exit and uncertain cleanup distinct. In test_code_map combine the nested parser lock proof with the public command deadline and keep the successful parse control. Preserve forced Windows job closure and normal Git exit.
+- In test_git_read reduce repeated worker reply variants on the same closed reason check and duplicate missing-reason probes. Keep exact membership, malformed data, typed errors and non-disclosure. Cover changed and missing embedded inputs once per validation path. Use the existing worker bootstrap checks. In test_portable_security_sweeps pair the two corruption modes with the two member types instead of multiplying them. Keep the release reader refusal classes and 64-digit positive control. Use disposable probes for implementation details where no distinct external Promise remains.
+- Check staging substitutions in test_security_leaf against the same identity contract. Keep pre-snapshot and post-snapshot refusals, hard links and redirects, mode failure and real destination and victim checks.
