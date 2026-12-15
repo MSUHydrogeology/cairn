@@ -9,11 +9,11 @@
 
 ## Build summary
 
-Correct the installer's evidence for all 138 retired paths. Keep automatic removal for each proven release at its actual destination. Keep all other copies for the project to resolve.
+Limit automatic removal to the same releases that can upgrade directly. For 0.12.0 this means v0.10.0, v0.10.1, and v0.11.0. Leave older surviving copies alone.
 
 ## What exists
 
-In `install/_scaffold/config.py`, part of `_RETIRED_INSTALLS` gives multiple destinations the same versions. Other rows cite development commits. The initial check at `b7c7664eb` found 95 unmatched permissions and 17 inaccurate references across the table. The independent comparison found seven missing v0.2.0 versions. Replace 414 entries with 326 proven entries, keeping five manual-only rows. The old and new layouts can legitimately share bytes.
+The first repair at `c1f5ce7ce` checked all tags. The Maintainer then narrowed the window. Only 72 of 138 paths have versions that a supported starting release shipped. The three starting manifests identify five further moves handled by the layout catalog.
 
 Use the existing classifier in `install/_scaffold/upgrade.py`. It matches source and destination, reconstructs rendered files from cached templates, and checks the committed copy and replacement. Security guide review also uses this evidence. Keep the existing refusal and removal code. The manifest and the layout catalog answer different questions. A layout move cannot prove a release installed a version at its new path.
 
@@ -21,9 +21,9 @@ Use the existing classifier in `install/_scaffold/upgrade.py`. It matches source
 
 ## The work
 
-1. **Prove the inventory.** In private scratch, extract every tag from v0.2.0 through v0.11.0 independently. Run each tag's own installer manifest, check optional and profile mappings, and trace both ends of moves. Resolve annotated tags to commits. For each installed source, destination, and copy mode, require successful Git reads of the raw template, compute SHA-256, and record the blob ID. Identify any tagged versions missing from the table too. Stop on unavailable evidence.
-2. **Repair the table.** In `install/_scaffold/config.py`, keep one tuple for each distinct proven checksum at the exact destination, with its release commit and blob. Split shared destination lists where versions differ. Retain the two earlier guides, manual-only records, replacement advice, and row identities. A development reference to genuinely shipped bytes needs its provenance repaired. Remove only unsupported permissions. Do not generate a runtime lookup, change the lock format, or change layout cleanup. Check fixtures that use these rows and correct only invalid setup while preserving their public checks, guards, and negative controls.
-3. **Explain resolution.** In `install/UPGRADE.md`, cover moved copies, named retention or deletion, and the staged security guide. In `dev/release/RELEASE_PROCESS.md`, compare all records to every release, including earlier tags. Name the earlier bootstrap installer. Require complete coverage in both directions and preserve the failed-read stop. Add the adopter-facing change to `CHANGELOG.md` under 0.12.0 at closeout. No doctrine change.
+1. **Prove the inventory.** Use each direct starting tag and the candidate. Include every tag of the preceding two minor releases and any earlier tags of the current minor. Compare source, path, copy mode, and optional mappings. Resolve annotated tags to commits and check both ends of moves. Stop on failed Git reads before hashing.
+2. **Repair the table.** In `install/_scaffold/config.py`, keep one record per retired destination, with each distinct supported checksum, release commit, and blob. Delete expired records and versions. Keep the existing classifier, lock format, replacement checks, and layout handling. In `tests/test_installer_state_checks.py`, `tests/test_upgrade_edit_check_runs_no_project_programs.py`, and `tests/release/test_upgrade_removes_retired_files.py`, use supported examples or isolated fixture records for historical cases. Preserve the refusal classes, negative controls, and host checks. The earlier failed pair needs two genuinely different versions of one script.
+3. **Explain resolution.** Align `install/UPGRADE.md`, `dev/release/RELEASE_PROCESS.md`, and the 0.12.0 changelog. Check both directions within the window. Keep the failed-read stop. Record the 1.0 review of upgrade support and retirements under deferred work in `dev/PLANNING.md`. No change to direct upgrade routes.
 
 ## Scope check
 
@@ -31,8 +31,8 @@ An adopter controls its files, lock, and cached text. Removing an unproven diges
 
 ## Shown working
 
-- Compare all 138 rows independently against the tags, including absent permissions, duplicate versions, and commit and blob identity. Compare the manifests for v0.11.0 and the candidate and retain the v0.3.0 to v0.4.0 control. Trace rendered versions through the real cache and settings rules.
-- With Cairn Python 3.13 on Mac use disposable projects and public upgrade commands. Compare the plan with removal. Confirm that v0.2.0 installs the recorded sources, paths, modes, and rendered cache. Exercise both newly authorized kinds with tools/lifecycle_metrics.py and dev/NEXT_SESSION.md. Confirm each committed copy clears, a development copy and wrong-path copy stay, and edited rendered text and cache survive. Check bare finalize leaves an unrecognized copy alone. Separately retain by named finalize and delete deliberately then clear by named finalize. Verify the lock and integrity for each.
+- Compare the supported manifests with the candidate and verify every retained checksum and reference both ways. Confirm agreement with the layout catalog. Demonstrate that expired files stay untouched.
+- On Mac with Cairn Python 3.13 use disposable projects and public commands. Compare plan and removal for a genuine supported script and rendered file, unproven and moved copies, and edited text and cache. Check bare finalize leaves a modified retired record alone. Verify named retention and deletion separately on a retained path. Verify the resulting lock and integrity.
 - Stage a committed guide from bfc32c9c9 with matching cache. Resolve conflicts. For the same staged bytes require the guide reconciliation refusal for both a missing checksum and a different valid 64-digit hexadecimal checksum. Confirm live files and lock stay unchanged. Reconcile project rules, supply the staged guide's SHA-256, apply, and check the original file and cache remain after removal. Compare an unchanged released guide under the same settings. It must need no such review and remain removable.
 - Run the existing retirement suite through the graph as the proposal specifies. Use `test_graph.py select`, coverage, and the launch preview for development checks. Reuse fresh passes. Rerun the three supported upgrade routes and integrity checks. Check prose, neutrality, and whitespace. Use the release procedure for the final candidate after archive. A new local master fast-forward requires the Maintainer's direct approval of the exact commit.
 
@@ -41,6 +41,12 @@ An adopter controls its files, lock, and cached text. Removing an unproven diges
 - Ordinary 1 taken. Step 3 gives both historical installer paths and both directions of proof.
 - Security 1 taken. Shown working tests newly authorized script and rendered versions from v0.2.0.
 - Security 2 taken. Shown working isolates the guide review from argument and conflict failures.
+
+## Plan change -- Maintainer -- 2026-12-15
+
+> Yes, let's do the rolling two-minor-version window. Go ahead and revise the plan accordingly, implement through archival, and resume the cut.
+
+**Scope delta**. The direct upgrade window replaces the all-tags inventory. The seven additional v0.2.0 checksums and the earlier guides fall outside it, as do all other versions last shipped before v0.10. The first review's historical command and the two v0.2.0 controls applied to the earlier implementation. Their evidence does not authorize removal in the revised one. Keep both directions of proof and all security checks in the window.
 
 ## Plan costs
 
