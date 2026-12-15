@@ -2,7 +2,8 @@
 
 Cairn deletes a project's copy of a file it stopped shipping only when two things
 agree: the path is on the engine's own list (`_RETIRED_INSTALLS`), and the bytes
-are a version Cairn shipped (a SHA-256 digest on that row). The project supplies
+are a version Cairn shipped within the direct upgrade window (a SHA-256 digest
+on that row). The project supplies
 the file and the lockfile, so neither can add a name or vouch for the bytes.
 
 The tests drive the real `scaffold.py` entry point over a real install, as
@@ -281,10 +282,11 @@ from install.verify_integrity import verify  # noqa: E402
 from tests._windows_programs import make_symlink
 
 LOCK_REL = "dev/.cairn/cairn-lock.yml"
-SCRIPT = "scripts/onboarding_activate.py"
-SCRIPT_2 = "scripts/foldback_suggest.py"
-NEXT_SESSION = "dev/NEXT_SESSION.md"
-PLAIN_MARKDOWN = "dev/modules/fold-back-ledger.md"
+SCRIPT = "dev/tools/evolution_infer.py"
+SCRIPT_2 = "dev/tools/verify_stems.py"
+NESTED_SCRIPT = "dev/tools/_meter/ledger.py"
+INCIDENT_GUIDE = "dev/modules/incident-trackers.md"
+PLAIN_MARKDOWN = "dev/modules/incident_log_template.md"
 RULES = "RULES.md"
 ROWS = {row[1]: row for row in C._RETIRED_INSTALLS}
 MATCHES_NONE = "matches none of the versions this Cairn knows"
@@ -565,7 +567,7 @@ def _rebuilt(project: Path, cache: bytes) -> bytes:
     return substitute_tokens(text, tokens).encode("utf-8")
 
 
-def _add_markdown(project: Path, dst: str = NEXT_SESSION, *,
+def _add_markdown(project: Path, dst: str = INCIDENT_GUIDE, *,
                   cache: bytes | None = None, file: bytes | None = None,
                   write_cache: bool = True, write_file: bool = True,
                   base_cache: str | None = None) -> tuple[Path, Path]:
@@ -650,14 +652,14 @@ def test_stage_and_apply_leave_retired_files_and_records_alone(
 ) -> None:
     _add_script(project, SCRIPT)
     _add_script(project, SCRIPT_2, data=_shipped_versions(SCRIPT_2)[-1] + b"#\n")
-    _add_markdown(project, NEXT_SESSION, write_file=False, write_cache=False)
+    _add_markdown(project, INCIDENT_GUIDE, write_file=False, write_cache=False)
     _commit_all(project)
     lock_before = _read_lock(project)
     files_before = {d: (project / d).read_bytes() for d in (SCRIPT, SCRIPT_2)}
     for flag in ("--stage", "--apply"):
         code, out, err = _upgrade(capsys, project, flag)
         assert code == 0, (flag, out, err)
-    retired = {SCRIPT, SCRIPT_2, NEXT_SESSION}
+    retired = {SCRIPT, SCRIPT_2, INCIDENT_GUIDE}
     after = {r["dst"]: r for r in _read_lock(project)["files"] if r["dst"] in retired}
     before = {r["dst"]: r for r in lock_before["files"] if r["dst"] in retired}
     assert after == before
@@ -684,51 +686,55 @@ def _records(project: Path) -> dict[str, dict]:
 def _old_project(project: Path) -> tuple[Path, Path]:
     """An untouched script and an untouched Markdown copy, committed."""
     script = _add_script(project, SCRIPT)
-    markdown, _cache = _add_markdown(project, NEXT_SESSION)
+    markdown, _cache = _add_markdown(project, INCIDENT_GUIDE)
     _commit_all(project)
     return script, markdown
 
 
-def test_an_unedited_pulse_from_any_release_that_shipped_it_is_removed_and_an_edited_one_stays(
-    project: Path, capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize(("tag", "edit", "removable"), [
+    ("v0.10.0", b"", True),
+    ("v0.9.1", b"", False),
+    ("v0.10.0", b"# mine\n", False),
+], ids=["supported", "expired", "edited"])
+def test_pulse_removal_respects_release_window_and_local_edits(
+    project: Path, capsys: pytest.CaptureFixture[str], tag: str, edit: bytes, removable: bool,
 ) -> None:
     pulse = "dev/tools/pulse.py"
-    versions = _shipped_versions(pulse)
-    assert len(versions) == 4, "every release that shipped pulse.py has a digest"
-    script = _add_script(project, pulse, versions[0])
+    shipped = _git_blob(f"{tag}:templates/skills/_lib/pulse.py")
+    assert shipped.returncode == 0
+    data = shipped.stdout + edit
+    script = _add_script(project, pulse, data, base=shipped.stdout)
     _commit_all(project)
-    assert verify(project) == 0
+    record = _records(project)[pulse]
     code, out, err = _step(capsys, project)
     assert code == 0, (out, err)
-    assert not script.exists() and pulse not in _records(project)
+    if removable:
+        assert not script.exists() and pulse not in _records(project)
+    else:
+        assert script.read_bytes() == data and _records(project)[pulse] == record
     assert verify(project) == 0
-    # A copy the project edited is never deleted.
-    script = _add_script(project, pulse, versions[-1] + b"# mine\n", base=versions[-1])
-    _commit_all(project)
-    code, out, err = _step(capsys, project)
-    assert script.is_file() and script.read_bytes().endswith(b"# mine\n"), (out, err)
 
 
 def test_an_untouched_script_is_removed_its_record_cleared_and_integrity_passes(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     script = _add_script(project, SCRIPT)
-    nested = _add_script(project, "scripts/_onboarding/cli.py")
-    sibling = project / "scripts" / "_onboarding" / "keep.txt"
+    nested = _add_script(project, NESTED_SCRIPT)
+    sibling = nested.with_name("keep.txt")
     sibling.write_text("mine", encoding="utf-8")
     _commit_all(project)
     assert verify(project) == 0
-    others = {d: r for d, r in _records(project).items() if d not in (SCRIPT, "scripts/_onboarding/cli.py")}
+    others = {d: r for d, r in _records(project).items() if d not in (SCRIPT, NESTED_SCRIPT)}
     code, out, err = _step(capsys, project)
     assert code == 0, (out, err)
     assert not script.exists() and not nested.exists()
     assert sibling.is_file(), "a file the project added next to it stays"
-    assert (project / "scripts").is_dir()
+    assert nested.parent.is_dir()
     records = _records(project)
-    assert SCRIPT not in records and "scripts/_onboarding/cli.py" not in records
+    assert SCRIPT not in records and NESTED_SCRIPT not in records
     assert {d: r for d, r in records.items()} == others
     assert verify(project) == 0
-    assert SCRIPT in out and "scripts/_onboarding/cli.py" in out
+    assert SCRIPT in out and NESTED_SCRIPT in out
     # Rerunning must preserve the remaining lock entries and the adopter file.
     code, out, _err = _step(capsys, project)
     assert code == 0 and _records(project) == others, out
@@ -738,7 +744,7 @@ def test_an_untouched_script_is_removed_its_record_cleared_and_integrity_passes(
 def test_an_untouched_skill_copy_helper_from_an_older_cairn_is_removed(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """``dev/tools/skill_copy_receipts.py`` (v0.9.0 to v0.10.1) now lives in the
+    """``dev/tools/skill_copy_receipts.py`` (v0.10.0 and v0.10.1) now lives in the
     session package, so a project's unedited copy is retired like any other."""
     helper = "dev/tools/skill_copy_receipts.py"
     script = _add_script(project, helper)
@@ -754,23 +760,33 @@ def test_an_untouched_skill_copy_helper_from_an_older_cairn_is_removed(
 
 
 
-@pytest.mark.parametrize("tool", [
-    "scripts/test_coupling.py",  # v0.7.0, the oldest layout that shipped it
-    "dev/tools/test_coupling.py",  # v0.8.0 to v0.10.1
-])
 def test_an_untouched_coupling_report_is_removed_and_an_edited_one_is_kept_and_the_plan_still_runs(
-    project: Path, capsys: pytest.CaptureFixture[str], tool: str,
+    project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The coupling report is now ``test_graph.py coupling``, so an unedited
-    ``test_coupling.py`` from any release goes with its lock record; one the
+    ``test_coupling.py`` from a supported release goes with its lock record; one the
     project edited is kept, named, and the upgrade plan still runs (no layout
     row points at a file no release ships)."""
+    tool = "dev/tools/test_coupling.py"
     versions = _shipped_versions(tool)
     script = _add_script(project, tool, versions[0])
+    expired_dst = "scripts/test_coupling.py"
+    expired_src = "modules/team-gated/test_coupling.py"
+    expired = _git_blob(f"v0.7.0:templates/{expired_src}")
+    assert expired.returncode == 0
+    expired_path = project / expired_dst
+    expired_path.parent.mkdir(exist_ok=True)
+    expired_path.write_bytes(expired.stdout)
+    digest = _sha(expired.stdout)
+    expired_record = {"dst": expired_dst, "src": expired_src, "verbatim": True,
+                      "hash": digest, "base_hash": digest}
+    _add_record(project, expired_record)
     _commit_all(project)
     code, out, err = _step(capsys, project)
     assert code == 0, (out, err)
     assert not script.exists() and tool not in _records(project)
+    assert expired_path.read_bytes() == expired.stdout
+    assert _records(project)[expired_dst] == expired_record
     assert verify(project) == 0
 
     script = _add_script(project, tool, versions[-1] + b"# mine\n", base=versions[-1])
@@ -786,19 +802,30 @@ def test_an_untouched_coupling_report_is_removed_and_an_edited_one_is_kept_and_t
 
 
 
-@pytest.mark.parametrize("version", [0, 1, 2], ids=["v0.7", "v0.8", "v0.9-to-v0.11"])
-def test_remove_retired_removes_each_unchanged_rules_starter(
-    project: Path, capsys: pytest.CaptureFixture[str], version: int,
+@pytest.mark.parametrize(("tag", "removable"), [
+    ("v0.7.0", False), ("v0.8.0", False), ("v0.11.0", True),
+])
+def test_remove_retired_removes_only_rules_starters_in_the_upgrade_window(
+    project: Path, capsys: pytest.CaptureFixture[str], tag: str, removable: bool,
 ) -> None:
-    path, cache = _add_markdown(project, RULES, cache=_shipped_versions(RULES)[version])
+    template = _git_blob(f"{tag}:templates/core/RULES.md")
+    assert template.returncode == 0
+    path, cache = _add_markdown(project, RULES, cache=template.stdout)
     _commit_all(project)
+    original = path.read_bytes()
+    record = _records(project)[RULES]
     code, out, err = _upgrade(capsys, project, "--plan")
     assert code == 0, (out, err)
-    assert _kind_names(out, "retired, untouched") == [RULES], out
+    label = "retired, untouched" if removable else "retired, kept"
+    assert _kind_names(out, label) == [RULES], out
     code, out, err = _step(capsys, project)
     assert code == 0, (out, err)
-    assert not path.exists() and not cache.exists()
-    assert RULES not in _records(project)
+    if removable:
+        assert not path.exists() and not cache.exists()
+        assert RULES not in _records(project)
+    else:
+        assert path.read_bytes() == original and cache.read_bytes() == template.stdout
+        assert _records(project)[RULES] == record
     assert verify(project) == 0
 
 
@@ -839,7 +866,7 @@ def test_a_stop_before_the_lockfile_write_heals_on_rerun(
     assert verify(project) == 1, "records for files already gone show as missing"
     code, out, _err = _step(capsys, project)
     assert code == 0, out
-    assert SCRIPT not in _records(project) and NEXT_SESSION not in _records(project)
+    assert SCRIPT not in _records(project) and INCIDENT_GUIDE not in _records(project)
     assert verify(project) == 0
 
 
@@ -850,15 +877,15 @@ def test_plan_names_exactly_the_files_the_step_removes(
 ) -> None:
     _add_script(project, SCRIPT)                                              # untouched
     _add_script(project, SCRIPT_2, data=_shipped_versions(SCRIPT_2)[-1] + b"#\n")   # matches none
-    _add_script(project, "scripts/_onboarding/cli.py", write=False)           # gone
-    _add_markdown(project, NEXT_SESSION)                                      # untouched
+    _add_script(project, NESTED_SCRIPT, write=False)                          # gone
+    _add_markdown(project, INCIDENT_GUIDE)                                    # untouched
     _add_markdown(project, PLAIN_MARKDOWN, cache=b"# unlisted\n")             # cannot tell
     _commit_all(project)
     _code, plan, _err = _upgrade(capsys, project, "--plan")
     promised = set(_kind_names(plan, "retired, untouched"))
     deleted = set(_kind_names(plan, "retired, already deleted"))
     kept = set(_kind_names(plan, "retired, kept"))
-    assert promised == {SCRIPT, NEXT_SESSION} and kept == {SCRIPT_2, PLAIN_MARKDOWN}
+    assert promised == {SCRIPT, INCIDENT_GUIDE} and kept == {SCRIPT_2, PLAIN_MARKDOWN}
     before = {d: (project / d).exists() for d in promised | deleted | kept}
     before_records = set(_records(project))
     code, out, _err = _step(capsys, project)
