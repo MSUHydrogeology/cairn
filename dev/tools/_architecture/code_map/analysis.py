@@ -216,7 +216,7 @@ def caller_evidence(package, code, summaries, paths, unreadable, config):
     Promises:
     - Use only supplied source facts and paths. Keep known callers when another reference cannot resolve.
     - Report resolved, possible and inferred links and their available locations.
-    - Report missing targets separately from unreadable inputs and stop adding links at the output limit.
+    - Report missing targets separately from unreadable inputs. Report every link found; no link count is capped.
     """
     resolver = package.resolver
     plugins = {path: reader for path in sorted(set(summaries) | unreadable)
@@ -277,10 +277,7 @@ def caller_evidence(package, code, summaries, paths, unreadable, config):
         index["modules"][dotted] = updated
         for kind, targets in unresolved:
             gap(path, kind, targets)
-    usage, limited = resolver.direct_users(index, None, None, module_name, details=True,
-                                           limit=launcher.MAX_SYMBOLS)
-    if limited:
-        gaps.add(("", "caller-link-limit", ()))
+    usage = resolver.direct_users(index, None, None, module_name, details=True)
     callers = [{"path": path, "name": name, "caller_path": caller, "caller_name": symbol,
                 "caller_line": line, "kind": relation}
                for (path, name), users in sorted(usage.items())
@@ -292,13 +289,6 @@ def caller_evidence(package, code, summaries, paths, unreadable, config):
             for target in sorted(resolver.resolve_member(index, module, name, set())):
                 if target[0] == "def" and target[1] != summary["path"]:
                     exports.append({"module": module, "name": name, "path": target[1], "target": target[2]})
-                if len(exports) >= launcher.MAX_SYMBOLS:
-                    gap("", "export-link-limit")
-                    break
-            if len(exports) >= launcher.MAX_SYMBOLS:
-                break
-        if len(exports) >= launcher.MAX_SYMBOLS:
-            break
     return {"callers": callers, "exports": exports,
             "gaps": [{"path": path, "kind": kind, "targets": targets}
                      for path, kind, targets in sorted(gaps)]}

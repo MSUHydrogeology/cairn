@@ -174,13 +174,12 @@ def valid_reader_row(row: Any) -> bool:
 
 def valid_caller_evidence(value: Any) -> bool:
     """Promises:
-    - Accept only bounded caller, export and gap rows with their declared fields.
+    - Accept only caller, export and gap rows with their declared fields, with at most one gap per entry.
     """
     if not isinstance(value, dict) or value.keys() != {"callers", "exports", "gaps"}:
         return False
-    limits = {"callers": launcher.MAX_SYMBOLS, "exports": launcher.MAX_SYMBOLS,
-              "gaps": launcher.MAX_ENTRIES + 1}
-    if any(not isinstance(value[key], list) or len(value[key]) > limit for key, limit in limits.items()):
+    if (any(not isinstance(value[key], list) for key in ("callers", "exports", "gaps"))
+            or len(value["gaps"]) > launcher.MAX_ENTRIES + 1):
         return False
     caller_fields = {"path", "name", "caller_path", "caller_name", "kind"}
     return (

@@ -30,7 +30,7 @@ For an approved pass, the [Consumer guide](../dev/modules/consumer.md) explains 
 
 ## Finding code to reuse
 
-Look in `caller_evidence` for direct callers, exports and gaps. For example, a resolved call names the definition, the file that uses it and the line when known. An inferred link depends on a convention such as a dispatch function’s name. Check it in the source. A gap can hide a caller. If `caller-link-limit` appears, narrow `--root` to the files involved. A name computed at runtime can escape detection even without a reported gap.
+Look in `caller_evidence` for direct callers, exports and gaps. For example, a resolved call names the definition, the file that uses it and the line when known. An inferred link depends on a convention such as a dispatch function’s name. Check it in the source. A gap can hide a caller. Caller and export links are not capped; the command time limit still bounds the whole run, and a run that reaches it returns no map, so narrow `--root` and run each part. A name computed at runtime can escape detection even without a reported gap.
 
 For Python, Code Map reads optional package mappings, `pythonpath`, `dispatch_file`, `dispatch_prefix` and `reexport_module` from `[tool.test_graph]` in the project’s `pyproject.toml`. These settings help resolve names within the scan. They cannot add files outside it. Without that table, Code Map follows ordinary imports.
 

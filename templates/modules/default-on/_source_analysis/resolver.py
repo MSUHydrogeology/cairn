@@ -207,7 +207,7 @@ def _load_holders(index):
 
 
 
-def direct_users(index, path, name, module_name, *, include=None, details=False, limit=None):
+def direct_users(index, path, name, module_name, *, include=None, details=False):
     """Find direct users among source summaries already admitted by the caller.
 
     Promises:
@@ -215,14 +215,14 @@ def direct_users(index, path, name, module_name, *, include=None, details=False,
     - Count a same-file definition that names a member's last name part as a use of that member.
     - Include configured dispatch in the result and mark it as inferred in detailed evidence.
     - In detailed mode return each caller's relation and any available source line. With no target path, return
-      the detailed reverse map and whether the caller's link limit was reached.
+      the whole detailed reverse map.
     - Open no files.
     """
     if details:
-        users, limited = _direct_users(index, module_name, include, details, limit)
-        return (users, limited) if path is None else users.get((path, name), {})
+        users = _direct_users(index, module_name, include, details)
+        return users if path is None else users.get((path, name), {})
     if 'usedBy' not in index:
-        index['usedBy'], _ = _direct_users(index, module_name, include, False, None)
+        index['usedBy'] = _direct_users(index, module_name, include, False)
     return index['usedBy'].get((path, name), set())
 
 
@@ -245,10 +245,9 @@ def _bindings_used(index, summary):
     return direct, aliases, by_names
 
 
-def _direct_users(index, module_name, include, details, limit):
+def _direct_users(index, module_name, include, details):
     config = index['config']
     used_by = {}
-    count = 0
     loaded = {key: {module_name(target) for target in targets} for key, targets in _load_holders(index).items()}
     local_holders = {}
     for (holder_path, holder), modules in loaded.items():
@@ -313,12 +312,9 @@ def _direct_users(index, module_name, include, details, limit):
                 if not details:
                     used_by.setdefault(key, set()).add(caller)
                     continue
-                if limit is not None and count >= limit:
-                    return used_by, True
                 line = summary.get('refLines', {}).get(qual_name, {}).get(spelling)
                 if line is None:
                     spans = summary.get('definitionSpans', {}).get(qual_name)
                     line = spans[0][0] if spans else None
                 used_by.setdefault(key, {})[caller] = (relation, line)
-                count += 1
-    return used_by, False
+    return used_by

@@ -83,9 +83,9 @@ Promises:
 - ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
 - ``interpreter_version`` returns the running Python version identifier for persistent cache keys.
-- ``FACTS_FORMAT`` is raised by any change that alters what a reader stores for an unchanged file, since saved facts are keyed on file bytes and not on reader code.
+- ``FACTS_FORMAT`` is raised when a graph adapter, ``core/facts.py`` or ``core/scan.py`` changes what it stores for an unchanged file, or when the cache file's format changes. A shared reader's change raises the shared package's own ``FACTS_FORMAT``, which the cache also records. Saved facts are keyed on file bytes and not on reader code.
 - ``attach_fact_cache`` binds a persistent ``FactCache`` to the active ``reuse_source_analysis`` scope.
-- ``FactCache`` keys persisted reader facts by interpreter, frozen settings, call, reader, path, bytes hash, and args, discarding the saved facts only on a format, checksum, or shape mismatch (never on an edit to graph code) and pruning foreign/oldest entries under the size cap.
+- ``FactCache`` keys persisted reader facts by interpreter, frozen settings, call, reader, path, bytes hash, and args, discarding the saved facts only on a format, shared readers' version, checksum, or shape mismatch (never on an edit to graph code) and pruning foreign/oldest entries under the size cap.
 - ``summarize``, ``definition_digests``, ``block_digests``, ``file_digest``, ``guard_declaration``, ``test_hash``, and ``owner_hash`` reuse command-wide memo and any attached ``FactCache`` before calling the underlying reader.
 """
 
@@ -222,10 +222,12 @@ def source_fact(function):
 
 
 _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')
-# Raise FACTS_FORMAT whenever a change alters what a reader stores for an unchanged file: adding,
-# removing or renaming a fact, or changing how one is computed. Nothing checks this; a forgotten
-# bump leaves stale facts in use until each file's bytes change.
-FACTS_FORMAT = 7
+# Raise FACTS_FORMAT when a graph adapter, core/facts.py or core/scan.py changes what it stores for
+# an unchanged file (adding, removing or renaming a fact, or changing how one is computed), or when
+# the format of facts.json changes. A shared reader's change raises _source_analysis.FACTS_FORMAT
+# instead; facts.json records that number too. Nothing checks either raise; a forgotten one leaves
+# stale facts in use until each file's bytes change.
+FACTS_FORMAT = 8
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'
@@ -334,8 +336,8 @@ class FactCache:
     """Persisted per-file fact cache backed by ``facts.json``.
 
     Promises:
-    - Fail closed to an empty cache on format, checksum, or shape mismatches; an edit to graph code alone never discards facts.
-    - Raise ``FACTS_FORMAT`` whenever a change alters what a reader stores for an unchanged file (adding, removing or renaming a fact, or changing how one is computed).
+    - Fail closed to an empty cache on format, shared readers' version, checksum, or shape mismatches; an edit to graph code alone never discards facts.
+    - Raise ``FACTS_FORMAT`` when a graph adapter, ``core/facts.py`` or ``core/scan.py`` changes what it stores for an unchanged file, or when the file format changes. Raise the shared package's ``FACTS_FORMAT`` when a shared reader does.
     - Trim oldest LRU entries under ``FACTS_MAX_ENTRIES`` and ``FACTS_LIMIT``.
     """
 
@@ -353,6 +355,7 @@ class FactCache:
         """Construct a ``FactCache`` from parsed ``facts.json`` data, failing closed on mismatch."""
         empty = cls(python_version=python_version)
         if (not isinstance(data, dict) or type(data.get('format')) is not int or data['format'] != FACTS_FORMAT
+                or type(data.get('readers')) is not int or data['readers'] != source_package().FACTS_FORMAT
                 or not isinstance(data.get('entries'), dict)):
             return empty
         rows = data['entries']
@@ -433,6 +436,7 @@ class FactCache:
             entries = dict(ordered)
             payload = {
                 'format': FACTS_FORMAT,
+                'readers': source_package().FACTS_FORMAT,
                 'gen': next_gen,
                 'entries': entries,
                 'checksum': _entries_digest(entries),
