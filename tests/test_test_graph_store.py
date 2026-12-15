@@ -1292,6 +1292,10 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
                  "CAIRN_NATIVE_RUN_EXTRA": "1", "PROJECT_TOKEN": "listed by the project", "CAIRN_JUNIT": "invocation"}
     for name, value in inherited.items():
         monkeypatch.setenv(name, value)
+    # Test recorded values without unrelated overrides from the running graph.
+    for name in ("CAIRN_CARGO_HOME", "CAIRN_GSON", "NODE_OPTIONS",
+                 "CAIRN_SETTING_NODE_OPTIONS", "CAIRN_SETTING_PROJECT_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
     settings = {"CAIRN_JUNIT": {"state": "settled", "value": "record"},
                 "CAIRN_GSON": {"state": "settled", "value": "record"},
                 "CAIRN_CARGO_HOME": {"state": "stale", "value": "old"},
