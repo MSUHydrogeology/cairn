@@ -1086,7 +1086,7 @@ def test_a_stray_flag_on_a_file_that_is_not_retired_stays_and_still_fails_the_ch
     assert _record(retired_ledger_project, plain)["living_state"] is True
     code, text = _integrity(capsys, retired_ledger_project)
     assert code == 1
-    assert f"illegal living_state opt-out: {plain}" in text
+    assert any("living_state" in line and plain in line for line in text.splitlines())
 
 
 # Initial lock records for projects with old label tools
@@ -2046,7 +2046,7 @@ def test_plan_names_each_retired_state_in_fixed_words(
     assert _flag(out, PLAIN_MARKDOWN) == CANNOT_TELL
     assert _flag(out, SCRIPT) is None and _flag(out, NEXT_SESSION) is None
     assert _kind_names(out, "removed-upstream") == ["docs/old.md"]
-    assert "differs from every version" not in out
+    assert "docs/old.md" not in {dst for dst in _kind_names(out, "retired, kept")}
 
 
 def test_plan_writes_nothing_and_a_folder_at_a_retired_name_does_not_crash_it(
@@ -2146,7 +2146,8 @@ def test_remove_retired_refuses_to_and_force_with_exit_2(
         assert code == 2, (flags, out, err)
         assert _tree_state(project) == before
     code, _out, err = _retirement_command(capsys, project, "--remove-retired", "--plan")
-    assert code == 2 and "mutually exclusive" in err
+    assert code == 2 and "--remove-retired" in err and "--plan" in err
+    assert _tree_state(project) == before
 
 
 def test_the_step_with_nothing_to_do_exits_0_and_writes_nothing(
@@ -2481,7 +2482,7 @@ def test_remove_retired_keeps_rules_without_proof_that_it_can_delete_them(
     assert code == 0, (out, err)
     assert _kind_names(out, "retired, kept") == [RULES]
     assert reason in (_flag(out, RULES) or "")
-    assert "Cairn no longer reads RULES.md." in out
+    assert any(RULES in line for line in out.splitlines())
     code, out, err = _step(capsys, retirement_project)
     assert code == 0, (out, err)
     assert re.search(rf"kept\s+{re.escape(RULES)}: {re.escape(reason)}", out), out
@@ -2506,7 +2507,7 @@ def test_remove_retired_leaves_an_unrecorded_rules_copy_alone(
     _commit_retirement_state(retirement_project)
     code, out, err = _retirement_command(capsys, retirement_project, "--plan")
     assert code == 0, (out, err)
-    assert "Cairn no longer reads RULES.md." in out
+    assert any(RULES in line for line in out.splitlines())
     assert _kind_names(out, "retired, untouched") == []
     assert _step(capsys, retirement_project)[0] == 0
     assert path.read_bytes() == expected
@@ -2895,8 +2896,8 @@ def test_a_copy_that_matches_none_or_cannot_be_shown_unchanged_is_skipped_by_bar
     assert after[SCRIPT_2]["hash"] == _state_digest(fine.read_bytes()), "an untouched copy is recorded as today"
     assert re.search(rf"{re.escape(SCRIPT)}: {re.escape(MATCHES_NONE)}", out), out
     assert re.search(rf"{re.escape(PLAIN_MARKDOWN)}: {re.escape(CANNOT_TELL)}", out), out
-    assert "now attests this tree" not in out, "the closing line must not claim that"
-    assert re.search(r"2 retired .*not recorded", out), out
+    assert f"--finalize {SCRIPT}" in out and f"--finalize {PLAIN_MARKDOWN}" in out
+    assert re.search(r"(?m)^.*cairn-lock\.yml[^\n]*\b2\b", out), out
     assert edited.is_file()
 
 
@@ -2914,7 +2915,8 @@ def test_an_edited_living_state_copy_is_neither_counted_nor_recorded(
     for dst in (agreement, NEXT_SESSION):
         assert after[dst]["hash"] == before[dst]["hash"]
         assert dst not in out, f"{dst} is living state: finalize neither counts nor names it"
-    assert "now attests this tree" in out
+    assert "verify_integrity" in out
+    assert verify(retirement_project) == 0
 
 
 def test_the_upgrade_guide_and_the_printed_line_name_the_same_flag(
@@ -3020,12 +3022,8 @@ def _git_reads_recorded_release() -> bool:
     return m is not None and (int(m.group(1)), int(m.group(2))) >= (2, 45)
 
 
-_VERBATIM_CRLF_DETAIL = (
-    "differs only in line endings (core.autocrlf?); see UPGRADE.md")
-
-
 _VERBATIM_FORK_DETAIL_FRAGMENTS = (
-    "install baseline", "--finalize", "--stage", "--apply")
+    "--finalize", "--stage", "--apply")
 
 
 def _assert_fork_detail(detail: str) -> None:
@@ -3033,7 +3031,7 @@ def _assert_fork_detail(detail: str) -> None:
     line-ending text."""
     for fragment in _VERBATIM_FORK_DETAIL_FRAGMENTS:
         assert fragment in detail, (fragment, detail)
-    assert "line endings" not in detail, detail
+    assert "core.autocrlf" not in detail, detail
 
 
 def _seed_profile(target: Path, **overrides: str) -> Path:
@@ -3168,7 +3166,7 @@ class TestVerbatimEqualToRecordedRelease:
             tmp_path, ROOT, TEMPLATES_ROOT, lock, to_ref=None)
         fp = next(p for p in plans if p.dst == vrec["dst"])
         assert fp.kind == "verbatim-locally-modified"
-        assert fp.detail == _VERBATIM_CRLF_DETAIL
+        assert "core.autocrlf" in fp.detail and "UPGRADE.md" in fp.detail
 
     def test_head_as_the_recorded_commit_is_not_read(self, release_project) -> None:
         """Passes before the change (no read exists yet); it guards the new
@@ -3419,38 +3417,40 @@ class TestManifestHomeAndSelfHeal:
     dirty-tree guard."""
 
     def test_plan_reports_citation_status_through_public_command(
-        self, tmp_path: Path, capsys,
+        self, tmp_path: Path, capsys, monkeypatch,
     ) -> None:
         lock = s.read_lockfile(tmp_path)
         args = ["upgrade", "--target", str(tmp_path), "--plan",
                 "--cairn-root", str(ROOT)]
+        citations = []
+        render = U._print_upgrade_report
 
+        def record(plans, structural, citation, **kwargs):
+            citations.append(citation)
+            return render(plans, structural, citation, **kwargs)
+
+        monkeypatch.setattr(U, "_print_upgrade_report", record)
         canonical = tmp_path / "dev" / ".cairn" / "x-fidelity-manifest.yml"
         canonical.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
         assert s.main(args) == 0
-        out, _err = capsys.readouterr()
-        assert "fidelity manifest does NOT cite" not in out
+        capsys.readouterr()
 
         canonical.write_text('cairn_commit: "0000000"\n')
         assert s.main(args) == 0
-        out, _err = capsys.readouterr()
-        assert "fidelity manifest does NOT cite" in out
+        capsys.readouterr()
 
         canonical.unlink()
         legacy = tmp_path / "dev" / "strategy" / "x-fidelity-manifest.yml"
         legacy.parent.mkdir(parents=True, exist_ok=True)
         legacy.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
         assert s.main(args) == 0
-        out, err = capsys.readouterr()
-        assert "fidelity manifest does NOT cite" not in out
-        assert "legacy" in err
+        assert legacy.name in capsys.readouterr().err
 
         canonical.write_text(f'cairn_commit: "{lock["cairn_commit"]}"\n')
         legacy.write_text('cairn_commit: "0000000"\n')
         assert s.main(args) == 0
-        out, err = capsys.readouterr()
-        assert "fidelity manifest does NOT cite" not in out
-        assert "legacy" not in err
+        assert legacy.name not in capsys.readouterr().err
+        assert citations == [True, False, True, True]
 
     @pytest.mark.parametrize("profile_state", ["present", "empty-lock-profile"])
     def test_apply_self_heal_preserves_present_profile_or_skips_stub(

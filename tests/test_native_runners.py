@@ -1160,16 +1160,22 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     r.check_loaded(root, {}, library, loaded, [], locked, places, host)
 
     swapped = [("jsonlite", "2.0.0", _r_report_path(library / "stats")), loaded[1]]  # a listed host package from R's own folder
-    for bad in (swapped, [loaded[0], ("stats", "4.4.3", _r_report_path(host / "jsonlite"))]):
-        with pytest.raises(ValueError, match="outside its place"):
+    for package, bad in (
+        ("jsonlite", swapped),
+        ("stats", [loaded[0], ("stats", "4.4.3", _r_report_path(host / "jsonlite"))]),
+    ):
+        with pytest.raises(ValueError) as refused:
             r.check_loaded(root, {}, library, bad, [], locked, places, host)
+        assert package in str(refused.value)
     (host / "stats" / "Meta").mkdir(parents=True)  # a copy of R's own stats, metadata included, in the host folder
     (host / "stats" / "Meta" / "package.rds").write_bytes(b"s")
-    with pytest.raises(ValueError, match="outside its place"):
+    with pytest.raises(ValueError) as refused:
         r.check_loaded(root, {}, library, [loaded[0], ("stats", "4.4.3", _r_report_path(host / "stats"))], [], locked, places, host)
+    assert "stats" in str(refused.value)
     shutil.rmtree(host / "stats")
-    with pytest.raises(ValueError, match="unset"):
+    with pytest.raises(ValueError) as refused:
         r.check_places(None, places)
+    assert "packages.csv" in str(refused.value) and "jsonlite" in str(refused.value)
     with pytest.raises(ValueError):
         r.check_loaded(root, {}, library, loaded, [], locked, places, None)
     with pytest.raises(ValueError, match="place"):
@@ -1190,8 +1196,9 @@ def test_r_project_library_is_checked_and_an_unset_setting_uses_r_library(tmp_pa
     monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, data))
     program = {key: "x" for key in ("path", "version", "sha256", "version_sha256")}
     program["output"] = f"R version 4.4.3\n/opt/r\n{library}\n"
-    with pytest.raises(ValueError, match="unset"):  # a host package, and nowhere to find it
+    with pytest.raises(ValueError) as refused:  # a host package, and nowhere to find it
         r._facts(root, config, program)
+    assert "packages.csv" in str(refused.value) and "jsonlite" in str(refused.value)
     entry["library"] = str(host)
     facts = r._facts(root, config, program)
     assert facts["host_library"] == str(host.resolve())

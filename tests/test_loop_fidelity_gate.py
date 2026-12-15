@@ -114,7 +114,7 @@ class TestDanglingRefGate:
         adopter-facing surface carries an un-exempted dangling reference."""
         md = _tmpl(tmp_path, "See `docs/methodology/dual-review.md`.\n")
         rc = check_cairn.main([str(md), "--root", str(tmp_path)])
-        assert rc != 0, "check_cairn must fail closed on a dangling ref"
+        assert rc == 1, "check_cairn must fail closed on a dangling ref"
 
     def test_config_is_exact_and_legacy_inline_stays_filewide(self, tmp_path, capsys):
         md = _tmpl(tmp_path, 'See `docs/methodology/roles.md` and\n'
@@ -144,7 +144,9 @@ class TestDanglingRefGate:
         cfg.write_text('{"links": [], "links": [], "internal_refs": []}')
         assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 1
         err = capsys.readouterr().err
-        assert 'duplicate key' in err and 'roles.md' in err and 'dual-review.md' in err
+        parsed = check_cairn.link_check.load_scanner_config(tmp_path)
+        assert parsed.present and not parsed.valid
+        assert cfg.name in err and 'roles.md' in err and 'dual-review.md' in err
 
     def test_internal_config_reports_unused_and_stale_without_failing(self, tmp_path, capsys):
         md = _tmpl(tmp_path, '`docs/methodology/roles.md`\n')
@@ -158,6 +160,6 @@ class TestDanglingRefGate:
             item('templates/gone.md', 'docs/methodology/roles.md')]}))
         assert check_cairn.main(['--root', str(tmp_path), '--no-content-scan', str(md)]) == 0
         err = capsys.readouterr().err
-        assert 'unused internal_refs entry templates/core/AGENTS.md' in err
-        assert 'stale source internal_refs entry templates/gone.md' in err
-        assert 'unused internal_refs entry templates/core/AGENTS.md -> docs/methodology/roles.md' not in err
+        assert "templates/core/AGENTS.md -> docs/methodology/unused.md" in err
+        assert "templates/gone.md -> docs/methodology/roles.md" in err
+        assert "templates/core/AGENTS.md -> docs/methodology/roles.md" not in err

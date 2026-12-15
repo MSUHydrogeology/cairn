@@ -116,6 +116,5 @@ class TestInstallPath:
             cwd=CAIRN_ROOT, capture_output=True, text=True, check=False,
         )
         assert result.returncode == 0, result.stderr
-        assert "[dry-run] Modules:" in result.stdout
         assert "doc-drift-prevention" in result.stdout
-        assert not (target / "dev" / "tools" / "_prose" / "links.py").exists()
+        assert not list(target.iterdir())

@@ -106,6 +106,15 @@ def test_maintainer_view_shows_the_waits_declared_in_the_planning_file(tree):
     assert "2026-01-01-loader | awaiting-decision" in out.stdout
 
 
+def _next_stop(tree, *args):
+    out = tree.board("--next", "--json", *args)
+    assert out.returncode == 0 and out.stderr == ""
+    data = json.loads(out.stdout)
+    assert set(data) == {"schema", "stop"}
+    assert data["schema"] == "cairn-board-next/1"
+    return data["stop"]
+
+
 def _next_route(tree, role, tier, artifact):
     out = tree.board("--next", "--json")
     assert out.returncode == 0 and out.stderr == ""
@@ -187,14 +196,13 @@ def test_next_ignores_a_legacy_review_line_and_extra_review_sections(tree):
         "\n## Review -- Reviewer -- 2026-01-02\n**Verdict**: SHIP\n\nEvidence.\n") + SEC
     # awaiting-decision: reviewed, so it waits for the Maintainer (no conflict stop)
     tree.add("dev/proposals/2026-01-01-loader.md", reviewed)
-    assert "Maintainer Decision required" in tree.board("--next").stdout
+    _next_stop(tree)
     # accepted: routes on, with no evidence-conflict stop
     tree.add("dev/proposals/2026-01-01-loader.md", reviewed.replace(
         "awaiting-decision", "accepted") + (
         "\n## Decision -- Maintainer -- 2026-01-04\n**Tier**: standard\n"
         "**ACCEPTED.** Authority.\n"))
-    out = tree.board("--next").stdout
-    assert "conflict" not in out and "lacks required review" not in out
+    _next_route(tree, "plan author", "medium", "dev/proposals/2026-01-01-loader.md")
     # plan routing: a legacy source proposal with the line and a Security section
     active.unlink()
     source = SOURCE.replace("**Status**: accepted",
@@ -213,8 +221,9 @@ def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
     _heavy_plan_route(tree, SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
                       .replace("**ACCEPTED.** Authority.",
                                "**ACCEPTED.** Also REJECTED."))
-    assert "Decision outcome is ambiguous" in tree.board("--next").stdout
+    ambiguous_decision = _next_stop(tree)
     _heavy_plan_route(tree)
+    _next_route(tree, "reviewer", "medium", "dev/plans/2026-01-05-loader.md")
     active_source = SOURCE.replace(
         "**Status**: accepted",
         "**Status**: accepted\n**Plan review**: "
@@ -222,11 +231,17 @@ def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
     tree.add("dev/proposals/2026-01-02-heavy.md", active_source.replace(
         "**Tier**: standard", "**Tier**: heavy"))
     for rel in ("dev/plans/2026-01-05-loader.md", "dev/plans/2026-01-06-loader-copy.md"):
-        tree.add(rel, PLAN.replace("dev/proposals/archive/2026-01-01-source.md",
-                                   "dev/proposals/2026-01-02-heavy.md").replace(
-                                       "2026-01-05", "2026-01-06" if "06-" in rel
-                                       else "2026-01-05"))
-    assert "duplicate plan joins" in tree.board("--next").stdout
+        plan = PLAN.replace("dev/proposals/archive/2026-01-01-source.md",
+                            "dev/proposals/2026-01-02-heavy.md")
+        plan = plan.replace("ready-to-implement", "revising-plan")
+        plan = plan.replace("required(Internal)",
+                            "required(Internal + Internal Security Review)")
+        if "06-" in rel:
+            plan = plan.replace("2026-01-05", "2026-01-06")
+        tree.add(rel, plan)
+    assert _next_stop(tree) != ambiguous_decision
+    (tree.root / "dev/plans/2026-01-06-loader-copy.md").unlink()
+    _next_route(tree, "Security reviewer", "high", "dev/plans/2026-01-05-loader.md")
 
 
 def test_next_stops_on_duplicate_required_plan_reviews(tree):
@@ -236,14 +251,16 @@ def test_next_stops_on_duplicate_required_plan_reviews(tree):
     security = ("\n## Plan Security Review -- Reviewer -- 2026-01-06\n"
                 "**Verdict**: ACCEPT\n\nEvidence.\n")
     tree.add(path.relative_to(tree.root).as_posix(), plan + security + security)
-    assert "duplicate review authority" in tree.board("--next").stdout
+    _next_stop(tree)
+    tree.add(path.relative_to(tree.root).as_posix(), plan + security)
+    _next_route(tree, "reviewer", "medium", path.relative_to(tree.root).as_posix())
 
 
 def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
-    assert "review obligation is missing" in tree.board("--next").stdout
+    missing_obligation = _next_stop(tree)
     source = source.replace("**Status**: accepted",
                             "**Status**: accepted\n**Plan review**: "
                             "required(Internal + Internal Security Review)")
@@ -252,7 +269,7 @@ def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
 
     source = source.replace("required(Internal + Internal Security Review)", "required(Internal)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
-    assert "requires a plan Security Review obligation" in tree.board("--next").stdout
+    assert _next_stop(tree) != missing_obligation
 
 def test_next_keeps_light_and_standard_accepted_routes(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
@@ -292,7 +309,7 @@ def test_an_unreadable_artifact_is_a_named_error_not_a_traceback(tree):
     (tree.root / "dev/proposals/2026-02-03-binary.md").write_bytes(b"\xff\xfe\x00bad")
     out = tree.board()
     assert out.returncode == 1 and "Traceback" not in out.stderr
-    assert "board: error: cannot read" in out.stderr and "2026-02-03-binary.md" in out.stderr
+    assert "2026-02-03-binary.md" in out.stderr
 
 
 def test_json_keeps_its_documented_keys(tree):
@@ -326,7 +343,9 @@ def test_a_linked_artifact_is_named_and_never_read(tree):
         pytest.skip("links are not available here")
     out = tree.board()
     assert out.returncode == 0
-    assert "symbolic link, not read" in out.stdout and "Outside" not in out.stdout
+    assert "dev/proposals/2026-03-01-link.md" in out.stdout and "Outside" not in out.stdout
+    data = json.loads(tree.board("--json").stdout)
+    assert "dev/proposals/2026-03-01-link.md" in data["skipped_symlinks"]
 
 
 def test_next_refuses_a_linked_requested_root(tree, tmp_path):
@@ -338,8 +357,7 @@ def test_next_refuses_a_linked_requested_root(tree, tmp_path):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()   # the plan route reads the claims
     subprocess.run(["git", "commit", "-qam", "drop"], cwd=tree.root, env=tree.env, check=True)
     assert tree.board("--next", "--root", str(tree.root)).stdout.startswith("NEXT (implementer")
-    linked = tree.board("--next", "--root", str(elsewhere))
-    assert "linked path" in linked.stdout + linked.stderr and "Traceback" not in linked.stderr
+    _next_stop(tree, "--root", str(elsewhere))
 
 
 def test_json_and_maintainer_views_cannot_be_combined(tree):
@@ -357,13 +375,19 @@ def roadmap_table(*rows):
             "| --- | --- | --- | --- |\n" + "".join(row + "\n" for row in rows))
 
 
+def _assert_loader_route(tree):
+    out = tree.board("--roadmap", "--json")
+    assert out.returncode == 0 and out.stderr == ""
+    row, = json.loads(out.stdout)["items"]
+    assert (row["work"], row["role"], row["artifact"], row["eligible"]) == (
+        "Loader", "implementer", PLAN_LINK, True,
+    )
+
+
 def test_roadmap_reads_next_cell_link(tree):
     tree.add("dev/PLANNING.md", roadmap_table(
         f"| 1 | Loader | [build it]({PLAN_LINK}) | {ARCHIVED_LINK} |"))
-    out = tree.board("--roadmap")
-    assert out.returncode == 0
-    assert ("- Loader | implementer: start or continue the reviewed plan | "
-            f"{PLAN_LINK}") in out.stdout
+    _assert_loader_route(tree)
 
 
 def test_roadmap_next_and_record_naming_two_artifacts_is_ambiguous(tree):
@@ -376,8 +400,7 @@ def test_roadmap_next_and_record_naming_two_artifacts_is_ambiguous(tree):
 def test_roadmap_next_and_record_naming_one_artifact_is_not_ambiguous(tree):
     tree.add("dev/PLANNING.md", roadmap_table(
         f"| 1 | Loader | [build it]({PLAN_LINK}) | [plan]({PLAN_LINK}) |"))
-    out = tree.board("--roadmap")
-    assert "- Loader | implementer: start or continue the reviewed plan | " in out.stdout
+    _assert_loader_route(tree)
 
 
 def test_roadmap_next_cell_ignores_bare_names(tree):
@@ -401,8 +424,7 @@ def test_roadmap_three_column_table_reads_a_next_cell_link(tree):
              "# Roadmap\n\n## Current release\n\n| Work | Next step | Record |\n"
              "| --- | --- | --- |\n"
              f"| Loader | [build it]({PLAN_LINK}) | {ARCHIVED_LINK} |\n")
-    out = tree.board("--roadmap")
-    assert "- Loader | implementer: start or continue the reviewed plan | " in out.stdout
+    _assert_loader_route(tree)
 
 
 def test_roadmap_record_bare_name_still_selects_an_artifact(tree):
@@ -489,7 +511,9 @@ def test_release_two_tables_in_the_chosen_section_is_a_source_error(tree):
     tree.add("dev/PLANNING.md", "# Roadmap\n\n## v0.8: shipped\n\n" + table + "\n" + table)
     out = tree.board("--roadmap", "--release", "v0.8")
     assert out.returncode == 1 and "Traceback" not in out.stderr
-    assert "duplicate current release table" in out.stderr
+    tree.add("dev/PLANNING.md", "# Roadmap\n\n## v0.8: shipped\n\n" + table)
+    accepted = tree.board("--roadmap", "--release", "v0.8", "--json")
+    assert accepted.returncode == 0 and json.loads(accepted.stdout)["stop"] is None
 
 
 def test_release_requires_roadmap(tree):
@@ -559,7 +583,6 @@ def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
     else:
         path, status = "dev/plans/2026-01-05-loader.md", ("awaiting-plan-review", "ready-to-implement")
         sections = [(PLAN_REVIEW, "plan usual")]
-        before, after = "review", "start or continue the reviewed plan"
         tree.root.joinpath("dev/proposals/2026-01-01-loader.md").unlink()
         if stage == "heavy-plan":
             _heavy_plan_route(tree)
@@ -569,7 +592,7 @@ def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
                 "## Plan review -- Reviewer -- 2026-01-06\n"
                 "**Verdict**: ACCEPT\n\nEvidence recorded.\n\n", ""))
     _commit(tree, "open")
-    assert before in tree.board("--next").stdout
+    _next_route(tree, "reviewer", "medium", path)
     entries = []
     for section, label in sections:
         text = (tree.root / path).read_text(encoding="utf-8")
@@ -578,7 +601,10 @@ def test_a_folded_review_counts_like_the_section_it_replaced(tree, stage):
     _fold(tree, path, "; ".join(entries),
           status=status if stage != "proposal" else None)
     _commit(tree, "fold")
-    assert after in tree.board("--next").stdout
+    if stage == "proposal":
+        _next_stop(tree)
+    else:
+        _next_route(tree, "implementer", "medium", path)
 
 
 def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):

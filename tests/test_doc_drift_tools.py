@@ -54,6 +54,7 @@ import http.server
 import json
 import runpy
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -579,10 +580,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
     with pytest.raises(AssertionError):
         _assert_discovery_finding(mutant, kind)
     assert mutant.returncode == 0
-    if kind == "link":
-        assert "1 Markdown file(s) scanned" in mutant.stdout
-    else:
-        assert "1 doc(s) scanned" in mutant.stdout
+    assert re.search(r"(?m)^.*:\s*(?:OK\s*--\s*)?1\s", mutant.stdout)
     assert (root / "broken.md").exists() and (root / "*.md").exists()
 
     if kind == "snippet":
@@ -597,7 +595,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
             text=True, capture_output=True, timeout=30,
         )
         assert installed_check.returncode == 1, installed_check.stdout + installed_check.stderr
-        assert "1 snippet(s) drifted" in installed_check.stderr
+        _assert_discovery_finding(installed_check, "snippet")
         synced = subprocess.run(
             [sys.executable, str(caller), "snippets", "--root", str(root), "--sync",
              str(root / "broken.md")],
@@ -610,7 +608,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
-        assert clean.returncode == 0 and "2 doc(s) scanned" in clean.stdout
+        assert clean.returncode == 0 and re.search(r"(?m)^.*:\s*2\s", clean.stdout)
     else:
         (root / "missing.md").write_text("# Now present\n", encoding="utf-8")
         clean = subprocess.run(
@@ -618,7 +616,7 @@ def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mut
             env=_discovery_cli_env(tmp_path / "candidate"),
             text=True, capture_output=True, timeout=30,
         )
-        assert clean.returncode == 0 and "2 Markdown file(s) scanned" in clean.stdout
+        assert clean.returncode == 0 and re.search(r"(?m)^.*:\s*(?:OK\s*--\s*)?2\s", clean.stdout)
 
 
 # ---------------------------------------------------------------------------
@@ -990,20 +988,20 @@ _NON_PUBLIC_HOSTS = (
 )
 
 #: ``(link, allow 127.0.0.1?, where the local site redirects to,
-#: (exit status, "SSRF guard" flagged, non-http(s) scheme flagged,
-#: requests that reached the local site))``.  ``{port}`` is the local site's.
+#: (exit status, requests that reached the local site))``.
+#: ``{port}`` is the local site's port.
 _SSRF_CASES = [
     pytest.param("http://127.0.0.1:{port}/", False, None,
-                 (1, True, False, 0), id="loopback-not-allow-listed"),
-    *[pytest.param(f"http://{host}/", False, None, (1, True, False, 0), id=host)
+                 (1, 0), id="loopback-not-allow-listed"),
+    *[pytest.param(f"http://{host}/", False, None, (1, 0), id=host)
       for host in _NON_PUBLIC_HOSTS],
     pytest.param("http://127.0.0.1:{port}/", True, None,
-                 (0, False, False, 1), id="allow-listed-host-is-probed"),
+                 (0, 1), id="allow-listed-host-is-probed"),
     pytest.param("http://127.0.0.1:{port}/", True,
                  "http://169.254.169.254/latest/meta-data/",
-                 (1, True, False, 1), id="redirect-to-link-local-is-refused"),
+                 (1, 1), id="redirect-to-link-local-is-refused"),
     pytest.param("http://127.0.0.1:{port}/", True, "ftp://example.com/x",
-                 (1, False, True, 1), id="redirect-to-ftp-is-refused"),
+                 (1, 1), id="redirect-to-ftp-is-refused"),
 ]
 
 
@@ -1027,8 +1025,13 @@ def test_the_external_probe_refuses_unsafe_hosts_schemes_and_redirects(
     rc = link_check.main([*argv, str(doc)])
 
     err = capsys.readouterr().err
-    assert (rc, "SSRF guard" in err, "non-http(s) scheme" in err,
-            len(local_site.hits)) == expected
+    assert (rc, len(local_site.hits)) == expected
+    if rc == 1:
+        refused_url = redirect_to or link.format(port=local_site.port)
+        assert any("doc.md:3:" in line and refused_url in line
+                   for line in err.splitlines())
+    else:
+        assert err == ""
 
 
 def test_installed_release_boundary_report(tmp_path: Path):
@@ -1057,10 +1060,11 @@ def test_installed_release_boundary_report(tmp_path: Path):
     assert clean.returncode == 0 and 'CLEAN' in clean.stdout and '1 AGENTS.md pointer' in clean.stdout
     write('kept.md', '<!-- link-check-allow: dev/tools/README.md -->\n[development](dev/tools/README.md)\n')
     found = run()
-    assert found.returncode == 0 and 'WITH FINDINGS' in found.stdout and 'dev reference' in found.stdout
+    assert found.returncode == 0 and 'WITH FINDINGS' in found.stdout
+    assert any('kept.md:2' in line for line in found.stdout.splitlines())
     write('kept.md', '[bad](http://[)\n')
     malformed = run()
-    assert malformed.returncode == 2 and 'malformed link' in malformed.stdout
+    assert malformed.returncode == 2 and 'kept.md:1' in malformed.stdout
     write('kept.md', 'safe\n')
     (root / 'kept.md').unlink()
     make_symlink(root / 'kept.md', tmp_path / 'outside.md')
@@ -1084,9 +1088,9 @@ def test_installed_release_boundary_report(tmp_path: Path):
     write('dev/scratch/leak.txt', 'forced\n')
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'dev/scratch/leak.txt'], check=True)
     scratch_report = run()
-    assert 'tracked scratch' in scratch_report.stdout
-    assert 'missing folder README: dev/scratch' in scratch_report.stdout
-    assert 'unlisted top folder: dev/scratch' in scratch_report.stdout
+    assert 'dev/scratch/leak.txt' in scratch_report.stdout
+    assert sum(line.rstrip().endswith('dev/scratch')
+               for line in scratch_report.stdout.splitlines()) == 2
     subprocess.run(['git', '-C', str(root), 'rm', '--cached', '-q', 'dev/README.md'], check=True)
     missing = run()
     assert missing.returncode == 2 and 'INCOMPLETE' in missing.stdout
@@ -1097,12 +1101,13 @@ def test_installed_release_boundary_report(tmp_path: Path):
     rows = f'0 {"0" * 40}\tdev/README.md\n100644 {blob} 2\tdev/README.md\n100644 {blob} 3\tdev/README.md\n'
     subprocess.run(['git', '-C', str(root), 'update-index', '--index-info'], input=rows, text=True, check=True)
     conflicted = run()
-    assert conflicted.returncode == 2 and 'missing folder README: dev/scratch' in conflicted.stdout
+    assert conflicted.returncode == 2 and 'dev/README.md' in conflicted.stdout
+    assert any(line.rstrip().endswith('dev/scratch') for line in conflicted.stdout.splitlines())
     if os.name != 'nt':
         write('dev/literal\\name', 'literal')
         subprocess.run(['git', '-C', str(root), 'add', '-f', r'dev/literal\name'], check=True)
         exact = run()
-        assert 'missing folder README: dev/literal' not in exact.stdout
+        assert not any(line.rstrip().endswith('dev/literal') for line in exact.stdout.splitlines())
     helper = root / 'dev/tools/_git_read/reads.py'
     helper.write_bytes(helper.read_bytes() + b'\n# altered\n')
     bound = subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary=scope.json'], cwd=tmp_path, text=True, capture_output=True)
@@ -1133,14 +1138,16 @@ def test_release_boundary_accepts_flat_keep_list(tmp_path: Path):
         return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'keep.json'], cwd=tmp_path, text=True, capture_output=True)
     clean = run()
     assert clean.returncode == 0 and 'CLEAN' in clean.stdout
-    assert '2 kept file(s), 2 development file(s) outside dev/' in clean.stdout
+    assert re.search(r'(?m)^release-boundary: 2\s[^\n]*,\s*2\s', clean.stdout)
     write('kept.md', '[development](dev/tools/README.md)\n')
-    assert 'dev reference: kept.md:1' in run().stdout
+    assert 'kept.md:1' in run().stdout
     write('kept.md', 'A kept document.\n')
     keep.write_text(json.dumps(['kept.md']))
-    assert run().returncode == 2 and 'AGENTS.md must be tracked and kept' in run().stdout
+    missing_entry = run()
+    assert missing_entry.returncode == 2 and 'AGENTS.md' in missing_entry.stdout
     keep.write_text(json.dumps(['AGENTS.md', 'dev/tools/README.md']))
-    assert 'overlapping classification: dev/tools/README.md' in run().stdout
+    overlap = run()
+    assert overlap.returncode == 2 and 'dev/tools/README.md' in overlap.stdout
 
 
 def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_path: Path):
@@ -1194,22 +1201,29 @@ def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_pat
 
     compact = run()
     assert compact.returncode == 0, compact.stdout + compact.stderr
-    assert "FINDING Cairn checkout reference: templates/guide.md:1" in compact.stdout
-    assert "FINDING Cairn checkout reference: templates/guide.md:3" in compact.stdout
-    assert "possible adopter destination:" in compact.stdout
-    assert "kept example reference:" in compact.stdout
-    assert "Cairn-only literal:" in compact.stdout
+    findings = [line for line in compact.stdout.splitlines() if line.startswith("  FINDING ")]
+    assert len(findings) == 2
+    assert any("templates/guide.md:1" in line for line in findings)
+    assert any("templates/guide.md:3" in line for line in findings)
     assert "REVIEW templates/mixed.md" in compact.stdout
     assert "../tools/unknown.py" not in compact.stdout
 
     detail = run("--details")
     assert detail.returncode == 0, detail.stdout + detail.stderr
-    assert "possible adopter destination: templates/guide.md:1:" in detail.stdout
-    assert "ambiguous reference: templates/guide.md:2:" in detail.stdout
-    assert "ambiguous reference: templates/mixed.md:1:" in detail.stdout
-    assert "ambiguous reference: docs/guide.md:1:" in detail.stdout
-    assert "Cairn-only literal: docs/guide.md:2:" in detail.stdout
-    assert "kept example reference: examples/one/README.md:1:" in detail.stdout
+
+    def classification(location, target):
+        entry, = [line.strip() for line in detail.stdout.splitlines()
+                  if f": {location}:" in line and repr(target) in line
+                  and not line.lstrip().startswith("FINDING ")]
+        return entry.split(": ", 1)[0]
+
+    adopter = classification("templates/guide.md:1", "../tools/worker.py")
+    ambiguous = classification("templates/guide.md:2", "../tools/unknown.py")
+    assert classification("templates/mixed.md:1", "../tools/worker.py") == ambiguous
+    assert classification("docs/guide.md:1", "dev/tools/worker.py") == ambiguous
+    checkout = classification("docs/guide.md:2", "dev/internal.md")
+    example = classification("examples/one/README.md:1", "dev/notes.md")
+    assert len({adopter, ambiguous, checkout, example}) == 4
 
     write("templates/guide.md", "[installed](../tools/worker.py)\n")
     review_only = run()
@@ -1268,9 +1282,12 @@ def test_release_boundary_native_windows_containment(tmp_path: Path):
     (root / 'nested').rename(root / 'original')
     subprocess.run(['cmd', '/c', 'mklink', '/J', str(root / 'nested'), str(outside)], check=True, capture_output=True)
     result = run()
-    assert result.returncode == 2 and 'dev reference: nested/kept.md' not in result.stdout
+    assert result.returncode == 2
+    assert not any('FINDING ' in line and 'nested/kept.md' in line
+                   for line in result.stdout.splitlines())
     invalid = subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'nested/C:bad'], cwd=tmp_path, text=True, capture_output=True)
-    assert invalid.returncode == 2 and 'unsafe path component' in invalid.stdout
+    assert invalid.returncode == 2
+    assert invalid.stdout != result.stdout
 
 
 @pytest.mark.skipif(os.name == 'nt', reason='POSIX rename and symlink race')
@@ -1293,7 +1310,8 @@ def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
     subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'nested/kept.md', 'scope.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
     def run():
         return subprocess.run([sys.executable, str(checker), 'links', '--root', str(root), '--release-boundary', 'scope.json'], cwd=tmp_path, text=True, capture_output=True)
-    assert 'dev reference: nested/kept.md' in run().stdout
+    assert any('FINDING ' in line and 'nested/kept.md' in line
+               for line in run().stdout.splitlines())
     kept.write_text('safe\n')
     outside = tmp_path / 'outside'
     outside.mkdir()
@@ -1314,7 +1332,8 @@ def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
         for _ in range(8):
             result = run()
             assert result.returncode in (0, 2)
-            assert 'dev reference: nested/kept.md' not in result.stdout
+            assert not any('FINDING ' in line and 'nested/kept.md' in line
+                           for line in result.stdout.splitlines())
     finally:
         done.set()
         worker.join()

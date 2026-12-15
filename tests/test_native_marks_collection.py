@@ -58,31 +58,35 @@ def test_a_mark_pytest_applies_but_the_reader_cannot_read_is_refused(tmp_path):
     root = _tree(tmp_path, (
         "import pytest\n"
         f"@getattr(pytest.mark, 'native')({OTHER!r})\n"
-        "def test_hidden():\n    assert True\n"))
+        "def test_hidden():\n"
+        "    from pathlib import Path\n    Path('body-ran').touch()\n"))
     proc = _run(root)
-    assert proc.returncode != 0, proc.stdout + proc.stderr
-    assert "disagree with the reader" in proc.stdout + proc.stderr
+    assert proc.returncode == 4, proc.stdout + proc.stderr
+    assert "test_hidden" in proc.stderr
+    assert not (root / "body-ran").exists()
 
 
 def test_a_reader_entry_pytest_does_not_apply_is_refused(tmp_path):
     # The def carries the mark; a later assignment rebinds the name, so pytest collects an unmarked test.
     root = _tree(tmp_path, (
-        "import pytest\n"
+        "import pytest\nfrom pathlib import Path\n"
         f"@pytest.mark.native({OTHER!r})\n"
         "def test_rebound():\n    assert True\n"
-        "test_rebound = lambda: None\n"))
+        "test_rebound = lambda: Path('body-ran').touch()\n"))
     proc = _run(root)
-    assert proc.returncode != 0, proc.stdout + proc.stderr
-    assert "disagree with the reader" in proc.stdout + proc.stderr
+    assert proc.returncode == 4, proc.stdout + proc.stderr
+    assert "test_rebound" in proc.stderr
+    assert not (root / "body-ran").exists()
 
 
 def test_an_unnamed_variant_of_a_variant_marked_test_runs_normally(tmp_path):
     # Only the named case 'a' is platform-only; the unnamed case 'b' collects and runs on this host.
     root = _tree(tmp_path, (
-        "import pytest\n"
+        "import pytest\nfrom pathlib import Path\n"
         "@pytest.mark.parametrize('case', ['a', 'b'])\n"
         f"@pytest.mark.native({OTHER!r}, variants=('a',))\n"
-        "def test_cases(case):\n    assert case\n"))
+        "def test_cases(case):\n    Path(f'ran-{case}').touch()\n"))
     proc = _run(root)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "1 passed" in proc.stdout and "1 skipped" in proc.stdout
+    assert (root / "ran-b").is_file()
+    assert not (root / "ran-a").exists()
