@@ -48,3 +48,12 @@ None yet.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review — GPT-6.2 Sol — 2026-12-15
+
+Reviewed `5723c5187`. The plan accounts for the six existing comparisons and leaves the portable sweep on its own Git hash path. A source search for `_blob_oid_at` found its existing checkout caller and both sweep uses. Two details need to be resolved in the plan before the implementation evidence can distinguish the intended behavior from a partial implementation.
+
+1. **Show that the optimized rechecks still refuse changed bytes.** The shown working asks for a bad input through the public route but leaves the point of failure open. A bad file present from the start can fail preflight or the initial Git hash, even if a later digest check is wired to the wrong reference. In `dev/release/security_check.py`, the parent checks again after the child returns, and the child checks again after Bandit. A direct read should account for the same original parent reference reaching both detached checks and the final original check, plus the child's own reference reaching its final check. Name a disposable paired probe that changes bytes after a successful initial comparison, observes refusal at the intended later checkpoint, and succeeds with the same inputs when the change is omitted. Report which public checkpoint the probe actually reached.
+2. **Finish writing the observed bytes before giving Git the names.** Step 1 requires exclusive files and rejects short writes. A buffered write may report the requested length before a flush or close fails. In the planned `_verify_initial_blobs`, close each copy successfully before adding it to the Git input. Treat creation, writing, and close failures as checkout refusals. This also avoids relying on whether Git can reopen an outstanding Python file handle.
+
+I read the committed paths and did not run permanent tests or time the release route.
