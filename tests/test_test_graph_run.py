@@ -45,6 +45,8 @@ def _files(root):
 
 def test_named_pass_reuse_logs_failures_and_distinguishes_missing_results(project, launches, monkeypatch):
     failure = "tests/test_failure.py"
+    # Keep every import readable here. The generated canary imports by variable name.
+    (project / CANARY).write_bytes(b"def test_it():\n    import fixture\n    assert fixture\n")
     (project / failure).write_bytes(b"def test_it():\n    assert False\n")
     (project / COMPONENT).write_text(SOURCE, encoding="utf-8")
     body = f'"""Guards:\n- {COMPONENT}\n"""\nfrom fixture.component import result\ndef test_it():\n    assert result() == 1\n'

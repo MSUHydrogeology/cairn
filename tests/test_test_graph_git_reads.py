@@ -547,14 +547,16 @@ def _record_target(project, launches, refusal=None):
 def test_a_pass_over_oversized_plain_source_is_stale_after_an_edit(project, launches):
     table = project / "pyproject.toml"
     table.write_text(table.read_text(encoding="utf-8").replace(
-        'path = "src", kind = "code"', 'path = "src", kind = "plain"'), encoding="utf-8")
-    history = project / "src/history.py"
+        "roots = [", 'roots = [\n    {path = "examples", kind = "plain"},', 1), encoding="utf-8")
+    (project / "examples").mkdir()
+    history = project / "examples/history.py"
     history.write_bytes(b"#" * (2 * 1024 * 1024 + 1))
-    (project / TARGET).write_bytes(b'"""Guards:\n- src/history.py\n"""\ndef test_it():\n    pass\n')
-    _commit_fixture(project, "pyproject.toml", "src", TARGET)
+    (project / TARGET).write_bytes(b'"""Guards:\n- examples/history.py\n"""\ndef test_it():\n    pass\n')
+    _commit_fixture(project, "pyproject.toml", "examples", TARGET)
     board = _record_target(project, launches)
     history.write_bytes(b"def result():\n    return 1\n")
     config = graph_config.load_config(project / "dev/tools")
+    assert config["kinds"]["examples/"] == "plain"
     tree, ids = trees.read_worktree(project, config)
     assert status.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "stale"
 
