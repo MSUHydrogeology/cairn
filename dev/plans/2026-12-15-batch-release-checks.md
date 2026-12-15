@@ -57,3 +57,13 @@ Use a disposable repository to exercise initial and later comparisons, including
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review — GPT-6.2 Sol — 2026-12-15
+
+I reviewed the implementation at `81d1e6384` and the verification record at `652442ba4`. I found no actionable discrepancy with the accepted plan.
+
+I traced `main` through the two Bandit entry points. It clears the checked reader at dispatch and restores it on return. The parent binds its first read before setting the reader and passes that reference to both detached checks and the last original check. The child binds its own first read and compares against it after the scan. Each comparison inventories the checkout and rereads the files and link targets. The Windows index check and the portable sweep's calls to `_blob_oid_at` still have their old triggers.
+
+I looked for changes that would let a different checkout pass. Inventory and mode comparisons still precede acceptance. For the first read, each scratch copy closes before its name enters Git's input. A nonzero return, a wrong line count, a missing final newline, and an unequal ID all refuse the check. Later reads compare their digests to those of the same bytes sent for the initial comparison. In a disposable directory I verified that Git's batch command returned the same object ID as its single-blob command for binary bytes at an absolute path containing a space, a quote, and a backslash.
+
+The plan's recorded public and child probes cover the initial and late refusal paths. The graph record identifies the development check that ran and leaves the release test at its existing trigger. I ran no permanent test file. I did not independently measure the full bound command or exercise Windows. These checks observe bytes at specific read times. An edit reversed between reads remains outside their coverage.
