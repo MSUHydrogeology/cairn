@@ -37,7 +37,8 @@ The preview writes nothing. Read the file classifications, flags, module changes
 
 - If the report names an [old architecture review](#moving-the-architecture-review-into-measurements) or [pre-v0.8 settings](#refresh-intent-hooks), resolve those first.
 - If security duties disagree, have the Maintainer reconcile `dev/.cairn/profile.yml` with the previous installation record. [Check what carries forward](#moving-to-the-security-toolset).
-- For `verbatim-locally-modified` tools, compare each project file with its counterpart in the selected release, including individual package files. For example, compare `dev/tools/_test_graph/core/store.py` with `templates/modules/default-on/_test_graph/core/store.py`. Identify local fixes already included upstream and changes the project still needs. Cairn leaves the local copy in place. Keep it until you review the differences.
+- For `verbatim-locally-modified` tools, compare each file with the selected release, including package files such as `dev/tools/_test_graph/core/store.py`. Identify local fixes the release includes and edits you still need. Apply keeps your copy.
+- Check the existing installation with `python install/verify_integrity.py --target <repo>` from the trusted source for the **installed** version. A recorded local edit can pass this check. Leave its record alone. If a retained file differs from its record, stop and account for the entire difference. For an intentional edit, [record just that path](#recording-an-edit-you-made) with that same source, verify and commit before staging. Never finalize an unexplained change. Return to the selected upgrade source and repeat the preview after repairs.
 
 ### 3. Stage the upgrade
 
@@ -202,9 +203,10 @@ If you use the graph, work from the upgraded project root.
 
 Update scripts and test helpers too.
 
-- Replace older launchers such as `test_graph_run.py`, `test_graph_coverage.py`, `test_graph_roster.py` and `test_coupling.py` with the `run`, `coverage`, `roster` and `coupling` subcommands of `dev/tools/test_graph.py`.
-- Replace `certify --release` with `run --release`, `roster cert-files` with `roster release-files` and pytest's `--graph-certification` with `--graph-release-launch`. Remove `--junit` from `replay`. Expect `status` to exit 1 for a file that is neither green nor accepted.
-- Move imports from `languages/native.py` to `core/process.py` or `languages/launch.py`. Load `git_read.py` through `tool_startup.load_git_reader` instead of by path.
+- Keep the verb once. For example, `test_graph_run.py run --preview` becomes `test_graph.py run --preview`. Use `test_graph.py roster` for `test_graph_roster.py` and `test_graph.py coupling` for `test_coupling.py`. Keep using `test_graph.py coverage`.
+- For a read-only verdict replace `certify` or `test_graph_run.py status` with `test_graph.py status`. Exit 1 means a required result or the environment needs attention. For a release, `certify --release` becomes `run --release`, which can start stale release-only tests. Use `run --release-spot-check` for the separate sample.
+- Replace `roster cert-files` with `roster release-files` and pytest's `--graph-certification` with `--graph-release-launch`. Remove `--junit` from `replay`.
+- Check launchers and imports too. Replace `repo_root.py` with `tool_startup.py` and load the Git reader with `tool_startup.load_git_reader`. Move imports from `languages/native.py` to `core/process.py` or `languages/launch.py`. The graph now loads the pytest plugin from `dev.tools._test_graph.languages.python.plugin`.
 - If you use Gson, set the `CAIRN_GSON` environment variable or `gson` in the Java plugin table. There is no default jar. In C or C++, pass the line as a second argument to `cairn_skip(why)` or use `CAIRN_SKIP(why)`.
 
 ## Moving the architecture review into measurements
@@ -301,7 +303,7 @@ This makes a migrated lockfile from Cairn's current install map; it cannot recon
 
 ## Recording an edit you made
 
-After the [initial integrity check](PROVENANCE.md#record-the-selection-in-the-target-repository), an intentional edit to a hash-checked file produces `modified (hash mismatch)` until you record it. Never accept an unexplained mismatch.
+Use this procedure for a known project edit to an already verified installation. For a new install or upgrade, complete the [initial integrity check](PROVENANCE.md#record-the-selection-in-the-target-repository) first. Never use finalize to silence an unexplained mismatch.
 
 1. Read the entire installed file under `<repo>`. Confirm your change is present and account for all differences. The verifier keeps only a hash. Reading can miss subtle rewording. Compare with a trusted copy where available. `git log -p -- <path>` shows only committed history.
 2. Name just the reviewed paths. Scoped finalize skips the [edit check](#what-each-command-does) and records each **whole file** as it stands, including edits outside slots. Avoid bare `--finalize`, which can accept unrelated changes.
@@ -347,17 +349,17 @@ On upgrade, an unlocked regular `CHANGELOG.md` is shown as a collision. You can 
 
 ### If your project still has `RULES.md`
 
-Cairn has retired `RULES.md`. Move any project rules before you commit the upgrade so agents can still find them.
+Cairn no longer reads `RULES.md`. Move the rules before committing the upgrade. Retire the old file separately.
 
 1. Put short development rules that apply every turn in the `project-conventions` slot of `AGENTS.md`.
 2. Put run rules in the `project-run-rules` slot under “Project run rules” in `OPERATOR.md`. Keep those rules usable from a release without `dev/`.
 3. Put index entries for your rule files in the `project-rule-index` slot of `dev/rules/README.md`. Longer development rules can live in files listed there.
 4. Review and [record the edited files](#recording-an-edit-you-made). Pass only the paths you changed to `upgrade --finalize`.
-5. Remove the old file using the instructions below. Keep its history in Git.
+5. Commit the verified upgrade with the rules in their new homes. Keep the old file until you [check all callers](#find-callers-before-removal).
 
-Use `upgrade --remove-retired` to remove an unchanged copy when `--plan` lists it as `retired, untouched`. Delete an edited or unrecorded copy by hand after moving its rules. A copy with a migrated lock also needs manual deletion. Resolve a link or folder at that path by hand.
+Follow [the retirement procedure](#retire-unchanged-copies) for an unchanged starter. The command acts on **all eligible files**. For an edited or unrecorded copy, or a copy with a migrated lock, review and delete the old file by hand after moving the rules and checking callers. Resolve a link or folder by hand.
 
-After manual deletion, use `upgrade --remove-retired` to clear any remaining lockfile record. The command removes the cached template only if it is a regular file, no other lockfile record uses it, its bytes match the copy in your last commit, and its digest matches a released template. A bare `upgrade --finalize` clears the record for an already deleted copy and leaves the cached template on disk.
+After manual deletion, the same retirement procedure clears any remaining record. Cairn removes the cached template only if it is a regular file, no other record uses it, it matches your last commit and its digest matches a released template. A bare `upgrade --finalize` clears the deleted file's record but leaves the cache.
 
 The project run rules slot at the end of `OPERATOR.md` has no size limit. Cairn's fresh-install test checks that `AGENTS.md`, `VENDOR.md`, and `OPERATOR.md` ship with at most 1,500 words combined. You can run `python dev/tools/token_budget.py --cap <tokens>` from your project root. The tool warns if its estimated token count exceeds the cap you choose.
 

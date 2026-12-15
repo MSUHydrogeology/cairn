@@ -1983,10 +1983,11 @@ def _print_upgrade_report(
               "contents, resolve the path, then run --stage again.")
     if any(dst.startswith("dev/tools/") or dst.endswith(".py")
            for dst in by_kind.get("verbatim-locally-modified", ())):
-        print("\n  [warn] Apply keeps locally modified tools. A retained "
-              "package file can break an upgraded tool even when integrity passes. "
-              "Compare each with the selected Cairn source, carry forward needed "
-              "edits and test the affected commands after apply. See install/UPGRADE.md.")
+        print("\n  [warn] Apply keeps locally modified tools. Before staging, "
+              "check that each edit is reviewed and recorded. Stop on unexplained differences. "
+              "Compare retained files with the selected source and test the affected "
+              "commands after apply. A package can fail even when integrity passes. "
+              "See install/UPGRADE.md.")
     # ``detail`` can carry text from a project file or a template (a slot
     # name, a git error), so it prints as ``ascii()`` escapes: a name holding an
     # ESC byte or a right-to-left override must not reach the terminal as such.
@@ -6283,6 +6284,9 @@ def _old_path_names(
                 elif path.name == "content_scan.py":
                     detail = (f"retired. Use `{replacement}` with the same files, "
                               f"`{replacement} --audit` alone or `{replacement} --dispatcher` alone")
+                elif path.name == "test_graph_run.py":
+                    detail = (f"retired. For status or plain certify use `{command[0]} status`. "
+                              f"For run use `{replacement}` with the same options")
                 else:
                     detail = f"retired; replaced by {replacement}"
         retired.append((old, None, detail))
@@ -6495,9 +6499,9 @@ def _rules_md_lines(target: Path) -> list[str]:
     return ["Cairn no longer reads RULES.md. Before committing this upgrade, move any "
             "run rules to OPERATOR.md under Project run rules, rules for every turn "
             "to the project-conventions slot in AGENTS.md, and index entries to "
-            "dev/rules/README.md. Then delete RULES.md. For an unchanged starter copy, "
-            "check the full list and resolve callers outside the scan "
-            "before using `--remove-retired`. See 'If your project still has "
+            "dev/rules/README.md. Keep RULES.md until after the upgrade commit. "
+            "Review the full preview and check callers outside the scan before "
+            "retirement. `--remove-retired` acts on all eligible files. See 'If your project still has "
             "RULES.md' in install/UPGRADE.md."]
 
 
@@ -6694,12 +6698,12 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       until the adopter resolves the collision.
     - lists tracked files that may name moved or retired Cairn paths on
       `--plan` and after `--apply`, without changing the upgrade result.
-      Shows likely callers before Markdown, distinguishes content scan modes
-      when the selected source ships the replacement and asks for a full
-      preview and a separate caller check before removal.
+      Shows likely callers before Markdown. When a replacement is available,
+      distinguishes scan modes and read-only graph checks from test runs.
+      Asks for a full preview and a separate caller check before removal.
     - warns on ordinary plan and stage about retained tool files, including
-      package members. Prompts for checks after apply and review of old
-      Onboarding offers when security modules change over.
+      package members. Prompts for review of existing edits before staging,
+      integrity after apply and old Onboarding offers at security cutover.
     - names each Onboarding item added by `--apply` and asks the agent to
       present it to the Maintainer.
     - names a leftover root RULES.md on `--plan`, `--stage` and `--apply`, and
