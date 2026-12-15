@@ -1,7 +1,7 @@
 # Plan: Finish the upgrade with working tools
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-upgrade-guidance.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 5e94c7144 (Codex GPT-6, 2026-12-15), plan security ec9b0e202 (Codex GPT-6, 2026-12-15), code usual 08f34b1ae (Codex GPT-6, 2026-12-15)
@@ -34,7 +34,7 @@ On Mac with Cairn Python 3.13.13 I upgraded two disposable projects from tags v0
 
 The second apply preserved a modified graph store module. Integrity passed, a repeat preview flagged the file alongside the matching revision, and conversion failed on the expected missing import. Using the reviewed release code and finalizing just that path restored conversion and current coverage. Both full and starter collaboration guides ended cleanly. The earlier isolated [guard probe](../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) covers the missing root. Prose gates passed.
 
-The selector listed 39 development files for `5338d25c2..952672167`. The coordinator is checking the six files that cover the edited comparisons, controls and reports. No release-only files, new tests or adopter suites.
+I ran `python -B dev/tools/test_graph.py select 5338d25c2 952672167` and the matching coverage comparison. The selector listed 39 development files. I repeated selection and coverage for the review edits through `93b86f60b`. Both comparisons completed. The last coverage report had 540 uncovered and 28 unresolved-guard advisories, with no missing promises or incomplete comparisons. I chose the six files directly checking the changes and ran `python -B dev/tools/test_graph.py run -n 2 --files tests/security/test_git_read_routes.py tests/test_drift_surfacing.py tests/test_installer_advisory_checks.py tests/test_installer_state_checks.py tests/test_security_capability_install.py tests/unit/test_upgrade_components.py`. The first run passed but withheld all six results when I committed the review edits during the run. On Mac with Cairn Python 3.13.13 the rerun at `93b86f60b` recorded all six green, 371 cases passed in 327 seconds. The runner reported 86 stale files outside this check.
 
 ## Plan costs
 
@@ -54,3 +54,9 @@ The selector listed 39 development files for `5338d25c2..952672167`. The coordin
 5. Code, taken. Keep the old rules file until the upgrade commit and direct agents to the full retirement checks in both the guide and command output.
 6. Code, taken. Distinguish a recorded local tool from an unrecorded edit. Verify the previous installation and record only understood edits before staging.
 7. Code, taken. Preserve read-only status and plain certify calls, retain run options once and identify the release check separately.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The installer now distinguishes recorded revisions from working tools, prioritizes callers and distinguishes scan modes and graph verbs. The guide puts recovery and verification before retirement. I checked the three code review fixes on a disposable 0.11.0 installation with a committed but unrecorded edit. Verification caught the mismatch. Recording only the reviewed tool restored the original installation’s integrity. After upgrade all 250 checked files matched, the old rules file and the local tool remained intact, and the report kept graph status read-only.
+
+The three sibling trials were discarded at the Maintainer’s request. A separate agent will upgrade the projects. I did not run adopter suites, release-only tests, Linux or Windows checks, or check remote links.
