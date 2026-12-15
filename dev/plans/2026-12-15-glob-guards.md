@@ -1,7 +1,7 @@
 # Plan: Let test guards match paths with globs
 
 **Source proposal**: [Glob guards](../proposals/archive/2026-12-15-codex-glob-guards.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual a45505176 (Terra, 2026-12-15); plan security 500364a61 (Sol, 2026-12-15)
