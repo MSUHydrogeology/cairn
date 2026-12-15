@@ -1,7 +1,7 @@
 # Plan: Resolve direct callers across source files in ten languages
 
 **Source proposal**: [Direct caller parity](../proposals/archive/2026-12-15-codex-direct-caller-parity.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 28b6060db (Codex, 2026-12-15)
@@ -23,7 +23,13 @@ The [scanner](../tools/_test_graph/core/scan.py) asks for per-definition referen
 | `_source_inputs` | New private graph helper to pass required dependencies and partial or unavailable status to tests guarding the source. |
 | `_bindings_used` | Extend the resolver’s existing matching of names to visible targets for named and unqualified calls. |
 | `_direct_users` | Extend the current per-definition matching of references to candidate bindings, retaining the detailed Code Map route. |
-| `source_bindings` | New optional reader hook for scoped bindings that file-level imports cannot describe. Promises: Return visible targets by enclosing function from supplied source and completed links, without executing code or opening files. |
+| `source_bindings` | New shared adapter for snapshot readers that need scope. Promises: Return a hook giving visible targets by enclosing function alongside file links, using only the supplied snapshot. |
+| `_path_uses` | New resolver helper to match path bindings to calls in one definition. |
+| `_procedure_calls` | New Fortran helper to resolve procedure imports before the enclosing module’s imports. |
+| `_method_calls` | New Java helper to bind the qualifier and visible static method together. |
+| `_references` | New MATLAB helper to keep the references of each function during the existing scan for file-level calls. |
+| `_function_calls` | New MATLAB and Rust helpers to match calls in the containing function using each language’s visibility and aliases. |
+| `function_calls` | New Julia reader entry. Promises: Return the calls in each definition, retaining qualification and a final exclamation point. Exclude comments, strings and the declaration. Return an empty map for unreadable input. |
 
 ## The work
 
@@ -43,6 +49,16 @@ Use temporary copies of [reference model](../../reference-model/) inputs and the
 Check removed Promises, moved targets, namesakes, missing or changed metadata, partial answers, overlapping calls and the explicit Python-to-MATLAB guard where they distinguish different decisions. Compare cold and reused facts and measure selection time on the same examples. Exercise Code Map’s shared route. Keep probes disposable. Run coverage and only selector-chosen development files through the graph, preserving [the protected Calls test](../../tests/test_test_graph_matlab_reader.py#L287). Check prose, installed pairs and integrity.
 
 Give two Fortran procedures separate imports under the same spelling. Each Promise edit must reach just its own caller. In C and C++ use two configured include roots with the same header name and check that only the earlier header’s paired source supplies the call. Contrast an included Julia body edit with an unreadable required input. In one caller example add the target’s first Promise. Its caller must stay out of selection while its saved key changes.
+
+## Implementation evidence
+
+For #114 I compared `859cc9801` with `cf7d282ea` using the [sweep examples](../release/evidence/v0.11.1-sweeps-2026-12-14.md#direct-callers-in-114) and disposable reference-model inputs on Mac with Cairn Python 3.13.13. The baseline missed nine of ten automatic cross-file caller selections. At the implementation commit all 42 selections and saved-key comparisons met their expected outcomes. Reusing 817 cached facts gave the same answers with no new writes. For 15 batches of 42 selection calls after one warm-up, median elapsed time rose from 95 to 118 ms per batch. Those small examples exclude setup and key comparisons. They do not measure a large project.
+
+Direct checks distinguished first and removed Promises, moving a JavaScript target, Fortran local and host bindings, Rust aliases, Java method visibility, MATLAB private folders and file-wide calls, Julia names ending in an exclamation point and literal strings, and C and C++ include order. The Python-to-MATLAB test followed both edits only with its explicit guard. Required metadata and unreadable sources blocked reuse as expected. A partial answer retained the known call. Python aliases through re-exports and Code Map’s cached and fresh results agreed. The same-file Java example retained its previous broader class selection. The automatic cross-file examples left both unrelated and second callers alone.
+
+I compared the changed Python definitions with the baseline. All 28 public functions, methods and classes have Promises, including both new public functions. Three enclosing class summaries still fit the methods they contain. Coverage exited 1 with 17 new uncovered entries, no missing Promise, no new unresolved guard and no incomplete comparison. I used the reader, cache and selection checks above for those entries. The 27 shipped Python copies matched and installer integrity passed for 239 recorded files, excluding six living records.
+
+The Maintainer said “Approve the 18 selected files on Mac”. I used the output of `test_graph.py select 859cc9801 cf7d282ea`. The run preview added no other files. The selected Python files under tests, omitting the extension, were contract/test_cairn_prefix_links, contract/test_test_graph_roster, test_code_map_outline, test_interpreted_rows, test_module_roster, test_native_runners, test_review_stance_in_shipped_files, test_security_lint, test_test_graph_coupling, test_test_graph_git_reads, test_test_graph_matlab_reader, test_test_graph_project_trust, test_test_graph_release, test_test_graph_run, test_test_graph_store, unit/test_environment_canary, unit/test_install_components, unit/test_test_graph_select.
 
 ## Review outcomes
 
