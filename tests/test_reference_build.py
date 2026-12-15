@@ -31,10 +31,8 @@ reference-model/r/build.json — document
 reference-model/r/packages.csv — document
 reference-model/rust/build.json — document
 
-  download default is checked only for its refusals, never against a server.
-  command and test-flag routes, and the interpreter placeholder exercised here.
-The ten named build.json files supply the real build specifications checked by the CLI's spec loader.
-These outside-root guards invalidate saved results through tracked-content keys. Selection reports their edits as not analyzed.
+Edits to the top-level build engine or CLI select this test file. Changes to the nested build.json files
+or R package list invalidate its saved result without selecting the file. Each model runs its own tests.
 """
 
 import hashlib
@@ -129,8 +127,10 @@ def test_network_is_for_setup_only(tmp_path):
 
 def test_the_real_specs_pass_the_same_rules():
     for language in cli.LANGUAGES:
-        if (cli.HERE / language / "build.json").exists():
-            cli.load_spec(language, cli.HERE / language)
+        path = cli.HERE / language / "build.json"
+        if path.exists():
+            spec = cli.load_spec(language, path.parent)
+            assert spec.link == json.loads(path.read_text(encoding="utf-8")).get("link", []), language
 
 
 def test_r_fetch_hashes_match_the_host_rows_of_packages_csv():

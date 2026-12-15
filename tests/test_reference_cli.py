@@ -33,10 +33,8 @@ reference-model/r/build.json — document
 reference-model/rust/build.json — document
 dev/tools/test_graph.py — program
 
-  action runner and exit codes through planted programs and planted Git repositories.
-  program as its first word.
-The ten named build.json files must pass the same step rules and resolve their placeholders.
-These outside-root guards invalidate saved results through tracked-content keys. Selection reports their edits as not analyzed.
+Edits to the top-level CLI, build engine or commands.json select this test file. Changes to the nested
+build.json files invalidate its saved result without selecting the file. Each model runs its own tests.
 """
 
 import importlib.util
