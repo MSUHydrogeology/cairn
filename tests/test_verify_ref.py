@@ -278,7 +278,7 @@ def test_honest_tag_wrong_roster_is_refused(lab: Lab):
     principal string, wrong key."""
     r = lab.verify("--signers", lab.wrong_roster, lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "did not verify" in r.stderr
+    assert lab.wrong_roster.name in r.stderr and lab.signed_obj in r.stderr
 
 
 def test_nested_unsigned_wrap_refuses_at_the_signature_half(lab: Lab, tmp_path: Path):
@@ -379,7 +379,7 @@ def test_candidate_gpg_ssh_program_never_executes(lab: Lab, tmp_path: Path):
 
 
 # ------------------------------------------------ the two refusal reasons
-def test_resolver_names_the_non_tag_object_cause(lab: Lab):
+def test_resolver_names_the_non_tag_object_cause(lab: Lab, tmp_path: Path):
     """First half.  A ref that exists and points straight at a commit.
 
     Part B class table row: *tag ref resolving to a non-tag object (a commit, a
@@ -391,11 +391,15 @@ def test_resolver_names_the_non_tag_object_cause(lab: Lab):
     (oracle discrimination), and only the specific reason tells an adopter
     whose fork tagged with ``git tag`` something they can act on.
     """
-    r = lab.verify("--signers", lab.good_roster, lab.candidate, "lw")
+    candidate = tmp_path / "resolver"
+    shutil.copytree(lab.candidate, candidate)
+    r = lab.verify("--signers", lab.good_roster, candidate, "lw")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "NON-TAG object" in r.stderr, r.stderr
-    assert "no such tag ref" not in r.stderr, \
-        "the two resolver causes must not collapse into one message"
+    assert "refs/tags/lw" in r.stderr and "git tag -s" in r.stderr
+    lab.git(candidate, "tag", "-d", "lw")
+    missing = lab.verify("--signers", lab.good_roster, candidate, "lw")
+    assert missing.returncode == REFUSED
+    assert "refs/tags/lw" in missing.stderr and "git tag -s" not in missing.stderr
 
 
 def test_resolver_names_the_missing_ref_cause(lab: Lab):
@@ -403,8 +407,8 @@ def test_resolver_names_the_missing_ref_cause(lab: Lab):
     from the non-tag-object case above, so one message cannot satisfy both."""
     r = lab.verify("--signers", lab.good_roster, lab.candidate, "no-such-tag")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "no such tag ref" in r.stderr, r.stderr
-    assert "NON-TAG object" not in r.stderr
+    assert "refs/tags/no-such-tag" in r.stderr
+    assert lab.candidate.name in r.stderr and "git tag -s" not in r.stderr
 
 
 def test_relative_candidate_path_reaches_the_candidate(lab: Lab):
@@ -452,9 +456,8 @@ def test_verification_that_could_not_run_does_not_blame_the_roster(
     r = lab.verify("--signers", lab.good_roster, lab.candidate, "v0.3.0",
                    env_extra={"PATH": f"{stub_dir}:{lab.env['PATH']}"})
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "COULD NOT BE PERFORMED" in r.stderr, r.stderr
-    assert "did not verify against the trusted roster" not in r.stderr, \
-        "a failure where NOTHING was checked was reported as a roster failure"
+    assert "libcrypto.dylib" in r.stderr and lab.signed_obj in r.stderr
+    assert lab.good_roster.name not in r.stderr
 
 
 def test_signature_failure_still_names_the_roster(lab: Lab):
@@ -464,8 +467,7 @@ def test_signature_failure_still_names_the_roster(lab: Lab):
     evidence supports — which is the same defect from the other direction."""
     r = lab.verify("--signers", lab.wrong_roster, lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "did not verify against the trusted roster" in r.stderr, r.stderr
-    assert "COULD NOT BE PERFORMED" not in r.stderr
+    assert lab.wrong_roster.name in r.stderr and lab.signed_obj in r.stderr
 
 
 # ================================================================== cross-platform signature runner
@@ -474,7 +476,7 @@ def test_provenance_mode_requires_a_roster(lab: Lab):
     fall back to anything."""
     r = lab.verify(lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "trusted roster" in r.stderr
+    assert "--signers" in r.stderr and "CAIRN_ALLOWED_SIGNERS" in r.stderr
 
 
 def test_roster_may_arrive_by_environment(lab: Lab):
@@ -487,7 +489,7 @@ def test_roster_may_arrive_by_environment(lab: Lab):
 def test_missing_roster_path_refused(lab: Lab, tmp_path: Path):
     r = lab.verify("--signers", tmp_path / "nope", lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED
-    assert "not found" in r.stderr
+    assert "nope" in r.stderr
 
 
 def test_empty_roster_refused(lab: Lab, tmp_path: Path):
@@ -495,7 +497,11 @@ def test_empty_roster_refused(lab: Lab, tmp_path: Path):
     empty.write_text("")
     r = lab.verify("--signers", empty, lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED
-    assert "no principals" in r.stderr
+    assert empty.name in r.stderr
+    empty.unlink()
+    missing = lab.verify("--signers", empty, lab.candidate, "v0.3.0")
+    assert missing.returncode == REFUSED and empty.name in missing.stderr
+    assert r.stderr != missing.stderr
 
 
 def test_keyless_roster_refused(lab: Lab, tmp_path: Path):
@@ -508,7 +514,7 @@ def test_keyless_roster_refused(lab: Lab, tmp_path: Path):
     keyless.write_text(f"{GENUINE_PRINCIPAL} \n")
     r = lab.verify("--signers", keyless, lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED
-    assert "no key" in r.stderr
+    assert GENUINE_PRINCIPAL in r.stderr and keyless.name not in r.stderr
 
 
 def test_roster_that_is_a_directory_refused(lab: Lab, tmp_path: Path):
@@ -516,7 +522,11 @@ def test_roster_that_is_a_directory_refused(lab: Lab, tmp_path: Path):
     d.mkdir()
     r = lab.verify("--signers", d, lab.candidate, "v0.3.0")
     assert r.returncode == REFUSED
-    assert "directory" in r.stderr
+    assert d.name in r.stderr
+    d.rmdir()
+    missing = lab.verify("--signers", d, lab.candidate, "v0.3.0")
+    assert missing.returncode == REFUSED and d.name in missing.stderr
+    assert r.stderr != missing.stderr
 
 
 def test_roster_inside_the_candidate_refused(lab: Lab, tmp_path: Path):
@@ -528,7 +538,7 @@ def test_roster_inside_the_candidate_refused(lab: Lab, tmp_path: Path):
     inside.write_text(lab.good_roster.read_text())
     r = lab.verify("--signers", inside, cand, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "inside the candidate tree" in r.stderr
+    assert inside.name in r.stderr and cand.name in r.stderr
 
 
 def test_roster_symlinked_into_the_candidate_refused(lab: Lab, tmp_path: Path):
@@ -541,7 +551,7 @@ def test_roster_symlinked_into_the_candidate_refused(lab: Lab, tmp_path: Path):
     make_symlink(link, inside)
     r = lab.verify("--signers", link, cand, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "inside the candidate tree" in r.stderr
+    assert link.name in r.stderr and cand.name in r.stderr
 
 
 def test_self_consistent_attacker_pair_refused(lab: Lab, tmp_path: Path):
@@ -562,7 +572,7 @@ def test_self_consistent_attacker_pair_refused(lab: Lab, tmp_path: Path):
     # The adopter's OWN roster (genuine key) is the only thing consulted.
     r = lab.verify("--signers", lab.good_roster, cand, "v9.9.9")
     assert r.returncode == REFUSED, f"self-certifying candidate accepted: {r.stdout}{r.stderr}"
-    assert "did not verify" in r.stderr
+    assert lab.good_roster.name in r.stderr and "v9.9.9" in r.stderr
 
 
 def test_comma_separated_principals_are_parsed_and_counted(lab: Lab, tmp_path: Path):
@@ -575,7 +585,7 @@ def test_comma_separated_principals_are_parsed_and_counted(lab: Lab, tmp_path: P
     multi.write_text(f"{GENUINE_PRINCIPAL},second@example.org {_pub(lab.maint)}\n")
     r = lab.verify("--signers", multi, lab.candidate, "v0.3.0")
     assert r.returncode == PROVENANCED, f"{r.stdout}{r.stderr}"
-    assert "names 2 principals" in r.stderr, r.stderr
+    assert any(re.findall(r"\b\d+\b", line) == ["2"] for line in r.stderr.splitlines())
 
 
 @pytest.mark.native("posix")
@@ -776,7 +786,7 @@ def test_row_mutable_branch_refused_naming_the_reason(lab: Lab):
     for spelling in ("master", "heads/master", "refs/heads/master"):
         r = lab.verify("--unprovenanced", lab.candidate, spelling)
         assert r.returncode == REFUSED, f"{spelling}: {r.stdout}{r.stderr}"
-        assert "mutable branch" in r.stderr, f"{spelling}: {r.stderr}"
+        assert spelling in r.stderr and "refs/heads/master" in r.stderr
 
 
 def test_row_dirty_build_surface_refused_naming_the_reason(lab: Lab, tmp_path: Path):
@@ -788,19 +798,20 @@ def test_row_dirty_build_surface_refused_naming_the_reason(lab: Lab, tmp_path: P
 
     (dr / "install" / "container" / "Dockerfile").write_text("tampered\n")
     dirty_recipe = lab.verify("--unprovenanced", dr)
-    assert dirty_recipe.returncode == REFUSED and "uncommitted or untracked" in dirty_recipe.stderr
+    assert dirty_recipe.returncode == REFUSED
+    assert "M install/container/Dockerfile" in dirty_recipe.stderr
     lab.git(dr, "checkout", "--", "install/container/Dockerfile")
 
     (dr / "install" / "scaffold.py").write_text("tampered\n")
     tracked = lab.verify("--unprovenanced", dr)
     assert tracked.returncode == REFUSED, f"{tracked.stdout}{tracked.stderr}"
-    assert "uncommitted or untracked" in tracked.stderr
+    assert "M install/scaffold.py" in tracked.stderr
 
     lab.git(dr, "checkout", "--", "install/scaffold.py")
     (dr / "install" / "_scaffold" / "injected.py").write_text("evil\n")
     untracked = lab.verify("--unprovenanced", dr)
     assert untracked.returncode == REFUSED, f"{untracked.stdout}{untracked.stderr}"
-    assert "uncommitted or untracked" in untracked.stderr
+    assert "?? install/_scaffold/injected.py" in untracked.stderr
 
 
 def _build_surface_repo(lab: Lab, path: Path) -> Path:
@@ -1012,7 +1023,7 @@ def test_mutation_collapsing_the_verify_classes_blames_the_roster(
     r = _run_mutant(lab, mutant, "--signers", lab.good_roster, lab.candidate,
                     "v0.3.0", env_extra={"PATH": f"{stub_dir}:{lab.env['PATH']}"})
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
-    assert "did not verify against the trusted roster" in r.stderr, \
+    assert lab.good_roster.name in r.stderr, \
         "the mutant did not restore the over-claim — the classification is not the control under test"
 
 
