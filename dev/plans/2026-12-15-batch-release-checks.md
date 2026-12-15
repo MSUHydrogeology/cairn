@@ -1,7 +1,7 @@
 # Plan: Batch release checkout verification
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-batch-release-checks.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 101453232 (GPT-6.2 Sol, 2026-12-15), plan security 7601d70bf (GPT-6.3 Astra, 2026-12-15)
@@ -36,6 +36,13 @@ Only the release checker changes. No changes to doctrine, shared readers, policy
 ## Shown working
 
 Use a disposable repository to exercise initial and later comparisons, including SHA-1 and SHA-256 where available, changed bytes, a changed link, a mode change, an extra file, a missing file, unusual names, a failed Git call, and malformed, short, reordered, and surplus output. Run `--bandit` with a tracked file changed under `assume-unchanged`. Confirm preflight passes and the first comparison names the path and commit before reader startup. Pair a clean child run with one changing bytes during the scan and observe its final refusal. Trace the reference through all four parent checks and both child checks. Keep existing controls. Run `test_graph.py select` and `coverage` before choosing any development files. Keep `tests/release/test_security_check.py` at its release trigger. Check claims, links, snippets, and the diff. Time the full bound command in a clean clone. After archive repeat cut Step 3 against the candidate, including the independent sweep. Do not wait on merge approval to close the plan.
+
+### Evidence at 81d1e6384
+
+- On Mac with Cairn Python 3.13.13 I ran the public checker in a clean detached clone. I used `git update-index --assume-unchanged README.md` and changed one byte. Preflight passed. Calling `main(["--bandit", head])` returned 1 naming the path and commit before the reader loaded. I restored the file and flag. The real clean command returned 0 in 12.8 seconds over 219 files. A forwarding wrapper observed the original reference on both detached checks and the final original check.
+- I called the bound child entry twice with a stand-in for Bandit returning success. The unchanged case passed. Changing README.md during the scan produced the expected path and commit refusal at the child's second check. I also read the child's two calls to confirm they share its own initial result.
+- Disposable SHA-1 and SHA-256 repositories accepted binary content, a newline in a name, and an internal link. Both reads rejected byte, mode, and link changes, an external link, and missing and extra leaves. The initial check refused creation, short write, and close failures before hashing, and seven failed or malformed Git replies.
+- `test_graph.py select 5723c5187 81d1e6384` selected only `tests/test_scaffold_loader_checks.py`. The graph recorded 12 passes. Coverage over the same range also named the release file, with no missing promise or incomplete comparison for this change. The release file stays at Step 5. I did not run other platforms. Step 3 uses the Mac.
 
 ## Review outcomes
 
