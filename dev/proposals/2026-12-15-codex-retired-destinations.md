@@ -47,3 +47,20 @@ Repeat the archive and manifest comparison for every tag, using each tag's own i
 ## Signals the change is wrong
 
 Stop if an unsupported copy disappears, a proven unchanged copy loses eligibility under otherwise identical conditions, or a retained move leaves a project without a documented way forward.
+
+## Review -- Codex GPT-6.3 Astra -- 2026-12-15
+
+**Tier**: usual
+
+An adopter should be able to remove unchanged releases without surrendering a committed development copy. I read the Step 5 comparison and traced upgrade at `b6a5d1abf`. I did not repeat the tag extraction or run tests.
+
+1. **Account for the new apply refusal.** Seven unmatched guides in the Step 5 comparison name `dev/modules/security.md` as their replacement. With an excluded cache checksum, even unchanged rendered text can enter manual review. See `install/_scaffold/upgrade.py` lines 1085–1098, 1228–1248 and 4738–4742. A contributor who controls a committed old guide and cache could select development bytes that bypass reconciliation, leaving project security rules out of the replacement. This concerns the project inputs covered by the Layer 4 deletion safeguards in `install/SAFETY.md`. Include this effect in the Decision summary. Stage one such unchanged guide, show that apply requires the reviewed guide digest, then complete apply and verify the old file and cache survive removal. Compare with a released version under identical settings.
+2. **Separate the two manual routes.** At lines 4028–4035, bare finalize skips an unrecognized copy while named finalize can record it. In the upgrade guide, show how to retain a moved file by name or clear its record after deliberate deletion. Check integrity after each route.
+
+**Foundations**
+
+1. **Should this happen as framed?** The release rule already requires destination evidence. Correcting older permissions closes the same gap.
+2. **How does it fit the project?** The existing classifier serves planning, removal, finalization and security guide review.
+3. **Best alternative.** Suspend disputed permissions pending proof. This risks stranding genuine releases.
+4. **What would show it wrong?** A tagged, unchanged guide newly requiring reconciliation solely because its version was overlooked.
+5. **Does any rule weaken or disappear?** None proposed. Keep the stop on failed blob reads.
