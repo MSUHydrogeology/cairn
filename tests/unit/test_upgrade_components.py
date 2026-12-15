@@ -1521,6 +1521,10 @@ def active_inventory_project(prelock_project: tuple[Path, Path]) -> tuple[Path, 
     target, publisher = prelock_project
     _put_publisher_inventory(publisher)
     templates = publisher / "templates"
+    # The retired modules select a successor that needs the shared readers.
+    readers = Path("modules/default-on/_source_analysis")
+    shutil.copytree(repository_root(Path(__file__)) / "templates" / readers,
+                    templates / readers, ignore=shutil.ignore_patterns("__pycache__"))
     (target / "AGENTS.md").write_bytes(b"# Demo\nNew upstream prose.\n")
     inventory = target / _INVENTORY
     inventory.parent.mkdir(parents=True)
