@@ -1,7 +1,7 @@
 # Plan: Limit removal to versions released at each destination
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-retired-destinations.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 277de3520 (Codex GPT-6.2 Sol, 2026-12-15), plan security 4ab957957 (Codex GPT-6.3 Astra, 2026-12-15)
@@ -64,6 +64,10 @@ Mac, Cairn Python 3.13.13. At `c1f5ce7ce` the first five-file graph run passed 2
 > Yes, let's do the rolling two-minor-version window. Go ahead and revise the plan accordingly, implement through archival, and resume the cut.
 
 **Scope delta**. The direct upgrade window replaces the all-tags inventory. The seven additional v0.2.0 checksums and the earlier guides fall outside it, as do all other versions last shipped before v0.10. The first review's historical command and the two v0.2.0 controls applied to the earlier implementation. Their evidence does not authorize removal in the revised one. Keep both directions of proof and all security checks in the window.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+I verified the retirement table against all three supported releases. All 96 versions match their destinations. The upgrade trials and seven graph files passed on Mac with Cairn Python 3.13.13. I found no outstanding repair. The archive commit updates the 0.12.0 upgrade note. The cut checks the final candidate on each host. The board carries the v1.0 policy review.
 
 ## Plan costs
 
