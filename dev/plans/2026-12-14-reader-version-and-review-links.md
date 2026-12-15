@@ -53,3 +53,20 @@ The same as the proposal, except part 2: no `--all-links` option and no ceiling 
 - A direct check, not kept: `map --root . --recommend` on Cairn reports calls from `tests/`, including `tests/test_interpreted_rows.py:181`, with no `caller-link-limit` gap, and finishes inside the command time limit.
 
 Run both test files through the test graph, never plain pytest. Run `prose.py claims` on this plan and `python tests/check_cairn.py` for the doc edit.
+
+## Plan review -- Claude (Reviewer, claude-opus-5-5) -- 2026-12-14
+
+I read the accepted proposal, the plan at `8ab3adde0` and the cited code in a `git archive` copy of that commit. I ran no tests and did not run Code Map.
+
+1. **Graph adapter edits lose their rule.** Step 2 rewrites `languages/__init__.py:86`, `:225` and `:338` to say `FACTS_FORMAT` is raised "only when the cache's own format changes". The digest covers only `_source_analysis/`, but cached facts also come from the graph's own adapters: `dev/tools/_test_graph/languages/python/reader.py` (723 lines) builds them with `core/facts.py` and `core/scan.py`, and `:89` and `:337` promise that a graph-code edit discards nothing. Fix: the rewritten lines keep "raise `FACTS_FORMAT` when an edit to a graph adapter, `core/facts.py` or `core/scan.py` changes a stored fact".
+2. **Discard lists go stale.** `:89` says facts are discarded "only on a format, checksum, or shape mismatch", and `:337` gives the same list. Add the readers digest to both rather than keeping them unchanged.
+3. **Older checkouts reuse newer facts.** `facts.json` lives in the common Git directory every worktree shares (`dev/tools/_test_graph/core/store.py:125`). With format 7 kept, a worktree on an older commit ignores `readers` and accepts facts written by different reader code. The file's format does change. Fix: raise the graph's `FACTS_FORMAT` to 8 in step 2.
+4. **The Code Map handshake is unchecked.** Step 3 omits the worker's own `type(version) is not int` at `analysis.py:323`, which would turn the digest into None and silently stop reuse. `tests/test_code_map_outline.py` runs in a non-Git `tmp_path`, so nothing is saved and the handshake at `:455-462` never runs. Fix: add `:323` to step 3, and extend the direct check: after the run, the `code-map` cache holds `reader:` entries.
+5. **Consumer discovery is an unnamed caller.** `dev/tools/_architecture/consumer/discovery.py:26-39` reads the same caller evidence and gaps, through the same supervisor (`code_map/cli.py:121`). It loses the `caller-link-limit` gap that marked its result incomplete, and on a project past the time limit it returns nothing. Fix: one sentence in What exists; I found no document that needs a change.
+6. The proposal asked the plan to show that the digest is not in the result keys. A direct read settles it: the digest goes only in the file header, not `entry_key` (`:392`). Say so in one sentence.
+
+**Foundations**:
+
+1. **What already exists?** The loader sets `__cairn_sources__` before running `__init__.py` (`dev/tools/tool_startup.py:349`), so `readers_digest` can read it. Its per-file `pins` check hashes files but gives no package digest; a new function fits.
+2. **Is the arc complete?** All five edited tool files have byte-identical twins. Findings 1, 4 and 5 are the gaps. Codex holds a claim on `tests/unit/test_test_graph_select.py` for its graph test reorganization; cite `test_each_cached_reader_call_gives_what_the_reader_gives_cold_remembered_and_from_disk` rather than `:1427`.
+3. **Is there a simpler set of changes, including fewer tests?** I found none.
