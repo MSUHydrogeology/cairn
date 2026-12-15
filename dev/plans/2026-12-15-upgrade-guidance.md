@@ -54,3 +54,18 @@ Use `test_graph.py select 5338d25c2 HEAD` and `coverage 5338d25c2 HEAD` on the c
 2. **Describe the count precisely.** In `install/_scaffold/lockfile.py`, `_behind_by_n` counts commits reachable from the selected revision but absent from the recorded one. I got zero from `git rev-list --count 9fd649887..938ddd706` even though the revisions differ. Describe that one-way count in the distance message. Reserve a match for the equality branch. This needs no extra Git reads.
 
 I reviewed the committed sources and trial evidence. I did not run permanent tests or try an upgrade.
+
+## Plan review -- Codex GPT-6 (Security Review) -- 2026-12-15
+
+The replacement text also controls whether the installer may delete an old security tool. I traced the plan at `9fd649887` through the installer and compared the tagged runners with the current scanner. I ran a temporary Python 3.13 probe on both table entries. I ran no upgrade or permanent tests.
+
+**Foundations**
+
+1. **What already exists?** The bounded reader reports escaped paths and fixed labels in `install/_scaffold/upgrade.py:6352-6423`. No new symbols are planned.
+2. **Is the arc complete?** The guide and report need the same mode choices for both old programs.
+3. **Is there a simpler set of changes?** Keep the table edit to one appended argument per runner. Use fixed advice without parsing or printing project commands.
+
+**Findings**
+
+1. **Important. Preserve the first word.** In `install/_scaffold/upgrade.py:1223-1225`, the trusted table identifies security tools by the first word of the replacement. My probe found that adding a leading `python` changes the first word for both runners, bypassing the checks at lines 3767-3777 and 3927-3931. A project could then remove a shipped runner before its replacement was ready. In `install/_scaffold/config.py` lines 733 and 751 use exactly `dev/tools/security.py content --audit`. A direct read settles this.
+2. **Important. Preserve the caller’s mode.** Project text is user-controlled. The report at `install/_scaffold/upgrade.py:6414-6423` collects names, which cannot establish the arguments. In v0.11.0, the scanner (see line 1661 of `git show v0.11.0:templates/modules/team-gated/content_scan.py`) accepts both audit modes as well as files. Show that existing flags survive the move. A dispatcher caller of either program needs `--dispatcher` alone. Combining it with `--audit` scans nothing and returns 2 (`templates/modules/team-gated/_security/content/__init__.py:2000-2006`). Include both calls in the same disposable preview.
