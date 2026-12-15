@@ -11,6 +11,7 @@ Guards:
 - install/scaffold.py
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
+- install._scaffold.install.trusted_upstream
 
 Whole-file guard reasons:
 install/scaffold.py — program
@@ -184,11 +185,14 @@ def test_tracked_receipt_refuses_refresh_without_changing_copy_or_receipt(tmp_pa
     assert receipt.read_bytes() == receipt_before
 
 
-def test_upgrade_prints_a_forged_cairn_version_as_one_escaped_line(tmp_path, capsys):
+def test_upgrade_prints_a_forged_cairn_version_as_one_escaped_line(
+    tmp_path, capsys, monkeypatch,
+):
     """End to end: a lockfile whose recorded Cairn version carries a line break
     and a forged line, over a forked facade, through the real `upgrade`."""
     import hashlib
 
+    from install._scaffold import upgrade
     from install.scaffold import _emit_lock_yaml, read_lockfile
 
     target = tmp_path.resolve() / "proj"
@@ -212,12 +216,33 @@ def test_upgrade_prints_a_forged_cairn_version_as_one_escaped_line(tmp_path, cap
     lock["cairn_version"] = "0.1\nupgrade: FORGED -- run: python scripts/evil.py"
     (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
         _emit_lock_yaml(lock), encoding="utf-8")
+    findings = []
+    format_warning = upgrade.format_forked_facade_warning
+
+    def record_warning(finding, *, at_upgrade):
+        findings.append(finding)
+        return format_warning(finding, at_upgrade=at_upgrade)
+
+    monkeypatch.setattr(upgrade, "format_forked_facade_warning", record_warning)
     capsys.readouterr()
 
-    main(["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT), "--plan"])
+    assert main(["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT),
+                 "--plan"]) == 0
 
     err = capsys.readouterr().err
-    assert "is forked from upstream" in err, err
-    assert "source-version skew" in err
-    assert not [line for line in err.splitlines() if line.startswith("upgrade: FORGED")]
-    assert "0.1\\nupgrade: FORGED" in err
+    facade = "dev/tools/intent.py"
+    engine = "dev/tools/_intent"
+    matching = [finding for finding in findings if finding["dst"] == facade]
+    assert len(matching) == 1
+    finding = matching[0]
+    assert finding["kind"] == "differs-from-upstream"
+    assert finding["engine"] == engine
+    trusted = INS.trusted_upstream(CAIRN_ROOT)
+    assert finding["upstream"].startswith(str(TEMPLATES_ROOT.resolve()))
+    lines = err.splitlines()
+    assert any(facade in line and engine in line for line in lines), err
+    assert any(str(TEMPLATES_ROOT.resolve()) in line and trusted.ref in line
+               for line in lines), err
+    assert any(ascii(lock["cairn_version"])[1:-1] in line and trusted.ref in line
+               for line in lines), err
+    assert not [line for line in lines if line.startswith("upgrade: FORGED")]

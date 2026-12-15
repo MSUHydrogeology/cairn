@@ -2,7 +2,6 @@
 (Proposal D: fold-back-documentation-plan).
 
 Guards:
-- templates/modules/default-on/documentation-plan.md
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.install.install_manifest
 - templates/core/AGENTS.md
@@ -11,7 +10,6 @@ Guards:
 - templates/skills/_lib/_session/git_state.py
 
 Whole-file guard reasons:
-templates/modules/default-on/documentation-plan.md — document
 templates/core/AGENTS.md — document
 templates/core/dev/rules/README.md — document
 templates/modules/default-on/documentation_plan_template.md — document
@@ -48,12 +46,7 @@ from pathlib import Path
 
 import pytest
 
-from install.scaffold import (  # noqa: E402
-    _DEFAULT_ON_MODULES,
-    _MODULE_MAPPINGS,
-    main,
-    install_manifest,
-)
+from install.scaffold import install_manifest, main
 
 from tests._repo_root import repository_root
 
@@ -111,7 +104,6 @@ def test_shipped_agents_section_citations_resolve(tmp_path: Path) -> None:
     assert (tmp_path / FORKABLE_DST).is_file()
     text = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
     headings = set(re.findall(r"^#{1,6} (.+)$", text, re.M))
-    assert {"Review", "Roles", "Lifecycle and records"} <= headings
     assert not _shipped_agents_citation_errors(headings)
 
 

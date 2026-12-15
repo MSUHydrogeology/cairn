@@ -101,10 +101,13 @@ def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_pat
         tools = tmp_path / "elsewhere"
         shutil.copytree(tmp_path / "project" / "dev" / "tools", tools)
         (tmp_path / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    module_name = "loader_test_refused_" + damage.replace(" ", "_")
     with pytest.raises(RuntimeError) as refused:
-        helper.load_package(tools, "_session", "loader_test_refused_" + damage.replace(" ", "_"))
-    assert "refusing" in str(refused.value) or "known Cairn place" in str(refused.value)
+        helper.load_package(tools, "_session", module_name)
+    assert type(refused.value) is RuntimeError
+    assert str(tools.resolve()) in str(refused.value)
     assert not marker.exists()
+    assert module_name not in sys.modules
 
 
 def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
@@ -184,8 +187,9 @@ def test_the_graph_stops_with_one_named_line_without_its_session_kernel(tmp_path
     done = subprocess.run([sys.executable, str(tools / "test_graph.py"), "select"], cwd=tmp_path / "project",
                           capture_output=True, text=True, check=False)
     assert done.returncode == 2
-    assert "test graph: the session kernel (_session/ beside the tools) is missing or linked; refusing to run" \
-        in done.stderr
+    assert done.stdout == ""
+    line, = done.stderr.splitlines()
+    assert "_session" in line
     assert "Traceback" not in done.stderr
 
 

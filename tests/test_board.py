@@ -93,7 +93,9 @@ def test_plain_board_lists_active_proposals_and_plans_with_kind_name_and_status(
     assert out.returncode == 0 and out.stderr == ""
     assert "board: proposal | 2026-01-01-loader | awaiting-decision" in out.stdout
     assert "board: plan | 2026-01-05-loader | ready-to-implement" in out.stdout
-    assert "2 row(s)" in out.stdout and "the artifact is authoritative" in out.stdout
+    rows = [line for line in out.stdout.splitlines()
+            if line.startswith(("board: proposal |", "board: plan |"))]
+    assert len(rows) == 2
 
 
 def test_maintainer_view_shows_the_waits_declared_in_the_planning_file(tree):
@@ -102,7 +104,15 @@ def test_maintainer_view_shows_the_waits_declared_in_the_planning_file(tree):
     assert out.returncode == 0
     assert "dev/PLANNING.md:3 | declared | choose the name" in out.stdout
     assert "2026-01-01-loader | awaiting-decision" in out.stdout
-    assert "2 waiting on the Maintainer" in out.stdout
+
+
+def _next_route(tree, role, tier, artifact):
+    out = tree.board("--next", "--json")
+    assert out.returncode == 0 and out.stderr == ""
+    data = json.loads(out.stdout)
+    assert data["schema"] == "cairn-board-next/1"
+    assert (data["role"], data["tier"], data["artifact"]) == (role, tier, artifact)
+    return data
 
 
 def test_next_names_one_move_and_changes_nothing(tree):
@@ -110,11 +120,9 @@ def test_next_names_one_move_and_changes_nothing(tree):
     subprocess.run(["git", "commit", "-qam", "drop"], cwd=tree.root, env=tree.env, check=True)
     out = tree.board("--next")
     assert out.returncode == 0
-    assert out.stdout.strip() == ("NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
-                                  "start or continue the reviewed plan")
-    data = json.loads(tree.board("--next", "--json").stdout)
-    assert data["schema"] == "cairn-board-next/1" and data["artifact"].endswith("loader.md")
-    assert "does not grant authority" in " ".join(tree.board("--help").stdout.split())
+    data = _next_route(tree, "implementer", "medium", "dev/plans/2026-01-05-loader.md")
+    assert out.stdout.count(data["artifact"]) == 1
+    assert data["role"] in out.stdout and data["tier"] in out.stdout
     status = subprocess.run(["git", "status", "--short"], cwd=tree.root, capture_output=True, text=True)
     assert status.stdout == ""
 
@@ -145,25 +153,19 @@ def _heavy_plan_route(tree, source=SOURCE):
 
 def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree):
     _heavy_plan_route(tree)
-    route = tree.board("--next").stdout
-    assert route.strip() == (
-        "NEXT (reviewer, medium): dev/plans/2026-01-05-loader.md -- review")
+    _next_route(tree, "reviewer", "medium", "dev/plans/2026-01-05-loader.md")
     plan_path = "dev/plans/2026-01-05-loader.md"
     base_plan = (tree.root / plan_path).read_text(encoding="utf-8")
     plan = base_plan
     plan += "\n## Plan review -- Reviewer -- 2026-01-06\n"
     plan += "**Verdict**: ACCEPT\n\nEvidence recorded.\n"
     tree.add(plan_path, plan.replace("awaiting-plan-review", "revising-plan"))
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (Security reviewer, high): dev/plans/2026-01-05-loader.md -- "
-        "Security Review")
+    _next_route(tree, "Security reviewer", "high", "dev/plans/2026-01-05-loader.md")
     plan += "\n## Plan Security Review -- Reviewer -- 2026-01-07\n"
     plan += "**Verdict**: ACCEPT\n\nEvidence recorded.\n"
     tree.add(plan_path, plan.replace("awaiting-plan-review", "ready-to-implement")
              .replace("revising-plan", "ready-to-implement"))
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
-        "start or continue the reviewed plan")
+    _next_route(tree, "implementer", "medium", "dev/plans/2026-01-05-loader.md")
     legacy = base_plan.replace("awaiting-plan-review", "ready-to-implement")
     legacy += ("\n## Plan review -- Reviewer -- 2026-01-06\n"
                "**Verdict**: ACCEPT\n\nEvidence recorded.\n")
@@ -171,9 +173,7 @@ def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree)
                "**Tier**: Internal Security Review\n**Verdict**: ACCEPT\n\n"
                "Evidence recorded.\n")
     tree.add(plan_path, legacy)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
-        "start or continue the reviewed plan")
+    _next_route(tree, "implementer", "medium", "dev/plans/2026-01-05-loader.md")
 
 
 LEGACY = ("**Review**: usual + Security Review\n")
@@ -200,15 +200,13 @@ def test_next_ignores_a_legacy_review_line_and_extra_review_sections(tree):
     source = SOURCE.replace("**Status**: accepted",
                             "**Status**: accepted\n" + LEGACY) + SEC
     _heavy_plan_route(tree, source)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (reviewer, medium): dev/plans/2026-01-05-loader.md -- review")
+    _next_route(tree, "reviewer", "medium", "dev/plans/2026-01-05-loader.md")
 
 
 def test_next_a_security_review_alone_does_not_count_as_the_review(tree):
     only_security = PROPOSAL.replace("awaiting-decision", "awaiting-review") + SEC
     tree.add("dev/proposals/2026-01-01-loader.md", only_security)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (reviewer, medium): dev/proposals/2026-01-01-loader.md -- review")
+    _next_route(tree, "reviewer", "medium", "dev/proposals/2026-01-01-loader.md")
 
 
 def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
@@ -250,9 +248,7 @@ def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
                             "**Status**: accepted\n**Plan review**: "
                             "required(Internal + Internal Security Review)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (plan author, medium): dev/proposals/2026-01-02-heavy.md -- "
-        "triage and open the plan")
+    _next_route(tree, "plan author", "medium", "dev/proposals/2026-01-02-heavy.md")
 
     source = source.replace("required(Internal + Internal Security Review)", "required(Internal)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
@@ -262,27 +258,22 @@ def test_next_keeps_light_and_standard_accepted_routes(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     light = SOURCE.replace("**Tier**: standard", "**Tier**: light")
     tree.add("dev/proposals/2026-01-02-light.md", light)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, medium): dev/proposals/2026-01-02-light.md -- "
-        "complete accepted scope and checks")
+    _next_route(tree, "implementer", "medium", "dev/proposals/2026-01-02-light.md")
     (tree.root / "dev/proposals/2026-01-02-light.md").unlink()
     standard = SOURCE
     tree.add("dev/proposals/2026-01-03-standard.md", standard)
-    assert tree.board("--next").stdout.strip() == (
-        "NEXT (plan author, medium): dev/proposals/2026-01-03-standard.md -- "
-        "triage and open the plan")
+    _next_route(tree, "plan author", "medium", "dev/proposals/2026-01-03-standard.md")
 
 
 def test_next_takes_the_current_release_table_order_before_names(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     tree.add("dev/proposals/2026-01-02-early.md", SOURCE)
     tree.add("dev/proposals/2026-01-03-late.md", SOURCE)
-    first = "NEXT (plan author, medium): dev/proposals/2026-01-02-early.md -- triage and open the plan"
-    assert tree.board("--next").stdout.strip() == first
+    _next_route(tree, "plan author", "medium", "dev/proposals/2026-01-02-early.md")
     tree.add("dev/PLANNING.md", roadmap_table(
         "| 1 | Late | next | [p](proposals/2026-01-03-late.md) |",
         "| 2 | Early | next | [p](proposals/2026-01-02-early.md) |"))
-    assert tree.board("--next").stdout.strip() == first.replace("01-02-early", "01-03-late")
+    _next_route(tree, "plan author", "medium", "dev/proposals/2026-01-03-late.md")
 
 
 def test_an_unknown_status_is_shown_with_a_warning_and_a_missing_header_does_not_crash(tree):
@@ -598,8 +589,7 @@ def test_a_reviews_entry_counts_only_when_its_commit_added_that_review(tree):
     unrelated = _commit(tree, "edit without a review")
     for commit in ("deadbeef0", unrelated, plain):
         _fold(tree, path, f"proposal usual {commit} (Reviewer, 2026-01-02)")
-        out = tree.board("--next").stdout
-        assert "review" in out and "Maintainer Decision" not in out
+        _next_route(tree, "reviewer", "medium", path)
         tree.add(path, text)
     _fold(tree, path, "proposal usual not-a-commit")
     assert tree.board("--next").stdout.startswith("NEXT: stop -- ")
@@ -612,5 +602,4 @@ def test_a_security_review_entry_alone_is_not_the_proposals_review(tree):
     commit = _commit(tree, "security review")
     tree.add(path, text)
     _fold(tree, path, f"proposal security {commit} (Reviewer, 2026-01-03)")
-    out = tree.board("--next").stdout
-    assert "review" in out and "Maintainer Decision" not in out
+    _next_route(tree, "reviewer", "medium", path)

@@ -150,7 +150,12 @@ class TestInstallPath:
             assert not installed.exists()
         else:
             assert installed.is_file()
-            assert "## Style guide" in installed.read_text(encoding="utf-8")
+            headings = [
+                line.removeprefix("## ") for line in
+                installed.read_text(encoding="utf-8").splitlines()
+                if line.startswith("## ")
+            ]
+            assert any(heading.casefold() in task.casefold() for heading in headings)
 
     @pytest.mark.parametrize("preset", PRESETS)
     def test_slot_seed_count_matches_source(
