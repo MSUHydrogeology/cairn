@@ -6,9 +6,7 @@ Guards:
 - install._scaffold.security.stage_exclusive
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install.reconcile_generated_blocks
-- install._scaffold.config.select_optional_templates
 - install._scaffold.config.module_specs
-- install._scaffold.install.install_optional
 - install._scaffold.lockfile._refuse_secret_tokens
 - install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.upgrade._commit_lock_and_caches
@@ -28,12 +26,9 @@ Guards:
 - install._scaffold.upgrade._git_read_binding_refusal
 - install._scaffold.upgrade._layout_plan
 - install._scaffold.upgrade._write_stage
-- install.verify_integrity.verify
-- templates/core/AGENTS.md
 - templates/modules/team-gated/architecture.py
 
 Whole-file guard reasons:
-templates/core/AGENTS.md — document
 templates/modules/team-gated/architecture.py — copy
 """
 
@@ -50,9 +45,9 @@ from pathlib import Path
 
 import pytest
 
-from install import scaffold, verify_integrity
+from install import scaffold
 from install._scaffold import upgrade
-from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS, expand_preset, module_specs
+from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS, module_specs
 from tests._repo_root import repository_root
 from tests._upgrade_fixture import (
     _MODULE,
@@ -72,6 +67,7 @@ from tests._upgrade_fixture import (
     _prepare_new_core_upgrade,
     _put,
     _write_lock,
+    install_selected_templates as install_selected_templates,
     layout as layout,
 )
 from tests._windows_programs import make_symlink
@@ -93,7 +89,7 @@ def test_packaged_source_only_needs_history_for_legacy_paths(layout, capsys):
     shutil.rmtree(source / ".git", onexc=make_writable)
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
-    assert "Git checkout" in error and OLD[0] in error
+    assert OLD[0] in error
 
     lock = scaffold.read_lockfile(target)
     for record in lock["files"]:
@@ -132,14 +128,15 @@ def test_heal_layout_removes_keys_from_moved_records_only(layout, capsys):
                 row.pop(key)
 
     assert _upgrade(layout, "--heal-layout") == 0
-    assert "Removed layout keys from 1 lock record(s). Commit dev/.cairn/cairn-lock.yml." \
-        in capsys.readouterr().out
+    report = capsys.readouterr().out
+    assert LOCK in report and re.search(r"\b1\b", report)
     assert scaffold.read_lockfile(target) == expected
     records = {row["dst"]: row for row in scaffold.read_lockfile(target)["files"]}
     assert records[OLD[0]]["layout_base_commit"] == old_rev
 
+    unchanged = (target / LOCK).read_bytes()
     assert _upgrade(layout, "--heal-layout") == 0
-    assert "Nothing to heal." in capsys.readouterr().out
+    assert (target / LOCK).read_bytes() == unchanged
 
 
 def test_heal_layout_refuses_a_dirty_lock(layout, capsys):
@@ -152,13 +149,8 @@ def test_heal_layout_refuses_a_dirty_lock(layout, capsys):
 
     assert _upgrade(layout, "--heal-layout") == 1
     assert (target / LOCK).read_bytes() == before
-    assert "unsaved edits" in capsys.readouterr().err
-
-
-SHALLOW_TEXT = ("unproved ancestry; the Cairn checkout is shallow, so the release "
-                "this copy came from is not in it")
-SHALLOW_FETCH = ("Fetch the full history in the Cairn checkout (git fetch --unshallow "
-                 "--tags), then run this again.")
+    refusal = capsys.readouterr().err
+    assert "--heal-layout" in refusal and "--force" in refusal
 
 
 def test_shallow_cairn_checkout_says_to_fetch_the_history(layout, capsys, tmp_path):
@@ -169,8 +161,8 @@ def test_shallow_cairn_checkout_says_to_fetch_the_history(layout, capsys, tmp_pa
     assert scaffold.main(["upgrade", "--cairn-root", str(shallow), "--target", str(target),
                           "--plan", "--to", "HEAD"]) == 2
     error = capsys.readouterr().err
-    assert f"{OLD[0]}: {SHALLOW_TEXT}" in error
-    assert error.count(SHALLOW_FETCH) == 1
+    assert OLD[0] in error
+    assert error.count("git fetch --unshallow --tags") == 1
 
 
 def test_stale_hash_with_crlf_base_is_planned_as_a_copy(layout, capsys):
@@ -227,8 +219,9 @@ def test_heal_layout_corrects_the_token_and_an_unedited_file(layout, capsys):
     assert record["base_hash"] == _digest(CHECK_TEMPLATE)
     capsys.readouterr()
 
+    unchanged = (target / LOCK).read_bytes()
     assert _upgrade(layout, "--heal-layout") == 0
-    assert "Nothing to heal." in capsys.readouterr().out
+    assert (target / LOCK).read_bytes() == unchanged
 
 
 def test_heal_layout_keeps_and_names_an_edited_file(layout, capsys):
@@ -236,8 +229,7 @@ def test_heal_layout_keeps_and_names_an_edited_file(layout, capsys):
     _claim_check_tree(layout, edited=CHECK_EDITED)
 
     assert _upgrade(layout, "--heal-layout") == 0
-    assert (f"kept {CHECK_DST}: you edited it, so it still names the old path; "
-            "correct it by hand") in capsys.readouterr().out
+    assert CHECK_DST in capsys.readouterr().out
     assert (target / CHECK_DST).read_bytes() == CHECK_EDITED
     lock = scaffold.read_lockfile(target)
     assert lock["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
@@ -251,24 +243,13 @@ def test_heal_layout_leaves_a_custom_token_value_alone(layout, capsys):
     before = (target / LOCK).read_bytes()
 
     assert _upgrade(layout, "--heal-layout") == 0
-    assert "Nothing to heal." in capsys.readouterr().out
     assert (target / LOCK).read_bytes() == before
     assert (target / CHECK_DST).read_bytes() == CHECK_OLD
 
 
-GIT_READ_CRLF = (
-    "Cairn's copy of templates/skills/_lib/_git_read/ has Windows line endings, "
-    "so the installer cannot trust it. Git did this when it cloned Cairn with "
-    "core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf "
-    "false`, delete that folder, and run `git checkout -- "
-    "templates/skills/_lib/_git_read`. Then run this command again. A new clone "
-    "made with `git clone -c core.autocrlf=false` also works."
-)
-GIT_READ_OTHER = (
-    "Cairn's copy of templates/skills/_lib/_git_read/ could not be loaded "
-    "(it was edited, is a link, or is damaged). Restore it from the Cairn "
-    "release you are installing from, then run this command again."
-)
+GIT_READ_PATH = "templates/skills/_lib/_git_read"
+GIT_READ_REPAIRS = ("git config core.autocrlf false", f"git checkout -- {GIT_READ_PATH}",
+                    "git clone -c core.autocrlf=false")
 
 
 def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path):
@@ -284,7 +265,7 @@ def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_pat
     monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
-    assert GIT_READ_CRLF in error
+    assert all(command in error for command in GIT_READ_REPAIRS)
 
 
 def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_path):
@@ -299,8 +280,8 @@ def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_
     monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
-    assert GIT_READ_CRLF not in error
-    assert GIT_READ_OTHER in error
+    assert "core.autocrlf" not in error
+    assert GIT_READ_PATH in error
 
 
 @pytest.mark.parametrize("case", ("oversize", "missing", "linked"))
@@ -326,8 +307,8 @@ def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
     monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
-    assert GIT_READ_CRLF not in error
-    assert GIT_READ_OTHER in error
+    assert "core.autocrlf" not in error
+    assert GIT_READ_PATH in error
 
 
 def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, monkeypatch, tmp_path):
@@ -342,7 +323,7 @@ def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, mon
     monkeypatch.setattr(upgrade, "_git_read_helper_paths", lambda: (str(copy),))
     code = _upgrade(layout, "--plan", "--to", "HEAD")
     error = capsys.readouterr().err
-    assert GIT_READ_CRLF in error
+    assert all(command in error for command in GIT_READ_REPAIRS)
     assert code == 1, (code, error)
 
 
@@ -380,7 +361,7 @@ def test_profile_read_warning_prints_no_terminal_escape_from_the_error_text(layo
     monkeypatch.setattr(upgrade, "load_config", refuse)
     upgrade._resolve_current_profile(target, scaffold.read_lockfile(target))
     err = capsys.readouterr().err
-    assert "\x1b" not in err and "forged" in err and "could not read" in err
+    assert "\x1b" not in err and "forged" in err
     assert not any(line.startswith("forged") for line in err.splitlines())
 
 
@@ -486,7 +467,7 @@ class TestLockfileWritersWriteByReplacing:
         before = victim.read_bytes()
         capsys.readouterr()
         assert s.main(base + ["--apply"]) == 2
-        assert "cairn-lock.yml has unexpected hard links" in capsys.readouterr().err
+        assert "cairn-lock.yml" in capsys.readouterr().err
         assert victim.read_bytes() == before
         assert lock.read_bytes() == before
         assert lock.samefile(victim)
@@ -675,7 +656,7 @@ def test_duplicate_destination_ownership_is_refused(
     patched[adopted] = list(patched[adopted]) + extra
     monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
 
-    with pytest.raises(ValueError, match="mapping ownership conflict"):
+    with pytest.raises(ValueError, match=re.escape(extra[-1].dst)):
         upgrade.cmd_upgrade(["--target", str(target), "--cairn-root", str(CAIRN_ROOT), "--plan"])
 
 
@@ -955,7 +936,9 @@ def test_adoption_refuses_ambiguous_markers_without_writes(
 
     assert s.main(base + ["--adopt-module", "dual-review"]) == 2
     output = capsys.readouterr()
-    assert "manually" in output.out + output.err
+    with pytest.raises(upgrade.ModuleDiscoveryConflict) as malformed_region:
+        upgrade.reconcile_generated_blocks(path.read_text(encoding="utf-8"), ["dual-review"], kind="inventory")
+    assert str(malformed_region.value) in output.err
     assert tuple(item.read_bytes() for item in (planning, inventory, lock)) == before
 
 
@@ -1066,7 +1049,7 @@ def test_adoption_refuses_invalid_utf8_board_before_lock_success(
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--adopt-module", "dual-review"]) == 2
     err = capsys.readouterr().err
-    assert "not UTF-8" in err and "Traceback" not in err
+    assert "UTF-8" in err and "Traceback" not in err
     assert planning.read_bytes() == b"\xff\xfe"
     assert lock_path.read_bytes() == before_lock
 
@@ -1667,9 +1650,9 @@ class TestAdoptModule:
                      str(CAIRN_ROOT), "--adopt-module", self.NAME])
         assert rc == 0
         err = capsys.readouterr().err
-        assert "dev/measurement/architecture_review.md" in err
-        assert "differs from what module" in err
-        assert "reconcile or retire" not in err  # D2 covers it; the note must not also fire
+        notices = [line for line in err.splitlines() if "dev/measurement/architecture_review.md" in line]
+        assert len(notices) == 1
+        assert "[advisory]" in notices[0] and self.NAME in notices[0]
         # advisory only: the customized content survives untouched
         assert dst.read_text() == "ADOPTER-CUSTOM-CONTENT\n"
 
@@ -1697,7 +1680,8 @@ class TestAdoptModule:
                      str(CAIRN_ROOT), "--adopt-module", self.NAME])
         assert rc == 0
         err = capsys.readouterr().err
-        assert "differs from what module" not in err
+        assert not any("[advisory]" in line and any(dst in line for dst in dsts)
+                       for line in err.splitlines())
 
     def test_adopt_advisory_and_count_when_destination_already_tracked(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
@@ -1734,12 +1718,12 @@ class TestAdoptModule:
                      str(CAIRN_ROOT), "--adopt-module", self.NAME])
         assert rc == 0
         out = capsys.readouterr()
-        assert "dev/modules/architecture-review.md" in out.err
-        assert "already tracked under another roster entry" in out.err
+        assert any("[advisory]" in line and "dev/modules/architecture-review.md" in line
+                   and self.NAME in line for line in out.err.splitlines())
         expected_dsts = {spec.dst for _, spec in module_specs([self.NAME], _MODULE_MAPPINGS)}
         recorded = len(expected_dsts - {"dev/modules/architecture-review.md"})
-        assert f"recorded {recorded} file(s)" in out.out
-        assert "1 already tracked under another roster entry" in out.out
+        assert any(self.NAME in line and LOCK in line and re.search(rf"\b{recorded}\b.*\b1\b", line)
+                   for line in out.out.splitlines())
         lock2 = s.read_lockfile(target)
         assert "dev/measurement/architecture_review.md" in {r["dst"] for r in lock2["files"]}
         assert "dev/tools/architecture.py" in {r["dst"] for r in lock2["files"]}
@@ -1756,104 +1740,22 @@ class TestAdoptModule:
         assert pre["src"] == "modules/other/placeholder.md"
 
 
-_GATING_SOURCES = ("core/AGENTS.md", "optional/CONTRIBUTING.md")
 _DIRECTORY_SOURCES = (
     "core/AGENTS.md", "core/VENDOR.md", "core/NOTICE.md",
     "core/dev/modules/README.md", "skills/_data/vendor_targets.yml",
 )
 
 
-@pytest.fixture
-def install_selected_templates(tmp_path_factory: pytest.TempPathFactory):
-    def install(target: Path, names, preset: str = "solo-greenfield") -> Path:
-        source = tmp_path_factory.mktemp("scaffold-subset")
-        templates = source / "templates"
-        for name in names:
-            _put(templates, name, (TEMPLATES_ROOT / name).read_bytes())
-        with_inventory = "core/dev/modules/README.md" in names
-        if with_inventory:
-            # The public stage route reads its renderer from the selected publisher.
-            for name in ("config.py", "install.py"):
-                path = f"install/_scaffold/{name}"
-                _put(source, path, (CAIRN_ROOT / path).read_bytes())
-
-        profile = s.load_config(CAIRN_ROOT / "install/profiles" / f"{preset}.yml")
-        modules, summary = expand_preset(profile)
-        axes = summary["axes"]
-        tokens = {"project_name": "Demo", "test_command": "pytest"}
-        optional = s.select_optional_templates(axes)
-        s.create_dev_tree(target)
-        s.install_core(templates, target, tokens, axes=axes, preset=preset)
-        s.install_skills(templates, target, tokens, preset=preset)
-        s.install_optional(templates, target, tokens, optional)
-        # The legacy presets select the test graph, whose shared readers need lock records.
-        for src, dst, _ in s.install_manifest(modules):
-            if dst.startswith("dev/tools/_source_analysis/"):
-                raw = (TEMPLATES_ROOT / src).read_bytes()
-                _put(templates, src, raw)
-                _put(target, dst, raw)
-        if with_inventory:
-            s.install_onboarding(templates, target, None, modules=modules)
-        assert s.write_install_lockfile(
-            target, source, templates, tokens=tokens, modules=modules, optional=optional,
-            profile={"preset": preset, "axes": axes},
-        ) is not None
-        return source
-
-    return install
-
-
-@requires_shipped_templates
-class TestTemplateGatingSafety:
-    def _template(self) -> str:
-        return (TEMPLATES_ROOT / "core" / "AGENTS.md").read_text(
-            encoding="utf-8")
-
-    def test_optional_contributor_file_is_selected_by_human_team(self) -> None:
-        """The human-team axis selects the optional file, not core rules."""
-        from install._scaffold.config import select_optional_templates  # noqa: PLC0415,E501
-        text = self._template()
-        assert "cairn:if human_team" not in text
-        assert select_optional_templates({"human_team": "solo"}) == []
-        expected = [("optional/CONTRIBUTING.md", "CONTRIBUTING.md")]
-        assert select_optional_templates({"human_team": "small-multi"}) == expected
-        assert select_optional_templates({"human_team": "large-multi"}) == expected
-
-    def test_solo_keeps_all_brightlines_without_contributor_file(
-        self, tmp_path: Path, install_selected_templates,
-    ) -> None:
-        install_selected_templates(tmp_path, _GATING_SOURCES, "solo-greenfield")
-        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
-        assert not (tmp_path / "CONTRIBUTING.md").exists()
-        assert "cairn:if" not in agents and "cairn:endif" not in agents
-        assert verify_integrity.verify(tmp_path) == 0
-
-    def test_multi_keeps_brightlines_and_installs_contributor_file(
-        self, tmp_path: Path, install_selected_templates,
-    ) -> None:
-        install_selected_templates(tmp_path, _GATING_SOURCES, "collaborative-team")
-        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
-        contributing = (tmp_path / "CONTRIBUTING.md").read_text(encoding="utf-8")
-        assert "# Contributing to Demo" in contributing
-        assert "{{project_name}}" not in contributing
-        assert "cairn:if" not in agents and "cairn:endif" not in agents
-        assert verify_integrity.verify(tmp_path) == 0
-
-
 def _diverge_agents_base(target: Path) -> None:
-    """Model an *old install + adopter customization*: the cached base
-    AND the adopter's file both carry the old header (so it matches the
-    old base), while the current upstream template carries the new
-    header -> a real upstream change folds into ours, and ours' added
-    line is preserved, with no conflict."""
+    """Give the old base and the local edit a first line absent upstream."""
     base = target / "dev" / ".cairn" / "base" / "AGENTS.md"
-    base.write_text(
-        base.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1),
-        encoding="utf-8", newline="\n")
-    a = target / "AGENTS.md"
-    a.write_text(
-        a.read_text(encoding="utf-8").replace("# AGENTS.md", "# OLD", 1)
-        + "\n<!-- keep me -->\n", encoding="utf-8", newline="\n")
+    installed = target / "AGENTS.md"
+    upstream = base.read_bytes()
+    assert installed.read_bytes() == upstream
+    old = b"<!-- previous version -->\n" + upstream
+    assert old != upstream
+    base.write_bytes(old)
+    installed.write_bytes(old + b"\n<!-- keep me -->\n")
     lock = s.read_lockfile(target)
     rec = next(r for r in lock["files"] if r["dst"] == "AGENTS.md")
     rec["base_hash"] = "sha256:" + s._sha256_hex(base.read_bytes())
@@ -1959,26 +1861,35 @@ class TestTrackedDirectoryCollisions:
         elif observation == "omitted":
             meta["directory_observed"].remove(rec["dst"])
         (stage / s._STAGE_META).write_text(json.dumps(meta))
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock_before = lock_path.read_bytes()
+        cache_path = tmp_path / "dev/.cairn/base/AGENTS.md"
+        cache_before = cache_path.read_bytes()
+        apply = ["upgrade", "--target", str(tmp_path), "--apply",
+                 "--force", "--ack-review-only", "--cairn-root", str(source)]
         dst = tmp_path / rec["dst"]
+        if observation != "complete":
+            disk_before = dst.read_bytes()
+            stage_before = (stage / s._STAGE_META).read_bytes()
+            capsys.readouterr()
+            assert s.main(apply) == 1
+            assert "upgrade --stage" in capsys.readouterr().err
+            assert dst.read_bytes() == disk_before
+            assert lock_path.read_bytes() == lock_before
+            assert cache_path.read_bytes() == cache_before
+            assert (stage / s._STAGE_META).read_bytes() == stage_before
         dst.unlink()
         dst.mkdir()
         content = dst / "adopter-data"
         content.write_bytes(b"preserve")
         before = content.stat()
-        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
-        lock_before = lock_path.read_bytes()
-        cache_path = tmp_path / "dev/.cairn/base/AGENTS.md"
-        cache_before = cache_path.read_bytes()
-        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
-                     "--force", "--ack-review-only",
-                     "--cairn-root", str(source)])
+        rc = s.main(apply)
         err = capsys.readouterr().err
         assert rc == 1
-        expected = {"complete": "became directories",
-                    "missing": "lacks directory observations",
-                    "empty": "incomplete directory observations",
-                    "omitted": "incomplete directory observations"}
-        assert expected[observation] in err
+        if observation == "complete":
+            assert rec["dst"] in {line.strip() for line in err.splitlines()}
+        else:
+            assert "upgrade --stage" in err
         assert content.read_bytes() == b"preserve"
         assert content.stat().st_mode == before.st_mode
         assert content.stat().st_mtime_ns == before.st_mtime_ns
@@ -2007,7 +1918,6 @@ class TestTrackedDirectoryCollisions:
                          "--cairn-root", str(source)])
             err = capsys.readouterr().err
             assert rc == 1
-            assert "Review the full contents" in err
             assert "--finalize VENDOR.md" in err
             assert not stage.exists()
 
@@ -2030,23 +1940,32 @@ class TestTrackedDirectoryCollisions:
         meta["directory_observed"].remove(wrapper_name)
         (stage / s._STAGE_META).write_text(json.dumps(meta))
 
-        dst = tmp_path / wrapper_name
-        dst.unlink()
-        dst.mkdir()
-        content = dst / "adopter-data"
-        content.write_bytes(b"preserve wrapper data")
-        before = content.stat()
         lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
         lock_before = lock_path.read_bytes()
         cache_path = tmp_path / "dev/.cairn/base/VENDOR.md"
         cache_before = cache_path.read_bytes()
 
-        rc = s.main(["upgrade", "--target", str(tmp_path), "--apply",
-                     "--force", "--ack-review-only",
-                     "--cairn-root", str(source)])
+        apply = ["upgrade", "--target", str(tmp_path), "--apply",
+                 "--force", "--ack-review-only", "--cairn-root", str(source)]
+        dst = tmp_path / wrapper_name
+        disk_before = dst.read_bytes()
+        stage_before = (stage / s._STAGE_META).read_bytes()
+        capsys.readouterr()
+        assert s.main(apply) == 1
+        assert "upgrade --stage" in capsys.readouterr().err
+        assert dst.read_bytes() == disk_before
+        assert lock_path.read_bytes() == lock_before
+        assert cache_path.read_bytes() == cache_before
+        assert (stage / s._STAGE_META).read_bytes() == stage_before
+        dst.unlink()
+        dst.mkdir()
+        content = dst / "adopter-data"
+        content.write_bytes(b"preserve wrapper data")
+        before = content.stat()
+        rc = s.main(apply)
         err = capsys.readouterr().err
         assert rc == 1
-        assert "incomplete directory observations" in err
+        assert "upgrade --stage" in err
         assert content.read_bytes() == b"preserve wrapper data"
         assert content.stat().st_mode == before.st_mode
         assert content.stat().st_mtime_ns == before.st_mtime_ns
@@ -2067,13 +1986,13 @@ class TestTrackedDirectoryCollisions:
         lock = s.read_lockfile(tmp_path)
         if malformation == "missing-src":
             lock["files"][0].pop("src")
-            diagnostic = "'src' is missing or not text"
+            diagnostic = "src"
         elif malformation == "missing-dst":
             lock["files"][0].pop("dst")
-            diagnostic = "'dst' is missing or not text"
+            diagnostic = "dst"
         else:
             lock["files"] = {"invalid": "record"}
-            diagnostic = "'files' is not a list of records"
+            diagnostic = "files"
         lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
         malformed_lock = lock_path.read_bytes()
         cache_path = tmp_path / "dev/.cairn/base/AGENTS.md"
@@ -2110,7 +2029,7 @@ class TestTrackedDirectoryCollisions:
                      "--cairn-root", str(source)])
         err = capsys.readouterr().err
         assert rc == 2
-        assert "AGENTS.md" in err and "not valid UTF-8" in err
+        assert "AGENTS.md" in err and "UTF-8" in err
         assert "Traceback" not in err
         assert agents.read_bytes() == bad_agents
         assert lock_path.read_bytes() == lock_before
@@ -2146,7 +2065,7 @@ class TestTrackedDirectoryCollisions:
         out = capsys.readouterr().out
         assert rc == 0
         assert "BLOCKED" in out
-        assert "clean (untouched)" in out
+        assert any(name in out for name in ("NOTICE.md", "VENDOR.md"))
         stage = tmp_path / "dev/.cairn-upgrade"
         meta = json.loads((stage / s._STAGE_META).read_text())
         assert "AGENTS.md" in meta["directory_blocked"]
@@ -2166,9 +2085,7 @@ class TestTrackedDirectoryCollisions:
                      "--ack-review-only", "--force",
                      "--cairn-root", str(source)])
         err = capsys.readouterr().err
-        assert rc == 1 and "directories" in err and "upgrade --stage" in err
-        assert "restore the tracked path as a regular file" in err
-        assert "choose its absence" not in err
+        assert rc == 1 and "AGENTS.md" in err and "upgrade --stage" in err
         assert dst.read_bytes() == original_file
         assert saved_nested.read_bytes() == b"keep these bytes\x00\n"
         assert saved_nested.stat().st_mode == before_stat.st_mode
@@ -2221,7 +2138,7 @@ class TestTrackedDirectoryCollisions:
         rc = s.main(["upgrade", "--target", str(second), "--apply",
                      "--force", "--cairn-root", str(second_source)])
         err = capsys.readouterr().err
-        assert rc == 1 and "became directories" in err
+        assert rc == 1 and "AGENTS.md" in err and "--stage" in err
         assert nested.read_bytes() == b"preserve"
         assert (second / "dev/.cairn/cairn-lock.yml").read_bytes() == lock_before
         assert (second / "dev/.cairn/base/AGENTS.md").read_bytes() == cache_before

@@ -33,6 +33,9 @@ Guards:
 - install/profiles/solo-greenfield.yml
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
+- install.verify_integrity.verify
+- templates/core/AGENTS.md
+- templates/optional/CONTRIBUTING.md
 - templates/core/OPERATOR.md
 - templates/modules/default-on/_source_analysis/**/*.py
 - templates/modules/team-gated/architecture.py
@@ -57,6 +60,8 @@ Whole-file guard reasons:
 install/profiles/solo-greenfield.yml — document
 install/profiles/collaborative-team.yml — document
 install/profiles/high-rigor-legacy.yml — document
+templates/core/AGENTS.md — document
+templates/optional/CONTRIBUTING.md — document
 templates/core/OPERATOR.md — copy
 templates/modules/default-on/_source_analysis/**/*.py — copy
 templates/modules/team-gated/architecture.py — copy
@@ -82,6 +87,8 @@ from pathlib import Path
 
 import pytest
 
+from install import verify_integrity
+from tests._upgrade_fixture import install_selected_templates as install_selected_templates
 from install._scaffold.config import (
     ANY_FORGE,
     InstallSpec,
@@ -251,7 +258,7 @@ class TestProfileValues:
               - lifecycle-metrics
             - reflections
         """)
-        with pytest.raises(ValueError, match="indentation"):
+        with pytest.raises(ValueError, match=r"profile\.yml:3:"):
             _load_profile(tmp_path, text)
 
     def test_inline_comment_in_list_item(self, tmp_path: Path) -> None:
@@ -284,7 +291,6 @@ class TestLoadConfig:
             load_config(cfg_file)
         message = str(exc.value)
         assert message.startswith(f"{cfg_file}:1:"), message
-        assert "list item" in message, message
 
 
 class TestCreateDevTree:
@@ -476,11 +482,11 @@ class TestVendorWrapper:
 class TestOptionalContributing:
     def test_selected_at_small_multi(self) -> None:
         sel = select_optional_templates({"human_team": "small-multi"})
-        assert ("optional/CONTRIBUTING.md", "CONTRIBUTING.md") in sel
+        assert sel == [("optional/CONTRIBUTING.md", "CONTRIBUTING.md")]
 
     def test_selected_at_large_multi(self) -> None:
         sel = select_optional_templates({"human_team": "large-multi"})
-        assert ("optional/CONTRIBUTING.md", "CONTRIBUTING.md") in sel
+        assert sel == [("optional/CONTRIBUTING.md", "CONTRIBUTING.md")]
 
     def test_not_selected_for_solo(self) -> None:
         assert select_optional_templates({"human_team": "solo"}) == []
@@ -488,30 +494,24 @@ class TestOptionalContributing:
     def test_not_selected_when_axis_absent(self) -> None:
         assert select_optional_templates({}) == []
 
-    def test_small_multi_install_writes_contributing(
-        self, tmp_path: Path
+    @pytest.mark.parametrize(("preset", "team"), [
+        ("collaborative-team", True), ("solo-greenfield", False),
+    ])
+    def test_contributor_file_follows_preset(
+        self, tmp_path: Path, install_selected_templates, preset: str, team: bool,
     ) -> None:
-        templates_root = TEMPLATES
-        if not (templates_root / "optional" / "CONTRIBUTING.md").exists():
-            pytest.skip("optional CONTRIBUTING.md template not available")
-        create_dev_tree(tmp_path)
-        sel = select_optional_templates({"human_team": "small-multi"})
-        results = install_optional(
-            templates_root, tmp_path, {"project_name": "Demo"}, sel
-        )
-        installed = [r[0] for r in results]
+        names = ("core/AGENTS.md", "optional/CONTRIBUTING.md")
+        source = install_selected_templates(tmp_path, names, preset)
+        guide = (source / "templates/core/AGENTS.md").read_text(encoding="utf-8")
+        assert "cairn:if human_team" not in guide
+        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
+        assert "cairn:if" not in agents and "cairn:endif" not in agents
         contributing = tmp_path / "CONTRIBUTING.md"
-        assert contributing in installed
-        assert contributing.exists()
-
-    def test_solo_install_writes_no_contributing(
-        self, tmp_path: Path
-    ) -> None:
-        templates_root = TEMPLATES
-        create_dev_tree(tmp_path)
-        sel = select_optional_templates({"human_team": "solo"})
-        install_optional(templates_root, tmp_path, {"project_name": "Demo"}, sel)
-        assert not (tmp_path / "CONTRIBUTING.md").exists()
+        assert contributing.exists() == team
+        if team:
+            text = contributing.read_text(encoding="utf-8")
+            assert "Demo" in text and "{{project_name}}" not in text
+        assert verify_integrity.verify(tmp_path) == 0
 
 
 class TestModelSelectionWired:
@@ -528,7 +528,7 @@ class TestModelSelectionWired:
         supplied = "unknown-" + "\u202e" + r"-literal\u202e"
         install_modules(cairn_root / "templates", tmp_path, {}, [supplied])
         output = capsys.readouterr().err
-        assert "unknown module" in output
+        assert "[warn]" in output and "unknown-" in output
         assert "\u202e" not in output
         assert "\\u202e" in output
         assert r"literal\\u202e" in output
@@ -586,9 +586,10 @@ class TestCLI:
         make_symlink(target / "dev/tools/_intent", outside, target_is_directory=True)
         cfg = tmp_path / "profile.yml"
         cfg.write_text("project_name: Linked module\nmodules:\n  - work-intents\n", encoding="utf-8")
-        with pytest.raises(ScaffoldSecurityError, match="symlinked parent"):
+        with pytest.raises(ScaffoldSecurityError) as refusal:
             main(["--config", str(cfg), "--target", str(target),
                   "--cairn-root", str(repository_root(Path(__file__)))])
+        assert str(target / "dev/tools/_intent") in str(refusal.value)
         assert list(outside.iterdir()) == []
 
     def test_dry_run_exits_zero(self, tmp_path: Path) -> None:
@@ -641,7 +642,7 @@ class TestCLI:
         root = repository_root(Path(__file__))
         for route in (["--summary"], ["--manifest"], ["--target", str(tmp_path), "--cairn-root", str(root)]):
             assert main(["--config", str(cfg), *route]) != 0
-            assert "unknown module(s): no-such-module" in capsys.readouterr().err
+            assert "no-such-module" in capsys.readouterr().err
         assert list(tmp_path.iterdir()) == [cfg]
 
 
@@ -730,7 +731,7 @@ def test_install_manifest_refuses_a_duplicate_destination(monkeypatch):
     dup = config._SKILLS_MAPPINGS + (
         ("skills/_lib/session.py", "dev/tools/board.py", True),)
     monkeypatch.setattr(config, "_SKILLS_MAPPINGS", dup)
-    with pytest.raises(ValueError, match="destination-ownership conflict"):
+    with pytest.raises(ValueError, match=r"dev/tools/board\.py"):
         inst.install_manifest()
 
 

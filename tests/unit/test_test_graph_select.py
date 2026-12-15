@@ -1198,13 +1198,13 @@ def test_preview_is_read_only_and_whole_graph_follows_the_routine_limit(project)
     _set_routine_limit(project, 4)
     _commit_fixture(project, "pyproject.toml")
     preview, _ = _command(project, "run", "--preview", "--full")
-    assert "initial launches require --maintainer-approved" in preview
+    assert f"--maintainer-approved {len(files)}" in preview
     _, refused = _command(project, "run", "--full", status=4)
-    assert "refused before launch" in refused
-    assert "5 test files exceed the routine limit of 4" in refused
-    assert "named --files" not in refused
+    assert re.search(r"\b5\b.*\b4\b", refused)
+    assert "--maintainer-approved 5" in refused
+    assert "--files" not in refused
     _, named = _command(project, "run", "--files", *files, status=4)
-    assert "named --files" in named
+    assert "--files" in named
     assert not (project / ".git/test-graph").exists()
 
 

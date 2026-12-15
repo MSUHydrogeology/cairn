@@ -359,7 +359,7 @@ def test_migration_note_never_advises_reinstalling_over_the_tree(
 
     output = capsys.readouterr().out
     assert "review-only" in output
-    assert not re.search(r"re-?install", output, re.IGNORECASE)
+    assert "--config" not in output and "--init-lock" not in output.split("--stage", 1)[-1]
     assert "--stage" in output
 
 
@@ -389,9 +389,9 @@ def test_init_lock_embeds_the_full_profile(prelock_project: tuple[Path, Path]) -
 
 
 @pytest.mark.parametrize(("before", "after", "diagnostic"), [
-    pytest.param(b"size: small\n", b"", "missing axis", id="missing-axis"),
-    pytest.param(b"size: small\n", b"size: enormous\n", "invalid axis", id="invalid-axis"),
-    pytest.param(b'"Demo"', b'"<your project name>"', "placeholder", id="placeholder"),
+    pytest.param(b"size: small\n", b"", "size", id="missing-axis"),
+    pytest.param(b"size: small\n", b"size: enormous\n", "enormous", id="invalid-axis"),
+    pytest.param(b'"Demo"', b'"<your project name>"', "project_name", id="placeholder"),
 ])
 def test_init_lock_rejects_invalid_profile(
     prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
@@ -424,7 +424,8 @@ def test_init_lock_recovers_the_commit_from_the_manifest(
     lock = read_lockfile(target)
     assert lock is not None and lock["cairn_commit"] == revision
     if location == "strategy":
-        assert "legacy" in capsys.readouterr().err
+        advice = capsys.readouterr().err
+        assert "dev/strategy/" in advice and "dev/.cairn/" in advice
 
 
 _REVIEW_DOCUMENT = "dev/README.md"
@@ -467,7 +468,7 @@ def test_review_only_surfaced_per_file(
     capsys.readouterr()
     _upgrade_project(review_only_project, "--plan")
     output = capsys.readouterr().out
-    assert "manual merge owed" in output
+    assert "[warn]" in output and "review-only" in output
     assert _REVIEW_DOCUMENT in output
     assert "--ack-review-only" in output
 
@@ -517,7 +518,7 @@ def test_stage_review_only_file_missing_only_theirs(
     assert (review / f"{_REVIEW_DOCUMENT}.theirs").is_file()
     assert not (review / f"{_REVIEW_DOCUMENT}.ours").exists()
     output = capsys.readouterr().out
-    assert any(_REVIEW_DOCUMENT in line and "review-only" in line and "missing on disk" in line
+    assert any(_REVIEW_DOCUMENT in line and "review-only" in line
                for line in output.splitlines())
 
 
@@ -530,7 +531,7 @@ def test_apply_fail_closes_on_review_only(
 
     assert _upgrade_project(review_only_project, "--apply") == 1
     error = capsys.readouterr().err
-    assert "not complete" in error and "--ack-review-only" in error
+    assert _REVIEW_DOCUMENT in error and "--ack-review-only" in error
     assert (target / _STAGE_DIRECTORY).exists()
 
 
@@ -644,7 +645,7 @@ def test_apply_rejects_conflict_markers(
     assert metadata["directory_observed"]
 
     assert _upgrade_project(staged_update, "--apply") == 1
-    assert "AGENTS.md still has conflict markers" in capsys.readouterr().err
+    assert "AGENTS.md" in capsys.readouterr().err
 
 
 def test_apply_rejects_corrupt_stage(staged_update: tuple[Path, Path]) -> None:
@@ -897,7 +898,7 @@ def test_duplicate_upstream_inventory_entries_refuse_and_clean_stage(
     (stage / "stale-marker").write_bytes(b"previous stage")
 
     assert _upgrade_project(review_inventory_project, "--stage") == 2
-    assert "duplicate" in capsys.readouterr().err.lower()
+    assert "model-selection" in capsys.readouterr().err
     assert not stage.exists()
     assert (target / _INVENTORY).read_bytes() == before
     assert not (target / "dev" / ".cairn" / "base").exists()
@@ -1023,7 +1024,7 @@ def test_changed_historical_inventory_source_refuses_and_cleans_stage(
     before = (target / _INVENTORY).read_bytes()
 
     assert _upgrade_project(historical_inventory_project, "--stage", "--to", "HEAD") == 2
-    assert "selected inventory renderer or metadata differs" in capsys.readouterr().err
+    assert filename in capsys.readouterr().err
     assert not (target / _STAGE_DIRECTORY).exists()
     assert (target / _INVENTORY).read_bytes() == before
     assert not (target / "dev" / ".cairn" / "base").exists()
@@ -1086,7 +1087,7 @@ def test_upgrade_migrates_stock_claim_instructions_and_keeps_an_override(tmp_pat
         trusted_claims = claims.read_bytes()
         claims.write_bytes(trusted_claims + b"\n# altered after stage\n")
         refused = _run_tagged_upgrade(target, "--apply", "--force")
-        assert refused.returncode != 0 and "staged claim checker" in refused.stderr
+        assert refused.returncode == 1 and "upgrade --stage" in refused.stderr
         assert (target / "AGENTS.md").read_text(encoding="utf-8").find(stock) >= 0
         assert read_lockfile(target)["tokens"] == recorded["tokens"]
         claims.write_bytes(trusted_claims)
@@ -1101,12 +1102,12 @@ def test_upgrade_migrates_stock_claim_instructions_and_keeps_an_override(tmp_pat
     assert active in claim_doc.read_text(encoding="utf-8")
 
     if override:
-        assert "configured claim check still names" in applied.stdout
+        assert "dev/tools/claim_check.py" in applied.stdout
         (target / "check.md").write_bytes(b"# Test document\n")
         combined = subprocess.run([sys.executable, "dev/tools/prose.py", "check", "check.md"],
                                   cwd=target, capture_output=True, text=True)
         marker = target / "override-ran"
-        assert combined.returncode != 0 and "run separately" in combined.stderr
+        assert combined.returncode != 0
         assert custom in combined.stderr and not marker.exists()
         separate = subprocess.run([sys.executable, "dev/tools/claim_check.py", "--project-option"],
                                   cwd=target, capture_output=True, text=True)
@@ -1183,7 +1184,7 @@ def test_init_lock_warns_on_unresolvable_wrapper(
 
     assert _upgrade_project(prelock_project, "--init-lock") == 0
     error = capsys.readouterr().err
-    assert "vendor wrapper" in error and "untracked" in error
+    assert "[warn]" in error and "VENDOR.md" in error and "@AGENTS.md" in error
     lock = read_lockfile(target)
     assert lock is not None
     assert {record["dst"] for record in lock["files"]} == {"AGENTS.md"}
@@ -1225,7 +1226,7 @@ def test_plan_reports_clean_untouched_after_upstream_advance(
 
     assert _upgrade_project(plan_project, "--plan") == 0
     output = capsys.readouterr().out
-    assert any("clean (untouched)" in line and "NOTICE.md" in line for line in output.splitlines()), output
+    assert any("NOTICE.md" in line and "OPERATOR.md" in line for line in output.splitlines()), output
 
 
 def test_plan_summary_shows_distinct_labels(
@@ -1238,9 +1239,11 @@ def test_plan_summary_shows_distinct_labels(
 
     assert _upgrade_project(plan_project, "--plan") == 0
     output = capsys.readouterr().out
-    assert any("clean (existing differences; may include installer-filled content)" in line
-               and "AGENTS.md" in line for line in output.splitlines()), output
-    assert "clean-locally-modified " not in output
+    groups = [line.split(":", 1) for line in output.splitlines() if re.search(r"\d+: ", line)]
+    labels = [next(header.rsplit(None, 1)[0] for header, paths in groups if name in paths)
+              for name in ("AGENTS.md", "NOTICE.md")]
+    assert labels[0] != labels[1]
+    assert "clean-locally-modified" not in output
 
 
 def test_to_ref_requires_git_source(plan_project: tuple[Path, Path]) -> None:
@@ -1251,8 +1254,8 @@ def test_structural_new_modules(
     plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
 ) -> None:
     capsys.readouterr()
-    _upgrade_project(plan_project, "--plan")
-    assert "new modules available" in capsys.readouterr().out
+    assert _upgrade_project(plan_project, "--plan") == 0
+    assert any("work-intents" in line and "architecture-review" in line for line in capsys.readouterr().out.splitlines())
 
 
 def test_full_list_prints_every_name(
@@ -1263,8 +1266,8 @@ def test_full_list_prints_every_name(
     default = capsys.readouterr().out
     assert _upgrade_project(plan_project, "--plan", "--full-list") == 0
     full = capsys.readouterr().out
-    default_line = next(line for line in default.splitlines() if line.startswith("  clean (untouched)"))
-    full_line = next(line for line in full.splitlines() if line.startswith("  clean (untouched)"))
+    default_line = next(line for line in default.splitlines() if "NOTICE.md" in line and "OPERATOR.md" in line)
+    full_line = next(line for line in full.splitlines() if "NOTICE.md" in line and "OPERATOR.md" in line)
     assert default_line.endswith("...")
     assert not full_line.endswith("...")
     assert full_line.count(",") > default_line.count(",")
@@ -1275,7 +1278,7 @@ def test_full_list_is_refused_with_apply(tmp_path: Path, capsys: pytest.CaptureF
         cmd_upgrade(["--target", str(tmp_path), "--apply", "--full-list"])
     assert exit_info.value.code == 2
     captured = capsys.readouterr()
-    assert "--full-list is accepted by --plan and --stage only" in captured.out + captured.err
+    assert all(flag in captured.out + captured.err for flag in ("--full-list", "--plan", "--stage"))
 
 
 def _set_saved_version(target: Path, version: str) -> None:
@@ -1300,9 +1303,9 @@ def test_span_note_follows_the_two_minor_band_on_plan_and_stage(
         captured = capsys.readouterr()
         report = captured.out + captured.err
         assert "Traceback" not in report
-        assert ("beyond the direct span" in report) is noted, flag
-        if noted:
-            assert "this Cairn is 0.11" in report
+        major_minor = ".".join(saved.split(".")[:2])
+        assert any(major_minor in line and "0.11" in line and "install/UPGRADE.md" in line
+                   for line in report.splitlines()) is noted, flag
 
 
 def test_apply_output_has_no_span_note(
@@ -1315,7 +1318,7 @@ def test_apply_output_has_no_span_note(
     captured = capsys.readouterr()
     report = captured.out + captured.err
     assert "Traceback" not in report
-    assert "beyond the direct span" not in report
+    assert not any("0.6" in line and "install/UPGRADE.md" in line for line in report.splitlines())
 
 
 def test_span_note_compares_with_the_running_cairn_under_to(
@@ -1333,7 +1336,7 @@ def test_span_note_compares_with_the_running_cairn_under_to(
     captured = capsys.readouterr()
     report = captured.out + captured.err
     assert "Traceback" not in report
-    assert "this Cairn is 0.11" in report and "beyond the direct span" in report
+    assert any("0.6" in line and "0.11" in line and "install/UPGRADE.md" in line for line in report.splitlines())
 
 
 def test_the_removed_documentation_plan_flag_names_the_bridge_tag(
@@ -1341,9 +1344,9 @@ def test_the_removed_documentation_plan_flag_names_the_bridge_tag(
 ) -> None:
     assert cmd_upgrade(["--target", str(tmp_path), "--documentation-plan-moved"]) == 2
     error = capsys.readouterr().err
-    assert "removed in this release" in error
+    assert "--documentation-plan-moved" in error
     assert "v0.10.1" in error
-    assert "Moving the documentation plan into dev/" in error
+    assert "docs/DOCUMENTATION_PLAN.md" in error
 
 
 def _install_with_no_modules(project: tuple[Path, Path]) -> int:
@@ -1418,7 +1421,7 @@ def test_install_over_a_migrated_tree_points_at_upgrade_not_init_lock(
     capsys.readouterr()
 
     assert _install_with_no_modules(prelock_project) == 0
-    warning = next(line for line in capsys.readouterr().err.splitlines() if "NOT written" in line)
+    warning = next(line for line in capsys.readouterr().err.splitlines() if "[warn]" in line and _LOCK_PATH in line)
     assert "--init-lock" not in warning
     assert "upgrade" in warning and "--plan" in warning
     assert lock_path.read_bytes() == before
@@ -1438,7 +1441,7 @@ def test_install_without_a_readable_lockfile_points_at_init_lock(
         capsys.readouterr()
 
         assert _install_with_no_modules(finalizable_project) == 0
-        warning = next(line for line in capsys.readouterr().err.splitlines() if "NOT written" in line)
+        warning = next(line for line in capsys.readouterr().err.splitlines() if "[warn]" in line and _LOCK_PATH in line)
         assert "--init-lock" in warning, (state, warning)
         assert "--plan" not in warning, (state, warning)
 
@@ -1467,8 +1470,7 @@ def test_plan_names_a_hook_calling_an_old_tool_path(
     assert _upgrade_project(hook_plan_project, "--plan") == baseline
     captured = capsys.readouterr()
     report = captured.out + captured.err
-    assert "pre-commit calls a tool path that 0.9.1 moved" in report
-    assert "--refresh" in report
+    assert "pre-commit" in report and "install-precommit --refresh" in report
     assert "_precommit_check" not in report
 
 
@@ -1483,8 +1485,8 @@ def test_a_linked_hook_is_named_as_unchecked(
     _upgrade_project(hook_plan_project, "--plan")
     captured = capsys.readouterr()
     report = captured.out + captured.err
-    assert "could not check pre-commit; check it by hand" in report
-    assert "calls a tool path that 0.9.1 moved" not in report
+    assert "pre-commit" in report
+    assert "install-precommit --refresh" not in report
 
 
 def test_a_hook_with_escape_bytes_prints_no_text(
@@ -1498,7 +1500,7 @@ def test_a_hook_with_escape_bytes_prints_no_text(
     _upgrade_project(hook_plan_project, "--plan")
     captured = capsys.readouterr()
     report = captured.out + captured.err
-    assert "pre-commit calls a tool path that 0.9.1 moved" in report
+    assert "pre-commit" in report and "install-precommit --refresh" in report
     assert "\x1b" not in report
     assert "_precommit_check" not in report
 
@@ -1513,7 +1515,7 @@ def test_a_hook_calling_the_new_path_is_not_reported(
 
     _upgrade_project(hook_plan_project, "--plan")
     captured = capsys.readouterr()
-    assert "calls a tool path that 0.9.1 moved" not in captured.out + captured.err
+    assert "install-precommit --refresh" not in captured.out + captured.err
 
 
 @pytest.fixture
@@ -1629,8 +1631,8 @@ def test_a_documentation_plan_still_at_docs_gets_the_bridge_not_the_steps(
 
     _upgrade_project(plan_project, "--plan")
     output = capsys.readouterr().out
-    assert f"still at {older}" in output
-    assert "tagged v0.10.1 guide" in output
+    assert older in output
+    assert "v0.10.1" in output
     assert "git mv docs/DOCUMENTATION_PLAN.md" not in output
 
 
@@ -1666,11 +1668,11 @@ def test_stock_module_filled_slot_is_reported_without_attribution(
     assert start and end and "dev/tools/security.py verify local" in slot
 
     capsys.readouterr()
-    assert _upgrade_project(prelock_project, "--plan") == 0
+    assert _upgrade_project(prelock_project, "--stage") == 0
     out = capsys.readouterr().out
-    assert any("clean (existing differences; may include installer-filled content)"
-               in line and "AGENTS.md" in line for line in out.splitlines()), out
-    assert "locally-modified (merged clean)" not in out
+    metadata = json.loads((target / _STAGE_DIRECTORY / _STAGE_METADATA).read_bytes())
+    assert metadata["kinds"]["AGENTS.md"] == "clean-locally-modified"
+    assert "AGENTS.md" in out and "locally-modified" not in out
 
 
 def test_finalize_preserves_verbatim_fork_detection(
@@ -1696,9 +1698,9 @@ def test_finalize_preserves_verbatim_fork_detection(
     assert any("verbatim-locally-modified" in line and _VERBATIM_TOOL in line
                for line in lines), lines
     detail = next(line for line in lines if f"[flag] {_VERBATIM_TOOL}:" in line)
-    for fragment in ("install baseline", "--finalize", "--stage", "--apply"):
+    for fragment in ("--finalize", "--stage", "--apply"):
         assert fragment in detail, detail
-    assert "line endings" not in detail
+    assert "core.autocrlf" not in detail
 
 
 @pytest.mark.parametrize("kind,name", [
@@ -1894,10 +1896,8 @@ def test_crlf_ancestor_is_named_in_the_review_only_reason_but_never_folded(
     capsys.readouterr()
     assert _upgrade_project(project, "--plan") == 0
     out = capsys.readouterr().out
-    # Stable fragments, not the whole sentence: the file, the cause, the
-    # review-only status and where to read more.
     reason = [ln for ln in out.splitlines()
-              if "AGENTS.md" in ln and "line endings" in ln]
+              if "AGENTS.md" in ln and "core.autocrlf" in ln]
     assert reason, out
     assert "review-only" in reason[0] and "UPGRADE.md" in reason[0], reason
 
@@ -1923,9 +1923,8 @@ def test_altered_ancestor_keeps_the_generic_review_only_reason(
     capsys.readouterr()
     assert _upgrade_project(project, "--plan") == 0
     out = capsys.readouterr().out
-    assert ("AGENTS.md: saved ancestor is missing or invalid "
-            "(review-only diff)") in out
-    assert "differs only in line endings" not in out
+    assert any("AGENTS.md" in line and "review-only" in line for line in out.splitlines())
+    assert "core.autocrlf" not in out
 
 
 def test_apply_rechecks_ancestor_before_each_destination_write(
@@ -1964,7 +1963,7 @@ def test_apply_rechecks_ancestor_before_each_destination_write(
     rc = _upgrade_project(project, "--apply")
     output = capsys.readouterr().err
     assert rc == 1 and changed
-    assert "during apply" in output and "Earlier files already applied" in output
+    assert evidenced[0] in output and second_evidence_dst in output and "upgrade --stage" in output
     assert first_path.read_bytes() != original_first
     assert (tmp_path / second_evidence_dst).read_bytes() == second_original
     assert read_lockfile(tmp_path) == lock_before

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from install import scaffold as s
+from install._scaffold.config import expand_preset
 from tests._repo_root import repository_root
 
 LOCK = "dev/.cairn/cairn-lock.yml"
@@ -42,6 +43,52 @@ def _put(root: Path, name: str, raw: bytes) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
     return path
+
+
+@pytest.fixture
+def install_selected_templates(tmp_path_factory: pytest.TempPathFactory):
+    """Build a small locked install for component and upgrade checks.
+
+    Promises:
+    - Install the named templates with the selected preset and return the source root.
+    """
+    def install(target: Path, names, preset: str = "solo-greenfield") -> Path:
+        source = tmp_path_factory.mktemp("scaffold-subset")
+        templates = source / "templates"
+        for name in names:
+            _put(templates, name, (CAIRN_ROOT / "templates" / name).read_bytes())
+        with_inventory = "core/dev/modules/README.md" in names
+        if with_inventory:
+            # The public stage route reads its renderer from the selected publisher.
+            for name in ("config.py", "install.py"):
+                path = f"install/_scaffold/{name}"
+                _put(source, path, (CAIRN_ROOT / path).read_bytes())
+
+        profile = s.load_config(CAIRN_ROOT / "install/profiles" / f"{preset}.yml")
+        modules, summary = expand_preset(profile)
+        axes = summary["axes"]
+        tokens = {"project_name": "Demo", "test_command": "pytest"}
+        optional = s.select_optional_templates(axes)
+        s.create_dev_tree(target)
+        s.install_core(templates, target, tokens, axes=axes, preset=preset)
+        s.install_skills(templates, target, tokens, preset=preset)
+        results = s.install_optional(templates, target, tokens, optional)
+        assert [row[0] for row in results] == [target / dst for _, dst in optional]
+        # The legacy presets select the test graph, whose shared readers need lock records.
+        for src, dst, _ in s.install_manifest(modules):
+            if dst.startswith("dev/tools/_source_analysis/"):
+                raw = (CAIRN_ROOT / "templates" / src).read_bytes()
+                _put(templates, src, raw)
+                _put(target, dst, raw)
+        if with_inventory:
+            s.install_onboarding(templates, target, None, modules=modules)
+        assert s.write_install_lockfile(
+            target, source, templates, tokens=tokens, modules=modules, optional=optional,
+            profile={"preset": preset, "axes": axes},
+        ) is not None
+        return source
+
+    return install
 
 
 def _git(root: Path, *args: str) -> str:
