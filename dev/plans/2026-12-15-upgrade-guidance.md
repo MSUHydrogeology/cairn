@@ -1,7 +1,7 @@
 # Plan: Finish the upgrade with working tools
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-upgrade-guidance.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 5e94c7144 (Codex GPT-6, 2026-12-15), plan security ec9b0e202 (Codex GPT-6, 2026-12-15)
@@ -30,9 +30,11 @@ All four trial findings and graph migration guidance. No change to doctrine, gra
 
 ## Shown working
 
-Use Cairn Python 3.13 on Mac. Check disposable projects through the upgrade command. Retain a modified graph component, show the warning, repeat the preview after apply, confirm the edited bytes and the limits on finding old calls outside slots and try the graph after reconciliation. Include both historic runner paths, dispatcher and file scanner, a security transition, a late caller after twenty prose matches that must precede removal advice and the full list. Check the rendered guide for both lifecycle settings. Check graph conversion and coverage against the trial evidence and a disposable example. Run prose claims, links, snippets, neutrality and whitespace checks.
+On Mac with Cairn Python 3.13.13 I upgraded two disposable projects from tags v0.10.1 and v0.11.0 with installer commit `8669bc3c6` and the collaboration template committed in `952672167`. The first exercised a layout receipt and intermediate commit. Integrity matched 254 and 250 files respectively. Both reports distinguished the runner modes and surfaced old Onboarding offers. The second preview put a Python caller ahead of 24 Markdown references. Its full list kept all 24. An old call outside a retained tool's slots still required manual search.
 
-Use `test_graph.py select 5338d25c2 HEAD` and `coverage 5338d25c2 HEAD` on the committed change. Run the fewest selected development files needed through the graph, including the existing protected Git check when selected. No release-only files, permanent additions or scientific work.
+The second apply preserved a modified graph store module. Integrity passed, a repeat preview flagged the file alongside the matching revision, and conversion failed on the expected missing import. Using the reviewed release code and finalizing just that path restored conversion and current coverage. Both full and starter collaboration guides ended cleanly. The earlier isolated [guard probe](../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) covers the missing root. Prose gates passed.
+
+The selector listed 39 development files for `5338d25c2..952672167`. The coordinator is checking the six files that cover the edited comparisons, controls and reports. No release-only files, new tests or adopter suites.
 
 ## Plan costs
 
