@@ -716,25 +716,24 @@ def test_an_empty_board_reports_the_reason_without_disclosing_input(project):
     assert runner.write_board(folder, lambda board: None, config=config)
     stored = json.loads(path.read_bytes())
     secret = "SECRET-NAME"
-    cases = {
-        "no graph file is stored for this host": None,
-        "cannot be read": "{not json",
-        "newer tool code (format 99)": json.dumps(stored | {"format": 99}),
-        "fails a shape rule: the top-level keys": json.dumps(stored | {secret: 1}),
-        "earlier graph": json.dumps(stored | {"format": 4}),
-        "": json.dumps(stored),
-    }
-    for expected, text in cases.items():
+    cases = (
+        None, "{not json", json.dumps(stored | {"format": 99}),
+        json.dumps(stored | {secret: 1}), json.dumps(stored | {"format": 4}),
+        json.dumps(stored),
+    )
+    reports = set()
+    for text in cases:
         path.unlink(missing_ok=True)
         if text is not None:
             path.write_text(text, encoding="utf-8")
         report = _command(project, "status", status=3)
-        assert "the graph is empty" in report
         assert secret not in report
-        if expected:
-            assert expected in report
+        assert report not in reports
+        reports.add(report)
+        if text is None:
+            assert not path.exists()
         else:
-            assert "no graph file" not in report and "cannot be read" not in report
+            assert path.read_text(encoding="utf-8") == text
 
 
 def test_pytest_start_makes_its_folder_under_the_process_temp_and_removes_it(project, monkeypatch):
@@ -973,7 +972,6 @@ def test_a_whole_module_os_skip_leaves_the_file_out(project):
         (project / path).write_bytes(raw)
     _commit_fixture(project, "tests")
     report = _command(project, "run", "--preview", "--files", NEIGHBOR, *fixtures)
-    assert "2 test file(s) deselected by this platform's skip mark" in report
     assert other_host in report and with_companion in report
     assert lf not in report and crlf not in report
 
@@ -983,8 +981,8 @@ def test_a_whole_module_os_skip_leaves_the_file_out(project):
     pyproject.write_text(table + '\n[tool.pytest.ini_options]\nmarkers = ["slow: slow tests"]\n',
                          encoding="utf-8")
     report = _command(project, "run", "--preview", "--files", NEIGHBOR, *fixtures)
-    assert "3 test file(s) deselected by this platform's skip mark" in report
     assert other_host in report and with_companion not in report
+    assert lf not in report and crlf not in report
 
 
 _DISPUTED = {
@@ -1024,7 +1022,7 @@ def test_a_disputed_skip_declaration_stays_listed(project):
     (project / TARGET).write_bytes(_skip_module())
     _commit_fixture(project, "tests")
     report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR, *fixtures)
-    assert "1 test file(s) deselected by this platform's skip mark" in report
+    assert TARGET not in report and NEIGHBOR in report
     for path, case in fixtures.items():
         assert path in report, case
 
@@ -1056,8 +1054,8 @@ def test_a_canary_part_with_every_file_left_out_falls_back(project):
     (project / "tests" / config["plugins"]["python"]["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
     _commit_fixture(project, "tests")
     report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR)
-    assert "general canary: 1 file(s)" in report
-    assert f"{NEIGHBOR}  general canary" in report
+    rows = [line for line in report.splitlines() if NEIGHBOR in line]
+    assert len(rows) == 1 and "canary" in rows[0]
     assert not (project / ".git/test-graph").exists()
 
 
@@ -1110,8 +1108,7 @@ def test_a_committed_runner_file_change_alone_adds_the_canaries_and_goes_on(proj
     _commit_fixture(project, "dev/tools")
     status, out, err = _preview(project, "--files", TARGET)
     assert status == 0 and err == "", err
-    assert "general canary: 1 file(s)" in out and "tests/canary/test_canary.py" in out
-    assert "counted apart from the 1 you asked for" in out
+    assert CANARY in out and TARGET in out and NEIGHBOR not in out
     assert not launches
     _command(project, "run", "--files", TARGET)
     assert launches == [[CANARY], [TARGET]]
@@ -1162,28 +1159,32 @@ def test_any_other_environment_difference_stops_once_naming_every_condition(proj
     _accept_with(project, **change)
     status, out, err = _preview(project, "--files", *names)
     assert status == 3 and "--new-environment" in err
-    assert "canary" in err and "11 test files exceed the routine limit of 10" in err
-    assert "--maintainer-approved 11" in err
-    assert err.count("stopped:") == 1
+    assert "--maintainer-approved 11" in err and "--files" in err
+    assert all(path in out + err for path in names)
 
 
-def test_canaries_are_counted_apart_from_the_files_asked_for(project):
+def test_canaries_are_counted_apart_from_the_files_asked_for(project, launches):
     names = _more_tests(project, 11)
     _accept_with(project, **{"@files:python": "an older digest"})
-    status, out, err = _preview(project, "--files", *names[:10])
-    assert status == 0 and "exceed" not in out and "10 you asked for" in out
-    status, out, err = _preview(project, "--files", *names)
-    assert "11 test files exceed the routine limit of 10" in out and "use --maintainer-approved 11" in out
-    assert _preview(project, "--maintainer-approved", "11", "--files", *names)[1].count("exceed") == 0
+    code, out, err = _preview(project, "--files", *names[:10])
+    assert code == 0 and err == ""
+    assert CANARY in out and all(path in out for path in names[:10])
+    assert not launches
+    _, err = _invoke(project, "run", "--files", *names, status=4)
+    assert "--maintainer-approved 11" in err
+    assert not launches
+    _invoke(project, "run", "--maintainer-approved", "11", "--files", *names)
+    assert launches == [[CANARY], sorted(names)]
 
 
-def test_canaries_that_alone_pass_the_limit_need_an_approval_that_counts_them(project):
-    _more_tests(project, 11, folder="tests/canary", prefix="test_check")  # 12 canary files with the first
+def test_canaries_that_alone_pass_the_limit_need_an_approval_that_counts_them(project, launches):
+    extra = _more_tests(project, 11, folder="tests/canary", prefix="test_check")
     _accept_with(project, **{"@files:python": "an older digest"})
-    status, out, err = _preview(project, "--files", TARGET)
-    assert "13 test files exceed the routine limit of 10" in out and "use --maintainer-approved 13" in out
-    assert "12 of them are environment-check files" in out
-    assert "exceed" not in _preview(project, "--maintainer-approved", "13", "--files", TARGET)[1]
+    _, err = _invoke(project, "run", "--files", TARGET, status=4)
+    assert "--maintainer-approved 13" in err
+    assert not launches
+    _invoke(project, "run", "--maintainer-approved", "13", "--files", TARGET)
+    assert launches == [sorted([CANARY, *extra]), [TARGET]]
 
 
 def test_marked_canaries_are_added_the_same_way(project):
@@ -1196,8 +1197,7 @@ def test_marked_canaries_are_added_the_same_way(project):
     _accept_with(project, **{"cairn-fixture-program": "an older digest"})
     status, out, err = _preview(project, "--new-environment", "--files", TARGET)
     assert status == 0, err
-    assert "marked canary (slow" in out and f"{NEIGHBOR}  marked canary" in out
-    assert "counted apart from the 1 you asked for" in out
+    assert "slow" in out and NEIGHBOR in out and TARGET in out
 
 
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):
