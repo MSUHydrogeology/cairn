@@ -1,7 +1,7 @@
 # Plan: Let test guards match paths with globs
 
 **Source proposal**: [Glob guards](../proposals/archive/2026-12-15-codex-glob-guards.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual a45505176 (Terra, 2026-12-15); plan security 500364a61 (Sol, 2026-12-15); code usual 4c9086ad2 (Astra, 2026-12-15)
@@ -76,6 +76,14 @@ The graph agent checked first and last matches, renames, literal equivalence, em
 3. Taken. Shown working adds Python addition and deletion cases and a Markdown comparison to the protected migration evidence.
 4. Taken. In `9d8209f57` the Python reader keeps literal names separate from glob validation. Disposable edits to “docs/a b.md” and “docs/café.md” each selected the guarding test and changed its file and data keys. The ASCII control also passed.
 5. Taken. The same commit preserves bad entries from a repeated list. In separate probes, a second list with `docs/` or `docs/***.md` named the rejected entry and blocked reuse even against an identical saved key. The first literal path stayed guarded. The four corrected twins matched and integrity passed after `becfcb4f6`.
+
+## Implementation closeout -- Codex -- 2026-12-15
+
+The graph now uses the same matched paths for selection, coverage and saved results. We replaced 17 folder declarations in 15 files with 20 patterns. Both code review corrections are included. No agreed outcome was dropped.
+
+The Maintainer approved “Approve the 27 selected files on Mac”. The exact list is the development output of `test_graph.py select ba760d3c3 becfcb4f6`. The graph added the merge module, upgrade components and upgrade layout checks for environment admission. I verified saved passes for all 30 files at `0ceae8084` on Mac with Cairn Python 3.13.13. Of 1,334 cases, 1,319 passed and 15 required Windows. The run left 71 unrelated stale files alone. I ran no release-only suite or second host. JavaScript supplied the native check described above.
+
+The coverage comparison completed with exit 1. It flagged the diagnostic and the selector's module contract as uncovered. The refusal probes and selector checks above exercise them. It reported 33 unresolved guards overall, no new unresolved guard and no missing Promise. I added no whole-file guard to clear an advisory.
 
 ## Plan costs
 
