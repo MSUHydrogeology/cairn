@@ -3353,17 +3353,18 @@ class TestDirtyTreeGuard:
         capsys.readouterr()
         self._stage_agents_change(tmp_path)  # AGENTS.md dirty + staged
         err = capsys.readouterr().err
-        assert "advisory" in err and "AGENTS.md" in err
-        assert (tmp_path / "dev" / ".cairn-upgrade" / "files" /
-                "AGENTS.md").exists()
+        assert "AGENTS.md" in err
+        stage = tmp_path / "dev" / ".cairn-upgrade" / "files" / "AGENTS.md"
+        assert stage.is_file()
+        agents = tmp_path / "AGENTS.md"
+        lockfile = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
+        before = [path.read_bytes() for path in (agents, lockfile, stage)]
+        assert b"# OLD" in before[0]
         rc = _upgrade_project_state(tmp_path, "--apply")
         assert rc == 1
         err = capsys.readouterr().err
-        assert "refusing --apply" in err and "AGENTS.md" in err
-        # Not swapped: the diverged ("# OLD") content is untouched on disk.
-        assert "# OLD" in (tmp_path / "AGENTS.md").read_text()
-        # Stage not cleaned -- the upgrade did not proceed.
-        assert (tmp_path / "dev" / ".cairn-upgrade").exists()
+        assert "AGENTS.md" in err
+        assert [path.read_bytes() for path in (agents, lockfile, stage)] == before
 
     @pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids colon and asterisks in filenames")
     @pytest.mark.native("posix")

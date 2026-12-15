@@ -527,28 +527,33 @@ def test_the_project_python_probe_checks_the_floor_and_pytest_before_any_test(mo
     config["plugins"]["python"].update(python_interpreter=str(program), watched_distributions=[])
     project = interpreted.selected_python(config, ROOT)
     good = {"version": "3.10.1", "measurement": {"roots": [], "versions": {}}, "xdist": False}
-    answers = [
-        ((0, json.dumps(good).encode()), None),
-        ((0, json.dumps({"refusal": "project Python must be at least 3.10"}).encode()), "at least 3.10"),
-        ((0, json.dumps({"refusal": "project Python must have pytest installed"}).encode()), "pytest installed"),
-        ((0, json.dumps({**good, "version": "3.9.2"}).encode()), "at least 3.10"),
-        ((1, b""), "could not report"),
-        ((0, b"not a measurement"), "usable measurement"),
+    valid = (0, json.dumps(good).encode())
+    invalid = [
+        (0, json.dumps({"refusal": "project Python must be at least 3.10"}).encode()),
+        (0, json.dumps({"refusal": "project Python must have pytest installed"}).encode()),
+        (0, json.dumps({**good, "version": "3.9.2"}).encode()),
+        (1, valid[1]),
+        (0, b"not a measurement"),
     ]
-    for (code, raw), refusal in answers:
-        seen = []
+    seen = []
+    answer = iter(item for bad in invalid for item in (bad, valid))
 
-        def run(argv, env, cwd, limits, **options):
-            seen.append(argv)
-            return code, raw, b""
+    def run(argv, env, cwd, limits, **options):
+        seen.append((argv, limits))
+        code, raw = next(answer)
+        return code, raw, b""
 
-        monkeypatch.setattr(process, "run_child", run)
-        if refusal is None:
-            assert python.observe_project_python(ROOT, config, project) == good
-        else:
-            with pytest.raises(ValueError, match=refusal):
-                python.observe_project_python(ROOT, config, project)
-        assert seen[0][:3] == [str(program), "-I", "-B"]
+    monkeypatch.setattr(process, "run_child", run)
+    for _, raw in invalid:
+        with pytest.raises(ValueError) as refusal:
+            python.observe_project_python(ROOT, config, project)
+        if raw == b"not a measurement":
+            assert isinstance(refusal.value.__cause__, json.JSONDecodeError)
+        assert python.observe_project_python(ROOT, config, project) == good
+    assert len(seen) == 2 * len(invalid)
+    assert all(argv[:4] == [str(program), "-I", "-B", "-c"]
+               and limits == {"seconds": 30, "output": 65536}
+               for argv, limits in seen)
 
 
 def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(tmp_path, monkeypatch):

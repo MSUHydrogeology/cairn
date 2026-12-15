@@ -517,8 +517,11 @@ def test_release_two_tables_in_the_chosen_section_is_a_source_error(tree):
 
 
 def test_release_requires_roadmap(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
     out = tree.board("--release", "v0.8")
-    assert out.returncode == 2 and "--release requires --roadmap" in out.stderr
+    assert out.returncode == 2 and out.stdout == ""
+    accepted = tree.board("--roadmap", "--release", "v0.8", "--json")
+    assert accepted.returncode == 0 and json.loads(accepted.stdout)["stop"] is None
 
 
 def test_release_json_keeps_the_schema_and_adds_no_top_level_key(tree):

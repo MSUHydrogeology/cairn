@@ -854,20 +854,26 @@ class TestInteractiveCapture:
             assert mapping.stat().st_nlink == 1
 
 
+def _mapping_notice(output: str) -> bool:
+    return (
+        "dev/.cairn/model-selection-mapping.yml" in output
+        and "python dev/tools/session.py check-models" in output
+    )
+
+
 class TestNoticeOnEveryInstallPath:
 
     def test_plan_stage_and_apply_print_after_success(self, tmp_path: Path, capsys) -> None:
         assert _scaffold(tmp_path) == 0
-        assert "NOTE (model-selection)" in capsys.readouterr().out
+        assert _mapping_notice(capsys.readouterr().out)
         base = ["upgrade", "--target", str(tmp_path),
                 "--cairn-root", str(CAIRN_ROOT)]
         for action in ("--plan", "--stage", "--apply"):
             assert scaffold_main(base + [action]) == 0
             out = capsys.readouterr().out
-            assert "NOTE (model-selection)" in out, action
+            assert _mapping_notice(out), action
             # Advisories such as the old-path list may follow the notice.
             assert "dev/modules/model-selection.md" in out, action
-            assert "python dev/tools/session.py check-models" in out, action
 
     def test_other_module_does_not_print_notice(self, tmp_path: Path, capsys) -> None:
         cfg = tmp_path / "profile.yml"
@@ -879,12 +885,12 @@ class TestNoticeOnEveryInstallPath:
             "--config", str(cfg), "--target", str(tmp_path),
             "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
         ]) == 0
-        assert "NOTE (model-selection)" not in capsys.readouterr().out
+        assert not _mapping_notice(capsys.readouterr().out)
         assert scaffold_main([
             "upgrade", "--target", str(tmp_path), "--cairn-root",
             str(CAIRN_ROOT), "--plan",
         ]) == 0
-        assert "NOTE (model-selection)" not in capsys.readouterr().out
+        assert not _mapping_notice(capsys.readouterr().out)
 
     def test_refused_apply_prints_no_notice(self, tmp_path: Path, capsys) -> None:
         assert _scaffold(tmp_path) == 0
@@ -893,7 +899,7 @@ class TestNoticeOnEveryInstallPath:
             "upgrade", "--target", str(tmp_path), "--cairn-root",
             str(CAIRN_ROOT), "--apply",
         ]) != 0
-        assert "NOTE (model-selection)" not in capsys.readouterr().out
+        assert not _mapping_notice(capsys.readouterr().out)
 
     def test_adopting_mapping_module_prints_notice(self, tmp_path: Path, capsys) -> None:
         cfg = tmp_path / "profile.yml"
@@ -913,7 +919,7 @@ class TestNoticeOnEveryInstallPath:
         out = capsys.readouterr().out
         from install.scaffold import read_lockfile
         assert "model-selection" in read_lockfile(tmp_path)["modules"]
-        assert "NOTE (model-selection)" in out
+        assert _mapping_notice(out)
 
 
 class TestNoticeTextIgnoresFileContent:
@@ -954,7 +960,7 @@ class TestNoticeTextIgnoresFileContent:
         captured = capsys.readouterr()
         shown = captured.out + captured.err
         if shape != "link":
-            assert "NOTE (model-selection)" in captured.out
+            assert _mapping_notice(captured.out)
         assert "distinctive-content" not in shown
         assert "distinctive-target" not in shown
         assert "\x1b" not in shown and "\x07" not in shown

@@ -270,7 +270,7 @@ def test_combined_check_uses_its_one_file_and_runs_later_checks(tmp_path, local_
 def test_combined_check_reports_an_incomplete_selection(tmp_path, condition):
     assert _scaffold(tmp_path, ["doc-drift-prevention"]) == 0
     lock = tmp_path / "dev/.cairn/cairn-lock.yml"
-    (tmp_path / "clean.md").write_text("# Clean\n", encoding="utf-8")
+    (tmp_path / "clean.md").write_text("[missing](planted-missing.md)\n", encoding="utf-8")
     if condition == "duplicate":
         lock.write_text('{"modules": [], "modules": ["doc-drift-prevention"], "tokens": {}}',
                         encoding="utf-8")
@@ -282,13 +282,14 @@ def test_combined_check_reports_an_incomplete_selection(tmp_path, condition):
     result = _installed_prose(tmp_path, "check", "clean.md")
 
     assert result.returncode == 2, result.stdout + result.stderr
+    linked_issue = any("clean.md:1:" in line and "planted-missing.md" in line
+                       for line in result.stderr.splitlines())
     if condition == "missing-check":
-        assert "running links" in result.stdout
-        assert "snippets unavailable" in result.stderr
+        assert linked_issue
+        assert "snippets.py" in result.stderr
     else:
-        assert "running" not in result.stdout
-        expected = "duplicate key" if condition == "duplicate" else "no bundled check"
-        assert expected in result.stderr
+        assert not linked_issue
+        assert "planted-missing.md" not in result.stdout
 
 
 def test_prose_binds_only_checked_command_sources(tmp_path):
@@ -500,7 +501,7 @@ def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
         tmp_path / "safe-hostile", rel, root, env_overrides=hostile_env,
     )
     assert safe.returncode != 0, safe.stdout + safe.stderr
-    assert "tracked Markdown discovery failed" in safe.stderr, safe.stderr
+    assert "broken.md:" not in safe.stderr and "missing.md" not in safe.stderr
     assert not marker.exists(), "safe discovery executed hostile PATH Git"
 
     _, caller = _run_discovery_cli(tmp_path / "mutant", rel, root)

@@ -7,6 +7,7 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.upgrade._KIND_DISPLAY_LABEL
 - install._scaffold.merge._capped_names
 - install._scaffold.upgrade._cmd_upgrade
 - install._scaffold.upgrade._theirs_text
@@ -41,7 +42,9 @@ import pytest
 
 from install import scaffold as s
 from install._scaffold import install as engine
-from install._scaffold.upgrade import FilePlan, _print_upgrade_report, cmd_upgrade
+from install._scaffold.upgrade import (
+    FilePlan, _KIND_DISPLAY_LABEL, _print_upgrade_report, cmd_upgrade,
+)
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -332,7 +335,7 @@ def test_new_core_file_names_no_slot(scenario):
     release = scenario.new_release(lambda t: with_slot_after_heading(t, "fresh-slot"))
     proc = upgrade(scenario, release)
     assert proc.returncode == 0, proc.stderr
-    assert summary_has(proc.stdout, "new core/skills (added)", README_DST), proc.stdout
+    assert summary_has(proc.stdout, _KIND_DISPLAY_LABEL["new-core"], README_DST), proc.stdout
     assert new_slot_lines(proc.stdout) == []
 
 
