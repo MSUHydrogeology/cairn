@@ -243,6 +243,7 @@ class Parsed:
 
     Promises:
     - Keep unreadable header lines alongside readable facts.
+    - Keep each recognized path reference's enclosing definition, when it has one.
     """
     code: list  # one entry per line: the line without its comment, or None
     definitions: list
@@ -250,7 +251,8 @@ class Parsed:
     issues: list  # the header lines that could not be read
     names: set
     rest: frozenset  # the code lines outside every definition
-    links: tuple = ()  # ``(bound name, reference, member or None)`` of the include, import or source forms
+    links: tuple = ()  # ``(bound, reference, member, owner)`` of the include, import or source forms
+    call_refs: dict | None = None  # the call spellings of each definition for path-based links
 
 
 class Reader:
@@ -291,6 +293,7 @@ class Reader:
 
         Promises:
         - Keep every recognized reference's candidates together and report unsettled references.
+        - Preserve which definition owns a local path reference and which calls use its bindings.
         - Include declaration text only when asked.
         """
         parsed = self.parse(raw)
@@ -303,6 +306,7 @@ class Reader:
 
         Promises:
         - Keep each recognized reference's candidates together and preserve the available locations when requested.
+        - Preserve local path reference ownership and call spellings when definition owners are requested.
         - Read only the supplied source and configuration.
         """
         kinds, refs, spans = {}, {}, {}
@@ -323,15 +327,36 @@ class Reader:
         if declarations:
             summary['declarations'] = promise_units(parsed)
         if links and self.resolve:
-            references = []
-            for bound, reference, member in parsed.links:
+            references, reference_owners = [], {}
+            for bound, reference, member, owner in parsed.links:
                 if reference is None:
                     summary['readerPartial'] = True
                     continue
                 candidates, ordered, missing = self.resolve(reference, path, config)
+                if owners and owner:
+                    reference_owners[len(references)] = owner
                 references.append((bound, tuple(candidates), member, ordered, missing))
             summary['pathReferences'] = references
+            if reference_owners:
+                summary['pathReferenceOwners'] = reference_owners
+            if owners and references:
+                summary['readerCallRefs'] = parsed.call_refs
         return summary
+
+
+def source_bindings(complete_snapshot):
+    """Adapt a snapshot reader that supplies per-function calls.
+
+    Promises:
+    - Return a reader hook that supplies visible targets per enclosing function alongside the existing file links.
+    - Use only the supplied snapshot.
+    """
+    def resolve(code, modules, inputs, config, *, callers):
+        calls = {}
+        completed = complete_snapshot(code, modules, inputs, config, callers=callers, source_calls=calls)
+        return completed, calls
+
+    return resolve
 
 
 def path_module_name(path, config):
@@ -373,7 +398,8 @@ class Language:
     - A literal callback returns the offset just after a complete literal, or None. A raw-string callback
       returns its closing delimiter and the length after its opening word, or None.
     - A definition pattern names its match with a ``name`` group or the plugin's definition-name callback.
-    - The links callback uses None for a recognizable reference with an unsettled target. The resolve callback
+    - The links callback yields source offsets alongside its reference facts, and uses None for a recognizable
+      reference with an unsettled target. The resolve callback
       receives ``(reference, source path, config)`` and returns the path candidates, search-order flag and missing
       outcome in ``core/facts.py``.
     - ``doc`` matches the marker of a line comment that can hold a definition's block; a language with ``/* */``
@@ -421,6 +447,9 @@ class Language:
 
 SLASH_DOC = re.compile(r'//(?!!)/?')  # ``//`` and ``///`` comments; Rust's ``//!`` documents the enclosing item
 _IDENT = re.compile(r'[A-Za-z_$][\w$]*')
+_CALL = re.compile(
+    r"""(?<![\w$.])(?P<name>\.?[A-Za-z_$][\w$]*(?:(?:::|\.)[A-Za-z_$][\w$]*)*)\s*\("""
+    r"""|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`""")
 _OPEN, _CLOSE = '([{', ')]}'
 
 
@@ -577,6 +606,7 @@ def table_parser(language):
     - Return a memoized parser that returns parsed facts or None for refused source.
     - Give each member of a container its own lines and its ``Promises:`` block, and its guard the lines of every
       enclosing container's own text. A container's guard covers the whole container.
+    - Keep path references and call spellings with the function that contains them.
     """
     flags = re.IGNORECASE if language.fold else 0
     starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
@@ -605,7 +635,9 @@ def table_parser(language):
         if language.extra_names:
             names |= {name for line in code if line for name in language.extra_names.findall(line)}
         everything = '\n'.join(line for line in code if line)
-        definitions = []
+        link_text = '\n'.join(line or '' for line in code) if language.links else ''
+        raw_links = tuple(language.links(link_text)) if language.links else ()
+        definitions, call_owners, call_refs = [], {}, {}
         heading = {number for number, _text in header}
 
         def words(numbers):
@@ -636,6 +668,14 @@ def table_parser(language):
             if name:  # an unnamed container (C++'s anonymous namespace) is no definition
                 definitions.append(Definition(qualified, kind, visible, own, (span if members else own) | enclosing,
                                               promises, words(span if members else own), (first, last)))
+                if raw_links and kind == 'function':
+                    level = depth[number - 1]
+                    body = sorted(n for n in own if code[n - 1] and
+                                  (n == number or depth[n - 1] is None or depth[n - 1] > level))
+                    call_owners.update((n, qualified) for n in body)
+                    text = '\n'.join(code[n - 1] for n in body)
+                    calls = {match['name'].replace('::', '.') for match in _CALL.finditer(text) if match['name']}
+                    call_refs.setdefault(qualified, set()).update(calls - {name})
             for member in members:
                 add(member, qualified, [*chain, (name, line, visible)], enclosing | own)
 
@@ -643,8 +683,13 @@ def table_parser(language):
             add(node, '', [], frozenset())
         covered = set().union(*(item.own for item in definitions))
         rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
-        links = tuple(language.links(everything)) if language.links else ()
-        return Parsed(code, definitions, found, issues, names, rest, links)
+        links = []
+        line, previous = 1, 0
+        for at, bound, reference, member in raw_links:
+            line += link_text.count('\n', previous, at)
+            links.append((bound, reference, member, call_owners.get(line)))
+            previous = at
+        return Parsed(code, definitions, found, issues, names, rest, tuple(links), call_refs)
 
     return parse
 

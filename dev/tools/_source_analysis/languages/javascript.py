@@ -12,10 +12,12 @@ strings, comments or brackets do not balance is refused. The header is the first
 above it: ``//`` or ``///`` lines, or one ``/* */`` or ``/** */`` block with a leading ``*`` removed from its inner
 lines. A definition is public when it is exported (``export``, an ``export { }`` list, ``export default name`` or
 CommonJS ``exports``); a method is public when its class is exported and its name does not start with ``#``. A
-test's relative ``import`` and ``require`` calls supply ordered path candidates, with the member when named.
+relative ``import`` or ``require`` supplies ordered path candidates, with the member when named.
 
 Promises:
 - The reader gives the core the facts ``scan.py`` describes; a refused file is opaque, never an error.
+- Match a call through a named relative import to its exported definition. Keep local require bindings in the
+  function that declares them.
 """
 
 import re
@@ -79,14 +81,14 @@ def _links(code):
     found = []
     for match in _LINK.finditer(code):
         if match['computed'] is not None:
-            found.append(('', None, None))
+            found.append((match.start(), '', None, None))
             continue
         reference = match['import_ref'] or match['require_ref']
         if reference is None or not (reference in ('.', '..') or reference.startswith(('./', '../'))):
             continue
         members = _members(match['clause'] or match['lhs'] or '')
         commonjs = match['require_ref'] is not None
-        found.extend((bound, (reference, commonjs, bool(bound) or commonjs), member)
+        found.extend((match.start(), bound, (reference, commonjs, bool(bound) or commonjs), member)
                      for bound, member in members or [('', None)])
     return found
 

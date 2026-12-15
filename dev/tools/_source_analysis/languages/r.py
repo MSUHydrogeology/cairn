@@ -7,11 +7,12 @@ It reads ``.R`` files only when the project's configuration holds the ``r`` plug
 function, and top-level statements after it belong to it. Blocks are the braces. Comments are ``#``; strings are
 ``"`` and ``'`` (which may span lines), raw strings ``r"(...)"`` and backtick names. A file whose strings, comments
 or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang. A name that
-starts with a dot is private. A test's literal ``source`` paths are its links, and its names include dotted ones. A
+starts with a dot is private. Literal ``source`` paths link test and source files, and call names can contain dots. A
 function's ``Promises:`` block is the ``#`` or roxygen ``#'`` comment directly above it.
 
 Promises:
 - The reader gives the core the facts ``scan.py`` describes; a refused file is opaque, never an error.
+- Match calls to functions brought into scope by a literal ``source`` path, within the importing function if local.
 """
 
 import posixpath
@@ -36,7 +37,7 @@ def _visible(line, name, code):
 
 def _links(code):
     """Read literal and computed paths in positional or named source calls."""
-    return [('', match['path'], None) for match in _SOURCE.finditer(code)
+    return [(match.start(), '', match['path'], None) for match in _SOURCE.finditer(code)
             if match['computed'] is not None or (match['path'] is not None and '://' not in match['path'])]
 
 

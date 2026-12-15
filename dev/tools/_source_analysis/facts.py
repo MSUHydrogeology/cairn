@@ -26,6 +26,10 @@ whole-file input. The ``missing`` policy is ``partial``, ``ignore``, or
 ``unavailable``. A plugin sets ``readerPartial`` when some references
 remain unsettled.
 
+For source callers, ``pathReferenceOwners`` maps a local path reference's
+position in the list to its enclosing definition. ``readerCallRefs`` records
+the call spellings within each definition for resolving those paths.
+
 When requested, ``declarations`` maps module or definition keys to promise
 text. It is separate from source references and names no test policy.
 

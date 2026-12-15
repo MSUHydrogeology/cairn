@@ -15,7 +15,7 @@ private inside an anonymous namespace, when ``static`` at namespace level, or un
 
 Promises:
 - The reader gives the core the facts ``scan.py`` describes; a refused file is opaque, never an error.
-- Follow the C reader's include search and link the chosen project header and its known implementation.
+- Follow the C reader's include search and link calls to the chosen project header's known implementation.
 - Report an unsettled macro include while keeping resolved links. An angle include without a project match adds no
   uncertainty.
 """

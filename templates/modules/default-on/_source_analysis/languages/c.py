@@ -26,7 +26,8 @@ from .. import scan
 ROLE = 'code'
 PLUGIN = 'c'
 
-_INCLUDE = re.compile(r'^[^\S\n]*#[^\S\n]*include\b[^\S\n]*(.*)$', re.MULTILINE)
+_DIRECTIVE = re.compile(r'^[^\S\n]*#(?:\\\n|[^\n])*', re.MULTILINE)
+_INCLUDE = re.compile(r'^[^\S\n]*#[^\S\n]*include\b[^\S\n]*(.*)$')
 _HEADER_NAME = re.compile(r'(?:/\*.*?\*/\s*)*(?:"([^"\n]+)"|<([^>\n]+)>)')
 
 
@@ -43,16 +44,19 @@ def include_links(code):
     """Read the include directives in stripped C or C++ source text.
 
     Promises:
-    - Yield scanner links with the literal include path and whether it was quoted. Yield an unsettled link when
-      finding the path would require running the preprocessor.
+    - Yield scanner links with their source offsets, literal include paths and whether they were quoted.
+    - Yield an unsettled link when finding the path would require running the preprocessor.
     """
-    for directive in _INCLUDE.finditer(code.replace('\\\n', '')):
-        found = _HEADER_NAME.match(directive[1])
+    for directive in _DIRECTIVE.finditer(code):
+        include = _INCLUDE.match(directive[0].replace('\\\n', ''))
+        if include is None:
+            continue
+        found = _HEADER_NAME.match(include[1])
         if found is None:
-            yield '', None, None
+            yield directive.start(), '', None, None
         else:
             name = found[1] or found[2]
-            yield name, (name, found[1] is not None), None
+            yield directive.start(), '', (name, found[1] is not None), None
 
 
 def include_candidates(reference, path, roots, source, headers):

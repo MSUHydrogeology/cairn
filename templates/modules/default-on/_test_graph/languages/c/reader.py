@@ -38,8 +38,8 @@ def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False
     """Summarize C graph facts.
 
     Promises:
-    - Supply configured compiler include roots when summarizing tests.
+    - Supply configured compiler include roots when summarizing source and test files.
     - Preserve the source reader's refusal and the graph's test facts.
     """
-    roots = include_roots(config, PLUGIN) if isTest else ()
+    roots = include_roots(config, PLUGIN)
     return _reader.summarize(path, raw, {'includeRoots': roots}, needles, declarations=declarations, isTest=isTest)
