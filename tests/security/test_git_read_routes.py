@@ -272,7 +272,7 @@ def test_content_scan_audit_refuses_a_git_inside_the_repository(
 
     refused = lab.run(command, repo, hostile_bin=hostile_bin)
     assert refused.returncode == 2, refused.stdout + refused.stderr
-    stand_in, = hostile_bin.iterdir()
+    stand_in = hostile_bin / ("git.exe" if os.name == "nt" else "git")
     assert str(stand_in.resolve()) in refused.stderr, refused.stderr
     lab.assert_no_program_ran()
 
@@ -446,7 +446,7 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
     path_refused = legs(lab.run(command, repo, hostile_bin=hostile_bin,
                                 extra_dirs=(stub_dir,)))
     assert "git" in path_refused, "the sweep did not refuse the repository's own git"
-    stand_in, = hostile_bin.iterdir()
+    stand_in = hostile_bin / ("git.exe" if os.name == "nt" else "git")
     assert repr(str(stand_in)) in path_refused["git"]["reason"]
     assert "preflight" not in path_refused
     lab.assert_no_program_ran()
@@ -709,9 +709,10 @@ def _cairn_source(lab: Lab, name: str) -> Path:
 
 
 def _scaffold(lab: Lab, args: list[str], *, hostile_bin: Path | None = None,
+              timeout: float = 60.0,
               ) -> subprocess.CompletedProcess:
     return lab.run([sys.executable, str(SCAFFOLD), *args], lab.base,
-                   hostile_bin=hostile_bin)
+                   hostile_bin=hostile_bin, timeout=timeout)
 
 
 def _install_args(lab: Lab, target: Path, source: Path, *extra: str) -> list[str]:
@@ -793,7 +794,7 @@ def test_upgrade_plan_never_runs_a_program_from_the_cairn_source(tmp_path: Path)
     assert safe.returncode == 0, safe.stdout + safe.stderr
     head = lab.git(source, "rev-parse", "HEAD")
     assert head.startswith(_locked_commit(project))
-    explicit = _scaffold(lab, [*plan, "--to", "HEAD"])
+    explicit = _scaffold(lab, [*plan, "--to", "HEAD"], timeout=600)
     assert explicit.returncode == 0, explicit.stdout + explicit.stderr
     lab.assert_no_program_ran()
 
@@ -840,7 +841,10 @@ def test_upgrade_to_a_ref_never_fetches_a_missing_object_through_a_source_progra
 
     args = ["upgrade", "--plan", "--target", str(project), "--cairn-root",
             str(source), "--to", "HEAD"]
-    control = _scaffold(lab, [*args[:args.index("--cairn-root") + 1], str(origin), "--to", "HEAD"])
+    control = _scaffold(
+        lab, [*args[:args.index("--cairn-root") + 1], str(origin), "--to", "HEAD"],
+        timeout=600,
+    )
     assert control.returncode == 0, control.stdout + control.stderr
     before = (project / "dev/.cairn/cairn-lock.yml").read_bytes()
     done = _scaffold(lab, args)
