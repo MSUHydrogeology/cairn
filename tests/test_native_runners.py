@@ -1228,8 +1228,16 @@ def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
     (root / "setup_groundwater.R").write_text("")
     for command in (("init", "-q"), ("add", "."), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")):
         subprocess.run(("git", *command), cwd=root, check=True, capture_output=True)
-    with pytest.raises(ValueError, match="tracked"):
+    read = r.shared.committed_file
+    missing = []
+    def observe(project, tracked, name):
+        if name not in tracked:
+            missing.append(name)
+        return read(project, tracked, name)
+    monkeypatch.setattr(r.shared, "committed_file", observe)
+    with pytest.raises(ValueError):
         r.identity(root, config={"plugins": {"r": {"setup": "setup_groundwater.R"}}, "toolFolder": "dev/tools"})
+    assert len(missing) == 1 and Path(missing[0]).name == "packages.csv"
 
 
 def test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla(tmp_path, monkeypatch):

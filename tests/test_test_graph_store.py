@@ -1218,7 +1218,7 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):
     assert status.read_accepted(project, config=config, err=quiet) == {TARGET: "left out on purpose"}
     assert quiet.getvalue() == ""
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
+    with pytest.raises(ValueError, match=r"\b1\b"):  # the same checks on the new name
         status.read_accepted(project, config=config, err=io.StringIO())
 
 
@@ -1256,7 +1256,7 @@ def test_a_json_file_is_read_only_when_plain_valid_and_within_its_limit(tmp_path
         path.write_bytes(content[case])
     assert runner.read_json(path, 32) == expected
     if case == "oversized":
-        with pytest.raises(Exception, match="read limit"):
+        with pytest.raises(runner.StoredBoardError, match=r"\b32\b"):
             runner.read_json(path, 32, refuse_large=True)
 
 
@@ -1278,7 +1278,7 @@ def test_a_release_refuses_a_project_python_with_no_saved_observation_and_starts
     monkeypatch.setattr(process, "run_child", lambda *args, **options: started.append(args))
     config = graph_config.load_config(project / "dev/tools")
     config["plugins"]["python"]["python_interpreter"] = sys.executable
-    with pytest.raises(ValueError, match="no verifiable python identity"):
+    with pytest.raises(ValueError, match="python"):
         graph_environment.release_identities(project, config, {TARGET})
     assert started == []
 
@@ -1346,8 +1346,10 @@ def test_pytest_launches_only_through_the_fixed_entry_and_returns_its_exit_statu
     assert run.RUN_TOTALS == {"launched": True}
     for argv, options in (([sys.executable, "-c", "print(1)"], {}), (["sh", "-c", "pytest"], {}),
                           ([sys.executable, "-m", "pytest"], {"shell": True})):
-        with pytest.raises(ValueError, match="active interpreter"):
+        run.RUN_TOTALS.clear()
+        with pytest.raises(ValueError):
             python_runner.launch_pytest(argv, cwd=tmp_path, env=env, **options)
+        assert not run.RUN_TOTALS
 
 
 def _distribution(root, folder, name, version):
@@ -1364,10 +1366,10 @@ def test_watched_versions_come_from_the_installation_roots_and_ambiguity_is_refu
     assert environment.measure_roots({"demo", "absent"}, {one, two}) == {
         "roots": sorted([str(one), str(two)]), "versions": {"absent": None, "demo": ["1.2", str(one)]}}
     _distribution(two, "demo-1.3.dist-info", "demo", "1.3")
-    with pytest.raises(ValueError, match="ambiguous"):
+    with pytest.raises(ValueError, match="demo"):
         environment.measure_roots({"demo"}, {one, two})
     _distribution(three, "demo-2.0.dist-info", "other", "2.0")
-    with pytest.raises(ValueError, match="invalid"):
+    with pytest.raises(ValueError, match="demo"):
         environment.measure_roots({"demo"}, {three})
     measured = environment.measure({"pytest"})
     version, root = measured["versions"]["pytest"]

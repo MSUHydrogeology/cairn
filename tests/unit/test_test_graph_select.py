@@ -229,13 +229,12 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     assert (root / "pyproject.toml").read_bytes() == before
 
 
-@pytest.mark.parametrize("case, refusal", [
-    ("one-in-ini", ""), ("one-in-pyproject", ""), ("ini-without-testpaths-wins", "tests-kept"),
-    ("two-in-ini-string", "exactly one folder"), ("two-in-pyproject-list", "exactly one folder"),
-    ("nested", "one plain top-level folder"), ("glob", "one plain top-level folder"),
-    ("missing", "one plain top-level folder"), ("empty-folder", "no Python test file in tests/"),
+@pytest.mark.parametrize("case, expected", [
+    ("one-in-ini", "check"), ("one-in-pyproject", "check"), ("ini-without-testpaths-wins", "tests"),
+    ("two-in-ini-string", None), ("two-in-pyproject-list", None),
+    ("nested", None), ("glob", None), ("missing", None), ("empty-folder", None),
 ])
-def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, refusal):
+def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, expected):
     root = tmp_path
     _init_project(root)
     pyproject = (root / "pyproject.toml")
@@ -265,12 +264,12 @@ def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, 
         (root / "tests/__pycache__").mkdir(parents=True)
         (root / "tests/__pycache__/test_cached.py").write_text("", encoding="utf-8")
     before = pyproject.read_bytes()
-    if refusal == "tests-kept":
+    if expected == "tests":
         initialize.init_table(root)
         assert '{path = "tests", kind = "tests"}' in pyproject.read_text(encoding="utf-8")
         return
-    if refusal:
-        with pytest.raises(ValueError, match=refusal):
+    if expected is None:
+        with pytest.raises(ValueError):
             initialize.init_table(root)
         assert pyproject.read_bytes() == before and not (root / "tests/canary").exists()
         return

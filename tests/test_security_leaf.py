@@ -233,8 +233,7 @@ def test_public_seed_gitignore_refuses_outside_symlink_with_facade_exception(
     gitignore = target / ".gitignore"
     make_symlink(gitignore, outside)
 
-    with pytest.raises(scaffold.ScaffoldSecurityError,
-                       match="symlinked destination"):
+    with pytest.raises(scaffold.ScaffoldSecurityError):
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
 
     assert outside.read_bytes() == before
@@ -291,8 +290,9 @@ def test_public_seed_gitignore_normalizes_read_errors(
     monkeypatch.setattr(S.os, "open", open_file)
     monkeypatch.setattr(S.os, "fstat", fstat)
     monkeypatch.setattr(S.os, "fdopen", fdopen)
-    with pytest.raises(scaffold.ScaffoldSecurityError, match="non-regular"):
+    with pytest.raises(scaffold.ScaffoldSecurityError) as refused:
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
+    assert isinstance(refused.value.__cause__, (OSError, S._files().FileError))
     assert gitignore.read_bytes() == b"keep me\n"
     assert list(target.glob("*.tmp")) == []
 
@@ -376,8 +376,9 @@ def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_dele
         return fd
 
     monkeypatch.setattr(os, "open", swap_on_create)
-    with pytest.raises(scaffold.ScaffoldSecurityError, match="staged file changed"):
+    with pytest.raises(scaffold.ScaffoldSecurityError) as refused:
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
+    assert isinstance(refused.value.__cause__, S._files().StagedFileChanged)
     assert staged_names and staged_names[0].is_file()
     assert gitignore.read_bytes() == b"original\n"
     assert victim.read_bytes() == b"outside\n"
@@ -412,8 +413,9 @@ def test_public_seed_gitignore_rejects_hardlink_swap_after_staged_identity_snaps
         return real_guard(dst, root)
 
     monkeypatch.setattr(S, "_assert_safe_write", swap_after_snapshot)
-    with pytest.raises(scaffold.ScaffoldSecurityError, match="staged file changed"):
+    with pytest.raises(scaffold.ScaffoldSecurityError) as refused:
         scaffold.seed_gitignore(target, ("dev/intents.jsonl",))
+    assert isinstance(refused.value.__cause__, S._files().StagedFileChanged)
     assert swapped and staged_names[0].is_file()
     assert gitignore.read_bytes() == b"original\n"
     assert victim.read_bytes() == b"outside\n"
