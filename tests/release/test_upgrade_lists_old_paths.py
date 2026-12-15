@@ -39,9 +39,11 @@ def _git(project: Path, *args: str) -> None:
 
 
 def _scaffold(*args: str) -> subprocess.CompletedProcess[str]:
+    # A historical plan reads the tagged files individually through Git.
+    timeout = 600 if "--to" in args else 120
     return subprocess.run(
         [sys.executable, str(SCAFFOLD), *args], check=True, capture_output=True,
-        encoding="utf-8", timeout=120,
+        encoding="utf-8", timeout=timeout,
     )
 
 
