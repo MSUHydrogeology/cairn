@@ -68,3 +68,16 @@ A matching addition leaves a stale pass green. A nonmember changes the key throu
 ## Scope delta
 
 Preserved. No accepted scope has been removed.
+
+## Review -- Codex GPT-6 (independent Proposal Reviewer) -- 2026-12-15
+
+**Finding — Dotfiles and path limits conflict.** The proposal says patterns match dotfiles while retaining existing path limits. `dev/tools/_source_analysis/scan.py:63` rejects declaration path components that start or end with a dot. A pattern such as `templates/**/*.md` could therefore match a tracked `.hidden.md` even though that file cannot be named as a literal guard. Specify whether the existing limits govern pattern spelling, matched paths, or both, and add an example and a check for a dotfile under a guarded directory. This closes the ambiguity without choosing a policy for the Maintainer.
+
+**Foundations**
+
+1. **Should this happen as framed?** Narrower collections address the named mismatch between folder guards and tests that read only one type of file. The proposal also preserves collection membership changes in saved results.
+2. **How does it fit the project?** The shared grammar and core guard index are existing places for declaration and resolution. `dev/tools/_test_graph/core/keys.py:133` currently hashes folder members, so changing membership and result keys together matters.
+3. **Best alternative.** Keep the current folder guards. That avoids migration but retains selection for unrelated changes and does not express the intended collection precisely.
+4. **What would show it wrong?** A matching new file leaves a saved pass reusable, a nonmatching file changes the pattern's key, or one reader sees a different membership from selection.
+
+**Coverage:** I read the proposal, applicable review and testing rules, the declaration grammar, and the guard and result-key paths. I did not inventory every migration site, run graph tests, or verify native language routes; those remain implementation checks. I did not perform the separately proposed plan-stage Security Review.
