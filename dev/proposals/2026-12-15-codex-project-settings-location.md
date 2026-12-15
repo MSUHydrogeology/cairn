@@ -55,3 +55,16 @@ An existing record stops working, a project inherits another’s settings, a che
 ## Maintainer addition -- 2026-12-15
 
 The Maintainer wrote, “paths are machine-specific” and “It should absolutely not be a tracked file, either”.
+
+## Review -- Codex GPT-6 (independent Proposal Reviewer) -- 2026-12-15
+
+**Finding — A new checkout has no required discovery path.** The proposal says a checkout learns needed settings during setup, but says only that a project *can* describe them in setup instructions. Today `project_setting_variables` in `dev/tools/_session/environment.py` returns no variables when there are no declarations; the proposed local record starts empty. A test can therefore run without a setting the project needs, and `environment check` cannot show a declaration it has never learned. The Maintainer has since directed that `AGENTS.md` instruct fresh checkouts to set up the local environment. Specify where projects record the names and descriptions, how that instruction reaches them before relevant tests, and include a fresh-checkout example and a check that exercises the route. The choice to stop automatic distribution remains explicit in the scope delta.
+
+**Foundations**
+
+1. **Should this happen as framed?** The Maintainer's stated direction rules out the tracked file. A per-worktree record fits machine-specific values, subject to the discovery gap above.
+2. **How does it fit the project?** The existing session reader validates declarations and supplies the graph, while the local record already holds confirmed values. The change must carry both inputs through temporary checkouts together.
+3. **Best alternative.** A separate untracked worktree file keeps declarations local but adds another record and read. Keeping both in the existing record avoids that split, at the cost of changing its schema.
+4. **What would show it wrong?** A fresh checkout cannot discover a needed setting, an old value is silently trusted without a confirmed declaration, or a temporary checkout reads another worktree's values.
+
+**Coverage:** I read the proposal at `18090d92f`, the review rules, the environment guide, and the declaration and graph variable reader. I did not run tests, inspect every installer path or independently verify release tags. Migration and link safety remain implementation checks; the separate plan-stage Security Review remains required.
