@@ -14,7 +14,7 @@ Give the upgrading agent the checks and replacement commands needed to finish th
 
 ## Context
 
-In the [three trial upgrades](../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) all three installations passed integrity. One project kept a local copy of the Python file that reads the graph. The new runner could not import a name it needed from that copy. The recorded version matched. Integrity checked the recorded bytes. Neither check established that the tools ran together.
+In the [three trial upgrades](../../release/evidence/v0.12.0-upgrade-trials-2026-12-15.md) all three installations passed integrity. One project kept a local copy of the Python file that reads the graph. The new runner could not import a name it needed from that copy. The recorded version matched. Integrity checked the recorded bytes. Neither check established that the tools ran together.
 
 ## Proposal
 
