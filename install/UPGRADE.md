@@ -59,7 +59,7 @@ If the preview or stage reports a folder at a tracked file path, move it aside s
 Open `dev/.cairn-upgrade/` in the project. Edit only `files/` inside it. Leave the caches and metadata alone.
 
 - In `files/`, compare each merge with the upstream change and local policy. Resolve conflict markers and disagreements in meaning, even in clean merges. Check the [board](#updating-your-development-board), filled slots and model assignments. To keep a customized board or model mapping byte for byte, copy the original into the corresponding staged path. The upgraded guides carry the new rules and tier descriptions. Add frontier only if your team uses it.
-- If `dev/modules/security.md` requests reconciliation, read the reported old guides. Carry local instructions and independent review triggers into the staged guide and review the entire result.
+- If the upgrade requests reconciliation of `dev/modules/security.md`, have the Maintainer review the reported old guides. Even an unedited guide can need review if Cairn cannot match its template to a release at that path. Carry local instructions and independent review triggers into the staged guide. Review the complete result before computing its checksum in Step 5.
 - For each review-only file, compare `review-only/<path>.theirs` with `<path>.ours` (absent if the original is missing). Merge by hand into the **project original**. Cairn never installs these pairs. See [ancestor recovery](#what-each-command-does) if the saved copy is invalid.
 
 ### 5. Apply and verify before editing installed files
@@ -256,7 +256,7 @@ retired, already deleted  1: dev/NEXT_SESSION.md
 retired, kept             1: dev/collaboration_agreement.md
 ```
 
-Read the reason on each kept file. Cairn keeps files it cannot prove to be unchanged, including local edits, links, folders and files whose original or cached template is missing or differs from your last commit.
+Read the reason on each kept file. Cairn must match the version to a tagged release at that exact path. A file moved from `scripts/` to `dev/tools/` may therefore stay even if you never edited it. Cairn also keeps local edits, links, folders, and files whose original or cached template is missing or differs from your last commit.
 
 Only after checking the full list and the callers outside it, use the removal command the report offers. Wait if any replacement is missing, an active caller still needs an old file or apply stopped before writing the new lockfile.
 
@@ -266,7 +266,12 @@ python install/scaffold.py upgrade --target <repo> --remove-retired
 
 Cairn removes known unchanged copies recoverable with `git restore <path>`, clears their lockfile records and Markdown caches, and clears records for files you already deleted. Repeat an interrupted removal if retired records remain. Run `python install/verify_integrity.py --target <repo>` and commit the verified retirement separately.
 
-If you choose to remove a kept file, delete it yourself and run `--remove-retired` or `--finalize <path>` to clear its record. To keep an edit, record it with `--finalize <path>`. Bare finalize skips modified retired files even with `--force`. For `illegal living_state opt-out` on the old fold-back record, run `--remove-retired` or explicitly finalize that path.
+For a moved or edited file that Cairn cannot match, review the file and its callers. Bare `--finalize` skips an unrecognized copy even with `--force`.
+
+- To keep the file, run `--finalize <path>` to record the reviewed contents.
+- To remove it, deliberately delete the file and run `--finalize <path>` to clear its record. You can also clear records for deleted files with `--remove-retired`.
+
+For `illegal living_state opt-out` on the old fold-back record, run `--remove-retired` or explicitly finalize that path. After either route, verify integrity and commit the changes.
 
 ### Project-owned incident records
 
