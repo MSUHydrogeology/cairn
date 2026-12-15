@@ -137,8 +137,6 @@ _LIVING_STATE_DSTS: frozenset[str] = frozenset({
     # lockfile divergence check does not prevent writing on first-fill.
     "dev/.cairn/model-selection-mapping.yml",
     "dev/.cairn/measurements.json",
-    # The project lists its own environment settings here; an edited copy is the adopter's.
-    "dev/environment_settings.json",
     # The two network-security capability
     # policies are adopter-filled configuration.  Each installs as an
     # unconfigured ``configured: false`` stub and is then filled in place with
