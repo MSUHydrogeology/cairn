@@ -45,11 +45,15 @@ def _load_command(command, startup, session):
     """Capture the selected files, then pass their loaded dependencies directly."""
     folder = _TOOL_DIR / "_prose"
     members = _COMMAND_FILES[command]
-    startup["read_source"](folder / "__init__.py", _SOURCE_LIMIT, root=_TOOL_DIR)
-    sources = {
-        name: startup["read_source"](folder / (name + ".py"), _SOURCE_LIMIT, root=_TOOL_DIR)
-        for name in members
-    }
+    sources = {}
+    for name in ("__init__", *members):
+        path = folder / (name + ".py")
+        try:
+            source = startup["read_source"](path, _SOURCE_LIMIT, root=_TOOL_DIR)
+        except OSError as exc:
+            raise OSError(f"{path.name}: {exc}") from exc
+        if name != "__init__":
+            sources[name] = source
     repo_root = startup["repo_root"]()
     attrs = {"_REPO_ROOT": repo_root, "_ROOT": os.fspath(repo_root),
              "_TOOL_DIR": _TOOL_DIR, "_SESSION": session,

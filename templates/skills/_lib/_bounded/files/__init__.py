@@ -304,7 +304,12 @@ def ordinary_path_components(
     return info if relative.parts else None
 
 
-def _stat_key(info: os.stat_result) -> tuple[int, ...]:
+def regular_file_key(info: os.stat_result) -> tuple[int, ...]:
+    """Promises:
+    - Compare ordinary file observations by device, inode, type, size and
+      modification time, including change time outside Windows.
+    - Raise OSError if the file has no usable inode.
+    """
     if not info.st_ino:
         raise OSError("regular file identity is unavailable")
     base = (int(info.st_dev), int(info.st_ino), stat.S_IFMT(info.st_mode),
@@ -431,15 +436,15 @@ def open_regular(
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
         if (not stat.S_ISREG(opened.st_mode) or linked(opened)
-                or _stat_key(opened) != _stat_key(before)):
+                or regular_file_key(opened) != regular_file_key(before)):
             raise OSError("not the file that was checked")
         if one_link and opened.st_nlink != 1:
             raise OSError("file has another hard link")
         yield handle
         after_fd = os.fstat(handle.fileno())
     after_path = look()
-    if (_stat_key(after_fd) != _stat_key(opened)
-            or _stat_key(after_path) != _stat_key(opened)
+    if (regular_file_key(after_fd) != regular_file_key(opened)
+            or regular_file_key(after_path) != regular_file_key(opened)
             or (one_link and (after_fd.st_nlink != 1 or after_path.st_nlink != 1))):
         raise OSError("regular file changed during the read")
 

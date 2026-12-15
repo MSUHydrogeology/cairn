@@ -10,6 +10,7 @@ Guards:
 - templates/skills/_lib/_bounded/files/__init__.py::is_link
 - templates/skills/_lib/_bounded/files/__init__.py::open_directory
 - templates/skills/_lib/_bounded/files/__init__.py::open_regular
+- templates/skills/_lib/_bounded/files/__init__.py::regular_file_key
 - templates/skills/_lib/_bounded/files/__init__.py::path_has_link
 - templates/skills/_lib/_bounded/files/__init__.py::read_regular_bytes
 - templates/skills/_lib/_bounded/files/__init__.py::write_replacing

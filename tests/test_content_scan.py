@@ -1126,7 +1126,6 @@ def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
     (tmp_path / "AGENTS.md").touch()
     folder = tmp_path / "dev/tools/_git_read"
     shutil.copytree(lib / "_bounded", folder.parent / "_bounded", ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(lib / "_bounded", folder, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(lib / "_git_read", folder, ignore=shutil.ignore_patterns("__pycache__"))
     helper = folder / "__init__.py"
     marker = tmp_path / "planted-ran"

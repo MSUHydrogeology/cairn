@@ -432,7 +432,7 @@
     },
     {
       "dst": "dev/tools/_bounded/files/__init__.py",
-      "hash": "sha256:d83ec60644a3299c2bf517bc4f418c9731683e4c708c12fd53b0fe35e45faf82",
+      "hash": "sha256:1288709c7aab34e1b3ebe62d198a2c6cccbbf39f4ed0296468173f0cd5f835c3",
       "src": "skills/_lib/_bounded/files/__init__.py",
       "verbatim": true
     },
@@ -530,7 +530,7 @@
     },
     {
       "dst": "dev/tools/_intent/hooks.py",
-      "hash": "sha256:ecaf732f6fae6b2e9301ae6da0eaeed665cf650875878933b0a20af78ee5cf1e",
+      "hash": "sha256:1e82f0967122f8b3bd00e3285a4c11ab095ebd81f1725c5344d3e70b5c470f52",
       "src": "modules/team-gated/_intent/hooks.py",
       "verbatim": true
     },
@@ -543,7 +543,7 @@
     },
     {
       "dst": "dev/tools/_intent/record_io.py",
-      "hash": "sha256:e216674d7e4cdd43cb45e7d89e20c845929b9a0c50a4094808fa63bf4d49c544",
+      "hash": "sha256:685f06d3f3f9e2d330a04f76b094cb18716e7fc077ddfa7a0673587de6ab7cb1",
       "src": "modules/team-gated/_intent/record_io.py",
       "verbatim": true
     },
@@ -1575,7 +1575,7 @@
     },
     {
       "dst": "dev/tools/prose.py",
-      "hash": "sha256:a8e719bd951cc2a842a135ae2b664c471e37a9f36f9acc055bc4080c3dd3b5c3",
+      "hash": "sha256:f787b313aeed0bd33436518e3efb21b09c65eccad0a110568e755f8936b2f9be",
       "src": "modules/team-gated/prose.py",
       "verbatim": true
     },

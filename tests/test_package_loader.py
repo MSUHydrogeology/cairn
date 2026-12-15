@@ -65,8 +65,11 @@ def _helper(tools: Path):
     return module
 
 
+SESSION_FILES = ("tool_startup.py", "_bounded", "_session")
+
+
 def test_a_package_is_loaded_once_and_told_where_it_sits(tmp_path):
-    tools = _tools(tmp_path, "tool_startup.py", "_session")
+    tools = _tools(tmp_path, *SESSION_FILES)
     helper = _helper(tools)
     name = "loader_test_once_" + str(abs(hash(tmp_path)))
     try:
@@ -82,7 +85,7 @@ def test_a_package_is_loaded_once_and_told_where_it_sits(tmp_path):
 
 @pytest.mark.parametrize("damage", ["missing", "linked", "unknown place"])
 def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_path, damage):
-    tools = _tools(tmp_path / "project", "tool_startup.py", "_session")
+    tools = _tools(tmp_path / "project", *SESSION_FILES)
     helper = _helper(tools)
     marker = tmp_path / "marker"
     if damage == "missing":
@@ -105,7 +108,7 @@ def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_pat
 
 
 def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
-    tools = _tools(tmp_path, "tool_startup.py", "_session")
+    tools = _tools(tmp_path, *SESSION_FILES)
     (tools / "_session" / "__init__.py").write_text("raise ImportError('planted')\n", encoding="utf-8")
     helper = _helper(tools)
     with pytest.raises(ImportError):
@@ -168,7 +171,7 @@ def test_a_source_package_runs_only_supplied_bytes_and_never_reads_its_folder(tm
             del sys.modules[key]
 
 
-GRAPH_FILES = ("test_graph.py", "tool_startup.py", "_test_graph")
+GRAPH_FILES = ("test_graph.py", "tool_startup.py", "_bounded", "_test_graph")
 
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])

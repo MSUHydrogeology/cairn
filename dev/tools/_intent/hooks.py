@@ -606,17 +606,18 @@ def _refresh_hook(args, name):
 
 def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
     raw, before = snapshot
-    kernel = _kernel()
+    files = _kernel().bounded_service("files")
+    expected = files.regular_file_key(before)
 
     def unchanged():
         configured = _migration_hooks_dir().resolve()
         if configured != directory or not os.path.samestat(info, directory.stat()):
             raise OSError("the configured hook directory changed")
         latest = _read_hook(path, fd)
-        if latest is None or latest[0] != raw or kernel._stat_key(latest[1]) != kernel._stat_key(before):
+        if latest is None or latest[0] != raw or files.regular_file_key(latest[1]) != expected:
             raise OSError("the hook changed before replacement")
 
-    kernel.write_replacing(Path(path), updated, before_replace=unchanged, dir_fd=fd)
+    files.write_replacing(Path(path), updated, before_replace=unchanged, dir_fd=fd)
 
 
 def _refresh_not_needed(name, status):

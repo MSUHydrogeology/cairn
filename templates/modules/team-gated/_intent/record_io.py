@@ -453,8 +453,16 @@ def _strict_record(value: object, line_no: int) -> Dict[str, object]:
 def _strict_log(target):
     """Check the opened ledger path again before interpreting any records."""
     try:
-        with _kernel().open_regular(target) as handle:
-            if _linked(target) or not os.path.samestat(os.lstat(target), os.fstat(handle.fileno())):
+        kernel = _kernel()
+        # Only an initially absent ledger means no stage was declared.
+        # A disappearance during the open or read must still refuse.
+        try:
+            before = kernel.ordinary_path_components(target, None, leaf="regular")
+        except FileNotFoundError as exc:
+            raise OSError("claims ledger is missing or unreadable") from exc
+        with kernel.open_regular(target) as handle:
+            if (before is None or not os.path.samestat(before, os.fstat(handle.fileno()))
+                    or _linked(target) or not os.path.samestat(before, os.lstat(target))):
                 raise OSError("claims ledger changed during open")
             yield handle
     except RuntimeError as exc:
