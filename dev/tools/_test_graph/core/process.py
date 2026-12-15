@@ -52,7 +52,7 @@ def child_env(extra=None, *, root=None, drop=()):
     - Use ``os.defpath`` for ``PATH``, then apply any explicit entries from ``extra``.
     - With ``root``, add each ``CAIRN_SETTING_<NAME>`` of the project's settled declared settings. A value the caller's own
       environment already holds for that name wins over the record, and a name in ``drop`` (compared without regard to
-      case) is not passed. Raise ``ValueError`` with the list's one-line refusal when the declared list is malformed.
+      case) is not passed. Raise ``ValueError`` with the record's one-line refusal when declarations are malformed.
     """
     if os.name == 'nt':
         allowed = {name.upper() for name in HOST_ENV}
@@ -63,14 +63,12 @@ def child_env(extra=None, *, root=None, drop=()):
     if root is not None:
         kernel = paths.session_kernel()
         try:
-            names = kernel.declared_settings(root)
-            recorded = kernel.project_setting_variables(root)
+            recorded = kernel.project_setting_variables(root, include_unset=True)
         except kernel.LifecycleError as error:
             raise ValueError(str(error)) from None
         dropped = {name.upper() for name in drop}
-        for name in names:
-            key = f'CAIRN_SETTING_{name}'
-            value = os.environ.get(key, recorded.get(key))
+        for key, recorded_value in recorded.items():
+            value = os.environ.get(key, recorded_value)
             if value is not None and key.upper() not in dropped:
                 env[key] = value
     env.update(extra or {})

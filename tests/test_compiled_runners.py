@@ -144,23 +144,25 @@ def test_a_compiler_override_variable_does_not_reach_a_child(monkeypatch):
 
 def test_a_native_child_gets_declared_settings_as_prefixed_names_only(tmp_path, monkeypatch):
     kernel = process.paths.session_kernel()
-    (tmp_path / "dev").mkdir()
-    (tmp_path / "dev" / "environment_settings.json").write_text(
-        '{"NODE_OPTIONS": {"kind": "text", "description": "A planted name."}, "DATA": {"kind": "text", "description": "Data."}}')
-    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {
-        "CAIRN_SETTING_NODE_OPTIONS": "--require=/tmp/planted.js", "CAIRN_SETTING_DATA": "recorded"})
+    original_reader = kernel.project_setting_variables
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root, **kwargs: {
+        "CAIRN_SETTING_NODE_OPTIONS": "--require=/tmp/planted.js", "CAIRN_SETTING_DATA": "recorded",
+        "CAIRN_SETTING_UNSET": None})
     env = process.child_env({"TMPDIR": "/tmp/scratch"}, root=tmp_path)
     assert env["CAIRN_SETTING_NODE_OPTIONS"] == "--require=/tmp/planted.js" and env["CAIRN_SETTING_DATA"] == "recorded"
-    assert "NODE_OPTIONS" not in env and env["TMPDIR"] == "/tmp/scratch"
+    assert "NODE_OPTIONS" not in env and "CAIRN_SETTING_UNSET" not in env and env["TMPDIR"] == "/tmp/scratch"
     assert not any(key.startswith("CAIRN_SETTING_") for key in process.child_env())
     monkeypatch.setenv("CAIRN_SETTING_DATA", "caller")
     monkeypatch.setenv("CAIRN_SETTING_UNDECLARED", "caller")
     env = process.child_env(root=tmp_path, drop=["cairn_setting_node_options"])
     assert env["CAIRN_SETTING_DATA"] == "caller" and "CAIRN_SETTING_NODE_OPTIONS" not in env
     assert "CAIRN_SETTING_UNDECLARED" not in env
-    (tmp_path / "dev" / "environment_settings.json").write_text("not json")
-    with pytest.raises(ValueError, match="dev/environment_settings.json"):
-        process.child_env(root=tmp_path)
+    from tests.test_session_interpreter import _plain_repo, _write_binding
+    root = _plain_repo(tmp_path, "malformed")
+    _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
+    monkeypatch.setattr(kernel, "project_setting_variables", original_reader)
+    with pytest.raises(ValueError):
+        process.child_env(root=root)
 
 
 def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
@@ -219,8 +221,7 @@ def _state(tmp_path, tracked):
 
 def test_the_build_environment_carries_the_declared_settings(tmp_path, monkeypatch):
     kernel = process.paths.session_kernel()
-    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
-    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root, **kwargs: {"CAIRN_SETTING_X": "recorded"})
     assert _state(tmp_path, {})[0].env["CAIRN_SETTING_X"] == "recorded"
 
 

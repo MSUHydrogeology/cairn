@@ -31,7 +31,7 @@ import pytest
 from tests._repo_root import repository_root
 from tests._session_tree import install_session
 from tests._windows_programs import make_symlink, place_program
-from tests.test_session_interpreter import _plain_repo, _write_binding, _load
+from tests.test_session_interpreter import _plain_repo, _write_binding, _load, _git
 
 
 lifecycle = _load()
@@ -139,10 +139,16 @@ def test_credentials_checked_on_read_and_write_without_echoing_values(tmp_path):
 
 
 def _declare(root, **entries):
-    folder = root / 'dev'
-    folder.mkdir(exist_ok=True)
-    (folder / 'environment_settings.json').write_text(json.dumps(
-        {name: {'kind': kind, 'description': f'The {name} setting.'} for name, kind in entries.items()}))
+    cfg = _write_binding_path(root)
+    record = json.loads(cfg.read_text())
+    record['declarations'] = {name: {'kind': kind, 'description': f'The {name} setting.'}
+                              for name, kind in entries.items()}
+    cfg.write_text(json.dumps(record))
+
+
+def _write_binding_path(root):
+    return Path(_git(root, 'rev-parse', '--absolute-git-dir')) / 'cairn' / 'local-env.json'
+
 
 
 def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, capsys):
@@ -150,11 +156,13 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
     data = tmp_path / 'data'
     data.mkdir()
-    with pytest.raises(lifecycle.LifecycleError, match='dev/environment_settings.json'):
+    with pytest.raises(lifecycle.LifecycleError, match='declar'):
         lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
     _declare(root, DATA_DIR='path', LABEL='text')
     summary = lifecycle.environment_summary(root)
     assert lifecycle.project_setting_variables(root) == {}
+    assert lifecycle.project_setting_variables(root, include_unset=True) == {
+        'CAIRN_SETTING_DATA_DIR': None, 'CAIRN_SETTING_LABEL': None}
     lifecycle.set_environment(root, 'settings', 'DATA_DIR', str(data))
     lifecycle.set_environment(root, 'settings', 'LABEL', 'run one')
     assert lifecycle.environment_summary(root) != summary
@@ -182,8 +190,8 @@ def test_a_project_declares_settings_and_records_values_for_its_tests(tmp_path, 
     for text in ('not json', '[]', '{"A": {"kind": "path"}}', '{"a": {"kind": "path", "description": "x"}}',
                  '{"CAIRN_X": {"kind": "path", "description": "x"}}', '{"A": {"kind": "list", "description": "x"}}',
                  '{"A": {"kind": "text", "description": "x"}, "A": {"kind": "text", "description": "y"}}'):
-        (root / 'dev' / 'environment_settings.json').write_text(text)
-        with pytest.raises(lifecycle.LifecycleError, match='dev/environment_settings.json') as refusal:
+        cfg.write_text('{"interpreter": "/existing/python", "declarations": ' + text + '}')
+        with pytest.raises(lifecycle.LifecycleError) as refusal:
             lifecycle.project_setting_variables(root)
         assert '\n' not in str(refusal.value)
 

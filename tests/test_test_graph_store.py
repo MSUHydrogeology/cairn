@@ -1312,10 +1312,11 @@ def test_the_release_environment_drops_launch_controls_and_applies_only_settled_
         monkeypatch.setenv("CAIRN_SETTING_PROJECT_TOKEN", "listed")
         env = python_runner.execution_environment(tmp_path, config={"release_env_drop": ["cairn_setting_project_token"]})
         assert env["CAIRN_SETTING_NODE_OPTIONS"] == "invocation" and "CAIRN_SETTING_PROJECT_TOKEN" not in env
-    (tmp_path / "dev").mkdir()
-    (tmp_path / "dev" / "environment_settings.json").write_text("not json")
-    with pytest.raises(ValueError, match="dev/environment_settings.json"):
-        python_runner.execution_environment(tmp_path, config={})
+    from tests.test_session_interpreter import _plain_repo, _write_binding
+    root = _plain_repo(tmp_path, "malformed")
+    _write_binding(root, '{"interpreter": "/existing/python", "declarations": []}')
+    with pytest.raises(ValueError):
+        python_runner.execution_environment(root, config={})
 
 
 def test_the_release_projection_passes_only_when_no_required_file_has_a_gap():
