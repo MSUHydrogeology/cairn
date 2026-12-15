@@ -51,6 +51,10 @@ Promises and guards map what the code does to the tests that check it. Cairn's t
 
 ![Two edits to the same function. A body edit keeps all three saved results. A promise edit selects the function's guard and a direct caller's test.](assets/promise-to-rerun.svg)
 
+Suppose `report` calls `balance`, and `balance` calls `recharge` in a different file. If the promised units of `recharge` change, the graph selects tests guarding `recharge` and `balance`. The change stops there. A test guarding only `report` keeps its pass. If two visible definitions could supply the call, the graph follows both.
+
+When a test chooses its target at runtime, name that target in the guard. For example, a Python test running a MATLAB function through the engine can guard `src/leaf.m::leaf`. MATLAB authors can also list known target files under `% Calls:` in the calling file. That declaration covers all the Promises in the listed files.
+
 Each saved result records the declarations and test inputs it covers. It continues to apply while those inputs still match. A run that stops partway keeps the results it already recorded.
 
 Name the narrowest promise owner the test checks. A function guard follows that function's promises. A whole-file guard can also pick up promise changes unrelated to the test.
