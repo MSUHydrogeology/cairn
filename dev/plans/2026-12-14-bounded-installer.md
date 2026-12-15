@@ -1,10 +1,10 @@
 # Plan: Use the shared services in the installer
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -36,6 +36,10 @@ The installer reads a missing file as absent. A directory, redirect, object subs
 3. In install/_scaffold/upgrade.py replace the second hooks-directory subprocess with read_hooks_path. Preserve the no-repository shortcut, relative paths, explicit global or local settings, link refusal, single-link cap and advisory-only outcome. Keep merge-file on the installer's own temporary data and the labels credential client separate.
 4. Check the independent mutation and import rules in install/_scaffold/SECURITY_MUTATIONS.md and tests/test_security_leaf.py against the new call paths. Retain all target guards and negative controls. Update the location of moved operations in these records and install/SAFETY.md where necessary. No doctrine surface. Update the lock, shipped copies and changelog. Close the board row only after the five plans finish.
 
+Before this plan the lockfile owns the download's independent first read. Exercise it from templates before moving that read to the security leaf in the same commit as both installer callers. Keep the no-usable-Git advisory distinct from lookup failure. Use the selected host Git with read_hooks_path, retain the installer’s HOME and XDG_CONFIG_HOME policy and check a relative answer against the target.
+
+Carry the exclusive descriptor’s identity to upgrade.py and layout_migration.py without trusting a later lookup. Require the same identity when changing mode, flushing, publishing or cleaning a staged name. Keep the layout state comparison and publish the lock last. Make permission application mandatory where supported. Substitute the staged name immediately after creation and confirm both destination and replacement survive. Fail descriptor chmod on POSIX and check the original mode and contents.
+
 ## Scope check
 
 This is the last plan under the accepted proposal. Earlier services remain independently usable. No new target refusal, test cut, default module choice or alternate installer path is intended. The Maintainer approved the number of affected tests needed on 2026-12-14.
@@ -52,17 +56,9 @@ Run the affected security leaf, scaffold loader, upgrade containment, layout, up
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+## Review outcomes
 
-1. Preserve the installer's advisory cases. `upgrade.py:1817–1839` distinguishes no usable Git from Git that could not report a hooks folder. `_git_read/reads.py:458–488` returns `None` for both and uses a different neutral directory and extra Windows environment names. Specify which advisory and environment contracts the installer needs. Exercise the upgrade entry point with no usable Git, a failed query, and a working relative hooks folder.
-
-2. Name the bootstrap owner at each boundary. Startup step 2 changes the lockfile's first read, while installer step 1 moves it into the security leaf after service adoption. Require the intermediate bootstrap to work from the downloaded template tree and identify the commit at which lockfile and installer file access switch to the one engine-owned entry point. Verify a fresh install from an exported tree with no installed project tools and an upgrade with separate downloaded and target trees.
-
-I read the relevant paths at `342e76332`. I did not run implementation or host checks.
-
-## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
-
-1. **Carry the created file's identity through every staging caller.** At `342e76332`, [upgrade](../../install/_scaffold/upgrade.py#L2940) obtains the identity from the returned name. A substitution before that lookup becomes the accepted file. [Layout migration](../../install/_scaffold/layout_migration.py#L234) reopens the name for mode changes and flush, then renames or unlinks by name. Keep the identity from the exclusive descriptor through both callers. Check ownership before publication and cleanup, preserve the layout state comparison and publish the lock last. Extend the planned substitution probe to the handoff before the caller's first lookup. Check that neither the destination nor the substituted name changes.
-2. **Keep permission failures fatal in the installer.** [Session](../tools/_session/contained.py#L235) ignores a failed mode change. [The installer](../../install/_scaffold/security.py#L89) propagates it. Sharing Session's handling could publish a replacement with broader permissions than a private original. Keep installer mode application mandatory where supported. In a disposable POSIX check, fail the descriptor mode change and confirm the old bytes and permissions remain.
-
-**Foundations** The shared staging operation can supply both the identity and caller-specific mode handling. This avoids a second write implementation. I traced the accepted proposal, containment guards, staging callers and mutation inventory. These checks concern ownership of the installer's own writes. They add no project path restriction. I ran no installation, upgrade or permanent test.
+1. Taken. Keep the hooks advice and environment distinctions.
+2. Taken. Identify the independent reader at each landing.
+3. Taken. Carry identity through both staging callers and test substitution.
+4. Taken. Preserve installer permission failures and check the old file.

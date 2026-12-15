@@ -1,10 +1,10 @@
 # Plan: Load shared services from checked sources
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md)
 
 ## Build summary
@@ -26,7 +26,7 @@ At 8cd4ea4ca the caller checks bytes before tool_startup.load_source_package exe
 | load_git_reader | New. Bind files and process to the checked Git package. Preserve its startup bytes for child workers. Never read a missing embedded dependency from disk. |
 | bounded_service | New Session accessor. Reuse a service within one Session installation and report a load failure as LifecycleError. |
 | _load_services | New security core adapter. Build the required services only from the command's captured sources. |
-| _release_reader | New release adapter. Use the launcher's own checked Git reader for ordinary observations before validating the release candidate. |
+| _release_reader | New release adapter. Use the checked service only after the independent candidate check during a cut. |
 
 ## The work
 
@@ -35,6 +35,10 @@ At 8cd4ea4ca the caller checks bytes before tool_startup.load_source_package exe
 3. With each service delivery, register the common files in install/_scaffold/config.py and layout_catalog.py, update the shipped twins and lock hashes, the Consumer's protected paths, reference-model/reference_cli.py and explicit copy fixtures including tests/measurements.py. Keep the graph's own execution and selection policy unchanged. No installed file may depend on an absent optional module. Keep today's Git path through the startup-only commit. Switch to service injection when the matching checked sources land.
 4. In dev/tools/security.py and its core, capture each command's complete source set, including the services it uses, before running it. Preserve locked audit checks, verified release sources and the network commands' independence. Replace the old shared wait file when both callers migrate. In dev/release/security_check.py retain the independent check of candidate bytes. Supply its pinned sources to the embedded reader. Outside that reader use the launcher's Git service for observations, retaining exact argument forms, byte streams, time limits, exit codes and existing refusals. Keep worktree and index writes and the sterile clone operation separate. The process plan owns Bandit.
 5. Update the affected tool description and changelog. Record which independent first reads remain and why. Keep shipped and local copies identical. No doctrine surface changes.
+
+Land the loader and Session startup support first. Exercise session-start and a direct-child load. Load a disposable files package with no process package and a captured one with broken disk sources. Refuse an incomplete mapping even with good disk sources. Land the shared implementations, all dependent callers, fixtures, registry, installed copies and hashes atomically. Check prose links, architecture map, graph status and security commands there. Then migrate the installer and check its manifest.
+
+For the cut, the launcher and candidate occupy the same checkout. Use the independent Git bootstrap only to establish the expected commit and capture and compare the complete executable set. Pass that checked Git reader to subsequent queries. Never load a candidate service to check itself. Plant a marker in a changed service initializer in a disposable clone and require refusal before the marker runs.
 
 ## Scope check
 
@@ -52,16 +56,8 @@ Use the existing package loader, content scan, Git reader, release security, ins
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+## Review outcomes
 
-1. Specify the landing order across the startup, process and Git plans. Startup step 3 preserves the old Git route during the startup-only commit. Process step 1 needs the capture backends from Git, while Git step 2 needs process inspection and jobs. Files step 4 also needs Git's checked-path extraction. Name the services that can ship before any caller switches, the changes that must land together, and the public command that exercises each boundary.
-
-2. Exercise the two loader routes explicitly. At `tool_startup.py:221`, the existing loader accepts either an exact byte mapping or a callable that reads names from the initializer. The security path needs the captured mapping. Show a valid captured load with an unusable disk copy, a refused incomplete captured load with a usable disk copy, and a working unchanged direct-child load.
-
-I read the relevant paths at `342e76332`. I did not run implementation or host checks.
-
-## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
-
-1. **Keep the release check independent through the first Git read.** Step 4 proposes loading the launcher's Git service before checking the candidate. The cut procedure runs the launcher in the very clone being checked ([release process](../release/RELEASE_PROCESS.md#232-run-the-security-scans-in-the-cut-clone)). Its startup, Git and service files can therefore be the candidate files. Reading a regular file proves its location, not its contents. A changed helper could execute before the later comparison refused it. At `342e76332`, [the release checker](../release/security_check.py#L954) uses independent Git commands to obtain committed bytes and compare them with disk before loading the runner. Establish the expected commit and check the complete helper set independently before executing any of those bytes. Reuse that checked set for subsequent reads. Name the minimal bootstrap exception in the plan and reconcile it with the accepted migration. In a disposable cut clone, replace a service initializer with one that leaves a marker. Require refusal and no marker through the actual cut entry.
-
-**Foundations** The [package loader](../tools/tool_startup.py#L221) checks a package against supplied pins before execution. It cannot authenticate bytes used to load itself. The same first check covers inspection, process and files. One verified capture avoids a second lookup. I traced the release and package loading paths and read the accepted proposal. I ran no release command or permanent test.
+1. Taken. The work specifies the initial loader and atomic caller switch, commands and installer boundary.
+2. Taken. Check both source routes and direct-child compatibility.
+3. Taken. The release bootstrap checks the full service set before running it.

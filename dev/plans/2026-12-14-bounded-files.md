@@ -1,10 +1,10 @@
 # Plan: Share checked file access
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md), [Conventions](../rules/conventions.md), [Working agreements](../rules/working-agreements.md), [Development environments](../rules/development-environment.md)
 
 ## Build summary
@@ -48,6 +48,8 @@ Proposed paths:
 4. Use files.checked_bytes and files.lstat_chain in `dev/tools/archive.py` and the archive read of `dev/release/build_release_zip.py`. Preserve refusal translation, size limits and Git operations. Reuse write_replacing for Archive's repoint writes. Call ntpath.isreserved directly in the release builder. Use read_source in `_security/verify/__init__.py` for runner bytes before digest checks. Keep the sweep's private recording and permission checks. The Git plan migrates its embedded file calls.
 5. Update shipped twins under `templates/skills/_lib/`, `templates/modules/team-gated/` and `templates/modules/default-on/` with each move. Coordinate lock hashes, inventory, Consumer protection, reference models and installed fixtures with startup. Document ownership in `docs/tool-usage.md`. No doctrine surface.
 
+For Archive require mode restoration, including special POSIX bits, and report a failure before publication. Exercise the archive command on a referring file with a nondefault mode. Keep Session’s ordinary stream comparison separate from the executable comparison in checked.py. Exercise ordinary files alongside the Windows executable control. Preserve the portable malformed-directory decoder check and native held-parent, junction and identity checks with their original hosts. Leave the link checker’s own refusal and cap controls in place.
+
 ## Scope check
 
 Preserved for files. Startup, process, Git and the final installer migration have separate plans. Preserve shipped Python 3.12 support.
@@ -66,16 +68,8 @@ Record duplicates removed and dependencies dropped. Check twin identity, lock ha
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+## Review outcomes
 
-1. Preserve Archive's mode policy through replacement. `archive.py:575–597` restores mode bits with `0o7777`. The shared writer's source in `_session/contained.py:231–249` uses optional, best-effort descriptor chmod. State how Archive reports failure to restore a mode and show that its public archive command retains the mode of a rewritten referring file on POSIX.
-
-2. Distinguish the two `_stat_key` contracts. The move from `_session/contained.py` serves ordinary streams, while `_git_read/paths.py` has a separate executable comparison covering Windows mode changes. Specify which comparison each caller gets and keep an ordinary-file control alongside the Windows executable case. The reuse search found both implementations.
-
-I read the relevant paths at `342e76332`. I did not run implementation or host checks.
-
-## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
-
-1. **Retain both Windows controls.** At `342e76332`, [the portable decoder case](../../tests/security/test_code_map.py#L622) supplies malformed directory records. The [native case](../../tests/security/test_code_map.py#L764) checks a real junction, changed file identity and a redirect on a parent already held open. The [link checker](../tools/_prose/links.py#L1049) passes names directly, so it never decodes a listing or compares a listed file ID. Session's path checks also cannot exercise the held handle. Retarget those cases to the moved implementation with their existing host coverage. Keep the link command's own refusal and byte limit checks.
-
-**Foundations** Reusing [Code Map's handle operations](../tools/_architecture/code_map/filesystem.py#L250) fits both callers. The directory size exception applies only to listed directories. I compared both Windows reads, the Session stream and the Git descriptor comparison against the accepted proposal. Keep [Session's identity key](../tools/_session/contained.py#L328) separate from [Git's stricter checks](../tools/_git_read/paths.py#L16) as the companion plan allows. Sharing the handle operations already eliminates the duplicate binding. I found no equivalent guard to remove for the two cases above. I ran no native or permanent tests.
+1. Taken. Keep mandatory mode restoration for Archive.
+2. Taken. Document both identity policies and keep their separate controls.
+3. Taken. Preserve both Windows controls and retarget their Guards.

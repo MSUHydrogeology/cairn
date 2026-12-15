@@ -1,10 +1,10 @@
 # Plan: Share process supervision and confirm security cleanup
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Conventions](../rules/conventions.md), [Testing](../rules/testing.md)
 
 ## Build summary
@@ -45,6 +45,10 @@ Proposed paths:
 5. In _session/lock.py reclaim locally only after confirmed death and expiry. Keep foreign leases. In environment.py preserve merged interpreter output and limits. In handoff.py keep separate Meter receipt limits and strict parsing. Failed refresh blocks pruning. An unavailable day report permits it.
 6. In dev/release use the launcher's process service for both security_check.py Bandit calls. Load process via the command's own tool_startup.py for report_boundary.py's manifest and check_release_publication.py's API, tag validation and remote query. Keep network policy outside the local Git reader. Preserve inherited versus captured output, existing deadlines, candidate checks and refusal codes. Update affected tool descriptions and record removed copies and dependencies at closeout. No doctrine surface changes.
 
+Run nested Code Map work inside the outer managed group. An inner deadline stops only that worker. Exercise an inner timeout that permits the scan to continue and an outer timeout that releases a nested file lock. Map completed nonzero exits separately from launch refusal, deadline, output overflow and unknown cleanup. Keep timeout distinct from invalid replies and check both Meter decisions. Publication tag syntax validation belongs to this plan.
+
+Preserve Windows forced termination with a ready descendant and a retained handle through the shared launcher. Git retains separate normal-exit and failed-setup controls. Only an explicit dead observation permits local reclamation. Test an expired local owner under denied or unavailable inspection as well as confirmed death, handle cleanup and the Windows dispatch.
+
 ## Scope check
 
 Same accepted process and inspection work. Startup, files, Git and installer have companion plans.
@@ -63,17 +67,9 @@ Same accepted process and inspection work. Startup, files, Git and installer hav
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+## Review outcomes
 
-1. Define who owns nested Code Map launches and timeouts. `_architecture/code_map/analysis.py:198,421` runs workers under the outer supervisor. A nested POSIX launch that creates a fresh session escapes outer cleanup. A nested launch in the outer group cannot terminate the whole group when one file times out. State the contract for both deadlines and exercise an inner timeout that leaves the scan alive and an outer timeout that releases a file lock held by nested work.
-
-2. Declare how the shared result represents launch failure, deadline, output refusal, nonzero exit and uncertain cleanup. `analysis.py:210–215,426–442` already distinguishes deadline expiry from a reply that cannot be decoded. `_session/handoff.py:234,341` uses the outcomes of two different Meter calls for different pruning decisions. Check the distinctions through the callers so changing a backend result cannot silently alter caller behavior.
-
-I read the relevant paths at `342e76332`. I did not run implementation or host checks.
-
-## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
-
-1. **Preserve forced termination as well as normal exit.** At `342e76332`, [Code Map](../../tests/security/test_code_map.py#L743) kills the worker while its child is alive. [Git](../../tests/security/test_git_read.py#L1710) releases a waiting process and requires a successful reply. The new Code Map supervisor assigns a suspended process from outside. Git's worker enrolls itself. A missed assignment in the first path could leave a child running while the Git check passes. Retire the old Code Map setup only with equivalent native coverage through the shared launcher. Reuse the planned Windows timeout case with a ready, quiet descendant and a retained handle. Keep the separate normal Git exit and setup refusal controls.
-2. **Check uncertainty through the lock caller.** [Lock reclamation](../tools/_session/lock.py#L181) currently negates a Boolean. Negating an unknown value such as `None` would permit reclaiming a live holder's expired lease. Require an explicit confirmed-dead result. In [the lock cases](../../tests/test_session_lock.py#L189), carry denial or unavailable inspection through an expired local lock and check the original owner remains. Retain the dead-holder control, handle cleanup and Windows dispatch without signaling.
-
-**Foundations** I compared the accepted proposal with both job paths, lock inspection and [Git's POSIX cases](../../tests/security/test_git_read.py#L907). Group termination cannot settle individual lock ownership. Reuse the planned caller cases for the two checks. I ran no permanent tests or native workers.
+1. Taken. Specify nested deadline ownership and both checks.
+2. Taken. Keep each result distinct through the caller.
+3. Taken. Keep forced termination separate from normal exit.
+4. Taken. Require confirmed death and preserve lock controls.

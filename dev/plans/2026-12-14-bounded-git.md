@@ -1,10 +1,10 @@
 # Plan: Keep Git policy in the Git reader
 
 **Source proposal**: dev/proposals/archive/2026-12-14-claude-low-level-modules.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-14
-**Reviews**: none yet
+**Reviews**: plan usual 1e592f2af (Sol, 2026-12-14); plan security 91b2b0f12 (Astra, 2026-12-14)
 **Rules that apply**: [Conventions](../rules/conventions.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Build summary
@@ -52,6 +52,10 @@ Proposed paths:
 5. Route ZIP reads through `read_release` in `reads.py`. Preserve repository boundaries, offline settings, literal selectors, 30-second deadline, per-command limits and error handling. Restrict archive to the validated ZIP prefix, commit and path list. Support security’s metadata, status, tree, index, blob batch and nonwriting hash operations. Keep general Git forms unchanged. Archive’s `check-ignore` has no supported form and stays alongside its Git write.
 6. Coordinate each move with startup, install inventory, Consumer checks, fixtures and lock updates. Commit byte-identical copies under `templates/skills/_lib/` and `templates/modules/team-gated/_security/` and refreshed hashes with the change. Update the worker reference in [development environments](../rules/development-environment.md) and software guides.
 
+ZIP reads the exact root and two keep paths (4 KiB), annotated tag hash, type and peeled commit (128 bytes), recursive long listing (8 MiB), keep blob (64 KiB) and archive (64 MiB) from the named release repository. Exercise an annotated tag. Publication's check-ref-format is a process operation. Security reads the root, HEAD, porcelain status, object format, recursive tree, stage list, nonwriting blob hash, size and batch contents in its selected repository. Use 40- or 64-digit IDs for security and cap release reads at the caller's bound. Bootstrap validation remains independent until the helper set is checked.
+
+Use a separate release request in the Windows worker. Validate forms, inputs and literal selectors on both sides. Keep ordinary limits. Probe an unsupported form with a launch marker and a valid 64-digit batch. Preserve Git’s job setup, quiet descendant and held pipe cases and the Mac fallback.
+
 ## Scope check
 
 Same as the accepted proposal’s Git work. The companion plans handle ZIP name checks, security’s release caller, shared loading, service consumers and installer migration. No doctrine change.
@@ -71,16 +75,8 @@ Same as the accepted proposal’s Git work. The companion plans handle ZIP name 
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
 
-## Plan review -- Sol (Internal Plan Reviewer) -- 2026-12-14
+## Review outcomes
 
-1. List the exact local release forms by caller. The ZIP builder uses `rev-parse --show-toplevel`, exact `show-ref --verify --hash`, `cat-file -t`, `rev-parse --verify`, and a separate keep-list selection before listing the full tree (`build_release_zip.py:84–122`). Name these forms, their repository and output limits, and the security check's forms and object widths in the same inventory. Build through an annotated tag and exercise an unsupported form through the release reader.
-
-2. Assign `check_release_publication.py:127` an explicit owner. It calls local `check-ref-format`. The process plan currently places this call with the remote query. Name the local validation as a process-owned invocation or a Git-owned exact form in both plans, keeping the remote query outside local release reads.
-
-I read the relevant paths at `342e76332`. I did not run implementation or host checks.
-
-## Plan review -- Astra (Internal Security Reviewer) -- 2026-12-14
-
-1. **Validate release requests on both sides of the Windows handoff.** At `342e76332`, [the worker](../tools/_git_read/windows.py#L502) takes a string list for an ordinary read. Its blob operation instead rebuilds the command and uses a [40-digit input check](../tools/_git_read/reads.py#L488). Neither covers release security's [two object formats](../release/security_check.py#L263) and binary input. Keep the general limits. Give release operations their own checked request form and reuse the release validator before launch in the worker. Bind input to the operation, keep archive selectors after the literal separator and preserve both streams. Extend the planned refusal probe through the worker with an invalid release form and check the Git launch marker stays absent. Include a valid 64-digit batch as a positive control.
-
-**Foundations** The [hook index worker check](../../tests/security/test_git_read.py#L2130) already exercises a restricted request, so reuse its approach. I checked the accepted proposal, ZIP arguments, security batch input and native job controls. Keep [setup failure before launch](../../tests/security/test_git_read.py#L1751), timeout with held pipes and successful exit with a quiet descendant. They test distinct outcomes. Code Map's forced termination cannot replace them. The [Mac fallback](../../tests/security/test_git_read.py#L1157) remains required at the shipped Python floor. I ran no permanent tests or workers.
+1. Taken. Specify both release read inventories and controls.
+2. Taken. Assign local tag validation to process.
+3. Taken. Validate both sides of the worker and retain distinct controls.
