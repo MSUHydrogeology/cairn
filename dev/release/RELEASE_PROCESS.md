@@ -120,7 +120,7 @@ Start by grepping the tree for the outgoing version string.
 
 ### 2.2 Step 2. Finish the content commits
 
-Finish every content commit on the development branch, including the release metadata and changelog.
+Finish the planned release changes on the development branch, including the release metadata and changelog.
 
 * `dev/.cairn/cairn-lock.yml` — after the `CITATION.cff` bump, rebuild Cairn's own lockfile so it records this version: delete it, run `python install/scaffold.py upgrade --target . --init-lock`, and check that `python install/verify_integrity.py --target .` says OK. The rebuild drops the saved merge bases; Cairn is the upstream and does not merge its own files.
 * `.zenodo.json` — check that its title, description, creators and keywords still match `CITATION.cff`. It carries no version number. Its `license` names MIT, the same as `CITATION.cff`, which lists the single license.
@@ -159,9 +159,11 @@ On the Mac, make a fresh `git clone` of the Mac's repository at `/private/tmp/ca
 
 After Step 3 passes, the agent names the full commit checked in that step and local `master` in chat. In an attended run, only after the Maintainer directly approves that exact commit and branch in the agent’s active chat, the agent serializes access to the checkout and target ref through the post-check. Check a clean checkout attached to `master`, record its tip and confirm it is an ancestor of or equal to the approved commit. Immediately before `git merge --ff-only <approved-commit>`, recheck `master`, cleanliness and the recorded tip. Stop on a missing, ambiguous or relayed approval, a dirty, detached or different checkout, an ahead or diverged target, a changed branch or tip, or a failed command. Before releasing the checkout and ref, confirm the same branch names the exact approved commit and the checkout is clean; stop on mismatch. Drain, scheduled and other unattended runs park the merge even after earlier approval. Step 9 is the push.
 
+**After the fast-forward, work on local `master` for the rest of the cut.** Commit any fixes there before tagging. If the tip changes, repeat Step 3 on the new commit, then resume at Step 5. No second merge is needed for fixes committed on `master`.
+
 ### 2.5 Step 5. Run the release check on every host
 
-Follow [Checks to run](#251-checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, repeat Steps 3 and 4 for the new commit before running the release check on it. Then run the [spot check](#252-release-spot-check) on each host.
+Follow [Checks to run](#251-checks-to-run) on Mac, Linux, and Windows using Python 3.13 at the `master` commit checked in Step 3. Save each host's green verdict. Then run the [spot check](#252-release-spot-check) on each host.
 
 #### 2.5.1 Checks to run
 
@@ -226,7 +228,7 @@ The first command lists additions and deletions, including file moves. The secon
 
 The release agent gathers the green graph verdicts, each host's [spot check](#252-release-spot-check) result, and the commit checked by the security scans. The agent supplies the exact commit and the signing command. The Maintainer confirms that the checks cover that commit and signs the tag locally. Record the signed tag object ID and gate commit.
 
-* A **signed annotated tag** naming the exact full commit id reported by the security gate. That commit must be on local `master`, which Step 4 already merged. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
+* A **signed annotated tag** naming the exact full commit ID reported by the security gate. Confirm that local `master` still points to that commit. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
 
   ```bash
   GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"
