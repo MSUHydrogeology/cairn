@@ -66,3 +66,11 @@ The work moves assertions into several suites and adds shared setup, so it costs
 3. **Is there a simpler set of changes, including fewer tests?** The plan combines the first successful acquisition and reuses existing checks. I found no further cut that I can establish preserves the accepted outcomes from this read.
 
 I compared the plan with the accepted proposal and read the original private-checkout, failed-write, environment and line-ending cases and their proposed owners. I found no concrete plan finding. The assertion-by-assertion comparison and actual case and launch counts remain implementation work. I ran no tests or graph commands, so I have not established that the direct checks can exercise every outcome or that runtime will fall.
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-14
+
+**Findings:** none.
+
+I compared the accepted proposal and plan with the implementation at `7ff61926b`. I traced the real release and spot workflow, first-store assertions, real interruption and guarded-data cases, and the direct checks for admission, caller edits, release skips, selection, roster membership, Git line endings and store writes. The direct checks supply execution outcomes while the graph makes the admission and persistence decisions. I checked the changed case names and assertions against their previous owners, and searched for the shared fixture and saved-pass helper: the store and release suites reuse the latter. I found no concrete lost outcome in the cases I traced.
+
+I read the coverage output and the selector and preview evidence in `/private/tmp/cairn-test-edit.aut5ELdo`. The macOS selected run was still in progress when I reviewed it; it had reached 12% of 1,778 items. I did not run permanent tests, independently verify every old assertion, or run on Linux or Windows. The plan's comparison, counts and completed selected-run evidence remain to be recorded. The next normal release runs on each host remain necessary to measure time and expose host-specific failures.
