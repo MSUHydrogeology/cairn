@@ -132,44 +132,48 @@ def test_each_language_child_carries_the_declared_settings(monkeypatch, name):
     assert "CAIRN_SETTING_X" not in _recorded(monkeypatch, ROWS[name], config=held)[1]
 
 
-def test_javascript_child_runs_under_node_permission_with_one_write_folder(monkeypatch):
-    argv, env, cwd, limits, options = _recorded(monkeypatch, ROWS["javascript"])
+def test_javascript_child_runs_under_node_permission_with_one_write_folder(monkeypatch, tmp_path):
+    argv, env, cwd, limits, options = _recorded(monkeypatch, ROWS["javascript"], {**CONFIG, "environment_root": tmp_path})
     assert argv == ["/opt/tool/bin/tool", "--permission", f"--allow-fs-read={CHECKOUT}", f"--allow-fs-read={FOLDER}",
                     f"--allow-fs-write={FOLDER}", str(DRIVER)]
     assert env == process.child_env({"TMPDIR": str(FOLDER)}) and cwd == FOLDER
     assert limits == {"seconds": 3600, "output": 16 << 20} and options["report"] is True
 
 
-def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_load_path(monkeypatch):
-    argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], depot="/host/depot")
+def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_load_path(monkeypatch, tmp_path):
+    config = {**CONFIG, "environment_root": tmp_path}
+    argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], config, depot="/host/depot")
     assert argv == ["/opt/tool/bin/tool", "--startup-file=no", "--history-file=no", str(DRIVER)]
     assert env == process.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}{os.pathsep}/host/depot",
                                     "JULIA_PKG_OFFLINE": "true", "JULIA_LOAD_PATH": f"@stdlib{os.pathsep}{CHECKOUT / 'julia'}"})
-    argv, env, *_ = _recorded(monkeypatch, ROWS["julia"])
+    argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], config)
     assert env["JULIA_DEPOT_PATH"] == str(FOLDER)
 
 
-def test_r_child_is_vanilla_with_a_user_library_that_does_not_exist(monkeypatch):
-    argv, env, *_ = _recorded(monkeypatch, ROWS["r"])
+def test_r_child_is_vanilla_with_a_user_library_that_does_not_exist(monkeypatch, tmp_path):
+    argv, env, *_ = _recorded(monkeypatch, ROWS["r"], {**CONFIG, "environment_root": tmp_path})
     assert argv == ["/opt/tool/bin/tool", "--vanilla", str(DRIVER)]
     assert env == process.child_env({"TMPDIR": str(FOLDER), "R_LIBS_USER": str(FOLDER / "no-user-library")})
     assert not Path(env["R_LIBS_USER"]).exists()
 
 
-def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
+def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch, tmp_path):
     rust = importlib.import_module("dev.tools._test_graph.languages.rust.runner")
     seen = []
+    stop = ValueError()
 
     def record(argv, env, cwd, limits, **options):
         seen.append((argv, env))
-        raise ValueError("stop after the first call")
+        raise stop
 
     monkeypatch.setattr(process, "run_child", record)
     monkeypatch.setattr(rust, "_toml", lambda *_: {})
     launch = SimpleNamespace(runtime=_runtime(version="1", path="/opt/cargo"), root=CHECKOUT, tracked={},
-                             config={"plugins": {"rust": {"setup": "rust/Cargo.toml"}}}, commit=COMMIT)
-    with pytest.raises(ValueError, match="stop after"):
+                             config={"plugins": {"rust": {"setup": "rust/Cargo.toml"}}, "environment_root": tmp_path},
+                             commit=COMMIT)
+    with pytest.raises(ValueError) as refusal:
         rust._execute(interpreted.Unit(launch, [], FOLDER, (), None))
+    assert refusal.value is stop
     argv, env = seen[0]
     assert "--offline" in argv and "--locked" in argv and argv[argv.index("--manifest-path") + 1] == str(CHECKOUT / "rust/Cargo.toml")
     assert env == process.child_env({"TMPDIR": str(FOLDER), "CARGO_HOME": "/host/cargo", "CARGO_NET_OFFLINE": "true",
@@ -542,8 +546,7 @@ def test_a_unit_child_gets_its_scratch_folder_and_a_failed_child_names_its_row(t
     assert interpreted.scratch_env(unit, {"EXTRA": "1"}) == process.child_env({"TMPDIR": str(tmp_path), "EXTRA": "1"})
     assert interpreted.scratch_env(unit, {"TMPDIR": "/given"})["TMPDIR"] == "/given"
     kernel = process.paths.session_kernel()
-    monkeypatch.setattr(kernel, "declared_settings", lambda root: {"X": ("text", "d")})
-    monkeypatch.setattr(kernel, "project_setting_variables", lambda root: {"CAIRN_SETTING_X": "recorded"})
+    monkeypatch.setattr(kernel, "project_setting_variables", lambda root, *, include_unset: {"CAIRN_SETTING_X": "recorded"})
     assert interpreted.scratch_env(unit, {})["CAIRN_SETTING_X"] == "recorded"
     answer, seen = [0, b"child output", b"end\n"], []
 
