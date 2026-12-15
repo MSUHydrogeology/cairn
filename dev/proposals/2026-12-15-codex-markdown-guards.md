@@ -1,7 +1,7 @@
 # Let agents reword guidance without breaking tests
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
@@ -70,3 +70,11 @@ A harmless rewrite still fails, a missing target or lost edit passes, a guard di
 ## Review outcomes
 
 1. Taken. Search all tests for diagnostic wording checks, including the two warnings the reviewer found outside the Markdown list. Preserve distinct warning and refusal behavior.
+
+## Decision -- Maintainer -- 2026-12-15
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> Okay, I accept the Markdown cleanup proposal at heavy tier. Go ahead with the plan and reviews, then implement through archival. One modification: removing wording pins that might exist in other files as well.
