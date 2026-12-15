@@ -64,6 +64,7 @@ from tests._upgrade_fixture import (
     ORIGINAL,
     RECEIPT,
     _commit,
+    _copy_project,
     _digest,
     _git,
     _install,
@@ -408,6 +409,20 @@ requires_intent_package = pytest.mark.skipif(
     reason="the _intent split package is not in templates",
 )
 
+
+@pytest.fixture(scope="module")
+def _work_intents_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Install the work-intents roster once, before any per-case changes."""
+    target = tmp_path_factory.mktemp("work-intents").resolve()
+    _install(target)
+    return target
+
+
+@pytest.fixture
+def work_intents_project(tmp_path: Path, _work_intents_seed: Path) -> Path:
+    return _copy_project(_work_intents_seed, tmp_path.resolve())
+
+
 @requires_intent_package
 class TestLockfileWritersWriteByReplacing:
     def test_install_does_not_write_through_a_hardlink(self, tmp_path: Path):
@@ -423,9 +438,8 @@ class TestLockfileWritersWriteByReplacing:
         assert lock.stat().st_nlink == 1
         assert s.read_lockfile(target) is not None
 
-    def test_init_lock_does_not_write_through_a_hardlink(self, tmp_path: Path):
-        target = tmp_path.resolve()
-        _install(target)
+    def test_init_lock_does_not_write_through_a_hardlink(self, tmp_path: Path, work_intents_project: Path):
+        target = work_intents_project
         lock = target / s._LOCKFILE_REL
         lock.unlink()
         profile = target / "dev/.cairn/profile.yml"
@@ -442,9 +456,8 @@ class TestLockfileWritersWriteByReplacing:
         assert victim.read_bytes() == b"junk"
         assert lock.stat().st_nlink == 1
 
-    def test_finalize_does_not_write_through_a_hardlink(self, tmp_path: Path):
-        target = tmp_path.resolve()
-        _install(target)
+    def test_finalize_does_not_write_through_a_hardlink(self, tmp_path: Path, work_intents_project: Path):
+        target = work_intents_project
         lock = target / s._LOCKFILE_REL
         victim = tmp_path / "victim-finalize"
         victim.write_bytes(lock.read_bytes())
@@ -457,9 +470,8 @@ class TestLockfileWritersWriteByReplacing:
         assert lock.stat().st_nlink == 1
 
     def test_apply_refuses_a_hardlinked_lock_before_writing(
-            self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-        target = tmp_path.resolve()
-        _install(target)
+            self, tmp_path: Path, work_intents_project: Path, capsys: pytest.CaptureFixture[str]):
+        target = work_intents_project
         _make_pre_split(target)
         base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
         assert s.main(base + ["--stage"]) == 0
@@ -481,12 +493,12 @@ class TestLockfileWritersWriteByReplacing:
 class TestLockCommitWritesThroughExclusiveTemporaries:
     @pytest.mark.parametrize("plant", ["symlink", "hardlink"])
     def test_finalize_never_writes_through_links_at_the_old_fixed_temporary_names(
-        self, tmp_path: Path, plant: str,
+        self, tmp_path: Path, _work_intents_seed: Path, plant: str,
     ):
         target = tmp_path / "target"
         target.mkdir()
         target = target.resolve()
-        _install(target)
+        _copy_project(_work_intents_seed, target)
         lock = target / s._LOCKFILE_REL
         cache = target / "dev/.cairn/base/new-template.txt"
         cache.parent.mkdir(parents=True, exist_ok=True)
@@ -509,9 +521,8 @@ class TestLockCommitWritesThroughExclusiveTemporaries:
 
 
 @requires_intent_package
-def test_occupied_destination_is_hard_blocked_not_ack_bypassable(tmp_path: Path):
-    target = tmp_path.resolve()
-    _install(target)
+def test_occupied_destination_is_hard_blocked_not_ack_bypassable(work_intents_project: Path):
+    target = work_intents_project
     # Drop the package from the lockfile but leave ONE package file on disk
     # (unlocked) with adopter-local content -> a genuine new-upstream spec whose
     # destination already exists outside the lockfile.
@@ -547,9 +558,8 @@ def test_occupied_destination_is_hard_blocked_not_ack_bypassable(tmp_path: Path)
 
 @requires_intent_package
 @pytest.mark.parametrize("force", [False, True])
-def test_destination_appearing_after_stage_blocks_apply(tmp_path: Path, force: bool):
-    target = tmp_path.resolve()
-    _install(target)
+def test_destination_appearing_after_stage_blocks_apply(work_intents_project: Path, force: bool):
+    target = work_intents_project
     _make_pre_split(target)
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
@@ -567,9 +577,8 @@ def test_destination_appearing_after_stage_blocks_apply(tmp_path: Path, force: b
 
 
 @requires_intent_package
-def test_symlinked_destination_after_stage_blocks_apply(tmp_path: Path):
-    target = tmp_path.resolve()
-    _install(target)
+def test_symlinked_destination_after_stage_blocks_apply(work_intents_project: Path):
+    target = work_intents_project
     _make_pre_split(target)
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
@@ -585,11 +594,10 @@ def test_symlinked_destination_after_stage_blocks_apply(tmp_path: Path):
 @requires_intent_package
 @pytest.mark.parametrize("changed", ["planning", "inventory"])
 def test_staged_module_discovery_refuses_changed_inputs(
-    tmp_path: Path, changed: str,
+    work_intents_project: Path, changed: str,
 ) -> None:
     """A staged apply refuses changed discovery bytes without partial writes."""
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
     planning = target / "dev/PLANNING.md"
@@ -606,9 +614,8 @@ def test_staged_module_discovery_refuses_changed_inputs(
 
 
 @requires_intent_package
-def test_module_additions_under_explicit_to_are_hard_blocked(tmp_path: Path):
-    target = tmp_path.resolve()
-    _install(target)
+def test_module_additions_under_explicit_to_are_hard_blocked(work_intents_project: Path):
+    target = work_intents_project
     _make_pre_split(target)
 
     lock = s.read_lockfile(target)
@@ -635,10 +642,9 @@ def test_module_additions_under_explicit_to_are_hard_blocked(tmp_path: Path):
 @requires_intent_package
 @pytest.mark.parametrize("case", ["duplicate", "core-collision", "absent-first-source"])
 def test_duplicate_destination_ownership_is_refused(
-    tmp_path: Path, monkeypatch, case: str,
+    work_intents_project: Path, monkeypatch, case: str,
 ):
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     if case == "duplicate":
         _make_pre_split(target)
 
@@ -672,9 +678,8 @@ def test_duplicate_destination_ownership_is_refused(
 
 # Declared exception (internal hook): Hook: UP._MODULE_MAPPINGS patched with traversing dst; registry is code, so no public input yields it. Asserts via public --stage.
 @requires_intent_package
-def test_malformed_module_destination_is_refused_at_stage(tmp_path: Path, monkeypatch):
-    target = tmp_path.resolve()
-    _install(target)
+def test_malformed_module_destination_is_refused_at_stage(tmp_path: Path, work_intents_project: Path, monkeypatch):
+    target = work_intents_project
     _make_pre_split(target)
     escaped = tmp_path / "escaped.txt"   # OUTSIDE the adopter target
     assert not escaped.exists()
@@ -699,12 +704,11 @@ def test_malformed_module_destination_is_refused_at_stage(tmp_path: Path, monkey
 
 
 @requires_intent_package
-def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path):
+def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path, work_intents_project: Path):
     # The stage ROOT mutation (rmtree/mkdir) must be containment-
     # guarded BEFORE it runs -- a symlinked ``target/dev`` parent must not let
     # --stage delete/recreate an EXTERNAL directory.
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     _make_pre_split(target)
     # Move dev/ outside the target, symlink target/dev -> it, and seed an
     # external staging dir with a sentinel that must survive.
@@ -728,15 +732,14 @@ def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path):
 @requires_intent_package
 @pytest.mark.parametrize("failing", ["first-replace", "lockfile-replace"])
 def test_commit_lock_and_caches_is_atomic_on_replace_failure(
-    tmp_path, monkeypatch, failing,
+    work_intents_project, monkeypatch, failing,
 ):
     # An interrupted multi-file commit leaves the prior authority coherent --
     # the old lockfile is unchanged, no staged temporary is left behind, and
     # when the very first replace fails no live cache was replaced.
     import os  # noqa: PLC0415
     import install._scaffold.upgrade as UP  # noqa: PLC0415
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     lock = s.read_lockfile(target)
     before = (target / s._LOCKFILE_REL).read_bytes()
     real_replace = os.replace
@@ -822,6 +825,18 @@ def _minimal_discovery_project(target: Path, *, files=(), modules=(), tokens=Non
 
 
 @pytest.fixture(scope="module")
+def _solo_adoption_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    target = tmp_path_factory.mktemp("solo-adoption").resolve()
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
+        "preset: solo-greenfield\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    return target
+
+
+@pytest.fixture(scope="module")
 def empty_adoption_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Install the empty module roster once for independent matrix copies."""
     target = tmp_path_factory.mktemp("empty-adoption").resolve()
@@ -836,9 +851,8 @@ def empty_adoption_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @requires_intent_package
 @pytest.mark.parametrize("old_roster", [True, False], ids=["before-upgrade", "after-upgrade"])
-def test_adoption_preserves_an_edited_retired_inventory_entry(tmp_path: Path, old_roster: bool) -> None:
-    target = tmp_path.resolve()
-    _install(target)
+def test_adoption_preserves_an_edited_retired_inventory_entry(work_intents_project: Path, old_roster: bool) -> None:
+    target = work_intents_project
     lock = s.read_lockfile(target)
     if old_roster:
         lock["modules"].append("incident-trackers")
@@ -861,7 +875,7 @@ def test_each_first_adoption_appends_its_task_after_original_board(
 ) -> None:
     assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS) - {"content-security"}
     target = tmp_path.resolve()
-    shutil.copytree(empty_adoption_seed, target, symlinks=True, dirs_exist_ok=True)
+    _copy_project(empty_adoption_seed, target)
     lock = s.read_lockfile(target)
     assert lock is not None and module not in lock["modules"]
     planning = target / "dev/PLANNING.md"
@@ -891,11 +905,10 @@ def test_each_first_adoption_appends_its_task_after_original_board(
 
 @requires_intent_package
 def test_adoption_treats_legacy_task_markers_as_project_text(
-    tmp_path: Path,
+    work_intents_project: Path,
 ) -> None:
     """Legacy task tags do not parse, authorize selection, or block adoption."""
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     planning = target / "dev/PLANNING.md"
     inventory = target / "dev/modules/README.md"
     text = planning.read_text(encoding="utf-8")
@@ -915,17 +928,12 @@ def test_adoption_treats_legacy_task_markers_as_project_text(
 @requires_intent_package
 @pytest.mark.parametrize("already_recorded", [False, True], ids=["new", "recorded"])
 def test_adoption_refuses_ambiguous_markers_without_writes(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    tmp_path: Path, _solo_adoption_seed: Path, capsys: pytest.CaptureFixture[str],
     already_recorded: bool,
 ) -> None:
     """Malformed discovery markers refuse both adoption branches before writes."""
     target = tmp_path.resolve()
-    cfg = target / "profile.yml"
-    cfg.write_text(
-        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
-        "preset: solo-greenfield\n", encoding="utf-8")
-    assert s.main(["--config", str(cfg), "--target", str(target),
-                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    _copy_project(_solo_adoption_seed, target)
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     if already_recorded:
         assert s.main(base + ["--adopt-module", "dual-review"]) == 0
@@ -949,10 +957,9 @@ def test_adoption_refuses_ambiguous_markers_without_writes(
 
 
 @requires_intent_package
-def test_adoption_refuses_unusable_lock_before_writes(tmp_path: Path) -> None:
+def test_adoption_refuses_unusable_lock_before_writes(work_intents_project: Path) -> None:
     """A JSON object without usable roster/file records is not adoption authority."""
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     lock_path = target / s._LOCKFILE_REL
     lock = s.read_lockfile(target)
     assert lock is not None
@@ -976,10 +983,9 @@ def test_adoption_refuses_unusable_lock_before_writes(tmp_path: Path) -> None:
     "base-pair-missing",
 ])
 def test_adoption_refuses_damaged_baseline_before_writes(
-    tmp_path: Path, already_recorded: bool, damage: str,
+    work_intents_project: Path, already_recorded: bool, damage: str,
 ) -> None:
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     if already_recorded:
         assert s.main(base + ["--adopt-module", "dual-review"]) == 0
@@ -1030,7 +1036,7 @@ def test_adoption_refuses_missing_or_malformed_lock_before_writes(
     tmp_path: Path, state: str,
 ) -> None:
     target = tmp_path.resolve()
-    _install(target)
+    _minimal_discovery_project(target, modules=[_MODULE])
     lock_path = target / s._LOCKFILE_REL
     if state == "missing":
         lock_path.unlink()
@@ -1049,7 +1055,7 @@ def test_adoption_refuses_invalid_utf8_board_before_lock_success(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     target = tmp_path.resolve()
-    _install(target)
+    _minimal_discovery_project(target, modules=[_MODULE])
     planning = target / "dev/PLANNING.md"
     planning.write_bytes(b"\xff\xfe")
     lock_path = target / s._LOCKFILE_REL
@@ -1065,7 +1071,7 @@ def test_adoption_refuses_invalid_utf8_board_before_lock_success(
 @requires_intent_package
 def test_adoption_refuses_missing_board_before_lock_success(tmp_path: Path) -> None:
     target = tmp_path.resolve()
-    _install(target)
+    _minimal_discovery_project(target, modules=[_MODULE])
     planning = target / "dev/PLANNING.md"
     planning.unlink()
     lock_path = target / s._LOCKFILE_REL
@@ -1107,17 +1113,12 @@ def test_repeat_adoption_does_not_restore_deleted_task_but_updates_inventory(
 @pytest.mark.parametrize("rel", ["dev/PLANNING.md", "dev/modules/README.md"])
 @pytest.mark.parametrize("location", ["outside", "inside"])
 def test_adoption_refuses_linked_discovery_destinations(
-    tmp_path: Path, rel: str, location: str,
+    tmp_path: Path, _solo_adoption_seed: Path, rel: str, location: str,
 ) -> None:
     """Adoption preflights both generated paths before changing any state."""
     target = tmp_path / "target"
     target.mkdir()
-    cfg = target / "profile.yml"
-    cfg.write_text(
-        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
-        "preset: solo-greenfield\n", encoding="utf-8")
-    assert s.main(["--config", str(cfg), "--target", str(target),
-                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    _copy_project(_solo_adoption_seed, target)
     lock_path = target / s._LOCKFILE_REL
     lock_before = lock_path.read_bytes()
     destination = target / rel
@@ -1138,9 +1139,8 @@ def test_adoption_refuses_linked_discovery_destinations(
 
 
 @requires_intent_package
-def test_adoption_refuses_linked_inventory_parent_before_writes(tmp_path: Path) -> None:
-    target = tmp_path.resolve()
-    _install(target)
+def test_adoption_refuses_linked_inventory_parent_before_writes(work_intents_project: Path) -> None:
+    target = work_intents_project
     lock_path = target / s._LOCKFILE_REL
     lock_before = lock_path.read_bytes()
     modules = target / "dev/modules"
@@ -1159,11 +1159,11 @@ def test_adoption_refuses_linked_inventory_parent_before_writes(tmp_path: Path) 
 @requires_intent_package
 @pytest.mark.parametrize("rel", ["dev/PLANNING.md", "dev/modules/README.md"])
 def test_adoption_replaces_hardlinked_discovery_without_changing_victim(
-    tmp_path: Path, rel: str,
+    tmp_path: Path, _work_intents_seed: Path, rel: str,
 ) -> None:
     target = tmp_path / "target"
     target.mkdir()
-    _install(target)
+    _copy_project(_work_intents_seed, target)
     destination = target / rel
     original = destination.read_bytes()
     victim = tmp_path / "victim.md"
@@ -1185,7 +1185,7 @@ def test_adoption_failed_board_stage_does_not_record_success(
     from install._scaffold import upgrade as U
 
     target = tmp_path.resolve()
-    _install(target)
+    _minimal_discovery_project(target, modules=[_MODULE])
     lock_path = target / s._LOCKFILE_REL
     planning = target / "dev/PLANNING.md"
     lock_before, board_before = lock_path.read_bytes(), planning.read_bytes()
@@ -1205,36 +1205,27 @@ def test_adoption_failed_board_stage_does_not_record_success(
     assert "dual-review" not in s.read_lockfile(target)["modules"]
 
 
-def _staged_collision(target: Path, *collides: str) -> list[str]:
-    """Install, drop the package, leave `collides` on disk as adopter forks, and
-    `--stage`. Returns the base CLI argv. Each collide gets distinct fork bytes."""
-    _install(target)
-    _make_pre_split(target, keep_on_disk=collides)
-    for c in collides:
-        (target / c).write_text(f"# adopter fork of {c}\n", encoding="utf-8")
+@pytest.fixture(scope="module")
+def collision_seed(tmp_path_factory: pytest.TempPathFactory, _work_intents_seed: Path) -> Path:
+    """Stage a package addition over one existing adopter fork."""
+    folder = tmp_path_factory.mktemp("collision-seed").resolve()
+    target = _copy_project(_work_intents_seed, folder)
+    collide = _PKG_DSTS[1]
+    _make_pre_split(target, keep_on_disk=(collide,))
+    (target / collide).write_text(f"# adopter fork of {collide}\n", encoding="utf-8")
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
-    return base
-
-
-@pytest.fixture(scope="session")
-def collision_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    target = tmp_path_factory.mktemp("collision-seed").resolve()
-    _staged_collision(target, _PKG_DSTS[1])
     return target
-
-
-_DUMMY_AUTH = "x.py@" + "0" * 64 + "@" + "0" * 64
 
 
 @requires_intent_package
 @pytest.mark.parametrize("kind", ["link", "directory"])
 def test_new_core_changelog_link_collision_cannot_be_adopted(
-    tmp_path: Path, kind: str,
+    tmp_path: Path, work_intents_project: Path, kind: str,
 ):
     dst = "CHANGELOG.md"
-    target = tmp_path.resolve()
-    _prepare_new_core_upgrade(target, dst)
+    target = work_intents_project
+    _prepare_new_core_upgrade(target, dst, installed=True)
     victim = tmp_path.parent / f"{tmp_path.name}-outside-history.md"
     history = b"# External history\n"
     sentinel = None
@@ -1278,7 +1269,7 @@ def test_adopt_collisions_refuses_an_authorization_that_no_longer_matches_the_st
     or the set of collisions has changed (even if the stage was redone over the
     changed bytes), the same authorization is refused and nothing is recorded."""
     target = tmp_path.resolve()
-    shutil.copytree(collision_seed, target, symlinks=True, dirs_exist_ok=True)
+    _copy_project(collision_seed, target)
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     collide, second = _PKG_DSTS[1], _PKG_DSTS[2]
     capsys.readouterr()
@@ -1345,12 +1336,11 @@ def test_adopt_collisions_requires_explicit_authorization(tmp_path: Path):
     ("CHANGELOG.md", "new-core-lockconflict"),
 ])
 def test_lockconflict_destination_is_distinct_and_not_adoptable(
-    tmp_path: Path, dst: str, expected: str
+    work_intents_project: Path, dst: str, expected: str
 ):
     # A new-upstream spec whose dst is already tracked under ANOTHER source
     # is a provenance conflict, never an adoptable fork.
-    target = tmp_path.resolve()
-    _install(target)
+    target = work_intents_project
     collide = dst
     (target / collide).write_text("# adopter fork\n", encoding="utf-8")
     lock = s.read_lockfile(target)
@@ -1403,6 +1393,13 @@ def _prepare_security_adoption_project(target: Path, *, write_profile=True) -> N
     assert s.main(["--config", str(profile), "--target", str(target), "--allow-dev"]) == 0
     if not write_profile:
         (target / "dev/.cairn/profile.yml").unlink(missing_ok=True)
+
+
+@pytest.fixture(scope="module")
+def _scientific_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    target = tmp_path_factory.mktemp("scientific").resolve()
+    _prepare_security_adoption_project(target)
+    return target
 
 
 @requires_shipped_templates
@@ -1485,10 +1482,9 @@ class TestAdoptModule:
     @pytest.mark.parametrize(
         "value", ["", " ", "\t", "{{python_package}}", "<my package>"])
     def test_adopt_required_token_blank_refuses_closed(
-        self, tmp_path: Path, value: str,
+        self, tmp_path: Path, _scientific_seed: Path, value: str,
     ) -> None:
-        target = tmp_path.resolve()
-        _prepare_security_adoption_project(target)
+        target = _copy_project(_scientific_seed, tmp_path.resolve())
         lock = s.read_lockfile(target)
         lock["tokens"]["python_package"] = value
         lock_path = target / "dev/.cairn/cairn-lock.yml"
@@ -1501,15 +1497,14 @@ class TestAdoptModule:
         assert lock_path.read_bytes() == before
 
     def test_adopt_refusal_names_a_remedy_that_works(
-        self, tmp_path: Path, capsys
+        self, tmp_path: Path, _scientific_seed: Path, capsys
     ) -> None:
         """The refusal must point at something that fills the token.  Adopting
         needs a lockfile, and --init-lock answers "already exists" once there
         is one, so naming it sends the adopter nowhere.  Following the
         message's own advice -- the install profile, with the value added, at
         the committed install-config path -- must make the retry succeed."""
-        target = tmp_path.resolve()
-        _prepare_security_adoption_project(target)
+        target = _copy_project(_scientific_seed, tmp_path.resolve())
         before = s.read_lockfile(target)
         capsys.readouterr()
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
@@ -1562,14 +1557,13 @@ class TestAdoptModule:
         assert self.TOKEN_NAME in s.read_lockfile(target)["security"]["checks"]
 
     def test_adopt_required_token_seeded_from_profile(
-        self, tmp_path: Path,
+        self, tmp_path: Path, _scientific_seed: Path,
     ) -> None:
         """D1: a required token absent from the lockfile resolves from the
         committed `dev/.cairn/profile.yml` and is PERSISTED into the
         lockfile by the adopt itself -- the profile is a seed, and after
         adoption the lockfile is the single authority, as before."""
-        target = tmp_path.resolve()
-        _prepare_security_adoption_project(target)
+        target = _copy_project(_scientific_seed, tmp_path.resolve())
         assert "python_package" not in s.read_lockfile(target)["tokens"]
         (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
         (target / "dev" / ".cairn" / "profile.yml").write_text(
@@ -1591,13 +1585,12 @@ class TestAdoptModule:
         assert lock["tokens"]["project_name"] == "Demo"
 
     def test_adopt_required_token_lockfile_wins_over_profile(
-        self, tmp_path: Path,
+        self, tmp_path: Path, _scientific_seed: Path,
     ) -> None:
         """Token in both sources, disagreeing: the lockfile value wins
         (the lockfile is the single post-adoption authority; the profile is
         only ever a seed for a gap)."""
-        target = tmp_path.resolve()
-        _prepare_security_adoption_project(target)
+        target = _copy_project(_scientific_seed, tmp_path.resolve())
         lock = s.read_lockfile(target)
         lock["tokens"]["python_package"] = "from_lockfile"
         (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(

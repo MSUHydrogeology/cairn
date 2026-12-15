@@ -55,6 +55,7 @@ import stat
 import subprocess
 import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,7 @@ from install import verify_integrity
 from install._scaffold import config as C
 from install.verify_integrity import verify
 from tests._repo_root import repository_root
+from tests._upgrade_fixture import _copy_project
 from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
@@ -917,16 +919,33 @@ def _upgrade_project_state(target: Path, *flags: str) -> int:
     return U.cmd_upgrade(["--target", str(target), "--cairn-root", str(ROOT), *flags])
 
 
-def _install_solo_project(target: Path) -> int:
+@pytest.fixture(scope="module")
+def _state_seeds(tmp_path_factory: pytest.TempPathFactory):
+    """Build each distinct installation once. Cases only edit private copies."""
+    @functools.cache
+    def seed(build) -> Path:
+        target = tmp_path_factory.mktemp("state")
+        build(target)
+        return target
+
+    return seed
+
+
+@pytest.fixture
+def _solo_project(tmp_path: Path, _state_seeds) -> None:
+    _copy_project(_state_seeds(_install_solo_project), tmp_path)
+
+
+def _install_solo_project(target: Path) -> None:
     config = target / "profile.yml"
     config.write_text(
         "project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n",
         encoding="utf-8",
     )
-    return s.main([
+    assert s.main([
         "--config", str(config), "--target", str(target),
         "--cairn-root", str(ROOT), "--allow-dev",
-    ])
+    ]) == 0
 
 
 # Finalize and integrity checks for an older living-state record
@@ -1011,7 +1030,7 @@ def pristine_ledger_install(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def retired_ledger_project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
     """A project from v0.3.0: its lockfile records an edited fold-back ledger."""
     copy = tmp_path / "project"
-    shutil.copytree(pristine_ledger_install, copy, symlinks=True)
+    _copy_project(pristine_ledger_install, copy)
     (copy / LEDGER).write_bytes(EDITED_LEDGER)
     _edit_records(copy, lambda files: files.append({
         "dst": LEDGER, "src": ROWS[LEDGER][0], "verbatim": False,
@@ -1135,15 +1154,15 @@ def test_no_other_differing_file_gets_the_exemption(tmp_path: Path) -> None:
     (target / "dev" / "tools" / "board.py").write_bytes(b"planted\n")
     (target / "NOTICE.md").write_bytes(b"planted\n")
     (target / ".gitattributes").write_bytes(b"# mine\n")
-    assert _install_solo_project(target) == 0
+    _install_solo_project(target)
     assert (target / "dev" / "tools" / "board.py").read_bytes() == b"planted\n"
     assert (target / ".gitattributes").read_bytes() == b"# mine\n"
     assert not (target / "dev" / ".cairn" / "cairn-lock.yml").exists()
 
 
+@pytest.mark.usefixtures("_solo_project")
 def test_verify_integrity_accepts_an_edited_copy(tmp_path: Path) -> None:
     target = tmp_path.resolve()
-    assert _install_solo_project(target) == 0
     attrs = target / ".gitattributes"
     attrs.write_bytes(attrs.read_bytes() + b"*.csv -text\n")
     assert verify_integrity.verify(target) == 0
@@ -1184,7 +1203,7 @@ def _install_onboarding_fixture(target: Path, preset: str | None, agent_team: st
                    "--cairn-root", str(ROOT), *extra])
 
 
-def _old_helper_project(target: Path) -> dict[str, bytes]:
+def _old_helper_project(target: Path) -> None:
     """An install plus the nine retired files and their lockfile records.
 
     The installer can no longer write them, so they are synthesized. Each
@@ -1197,7 +1216,6 @@ def _old_helper_project(target: Path) -> dict[str, bytes]:
     assert lock is not None
     template = next(r for r in lock["files"]
                     if r["dst"] == "dev/tools/_prose/claims.py")
-    contents: dict[str, bytes] = {}
     for dst in OLD_HELPER_DSTS:
         data = f"# retired helper file {dst}\n".encode()
         (target / dst).parent.mkdir(parents=True, exist_ok=True)
@@ -1209,10 +1227,8 @@ def _old_helper_project(target: Path) -> dict[str, bytes]:
                   "src": src, "verbatim": True}
         assert set(record) == set(template), "control: same field set as a real record"
         lock["files"].append(record)
-        contents[dst] = data
     (target / "dev/.cairn/cairn-lock.yml").write_text(
         s._emit_lock_yaml(lock), encoding="utf-8")
-    return contents
 
 
 def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
@@ -1230,9 +1246,8 @@ def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
 
 @pytest.mark.parametrize("force", ((), ("--force",)))
 def test_deleting_one_of_the_nine_is_cleared_by_finalize_and_names_it(
-        tmp_path: Path, capsys, force: tuple[str, ...]) -> None:
-    target = tmp_path / "project"
-    _old_helper_project(target)
+        tmp_path: Path, capsys, force: tuple[str, ...], _state_seeds) -> None:
+    target = _copy_project(_state_seeds(_old_helper_project), tmp_path / "project")
     (target / OLD_HELPER_DSTS[3]).unlink()
     capsys.readouterr()
     assert _upgrade_project_state(target, "--finalize", *force) == 0
@@ -1243,9 +1258,8 @@ def test_deleting_one_of_the_nine_is_cleared_by_finalize_and_names_it(
 
 
 def test_a_committed_edit_to_one_of_the_nine_is_named_and_exits_one(
-        tmp_path: Path, capsys) -> None:
-    target = tmp_path / "project"
-    _old_helper_project(target)
+        tmp_path: Path, capsys, _state_seeds) -> None:
+    target = _copy_project(_state_seeds(_old_helper_project), tmp_path / "project")
     assert verify_integrity.main(["--target", str(target)]) == 0, "control"
 
     def git(*args: str) -> None:
@@ -1403,15 +1417,20 @@ _requires_skill_templates = pytest.mark.skipif(
 )
 
 
+@pytest.fixture
+def _pre_skills(tmp_path: Path, _state_seeds) -> None:
+    _copy_project(_state_seeds(_install_skills_fixture), tmp_path)
+    _make_pre_skills(tmp_path)
+
+
 @_requires_skill_templates
+@pytest.mark.usefixtures("_pre_skills")
 def test_stage_metadata_new_entries_are_refs_only(tmp_path: Path):
     """Plan-review rec 4b: stage-metadata carries only references for new-core
     files (src / verbatim / base_cache), never file bodies."""
     import json
 
     target = tmp_path.resolve()
-    _install_skills_fixture(target)
-    _make_pre_skills(target)
     assert s.main([
         "upgrade", "--target", str(target),
         "--cairn-root", str(ROOT), "--stage",
@@ -1426,6 +1445,7 @@ def test_stage_metadata_new_entries_are_refs_only(tmp_path: Path):
 
 
 @_requires_skill_templates
+@pytest.mark.usefixtures("_pre_skills")
 def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ):
@@ -1434,8 +1454,6 @@ def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
     written, not after: a stage that exists but could not be ignored invites a
     broad ``git add`` to commit it."""
     target = tmp_path.resolve()
-    _install_skills_fixture(target)
-    _make_pre_skills(target)
     outside = tmp_path / "elsewhere" / "startup-file"
     _link_gitignore_outside(target, outside)
     lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
@@ -1456,6 +1474,7 @@ def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
 
 
 @_requires_skill_templates
+@pytest.mark.usefixtures("_pre_skills")
 def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ):
@@ -1466,8 +1485,6 @@ def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
     happened. The stage is left intact so the apply can be re-run once the
     link is replaced."""
     target = tmp_path.resolve()
-    _install_skills_fixture(target)
-    _make_pre_skills(target)
     base = ["upgrade", "--target", str(target), "--cairn-root", str(ROOT)]
     assert s.main(base + ["--stage"]) == 0
     stage_meta = target / "dev" / ".cairn-upgrade" / "stage-metadata.json"
@@ -1504,14 +1521,13 @@ def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
 
 
 @_requires_skill_templates
+@pytest.mark.usefixtures("_pre_skills")
 def test_plan_over_a_linked_gitignore_stays_read_only_and_unaffected(
     tmp_path: Path,
 ):
     """``--plan`` writes nothing, so a linked ``.gitignore`` is not its
     business."""
     target = tmp_path.resolve()
-    _install_skills_fixture(target)
-    _make_pre_skills(target)
     outside = tmp_path / "elsewhere" / "startup-file"
     _link_gitignore_outside(target, outside)
     lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
@@ -1606,8 +1622,8 @@ _requires_templates = pytest.mark.skipif(
 @_requires_templates
 @pytest.mark.parametrize("condition", ["unrelated-cache", "occupied-cache", "same-cache",
                                        "both-rubrics", "mixed-action", "explicit-ref"])
-def test_architecture_recorder_guards_the_move_and_its_ancestor(tmp_path, capsys, condition):
-    _old_architecture_review(tmp_path)
+def test_architecture_recorder_guards_the_move_and_its_ancestor(tmp_path, capsys, condition, _state_seeds):
+    _copy_project(_state_seeds(_old_architecture_review), tmp_path)
     old, new = tmp_path / ARCH_OLD, tmp_path / ARCH_NEW
     old.replace(new)
     lock = _lock(tmp_path)
@@ -1671,11 +1687,11 @@ def _base(target: Path) -> list[str]:
     return ["upgrade", "--target", str(target), "--cairn-root", str(ROOT)]
 
 
+@pytest.mark.usefixtures("_solo_project")
 def test_present_and_locked_under_another_source_is_a_distinct_conflict(tmp_path: Path):
     # Dst tracked under ANOTHER lockfile source -> new-core-lockconflict, a
     # provenance conflict adoption never clears (never adoptable).
     target = tmp_path.resolve()
-    _install_solo_project(target)
     _make_untracked(target, keep_on_disk=True)
     (target / _TARGET).write_text("# adopter fork\n", encoding="utf-8")
     lock = s.read_lockfile(target)
@@ -1709,7 +1725,7 @@ CANNOT_TELL = "cannot show it is unchanged"
 @pytest.fixture
 def project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
     target = tmp_path / "project"
-    shutil.copytree(pristine_ledger_install, target, symlinks=True)
+    _copy_project(pristine_ledger_install, target)
     return target
 
 
@@ -1916,7 +1932,7 @@ def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_
 ) -> None:
     def judged(name: str, setup) -> tuple[str, str | None]:
         copy = tmp_path / name
-        shutil.copytree(project, copy, symlinks=True)
+        _copy_project(project, copy)
         setup(copy)
         _commit_all(copy)
         code, out, _err = _retirement_command(capsys, copy, "--plan")
@@ -1949,7 +1965,7 @@ def test_an_untouched_markdown_copy_is_untouched_an_added_line_matches_none_and_
 
     # A second Markdown row classifies on its own, as the first does.
     copy = tmp_path / "second-row"
-    shutil.copytree(project, copy, symlinks=True)
+    _copy_project(project, copy)
     _add_markdown(copy, PLAIN_MARKDOWN)
     _commit_all(copy)
     code, out, _err = _retirement_command(capsys, copy, "--plan")
@@ -1976,7 +1992,7 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
 ) -> None:
     def blocked(name: str, setup) -> None:
         copy = tmp_path / name
-        shutil.copytree(project, copy, symlinks=True)
+        _copy_project(project, copy)
         dst = setup(copy)
         _commit_all(copy)
         code, out, _err = _retirement_command(capsys, copy, "--plan")
@@ -2068,14 +2084,14 @@ def test_an_uncommitted_or_ignored_copy_is_kept(
     assert kept_words(project) == ("retired, untouched", None)
     # Untracked: never committed.
     other = project.parent / "untracked"
-    shutil.copytree(project, other, symlinks=True)
+    _copy_project(project, other)
     _retirement_git(other, "rm", "-q", "--cached", SCRIPT)
     _retirement_git(other, "commit", "-q", "-m", "stop tracking the file")
     assert (other / SCRIPT).is_file()
     assert kept_words(other) == ("retired, kept", CANNOT_TELL)
     # Ignored.
     ignored = project.parent / "ignored"
-    shutil.copytree(project, ignored, symlinks=True)
+    _copy_project(project, ignored)
     _retirement_git(ignored, "rm", "-q", "--cached", SCRIPT)
     with (ignored / ".gitignore").open("a", encoding="utf-8") as stream:
         stream.write(f"\n{SCRIPT}\n")
@@ -2083,14 +2099,14 @@ def test_an_uncommitted_or_ignored_copy_is_kept(
     assert kept_words(ignored) == ("retired, kept", CANNOT_TELL)
     # The last commit holds another version of the file than the disk does.
     changed = project.parent / "committed-edit"
-    shutil.copytree(project, changed, symlinks=True)
+    _copy_project(project, changed)
     (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[0])
     _commit_all(changed)
     (changed / SCRIPT).write_bytes(_shipped_versions(SCRIPT)[-1])
     assert kept_words(changed) == ("retired, kept", CANNOT_TELL)
     # A Markdown copy whose cached template was never committed.
     markdown = project.parent / "markdown-cache"
-    shutil.copytree(project, markdown, symlinks=True)
+    _copy_project(project, markdown)
     _add_markdown(markdown)
     _commit_all(markdown)
     assert kept_words(markdown, NEXT_SESSION) == ("retired, untouched", None)
@@ -2099,7 +2115,7 @@ def test_an_uncommitted_or_ignored_copy_is_kept(
     assert kept_words(markdown, NEXT_SESSION) == ("retired, kept", CANNOT_TELL)
     # No git at all.
     no_git = project.parent / "no-git"
-    shutil.copytree(project, no_git, symlinks=True)
+    _copy_project(project, no_git)
     _remove_git_folder(no_git / ".git")
     assert kept_words(no_git) == ("retired, kept", CANNOT_TELL)
 
@@ -2200,7 +2216,7 @@ def test_a_subfolder_project_keeps_an_edited_tracked_file(
 ) -> None:
     repo = tmp_path / "repo"
     sub = repo / "inner"
-    shutil.copytree(pristine_ledger_install, sub, symlinks=True)
+    _copy_project(pristine_ledger_install, sub)
     _remove_git_folder(sub / ".git")
     _retirement_git(repo, "init", "-q", "-b", "main")
     _add_script(sub, SCRIPT)
@@ -2253,7 +2269,7 @@ def _pristine_retirement_install(tmp_path_factory: pytest.TempPathFactory) -> Pa
 @pytest.fixture
 def retirement_project(_pristine_retirement_install: Path, tmp_path: Path) -> Path:
     copy = tmp_path / "project"
-    shutil.copytree(_pristine_retirement_install, copy, symlinks=True)
+    _copy_project(_pristine_retirement_install, copy)
     return copy
 
 
@@ -2676,7 +2692,7 @@ def test_a_blobless_clone_with_an_upload_pack_program_runs_none_and_keeps_the_co
     tmp_path: Path, _pristine_retirement_install: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     origin = tmp_path / "origin"
-    shutil.copytree(_pristine_retirement_install, origin, symlinks=True)
+    _copy_project(_pristine_retirement_install, origin)
     _add_script(origin, SCRIPT)
     _commit_retirement_state(origin)
     _retirement_git(origin, "config", "uploadpack.allowFilter", "true")
@@ -2802,7 +2818,7 @@ def test_a_blocked_name_still_refuses_bare_finalize_with_exit_1(
 ) -> None:
     def refused(name: str, setup) -> None:
         copy = tmp_path / name
-        shutil.copytree(retirement_project, copy, symlinks=True)
+        _copy_project(retirement_project, copy)
         dst = setup(copy)
         _commit_retirement_state(copy)
         code, _out, err = _finalize_retirement(capsys, copy)
@@ -3055,6 +3071,42 @@ def _diverge_agents_base(target: Path) -> None:
         s._emit_lock_yaml(lock), encoding="utf-8")
 
 
+@pytest.fixture(scope="module")
+def _recorded_release(tmp_path_factory: pytest.TempPathFactory, _state_seeds):
+    """Commit only the verbatim template and leave an upstream edit uncommitted."""
+    project = _state_seeds(_install_solo_project)
+    lock = _lock(project)
+    record = next(r for r in lock["files"] if r.get("verbatim")
+                  and (project / r["dst"]).is_file())
+    installed = project / record["dst"]
+    assert record["hash"] == _state_digest(installed.read_bytes())
+    scratch = tmp_path_factory.mktemp("recorded-release")
+    changed = scratch / "templates" / record["src"]
+    changed.parent.mkdir(parents=True)
+    shutil.copyfile(TEMPLATES_ROOT / record["src"], changed)
+    _retirement_git(scratch, "init", "-q")
+    _retirement_git(scratch, "add", "-A")
+    _retirement_git(scratch, "commit", "-q", "-m", "recorded release")
+    lock["cairn_commit"] = _retirement_git(scratch, "rev-parse", "HEAD")
+    changed.write_bytes(changed.read_bytes() + b"\n# upstream change\n")
+    record["base_hash"] = "sha256:" + "0" * 64  # well formed, not this file's
+    lock["files"] = [record]
+    return installed, scratch, lock
+
+
+@pytest.fixture
+def release_project(tmp_path: Path, _recorded_release):
+    installed, history, recorded_lock = _recorded_release
+    lock = deepcopy(recorded_lock)
+    record, = lock["files"]
+    project = tmp_path / "proj"
+    local = project / record["dst"]
+    local.parent.mkdir(parents=True)
+    shutil.copyfile(installed, local)
+    scratch = _copy_project(history, tmp_path / "scratch")
+    return project, scratch, lock, record
+
+
 @_requires_templates
 @pytest.mark.skipif(not _git_reads_recorded_release(),
                     reason="needs git 2.45 or newer")
@@ -3064,61 +3116,27 @@ class TestVerbatimEqualToRecordedRelease:
     update even when ``base_hash`` is stale. The commit comes from the project's
     lockfile, so only a plain hexadecimal id may reach Git."""
 
-    def _git(self, scratch: Path, *args: str) -> str:
-        import subprocess
-        return subprocess.run(
-            ["git", "-C", str(scratch), "-c", "user.name=t",
-             "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false",
-             *args],
-            check=True, capture_output=True, text=True).stdout.strip()
-
-    def _world(self, tmp_path: Path) -> tuple[Path, Path, dict, dict, str]:
-        """A project installed from CAIRN_ROOT and a scratch source repository
-        whose one commit holds the same ``templates/``. One verbatim template
-        then changes in the scratch working tree only, so the project copy
-        equals the template at the scratch commit and differs from the new
-        upstream. The record's ``base_hash`` is stale."""
-        project = tmp_path / "proj"
-        project.mkdir()
-        assert _install_solo_project(project) == 0
-        scratch = tmp_path / "scratch"
-        shutil.copytree(TEMPLATES_ROOT, scratch / "templates")
-        self._git(scratch, "init", "-q")
-        self._git(scratch, "add", "-A")
-        self._git(scratch, "commit", "-q", "-m", "recorded release")
-        commit = self._git(scratch, "rev-parse", "HEAD")
-        lock = s.read_lockfile(project)
-        vrec = next(r for r in lock["files"] if r.get("verbatim")
-                    and (project / r["dst"]).is_file())
-        changed = scratch / "templates" / vrec["src"]
-        changed.write_bytes(changed.read_bytes() + b"\n# upstream change\n")
-        assert vrec["hash"] == "sha256:" + s._sha256_hex(
-            (project / vrec["dst"]).read_bytes())
-        vrec["base_hash"] = "sha256:" + "0" * 64   # well formed, not this file's
-        lock["cairn_commit"] = commit
-        return project, scratch, lock, vrec, commit
-
     def _plan(self, project: Path, scratch: Path, lock: dict, dst: str):
         plans, _ = s._compute_upgrade(
             project, scratch, scratch / "templates", lock, to_ref=None)
         return next(p for p in plans if p.dst == dst)
 
     def test_stale_base_hash_on_an_unedited_file_is_an_update(
-        self, tmp_path: Path,
+        self, release_project,
     ) -> None:
-        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        project, scratch, lock, vrec = release_project
         fp = self._plan(project, scratch, lock, vrec["dst"])
         assert fp.kind == "verbatim-update"
         assert fp.applied == (scratch / "templates" / vrec["src"]).read_text(
             encoding="utf-8")
 
     def test_an_edited_file_is_never_reclassified_as_an_update(
-        self, tmp_path: Path,
+        self, release_project,
     ) -> None:
         """The lockfile ``hash`` is project data: a file whose bytes differ
         from it stays flagged, and so does one whose bytes differ from the
         recorded release even when ``hash`` matches them."""
-        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        project, scratch, lock, vrec = release_project
         forked = project / vrec["dst"]
         forked.write_bytes(forked.read_bytes() + b"\n# adopter edit\n")
         # hash no longer matches the bytes on disk
@@ -3130,10 +3148,10 @@ class TestVerbatimEqualToRecordedRelease:
         assert fp.kind == "verbatim-locally-modified"
         _assert_fork_detail(fp.detail)
 
+    @pytest.mark.usefixtures("_solo_project")
     def test_crlf_copy_is_flagged_with_the_line_ending_detail_never_updated(
         self, tmp_path: Path,
     ) -> None:
-        assert _install_solo_project(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         vrec = next(r for r in lock["files"] if r.get("verbatim")
                     and (tmp_path / r["dst"]).is_file())
@@ -3147,22 +3165,22 @@ class TestVerbatimEqualToRecordedRelease:
         assert fp.kind == "verbatim-locally-modified"
         assert fp.detail == _VERBATIM_CRLF_DETAIL
 
-    def test_head_as_the_recorded_commit_is_not_read(self, tmp_path: Path) -> None:
+    def test_head_as_the_recorded_commit_is_not_read(self, release_project) -> None:
         """Passes before the change (no read exists yet); it guards the new
         read. Without the hexadecimal test, ``HEAD`` resolves in the scratch
         repository and its committed template equals the project copy."""
-        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        project, scratch, lock, vrec = release_project
         lock["cairn_commit"] = "HEAD"
         fp = self._plan(project, scratch, lock, vrec["dst"])
         assert fp.kind == "verbatim-locally-modified"
 
     def test_option_shaped_recorded_commit_creates_no_file_and_is_not_read(
-        self, tmp_path: Path,
+        self, tmp_path: Path, release_project,
     ) -> None:
         """A regression guard only: ``--end-of-options`` already stops
         ``--output=`` from creating a file, with or without the hexadecimal
         test."""
-        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        project, scratch, lock, vrec = release_project
         marker = tmp_path / "created-by-git"
         lock["cairn_commit"] = f"--output={marker}"
         fp = self._plan(project, scratch, lock, vrec["dst"])
@@ -3172,17 +3190,18 @@ class TestVerbatimEqualToRecordedRelease:
         assert not list(scratch.glob("created-by-git*"))
 
     def test_unknown_recorded_commit_leaves_the_file_flagged(
-        self, tmp_path: Path,
+        self, release_project,
     ) -> None:
         """A well-formed commit id that the source repository does not hold
         makes Git fail; that failure is not an upgrade error."""
-        project, scratch, lock, vrec, _commit = self._world(tmp_path)
+        project, scratch, lock, vrec = release_project
         lock["cairn_commit"] = "0123456789abcdef0123456789abcdef01234567"
         fp = self._plan(project, scratch, lock, vrec["dst"])
         assert fp.kind == "verbatim-locally-modified"
 
 
 @_requires_templates
+@pytest.mark.usefixtures("_solo_project")
 class TestLivingStatePartition:
     """`verify_integrity` excludes adopter-authored *living-state* files (a
     living roadmap, the per-goodnight handoff, the fold-back ledger, the signed
@@ -3196,7 +3215,6 @@ class TestLivingStatePartition:
     ) -> None:
         from install.verify_integrity import verify
 
-        assert _install_solo_project(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         flagged = {r["dst"] for r in lock["files"] if r.get("living_state")}
         # PLANNING.md is core -> always present + flagged. A handoff file is
@@ -3228,7 +3246,6 @@ class TestLivingStatePartition:
         living-state file stops tripping the verifier."""
         from install.verify_integrity import verify
 
-        assert _install_solo_project(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         for r in lock["files"]:
             r.pop("living_state", None)  # simulate a pre-partition lockfile
@@ -3253,7 +3270,6 @@ class TestLivingStatePartition:
         hidden from ``verify_integrity`` by flipping one lockfile field."""
         from install.verify_integrity import verify
 
-        assert _install_solo_project(tmp_path) == 0
         assert verify(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         vrec = next(r for r in lock["files"]
@@ -3281,8 +3297,7 @@ class TestDirtyTreeGuard:
                        check=True, capture_output=True, text=True)
 
     def _init_committed(self, target: Path) -> None:
-        """Install, then commit the whole pristine install -> a clean tree."""
-        assert _install_solo_project(target) == 0
+        """Commit the whole pristine install to start with a clean tree."""
         self._git(target, "init", "-q")
         self._git(target, "config", "user.email", "t@example.com")
         self._git(target, "config", "user.name", "Test")
@@ -3295,6 +3310,7 @@ class TestDirtyTreeGuard:
         _diverge_agents_base(target)
         assert _upgrade_project_state(target, "--stage") == 0
 
+    @pytest.mark.usefixtures("_solo_project")
     def test_apply_refuses_on_dirty_tracked_intersection(
         self, tmp_path: Path, capsys
     ) -> None:
@@ -3320,10 +3336,13 @@ class TestDirtyTreeGuard:
     @pytest.mark.native("posix")
     def test_literal_pathspec_name_is_a_single_tracked_path(self, tmp_path: Path) -> None:
         """Caller paths that resemble Git pathspec syntax remain literal."""
-        self._init_committed(tmp_path)
+        self._git(tmp_path, "init", "-q")
+        self._git(tmp_path, "config", "user.email", "t@example.com")
+        self._git(tmp_path, "config", "user.name", "Test")
+        (tmp_path / "AGENTS.md").write_text("initial\n")
         special = ":(glob)**.md"
         (tmp_path / special).write_text("initial\n")
-        self._git(tmp_path, "add", "--", special)
+        self._git(tmp_path, "--literal-pathspecs", "add", "--", special, "AGENTS.md")
         self._git(tmp_path, "commit", "-q", "-m", "track literal pathspec name")
 
         (tmp_path / special).write_text("changed literal path\n")
@@ -3333,6 +3352,7 @@ class TestDirtyTreeGuard:
         self._git(tmp_path, "add", "--", special)
         assert s._dirty_tracked_paths(tmp_path, [special]) == {special}
 
+    @pytest.mark.usefixtures("_solo_project")
     def test_force_overrides_dirty_guard(self, tmp_path: Path) -> None:
         """--force overrides the guard: --apply proceeds and swaps."""
         self._init_committed(tmp_path)
@@ -3343,6 +3363,7 @@ class TestDirtyTreeGuard:
         assert "keep me" in ag and "# OLD" not in ag  # upstream header folded
         assert not (tmp_path / "dev" / ".cairn-upgrade").exists()  # cleaned
 
+    @pytest.mark.usefixtures("_solo_project")
     def test_benign_untracked_dirt_does_not_trip(
         self, tmp_path: Path
     ) -> None:
@@ -3350,7 +3371,6 @@ class TestDirtyTreeGuard:
         guard ignores it and --apply proceeds."""
         # Install + diverge, then commit the diverged state -> clean tree whose
         # committed base still differs from upstream, so AGENTS.md still stages.
-        assert _install_solo_project(tmp_path) == 0
         _diverge_agents_base(tmp_path)
         self._git(tmp_path, "init", "-q")
         self._git(tmp_path, "config", "user.email", "t@example.com")
@@ -3365,12 +3385,12 @@ class TestDirtyTreeGuard:
         ag = (tmp_path / "AGENTS.md").read_text()
         assert "keep me" in ag and "# OLD" not in ag
 
+    @pytest.mark.usefixtures("_solo_project")
     def test_disjoint_tracked_dirt_does_not_trip(
         self, tmp_path: Path
     ) -> None:
         """A tracked file with uncommitted edits that is *not* in the write-set
         does not trip the guard (the intersection, not mere dirtiness, gates)."""
-        assert _install_solo_project(tmp_path) == 0
         _diverge_agents_base(tmp_path)
         self._git(tmp_path, "init", "-q")
         self._git(tmp_path, "config", "user.email", "t@example.com")
@@ -3386,6 +3406,7 @@ class TestDirtyTreeGuard:
 
 
 @_requires_templates
+@pytest.mark.usefixtures("_solo_project")
 class TestManifestHomeAndSelfHeal:
     """The citation check finds the manifest in `dev/.cairn/` first
     (legacy `dev/strategy/` fallback); a missing `profile.yml` self-heals
@@ -3395,7 +3416,6 @@ class TestManifestHomeAndSelfHeal:
     def test_plan_reports_citation_status_through_public_command(
         self, tmp_path: Path, capsys,
     ) -> None:
-        assert _install_solo_project(tmp_path) == 0
         lock = s.read_lockfile(tmp_path)
         args = ["upgrade", "--target", str(tmp_path), "--plan",
                 "--cairn-root", str(ROOT)]
@@ -3431,7 +3451,6 @@ class TestManifestHomeAndSelfHeal:
     def test_apply_self_heal_preserves_present_profile_or_skips_stub(
         self, tmp_path: Path, profile_state: str,
     ) -> None:
-        assert _install_solo_project(tmp_path) == 0
         profile = tmp_path / "dev" / ".cairn" / "profile.yml"
         lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
         if profile_state == "present":
@@ -3453,7 +3472,6 @@ class TestManifestHomeAndSelfHeal:
     def test_self_heal_through_apply_not_stage(self, tmp_path: Path) -> None:
         """(T-1) self-heal is wired through `cmd_upgrade --apply`; (S-1) `--stage`
         is a non-mutating preview and must NOT materialize the config."""
-        assert _install_solo_project(tmp_path) == 0
         prof = tmp_path / "dev" / ".cairn" / "profile.yml"
         assert not prof.exists()  # install does not write the config there
         # --stage is a preview: it must not self-heal (S-1).
@@ -3470,7 +3488,6 @@ class TestManifestHomeAndSelfHeal:
         """(invariant vi) The self-healed profile.yml is untracked, so the #56
         tracked-only dirty-tree guard does not see it as a collision."""
         import subprocess
-        assert _install_solo_project(tmp_path) == 0
         for c in (["init", "-q"], ["config", "user.email", "t@t"],
                   ["config", "user.name", "t"], ["add", "-A"],
                   ["commit", "-q", "-m", "install"]):
