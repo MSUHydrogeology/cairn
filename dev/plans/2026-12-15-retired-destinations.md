@@ -1,7 +1,7 @@
 # Plan: Limit removal to versions released at each destination
 
 **Source proposal**: dev/proposals/archive/2026-12-15-codex-retired-destinations.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-15
 **Reviews**: plan usual 277de3520 (Codex GPT-6.2 Sol, 2026-12-15), plan security 4ab957957 (Codex GPT-6.3 Astra, 2026-12-15)
@@ -17,7 +17,12 @@ The first repair at `c1f5ce7ce` checked all tags. The Maintainer then narrowed t
 
 Use the existing classifier in `install/_scaffold/upgrade.py`. It matches source and destination, reconstructs rendered files from cached templates, and checks the committed copy and replacement. Security guide review also uses this evidence. Keep the existing refusal and removal code. The manifest and the layout catalog answer different questions. A layout move cannot prove a release installed a version at its new path.
 
-**Planned symbols.** None.
+**Planned symbols.** No new production symbols. The test repair added two unplanned symbols in `tests/test_installer_state_checks.py`.
+
+| Symbol | Job |
+|---|---|
+| `_historical_rows` | New test helper. Use the existing `_git_blob` to build rows for old layout cases that have left the window. |
+| `historical_rows` | New fixture. Supply those rows only during the tests that need them, so production permissions stay narrow. |
 
 ## The work
 
@@ -35,6 +40,18 @@ An adopter controls its files, lock, and cached text. Removing an unproven diges
 - On Mac with Cairn Python 3.13 use disposable projects and public commands. Compare plan and removal for a genuine supported script and rendered file, unproven and moved copies, and edited text and cache. Check bare finalize leaves a modified retired record alone. Verify named retention and deletion separately on a retained path. Verify the resulting lock and integrity.
 - Stage a committed guide from bfc32c9c9 with matching cache. Resolve conflicts. For the same staged bytes require the guide reconciliation refusal for both a missing checksum and a different valid 64-digit hexadecimal checksum. Confirm live files and lock stay unchanged. Reconcile project rules, supply the staged guide's SHA-256, apply, and check the original file and cache remain after removal. Compare an unchanged released guide under the same settings. It must need no such review and remain removable.
 - Run the existing retirement suite through the graph as the proposal specifies. Use `test_graph.py select`, coverage, and the launch preview for development checks. Reuse fresh passes. Rerun the three supported upgrade routes and integrity checks. Check prose, neutrality, and whitespace. Use the release procedure for the final candidate after archive. A new local master fast-forward requires the Maintainer's direct approval of the exact commit.
+
+### Implementation evidence
+
+Mac, Cairn Python 3.13.13. At `c1f5ce7ce` the first five-file graph run passed 287 cases and failed two. Both assumed a changed file but wrote the same released bytes twice. The Maintainer then narrowed the scope. The fixtures in `646f1ea29` and `77f6403d1` use supported paths, two genuinely different shipped scripts, explicit expired controls, and isolated historical fixtures for the old layout protections. No additional upgrade path or production exception.
+
+- I independently extracted the three starting tags and the candidate at `5b4742fa8`, ran each manifest, and compared Git blob reads with the archived bytes. Of 77 disappeared paths, five moved. The other 72 account for exactly 96 versions in `64edfd51e`. Both directions matched, with no extra permissions, missing entries, or mismatched references. The manifest did not change.
+- At `77f6403d1`, removal in disposable projects cleared a supported script and rendered file with its cache. It kept an expired path, a moved copy, expired or development bytes at supported paths, edited text, and an edited cache. Bare finalize left an unmatched record alone. Named retention preserved the baseline and refreshed the recorded hash. After deliberate deletion, named finalize cleared the record. Both resolutions passed integrity.
+- At the same commit the guide from `bfc32c9c9` needed review. Missing and wrong 64-digit checksums refused without changing live or staged files. The reviewed checksum allowed apply and removal kept the guide, record, and cache. The v0.11.0 control applied without review and removal cleared all three. Both passed integrity.
+- At `646f1ea29` the supported v0.10.0, v0.10.1, and v0.11.0 upgrades passed integrity on 267, 265, and 261 records. The first two used the documented layout moves. Only test fixtures changed after that trial.
+
+- At `77f6403d1` six selected development files and the retirement release file gave 460 passes, one skip, and one failure. Resetting the simulated cache failure also removed the test setup before the retry. In `8b5fe2dce` only that simulated failure ends before the retry. I kept all assertions. At `ad35cb983` the two selected files passed all 236 cases. All seven files now have passing results. The cut covers other files and hosts.
+- The graph coverage reports showed no missing promises for these changes. I checked the new test symbols against Code Map and searched the test fixtures. The historical rows reuse the existing Git read and supply test data that the production table no longer has.
 
 ## Review outcomes
 
