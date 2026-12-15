@@ -49,7 +49,7 @@ Ship the services in the common install without another module choice. Give file
 
 No service imports another by name. `load_source_package` refuses a relative import outside its package and sends an absolute import to Python's normal search path (`tool_startup.py:291`), so an import of `_bounded` by name would run unchecked code from disk. An entry point loads each service from checked bytes and passes it in: process receives inspection, and Git receives files and process. `load_package` refuses a package folder that is not directly in the tool folder (`tool_startup.py:111`), so the first plan extends `tool_startup.py` to load a service folder nested in `_bounded/`, with the same link, place and pin refusals.
 
-These startup reads stay separate, because each checks the loader or the services before any of them can run: Session's `read_regular_bytes` (`_session/contained.py:468`), the installer's read of the shipped copy (`install/_scaffold/lockfile.py:64`) and the Windows Git worker's read of its checked request. The plans keep each one small and record it.
+Put one shared startup read in `tool_startup.py`: read a regular file, refusing links and files over a size limit. After an entry point has read and run `tool_startup.py`, it reads everything else, `_bounded` included, through that function. Only the read of `tool_startup.py` itself must come before any shared code, because nothing can check the checker. So each entry point keeps one small read of that single file: Session (today `read_regular_bytes`, `_session/contained.py:468`), the installer (`install/_scaffold/lockfile.py:64`) and the Windows Git worker. The first plan moves their other startup reads onto the shared one and says how small the remaining read can be while still refusing links and oversized files on Windows.
 
 The security sweep and Windows Git worker must carry the exact checked sources they need, verify their hashes and run without looking up replacement code on disk.
 
@@ -95,7 +95,7 @@ Guard each shared Promise and refusal class once. Review the existing [Code Map]
 
 ## Signals the change is wrong
 
-A file read requires an unrelated tool, a missing optional module breaks a core command, an uncertain observation permits lock removal, a managed descendant survives either cleanup check, a caller silently changes behavior, or the same fix still requires edits to multiple implementations, apart from the named startup reads.
+A file read requires an unrelated tool, a missing optional module breaks a core command, an uncertain observation permits lock removal, a managed descendant survives either cleanup check, a caller silently changes behavior, or the same fix still requires edits to multiple implementations, apart from each entry point's read of `tool_startup.py`.
 
 ## Scope delta
 
@@ -106,3 +106,5 @@ A file read requires an unrelated tool, a missing optional module breaks a core 
 1. Taken: Migrate by workflow, step 3, names the seven runners by file and gives the rule and outcome for each other call that starts a program.
 2. Taken: Install together and load separately now says no service imports another by name, each entry point passes loaded services in, and the first plan extends `tool_startup.py` to load nested service folders.
 3. Taken: Install together and load separately names the three startup reads that stay separate and why; Signals the change is wrong exempts them.
+
+Note, 2026-12-14: at the Maintainer's direction, finding 3 now takes the reviewer's other satisfier, one startup read in `tool_startup.py`, as Install together and load separately says. Outcome 3 is left as written.
