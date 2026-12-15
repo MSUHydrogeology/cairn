@@ -309,14 +309,15 @@ def test_build_runs_once_per_output_folder_and_on_request(tmp_path):
     assert built.read_text(encoding="utf-8") == "xxxx"
 
 
-def test_build_with_no_list_prints_that_and_succeeds(tmp_path):
+def test_build_with_no_list_succeeds_without_running_other_steps(tmp_path):
     folder = tmp_path / "runs"
     folder.mkdir()
     _repo(folder / "python", {"cases/demo.json": "{}", "build.json": "{}"})
     log = io.StringIO()
-    commands = cli.check_commands({"python": {"run": [_script("pass")]}})
+    commands = cli.check_commands({"python": {"run": [_script("raise SystemExit(9)")]}})
     assert cli.main(["python", "build"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=log) == 0
-    assert "nothing to build" in log.getvalue()
+    assert "python" in log.getvalue()
+    assert not (folder / "python/out/.built").exists()
     for language in cli.LANGUAGES:
         if not (folder / language).exists():
             _repo(folder / language, {"cases/demo.json": "{}", "build.json": "{}"})
@@ -332,8 +333,8 @@ def test_test_passes_maintainer_approved_only_when_given(tmp_path):
     assert "ARGS []" in text
     _, text = _go(tmp_path, commands, action="test", approved=6)
     assert "ARGS ['--maintainer-approved', '6']" in text
-    with pytest.raises(ValueError, match="test only"):
-        _go(tmp_path, _commands(run=[_script("pass")]), action="run", approved=6)
+    with pytest.raises(ValueError, match="--maintainer-approved"):
+        _go(tmp_path, _commands(run=[_script("raise SystemExit(9)")]), action="run", approved=6)
 
 
 def test_test_gets_the_hosts_graph_settings_and_run_gets_none(tmp_path, monkeypatch):
@@ -363,7 +364,8 @@ def test_exported_repository_excludes_out_and_the_graph_accepts_it(tmp_path):
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "status"], cwd=project, capture_output=True,
                             env=process.child_env(), check=False)
     # A fresh export has recorded nothing: status reads the repository and reports an empty graph (exit 3).
-    assert result.returncode == 3 and b"the graph is empty" in result.stdout, result.stdout + result.stderr
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert not (project / ".git/test-graph").exists()
 
 
 def _source(tmp_path):

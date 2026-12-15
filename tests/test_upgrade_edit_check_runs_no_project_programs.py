@@ -590,10 +590,12 @@ def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
     assert reached, f"the intended post-confirmation {step} query was not reached"
     if action == "--stage":
         assert code == 0, (out, err)
-        assert "[advisory]" in err and "could not tell" in err, err
+        assert "[advisory]" in err and "--apply" in err and "--force" in err, err
+        assert not any(line.strip() == "AGENTS.md" for line in err.splitlines())
     else:
         assert code == 1, (out, err)
-        assert "could not tell" in err and "--force" in err, err
+        assert action in err and "--force" in err, err
+        assert not any(line.strip() == "AGENTS.md" for line in err.splitlines())
     for name, before in protected.items():
         assert (project / name).read_bytes() == before, f"{action} changed {name}"
 
@@ -861,7 +863,8 @@ def test_linked_worktree_gitfile_guards_apply_finalize_and_stage_and_mutant(
     _edited_project(stage_tree, capsys)
     agents_before = (stage_tree / "AGENTS.md").read_bytes()
     code, out, err = _upgrade(capsys, stage_tree, "--stage")
-    assert code == 0 and "[advisory]" in err and "uncommitted changes" in err, (out, err)
+    assert code == 0 and "[advisory]" in err and "--apply" in err, (out, err)
+    assert any(line.strip() == "AGENTS.md" for line in err.splitlines())
     assert (stage_tree / "AGENTS.md").read_bytes() == agents_before
 
     finalize_tree = _linked_worktree(project, tmp_path / "finalize-tree")
@@ -928,7 +931,8 @@ def test_every_git_step_that_fails_is_cannot_tell(
     assert (log / "reached").read_text(encoding="utf-8").splitlines() == [label], (
         f"{label} branch was not reached")
     assert code == 1, (out, err)
-    assert "could not tell" in err and "--force" in err, err
+    assert "--apply" in err and "--force" in err, err
+    assert not any(line.strip() == "AGENTS.md" for line in err.splitlines())
     assert (project / "AGENTS.md").read_bytes() == agents, "--apply wrote anyway"
     assert (project / U._STAGING_REL).exists()
     _version_precedes_the_check(log)
@@ -940,12 +944,12 @@ def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The control for the failing steps: the same stand-in, answering nothing
-    itself, leaves the real refusal (the file named, no "could not tell")."""
+    itself, leaves a refusal that names the edited file."""
     project = _copy_project(_edited_seed, tmp_path / "project")
     log = _stand_in_git(tmp_path, monkeypatch)
     code, out, err = _upgrade(capsys, project, "--apply")
     assert code == 1, (out, err)
-    assert "AGENTS.md" in err and "could not tell" not in err
+    assert any(line.strip() == "AGENTS.md" for line in err.splitlines())
     _version_precedes_the_check(log)
 
     original = (_edited_seed / "AGENTS.md").read_bytes()
@@ -1006,7 +1010,8 @@ def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
     log = _stand_in_git(tmp_path, monkeypatch, match=pattern, failure="hang")
     code, out, err = _upgrade(capsys, project, "--apply")
     assert (log / "reached").is_file()
-    assert code == 1 and "could not tell" in err and "--force" in err, (out, err)
+    assert code == 1 and "--apply" in err and "--force" in err, (out, err)
+    assert not any(line.strip() == "AGENTS.md" for line in err.splitlines())
     _version_precedes_the_check(log)
 
 
@@ -1447,7 +1452,7 @@ def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
         lock = (folder / U._LOCKFILE_REL).read_bytes()
         code, out, err = _upgrade(capsys, folder, "--finalize")
         assert code == 1 and named in err, (name, out, err)
-        assert "recorded file" in err and "tracked file" not in err
+        assert "--finalize <path>" in err and "--force" in err
         assert (folder / U._LOCKFILE_REL).read_bytes() == lock, "a refused finalize wrote"
 
     def append(path: str):
