@@ -46,3 +46,18 @@ Check removed Promises, moved targets, namesakes, missing or changed metadata, p
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-15
+
+1. **What already exists?** I traced `select_tests` and `result_keys` to `declared_guards` and `direct_users`. The reader calls and path lookup described in the plan already exist. I also found that the test graph's [C](../tools/_test_graph/languages/c/reader.py#L37) and [C++](../tools/_test_graph/languages/cpp/reader.py#L19) adapters supply configured include roots only for tests.
+2. **Is the arc complete?** The shared facts need to carry where each binding applies and distinguish required metadata from source used to resolve a call. The installed twins and coverage report consume those facts too.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse the existing selection and key routes. Add the discriminating cases below to the disposable examples already planned.
+
+**Findings**
+
+1. **Keep each binding in scope.** [Fortran completion](../tools/_source_analysis/languages/fortran.py#L413) emits file-level tuples. Two subroutines can each import `leaf` from a different module. Matching both tuples against each subroutine’s references would attach both callees to both callers. Specify how reader facts retain binding scope. In one disposable example, give two callers the same local spelling and verify their selected tests and saved keys distinguish the two targets.
+2. **Distinguish metadata from callee content.** [Julia completion](../tools/_source_analysis/languages/julia.py#L423) adds paths to included source as dependencies. [Result keys](../tools/_test_graph/core/keys.py#L402) hash dependency blobs. Specify how ordinary source links retain required-input refusals while withholding the callee’s body from the caller’s key. Cover a readable callee’s body edit and a missing or unreadable required input.
+3. **Exercise configured header lookup.** Name both C adapters in step 1. For each, put an earlier matching header in a configured root and a same-named header in a later root. Verify the earlier header’s paired implementation supplies the Promise link.
+4. **Check the first Promise separately.** Use one existing caller example to show that adding the callee’s first Promise leaves the caller out of [selection](../tools/_test_graph/core/select.py#L437) and changes its [saved key](../tools/_test_graph/core/keys.py#L282).
+
+I read the accepted proposal, sweep evidence, shared readers, graph routes and Code Map adapter. I ran no graph or permanent tests for this review.
