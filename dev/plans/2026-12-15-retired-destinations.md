@@ -72,3 +72,15 @@ Mac, Cairn Python 3.13.13. At `c1f5ce7ce` the first five-file graph run passed 2
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex GPT-6.2 Sol -- 2026-12-15
+
+Reviewed `fc2bcdeac`. The narrower inventory implements the Maintainer's recorded window. I compared the configuration and test changes with `28654b600` and traced consumers of the table in `install/_scaffold/upgrade.py`. The nine Markdown paths whose replacement is the new security guide still participate in reconciliation. Their narrower digest lists can require review of old local rules. The commit leaves the reconciliation check itself intact. I read the implementation evidence for the refused checksums and the released-guide comparison.
+
+The changes to the release tests preserve the nested-file and sibling checks and use both supported and expired script and rendered examples. The old coupling path now has a positive preservation assertion for both file and lock record. In the state checks, the historical fixture supplies rows for the old path refusals, while the release tests exercise the production table. The cache retry keeps those rows active and lifts only the simulated removal failure before checking recovery. I found no new skip or relaxed host requirement in the changed tests.
+
+Planned symbols checked: `_historical_rows` and `historical_rows`. The fixture reuses the existing `_git_blob` reader in the state tests and injects historical inputs for their existing checks. I found no new production function or newly private cross-module caller.
+
+The 0.12.0 changelog entry is still due at archive under the working-tree rules. Its existing upgrade bullet says the preview flags edited tools. Add the exact-path, supported-release condition and the preservation of unproven copies there, as Step 3 requires.
+
+I did not rerun the permanent tests or reconstruct the full manifest inventory. The set-wide check and the three upgrade trials are the recorded implementation evidence. The final candidate's release check is still due after archive.
